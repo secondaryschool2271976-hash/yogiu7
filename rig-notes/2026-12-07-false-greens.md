@@ -1021,18 +1021,23 @@ file (chick.json) that only the run path refuses - 15 cells, 10 files, of 3103 c
 are genuinely unrunnable is not established: chick is, by measurement, and the nine PF08s are exactly the ones that may
 be refused for being right. A refusal count is not a defect count.
 
-**What the four rejected fixtures turned out to be.** One was a real fixture defect and it is the only one: `chick.json` had
-`expect_text` as an array where the validator requires a String, and once that was a String the file ran and went red on a
-pump gap only - one dialog with no declared answer - which a fourth answer closed. `c16_2902_noatk.json` stays with the
-harness lane as the PF08 over-refusal. The other two are **not** settled. On the tree these numbers came from (`a8315e4e`)
-the pre-flight refuses `native_dh_2576.json` on all three of its cells and `native_st_overblock.json` on its
-"DH335 native Spell vs Shield 2634" cell, for the board itself: `card 2780 is a trap placed in a monster zone 0`. 2780 is The
-Dragon's Bead, `category: "trap"` in `extra_cards.json`, so the refusal is right and that board is one the game cannot
-produce. A report that both files now measure 3/3 and 4/4 GREEN with no edit does not reconcile with those files as they
-stand, or with the merged harness's own PF08 branch, which still rejects a Spell or Trap in a monster zone. Until they are
-re-run on the merged harness with the pre-flight output in hand, a green there is a green on an unproducible board and must
-not be counted as clean. So: one fixture defect, one harness over-refusal, two open - not four defects, and not four clean
-files either.
+**What the four rejected fixtures turned out to be.** One was a real fixture defect: `chick.json` had `expect_text` as an
+array where the validator requires a String, and once that was a String the file ran and went red on a pump gap only - one
+dialog with no declared answer - which a fourth answer closed. `c16_2902_noatk.json` stays with the harness lane as the PF08
+over-refusal. The other two were repaired before the corpus lane ever saw them, on a commit that is in the repair branch's
+history and not in the measurement base: `f91073b2`, "harness(corpus): four PF08 wrong boards fixed with the real monster,
+removed the four 2780 lines" - three in `native_dh_2576.json`, one in `native_st_overblock.json`. On the base these numbers
+came from (`a8315e4e`) the pre-flight refuses both files for the board itself, `card 2780 is a trap placed in a monster zone
+0` (2780 is The Dragon's Bead, `category: "trap"`), and the logs here quote it: `rejected=3 executed=0` for
+`native_dh_2576`, `rejected=1` for `native_st_overblock`. On the repair tree both measure clean - 3/3 and 4/4, the pre-flight
+walk complete with rejects 0 and every cell executed, so no filter and no early exit. Both readings are right on their own
+tree and the difference is one commit. Provenance: `f91073b2` is not an object in this clone, so that commit and its ancestry
+are the merge lane's report; what is read here is the refused board on the measurement base.
+
+**The line that generalises, and it belongs beyond these fixtures:** a correction list written against one tree can name a
+defect another tree has already fixed. Every such list has to carry the base it was read on, or the next reader cannot tell a
+repaired file from a clean one, and the lane that owns the file will rightly report a green against it. The lists in this
+document name the harness md5 they came from for this reason; the fixture base belongs beside it.
 
 ### Rule
 
