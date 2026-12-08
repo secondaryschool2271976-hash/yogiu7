@@ -67,8 +67,32 @@ def test_gate_only_warns_outside_ci(tmp_path):
     build_apk.verify_version_stamp(apk, ci_version="", tag="v0.1.0-Abdo.135")
 
 
-def test_tag_prefers_the_ci_run_number(monkeypatch):
+def test_the_label_comes_from_the_counter_and_not_from_the_run_number(monkeypatch):
+    # The run number is shared by every workflow in the repository, and it once labelled a
+    # release with a number that belonged to a different workflow's run. tools/build_android.py
+    # decodes game/tools/build_counter.txt in the checkout and passes the string down.
     monkeypatch.setenv("GITHUB_RUN_NUMBER", "451")
-    assert build_apk.ci_version_name() == "0.48.451-custom-android"
-    monkeypatch.delenv("GITHUB_RUN_NUMBER")
+    monkeypatch.setenv("BUILD_VERSION_NAME", "1.3.5-custom-android")
+    assert build_apk.ci_version_name() == "1.3.5-custom-android"
+
+
+def test_a_ci_build_with_no_counter_string_is_refused(monkeypatch):
+    # Silently falling back to the run number is what this replaces: an unlabelled CI build
+    # must fail loudly instead of shipping a label nobody chose.
+    monkeypatch.setenv("GITHUB_RUN_NUMBER", "451")
+    monkeypatch.delenv("BUILD_VERSION_NAME", raising=False)
+    with pytest.raises(RuntimeError, match="BUILD_VERSION_NAME is empty"):
+        build_apk.ci_version_name()
+
+
+def test_outside_ci_there_is_no_label(monkeypatch):
+    monkeypatch.delenv("GITHUB_RUN_NUMBER", raising=False)
     assert build_apk.ci_version_name() == ""
+
+
+def test_the_counter_selftest_passes():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("version_scheme", ROOT / "game" / "tools" / "version_scheme.py")
+    scheme = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scheme)
+    assert scheme.selftest() == 0
