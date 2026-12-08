@@ -2250,15 +2250,66 @@ static func clear_battle_destroyed(duel, p: int, cid: int) -> void:
 ## from the GY instead. It is optional in the text, but a destruction cannot wait for an async prompt, so it is applied.
 ## Returns true when the card was banished (the caller must then keep the monster). Shared by destroy_zone and the native
 ## destroy / battle-destroy paths of both engines.
-static func dragon_lords_replace(duel, p: int, z: int) -> bool:
+## Destruction replacement, shared shape: the monster that would be destroyed stays on the field and a card is
+## banished from its controller's Graveyard instead. The card-specific rules live in `pick`, which receives
+## (duel, p, z) and returns the Graveyard pile index to banish, or -1 when this card does not replace the
+## destruction. One implementation, so every destroy path asks the same question and no card gets its own copy
+## of the zone and Necrovalley gates.
+static func banish_to_replace(duel, p: int, z: int, pick: Callable) -> bool:
 	p &= 1
-	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or monster_race(duel, zone_idx(duel, p, z)) != 1 or is_necrovalley_active(duel):
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or is_necrovalley_active(duel):
 		return false
-	var dl_gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, 3137)
-	if dl_gi < 0:
+	var gi: int = int(pick.call(duel, p, z))
+	if gi < 0:
 		return false
-	banish_from_pile(duel, p, LOC_GRAVE, dl_gi)
+	banish_from_pile(duel, p, LOC_GRAVE, gi)
 	return true
+
+
+## Return of the Dragon Lords (3137): a Dragon that would be destroyed is kept, and 3137 is banished from the
+## Graveyard instead. The predicate is the whole card rule; the gates live in banish_to_replace.
+static func dragon_lords_pick(duel, p: int, z: int) -> int:
+	if monster_race(duel, zone_idx(duel, p & 1, z)) != 1:
+		return -1
+	return find_pile_index_by_id(duel, p & 1, LOC_GRAVE, 3137)
+
+
+## Kept for the three Joey call sites, which still call the card by name: they were changed in the same commit as
+## the Core paths and are UNMEASURED there (no Joey cell for the replacement), so they were reverted to this thin
+## wrapper rather than carrying an unproven edit into a build. The rule still lives in dragon_lords_pick, so there
+## is one implementation; converting the three Joey sites to banish_to_replace is its own patch with its own cells.
+static func dragon_lords_replace(duel, p: int, z: int) -> bool:
+	return banish_to_replace(duel, p, z, dragon_lords_pick)
+
+
+## Neos Fusion (3295): a Fusion you control that lists "Elemental HERO Neos" as material would be destroyed, and
+## 3295 is banished from the Graveyard instead. The material test is the one Double Hero Attack already asks
+## (CustomEffectsSpells._lists_neos: contact table first, then the Fusion table), so there is one answer to
+## "does this Fusion list Neos as material" and not two that can drift.
+static func neos_fusion_pick(duel, p: int, z: int) -> int:
+	var idx: int = zone_idx(duel, p & 1, z)
+	if idx == 0 or not is_extra_deck_monster(duel, idx):
+		return -1
+	if not CustomEffectsSpells._lists_neos(raw_id(duel, idx)):
+		return -1
+	return find_pile_index_by_id(duel, p & 1, LOC_GRAVE, 3295)
+
+
+## The table replace_destruction asks. ORDER IS THE RULE: the entries are asked top to bottom and the first answer
+## wins, so a destruction that two cards could both replace resolves by this order and never by which destroy site
+## ran first. 3137 sits first because it is the rule the entry point was built for and it carries the cell that
+## proves the entry point still works; 3295 follows. A new card adds one predicate here and touches no destroy path.
+static func destruction_replacement_picks() -> Array:
+	return [dragon_lords_pick, neos_fusion_pick]
+
+
+## One entry point for "this monster is not destroyed: a card is banished from the Graveyard instead". Every destroy
+## site asks this and nothing else.
+static func replace_destruction(duel, p: int, z: int) -> bool:
+	for pick in destruction_replacement_picks():
+		if banish_to_replace(duel, p, z, pick):
+			return true
+	return false
 
 
 static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
@@ -2346,7 +2397,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	if bool(zf.get("indest_once", false)):
 		zf["indest_once"] = false
 		return false
-	if dragon_lords_replace(duel, p, z):
+	if replace_destruction(duel, p, z):
 		return false
 	# Ojama Trio (3015): cada Ojama Token destruido hace 300 de dano a su controlador.
 	if bool(zf.get("ojama_token", false)):

@@ -157,7 +157,7 @@ func f54e250(p: int, z: int, a3: int) -> int:
 	if CustomDuelOps.native_spell_immune(self, p, z):
 		return 0
 	# Return of the Dragon Lords (3137): a Dragon that would be destroyed by a card effect stays, the card is banished instead.
-	if CustomDuelOps.dragon_lords_replace(self, p, z):
+	if CustomDuelOps.replace_destruction(self, p, z):
 		return 0
 	var q := (p & 1) * PS
 	var ix := m.u16(0xa1195c + z * 0x94 + q) & 0xfff
