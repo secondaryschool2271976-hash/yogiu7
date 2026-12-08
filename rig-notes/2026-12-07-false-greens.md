@@ -1200,29 +1200,57 @@ of the three entries tonight for that reason, because the other two cost coverag
 never sit next to an answer that assumes it is there. A satisfied claim and a wrong answer can live in the same two
 lines.
 
-## 20. The rig that rendered nothing, and the blank check it passed
+## 20. The capture layer that held nothing, and the blank check it passed
 
-The special-summon lane's visual rig never mounted `duel_field_visual`. It had the presentation only, so its frames were
-flat clear colour with no field and no zones, and the baseline it diffed against was itself a flat frame. Every blank
-verdict that rig reported tonight meant "the presentation drew nothing", not "the field is drawn and the card is absent".
-The lane fixed it by mounting the field the way `replay_viewer` does, and after the fix the frame numbers were identical,
-which is how it proved the defect was real rather than an artifact of the fix.
+The summon lane's visual rig measured the wrong layer. The real duel screen is `replay_viewer` plus `normal_duel`, and its
+per-frame `_redraw()` builds a `_board` layer that draws every card in `table.field` at `DuelGeometry.zone(p, z)`. That is
+the layer a player sees between animations. The rig's SubViewport held only `duel_presentation`, so a frame with no effect
+was flat clear colour and the per-zone baseline it diffed against was itself a flat frame: "the card is not drawn" and
+"nothing is drawn" were indistinguishable.
 
-**Whose measurement this is.** The lane's, not mine: I did not run that rig, and the harness md5 for this entry is the
-lane's and is not in this document yet. It goes in when their detail arrives, per the rule that every finding names the
-instrument it was read on.
+The lane then mounted the field terrain the way `replay_viewer` does it - constructed, then `reset(duel, game)`, then
+`refresh(duel, game, visual_tick)` every frame - and the frame numbers were identical before and after. That is the
+sentence to keep, because it separates "the rig was wrong" from "the rig was wrong and the product is fine": the terrain
+layer was cosmetic and nothing more, and the defect was real rather than an artifact of the fix. Harness
+`game/tests/summon_shot/summon_shot.gd`, md5 `1a1841a534b6692cbbb35cf6af9854d2`, measured on sha `eb9bc8da` on build-100,
+local, 70 frames per case. The measurement is the lane's; I did not run that rig.
 
-**Why it looked trustworthy.** A blank check compares a frame to a baseline. When both are the same flat colour the check
-passes for every cell, and that pass is indistinguishable from a correct blank. The diff was never about the card; it was
-about two frames being equal, and two empty frames are always equal.
+**What it invalidates.** The lane reports that every blank verdict it produced tonight is now untested against the real
+screen, and it is marking them that way. Any blank-frame verdict inherited from that lane is UNMEASURED: not red, and
+not green.
 
-**Treat it as a class, not a one-off.** Any cell that judges a frame by diffing it needs to prove the field is mounted
-first. One cheap assertion - the field node exists and drew - is worth more than the diff, because it is the only check in
-the pair that can fail when the rig is empty. Whether the sweep can make that assertion once per cell cheaply is untried
-and is a proposal for the merge lane, not something I have built.
+**The detection, which is the part worth copying.** Hide the drawing node for one frame and compare. If that produces the
+same flat image as the "empty board" baseline, the baseline contains nothing it claims to contain. It is a one-frame
+check any capture-and-diff cell can run, and it does not need the card under test.
+
+**Why a diff can never catch it.** A rig that renders nothing produces a perfectly stable baseline, so the diff is
+satisfied by construction. The check has to assert on the scene, not on the pixels, which is why a per-cell "the field
+node exists and drew" assertion is the right shape: untried here, and a proposal for the merge lane rather than something
+I built.
 
 **Rule, the ninth instance.** A check that compares two things must first prove that either of them contains the thing
-being judged. Where a renderer can produce nothing, nothing has to be a failure, and never a baseline.
+being judged. Where a capture can produce nothing, nothing has to be a failure and never a baseline.
+
+## 21. The probe that is green because the bug is present
+
+`probe_ep_busy_dialog.json` on build-100 `975469a1`, harness md5 `4eeab60f`. Its cell B is a Yubel End Phase board with an
+engine dialog up, and it asserts that nothing happens. It is green on the tip, and the tip is broken: with a dialog up,
+the question is declined for the player and Yubel neither tributes nor is destroyed. The cell is not wrong. It measures
+the current behaviour and pins it. The danger is that a reader takes green for healthy.
+
+The lane that found it wrote the counterpart cell, which asserts the fix. That cell is red on the tip and green with the
+defer patch. Together the two say which side of the change a tree is on, and the pair is the artefact worth keeping.
+
+**The class.** A probe whose expects were written from observed output rather than from intended behaviour. It pins
+whatever the tree does today, so it passes while the bug is present and fails when the bug is fixed. That is the inverse
+of a false green, and it is not a defect in the cell: the defect is in reading the green.
+
+**Guidance.** A probe that pins current broken behaviour needs a sibling that asserts the intended behaviour, or a name
+that says which side it is on. Neither is optional if a green from that cell is going to be read by someone who was not
+there when it was written.
+
+**Rule, the tenth instance.** A test that records what happens is a witness, not a guard. Where both are wanted, the
+record and the requirement have to be separate cells, and the record's name has to say which it is.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
