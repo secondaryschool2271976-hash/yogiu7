@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "3211 contact fusion: the pile press (0x200 on loc 12) opens the engine's NATIVE list, row 0 is 3211, mode 0 - view-only, so the board cannot move",
+   "fusion": [
+    [
+     3211
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0
+     },
+     {
+      "card": 3245,
+      "zone": 1
+     },
+     {
+      "card": 3244,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "pile_view",
+    "p": 0,
+    "loc": 12
+   },
+   "expect": {
+    "p0.field.0": 2561,
+    "p0.field.1": 3245,
+    "p0.field.2": 3244
+   },
+   "allow_open_prompt": true
+  },
+  {
+   "name": "3211 contact fusion COMPLETION (claim kept, not asserted): press + row pick cannot summon from the mode-0 window; needs a press that opens the engine's pick list (mode 1)",
+   "fusion": [
+    [
+     3211
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0
+     },
+     {
+      "card": 3245,
+      "zone": 1
+     },
+     {
+      "card": 3244,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "pile_view",
+    "p": 0,
+    "loc": 12,
+    "list_ans": 0,
+    "frames": 60
+   },
+   "record_only": true,
+   "record_reason": "The claim - a real pile press summons 3211 and the three materials leave the field for the deck - is real and was deleted with ctl_contact_fusion_press.json in f91073b2 without ever being measured (its act kind pile_press never existed). It is kept here as a record, not a verdict, because the only press the harness can express opens f571330's view-only list (mode 0): measured, the row pick closes the window and the board does not move, so a completion cell driven this way would be a false RED. Needs a press that opens mode 1 (the window f4073a0 answers); requested of the harness lane. Until then the offer half is the surviving siblings' fmenu claim (p0.validated 0x400) and the window content is the cell above."
+  }
+ ]
+}
