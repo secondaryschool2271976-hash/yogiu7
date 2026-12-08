@@ -643,3 +643,9 @@ without this check the default outcome for the rest of the Extra Deck is a main-
 The gate also had to stop classifying by the attribute field: 3690 Hero Medal and 3691 Legacy of a HERO are a trap
 and a spell that carry a stray attribute, so reading attribute first called them monsters and failed them for having
 no monster bits. It classifies by category now and prints the stray field as a note.
+
+CONFIRMED FROM A SECOND TREE, 2026-12-08: the ship lane ran this same gate on the merge commit and got RED with exactly
+the four lines the category-before-attribute fix removes - 3690 and 3691 each failing twice, as monsters with level
+bits 0 and attribute bits 0. So the order is load-bearing in two independent trees and not a local convenience. Do not
+"simplify" it back to reading the attribute field first: two rows in this pool are non-monsters that carry a stray
+attribute, and the engine ignores that field for them (their ctype is 21 and 22 in the prop, which is what it reads).
