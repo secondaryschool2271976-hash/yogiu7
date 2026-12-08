@@ -6818,7 +6818,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var ospd2: int = eng.f551990(eng.m.u16(wentry))
 					var loc2: int = CustomDuelOps.LOC_FIELD_ST
 					var can2: bool = CustomCardEffects.can_activate(eng, wresp & 1, raw2, loc2, wz2, ctx2)
-					print("  STEP card_gate zone=%d id=%d speed=%d other_speed=%d event=%s chain_negate=%s is_spell=%s handles=%s can_activate=%s" % [wz2, raw2, spd2, ospd2, str(ctx2.get("event")), str(ctx2.get("chain_negate")), str(ctx2.get("is_spell")), str(CustomCardEffects.handles(raw2)), str(can2)])
+					print("  STEP card_gate zone=%d id=%d speed=%d other_speed=%d event=%s is_spell=%s t1m=%s t1st=%s destroys_st=%s hand_spells=%d handles=%s can_activate=%s" % [wz2, raw2, spd2, ospd2, str(ctx2.get("event")), str(ctx2.get("is_spell")), str(ctx2.get("targets_1_monster")), str(ctx2.get("targets_1_st")), str(ctx2.get("destroys_st")), CustomDuelOps.pile_count(eng, wresp & 1, CustomDuelOps.LOC_HAND), str(CustomCardEffects.handles(raw2)), str(can2)])
 				var wgot: int = 1 if eng.f552090(wentry, wresp) != 0 else 0
 				print("STEP window entry=%d card=%d owner=%d responder=%d -> %d (expected %d)" % [wcount - 1, wcard, wowner, wresp, wgot, 1 if wexp else 0])
 				# A declared "expect" is the cell's assertion (trap 15): it compares a value the step just read,
