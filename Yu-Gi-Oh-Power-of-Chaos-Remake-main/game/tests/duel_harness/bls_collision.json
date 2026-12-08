@@ -6,7 +6,7 @@
    "hand": [[669, 3129, 82, 82], []],
    "phase": 2,
    "act": {"kind": "st_native", "p": 0, "phase": 2, "card": 669, "loc": "hand", "frames": 400,
-           "steps": [{"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 120, "expect_mask_set": true}]},
+           "steps": [{"op": "mask", "card": 669, "mask_has": 8}, {"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 120}]},
    "expect": {"p0.field.0": 3129, "p0.grave.has:669": true, "p0.hand.has:3129": false}
   },
   {
