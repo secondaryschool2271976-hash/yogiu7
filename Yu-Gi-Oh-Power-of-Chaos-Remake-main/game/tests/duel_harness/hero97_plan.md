@@ -483,9 +483,18 @@ fact about 3705. Attempt 3 answers it with one print inside banish_zone's early 
 
 ### 12c. The clear cell
 
-As written it left the Fiend alive, so it proved nothing. Fix the attacker's route first (check 3696's real ATK and
-force the attack explicitly rather than trusting auto_turn p:1 to pick that zone). If the battle cannot be made to
-happen, DELETE the cell: a green cell that never exercised the leave is worse than no cell.
+As written it left the Fiend alive, so it proved nothing. Two rules for the rewrite, the second of which is the one
+worth remembering:
+
+1. If a cell rides a path the engine already drives, it tests the product; if it forces a battle through machinery it
+   had to bend, it tests the machinery. Prefer the driven path even when the bent one is faster to write.
+2. A cell that plants its own precondition is a weaker claim than a cell that reaches the same state through an effect.
+   `banish_zone` calls `CustomEffectsMonsters2.on_left_field` itself, so the leave can be reached by banning the granted
+   Fiend for real - and then the clear is tested on a trigger the game produces, not on one the fixture staged.
+
+So the rewrite grants by activating 3645 (proved) and takes the granted Fiend off the field through an effect the
+engine drives. If no driven leave can be arranged, DELETE the cell rather than leave a green cell that never exercised
+the sweep, and say in the README which cell is missing and why.
 
 ### 12b-1. banish_zone's early returns, named and in order (read from the function, not re-derived)
 
