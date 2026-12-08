@@ -1825,6 +1825,42 @@ KIND matches the prompt's kind: a dialog answer for a dialog, a list pick for a 
 picker, and an answer declared at all whenever the effect is optional. A red with no prompt met and no answer declared is
 not a measurement; it is a cell that never asked.
 
+### The queued-move class, measured: one cell was exposed and it recovered
+
+A custom card's move is not applied inline. For any card outside the native range 1920..1999 the port chain resolves
+the real function, which queues opcode 0x82 and drains it in the engine's command queue, so a cell that reads the zone
+straight after the act sees the card still where it was. That is a real instrument shape, and it was worth a census
+before anyone called a card broken.
+
+**The census, over 3103 cells, fixtures only.** Cells that assert a DECK membership (`*.deck.has:*`, the signature of a
+return-to-Deck or send-to-Deck effect), driven by a single-call act kind (`activate`, `st_native`, `special_summon`,
+`summon_trigger`, `summon_hook`, `standby`, `flip`, `fmenu`, `ns_check`), with no pumping declaration (`steps`, `frames`,
+`drive`, `pump`, `idle`, `wait_for`, `end_phase_tick`, `auto_turn`): **14**. Three of them were red. One of the three is a
+must-fail control. So two real reds sat in the class.
+
+**Both were measured, and both were not what they looked like.**
+- `hero19_b.json` "3212 Spirit of Neos: Main Phase ignition shuffles it into the Deck...": **recovered**. A minimal cell
+  with 3212 alone on the field and Avian on top of the deck, settle 200, shows the Spirit leaving zone 0, Avian arriving
+  and `decktop` 3212; the same cell without the settle shows the same after-state, so the act alone drains the queue. The
+  card shuffles itself and summons, exactly as its text says ("shuffle this card into the Deck, and if you do, Special
+  Summon 1 'Elemental HERO' Normal Monster from your Deck"). What is left is the corpus cell's claim, not the card: it
+  asserts a zone the text does not fix. Three different zone values for the arriving Avian now exist in this tree -
+  `hero19_b.json` says `field.0`, `hero_inert8.json` says `field.1`, and the minimal cell lands it at `field.1` - so the
+  zone is an OPEN QUESTION and must not be asserted as a defect either way.
+- `ojama_match.json` "3181 Match GY effect: a banished Ojama King goes back to the Extra Deck": **not this class at all**.
+  The same scenario with and without settle 200 is byte-identical and all six asserts pass in both. What makes it red is
+  "1 of 1 declared list_picks were never used (no list window opened for them)" - the picker class, one section up.
+
+**So the class is a fixture rule with no real red behind it.** Fourteen cells are exposed; the one that looked like a
+product was a claim asserting a zone the card's text does not fix, and the other was a different class entirely. The
+product column is TWO.
+
+**Running count.** This is the fifth time tonight that the cause was the instrument and not the card: the `summon_hook`
+route at `hero3_ss.json`, the `declare_picks` for a list window at 3273, the dialog answer for a target picker across the
+eight flip cells, 3214's answer that was never consumed, and now 3212's claim asserting a zone the text does not fix.
+Five candidates, five instruments, one product (2641) plus 3223 standing. The document exists because that ratio is
+expensive to discover one cell at a time.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
