@@ -1467,9 +1467,11 @@ func advance(delta: float) -> void:
 							if not mem_z.is_empty() and int(table.field[hp][hz].get("card", -1)) != int(mem_z["card"]):
 								table.field[hp][hz]["card"] = int(mem_z["card"])
 								table.revision += 1
+		_follow_piles()
 		_resync_idle_field()
 	else:
 		_field_mismatch_ticks = 0
+		_follow_piles()
 	# El terreno sigue animandose cuando la presentacion no tiene un objeto activo.
 	while field_tick < visual_tick:
 		field_tick += 1
@@ -1716,6 +1718,26 @@ func _finish_objects() -> void:
 ## remote-applied packets (op1 summon, op2 control change...) change in memory without any presentation event, and
 ## ghosts left by moves. Waits ~1.5 s of idle frames so legitimate leads of the table over the memory are not touched;
 ## a zone with a detached object (0x78 / 405020) waits 10 s.
+## The graveyard and banished pile images are pure displays of engine memory, so they follow it on the frame the
+## model changes rather than when an effect event gets round to it. Without this the pile keeps drawing a card that
+## has already left it until the idle backstop fires, which is 90 frames offline (Gravekeeper's Chief: the summoned
+## card stayed drawn in the GY pile for the whole window).
+func _follow_piles() -> void:
+	if _duel_ref == null: return
+	var changed := false
+	for pp in 2:
+		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
+			if table.inflight[pp].has(pl): continue
+			var mem_pile := DuelCardTable.memory_pile(_duel_ref, pp, pl)
+			var tab_pile: Dictionary = table.piles[pp][pl]
+			if int(tab_pile["count"]) == int(mem_pile["count"]) and int(tab_pile["top"]) == int(mem_pile["top"]): continue
+			tab_pile["count"] = int(mem_pile["count"])
+			tab_pile["top"] = int(mem_pile["top"])
+			changed = true
+	if changed:
+		table.revision += 1
+
+
 func _resync_idle_field() -> void:
 	if uncollected_events.is_valid() and bool(uncollected_events.call()):
 		_field_mismatch_ticks = 0

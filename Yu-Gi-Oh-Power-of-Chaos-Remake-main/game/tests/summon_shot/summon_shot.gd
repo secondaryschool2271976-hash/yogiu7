@@ -5,7 +5,7 @@ extends Node
 ## Run under Xvfb (needs a renderer): godot --path game res://tests/summon_shot/summon_shot.tscn -- --data=/tmp/data --out=/tmp/shots
 const Geometry = preload("res://scenes/duel/duel_geometry.gd")
 
-const CASES := ["pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss", "token", "token_nodefer", "op_aa", "op_66"]
+const CASES := ["pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss", "token", "token_nodefer", "op_aa", "op_66", "gy_revive", "ghost_zone"]
 const FRAMES := 70
 const ZONE_P := 0
 const ZONE_Z := 2
@@ -218,6 +218,7 @@ var _face_tex: Texture2D = null
 var _mini_tex: Texture2D = null
 var _back_tex: Texture2D = null
 var _rowmatch_done := false
+var _pile_base: Image = null
 
 func _scan(node: Node, zone_rect: Rect2, cid: int, out: Dictionary) -> void:
 	for child in node.get_children():
@@ -390,6 +391,14 @@ func _run_case(name: String) -> void:
 			duel.card_objects_busy_query = Callable()
 			CustomDuelOps.spawn_token(duel, 0, 0, false)
 			print("SHOTNODEFER busy_valid=%s" % str(duel.card_objects_busy_query.is_valid()))
+		"gy_revive":
+			# Gravekeeper Chief shape: a card reaches the GY, then is Special Summoned out of it.
+			_dest_zone = ZONE_P
+			CustomDuelOps.move_pile_card(duel, 0, DuelMem.LOC_DECK, 0, 0, CustomDuelOps.LOC_GRAVE, false, false)
+		"ghost_zone":
+			# Apprentice Magician shape: a card is drawn in a zone, then the destroyed card leaves the field.
+			_dest_zone = ZONE_P
+			CustomDuelOps.special_summon_by_id(duel, 0, 2500)
 		"token":
 			# El token aparece en la zona 0 (spawn_token(duel, 0, 0, ...)); medir la zona 2 era medir otro sitio.
 			_dest_zone = ZONE_P
@@ -426,6 +435,11 @@ func _run_case(name: String) -> void:
 	var hidden_while_present := 0
 	var tail_states := []
 	for f in range(FRAMES):
+		if name == "gy_revive" and f == 20:
+			var gz := CustomDuelOps.special_summon_from_pile(duel, 0, CustomDuelOps.LOC_GRAVE, 0, 0)
+			print("GYSUMMON at f=20 zone=%d model_gy=%d" % [gz, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE)])
+		if name == "ghost_zone" and f == 10:
+			print("GHOSTKILL ok=%s" % str(CustomDuelOps.send_zone_to_gy(duel, 0, 0)))
 		if not pres.busy() and not _no_engine:
 			duel.frame()
 		_drain()
@@ -471,6 +485,24 @@ func _run_case(name: String) -> void:
 		var small: Image = whole.duplicate()
 		small.resize(525, 300, Image.INTERPOLATE_BILINEAR)
 		small.save_png(out_dir.path_join("%s_full_%03d.png" % [name, f]))
+		if (name == "gy_revive" or name == "ghost_zone") and f in [0, 10, 11, 20, 26, 36, 41, 60]:
+			var pil: Variant = pres.table.piles[0].get(CustomDuelOps.LOC_GRAVE, null)
+			var pstr := str(pil)
+			if pstr.length() > 260: pstr = pstr.substr(0, 260) + "..."
+			print("GHOST %s f=%d busy=%s mode=%s eff=%d model_gy=%d model_top=%d model_zone=%d table_zone=%s detached_0_0=%s detached=%s gy_pile=%s" % [
+				name, f, str(pres.busy()), str(pres.active.get("mode", "none")), pres.frame, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE),
+				int(DuelCardTable.memory_pile(duel, 0, CustomDuelOps.LOC_GRAVE).get("top", -1)),
+				CustomDuelOps.zone_id(duel, 0, ZONE_P), str(pres.table.field[0][ZONE_P]),
+				str(pres.table.detached.has("0:0")), str(pres.table.detached), pstr])
+		if name == "gy_revive" and f in [0, 19, 20, 21, 25, 30]:
+			# The drawn GY pile itself, compared against the same crop on the first frame when the pile was empty.
+			var pc: Vector2 = Geometry.GRAVE[0]
+			var pimg: Image = whole.get_region(Rect2i(Rect2(pc - Vector2(40, 55), Vector2(80, 110))))
+			if _pile_base == null:
+				_pile_base = pimg
+				print("PILEINK f=%d base_taken model_gy=%d table_pile=%s" % [f, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE), str(pres.table.piles[0][CustomDuelOps.LOC_GRAVE])])
+			else:
+				print("PILEINK f=%d ink_vs_empty=%d model_gy=%d table_pile=%s" % [f, _ink_full(pimg, _pile_base), CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE), str(pres.table.piles[0][CustomDuelOps.LOC_GRAVE])])
 		var zc: Vector2 = Geometry.zone(0, _shot_zone, game)
 		var zh: bool = pres.hides(zc)
 		var vis := card_ink > 0
