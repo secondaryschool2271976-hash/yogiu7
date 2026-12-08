@@ -673,7 +673,10 @@ names a race gets a cell on each side of it.
 **Named gaps, written where the next person meets them** (each is also a comment at the code):
 - clause 2's search target, "Cursed Copycat Noble Arms", is in no card table in this tree. It goes on the never-built
   list next to Clock Tower Prison, Dark City at Midnight and the two field spells.
-- the NAME half of clause 3 has no mechanism: nothing in this tree overrides a card's name on the field.
+- the NAME half of clause 3 is not written yet, and the mechanism does exist: `CustomDuelOps.name_matches` honours
+  `state["name_ov"]`, a turn-scoped per-zone-index override that 3214 Prisma already writes, so every name-based lookup
+  would see the new name. What is missing is a route that makes the rename observable to a cell. (Corrected 2026-12-08:
+  the row first landed saying the engine had no name-override mechanism at all, which was wrong.)
 - the Tuner restriction in clause 3 has no property to read: this engine has no Tuner flag.
 
 **Passcode.** Checked against THIS TREE's tables only (`/tmp/pckdata/common/db/cards.json` plus

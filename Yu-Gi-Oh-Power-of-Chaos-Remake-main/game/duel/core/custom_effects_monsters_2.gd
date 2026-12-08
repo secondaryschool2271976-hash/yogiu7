@@ -1389,11 +1389,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.destroy_zone(duel, int(as_pk["p"]), int(as_pk["z"])))
 		return
 	if cid == 3701: # Disguise, the Copycat Hero clause 3: this card's Level becomes the target's until the End Phase
-		# The NAME half of the same clause ("its name also becomes the same") is a NAMED GAP: the engine has no
-		# name-override mechanism at all - card_name() reads the card row, and the only name treatment in the tree is
-		# the per-card flag name_cyber_dragon_turn. The Level is written as a turn-scoped override so it EXPIRES,
-		# which is what "until the End Phase" needs; monster_level reads the two ints and ignores them once the turn
-		# number has moved on.
+		# The NAME half of the same clause ("its name also becomes the same") is NOT written yet, and the reason is not
+		# that the engine lacks a mechanism: CustomDuelOps.name_matches honours state["name_ov"], a turn-scoped
+		# per-zone-index override that 3214 Prisma already writes, so every name-based lookup would see the new name.
+		# What is missing is a route that makes the rename OBSERVABLE to a cell (scan_names only prints card-table
+		# names, and display names still come from the row), and this lane ships a clause only when a cell can drive
+		# it. Corrected 2026-12-08: an earlier version of this comment claimed there was no name-override mechanism at
+		# all, which was wrong. The Level is written as a turn-scoped override so it EXPIRES, which is what "until the
+		# End Phase" needs; monster_level reads the two ints and ignores them once the turn number has moved on.
 		if z < 0 or z >= 5:
 			return
 		var cp_z: int = z
