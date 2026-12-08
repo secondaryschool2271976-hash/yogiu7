@@ -70,6 +70,9 @@ const IDS: Array[int] = [
 	# the Standby tick, and 3647 Swordshield only through a hand activation, so handles() has to accept all three or
 	# the router skips the card before its clause is asked - the trap this file records for 3249, 3212 and 3685.
 	3626, 3633, 3647,
+	# 3701 Disguise, the Copycat Hero: reached through can_special_summon (hand) and can_activate (the equipped
+	# ignition), so handles() has to accept it or the router skips the card before either clause is asked.
+	3701,
 	# 2026-12-08 (Plasma): 3683 Destiny HERO - Plasma is reached through can_normal_summon (to refuse the Normal
 	# Summon), a hand Special Summon, a Main Phase ignition and the continuous enforce pass, so handles() has to
 	# accept it or the router skips the card before any of its clauses is asked.
@@ -559,6 +562,34 @@ static func _dusk_crow_gy(duel, p: int) -> int:
 	return n
 
 
+## Disguise, the Copycat Hero (3701) clause 1: "If you have an Equip Spell in your field or GY".
+## An Equip Spell is decided by the prop's subtype bits - is_spell() plus csub() == 3 - which is the engine's own
+## property, not a name list. Measured over the whole pool: 25 equip Spell rows, all csub 3, no exceptions.
+static func _copycat_has_equip(duel, p: int) -> bool:
+	for z in range(5, 11): # the five Spell & Trap zones and the Field Zone
+		var idx: int = CustomDuelOps.zone_idx(duel, p & 1, z)
+		if idx != 0 and CustomDuelOps.is_spell(duel, idx) and CustomDuelOps.csub(duel, idx) == 3:
+			return true
+	for g in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_GRAVE):
+		var gidx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_GRAVE, g)
+		if CustomDuelOps.is_spell(duel, gidx) and CustomDuelOps.csub(duel, gidx) == 3:
+			return true
+	return false
+
+
+## Disguise, the Copycat Hero (3701) clause 3 target: a Warrior monster with a Level, on either field, not this card.
+## "non-Tuner" is not a property this engine carries (no Synchro), so every Warrior with a Level qualifies and the
+## Tuner restriction is a NAMED GAP, like the name half of the same clause.
+static func _copycat_pred(p: int, self_z: int) -> Callable:
+	return func(d, pl, zz, idx) -> bool:
+		if zz < 0 or zz >= 5 or idx == 0 or not CustomDuelOps.is_face_up(d, pl, zz):
+			return false
+		if pl == (p & 1) and zz == self_z:
+			return false
+		return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 \
+			and CustomDuelOps.monster_level(d, idx) >= 1
+
+
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
 	if cid == 3625:
@@ -568,6 +599,11 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		# so the refusal was true for the wrong reason. With the entry it is reached (probed 2026-12-07) and refuses
 		# because of the Mask Change condition.
 		return false
+	if cid == 3701:
+		# Disguise, the Copycat Hero clause 1: "If you have an Equip Spell in your field or GY: You can Special Summon
+		# this card from your hand." Clause 2 (add "Cursed Copycat Noble Arms" from the Deck) is a NAMED GAP: that card
+		# is in no table in this tree, so the search could only ever find nothing. Clause 3 is below.
+		return loc == CustomDuelOps.LOC_HAND and _copycat_has_equip(duel, p)
 	if cid == 3703:
 		# Heroic Challenger - Knuckle Sword: "If you control a 'Heroic' monster, except a Level 1 monster: You can
 		# Special Summon this card from your hand." The except clause is about the monster you CONTROL, not about
@@ -705,6 +741,14 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if cands.size() > 1 and _alt_black_ask(duel, p, cid, loc, slot, cands, 0):
 				return -1
 			return _alt_black_finish(duel, p, cid, loc, slot, _alt_black_tribute(duel, p, slot))
+		3701: # Disguise, the Copycat Hero: clause 1 is a plain Special Summon from the hand, no cost and no pick,
+			# so this is the 3239 shape with nothing to pay. WITHOUT this case the dispatch falls through to this
+			# function's final "return -1", so can_special_summon answers true and the summon still never happens -
+			# which is exactly what hero97_copycat.json cell 1 measured before this line existed.
+			var cp_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if cp_z >= 0:
+				on_summon_or_flip(duel, p, cp_z, cid, "special")
+			return cp_z
 		3239: # Heroic Challenger - Morning Star
 			var ms_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if ms_z >= 0:
@@ -958,6 +1002,16 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# activation window is the UI's, and this is a NAMED GAP like clause 2.
 			return false
 		return not CustomDuelOps.choose_zone(duel, p, _gainer_pred(p, z), true, false).is_empty()
+	if cid == 3701: # Disguise, the Copycat Hero clause 3: "While this card is equipped with an Equip Card"
+		# The equip condition is the engine's own link table, so the card only offers the effect while an Equip Card is
+		# actually attached to it. Once per turn.
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3701):
+			return false
+		if CustomDuelOps.equip_count_on_monster(duel, p, z) <= 0:
+			return false
+		return not CustomDuelOps.choose_zone(duel, p, _copycat_pred(p, z), true, false).is_empty()
 	if cid == 3622: # Destiny HERO - Malicious: only from the GY, and only with a second copy in the Deck to summon
 		if loc != CustomDuelOps.LOC_GRAVE:
 			return false
@@ -1296,6 +1350,25 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var g45_zf: Dictionary = CustomDuelOps.zflags(duel, p, g45_tz)
 			g45_zf["max_attacks"] = 2
 			g45_zf["gainer_grant"] = g45_tid
+			CustomDuelOps.sync_visuals(duel))
+		return
+	if cid == 3701: # Disguise, the Copycat Hero clause 3: this card's Level becomes the target's until the End Phase
+		# The NAME half of the same clause ("its name also becomes the same") is a NAMED GAP: the engine has no
+		# name-override mechanism at all - card_name() reads the card row, and the only name treatment in the tree is
+		# the per-card flag name_cyber_dragon_turn. The Level is written as a turn-scoped override so it EXPIRES,
+		# which is what "until the End Phase" needs; monster_level reads the two ints and ignores them once the turn
+		# number has moved on.
+		if z < 0 or z >= 5:
+			return
+		var cp_z: int = z
+		CustomDuelOps.mark_hopt(duel, p, 3701)
+		CustomDuelOps.choose_zone_then(duel, p, _copycat_pred(p, cp_z), true, false, func(cp_tgt) -> void:
+			var cp_lv: int = CustomDuelOps.monster_level(duel, int(cp_tgt["idx"]))
+			if cp_lv < 1:
+				return
+			var cp_zf: Dictionary = CustomDuelOps.zflags(duel, p, cp_z)
+			cp_zf["set_level_to_turn_lv"] = cp_lv
+			cp_zf["set_level_to_turn_no"] = CustomDuelOps.turn_number(duel)
 			CustomDuelOps.sync_visuals(duel))
 		return
 	if cid == 3622: # Destiny HERO - Malicious: banish this copy from the GY, then Special Summon a copy from the Deck

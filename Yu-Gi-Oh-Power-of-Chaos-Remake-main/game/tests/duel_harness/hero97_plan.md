@@ -649,3 +649,33 @@ the four lines the category-before-attribute fix removes - 3690 and 3691 each fa
 bits 0 and attribute bits 0. So the order is load-bearing in two independent trees and not a local convenience. Do not
 "simplify" it back to reading the attribute field first: two rows in this pool are non-monsters that carry a stray
 attribute, and the engine ignores that field for them (their ctype is 21 and 22 in the prop, which is what it reads).
+
+## 16. 3701 Disguise, the Copycat Hero: built, measured, and the clause-3 red that was a fixture bug (2026-12-08)
+
+**Row.** id 3701, assigned by the ship lane (this lane did not derive it; see section 13). Index 1901, a free slot in this
+tree's own index space, 0x7fe = 2046 inclusive. Passcode 87750925, LIGHT Level 4 Warrior 1400/1200. prop 687151224,
+which decodes to class 1 (effect), race bits 15 (Warrior), level 4, attribute 1 (LIGHT) - built from the row's own fields,
+not a copied constant, and prop_gate PASSes with it. Art `ad_87750925.webp` in `game/assets/cards/arabic_cards.zip`.
+
+**Cells** (`game/tests/duel_harness/hero97_copycat.json`, four scenarios, all GREEN on the commit that lands this row):
+1. clause 1 measurement: an Equip Spell in the GY is enough to Special Summon it from the hand.
+2. clause 1 control: a non-equip Spell in the GY refuses (the GY holds 2571 Enemy Controller).
+3. clause 3 measurement: equipped via the harness `preequip` link, it takes the Level of a Level 7 Warrior on the field.
+4. clause 3 control: the same board with a Level 7 FIEND refuses.
+
+**The red, and where it actually was.** Clause 3 first ran RED with `can_activate: false`, and the cause was the FIXTURE,
+not the handler: the target cell placed 3618 Evil HERO Vicious Claws, which is a Fiend (type_id 3, race bits 3) at Level 7.
+The predicate requires race 15, so it correctly found no target. The fix was the board (2561 Elemental HERO Neos, a
+Level 7 Warrior by its own row) plus cell 4, which keeps the Fiend in the fixture as the control that proves the predicate
+reads the race. This is the same lesson as the 3705 prop: the race is the field that goes wrong, so every clause that
+names a race gets a cell on each side of it.
+
+**Named gaps, written where the next person meets them** (each is also a comment at the code):
+- clause 2's search target, "Cursed Copycat Noble Arms", is in no card table in this tree. It goes on the never-built
+  list next to Clock Tower Prison, Dark City at Midnight and the two field spells.
+- the NAME half of clause 3 has no mechanism: nothing in this tree overrides a card's name on the field.
+- the Tuner restriction in clause 3 has no property to read: this engine has no Tuner flag.
+
+**Passcode.** Checked against THIS TREE's tables only (`/tmp/pckdata/common/db/cards.json` plus
+`assets/cards/extra_cards.json`). The shipping tree is not visible from this lane, so the merge-time passcode check
+there is OWED and is not closed by a local PASS.

@@ -949,6 +949,11 @@ static func monster_level(duel, idx: int) -> int:
 				return int(zf.get("set_level_to"))
 			if bool(zf.get("set_level_5", false)):
 				return 5
+			# Disguise, the Copycat Hero (3701): "this card's Level ... become the same as that monster's until the
+			# End Phase". Two ints rather than a dict so a cell can assert the level it took, and the turn number is
+			# the engine's nearest clock to the End Phase: once the turn moves on the override is ignored.
+			if int(zf.get("set_level_to_turn_no", -1)) == turn_number(duel) and int(zf.get("set_level_to_turn_lv", 0)) >= 1:
+				return int(zf.get("set_level_to_turn_lv"))
 			# Cyber Dragon Herz (2534): su Nivel pasa a 5 hasta el final de ese turno.
 			if int(zf.get("set_level_5_turn", -1)) == turn_number(duel):
 				return 5
