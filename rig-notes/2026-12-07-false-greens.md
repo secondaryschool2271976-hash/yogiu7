@@ -1293,7 +1293,19 @@ DRIVE 400 frames, dialog answer 1
   AUTO_DLG f0 { "type": 0, "msg": 22, "subs": [], "buttons": 0, "default": -1 } -> 1
 ```
 
-The dialog the drive answered was `msg 22`, the engine's own turn/phase message. So that cell's `dlg_ans: 1` was spent on
+The dialog the drive answered was `msg 22`, the engine's own turn/phase message. The same probe on `horus_batch` cell 9
+(`H3405 Exxod Fires of Rage`, `drive: 40`, `dlg_ans: 1`) answers a different engine dialog, and the same one this document
+has now met three times:
+
+```
+DRIVE 40 frames, dialog answer 1
+  AUTO_DLG f0 { "type": 1, "msg": 204, "subs": [{ "prefix_break": true }], "buttons": 2, "default": -1, "response_prompt": true } -> 1
+```
+
+Both cells are GREEN, with 2 and 3 asserts. So the answer a cell declares is spent on the engine's own message, the card is
+never asked, and the cell still reports a verdict about the card. `msg 204` here, in `leg7`'s 3513 cells and in `2660`
+Exodia is the same dialog, which is why the conditioned setup clear in the harness-level fix is worth having and why the
+per-cell key in entry 18 was the wrong tool for it. So that cell's `dlg_ans: 1` was spent on
 the engine's message and the card was never asked anything: the entry looks like an answer and the answer went somewhere
 else. On build-100 the drive prints only that it answered, not what a later window asked, which is why the dynamic
 second-window count needs the union tree's `queued_before`/`queued_after` counters and cannot be had from here.
