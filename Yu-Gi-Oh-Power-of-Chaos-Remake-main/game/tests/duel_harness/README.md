@@ -670,3 +670,22 @@ each cell's only prompt is the setup's own opening-phase response message (type 
 Both directions are the test. A run of this file that is green on a harness without the clear means the clear has
 leaked somewhere it should not, and a run that is red on a harness with it means the clear has stopped working.
 Green here means the Set landed and survived a turn change; it says nothing about activation.
+## Where the five sweep sets came from (recorded 2026-12-08)
+
+The five `sweep_*.json` files in this directory carry the `st_native` sweep: 848 cells between them -
+`sweep_st_all.json` 268, `sweep_resume.json` 232, `sweep_2754.json` 193, `sweep_2977.json` 94, `sweep_t.json` 61 -
+plus one control per file.
+
+They were produced by `gen_sweep_claims.py`, which is committed beside them. Its inputs are
+`game/assets/cards/extra_cards.json` and the pre-claim sweep files; there is no seed, so the output is a pure function
+of those inputs. `python3 gen_sweep_claims.py` prints what it would change and `--apply` writes it. It appends a
+control cell on every run, so it must be run on the pre-claim files and never twice on a claimed set.
+
+What a green in one of these cells means: the card was Set into its own zone and was still there after a turn change.
+It says nothing about activation. The cells are named "set-then-activate" for historical reasons and are being renamed
+to "set and survives a turn change" so the name stops promising a step the cell does not run.
+
+Which instrument measured them matters and is easy to lose: the pass of 2026-12-07/08 ran on harness
+`88f5b6247ac1c472be77aa0f0acb0e64` at 12755 lines with `display=X11`. That harness does not clear the engine's
+opening-phase response message before an act, so a Quick-Play Spell cell cannot be measured by it - seven such cells
+came back RED for that reason and none of them was a card. A green from that pass is a green of that instrument.
