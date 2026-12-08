@@ -1,5 +1,12 @@
 # False greens: the ways a test result lied, 2026-12-07
 
+**Running count, measured 2026-12-08.** Of the candidates this audit chased to the end, **five were the instrument and
+not the card**: the `summon_hook` route in `hero3_ss.json`, `declare_picks` for a list window at 3273, a dialog answer
+where the prompt is a target picker across the eight flip-on-attack cells, 3214's answer that was never consumed, and
+3212's claim asserting a zone its text does not fix. **One product was confirmed that way** (2641) and 3223 stands on a
+gate-versus-handler disagreement; the product column is **two**. This is a count, not a summary of the rules - the rules
+are the sections, and each one is there because a number was wrong before it.
+
 Each section is one variant: what happened, the evidence that it happened, why the result looked
 trustworthy, and the rule that prevents it. The mechanism is the point. A summary of the rules at
 the top would be exactly the failure this document describes.
@@ -1860,6 +1867,33 @@ route at `hero3_ss.json`, the `declare_picks` for a list window at 3273, the dia
 eight flip cells, 3214's answer that was never consumed, and now 3212's claim asserting a zone the text does not fix.
 Five candidates, five instruments, one product (2641) plus 3223 standing. The document exists because that ratio is
 expensive to discover one cell at a time.
+
+### The same board pollution, second spelling: filler cards put the cards under test in hand
+
+`hero19_b.json`'s 3212 cell, the one that looked like a card that summons without shuffling. On the corpus board the
+declared hand already holds a 2555 and a 3212 before the act runs, because a declared hand is additive with the four
+filler cards the harness deals. Both a body and a Spirit are therefore available without the shuffle ever happening, and
+the cell cannot tell a working shuffle from a skipped one. Rebuilt to the minimal board it is green: the Spirit leaves
+zone 0, Avian arrives, `decktop` is 3212.
+
+This is the same defect as the two 3222 cells, which expected a one-card hand on a board that deals six - one spelling
+is a wrong hand count, the other is the cards under test arriving for free. The rule is one rule: **a cell that reasons
+about its hand must declare the whole hand, or account for the filler.** Where a cell's subject is "this card comes from
+the Deck", a filler copy of that card in the hand makes the cell unfalsifiable.
+
+### Open question: Polymerization with real materials
+
+Measured by the corpus lane on 2026-12-08, not by this audit, and recorded here as a question rather than a defect
+because Polymerization is a card the user reported by name and one measurement is not enough to call it.
+
+Board: hand is Polymerization plus three Blue-Eyes (2000). The act opens the fusion window with **one entry, 379**, the
+pick is taken, the window closes - and then the three materials are still in the hand, 379 never arrives, and 1003
+(Polymerization) has left the hand but is **not in the Graveyard**.
+
+Three facts that do not fit together: the window offered the fusion, so the materials were recognised; the fusion never
+resolved; and the Spell left the hand without reaching the Graveyard. Whether that is a defect in the resolution path or
+in what the cell reads afterwards is what a second measurement has to separate. Not in the product column, and not
+withdrawn either.
 
 ## Not reviewed
 
