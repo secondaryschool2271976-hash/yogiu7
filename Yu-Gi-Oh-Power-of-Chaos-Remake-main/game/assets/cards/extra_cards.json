@@ -357,7 +357,9 @@
   "3657": {"pack": 7, "image": "ad_50491121.webp"},
   "3659": {"pack": 7, "image": "ad_53466826.webp"},
   "3660": {"pack": 7, "image": "ad_58147549.webp"},
-  "3670": {"pack": 7, "image": "ad_61132951.webp"}
+  "3670": {"pack": 7, "image": "ad_61132951.webp"},
+  "3628": {"pack": 7, "image": "ad_56570271.webp"},
+  "3641": {"pack": 7, "image": "ad_63362460.webp"}
  },
  "original_art": {
   "1745": "ad_25290459.webp",
@@ -42683,7 +42685,87 @@
   "prop": 2834563272,
   "frame_type": "effect",
   "card_shape": "effect"
- }
+ },
+  {
+   "index": 2013,
+   "internal_id": 3628,
+   "password": "56570271",
+   "names": {
+    "eng": "Destiny HERO - Disk Commander",
+    "ara": "بطل المصير - زعيم الأقراص | المبارزون العرب"
+   },
+   "descriptions": {
+    "eng": "Cannot be Special Summoned from the GY the turn this card was sent to the GY. If this card is Special Summoned from the GY: You can draw 2 cards. You can only use this effect of \"Destiny HERO - Disk Commander\" once per Duel.",
+    "ara": "(1) لا يمكن استدعاؤه بشكل خاص من المقبرة في الدور الذي أُرسِلت فيه هذه البطاقة إلى المقبرة. (2) إذا اُستُدعِيت هذه البطاقة بشكل خاص من المقبرة: يمكنك سحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ \" بطل المصير - زعيم الأقراص \" مرة واحدة كل مبارزة."
+   },
+   "atk": 300,
+   "defense": 300,
+   "level": 1,
+   "attribute": "dark",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_56570271.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "monster_kind": "effect",
+   "prop": 1123302430,
+   "frame_type": "effect",
+   "card_shape": "effect"
+  },
+  {
+   "index": 2014,
+   "internal_id": 3641,
+   "password": "63362460",
+   "names": {
+    "eng": "Destiny HERO - Celestial",
+    "ara": "بطل المصير - السماوي  | المبارزون العرب"
+   },
+   "descriptions": {
+    "eng": "When this card declares an attack: You can target 1 face-up Spell your opponent controls; destroy it, and if you do, inflict 500 damage to your opponent. While you have no cards in your hand, except the turn this card was sent to the GY: You can banish this card and 1 \"Destiny HERO\" monster from your GY; draw 2 cards. You can only use this effect of \"Destiny HERO - Celestial\" once per turn.",
+    "ara": "(1) عندما تُعلِن هذه البطاقة هجوماً: فيمكنك استهداف سحر 1 مكشوف يتحكم به خصمك؛ دمِّره، وإذا فعلت، فألحق 500 نقطة ضرر بخصمك. (2) بينما لا توجد أي بطاقات في يدك، باستثناء الدور الذي أُرسِلت فيه هذه البطاقة إلى المقبرة: يمكنك استبعاد هذه البطاقة و وحش 1 اخر \" بطل المصير \" من مقبرتك؛ اسحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ\"السماوي - بطل المصير\" مرة واحدة كل دور."
+   },
+   "atk": 1600,
+   "defense": 1400,
+   "level": 4,
+   "attribute": "dark",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_63362460.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "monster_kind": "effect",
+   "prop": 1224032396,
+   "frame_type": "effect",
+   "card_shape": "effect"
+  }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

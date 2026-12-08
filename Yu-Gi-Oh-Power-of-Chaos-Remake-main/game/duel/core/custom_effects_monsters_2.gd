@@ -72,7 +72,7 @@ const IDS: Array[int] = [
 	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
 	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
 	# 3266 Electrum has none, which is why its first cell read the printed 2900).
-	3183, 3213, 3215, 3251, 3263, 3264, 3266, 3268, 3278,
+	3183, 3213, 3215, 3251, 3263, 3264, 3266, 3268, 3278, 3628, 3641,
 	# 3507-3513: the Hermos/Critias Fusion Monsters and Timaeus. They were reachable only through
 	# CONTACT_FUSION_RECIPES or their own summon route, so CustomCardEffects.handles() said false and the
 	# monsters_2 gates (can_normal_summon / can_special_summon / can_activate -> CustomLegendary) never ran
@@ -1719,6 +1719,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3628 and kind == "special" and int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_GRAVE and not bool(CustomDuelOps.pflags(duel, p).get("disk_cmd_used", false)):
+		# Destiny HERO - Disk Commander clause 2: "If this card is Special Summoned from the GY: You can draw 2
+		# cards. You can only use this effect of "Destiny HERO - Disk Commander" once per Duel." ss_src_loc is the
+		# source pile special_summon_from_pile records for exactly this kind of trigger (Molten Zombie 3092 reads it
+		# the same way). The limit is per DUEL, not per turn, so it is a player flag that survives the whole duel
+		# rather than a hopt mark; the flag is what the cell proves by summoning twice in one duel.
+		CustomDuelOps.optional_effect(duel, p, 3628, func() -> void:
+			CustomDuelOps.set_pflag_net(duel, p, "disk_cmd_used", true)
+			CustomDuelOps.draw(duel, p, 2))
 	if cid == 3239 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3239):
 		# Heroic Challenger - Morning Star: "If this card is Normal or Special Summoned: You can add 1 "Heroic"
 		# Spell/Trap from your Deck to your hand." The Heroic S/T in the pool are Heroic Envoy (3185) and Heroic
@@ -2385,6 +2394,23 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			if sp_other >= 0:
 				CustomDuelOps.mark_opt(duel, def_p, 3657, sp_z * 10 + 1)
 				CustomDuelOps.add_battle_atk(duel, def_p, sp_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, def_p, sp_other)))
+	if cid == 3641: # Destiny HERO - Celestial clause 1: "When this card declares an attack: You can target 1 face-up
+		# Spell your opponent controls; destroy it, and if you do, inflict 500 damage to your opponent." The gate is
+		# "is there a face-up Spell on their field", which is what makes the window open; which one is the pick. The
+		# 500 is inside the destroy's own result, so a Spell that survives (a destruction that was refused) takes no
+		# burn with it, which is the "and if you do" the text prints.
+		var cel_can: bool = false
+		for cel_z in range(5, 10):
+			if CustomDuelOps.is_face_up(duel, def_p, cel_z) and CustomDuelOps.is_spell(duel, CustomDuelOps.zone_idx(duel, def_p, cel_z)):
+				cel_can = true
+				break
+		if cel_can:
+			var cel_pick := func(pk: Dictionary) -> void:
+				if CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"])):
+					CustomDuelOps.damage(duel, def_p, 500, false)
+			var cel_run := func() -> void:
+				CustomDuelOps.choose_zone_then(duel, atk_p, func(d, pl, zz, idx): return pl == def_p and zz >= 5 and zz < 10 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_spell(d, idx), true, true, cel_pick)
+			CustomDuelOps.optional_effect(duel, atk_p, 3641, cel_run)
 	if cid == 2822 and CustomDuelOps.is_necrovalley_active(duel): # Gravekeeper's Assailant ("Necrovalley" on either side of the field)
 		if not CustomDuelOps.choose_zone(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true).is_empty():
 			# El jugador elige el objetivo (voz 44513859): choose_zone_then abre la lista de
