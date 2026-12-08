@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "3703 CPU acceptance probe: the opponent holds Knuckle Sword and a Warrior, and the engine's own turn loop runs",
+   "note": "Characterization probe, record_only: this cell asserts nothing about whether the CPU should accept. It exists to answer one question for the row - on this build, does the CPU accept Knuckle Sword's optional effect, and what does its attack phase then do, given that the lock blocks every attack for the turn because no Xyz Monster can exist. p1 is the side the engine plays; p1 holds 3703 and controls 3638 Double Lance (Warrior, Level 4). DISPLAY MODE: xvfb (X11). No answer is declared anywhere: declaring one would measure the declaration, not the CPU's policy.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3703
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "turn_p": 1,
+    "frames": 420
+   },
+   "record_only": true,
+   "record_reason": "CPU optional-effect policy for 3703: unmeasured until now, and the answer decides whether the lock's cost to the CPU is a card defect or a CPU policy defect."
+  }
+ ]
+}

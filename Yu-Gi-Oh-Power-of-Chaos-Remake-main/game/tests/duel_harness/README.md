@@ -170,6 +170,8 @@ Added for hand/set-trap checks over the relay (host and guest are two processes,
 Harness query added: `p0.atkpos.<zone>` (true when the monster is in attack position); used by flip_piper.json (Dragon Piper 39, kaiba).
 Fixture note: card id 0 (Yugi's Blue-Eyes) is treated as "no card" by scenarios; use 2000 for Blue-Eyes White Dragon. In scenario field entries `c`: 0 face-up attack, 1 face-up defense (S/T: face-down), 11 face-down defense.
 
+Fixture note (2026-12-08, the same family as `c:` and the zflag keys - each of these cost a cell that reported green while asserting nothing): `expect_can` is read from INSIDE the act for `can_attack_probe`, so a scenario-level `expect_can` asserts nothing and the run says `NO EXPECTATION REGISTERED`. `turn_no` is a `p16_steps` STEP key, not a scenario key: a scenario-level `turn_no` leaves the duel on the same turn, so a cell about "next turn" quietly measures this turn. `set_pflags` IS scenario-level (one dict per player) and `"value": "turn"` writes the turn number into the flag.
+
 ### Rig: both sims must hold both hands
 `net_client.gd` now places the driver's hand and the holder's hand on both clients (local player is p0 on each side). Before, each client only knew its own hand, so the host's sim saw an empty guest hand and hand-conditioned responses (Dramatic Rescue needs a monster in hand) were never offered. Real play syncs both hands, so the old behaviour was a rig artifact.
 
