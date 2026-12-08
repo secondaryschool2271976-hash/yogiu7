@@ -124,10 +124,13 @@ const SPEC_DARK_EFFECT := 9049
 ## 9050 = any "Masked HERO" monster (the ids live on CustomDuelOps.MASKED_HERO_IDS, which the Mask Change
 ## lane already reads). Contrast HERO Chaos (3278) is "2 Masked HERO monsters".
 const SPEC_MASKED_HERO := 9050
-## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"): 3209
-## Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious, 3683 Plasma, 3687 Dreadnought Master, 3688
-## Dusktopia, 3689 Defender, 3694 Dread Servant.
-const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3683, 3687, 3688, 3689, 3694]
+## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"),
+## all fifteen rows and nothing else: 3209 Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious,
+## 3626 Captain Tenacious, 3627 Departed, 3628 Disk Commander, 3633 Fear Monger, 3641 Celestial, 3643 Dunker,
+## 3683 Plasma, 3687 Dreadnought Master, 3688 Dusktopia, 3689 Defender, 3694 Dread Servant. The six added on
+## 2026-12-08 were in the pool with that exact prefix and were missing from this list, so 3258 Dangerous could
+## not use any of them as its "1 Destiny HERO" material: the card read as implemented and did nothing.
+const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3626, 3627, 3628, 3633, 3641, 3643, 3683, 3687, 3688, 3689, 3694]
 const NEOS_IDS := [2561, 2562, 3212, 3227]
 const NEOSPACIAN_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246]
 
