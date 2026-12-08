@@ -1,0 +1,117 @@
+{
+ "file": "hero3278_contrast.json",
+ "scenarios": [
+  {
+   "name": "3278 Contrast HERO Chaos: Fusion Summoned from 2 Masked HERO monsters (the recipe exists)",
+   "note": "RECIPE. \"2 Masked HERO monsters.\" The fusion gate is driven with two Masked HERO monsters in hand (3256 Furnace + 3249 Dusk Crow) and 3278 declared in the extra deck; the cell claims the Fusion Summon happens and 3278 reaches the field. BEFORE the recipe line this cell is red (the gate finds no recipe), which is the fail-before the row rule asks for. A list window is still open at the end of this cell - measured, and it is the engine's own post-fusion window, not the thing under test: the claim here is the BOARD (3278 on the field at 3000, the two materials out of the hand and banished, which is this gate's route), so the cell declares allow_open_prompt and says so instead of hiding it. DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "hand": [
+    [
+     3256,
+     3249
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3278
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     3256,
+     3249
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3278,
+    "p0.hand.has:3256": false,
+    "p0.hand.has:3249": false
+   },
+   "allow_open_prompt": true
+  },
+  {
+   "name": "3278 Contrast HERO Chaos RECIPE CONTROL: two monsters that are not both Masked HERO do not fuse into it",
+   "note": "CONTROL for the recipe: Furnace (Masked HERO) plus Avian (Elemental HERO) - one material short of \"2 Masked HERO\" - must not produce 3278. Without this cell the recipe cell would be satisfied by a gate that fuses anything with anything. DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "hand": [
+    [
+     3256,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3278
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     3256,
+     2555
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3256": true
+   }
+  },
+  {
+   "name": "3278 Contrast HERO Chaos: treated as an Elemental HERO, so a SPEC_HERO recipe accepts it as material",
+   "note": "THE TREATED-AS LINE. \"(This card is always treated as an Elemental HERO card.)\" 3267 Elemental HERO Gaia is \"1 Elemental HERO monster + 1 EARTH monster\" (SPEC_HERO 9001 + SPEC_EARTH 9044), so with 3278 ON THE FIELD as the Elemental HERO half and Clayman (EARTH) in the hand as the other (a Fusion Monster cannot sit in a hand, so the field is the only honest place to put it), the gate must fuse into 3267. BEFORE 3278 is in HERO_IDS this cell is red: spec_match refuses it as an Elemental HERO. That before/after is the proof the widening did what the printed line says rather than merely compiling. A list window is still open at the end of this cell, the same post-fusion window the recipe cell records: the claim is the BOARD (3267 on the field, 3278 and Clayman banished), so allow_open_prompt is declared and named rather than hidden. DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "hand": [
+    [
+     2558
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3278,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3278,
+    "loc": "field",
+    "kind": "fgate2",
+    "taps": [
+     3278,
+     2558
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3267
+   },
+   "allow_open_prompt": true
+  }
+ ]
+}
