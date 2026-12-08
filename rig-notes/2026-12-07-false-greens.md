@@ -1792,6 +1792,39 @@ of the same cells. The number that moves is 75.
 until it is declared through the path that turns its failure into a pass. Nothing about the game changed; a
 denominator that included designed failures was never a defect count.
 
+### One class, three spellings: the right answer of the wrong kind
+
+Measured 2026-12-08 on harness `a8315e4e`. Three separate cells went red for what turned out to be the same reason, and
+naming it once is cheaper than meeting it three times. In each, the cell declares an answer, the harness delivers it, and
+the effect still does not resolve, because the answer does not fit the prompt that opened.
+
+1. **`declare_picks` for a list window.** `hero3_ss2_3273_3271.json`, the 3273 Solid Soldier twin. After the engine's own
+   "Activate the effect of Elemental HERO Solid Soldier?" is answered, a 2-row window opens and the harness prints
+   "CHOICE opened a declare dialog with 2 row(s) and no declared list_picks; nothing answered", then "a dialog/list window
+   is still open after choice_steps=10". The cell declares `declare_picks: [1]`. Its twin in the same file, 3271, declares
+   `list_picks: [1]` on the same two-candidate board shape and is GREEN. The window wanted a list pick.
+2. **A dialog answer for a target picker.** `p20_native_battle_dlg.json`, Hane-Hane 540 attacked while face down. The
+   engine opens a custom prompt (`msg -1`, `literal: "Choose the target"`, `declare_mode: list`), and the log prints it 122
+   times, each with `-> answer 1` from the harness's `dlg_ans`. The picker never closes because an answer cannot name a
+   zone. The control is `p20_trace_battle4.json`: same card, same board, `ai_battle`, and the cell supplies
+   `"pick": {"p": 1, "loc": 0, "idx": 0, ...}` instead of relying on the answer. It meets one numbered dialog (`msg 109`)
+   and no picker at all, and it is GREEN. `p20_trace_battle2.json` is the same cell without the pick and it is RED.
+3. **An answer the route never opens a prompt for.** `hero3_ss.json`, all three normal-summon cells, driven with
+   `act.kind: "summon_hook"` which calls `on_summon_or_flip` directly (`duel_harness.gd:5906-5920`). The board is unchanged
+   and the harness prints "1 of 1 declared answers were never used" - the answer had nothing to answer. The same card on
+   `summon_trigger` is GREEN (3271).
+
+**And the silent variant, which is worse.** An optional effect with no answer declared at all does not print a pump gap,
+because there is nothing to charge as unused: it simply does nothing and the cell goes red on its expect. Six cells of
+the 75 are exactly this - `ad3` Armed Dragon LV3's standby upgrade, `nachster`'s grave summon, `vampiric`'s Orchis, `vier`'s
+Cyber Dragon Vier, `flip_blanks` 1116 Spear Cretin and `p20_3059` Kotetsu's flip add - each declaring a `summon_trigger` or
+`standby` act with no `answers`, each with the board untouched afterwards.
+
+**The rule.** Before a red is read as a card, find the prompt the cell's answer was meant for, and check that the answer's
+KIND matches the prompt's kind: a dialog answer for a dialog, a list pick for a list window, a zone pick for a target
+picker, and an answer declared at all whenever the effect is optional. A red with no prompt met and no answer declared is
+not a measurement; it is a cell that never asked.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
