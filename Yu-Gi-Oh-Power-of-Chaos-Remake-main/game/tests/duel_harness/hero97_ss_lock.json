@@ -1,0 +1,70 @@
+{
+ "scenarios": [
+  {
+   "name": "3406 Ra's Disciple's lock now binds where the card enters the field: 3622 Malicious cannot summon itself while it is face-up",
+   "note": "Before this change every lock was read only in CustomCardEffects.can_special_summon, which 3622's own resolve does not pass through, so the copy arrived with Ra's Disciple face-up. The assertion is the RESULT: the Deck copy stays in the Deck. 3622's cost is the banish and it is still paid, because the refusal happens at the field entry and not at the activation - a named limitation, not a silent one. RED before the change: the copy leaves the Deck.",
+   "field": [
+    [
+     {
+      "card": 3406,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3622
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3622,
+    "loc": "grave",
+    "settle": true
+   },
+   "expect": {
+    "p0.deck.has:3622": true,
+    "p0.banish.has:3622": true,
+    "p0.grave.has:3622": false
+   }
+  },
+  {
+   "name": "CONTROL: the same 3622 route with no lock up still lands the copy",
+   "note": "Identical board and route without 3406. It proves the refusal above is the lock and not the route.",
+   "grave": [
+    [
+     3622
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3622,
+    "loc": "grave",
+    "settle": true
+   },
+   "expect": {
+    "p0.deck.has:3622": false,
+    "p0.banish.has:3622": true,
+    "p0.grave.has:3622": false
+   }
+  }
+ ]
+}

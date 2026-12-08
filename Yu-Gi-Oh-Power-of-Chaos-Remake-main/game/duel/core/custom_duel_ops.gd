@@ -1465,14 +1465,18 @@ static func _own_cbn(duel, cb: Callable) -> Callable:
 ## Spell they are immune to. Capture the pair where the effect asks, put it back while the answer is applied, and
 ## restore what was there afterwards. A source that is already live is never overwritten: it belongs to the resolution
 ## that owns it, and a stale copy must not relabel another effect's work.
-const SRC_KEYS := ["effect_source", "effect_source_p"]
+## effect_source_id is the third member: WHICH card is resolving. The pair said "a Spell"/"the opponent" and nothing
+## said which card, so a lock whose exception is "by this card's effect" (3406 Ra's Disciple) had no fact to read.
+const SRC_KEYS := ["effect_source", "effect_source_p", "effect_source_id"]
 
 
 static func _src_capture(duel) -> Dictionary:
 	var st: Dictionary = state(duel)
-	if int(st.get("effect_source_p", -1)) < 0 and str(st.get("effect_source", "")) == "":
+	if int(st.get("effect_source_p", -1)) < 0 and str(st.get("effect_source", "")) == "" \
+			and int(st.get("effect_source_id", -1)) < 0:
 		return {}
-	return {"effect_source": str(st.get("effect_source", "")), "effect_source_p": int(st.get("effect_source_p", -1))}
+	return {"effect_source": str(st.get("effect_source", "")), "effect_source_p": int(st.get("effect_source_p", -1)),
+			"effect_source_id": int(st.get("effect_source_id", -1))}
 
 
 static func _src_push(duel, snap: Dictionary) -> Dictionary:
@@ -2871,6 +2875,41 @@ static func ss_route_ok(duel, cid: int) -> bool:
 	return int(state(duel).get("yubel_ss_src", 0)) == src
 
 
+## --- "cannot Special Summon" locks, enforced where the card actually enters the field -------------------------
+## Measured 2026-12-08: every lock was read only in CustomCardEffects.can_special_summon, and the path a card takes
+## when its own effect summons something does not pass through it, so 3622 Destiny HERO - Malicious summoned itself
+## with Ra's Disciple face-up, and every restriction in special_locked was decorative. This is the check that binds.
+## Each lock carries its OWN exception, so there is no shared id list to keep in step:
+##   - kind "heroic" / "hero" (3708, 3617): a card of that archetype may be summoned, whatever is summoning it.
+##   - Ra's Disciple (3406): anything may be summoned BY ITS OWN EFFECT - the test is which effect is running
+##     (effect_source_id), not what is being summoned, because its text is "except by this card's effect".
+##   - Millennium Ankh / Non Aggression Area (cannot_summon_until_turn): no exception at all.
+##   - kind "divine" / "machine": the two kinds that were already read in CustomEffectsMonsters1, same rules here.
+## The player tested is target_p, the player the monster arrives for: that is who "you cannot Special Summon" binds.
+static func ss_lock_refuses(duel, p: int, cid: int) -> bool:
+	p &= 1
+	if cid <= 0:
+		return false
+	var pf: Dictionary = pflags(duel, p)
+	var t: int = turn_number(duel)
+	var src_id: int = int(state(duel).get("effect_source_id", -1))
+	if int(pf.get("cannot_summon_until_turn", -1)) == t:
+		return true
+	if find_zone_of_id(duel, p, 3406, true) >= 0 and src_id != 3406:
+		return true
+	if int(pf.get("ss_lock_until_ep", -1)) == t:
+		var kind := str(pf.get("ss_lock_kind", ""))
+		if kind == "divine":
+			return cid not in EGYPTIAN_GOD_IDS
+		if kind == "machine":
+			var mi: int = card_idx(duel, cid)
+			return mi == 0 or monster_race(duel, mi) != 7
+		if kind == "heroic" or kind == "hero":
+			var hi: int = card_idx(duel, cid)
+			return hi == 0 or not name_matches(duel, hi, kind)
+	return false
+
+
 static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1, ignore_conditions := false) -> int:
 	src_p &= 1
 	target_p &= 1
@@ -2914,6 +2953,8 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	if idx == 0:
 		return -1
 	var cid: int = raw_id(duel, idx)
+	if ss_lock_refuses(duel, target_p, cid):
+		return -1
 	if not ss_route_ok(duel, cid):
 		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers

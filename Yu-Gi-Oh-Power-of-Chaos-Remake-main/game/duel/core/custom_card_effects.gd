@@ -457,6 +457,9 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	st_src["resolve_serial"] = int(st_src.get("resolve_serial", 0)) + 1
 	# Quien resuelve: destroy_zone lo lee para las inmunidades "del rival".
 	st_src["effect_source_p"] = p
+	# QUE carta resuelve: lo lee ss_lock_refuses para las excepciones "excepto por el efecto de esta carta"
+	# (3406 Disciplo de Ra). Se pone y se borra junto al par de arriba, nunca por separado.
+	st_src["effect_source_id"] = cid
 	# Eslabon de la cadena que se esta resolviendo (indice, -1 si la resolucion no viene de la cadena).
 	# Nada lo consume todavia: lo usara la negacion de tirada de los Archfiend para anular este eslabon.
 	st_src["resolving_entry"] = CustomDuelOps.resolving_chain_entry(duel)
@@ -516,6 +519,7 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	if ds_ev:
 		st_src["in_damage_step"] = prev_ds
 	st_src["effect_source_p"] = -1
+	st_src["effect_source_id"] = -1
 	return handled
 
 
@@ -693,6 +697,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	var st_sof = CustomDuelOps.state(duel)
 	var prev_src: int = int(st_sof.get("effect_source_p", -1))
 	st_sof["effect_source_p"] = p & 1
+	# El disparado por Invocacion es un efecto de ESTA carta: ss_lock_refuses lo necesita para que 3406 pueda
+	# invocar con su propio efecto bajo su propia restriccion, y se restaura al salir como el jugador.
+	var prev_src_id: int = int(st_sof.get("effect_source_id", -1))
+	st_sof["effect_source_id"] = cid
 	st_sof["resolution_seq"] = int(st_sof.get("resolution_seq", 0)) + 1
 	var norm_kind: String = "flip_summon" if kind == "flip" else kind
 	if norm_kind == "tribute" and z >= 0 and z < 5:
@@ -745,6 +753,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	if handles(cid):
 		CustomDuelOps.sync_visuals(duel)
 	st_sof["effect_source_p"] = prev_src
+	st_sof["effect_source_id"] = prev_src_id
 
 
 ## Los efectos de fase (Standby, End Phase...) corren en las dos maquinas. Las preguntas del rival que salen de ahi no se
