@@ -41713,10 +41713,12 @@
  "internal_id": 3654,
  "password": "58554959",
  "names": {
-  "eng": "Evil HERO Malicious Edge"
+  "eng": "Evil HERO Malicious Edge",
+  "ara": "بطل الشر ذو النصل الخبيث"
  },
  "descriptions": {
-  "eng": "If your opponent controls a monster, you can Tribute Summon this card face-up with 1 Tribute. If this card attacks a Defense Position monster, inflict piercing battle damage."
+  "eng": "If your opponent controls a monster, you can Tribute Summon this card face-up with 1 Tribute. If this card attacks a Defense Position monster, inflict piercing battle damage.",
+  "ara": "(1) إذا كان خصمك يتحكم بوحش، فيمكنك استدعاء هذه البطاقة بالتضحية بشكل مكشوف بتضحية 1.\n(2) إذا هاجمت هذه البطاقة وحشاً في وضعية الدفاع، فألحق ضرراً نافذاً بخصمك."
  },
  "atk": 2600,
  "defense": 1800,
@@ -41793,10 +41795,12 @@
  "internal_id": 3653,
  "password": "22160245",
  "names": {
-  "eng": "Evil HERO Inferno Wing"
+  "eng": "Evil HERO Inferno Wing",
+  "ara": "جناح بطل الشر الناري"
  },
  "descriptions": {
-  "eng": "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\"\nMust be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. If this card attacks a Defense Position monster, inflict piercing Battle Damage to your opponent. When this card destroys a monster by battle and sends it to the Graveyard: Inflict damage to your opponent equal to either the ATK or DEF (whichever is higher) of the destroyed monster in the Graveyard."
+  "eng": "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\"\nMust be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. If this card attacks a Defense Position monster, inflict piercing Battle Damage to your opponent. When this card destroys a monster by battle and sends it to the Graveyard: Inflict damage to your opponent equal to either the ATK or DEF (whichever is higher) of the destroyed monster in the Graveyard.",
+  "ara": "\"رجل الريش، بطل العناصر\" + \"سيدة انفجار بطل العناصر\"\nيجب استدعاؤها بشكل خاص بـ\"الدمج المظلم\".\n(1) إذا هاجمت هذه البطاقة وحشًا في الدفاع، فألحق ضرر معركة نافذًا بخصمك.\n(2) عندما تدمِّر هذه البطاقة وحشاً بالمعركة وترسِله إلى المقبرة: ألحق ضررًا بخصمك مساويًا لنقاط الهجوم أو الدفاع (أيهما أعلى) للوحش الذي تم تدميره في المقبرة."
  },
  "atk": 2100,
  "defense": 1200,
@@ -41835,10 +41839,12 @@
  "internal_id": 3657,
  "password": "50491121",
  "names": {
-  "eng": "Heroic Challenger - Spartan"
+  "eng": "Heroic Challenger - Spartan",
+  "ara": "المتحدي البطولي - الاسبرطي"
  },
  "descriptions": {
-  "eng": "Once per turn, when an opponent's monster declares an attack: You can target 1 face-up \"Heroic\" monster you control, except this card; this card gains ATK equal to that face-up monster's original ATK, until the end of the Battle Phase."
+  "eng": "Once per turn, when an opponent's monster declares an attack: You can target 1 face-up \"Heroic\" monster you control, except this card; this card gains ATK equal to that face-up monster's original ATK, until the end of the Battle Phase.",
+  "ara": "عندما يعلن وحش للخصم هجوما: يمكنك استهداف وحش 1 \"بطولي\" آخر تتحكم به، باستثناء هذه البطاقة؛ تكسب هذه البطاقة نقاط هجوم مساوية لنقاط هجوم ذلك الوحش المكشوف الأصلية، حتى نهاية مرحلة المعركة."
  },
  "atk": 1600,
  "defense": 1000,
@@ -41875,10 +41881,12 @@
  "internal_id": 3659,
  "password": "53466826",
  "names": {
-  "eng": "Heroic Chance"
+  "eng": "Heroic Chance",
+  "ara": "الفرصة البطولية"
  },
  "descriptions": {
-  "eng": "Target 1 face-up \"Heroic\" monster you control; this turn, double its ATK, but it cannot attack your opponent directly. You can only activate 1 \"Heroic Chance\" per turn."
+  "eng": "Target 1 face-up \"Heroic\" monster you control; this turn, double its ATK, but it cannot attack your opponent directly. You can only activate 1 \"Heroic Chance\" per turn.",
+  "ara": "استهدف وحش 1 \"بطولي\" تتحكم به؛ هذا الدور، ضاعف نقاط هجومه، لكن لا يمكنه الهجوم على خصمك مباشرة. يمكنك فقط تفعيل 1 \"الفرصة البطولية\" كل دور."
  },
  "atk": 0,
  "defense": 0,
@@ -41913,10 +41921,12 @@
  "internal_id": 3660,
  "password": "58147549",
  "names": {
-  "eng": "Masked HERO Goka"
+  "eng": "Masked HERO Goka",
+  "ara": "غوكا، البطل المقنّع"
  },
  "descriptions": {
-  "eng": "Must be Special Summoned with \"Mask Change\". Gains 100 ATK for each \"HERO\" monster in your GY."
+  "eng": "Must be Special Summoned with \"Mask Change\". Gains 100 ATK for each \"HERO\" monster in your GY.",
+  "ara": "يجب استدعاؤه بشكل خاص عبر \"تغيير القناع\" ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. تكسب هذه البطاقة 100 نقطة هجوم على كل وحش \"البطل\" في مقبرتك ."
  },
  "atk": 2200,
  "defense": 1800,
@@ -41955,10 +41965,12 @@
  "internal_id": 3662,
  "password": "45170821",
  "names": {
-  "eng": "Vision HERO Adoration"
+  "eng": "Vision HERO Adoration",
+  "ara": "العشق، بطل الرؤية"
  },
  "descriptions": {
-  "eng": "2 \"HERO\" monsters. Once per turn: You can target 1 face-up monster your opponent controls and 1 other \"HERO\" monster you control; the opponent's targeted monster loses ATK and DEF equal to the ATK of your targeted monster, until the end of this turn."
+  "eng": "2 \"HERO\" monsters. Once per turn: You can target 1 face-up monster your opponent controls and 1 other \"HERO\" monster you control; the opponent's targeted monster loses ATK and DEF equal to the ATK of your targeted monster, until the end of this turn.",
+  "ara": "وحشان 2 \"بطل\"\nمرة واحدة كل دور: يمكنك استهداف وحش 1 مكشوف يتحكم به خصمك ووحش 1 اخر \"بطل\" تتحكم به؛ يخسر وحش الخصم الذي استُهدِف نقاط هجوم ودفاع مساوية لنقاط هجوم وحشك الذي استُهدِف، حتى نهاية هذا الدور."
  },
  "atk": 2800,
  "defense": 2100,
@@ -42500,7 +42512,7 @@
    },
    "descriptions": {
     "eng": "You can target 1 \"HERO\" monster on the field; Special Summon this card from your hand in Defense Position, and if you do, that monster gains 300 ATK. You can only use this effect of \"Evil HERO Vicious Claws\" once per turn. If a monster(s) you control is destroyed by battle or card effect, while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions \"Dark Fusion\" in your GY, you can destroy 1 card on the field. You can only use this effect of \"Evil HERO Vicious Claws\" once per Duel.",
-    "ara": "يمكنك استهداف 1 وحش \"بطل\" على الملعب؛ استدعِ هذه البطاقة خاصًا من يدك في وضع الدفاع، وإذا فعلت، يربح ذلك الوحش 300 نقطة هجوم. يمكنك استخدام تأثير هذه البطاقة مرة واحدة فقط في الدور."
+    "ara": "(1) يمكنك استهداف وحش 1 \"بطل\" في الملعب؛ استدع هذه البطاقة بشكل خاص من يدك في وضعية الدفاع، وإذا فعلت، يكسب ذلك الوحش 300 نقطة هجوم. يمكنك فقط استخدام هذا التأثير لـ\"بطل الشر ذو المخلب الشرس\" مرة كل دور.\n(2) إذا تم تدمير وحش(وحوش) تتحكم به بالمعركة أو بتأثير بطاقة: فيمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك، ثم، إذا كنت تملك وحشًا في مقبرتك يتضمن \"الدمج المظلم\"، فيمكنك تدمير بطاقة 1 في الملعب. يمكنك فقط استخدام هذا التأثير لـ\"بطل الشر ذو المخلب الشرس\" مرة كل دور."
    },
    "atk": 2500,
    "defense": 2500,
