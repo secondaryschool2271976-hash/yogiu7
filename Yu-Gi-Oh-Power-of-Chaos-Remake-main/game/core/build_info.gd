@@ -34,11 +34,27 @@ static func make_label(top_right := false) -> Label:
 	# tapado y la version no se ve. Sigue bajo los CanvasLayer de dialogos y overlays.
 	label.z_index = 4096
 	if top_right:
-		# En el duelo: pequena y tenue, sin tapar tablero ni el boton de chat.
-		label.modulate = Color(1, 1, 1, 0.65)
+		# En el duelo: pequena, en la esquina, y sobre el arte de las cartas del rival. A 12 pt y al
+		# 65% de opacidad el texto se perdia en el dibujo: en una captura parecia un rotulo cortado y
+		# roto. Lleva una placa oscura pegada a las letras - mismo tamano, misma esquina, mismo borde
+		# derecho en x=792 - para que se lea sin tapar mas tablero del que ya tapaba.
 		label.add_theme_font_size_override("font_size", 12)
-		label.position = Vector2(552, 6)
+		label.add_theme_color_override("font_color", Color(0.85, 0.88, 0.93, 0.95))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var font: Font = label.get_theme_font("font")
+		var tw := 150.0
+		if font != null:
+			tw = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(0.03, 0.045, 0.08, 0.80)
+		plate.set_corner_radius_all(3)
+		plate.content_margin_left = 5.0
+		plate.content_margin_right = 5.0
+		plate.content_margin_top = 1.0
+		plate.content_margin_bottom = 1.0
+		label.add_theme_stylebox_override("normal", plate)
+		label.size = Vector2(ceilf(tw) + 10.0, 18)
+		label.position = Vector2(792.0 - label.size.x, 6)
 	else:
 		label.modulate = Color(1, 1, 1, 0.9)
 		label.add_theme_font_size_override("font_size", 14)
