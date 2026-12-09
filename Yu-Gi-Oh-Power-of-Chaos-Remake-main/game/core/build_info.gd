@@ -27,6 +27,10 @@ static func make_label(top_right := false) -> Label:
 	var label := Label.new()
 	label.name = "BuildVersionLabel"
 	label.text = text()
+	# Fuente explicita del proyecto, no la del tema por defecto ni un fallback del sistema: si el
+	# rotulo cae en otra fuente, el texto (que lleva letras fuera de ASCII) se dibuja distinto o
+	# con cuadros en un telefono con otro tipo de letra instalado.
+	label.add_theme_font_override("font", Assets.ui_font(700))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.focus_mode = Control.FOCUS_NONE
 	label.size = Vector2(240, 18)
@@ -71,6 +75,8 @@ static func make_badge() -> CanvasLayer:
 	var label := Label.new()
 	label.name = "BuildVersionBadge"
 	label.text = display()
+	# Misma razon que en make_label: fuente del proyecto, fijada aqui, no la del sistema.
+	label.add_theme_font_override("font", Assets.ui_font(700))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.focus_mode = Control.FOCUS_NONE
 	label.add_theme_font_size_override("font_size", 24)
