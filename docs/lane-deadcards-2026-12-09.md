@@ -131,3 +131,39 @@ xvfb-run -a <godot 4.7.2> --rendering-driver opengl3 --audio-driver Dummy --path
 Pack: MediaFire `YU_GI_OH_DATA.pck`, 307,552,788 bytes, extracted to `/tmp/data` (8,336 files, 306,787,695 bytes),
 `common/bin/card_id.bin` md5 `00129527721aa4f71e1d8e5e519029f9`, `common/duel/yugi_image.bin` md5
 `e7c4a51257d1382cf6342e4c1aae3e8d`. Harness `md5=3f29005bb0963558b7c32c1699f9b813`, 15,614 lines, `display=X11`.
+
+## 8. The attack driver: what works, and the exact op that is missing
+
+Main routed two working attack cells at this lane (`coin_call_2877_kryuel.json` on `lane/coin2877-3610-2774`,
+`lane_fz_2645_real.json` on `lane/fieldzone-audit`). Both use the same shape, and it **works on this tree**:
+
+```json
+"act": {"p": 0, "kind": "st_native", "steps": [
+  {"op": "next_turn", "n": 2},
+  {"op": "attack", "z": 0, "dz": 0, "frames": 260, "dlg_ans": 0}]}
+```
+
+**Canary, GREEN (measured 2026-12-09):** P0's 2555 (1000) attacks P1's 81 (2400) →
+`ST_NATIVE attack z=0 id=2555 atk=1000 mask=0x4`, `attack result lp0=6600 lp1=8000`, cell GREEN, 6.1 s.
+My earlier `ai_battle` shape was the problem, not the tree; the README canary class stands and this shape replaces it.
+
+**What it still cannot do: declare a DIRECT attack.** The op takes `dz` = the defender's MONSTER zone and drives the
+engine's zone-target path. With `dz: 0` the attack lands on that monster even when
+`CustomCardEffects.can_direct_attack` returns true:
+
+| arm | board | reading |
+| --- | --- | --- |
+| 396 Leghul, `can_direct_attack` forced true | 396 (300) vs a Defence Position 2000 (2500 DEF) | `attack z=0 id=396 atk=300 mask=0x4`, `result lp0=5800 lp1=8000` — the attack went at the monster and the ATTACKER took 2200 |
+| CONTROL 2555 (1000), no clause | same board | `attack z=0 id=2555 atk=1000 mask=0x4`, `result lp0=6500 lp1=8000` — also at the monster |
+
+The mask is **0x4 in both arms**, identical for a direct attacker and a vanilla, so this path does not consult the
+direct-attack clause at all. The `can_direct_attack` arm for 396/397/421/634 was therefore **reverted, not shipped**:
+it was written, measured, changed nothing observable, and a clause that cannot be witnessed is not a fix.
+
+**The instrument ask (for whoever owns `duel_harness.gd`):** one `st_native` step op that declares an attack on the
+PLAYER rather than on a monster zone — e.g. `{"op":"attack","z":0,"dz":-1}` routed to the engine's direct-attack
+target instead of `f570cb0`'s zone mask, or a printed mask line that exposes which target the engine considers legal.
+The cell that would then exist asserts: P0's 396 (300 ATK) attacks while P1 controls a Defence Position 2000 (2500
+DEF) → `p1.lp == 7700` and `p1.field.0 == 2000`; control with 2555 (1000 ATK) on the same board → `p1.lp == 8000`.
+The same op unblocks 744 Panther Warrior and 796 Total Defense Shogun (attack from Defence Position) and the
+battle-window group in row 9 of the table.
