@@ -102,13 +102,13 @@ GREEN, and `field_2577_limit.json` did not get a run).
 |---|---|---|---|---|---|---|
 | 1131 | Continuous | Messenger of Peace | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
 | 1157 | Normal | Nobleman of Crossout | native engine | **WORKS** | sp2_b38.json | p1's only face-down monster 7 is destroyed and removed from play (p1 banish=[7], grave empty). Opponent-side designate shape from the spells-1 lane: `answers: [0]` plus a pick on the opponent's side (`pick_p: 1, pick_loc: 0, pick_i: 0`) on the activate step, with exactly ONE legal target on the board so the engine's pick and a player's pick cannot differ. |
-| 1158 | Normal | Nobleman of Extermination | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1158 | Normal | Nobleman of Extermination | native engine | **UNMEASURED** | sp2_b52.json | Already set in z5, p1 has face-down S/T 300 in z5, `designate: [{p:1,z:5}]`. On a1f54102 the accept is sent to msg 144 and consumed on the right card (`entry=0x0000f266 idx=614 id=300 flags=0x00`, `DESIGNATE consumed msg=-1 -> p1 zone 5`), and then nothing happens: the card is still face-down in p1's z5 and p1's banished pile is empty. Same shape as 1539 and 1550: the window closes on the named card and the effect does not apply. Route/instrument, not a card verdict (Update 19). |
 | 1159 | Normal | The Shallow Grave | native engine | **WORKS** | sp2_b6.json | Each player Special Summons from their own GY. |
 | 1160 |Equip|Premature Burial|native engine| **WORKS** | sp2_b19.json | Pay 800 LP (8000 -> 7200), the monster 40 is Special Summoned from the GY in Attack Position and equipped with this card (field 0: 40@1400, 1160 in z5). 2 claims. |
 | 1161 | Continuous | Inspection | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1162 | Continuous | Prohibition | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1179 | Quick-Play | Sebek's Blessing | native engine | **NO CELL** | qp_draw_window.json | no cell exercises this card yet |
-| 1181 | Normal | Riryoku | native engine | **NO CELL** | zz_lv6_riryoku.json | no cell exercises this card yet |
+| 1181 | Normal | Riryoku | native engine | **WORKS** | sp2_b53.json | Already set in z5, two designate picks, and the roles are positional: the FIRST pick is the monster halved, the SECOND the monster boosted. `[{p:1,z:0},{p:0,z:0}]` gives 81 2400 -> 1200 and 40 1400 -> 2600, exactly the assertion. The b52 cell with the two picks the other way round gave the mirror image (40 -> 700, 81 -> 3100), so the reading is confirmed in both directions. My first expectation had the roles backwards. |
 | 1182 |Equip|Sword of Dragon's Soul|native engine| **WORKS** | sp2_b15.json | +700 on the Warrior 40 (Celtic Guardian 1400 -> 2100); control on the Dragon 2000 (base 3000) leaves it at 3000, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
 | 1183 | Normal | Seal of the Ancients | native engine | **WORKS** | sp2_b8.json | Pays its 1000 LP. |
 | 1203 | Quick-Play | Graceful Dice | native engine | **NO CELL** | qp_draw_window.json | no cell exercises this card yet |
@@ -147,7 +147,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1450 |Equip|Mage Power|native engine| **WORKS** | sp2_b14.json | +500 for each own Spell/Trap (itself): 40 goes 1400 -> 1900. Bonus measured, designate pick made by the end-of-cell pump. |
 | 1451 | Quick-Play | Offerings to the Doomed | native engine | **WORKS** | sp2_b17.json | The designate takes the first legal target, p0's own face-up 40, and destroys it (p0 grave [40, 1451]). My first claim named p1's 81 and was wrong; the card is fine. |
 | 1538 | Continuous | The Dark Door | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
-| 1539 | Normal | Spiritualism | native engine | **UNMEASURED** | sp2_b16.json,sp2_b17.json | The designate window closes and 1539 resolves, but after the answer p1's S/T 300 is still in its zone while p1's deck grows by one, so the cell cannot say what the card did with the target. Needs a p1 S/T-zone reader plus the designate pick inside the act. |
+| 1539 | Normal | Spiritualism | native engine | **UNMEASURED** | sp2_b16.json,sp2_b17.json,sp2_b52.json,sp2_b53.json | The accept now closes msg 166 on the named S/T (`DESIGNATE consumed msg=-1 -> p1 zone 5`) with a face-down card (`flags=0x00`) and with a face-up one (`flags=0x02`), and in both shapes the card stays in p1's zone and p1's hand count stays 5. So it is not the entry flags: the window closes on the right card and the effect does not apply (Update 19). |
 | 1540 |Equip|Cyclon Laser|native engine| **WORKS** | sp2_b29.json,sp2_b30.json | Equip only to Gradius: preequipped on Gradius 1339 (1200 ATK) the ATK reads 1500, the control with no equip reads 1200. The link applies at setup, so the claim is a static one (allow_static_expect). Gradius's internal id comes from the pack: card_nameeng.bin holds 1115 fixed 64-byte name records, row 558 reads 'Gradius', and card_id.bin's u16 at that same row is 1339. |
 | 1541 | Continuous | Spirit Message "I" | native engine | **NO CELL** | dark_sanctuary.json,ds_card_1542.json,ds_card_1543.json | no cell exercises this card yet |
 | 1542 | Continuous | Spirit Message "N" | native engine | **NO CELL** | dark_sanctuary.json,ds_card_1542.json,ds_card_1543.json | no cell exercises this card yet |
@@ -679,3 +679,25 @@ No link, ATK flat, and the card in the GY. My earlier cells targeted 34 (Dark Ma
 **Void cells.** `sp2_b41`'s answer-tail shapes and `sp2_b42`-`sp2_b44`'s pre-accept designate shapes are superseded by the accept fix; they are kept in the tree as the record of the defect, not as measurements.
 
 **Counts now: 64 WORKS, 1 FAILS (1550), 10 UNMEASURED, 59 NO CELL, 1 NO HANDLER of 135.**
+
+## Update 19: the accept unlocks monster-target cards, Spell/Trap-zone targets still do not apply
+
+Harness `a1f54102` (release/next 23a8b997). Everything below is one pin.
+
+**1181 Riryoku: WORKS.** The two designate picks are positional, first halved, second boosted. `[{p:1,z:0},{p:0,z:0}]` gives 81 2400 -> 1200 and 40 1400 -> 2600; the mirror order gives 40 -> 700 and 81 -> 3100. My first expectation had the roles backwards, said here as an expectation error.
+
+**1539 Spiritualism and 1158 Nobleman of Extermination: UNMEASURED, and the shape is narrow.** Both name a card in the OPPONENT's Spell/Trap zone. The accept is sent and the window closes on the named card:
+
+```
+DESIGNATE accept 1 sent to the open window msg=166 with the cursor on p1 loc0 i5
+DESIGNATE click frame: slot p1 loc0 i5 entry=0x0000f266 idx=614 id=300 flags=0x02
+DESIGNATE consumed msg=-1 -> p1 zone 5: the window closed after the click
+```
+
+and then the card is still in the zone, p1's hand count unchanged, p1's banished pile empty. It is not the entry flags: the face-down shape (`flags=0x00`) and the face-up shape (`flags=0x02`) behave the same. So the split is by target kind, not by card: monster targets apply (1213, 1181), Spell/Trap-zone targets close the window and do not apply. That is one finding for the instrument lane, not three card rows.
+
+**Fixture values from the instrument lane**, for anyone writing attribute fixtures: monster_attr reads 34 -> 2, 81 -> 2, 40 -> 5, 5 -> 2. So 2 is DARK and 5 is EARTH; anything else needs measuring, not assuming.
+
+**1550 stays as written** with the uncertainty named: the link is registered (0x500), the equipped state is not (eq0=0), ATK stays at base 1400, and the card sits in the GY. Whether eq0 counts equipped monsters or equip links decides whether that is a defect or only "ATK never moved"; that answer is with the instrument lane.
+
+**Counts now: 65 WORKS, 1 named defect candidate (1550, verdict held), 10 UNMEASURED, 58 NO CELL, 1 NO HANDLER of 135.**
