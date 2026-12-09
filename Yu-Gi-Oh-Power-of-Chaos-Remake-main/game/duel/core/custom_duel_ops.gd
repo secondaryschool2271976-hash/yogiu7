@@ -6153,6 +6153,91 @@ static func spell_immune_from_card(duel, p: int, z: int) -> bool:
 	return cid == 2993 # Guardian Kay'est: unaffected by Spell effects
 
 
+## The chain link the engine is executing right now, or -1. The resolution cursor (0xa15fcf) points at the link
+## being resolved while its script runs (f53c2a0 states 3/5 read the entry with that cursor) and one past the end
+## once the link's commands have been queued and the cursor advanced (state 6) - both are the same link, so the
+## read falls back one entry when the cursor has run past the end of the list. Joey's cursor is not identified,
+## so it answers -1 rather than guessing.
+static func native_resolving_entry(duel) -> int:
+	if is_joey(duel):
+		return -1
+	var n: int = duel.m.u16(0xa15fc0)
+	if n <= 0:
+		return -1
+	var i: int = duel.m.u8(0xa15fcf)
+	if i >= n:
+		i -= 1
+	if i < 0 or i >= n:
+		return -1
+	return i
+
+
+## Controller of the link being resolved when that link is a Spell Card, else -1. Riryoku's two writes (the
+## halving flag at f54b270 and the kind-4 ATK link at f543e20) run after invoke_original has returned, so
+## state["native_src"] is already erased when they execute; the chain entry is still on the list, and it is the
+## only record of the resolving card that survives into them. Measured 2026-12-09 on build-135: at both writes
+## native_src is null and entry[0] is the Spell (type 0x16, controller 0) with the cursor already at 1.
+static func native_resolving_spell_p(duel) -> int:
+	var i: int = native_resolving_entry(duel)
+	if i < 0:
+		return -1
+	var e: int = 0xa15e80 + i * 0x14
+	var ix: int = duel.m.u16(e) & 0xfff
+	if ix == 0 or ctype(duel, ix) != 0x16:
+		return -1
+	return duel.m.u16(e + 2) & 1
+
+
+## Riryoku 1181, the halving half: a Spell that would halve a monster unaffected by Spell effects does nothing to
+## it. Read at the WRITER (duel_port_d.gd f54b270, the only writer of flag bit 0x10 of zone+0x8e), never at the
+## readers f546470/f53fbd0, so the flag is never set for the monster in the first place.
+static func native_spell_stat_refused_here(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var src: int = native_resolving_spell_p(duel)
+	if src < 0:
+		return false
+	if spell_immune_from_card(duel, p, z):
+		return true
+	return spell_stat_blocked(duel, p, z, src)
+
+
+## One refusal covers one resolution: the entry it happened on is recorded, and the gain guard only reads it while
+## that same entry is the one being resolved. duel_port_f.gd erases it when a native link starts, so a later Spell
+## that lands on the same entry index cannot inherit it.
+static func native_spell_stat_refuse(duel, p: int, z: int) -> void:
+	var st: Dictionary = state(duel)
+	st["native_spell_refused_entry"] = native_resolving_entry(duel)
+	# The amount the card would have taken from this monster: the same half the reader would have applied
+	# (f53fbd0, half rounded up). Riryoku transfers exactly this number to its other target.
+	st["native_spell_refused_amount"] = (eff_atk(duel, p, z) * 5 + 5) / 10
+
+
+static func native_spell_stat_refused(duel) -> bool:
+	if native_resolving_spell_p(duel) < 0:
+		return false
+	return int(state(duel).get("native_spell_refused_entry", -2)) == native_resolving_entry(duel)
+
+
+## Riryoku 1181, the gain half: a kind-4 link carries a raw ATK delta, and the amount it carries is the half taken
+## from the other target. When this resolution's halving was refused on an immune monster, the transfer must not
+## happen either - otherwise the halved monster keeps its 2300 and the other one still gains 1150 out of nothing.
+## A Spell's ATK gain also never lands on an immune monster of its own.
+static func native_spell_stat_gain_blocked(duel, p: int, z: int, amount: int) -> bool:
+	if native_resolving_spell_p(duel) < 0:
+		return false
+	if native_spell_stat_refused_here(duel, p, z):
+		return true
+	if not native_spell_stat_refused(duel):
+		return false
+	# Only the amount taken from the refused halving is refused, not every kind-4 link in the resolution: a card
+	# that refuses one target and separately grants a FIXED bonus to another monster keeps that bonus, because its
+	# amount is not the number recorded here. The guard would be wrong only for a card that refuses a halving and
+	# then transfers a bonus of exactly the same value to a different monster - indistinguishable from Riryoku's
+	# transfer by the data the write carries.
+	return amount == int(state(duel).get("native_spell_refused_amount", -1))
+
+
 ## "Unaffected by your opponent's activated Trap effects": the Trap-side sibling of spell_immune_at (flag trap_immune for
 ## any Trap, trap_immune_opp only when the resolving Trap belongs to the other player). Called where wildheart_trap_immune is
 ## called, which is what makes it bite; it only ever sees Traps our own code resolves, because the effect source is set by

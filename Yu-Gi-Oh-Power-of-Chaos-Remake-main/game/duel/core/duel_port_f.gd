@@ -1704,6 +1704,9 @@ func f53ca00() -> int:
 			var nat_st: Dictionary = CustomDuelOps.state(self)
 			var nat_prev: Variant = nat_st.get("native_src", null)
 			nat_st["native_src"] = {"p": m.u16(entry + 2) & 1, "type": ctype(m.u16(entry) & 0xfff)}
+			# A Spell-stat refusal (custom_duel_ops.native_spell_stat_refuse) belongs to one resolution only.
+			nat_st.erase("native_spell_refused_entry")
+			nat_st.erase("native_spell_refused_amount")
 			var result := invoke_original(target, [entry, 0 if count < 2 else entry - 0x14])
 			if nat_prev == null:
 				nat_st.erase("native_src")

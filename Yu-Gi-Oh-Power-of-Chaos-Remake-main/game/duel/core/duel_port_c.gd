@@ -50,6 +50,13 @@ func f543cf0(p: int, z: int) -> int:
 ## jugador). Si ya existe (y kind no es 10) incrementa su contador (byte alto de +0x48).
 func f543e20(where: int, link: int, kind: int) -> int:
 	var z := (where >> 8) & 0xff
+	# Riryoku 1181 (and any native Spell that transfers ATK the same way): kind 4 is a raw ATK delta. It is added
+	# after the resolution window has closed, so native_src is already gone here - the guard reads the chain entry
+	# that is still being resolved instead. Refused when this resolution's halving was refused on a monster
+	# unaffected by Spell effects (the amount it carries would be taken from nothing), or when the link would land
+	# on such a monster itself.
+	if kind == 4 and z < 5 and CustomDuelOps.native_spell_stat_gain_blocked(self, where & 1, z, link & 0xffff):
+		return 0
 	var zone := 0xa1195c + (where & 1) * PS + z * 0x94
 	var n := m.u16(zone + 0x88)
 	if (kind & 0xffff) != 10:
