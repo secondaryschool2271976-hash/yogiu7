@@ -11,6 +11,12 @@ hand, one material clicked in each run - the first copy in one, the second copy 
 and the graveyard says which copy was consumed (34 in the first run, 2034 in the second) with the other one
 left in hand. A single green would only show that the fusion completes; the pair shows the choice is respected.
 
+**A stated gap: no cell reaches the fusion pile except by Polymerization.** Every cell in these files that puts a
+monster from the fusion pile onto the field does it by activating 1003 and fusing. A card that is Special
+Summoned out of the Extra Deck by its own procedure - the Union Contact fusions 2687/2688/2689/2691, which
+banish their named materials instead of fusing - has no cell shape here and no known drive, so the route has to
+be established before a cell is written for it.
+
 Three hypotheses died on this question, kept here so nobody revives them:
 
 - `closed=-1` as a real close value: it was never a measurement. `closed` was read from `duel.get("answer")`, a
