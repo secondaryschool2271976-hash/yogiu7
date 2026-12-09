@@ -310,3 +310,23 @@ ST_EQ eq0=0 link0=0 atk0=800 base0=800 gy_n=0        <- the control, same Set an
 custom code, so the custom layer writes the link itself and the hand shape happens to measure it; a native equip goes
 through the engine's own designate window, which is the thing that cannot be answered, so the hand shape is a
 non-measurement there. Same cell shape, different verdict, and the difference is the card's provenance, not the fixture.
+
+### 3909 Valkyrie's Embrace - IMPLEMENTED AND MEASURED GREEN
+
+Text: *"If all monsters you control are 'Valkyrie' monsters: Target 1 Attack Position 'Valkyrie' monster you control and 1
+face-up monster your opponent controls; change your monster to Defense Position, and if you do, banish that opponent's
+monster. You cannot Special Summon monsters the turn you activate this card, except 'Valkyrie' monsters. You can only
+activate 1 'Valkyrie's Embrace' per turn."*
+
+Implemented: id in `IDS`; `can_activate` case requiring every monster you control to be named "Valkyrie", at least one of
+them face-up in Attack Position, a face-up monster on the opponent's side, and the once-per-turn slot
+(`can_hopt`); `resolve` marks the slot and runs `_valkyrie_embrace_resolve`, which changes the position first and queues the
+banish after it, so a refused position change cannot banish anything. One legal target on a side is applied, two or more ask.
+
+Cell `lane3_3909_valkyries_embrace.json`, 2 cells, `EXIT code=0`:
+- `GREEN` - Brunhilde (3906, Attack Position) turns to Defense (`p0.atkpos.0` false), the opponent's 81 leaves the field
+  (`p1.banish.has:81` true), and 3906 stays on the field.
+- `GREEN` - the control: same board, no Valkyrie's Embrace, the same claim - it fails.
+
+**Named gap:** the "you cannot Special Summon except Valkyrie monsters this turn" clause is not implemented; there is no
+per-turn summon lock of that shape wired for a spell here, and the card does not pretend to have one.

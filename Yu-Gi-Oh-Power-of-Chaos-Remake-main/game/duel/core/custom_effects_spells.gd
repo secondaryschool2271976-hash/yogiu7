@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902,
+	3615, 3697, 3698, 3900, 3915, 3902, 3909,
 	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
 ]
 
@@ -226,6 +226,40 @@ static func _heroic_zone(duel, p: int) -> int:
 
 
 ## Rainbow Bridge Bifrost (3902, printed password 99000003, anime text): the face-up "Valkyrie" monsters this player may point at.
+## Valkyrie's Embrace (3909): the position change comes first and the banish only follows it ("and if you do"), so
+## a change the engine refuses must not banish anything.
+static func _valkyrie_embrace_resolve(duel, p: int) -> void:
+	var opp: int = 1 - p
+	var ve_own: Array = []
+	for vez in 5:
+		var vei: int = CustomDuelOps.zone_idx(duel, p, vez)
+		if vei != 0 and CustomDuelOps.is_face_up(duel, p, vez) and CustomDuelOps.name_matches(duel, vei, "valkyrie") and CustomDuelOps.is_atk_pos(duel, p, vez):
+			ve_own.append(vez)
+	if ve_own.is_empty():
+		return
+	var ve_foe: Array = []
+	for voz in 5:
+		var voi: int = CustomDuelOps.zone_idx(duel, opp, voz)
+		if voi != 0 and CustomDuelOps.is_face_up(duel, opp, voz):
+			ve_foe.append(voz)
+	if ve_foe.is_empty():
+		return
+	var ve_banish = func() -> void:
+		if ve_foe.size() == 1:
+			CustomDuelOps.banish_zone(duel, opp, int(ve_foe[0]))
+		else:
+			CustomDuelOps.choose_zone_then(duel, opp, func(d, pl, zz, idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), false, false, func(pick2) -> void:
+				CustomDuelOps.banish_zone(duel, opp, int(pick2["z"])))
+	var ve_take_own = func(ve_z: int) -> void:
+		CustomDuelOps.change_position(duel, p, ve_z, 1, 1)
+		CustomDuelOps.after_queue(duel, ve_banish)
+	if ve_own.size() == 1:
+		ve_take_own.call(int(ve_own[0]))
+	else:
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "valkyrie") and CustomDuelOps.is_atk_pos(d, p, zz), false, false, func(pick) -> void:
+			ve_take_own.call(int(pick["z"])))
+
+
 static func _bifrost_targets(duel, p: int) -> Array:
 	var out: Array = []
 	for bf_z in 5:
@@ -750,6 +784,26 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return true
 		2902: # Combination Attack
 			return CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _combo_attack_candidates(duel, p).is_empty()
+		3909: # Valkyrie's Embrace: every monster you control is a "Valkyrie", one of them is in Attack Position, and the opponent controls a face-up monster
+			if not CustomDuelOps.can_hopt(duel, p, 3909):
+				return false
+			var ve_all: bool = true
+			var ve_atk: bool = false
+			for ve_z in 5:
+				var ve_i: int = CustomDuelOps.zone_idx(duel, p, ve_z)
+				if ve_i == 0:
+					continue
+				if not CustomDuelOps.name_matches(duel, ve_i, "valkyrie"):
+					ve_all = false
+				elif CustomDuelOps.is_face_up(duel, p, ve_z) and CustomDuelOps.is_atk_pos(duel, p, ve_z):
+					ve_atk = true
+			if not ve_all or not ve_atk:
+				return false
+			for vo_z in 5:
+				var vo_i: int = CustomDuelOps.zone_idx(duel, opp, vo_z)
+				if vo_i != 0 and CustomDuelOps.is_face_up(duel, opp, vo_z):
+					return true
+			return false
 		2904, 3018, 3047, 3053, 3083, 3611: # Ritual Spells: needs the Ritual Monster in hand and enough Levels to Tribute
 			return _can_ritual(duel, p, cid)
 		2918: # Double Spell
@@ -833,6 +887,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3909: # Valkyrie's Embrace: change 1 Attack Position "Valkyrie" you control to Defense Position, then banish 1 face-up monster the opponent controls
+		CustomDuelOps.mark_hopt(duel, p, 3909)
+		_valkyrie_embrace_resolve(duel, p)
+		return true
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)
 		return true
