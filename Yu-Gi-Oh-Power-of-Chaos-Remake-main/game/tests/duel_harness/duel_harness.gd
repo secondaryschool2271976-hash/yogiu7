@@ -3234,6 +3234,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _eng_m = duel.engine if duel is JoeyPresentationAdapter else duel
 	print("mode: game=", _arg("game", "yugi"), " rules_game=", str(_eng_m.rules_game) if "rules_game" in _eng_m else ("joey-engine(" + str(duel.get("rules_game")) + ")"), " class=", _eng_m.get_class())
 	print("before: ", _state(duel))
+	# A placed card can be gone before the act. The setup placement writes the card into its zone without checking
+	# the card's own continuous requirement - a Toon with no Toon World, Malefic Cyber End with no field spell,
+	# Gradius' Option with no Gradius - and the next enforce pass sends it to the Graveyard. The cell then reads an
+	# empty zone and nothing in the run says why (measured 2026-12-09: 2667, 2602, 2706 all emptied this way).
+	# The ids are not a list this harness can hold: they are whatever the enforce decides at that moment, so the
+	# check compares every declared field entry to the board the cell actually has. This is a GUARD failure, not an
+	# assertion: a cell cannot stay green by declaring the empty board it ends up with.
+	var _lost_field := []
+	var _field_decl: Array = sc.get("field", [[], []])
+	for _fp in mini(_field_decl.size(), 2):
+		for _fe: Dictionary in _field_decl[_fp]:
+			var _fz: int = int(_fe.get("zone", 0))
+			var _fw: int = int(_fe["card"])
+			var _fg: int = CustomDuelOps.zone_id(duel, _fp, _fz) if _fz >= 0 and _fz < 11 else 0
+			if _fg != _fw:
+				print("  !! FIELD ENTRY LOST AT SETUP '%s': player %d zone %d declared %d, board now holds %d" % [name, _fp, _fz, _fw, _fg])
+				_lost_field.append(_fw)
+	if not _lost_field.is_empty():
+		guard_failures += 1
+		failures += 1
 	if sc.has("deck_only") or _deck40:
 		for pp in 2:
 			var top := []
