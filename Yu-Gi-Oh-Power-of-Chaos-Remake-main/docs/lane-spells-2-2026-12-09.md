@@ -153,7 +153,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1547 | Field | Fusion Gate | native engine | **WORKS** | ctl_contact_fusion_pile.json,ctl_contact_fusion_route.json,fgate_menu.json | sp2 probe cell: native hand_activate lands it in the field zone (GREEN) |
 | 1548 |Equip|Ekibyo Drakmord|native engine| **UNMEASURED** | - | equip designate window (prompt 101) needs a scenario-level `answers` entry; the earlier reds on this card were cells with no declared answer, not a card or tree fault (Update 4). Not yet re-run. |
 | 1549 | Normal | Miracle Dig | native engine | **WORKS** | sp2_b6.json | Three monsters return from the banished pile; the grave count is 4 because the Spell itself goes there (my first claim said 3). |
-| 1550 |Equip|Dragonic Attack|native engine| **UNMEASURED** | sp2_b19.json | Candidate defect, not called one yet. With a face-up Warrior (40, which 1422's Warrior-only clause accepts) as the only target, the designate window (msg 101) is answered and the card goes to the GY with the ATK unchanged at 1400 - the equip is refused rather than mis-linked. One red is not enough: the same run logged the window as 'CHOICE dialog 1', so the answer may have landed on a different window. Needs a second cell before this is a FAIL. |
+| 1550 |Equip|Dragonic Attack|native engine| **UNMEASURED** | sp2_b19.json,sp2_b20.json,sp2_b21.json | Not a defect after all, and not measurable yet either: 1550 opens TWO dialogs on one activation. The first is msg 101; the second opens with no declared answer available and the pump auto-answers it 0, so the equip is declined and the card goes to the GY with the ATK flat at 1400. `sp2_b20.json` (one candidate on the field) and `sp2_b21.json` (two declared answers, list_picks and declare_picks) both end with 'dialog #1 opened with no declared answer; answered 0 by default' and '2 of 2 declared answers were never used'. Needs the harness to answer a second consecutive window inside one activation - the same gap 1213 Mystic Box has. |
 | 1551 | Normal | Spirit Elimination | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1552 | Continuous | Vengeful Bog Spirit | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
 | 1902 | Quick-Play | Scapegoat | native engine | **WORKS** | sp2_b6.json | Four Sheep Tokens, id 1922 (my first claim said 1921). |
@@ -438,3 +438,16 @@ goes to the GY with the ATK flat at 1400. That is the equip being refused, not m
 to call a defect: the same run logged the window as `CHOICE dialog 1`, so the answer may have landed on a
 different window than the one that designates. The next run gives it a single unambiguous target and, if it
 refuses that too, it becomes the lane's first FAILS.
+
+## Update 7: 1550 is a second-window gap, not the lane's first defect
+
+I said I would call 1550 Dragonic Attack a FAIL if it refused a single unambiguous target. It did refuse, twice, and it is
+still not a defect: the log shows why. `sp2_b20.json` (40 the only monster on the field) and `sp2_b21.json` (two declared
+answers plus `list_picks` and `declare_picks`) both print `PUMP GAP ... dialog #1 opened with no declared answer; answered 0
+by default` together with `2 of 2 declared answers were never used`. So the activation opens a second dialog that this
+harness cannot answer, the pump declines it, and the card goes to the GY. The equip is refused by the missing answer, not
+by the card.
+
+The instrument need is therefore: a way to answer a second consecutive dialog inside one activation. 1213 Mystic Box needs
+exactly the same thing (two designates in one activation), so it is one capability for both cards, and neither should be
+called a defect until it exists.
