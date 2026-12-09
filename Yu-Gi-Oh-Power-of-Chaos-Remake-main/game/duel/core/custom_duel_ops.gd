@@ -5878,6 +5878,21 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 				net_send_pick(duel, seq, -1, 0)
 			return false
 		cb_pick = fin
+	# Cardinalidad, decidida ANTES de tocar la lista del motor: f407580 ya presenta "list_open" (mode 0), asi que
+	# llamarlo para una pila con cero o una carta legal dejaria una ventana abierta sobre una eleccion que no existe.
+	# Con dos o mas candidatos el camino es el de siempre. Con cancelable la ventana se mantiene: cancelar ES la
+	# eleccion. El rastro de una carta tomada sin ventana es el que ya deja la eleccion automatica (move_pile_card ->
+	# _present "move" + sync_visuals), asi que el jugador ve la carta moverse igual.
+	# Cardinality decided before the engine list is touched: with zero or one legal candidate there is no choice,
+	# so no window; two or more keeps the window. A cancelable ask keeps its window.
+	if not cancelable:
+		var cand: Array = matching_pile_indices(duel, p, loc, filter)
+		if cand.is_empty():
+			on_pick.call(-1)
+			return true
+		if cand.size() == 1:
+			on_pick.call(int(cand[0]))
+			return true
 	duel.f407580(p & 1, loc, 0, 0)
 	var m = duel.m
 	var n: int = m.u16(0xa11924)
