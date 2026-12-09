@@ -262,16 +262,16 @@ the pick returned stops naming the same card afterwards. It is `orig_stat`, not 
 monster that was boosted while it was on the field still contributes its printed number.
 
 `erste_cells.json`, both cells in one run, `EXIT code=0`:
-- ERT-A GREEN: Erste (1600) plus 3906 face-up, one monster in the opponent's GY (81, original
+- ERS-A GREEN: Erste (1600) plus 3906 face-up, one monster in the opponent's GY (81, original
   ATK 2400) -> `p0.atk.0` reads 2400 and `p1.banish.has:81` is true. Two claims, so a green
   cannot come from the ATK alone. The GY holds one legal monster, so the designate has one legal
   target and the cell is not reading whichever row the engine listed first.
-- ERT-A-CONTROL GREEN: the same board and the same GY with Erste alone. `can_activate` reads
+- ERS-A-CONTROL GREEN: the same board and the same GY with Erste alone. `can_activate` reads
   false and the act is refused; ATK stays 1600 and nothing is banished. It declares
   `allow_static_expect` because its claim is that the number does not move.
 
 Red control: with the resolver branch disabled (`if false and cid == 3905`) the same run reads
-`expected p0.atk.0 == 2400.0, got 1600` and `expected p1.banish.has:81 == true, got false`, ERT-A
+`expected p0.atk.0 == 2400.0, got 1600` and `expected p1.banish.has:81 == true, got false`, ERS-A
 RED, `EXIT code=1`; the control cell stayed green; source restored, no other diff.
 
 **Clause 1 is not implemented, and it is not just unimplemented - it has no reachable path.**
