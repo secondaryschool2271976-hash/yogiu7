@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "3158 Ocean GY pick: in the Standby Phase the player's declared row 0 is the HERO that returns to the hand",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2558
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2557": true,
+    "p0.hand.has:2558": false,
+    "p0.grave.has:2558": true
+   }
+  },
+  {
+   "name": "3158 Ocean GY pick PAIR: same board, declared row 1, so the OTHER HERO returns to the hand",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2558
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    1
+   ],
+   "expect": {
+    "p0.hand.has:2558": true,
+    "p0.hand.has:2557": false,
+    "p0.grave.has:2557": true
+   }
+  }
+ ]
+}

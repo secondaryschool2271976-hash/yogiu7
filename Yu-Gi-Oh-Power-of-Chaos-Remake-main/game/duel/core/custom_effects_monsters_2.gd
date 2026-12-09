@@ -2496,11 +2496,16 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	if cid == 3159 and (kind == "normal" or kind == "tribute" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Stratos
 		var st_z: int = z
 		var st_hero_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
+		# "You can add 1 'Elemental HERO' monster from your Deck to your hand" is the player's choice of WHICH HERO:
+		# this arm used to score the Deck and add the winner (choose_pile_card) with no list window, so the pick was
+		# the code's. Measured 2026-12-09 (lane_pick_3159.json, build-135): two cells declaring opposite rows both
+		# got 2557 into the hand and the log printed "no list window opened for them". choose_pile_then opens the
+		# engine's list and falls back to the scored pick only when there is nobody to ask (CPU, net, replay).
 		var st_add := func() -> void:
-			var st_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, st_hero_pred, true)
-			if st_i >= 0:
-				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, st_i)
-				CustomDuelOps.shuffle_deck(duel, p)
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, st_hero_pred, true, func(st_i: int) -> void:
+				if st_i >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, st_i)
+					CustomDuelOps.shuffle_deck(duel, p))
 		var st_destroy := func() -> void:
 			var st_n: int = 0
 			for hz in 5:
@@ -3771,10 +3776,14 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 			var pd_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) < pd_lv
 			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, pd_pred, true) >= 0:
 				CustomDuelOps.optional_effect(duel, p, 3078, func() -> void:
-					var pd_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, pd_pred, true)
-					if pd_di >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
-						CustomDuelOps.shuffle_deck(duel, p))
+					# "add 1 Archfiend monster with a lower Level than the destroyed card from your Deck to your hand" is the
+					# player's choice of WHICH Archfiend. This body used to score the Deck and add the winner with no list
+					# window; choose_pile_then opens the engine's list and keeps the scored pick only when there is nobody to
+					# ask (CPU, net, replay). Cell: lane_pick_3078.json.
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, pd_pred, true, func(pd_di: int) -> void:
+						if pd_di >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
+							CustomDuelOps.shuffle_deck(duel, p)))
 	match cid:
 		3230: # Yubel: "When this face-up card is destroyed and sent to the GY, except by its own effect: You can
 			# Special Summon 1 'Yubel - Terror Incarnate' from your hand, Deck, or GY." Its own End Phase
@@ -4243,9 +4252,14 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 			var oc_has_gy: bool = CustomDuelOps.choose_pile_card(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_gy_pred, true) >= 0
 			var oc_body := func() -> void:
 				CustomDuelOps.mark_opt(duel, turn_p, 3158, oc_z)
-				var oc_i: int = CustomDuelOps.choose_pile_card(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_gy_pred, true)
-				if oc_i >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_i)
+				# "return 1 HERO from your field or GY to your hand" is the player's choice of WHICH one: this arm used to
+				# score the Graveyard and take the winner (choose_pile_card) with no list window, so the pick was the code's.
+				# Measured 2026-12-09 (lane_pick_3158.json): two cells declaring opposite rows both got the same card and
+				# the log printed "no list window opened for them".
+				if oc_has_gy:
+					CustomDuelOps.choose_pile_then(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_gy_pred, true, func(oc_i: int) -> void:
+						if oc_i >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_i))
 				else:
 					CustomDuelOps.choose_zone_then(duel, turn_p, func(d, pl, zz, idx): return pl == turn_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, false, false, func(pick) -> void: CustomDuelOps.bounce_zone(duel, turn_p, int(pick["z"])))
 			var oc_has_field: bool = not CustomDuelOps.choose_zone(duel, turn_p, func(d, pl, zz, idx): return pl == turn_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, false, false).is_empty()
