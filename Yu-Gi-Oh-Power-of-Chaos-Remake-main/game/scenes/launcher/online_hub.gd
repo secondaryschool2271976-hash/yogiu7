@@ -2801,6 +2801,9 @@ func _render_profile_contents() -> void:
 	var st: Dictionary = st_val if st_val is Dictionary else {}
 	var col_val: Variant = p.get("collection", {})
 	var col: Dictionary = col_val if col_val is Dictionary else {}
+	# Una coleccion cerrada no llega: el relevo no manda la lista. Decirlo es mejor que dibujar una
+	# galeria de ceros, que se lee como "este jugador no tiene cartas".
+	var col_hidden: bool = not is_self and not p.has("collection")
 	var breakdown: Dictionary = _classify_collection(col)
 
 	var hdr_box := PanelContainer.new()
@@ -2896,6 +2899,8 @@ func _render_profile_contents() -> void:
 		_t("f_spell"), int(breakdown["spell"]),
 		_t("f_trap"), int(breakdown["trap"])
 	]
+	if col_hidden:
+		sum_lbl.text = _t("copy_denied")
 	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sum_lbl.add_theme_font_size_override("font_size", 12)
 	sum_lbl.add_theme_color_override("font_color", Color(0.95, 0.87, 0.65))
@@ -4056,8 +4061,11 @@ func _privacy_path() -> String:
 	return dir.path_join("online_privacy.cfg")
 
 
+## Las dos casillas nacen encendidas: el dueno puede apagarlas, pero nadie tiene que encenderlas.
+## Antes solo allow_watch nacia encendida y la de copiar salia apagada en una instalacion nueva, que
+## decia lo contrario de lo que el relevo hace por defecto.
 func _privacy_get(key: String) -> bool:
-	var def: bool = key == "allow_watch"
+	var def := true
 	var cf := ConfigFile.new()
 	if cf.load(_privacy_path()) != OK:
 		return def
@@ -4075,7 +4083,33 @@ func _privacy_set(key: String, value: bool) -> void:
 	_set_hub_status("%s: %s" % [_t("set_watch") if key == "allow_watch" else _t("set_copy"), _t("set_on") if value else _t("set_off")])
 
 
+## La cuenta manda cuando ya hay sesion: si el interruptor se apago en otro telefono, esta pantalla
+## no puede ensenar "encendido". Se escribe en el archivo local sin empujarlo de vuelta al relevo.
+func _adopt_account_privacy() -> void:
+	if not is_instance_valid(Online) or Online.profile.is_empty():
+		return
+	if not Online.profile.has("allowCopy"):
+		return
+	var allow: bool = bool(Online.profile.get("allowCopy", true))
+	if _privacy_get("allow_copy") != allow:
+		var cf := ConfigFile.new()
+		cf.load(_privacy_path())
+		cf.set_value("privacy", "allow_copy", allow)
+		cf.save(_privacy_path())
+
+
+## El interruptor se empuja al relevo al cambiarlo. Si falla, la casilla no puede quedarse diciendo
+## "apagado" mientras el servidor sigue sirviendo la coleccion.
+func _push_allow_copy(on: bool) -> void:
+	if not is_instance_valid(Online) or not Online.is_logged_in():
+		return
+	var res: Dictionary = await Online.set_allow_copy(on)
+	if not bool(res.get("ok", false)):
+		_set_hub_status("copy switch not saved: %s" % str(res.get("error", "error")), Color(1.0, 0.6, 0.5))
+
+
 func _build_settings_view() -> void:
+	_adopt_account_privacy()
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -4120,6 +4154,8 @@ func _switch_row(key: String, title: String, desc: String) -> Control:
 	state.pressed.connect(func() -> void:
 		var on: bool = not _privacy_get(key)
 		_privacy_set(key, on)
+		if key == "allow_copy":
+			_push_allow_copy(on)
 		_style_switch_btn(state, on))
 	row.add_child(state)
 	return box
@@ -4248,7 +4284,10 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 		var crow := HBoxContainer.new()
 		crow.add_theme_constant_override("separation", 10)
 		v.add_child(crow)
-		var allowed: bool = bool(p.get("allow_copy", false))
+		# El valor lo dice el relevo (allowCopy); el nombre viejo queda como respaldo para un
+		# cliente contra un servidor que todavia no lo manda, y en ese caso la coleccion tampoco
+		# llega, asi que el boton se queda cerrado.
+		var allowed: bool = bool(p.get("allowCopy", p.get("allow_copy", true)))
 		var cb := Button.new()
 		cb.text = _t("copy_collection")
 		cb.custom_minimum_size = Vector2(200, 42)

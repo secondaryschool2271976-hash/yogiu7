@@ -608,6 +608,18 @@ func refresh_me() -> Dictionary:
 	return res
 
 
+## El interruptor "pueden copiar mi coleccion" vive en la cuenta, no en este telefono: el relevo es
+## el unico que puede negar la coleccion a otro jugador, y la casilla de copiar del otro lado lee el
+## valor de aqui. Sin esta llamada el interruptor solo cambia un archivo local y no cierra nada.
+func set_allow_copy(on: bool) -> Dictionary:
+	if not is_logged_in():
+		return {"ok": false, "error": "not_logged_in"}
+	var res: Dictionary = await _request(HTTPClient.METHOD_PATCH, "/api/me/privacy", {"allowCopy": on}, true)
+	if bool(res.get("ok", false)):
+		_apply_auth_result(res)
+	return res
+
+
 func update_display_name(new_name: String) -> Dictionary:
 	if not is_logged_in():
 		return {"ok": false, "error": "not_logged_in"}

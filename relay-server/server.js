@@ -596,12 +596,18 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     online: isOnline(player.playerId),
     inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
+    // The owner's switch, and only the switch. Every account that never touched it reads true, which
+    // is the default the feature shipped with.
+    allowCopy: player.allowCopy !== false,
     stats: player.stats || {},
     lastSeenAt: player.lastSeenAt || 0,
     friendStatus
   };
   if (includeCollection) {
-    out.collection = player.collection || {};
+    // The collection is the owner's to hand out: a player who turned copying off does not get their
+    // collection read by anyone else, and the relay is the only place that can promise that. Their
+    // own account always sees it, and so do the decks they saved.
+    if (friendStatus === "self" || player.allowCopy !== false) out.collection = player.collection || {};
     if (friendStatus === "self") out.decks = sanitizeDecks(player.decks);
   }
   return out;
@@ -1553,6 +1559,23 @@ async function handleHttp(req, res) {
       }
       const updated = await store.updateDisplayName(me.playerId, displayName);
       writeJson(res, 200, { ok: true, player: publicPlayerSummary(updated, true, "self") });
+      return;
+    }
+
+    // The copy switch is a property of the account, not of one device: the relay has to hold it or
+    // it cannot refuse anything, and the other player's copy button has to read it from here.
+    if (req.method === "PATCH" && pathname === "/api/me/privacy") {
+      const body = await readJsonBody(req);
+      if (typeof body.allowCopy !== "boolean") {
+        writeJson(res, 400, { ok: false, error: "invalid_allow_copy" });
+        return;
+      }
+      const updated = await store.setAllowCopy(me.playerId, body.allowCopy);
+      if (!updated) {
+        writeJson(res, 404, { ok: false, error: "player_not_found" });
+        return;
+      }
+      writeJson(res, 200, { ok: true, allowCopy: updated.allowCopy !== false, player: publicPlayerSummary(updated, true, "self") });
       return;
     }
 

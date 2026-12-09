@@ -130,6 +130,8 @@ class JsonStore {
       collection: {},
       stats: defaultStats(),
       allCardsUnlocked: false,
+      // Letting other players read and copy your collection is on unless the owner says otherwise.
+      allowCopy: true,
       createdAt: now,
       lastSeenAt: now
     };
@@ -206,6 +208,14 @@ class JsonStore {
     if (decks !== undefined) p.decks = decks;
     p.stats = { ...defaultStats(), ...stats };
     p.lastSeenAt = Date.now();
+    this._persist();
+    return { ...p };
+  }
+
+  async setAllowCopy(playerId, allow) {
+    const p = this.state.players[playerId];
+    if (!p) return null;
+    p.allowCopy = allow !== false;
     this._persist();
     return { ...p };
   }
@@ -544,6 +554,7 @@ class PostgresStore {
       );
       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT TRUE;
       CREATE TABLE IF NOT EXISTS friendships (
         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
         player_b TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
@@ -670,6 +681,7 @@ class PostgresStore {
       collection: row.collection && typeof row.collection === "object" ? row.collection : {},
       stats: { ...defaultStats(), ...(row.stats && typeof row.stats === "object" ? row.stats : {}) },
       allCardsUnlocked: Boolean(row.all_cards_unlocked),
+      allowCopy: row.allow_copy !== false,
       decks: row.decks && typeof row.decks === "object" ? row.decks : {},
       createdAt: Number(row.created_at || 0),
       lastSeenAt: Number(row.last_seen_at || 0)
@@ -777,6 +789,14 @@ class PostgresStore {
         [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), JSON.stringify(decks)]
       );
     return this._rowToPlayer(res.rows[0]);
+  }
+
+  async setAllowCopy(playerId, allow) {
+    const res = await this.pool.query(
+      "UPDATE players SET allow_copy = $2 WHERE player_id = $1 RETURNING *",
+      [playerId, allow !== false]
+    );
+    return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
   }
 
   async listPlayers(query = "", limit = 60) {
