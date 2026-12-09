@@ -525,3 +525,41 @@ field), not yet to a line of code - so the card stays FAILS with that cause name
 
 Unmeasured: whether a copied Spell that is NOT custom-handled does anything at all, since the copy path only calls
 `resolve` when `handles(g_cid)`.
+
+## 2868 Pyramid Energy - the red was a CELL defect, the card is GREEN with a control
+
+The census red was `expected p0.atk.1 == 1200.0, got 1000`, and the cause is the mode prompt. Pyramid Energy's text
+offers a choice ("increase ATK by 200" or "increase DEF by 500"), and the cell that produced the red declared no answer,
+so the choice was never the player's and no buff landed. With an answer declared the card does exactly what its text
+says, including the immunity direction that cell was built to test:
+
+    CELL '2868 Pyramid Energy, ATK mode ...' GREEN (asserted+2: p0.atk.0 == 2300, p0.atk.1 == 1200)
+    CELL 'CONTROL 2868 absent: the same board must keep 2555 at 1000' GREEN (claim fails as intended)
+
+2592 Horus LV6, unaffected by Spell effects, stays at 2300 while the non-immune 2555 goes 1000 -> 1200, so the guard is
+per-monster and not a blanket refusal. Caveat worth keeping: the harness reports `list_picks` and `declare_picks` as
+UNUSED for this cell (no list window opened), so the ATK mode came from the card's own default and the mode CHOICE is
+not measured here - the numbers are.
+
+## The copy route in 2918, as its own finding
+
+`custom_effects_spells.gd`, the 2918 resolve block (the `ds_use` closure around 2296-2314): the copied Spell is put on
+your field with `set_st_from_pile`, then its effect runs only
+
+    if handles(g_cid):
+        resolve(duel, p, g_cid, CustomDuelOps.LOC_FIELD_ST, rz, ctx)
+
+so a copied Spell the custom layer does not handle (`handles(cid)` is false) is placed on the field and then does
+nothing: no effect, then the card is sent to the Graveyard. That is a silent "the card took nothing" for exactly the
+class this lane exists to find.
+
+Measured: 2918 with Fallen Paradise (2576, handled) does not fire its optional draw - my declared Yes is reported UNUSED,
+so the copy never reaches 2576's handler on this route. Two candidate causes and neither is proven yet: the copy passes
+`ctx` from Double Spell's own activation (so a copied effect that reads its own `ctx` sees the wrong card), or the
+optional-effect store (`can_opt`/`mark_opt`) is keyed on the copied card's field zone and refuses. Not fixed tonight:
+the rule is not to change card code until the red is attributed, and this one needs one more measurement.
+
+Pool enumeration: I can only name 2918 as measured. A text search of the two card sources I can read
+(`common/db/cards.json`, `assets/cards/extra_cards.json`) does not even return 2918's own text, so a "copy" search over
+them cannot be trusted to be complete, and the honest statement is that the affected copy cards beyond 2918 are
+UNMEASURED rather than that 2918 is the only one.
