@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "name": "LANG-AR 3120 POSITIVE answers=[true]: 37 drawn in the Draw Phase, reveal it and draw 1 more -> 9",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3120,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     37,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 0
+   },
+   "expect": {
+    "p0.hand.count": 9,
+    "p0.hand.has:37": true,
+    "p0.canhopt.3120": false,
+    "p0.dlgtext.has:قلب المستضعف": 1
+   },
+   "answers": [
+    true
+   ],
+   "lang": "a"
+  },
+  {
+   "name": "LANG-AR 3120 NEGATIVE answers=[false]: same draws, the reveal is declined -> 8, no extra card",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3120,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     37,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 0
+   },
+   "expect": {
+    "p0.hand.count": 8,
+    "p0.hand.has:37": true,
+    "p0.canhopt.3120": true,
+    "p0.dlgtext.has:قلب المستضعف": 1
+   },
+   "answers": [
+    false
+   ],
+   "lang": "a",
+   "allow_static_expect": true
+  }
+ ]
+}

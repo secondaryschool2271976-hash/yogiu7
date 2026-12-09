@@ -1,0 +1,95 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2530,
+     2573,
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2621,
+    "loc": "grave",
+    "p": 0,
+    "steps": [
+     {
+      "op": "sent",
+      "card": 2621,
+      "from": 5
+     }
+    ]
+   },
+   "name": "LANG-AR 2621 YES + pick: sent from the S/T zone to the GY, two Exodia pieces in the GY (2530, 2573): the player says Yes, picks the FIRST (2530), not the engine default (2573): 2530 is added, 2573 stays",
+   "answers": [
+    true
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2530": true,
+    "p0.hand.has:2573": false,
+    "p0.grave.has:2573": true,
+    "p0.canhopt.2621": false,
+    "p0.dlgtext.has:امحهم": 1
+   },
+   "lang": "a"
+  },
+  {
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2530,
+     2573,
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2621,
+    "loc": "grave",
+    "p": 0,
+    "steps": [
+     {
+      "op": "sent",
+      "card": 2621,
+      "from": 5
+     }
+    ]
+   },
+   "name": "LANG-AR 2621 NO: the same trigger, the player says No: nothing is added, both pieces stay in the GY, the once-per-turn mark is not taken",
+   "answers": [
+    false
+   ],
+   "expect": {
+    "p0.hand.has:2573": false,
+    "p0.hand.has:2530": false,
+    "p0.grave.has:2530": true,
+    "p0.grave.has:2573": true,
+    "p0.canhopt.2621": true,
+    "p0.dlgtext.has:امحهم": 1
+   },
+   "lang": "a",
+   "allow_static_expect": true
+  }
+ ]
+}
