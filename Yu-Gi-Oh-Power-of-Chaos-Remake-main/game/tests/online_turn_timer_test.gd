@@ -98,6 +98,13 @@ func _run() -> void:
 	_advance(t, 30.0, 0, false, false, false, true)
 	_check("cartel inicial no consume mi turno", t.turn_left > 119.0, "turn_left=%f" % t.turn_left)
 
+	# 8. RED-BEFORE del defecto reportado (telegram 78234011): el rival que no juega solo produce
+	#    paquetes de cierre automatico de su turno, y esos paquetes cuentan como progreso, asi que
+	#    el que espera no lo da por colgado nunca. Con el flag para no dejar la suite en rojo:
+	#      godot --headless --path game --script res://tests/online_turn_timer_test.gd -- --autoeend
+	if "--autoeend" in OS.get_cmdline_user_args():
+		_autoeend()
+
 	if failures.is_empty():
 		print("reloj online: todas las comprobaciones pasan")
 		quit(0)
@@ -106,3 +113,44 @@ func _run() -> void:
 		for failure in failures:
 			print("  - " + failure)
 		quit(1)
+
+
+## Simula la maquina del que ESPERA contra un rival que no juega: su turno se cierra solo cada
+## TURN_LIMIT_SEC y cada cierre manda paquetes (progreso) durante PULSE segundos. La serie por
+## cierre automatico es la serie primaria del umbral: cuantos cierres automaticos seguidos hacen
+## falta para que el silencio pase de STALL_SEC.
+func _autoeend() -> void:
+	const PULSE := 0.5
+	var t := OnlineTurnTimer.new()
+	var elapsed := 0.0
+	var autos := 0
+	var next_auto := OnlineTurnTimer.TURN_LIMIT_SEC
+	var pulse := 0.0
+	var max_stall := 0.0
+	var series: Array[String] = []
+	while elapsed < 900.0:
+		var progressed := false
+		if pulse > 0.0:
+			progressed = true
+			pulse -= STEP
+		t.step(STEP, 1, false, false, false, false, progressed)
+		elapsed += STEP
+		max_stall = maxf(max_stall, t.stall_elapsed)
+		if elapsed >= next_auto:
+			autos += 1
+			next_auto += OnlineTurnTimer.TURN_LIMIT_SEC
+			pulse = PULSE
+			series.append("auto#%d t=%.0fs stall_elapsed=%.1f" % [autos, elapsed, t.stall_elapsed])
+	print("serie auto-end: ", series)
+	print("medido: STALL_SEC=%.0f TURN_LIMIT_SEC=%.0f margen=%.0fs max_stall_elapsed=%.1fs" % [
+		OnlineTurnTimer.STALL_SEC, OnlineTurnTimer.TURN_LIMIT_SEC,
+		OnlineTurnTimer.STALL_SEC - OnlineTurnTimer.TURN_LIMIT_SEC, max_stall])
+	# Control: la misma simulacion SIN los paquetes del rival si da colgado. Sin esto un verde o un
+	# rojo aqui no dice nada: el instrumento tiene que poder ver el colgado.
+	var c := OnlineTurnTimer.new()
+	_advance(c, OnlineTurnTimer.STALL_SEC + 1.0, 1)
+	_check("control: el mismo rival sin paquetes da colgado a los 130 s", c.opponent_stalled,
+		"opponent_stalled=false sin paquetes, el instrumento no ve el colgado")
+	_check("rival que solo cierra turnos acaba dado por colgado", t.opponent_stalled,
+		"opponent_stalled=false tras %d cierres automaticos en %.0f s, max stall_elapsed=%.1f < STALL_SEC=%.0f" % [
+			autos, elapsed, max_stall, OnlineTurnTimer.STALL_SEC])
