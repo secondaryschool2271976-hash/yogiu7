@@ -1289,6 +1289,9 @@ static func on_banished(duel, p: int, cid: int, turn: int) -> void:
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
+	# Reverse of Neos (3311) triggers off a monster destruction, so the Spell layer gets the same event the monster
+	# tables do. Its own body decides whether the destroyed card is a "Neos" Fusion Monster.
+	CustomEffectsSpells.on_monster_destroyed(duel, p, cid)
 	# Ojama Trio (3015): "each time 1 is destroyed, its controller takes 300 damage". A Token destroyed in battle (Core) or by a native effect (Joey) reaches this hook with its
 	# zone already empty (destroy_zone, which charges its own destruction and sets destroying_monster_zone, is not on that path): the Token's flag is still in the zone state
 	# until the sweep below, so charge one flagged empty zone here and drop its state so a second Token dying in the same battle is its own hit.

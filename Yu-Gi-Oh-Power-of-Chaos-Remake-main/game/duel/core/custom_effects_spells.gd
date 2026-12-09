@@ -19,7 +19,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659, 3913,
+	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659, 3913, 3311,
 	3615, 3697, 3698, 3900, 3901, 3915, 3902, 3909, 3911, 3912,
 	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
 ]
@@ -3181,6 +3181,26 @@ static func _can_fang_of_critias(duel, p: int) -> int:
 		if _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [tr]) >= 0 or CustomDuelOps.find_zone_of_id(duel, p, tr, false) >= 0:
 			return fid
 	return -1
+
+
+## Reverse of Neos (3311): "Activate only when a face-up 'Neos' Fusion Monster you control is destroyed. Special Summon
+## 1 'Elemental Hero Neos' from your Deck in Attack Position. It gains 1000 ATK and is destroyed during the End Phase of
+## this turn." The trigger activates it out of the hand, so it is sent to the Graveyard as the cost of its own
+## activation and the Summon happens from the Deck.
+static func on_monster_destroyed(duel, p: int, cid: int) -> void:
+	var ro_idx: int = CustomDuelOps.card_idx(duel, cid)
+	if cid <= 0 or ro_idx <= 0 or not CustomDuelOps.is_extra_deck_monster(duel, ro_idx):
+		return
+	if not ("neos" in CustomDuelOps.display_name(duel, cid).to_lower()):
+		return
+	var ro_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3311)
+	if ro_hi < 0:
+		return
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2561) < 0:
+		return
+	CustomDuelOps.discard_hand_slot(duel, p, ro_hi, 0)
+	var ro_atk: int = CustomDuelOps.base_atk(duel, CustomDuelOps.card_idx(duel, 2561)) + 1000
+	CustomDuelOps.special_summon_by_id(duel, p, 2561, ro_atk, -1, true, false, -1, true)
 
 
 static func _equip_target_pred(p: int, cid: int) -> Callable:

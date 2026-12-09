@@ -456,3 +456,24 @@ line at all - its remaining UNMEASURED cell is that fixture's own business, not 
 
 That is a class worth naming: a fixture can be red because the allowlist and the reader disagree, and the error text
 ("UNKNOWN SCENARIO KEY") points at the cell rather than at the allowlist.
+
+### 3311 Reverse of Neos - IMPLEMENTED AND MEASURED GREEN (fifth of the eight)
+
+Text (pack): "Activate only when a face-up 'Neos' Fusion Monster you control is destroyed. Special Summon 1 'Elemental
+Hero Neos' from your Deck in Attack Position. It gains 1000 ATK and is destroyed during the End Phase of this turn."
+
+Code: `CustomCardEffects.on_destroyed` now hands the destruction event to the Spell layer
+(`CustomEffectsSpells.on_monster_destroyed`), which fires only when the destroyed card is a Fusion Monster whose name
+carries "Neos", sends 3311 from the hand to the Graveyard as the cost of its own activation, and Special Summons
+Elemental HERO Neos (2561) from the Deck with `base_atk + 1000`. No new instrument was needed: the harness `destroy`
+step op fires the destroyed/sent-to-GY triggers, and `send_gy` stays silent, which is exactly the pair the cell needs.
+
+MEASURED, cell `lane3_3311_reverse_of_neos.json`, both cells GREEN:
+
+    ST_NATIVE destroy z=0 -> P0 ... field={ 1: "2561@3500" } gy=[3311, 3221] ...
+    CELL '3311 ... Neos is Special Summoned ... 3500' GREEN (asserted+3: p0.field.1 == 2561, p0.atk.1 == 3500, p0.grave.has:3311)
+    CELL 'CONTROL 3311: the destroyed monster is NOT a Neos Fusion Monster' GREEN (its claim fails as intended)
+
+The Summon landed in zone 1, not zone 0, so the zone in the claim comes from the run's own board line and not from the
+declaration. Still open on this card: "is destroyed during the End Phase of this turn" is not implemented - the custom
+layer has no End Phase hook for it - so it is a documented gap.
