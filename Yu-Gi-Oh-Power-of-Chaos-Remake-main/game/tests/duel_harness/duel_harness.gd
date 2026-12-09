@@ -9728,12 +9728,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_designate_clicking = false
 						_designate_picks.pop_front()
 						_designate_used += 1
+						var dfed: int = _designate_fed
 						_designate_fed = 0
 						var daddr_t: int = eng.f5419b0(dsp, dsl, dsi)
 						var dentry_t: int = eng.m.u32(daddr_t) if daddr_t != 0 else 0
 						var didx_t: int = dentry_t & 0xfff
 						print("  DESIGNATE click frame (timeout): slot p%d loc%d i%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [dsp, dsl, dsi, dentry_t, didx_t, (CustomDuelOps.raw_id(eng, didx_t) if didx_t != 0 else 0), (eng.m.u8(daddr_t + 6) if daddr_t != 0 else 0)])
-						print("  DESIGNATE fed %d frame(s) of click to p%d loc%d i%d (card %d): the window never showed as an open dialog record (the port closes it inside one frame), so the click is the evidence, not a held window" % [int(stp.get("designate_frames", 30)), dsp, dsl, dsi, int(CustomDuelOps.raw_id(eng, dcard))])
+						print("  DESIGNATE fed %d frame(s) of click to p%d loc%d i%d (card %d), the whole step: the window never showed as an open dialog record (the port closes it inside one frame), so the click is the evidence, not a held window" % [dfed, dsp, dsl, dsi, int(CustomDuelOps.raw_id(eng, dcard))])
 				# picks: [{"f": frame, "p": p, "loc": loc, "i": index}] click one cursor target on that frame only
 				for spick in stp.get("picks", []):
 					if int(spick.get("f", -1)) == sf2:
