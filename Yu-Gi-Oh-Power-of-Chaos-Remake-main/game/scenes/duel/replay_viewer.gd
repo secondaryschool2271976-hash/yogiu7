@@ -24,8 +24,7 @@ const PHASES := ["Robo", "Espera", "Principal 1", "Batalla", "Principal 2", "Fin
 const PHASES_AR := ["السحب", "الاستعداد", "الرئيسية 1", "المعركة", "الرئيسية 2", "النهاية"]
 const PHASES_EN := ["Draw", "Standby", "Main 1", "Battle", "Main 2", "End"]
 const SPEEDS := [0.6, 0.3, 0.12, 0.04]
-## Suelo del tamano de letra del recuadro de descripcion. Por debajo el arabe deja de leerse;
-## 12 px es el escalon mas bajo que se dibuja con la fuente de la interfaz.
+## El suelo es un criterio de legibilidad, no un limite de renderizado; 10 px es el minimo aceptado actualmente.
 const DESC_FONT_FLOOR := 10
 ## El velo que avisa de que queda texto bajo el borde ocupa una decima parte del recuadro, no un
 ## alto fijo: el recuadro cambia de alto entre juegos y con la fila de estadisticas, y el aviso
