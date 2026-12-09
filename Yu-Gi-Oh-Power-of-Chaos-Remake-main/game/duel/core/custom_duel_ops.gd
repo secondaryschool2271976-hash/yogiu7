@@ -540,19 +540,32 @@ static func arm_banish_on_leave(duel, p: int, cid: int) -> void:
 	st["bol_armed"] = tbl
 
 
-static func banishes_on_leave(duel, p: int, z: int) -> bool:
-	var idx = zone_idx(duel, p, z)
-	if idx == 0:
+## Same question asked of a raw entry address, for the write itself (duel_prims.gd f544300). Battle reaches the pile
+## through f4054b0 and never through f4052b0, so the diversion cannot live only in the 0x79 handler.
+static func banishes_on_leave_entry(duel, entry_addr: int) -> bool:
+	var entry: int = duel.m.u32(entry_addr)
+	if (entry & 0xfff) == 0:
 		return false
+	return _consume_bol(duel, (entry >> 12) & 1, raw_id(duel, entry & 0xfff))
+
+
+static func _consume_bol(duel, p: int, cid: int) -> bool:
 	var st = state(duel)
 	var tbl: Dictionary = st.get("bol_armed", {})
-	var k := "%d:%d" % [p & 1, raw_id(duel, idx)]
+	var k := "%d:%d" % [p & 1, cid]
 	var n := int(tbl.get(k, 0))
 	if n <= 0:
 		return false
 	tbl[k] = n - 1
 	st["bol_armed"] = tbl
 	return true
+
+
+static func banishes_on_leave(duel, p: int, z: int) -> bool:
+	var idx = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	return _consume_bol(duel, p, raw_id(duel, idx))
 
 
 ## El estado personalizado de un monstruo (ATK/DEF, banderas, contadores, trampa-monstruo) se guarda por "p:z".

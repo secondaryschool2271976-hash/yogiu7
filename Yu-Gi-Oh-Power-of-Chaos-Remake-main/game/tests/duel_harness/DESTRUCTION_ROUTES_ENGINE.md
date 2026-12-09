@@ -29,7 +29,7 @@ These are the only two places a field entry becomes a pile entry.
 |---|---|---|
 | 1. native effect destruction | `f54e250` `duel_port_e.gd:147`, after `native_effect_destroy_blocked` / `native_spell_immune` / `replace_destruction` | `f54de00` `duel_port_e.gd:56` -> `issue(0x79)` -> `f4052b0` `duel_port_a.gd:550` step 2 -> `f543740` -> `f544300` |
 | 2. custom `destroy_zone` | `custom_duel_ops.gd:2516` | `duel.f54de00` at `:2646` -> same as route 1 |
-| 3. battle destruction | `f54cf50` `duel_port_g.gd:425` | sets `0x200000`, `issue(0x7a)` -> `f4054b0` `duel_port_a.gd:594`; the destruction it schedules resolves through the same `f4052b0` -> `f544300` |
+| 3. battle destruction | `f54cf50` `duel_port_g.gd:425` | sets `0x200000`, `issue(0x7a)` -> `f4054b0` `duel_port_a.gd:594`, and reaches `f544300` **without passing `f4052b0`**. Measured, not read: with the diversion only in the 0x79 handler, a copy destroyed in battle went to the Graveyard (hero97_bol_battle2.json, red with the attack landing, lp0 8000 -> 5600) |
 | 4. custom `send_zone_to_gy` | `custom_duel_ops.gd:2107` | `duel.f544300` at `:2124` directly. Never passes `f4052b0`. |
 
 Command table: `duel_cmds.gd:97` maps `0x79 -> f4052b0`, `:98` maps `0x7a -> f4054b0`.
@@ -38,13 +38,28 @@ linked cards. `f54de00` and `f54cf50` do not write a pile either; they flag the 
 
 ## The banish-on-leave rider
 
-Implemented at `f4052b0` step 2 (`duel_port_a.gd:550`): a copy that `CustomDuelOps.banishes_on_leave`
-answers true for is diverted to `f543610(p, z, 1)` instead of `f543740(p, z)`. That is one site covering
-routes 1, 2 and 3, and it is a diversion through a function that already takes the destination as a
-parameter rather than a second removal path.
+Two sites, because one was measured not to be enough.
 
-Route 4 is a NAMED GAP: `custom_duel_ops.gd:2124` calls `f544300` directly and never passes the handler.
-Neither of the two consumers today is removed that way.
+- `f4052b0` step 2 (`duel_port_a.gd:550`): a copy that `CustomDuelOps.banishes_on_leave` answers true for
+  is diverted to `f543610(p, z, 1)` instead of `f543740(p, z)`. This covers routes 1 and 2 and it is also
+  where the animation and the zone clear happen for those routes.
+- `f544300` (`duel_prims.gd:480`), the Graveyard write itself: `CustomDuelOps.banishes_on_leave_entry`
+  sends a covered entry to `f5443a0` (the banish write) instead. Because it is at the write, it covers
+  **every** route that reaches the Graveyard - battle (route 3) and the custom `send_zone_to_gy` (route 4)
+  included - and it closes the gap this file used to carry for route 4.
+
+An earlier commit message (03baeabf) claimed the diversion was one site covering routes 1, 2 and 3. That
+was wrong: battle does not pass `f4052b0`. The correction is measured, not argued - the battle cell is
+red on the handler-only build with the attack landing and green once the write is covered.
+
+### The battle cell
+
+`hero97_bol_battle2.json` arms the rider through the 3709 revive (p16_steps: destroy, turn 2, phase, pump
+[1,1]) and then destroys the copy **in battle** with the `attack` op that harness patch 0007 adds to
+p16_steps. The lane harness does not carry that op yet, so the cell is red-for-the-instrument there until
+0007 lands; it was measured on the patched harness (md5 62c82b6f51695f97c4624a1b735d7eb5, 14,424 lines).
+The proof that it is a battle and not a drive that ran is in the log line: lp0 8000 -> 5600, the attacker's
+field slot emptied, the defender still standing.
 
 ### Why the armed state is not a zone flag (measured)
 

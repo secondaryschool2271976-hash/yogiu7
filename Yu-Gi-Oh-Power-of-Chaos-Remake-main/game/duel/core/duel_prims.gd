@@ -486,6 +486,12 @@ func f544300(entry_addr: int) -> int:
 		return 0
 	if f401a70(entry & 0xfff) > 0x77f and f401a70(entry & 0xfff) < 2000:
 		return 0
+	# "but banish it when it leaves the field": a covered copy is written to the banish pile instead of the Graveyard.
+	# This is the write itself, so every route that reaches the Graveyard is covered here - including battle, which
+	# reaches this function through f4054b0 and never through the 0x79 handler f4052b0, and the custom send_zone_to_gy
+	# that calls this function directly. f4052b0's diversion stays for the animation and the zone clear it performs.
+	if CustomDuelOps.banishes_on_leave_entry(self, entry_addr):
+		return f5443a0(entry_addr)
 	m.set_u32(entry_addr, m.u32(entry_addr) & 0xfffbffff)
 	f541cb0(0xa12238 + n * 4 + q, entry_addr)
 	m.set_u8(0xa11948 + q, m.u8(0xa11948 + q) + 1)
