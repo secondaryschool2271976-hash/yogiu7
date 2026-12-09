@@ -1,0 +1,146 @@
+{
+ "scenarios": [
+  {
+   "name": "1212 Dark Magic Curtain: pay half the LP (8000 -> 4000) and Special Summon Dark Magician 34 from the deck",
+   "hand": [
+    [
+     1212
+    ],
+    [
+     2521
+    ]
+   ],
+   "deck_top": 34,
+   "act": {
+    "kind": "st_native",
+    "card": 1212,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1212,
+      "frames": 250,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 4000,
+    "p0.field.0": 34
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2673 Toon Table of Contents: add Toon World 954 from the deck to the hand",
+   "hand": [
+    [
+     2673
+    ],
+    [
+     2521
+    ]
+   ],
+   "deck_top": 954,
+   "act": {
+    "kind": "st_native",
+    "card": 2673,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2673,
+      "frames": 250,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:954": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1211 Thousand Knives: with Dark Magician 34 out, destroy p1's monster 81",
+   "hand": [
+    [
+     1211
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1211,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1211
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 0
+       }
+      ],
+      "designate_frames": 120,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:81": true
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

@@ -101,7 +101,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | id | type | name | handler | verdict | existing cells (mentions) | why |
 |---|---|---|---|---|---|---|
 | 1131 | Continuous | Messenger of Peace | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
-| 1157 | Normal | Nobleman of Crossout | native engine | **UNMEASURED** | sp2_b35.json | Needs a designate on the OPPONENT's face-down monster (p:1), and the designate click does not land on this harness, so nothing is banished. The claim was on p1.banish.has:7. |
+| 1157 | Normal | Nobleman of Crossout | native engine | **WORKS** | sp2_b38.json | p1's only face-down monster 7 is destroyed and removed from play (p1 banish=[7], grave empty). Opponent-side designate shape from the spells-1 lane: `answers: [0]` plus a pick on the opponent's side (`pick_p: 1, pick_loc: 0, pick_i: 0`) on the activate step, with exactly ONE legal target on the board so the engine's pick and a player's pick cannot differ. |
 | 1158 | Normal | Nobleman of Extermination | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1159 | Normal | The Shallow Grave | native engine | **WORKS** | sp2_b6.json | Each player Special Summons from their own GY. |
 | 1160 |Equip|Premature Burial|native engine| **WORKS** | sp2_b19.json | Pay 800 LP (8000 -> 7200), the monster 40 is Special Summoned from the GY in Attack Position and equipped with this card (field 0: 40@1400, 1160 in z5). 2 claims. |
@@ -113,8 +113,8 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1183 | Normal | Seal of the Ancients | native engine | **WORKS** | sp2_b8.json | Pays its 1000 LP. |
 | 1203 | Quick-Play | Graceful Dice | native engine | **NO CELL** | qp_draw_window.json | no cell exercises this card yet |
 | 1205 | Normal | Exchange | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1211 | Normal | Thousand Knives | native engine | **NO CELL** | probe_1201_diag.json | no cell exercises this card yet |
-| 1212 | Normal | Dark Magic Curtain | native engine | **NO CELL** | mil2608_ankh_keeps_2632.json | no cell exercises this card yet |
+| 1211 | Normal | Thousand Knives | native engine | **WORKS** | sp2_b38.json | With Dark Magician 34 on the field, p1's only monster 81 is destroyed (p1 grave=[81]). Opponent-side designate shape from the spells-1 lane: `answers: [0]` plus a pick on the opponent's side (`pick_p: 1, pick_loc: 0, pick_i: 0`) on the activate step, with exactly ONE legal target on the board so the engine's pick and a player's pick cannot differ. |
+| 1212 | Normal | Dark Magic Curtain | native engine | **WORKS** | sp2_b37.json | Pays half the LP (8000 -> 4000) and Special Summons Dark Magician 34 from the deck: 2 claims, p0.field.0 reads 34. |
 | 1213 | Normal | Mystic Box | native engine | **UNMEASURED** | **NO CELL** | designate window needs a scenario-level `answers` entry; the earlier red was a cell with no declared answer, not a card fault (Update 4). Not yet re-run. |
 | 1220 | Normal | Soul Exchange | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1221 | Normal | Card Destruction | native engine | **WORKS** | sp2_b6.json | The hand is discarded and 2521 reaches the GY. |
@@ -137,7 +137,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1417 | Continuous | Mask of Dispel | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1419 |Equip|Mask of the Accursed|native engine| **WORKS** | sp2_b32.json | Preequipped face-up on p0's own 40 and given a FULL round trip with auto_turn (6 turns, real End -> Draw -> Standby -> Main 1 transitions), the controller pays its 500: p0.lp 8000 -> 7500. The two shorter runs (2 turns) read 8000, which is why this needed the round trip rather than another shape. |
 | 1420 |Equip|Mask of Brutality|native engine| **WORKS** | sp2_b14.json | +1000 on 40 (1400 -> 2400). Bonus measured, designate pick made by the end-of-cell pump. |
-| 1421 | Normal | Return of the Doomed | native engine | **UNMEASURED** | sp2_b34.json,sp2_b35.json | Needs its discard window answered: `discard_pick` declared at scenario level AND on the step was still reported as 'no discard_pick declared; the engine picks the card', so the cell cannot own the discard and the return never happens. |
+| 1421 | Normal | Return of the Doomed | native engine | **UNMEASURED** | sp2_b38.json,sp2_b39.json | The discard now works (`TYPE8 discard p0: card 40 at hand slot 0`, act-level `discard_pick` with the card id), but the return window that follows (msg 235) is answered by the ENGINE even with `answers: [1]` and `list_picks: [0]` declared, so the returned monster is never chosen and 40 stays in the GY. Same class as the designate window. |
 | 1422 |Equip|Lightning Blade|native engine| **WORKS** | sp2_b14.json,sp2_b15.json,sp2_b18.json | Both halves of the card. Warrior 40 Celtic Guardian (EARTH): 1400 -> 2200, so +800 applies and the WATER clause does not. WATER 261 Little Swordsman of Aile (base 800): -> 1100, which is +800 and the -500 the card text puts on every WATER monster on the field. The +300 net a WATER monster shows is not a shortfall. Control on the non-Warrior 7 stays at 800, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
 | 1426 | Continuous | Jam Breeding Machine | native engine | **NO CELL** | jam.json | no cell exercises this card yet |
 | 1427 | Continuous | Infinite Cards | native engine | **NO CELL** | - | no cell exercises this card yet |
@@ -194,7 +194,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 2656 | Normal | The Fang of Critias | custom (IDS) | **NO CELL** | leg7_green_a.json,leg7_green_d.json,leg7_green_f.json | no cell exercises this card yet |
 | 2659 | Normal | The True Name | custom (IDS) | **NO CELL** | choice_cases.json,kitab_cases.json,kitab_joey.json | no cell exercises this card yet |
 | 2666 | Quick-Play | Thunderforce Attack | custom (IDS) | **NO CELL** | sweep_resume.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
-| 2673 | Normal | Toon Table of Contents | custom (IDS) | **NO CELL** | probe_three_families.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
+| 2673 | Normal | Toon Table of Contents | custom (IDS) | **WORKS** | sp2_b37.json | Adds Toon World 954 from the deck to the hand (p0.hand.has:954). |
 | 2679 | Continuous | Wave-Motion Cannon | custom (IDS) | **NO CELL** | kitab_cells10.json,kitab_cells10c.json,kitab_cells12.json | no cell exercises this card yet |
 | 2680 | Field | Wedju Temple | custom (IDS) | **WORKS** | fd_optional_batch1.json,fd_optional_batch1_joey.json,group_c_recorded.json | sp2_b2: lands in the field zone (GREEN) - placement only, the mill effect is not asserted |
 | 2695 | Normal | Ookazi | custom (IDS) | **WORKS** | core_regression.json,hero8_2798_2875_window.json,hero8_2798_second_harm.json | probe cell: 800 damage, p1 8000->7200 (GREEN) |
@@ -576,3 +576,24 @@ Two more Normals are route-blocked and named rather than forced:
   cell`, so the discard is the engine's and the return never happens.
 - **1157 Nobleman of Crossout** needs a designate on the OPPONENT's face-down monster, and the designate click does not
   land on this harness, so nothing is banished.
+
+## Update 15: the opponent-side pick unlocks the target-their-monster Normals
+
+**Counts now: 60 WORKS, 13 UNMEASURED, 62 NO CELL of 135.**
+
+The shape that did it, from the spells-1 lane: `answers: [0]` PLUS a pick on the opponent's side
+(`pick_p: 1, pick_loc: 0, pick_i: 0`) on the activate step, with exactly one legal target on the board so the engine's
+pick and a player's pick cannot differ. Four more Normals green:
+
+| card | claim that passed |
+|---|---|
+| 1157 Nobleman of Crossout | p1's only face-down monster 7 destroyed and removed from play (p1 banish=[7]) |
+| 1211 Thousand Knives | with Dark Magician 34 out, p1's only monster 81 destroyed |
+| 1212 Dark Magic Curtain | half the LP (8000 -> 4000) and Dark Magician 34 Special Summoned from the deck |
+| 2673 Toon Table of Contents | Toon World 954 from the deck to the hand |
+
+The ids came from the pack index again: Dark Magician 34, Toon World 954, by the same name-record rule as Gradius.
+
+**1421 Return of the Doomed** is closer but still blocked: the discard now works (`TYPE8 discard p0: card 40 at hand
+slot 0` with act-level `discard_pick` and the card id), but the return window that follows (msg 235) is answered by the
+ENGINE even with `answers: [1]` and `list_picks: [0]`, so the monster is never chosen and 40 stays in the GY.
