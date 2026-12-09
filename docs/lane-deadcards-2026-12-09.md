@@ -229,3 +229,24 @@ writes the phase register for the act's own drive, so the read either happens ou
 cell wrote itself. A step op that enters the OPPONENT's Battle Phase through the engine (the same way `p_attack` enters
 it for the attacking side) is what is missing; the assert would be `p0.atk.0 == 2000` in that phase with
 `p0.atk.0 == 1700` in P0's own Battle Phase as its control.
+
+## 10. Two more instrument asks
+
+**Ask #3 - a same-turn position change that can be read as refused (1113 Dark Zebra, second sentence).**
+`change_position` refuses when `position_locked` sees `cannot_pos_turn == turn_number`, but no act in the harness tries
+a position change on the card it just locked, so the refusal is not observable and the sentence stays UNMEASURED.
+The cell would be: P0's field holds 1113 alone, `standby_tick turn_p 0` (which places it in Defence), then an act that
+attempts `change_position(p0, z, 0, 1)` on the same turn and prints the result. Asserts: `p0.atkpos.0 == false` after
+the attempted change, with a control cell on a board where the lock was not set (a second monster out, so the clause
+never fired) where the same attempted change reads `p0.atkpos.0 == true`. What is missing is the second half: a step op
+that attempts a position change on a given zone and reports whether it took.
+
+**Ask #4 - a deck special summon attempted through the engine (391 Metalzoa).**
+Printed: "This monster can only be Special Summoned from your Deck to your side of the field by offering 'Zoa' equipped
+with 'Metalmorph' as a Tribute." Ids: 390 Zoa, 657 Metalmorph, 391 Metalzoa. The row cannot even be *probed* for
+"does the engine already do it", which is now this lane's first question for every row: `summon_hook` only fires the
+on-summon hook for a card already in a zone (it pays no cost and moves nothing), and `can_special_summon` is a custom
+predicate, so on a native card it cannot tell "the engine does not allow this" from "the reader cannot see the engine's
+rule". The cell would be: P0's field holds 390 equipped with 657, 391 sits in the deck, and one act asks the engine for
+its legal special summons (or attempts the deck summon) and prints what it offered. Asserts: `p0.field.N == 391` with
+`p0.grave.has:390 == true` and `p0.deck` short one, control cell with Zoa unequipped where nothing is offered.
