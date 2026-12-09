@@ -1,0 +1,55 @@
+{
+  "scenarios": [
+    {
+      "name": "3025 Cyber Raider: Summoned with TWO Equip Cards linked on the opponent's side, the declared pick destroys Cestus of Dagla (P1 zone 6) and Butterfly Dagger (P1 zone 5) stays",
+      "note": "Text: If this card is Summoned: activate 1 of these effects - target 1 Equip Card equipped to a monster on the field and destroy it, or target 1 Equip Card equipped to a monster you control and equip it to this card. Route: the summon trigger as an act with kind=summon_trigger and how=normal. Both Equip Cards are on the OPPONENT's side on purpose: with an own-side Equip Card linked, cr_has_own is true as well and the code opens a two-option prompt (destroy / equip) instead of the destroy picker, so an own-side card would measure a different branch. With both on the opponent's side there is one branch and two candidates, which is what makes this a designation test rather than an auto-resolve.",
+      "field": [
+        [
+          {"card": 3025, "zone": 0, "c": 0}
+        ],
+        [
+          {"card": 37, "zone": 0, "c": 0},
+          {"card": 426, "zone": 1, "c": 0},
+          {"card": 3054, "zone": 5, "c": 0},
+          {"card": 3011, "zone": 6, "c": 0}
+        ]
+      ],
+      "preequip": [
+        {"p": 1, "eq": 5, "tgt": 0},
+        {"p": 1, "eq": 6, "tgt": 1}
+      ],
+      "act": {"p": 0, "card": 3025, "loc": "field", "z": 0, "kind": "summon_trigger", "how": "normal"},
+      "prompt_pick": "Cestus of Dagla",
+      "expect": {
+        "p1.field.6": 0,
+        "p1.grave.has:3011": true,
+        "p1.field.5": 3054
+      }
+    },
+    {
+      "name": "CONTROL 3025: same board and same declared pick, a cell claiming Butterfly Dagger (P1 zone 5) was the one destroyed must fail",
+      "note": "Red-before for the cell above: same board, same act, same declared pick, only the claim moves to the other Equip Card.",
+      "field": [
+        [
+          {"card": 3025, "zone": 0, "c": 0}
+        ],
+        [
+          {"card": 37, "zone": 0, "c": 0},
+          {"card": 426, "zone": 1, "c": 0},
+          {"card": 3054, "zone": 5, "c": 0},
+          {"card": 3011, "zone": 6, "c": 0}
+        ]
+      ],
+      "preequip": [
+        {"p": 1, "eq": 5, "tgt": 0},
+        {"p": 1, "eq": 6, "tgt": 1}
+      ],
+      "act": {"p": 0, "card": 3025, "loc": "field", "z": 0, "kind": "summon_trigger", "how": "normal"},
+      "prompt_pick": "Cestus of Dagla",
+      "expect_fail": true,
+      "expect": {
+        "p1.grave.has:3054": true
+      }
+    }
+  ]
+}
