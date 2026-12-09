@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "1521 retry: S/T at p0 zones 10 and 6",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 10,
+      "c": 11
+     },
+     {
+      "card": 2645,
+      "zone": 6,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1521,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.10": 0,
+    "p0.field.6": 0
+   }
+  },
+  {
+   "name": "1521 retry: both S/T at p0 zones 10 and 11",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 10,
+      "c": 11
+     },
+     {
+      "card": 2645,
+      "zone": 11,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1521,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.10": 0,
+    "p0.field.11": 0
+   }
+  }
+ ]
+}
