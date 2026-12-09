@@ -92,6 +92,27 @@ So the engine already implements both sentences, and a handler would double-coun
 What this is NOT: a green cell. The validator's verdict has no reader in the harness, so these cells are RECORD, not
 passes. Ask #5 in section 10 is to expose it.
 
+### 2d. 3275 Bubble Blaster: probed, the +800 does not appear, and the card is not this lane's file
+
+Printed: "You can only equip this card to 'Elemental Hero Bubbleman'. Increase the ATK of the equipped monster by 800
+points. If the equipped monster would be destroyed as a result of battle, destroy this card instead..."
+
+Two probes, both on the tree with no code changes (`probe_3275_bubble_blaster.json`, `probe_3275_activate.json`):
+
+| probe | what the run read |
+| --- | --- |
+| 2556 Bubbleman + 3275 placed in P0's S/T zone 5, `preequip` linking them, Standby tick | `field={0: "2556@800", 5: "3275"}` - no +800 |
+| the same board with 37 Gaia instead of Bubbleman (illegal equip, control) | `field={0: "37@2300", 5: "3275"}` - no +800 either |
+| 3275 activated from the hand onto Bubbleman, asserting `p0.atk.0 == 1600` | RED, `got 800` |
+
+Two honest limits. `preequip` links a card that is already placed and skips its activation, so the first two probes
+cannot tell "no handler" from "the handler runs at activation"; and the activation probe printed no after-state line,
+so I cannot show from that run that the equip resolved and was linked at all. Neither probe is a cell I would call a
+card defect on its own.
+
+Ownership: 3275 is an Equip Spell, so its handler belongs in `duel/core/custom_effects_spells.gd`, which is not this
+lane's file (`custom_effects_monsters_1.gd` is). Routed rather than implemented.
+
 ## 3. Measured: 1350 The Fiend Megacyber was genuinely dead, and is implemented
 
 **Printed text:** "If your opponent has 2 or more monsters than you have on the field, you can summon this card
@@ -192,7 +213,8 @@ the run, not assumed.
 | 13 | 1201 | negate a single-target Spell while face-down | the target window never reaches the harness (Class A §7.6) | blocked (parked) |
 | 14 | 1434 | 500 damage each time you gain LP | an LP-gain event hook (none in the custom layer) | blocked by missing hook |
 | 15 | 1202 | summon after Time Wizard's call, then a Spell from the Deck | Time Wizard's resolution + a Deck pick | queue, hard |
-| 16 | 3275, 3310, 3311 | equip +800 / Rainbow Neos / Reverse of Neos | equip flow, fusion summon, End Phase destruction | queue, hard |
+| 16 | 3275 | Bubble Blaster: equip only to Bubbleman, +800 ATK, destruction replacement | equip flow | **probed, no +800 either way; belongs to custom_effects_spells.gd, not this lane's file** (section 2d) |
+| 16b | 3310, 3311 | Rainbow Neos / Reverse of Neos | fusion summon, End Phase destruction | queue, hard |
 | 17 | 1121 | both players show their hands | nothing to measure (presentation only) | not a code gap |
 
 Count: 7 measured engine-handled (§2: 367, 627, 761, 1252; §2b: 1113; §2c: 257, 641) + 3 measured and fixed (§3, §3b, §3c) + 25 queued/unmeasured/blocked = 35.
