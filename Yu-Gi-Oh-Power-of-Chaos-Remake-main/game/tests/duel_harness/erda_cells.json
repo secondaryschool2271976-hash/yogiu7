@@ -340,6 +340,66 @@
     "p1.grave.has:2561": true,
     "p1.banish.has:2561": false
    }
+  },
+  {
+   "name": "ER-C: Erda already face-up on p0's side and a second Erda in hand -> can_normal_summon must refuse the second copy.",
+   "note": "Clause 1 ('You can only control 1 Valkyrie Erda'). The instrument is the can_normal act, which prints CustomCardEffects.can_normal_summon(3908) - the gate the hand menu and the summon flow use. EVIDENCE, NOT AN ASSERTION: the value is read from the printed line, because this harness has no expect key for that function's result. The control arm ER-C-CONTROL prints the same line with no Erda on the field.",
+   "hand": [
+    [
+     3908
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3908,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "can_normal",
+    "card": 3908,
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:3908": true
+   }
+  },
+  {
+   "name": "ER-C-CONTROL: no Erda on the field, the same card in hand -> the gate must allow it.",
+   "note": "Control for clause 1: same act, empty field.",
+   "hand": [
+    [
+     3908
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "can_normal",
+    "card": 3908,
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:3908": true
+   }
   }
  ]
 }

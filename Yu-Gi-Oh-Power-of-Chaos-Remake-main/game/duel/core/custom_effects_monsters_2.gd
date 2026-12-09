@@ -469,8 +469,20 @@ static func is_spirit(_cid: int) -> bool:
 	return false
 
 
+## Valkyrie Erda (3908): "You can only control 1 'Valkyrie Erda'." Read at the two summon gates instead of
+## destroying a second copy after the fact: the card forbids the control, and a gate that refuses the summon is
+## the reading that matches the text. A second Erda already on the field by another route is not handled here.
+static func _erda_on_field(duel, p: int) -> bool:
+	for ez in 5:
+		if CustomDuelOps.is_face_up(duel, p & 1, ez) and CustomDuelOps.zone_id(duel, p & 1, ez) == 3908:
+			return true
+	return false
+
+
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	p &= 1
+	if cid == 3908: # Valkyrie Erda: "You can only control 1 \"Valkyrie Erda\"."
+		return not _erda_on_field(duel, p)
 	if CustomLegendary.handles(cid):
 		return CustomLegendary.can_normal_summon(duel, p, cid, is_set)
 	if cid in [2833, 3034, 3070, 3085, 3133]:
@@ -654,6 +666,8 @@ static func _thousand_blades_deck(duel, p: int) -> int:
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
+	if cid == 3908: # Valkyrie Erda: "You can only control 1 \"Valkyrie Erda\"." - both summon gates.
+		return not _erda_on_field(duel, p)
 	if cid == 3625:
 		# Masked HERO Dian: "Must be Special Summoned with 'Mask Change'." Mask Change is not in this tree (plan section 4,
 		# another lane's gate), so no route to the field exists. This case is reached only because 3625 is in IDS; before
