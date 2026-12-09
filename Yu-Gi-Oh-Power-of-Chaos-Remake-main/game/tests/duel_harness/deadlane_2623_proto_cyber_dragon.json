@@ -1,0 +1,4 @@
+{"scenarios":[
+ {"name":"2623 Proto-Cyber Dragon counts as 'Cyber Dragon' while on the field. Printed: \"This card's name becomes 'Cyber Dragon' while on the field.\"","lang":"e","field":[[{"card":2623,"zone":0,"c":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0},"allow_static_expect":true,"expect":{"p0.isnamed.0.cyber_dragon":true}},
+ {"name":"CONTROL 2623: 2000 is not named Cyber Dragon (the same claim must fail)","lang":"e","field":[[{"card":2000,"zone":0,"c":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0},"allow_static_expect":true,"expect":{"p0.isnamed.0.cyber_dragon":true},"expect_fail":true}
+]}

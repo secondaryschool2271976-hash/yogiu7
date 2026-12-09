@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "2761 Thunder Nyan Nyan with a non-LIGHT monster on its own side: destroyed. Printed: 'If there is a non-LIGHT monster on your side of the field, destroy this face-up card.'",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2761,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2761": true
+   },
+   "allow_static_expect": true,
+   "note": "The setup's own continuous-enforce pass already destroys 2761 before the act runs (see the run's before: line), so this cell asserts the resulting board as a declared static value; the control proves the LIGHT condition is what decides it."
+  },
+  {
+   "name": "CONTROL 2761: the other monster is LIGHT (2000), so the clause does not fire and 2761 stays (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2761,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2761": true
+   },
+   "expect_fail": true,
+   "allow_static_expect": true,
+   "note": "The setup's own continuous-enforce pass already destroys 2761 before the act runs (see the run's before: line), so this cell asserts the resulting board as a declared static value; the control proves the LIGHT condition is what decides it."
+  }
+ ]
+}

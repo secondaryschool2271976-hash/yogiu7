@@ -332,3 +332,38 @@ its legal special summons (or attempts the deck summon) and prints what it offer
 `expect_fusion_ok: 36` reading true/false for that target. The cells would then be: hand 37 + 257, fusion pile [36],
 assert fusion_ok for 36 true, with the control hand 37 + 2555 asserting false; and hand 257 + 641 asserting false for the
 "no second substitute" sentence. Today those five probes are RECORD cells and cannot become passes.
+
+## 11. Bucket 1 - the 17 cards already in custom_effects_monsters_1.gd (measuring work, not writing work)
+
+All 17 ids are already named in `game/duel/` (1 to 4 files each), so this bucket is not "no code". Only 2700 Asura
+Priest and 2739 Twin-Headed Behemoth appear in any harness fixture; the other 15 appear in none. The work is a cell per
+card that measures what the existing handler actually does.
+
+| id | card | state |
+| --- | --- | --- |
+| 2623 | Proto-Cyber Dragon | **MEASURED GREEN** - `deadlane_2623_proto_cyber_dragon.json` |
+| 2761 | Thunder Nyan Nyan | handler works, but the fixture cannot declare the board it needs (section 11a) |
+| 2665, 2723, 2761, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 | rest | queued, ladder-deck order |
+
+### 11a. 2761 Thunder Nyan Nyan - the handler works, and the fixture cannot express the cell
+
+Printed: "If there is a non-LIGHT monster on your side of the field, destroy this face-up card." The handler is the
+`cid == 2761` arm in `on_continuous_enforce` (`custom_effects_monsters_1.gd:2984`), and it fires during the scenario
+setup's own enforce pass: a cell declaring 2761 beside 37 Gaia (EARTH) reads
+`before: ... field={1: "37@2300"} gy=[2761]` - the card is already destroyed before any act runs. The harness then
+refuses the cell ("FIELD ENTRY LOST AT SETUP ... declared 2761 ... board now holds 0", "BOARD NOT LOADED"), so no
+verdict is possible, not even a static one.
+
+The control does measure: 2761 beside 2000 (LIGHT) survives, `p0.field.0 == 2761`, `p0.grave.has:2761` false, and the
+must-fail control is GREEN.
+
+What a cell would need: a way to declare the board the card must react to *after* the setup enforce pass, or an
+allowance for a field entry the setup itself destroys (the value it asserts is the destruction, not a placement).
+Named here rather than forced, because the alternative is a cell that measures another zone.
+
+### 11b. 2623 Proto-Cyber Dragon - measured
+
+Printed: "This card's name becomes 'Cyber Dragon' while on the field." `deadlane_2623_proto_cyber_dragon.json`, two
+cells: 2623 on P0's field asserts `p0.isnamed.0.cyber_dragon == true` (GREEN, asserted=1), and the same claim against
+2000 as the must-fail control (GREEN as a control). `--control`: `controls=1 caught=1 holes=0`. Declared static
+(`allow_static_expect`) because a name is not something the act changes.
