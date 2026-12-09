@@ -253,6 +253,32 @@ func _find_arabic_entry(card: Dictionary, id: String) -> Dictionary:
 	return {}
 
 
+## Passcode -> Arabic entry, with the pack's key space resolved HERE instead of at the call site.
+## The pack is keyed by INTERNAL_ID (see the warning in _load_arabic_pack), so a search by passcode over
+## _arabic_cards' keys answers a DIFFERENT card or nothing at all. reward_modals.gd searched it that way
+## directly; the map that owns the passcode space is _arabic_by_password, so lookups come through here.
+func by_passcode(passcode: String) -> Dictionary:
+	if _arabic_cards.is_empty():
+		_load_arabic_pack()
+	var p := passcode.strip_edges()
+	if p == "" or p == "ffffffff":
+		return {}
+	if _arabic_by_password.has(p):
+		return _arabic_by_password[p]
+	var padded := p.lpad(8, "0")
+	if _arabic_by_password.has(padded):
+		return _arabic_by_password[padded]
+	return {}
+
+
+## The Arabic entries, for callers that must scan names instead of resolving one key. Read-only by
+## convention: this is the live pack dictionary.
+func entries() -> Dictionary:
+	if _arabic_cards.is_empty():
+		_load_arabic_pack()
+	return _arabic_cards
+
+
 func text(card: Dictionary, field: String, language: String) -> String:
 	if field not in ["names", "descriptions"] or card.is_empty():
 		return ""

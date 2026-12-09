@@ -2652,6 +2652,13 @@ func _on_admin_deck_cards_changed() -> void:
 		) % [total, _admin_resolved_deck.size()]
 
 
+## The passcode an Arabic entry prints for itself. A key is an INTERNAL_ID, so it must never be shown as
+## a code; the pack's "ffffffff" sentinel means "no passcode" and stays empty.
+func _entry_passcode(entry: Dictionary) -> String:
+	var p := str(entry.get("password", "")).strip_edges()
+	return "" if p == "" or p == "ffffffff" else p.lpad(8, "0")
+
+
 func _lookup_card_preview_info(raw_text: String) -> Dictionary:
 	var cleaned := normalize_digits(raw_text).strip_edges()
 	if cleaned.is_empty():
@@ -2669,18 +2676,17 @@ func _lookup_card_preview_info(raw_text: String) -> Dictionary:
 			"en": en_n,
 			"label": ar_n if ar_n != "" else en_n
 		}
-	# 2) Fallback: search bundled CardTranslations._arabic_cards (works even before PCK import!)
-	if is_instance_valid(CardTranslations) and CardTranslations._arabic_cards is Dictionary:
-		var dict: Dictionary = CardTranslations._arabic_cards
+	# 2) Fallback: search the bundled Arabic pack (works even before PCK import!)
+	# Through CardTranslations' own accessors, never its dictionary: the pack is keyed by INTERNAL_ID, so
+	# searching it by PASSCODE answers a different card or nothing, with no error (2026-12-09). by_passcode
+	# owns that key space; entries() is for the name scan below, which reads values, not keys.
+	if is_instance_valid(CardTranslations):
+		var dict: Dictionary = CardTranslations.entries()
 		var is_num := cleaned.is_valid_int()
 		if is_num:
-			var padded := cleaned.lpad(8, "0")
-			if dict.has(padded):
-				var e: Dictionary = dict[padded]
-				return {"cid": -1, "code": padded, "ar": str(e.get("name", "")), "en": "", "label": str(e.get("name", ""))}
-			if dict.has(cleaned):
-				var e2: Dictionary = dict[cleaned]
-				return {"cid": -1, "code": cleaned.lpad(8, "0"), "ar": str(e2.get("name", "")), "en": "", "label": str(e2.get("name", ""))}
+			var e: Dictionary = CardTranslations.by_passcode(cleaned)
+			if not e.is_empty():
+				return {"cid": -1, "code": cleaned.lpad(8, "0"), "ar": str(e.get("name", "")), "en": "", "label": str(e.get("name", ""))}
 		var needle := _normalize_card_name(cleaned)
 		if not needle.is_empty():
 			var best_key := ""
@@ -2693,7 +2699,7 @@ func _lookup_card_preview_info(raw_text: String) -> Dictionary:
 				var nm_raw := str((entry as Dictionary).get("name", ""))
 				var nm := _normalize_card_name(nm_raw)
 				if nm == needle:
-					return {"cid": -1, "code": str(k).lpad(8, "0"), "ar": nm_raw, "en": "", "label": nm_raw}
+					return {"cid": -1, "code": _entry_passcode(entry), "ar": nm_raw, "en": "", "label": nm_raw}
 				var rank := 99999
 				if nm.begins_with(needle):
 					rank = nm.length()
@@ -2704,7 +2710,7 @@ func _lookup_card_preview_info(raw_text: String) -> Dictionary:
 					best_key = str(k)
 					best_name = nm_raw
 			if best_key != "":
-				return {"cid": -1, "code": best_key.lpad(8, "0"), "ar": best_name, "en": "", "label": best_name}
+				return {"cid": -1, "code": _entry_passcode(dict[best_key] as Dictionary), "ar": best_name, "en": "", "label": best_name}
 	return {}
 
 
