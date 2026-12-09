@@ -487,9 +487,19 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
 	var num_keys := ["expect_baseline_atk", "expect_guards"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
-	var str_keys := ["expect_text", "expect_noclaim_class"]
+	var str_keys := ["expect_noclaim_class"]
 	for sc: Dictionary in parsed.get("scenarios", []):
 		var nm := str(sc.get("name", sc.get("card", "?")))
+		# expect_text is a LIST of substrings, one per entry: the battle_damage branch iterates it, so a bare
+		# string there asserts one claim per CHARACTER and no counter can see them. Accept both; name the bad entry.
+		if sc.has("expect_text"):
+			var _etv: Variant = sc["expect_text"]
+			if typeof(_etv) == TYPE_ARRAY:
+				for _ei in range((_etv as Array).size()):
+					if typeof((_etv as Array)[_ei]) != TYPE_STRING:
+						bad.append("%s: expect_text[%d] is %s, must be a string" % [nm, _ei, type_string(typeof((_etv as Array)[_ei]))])
+			elif typeof(_etv) != TYPE_STRING:
+				bad.append("%s: expect_text is %s, must be a string or an array of strings" % [nm, type_string(typeof(_etv))])
 		# The pump reads answers/list_picks as ARRAYS. A non-array (the FLIP lane's `{"*": 1}`) was silently ignored,
 		# so the cell's declared choice was never made and the run still looked like it had declared one.
 		var _act_d: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
@@ -6425,7 +6435,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  DMG after: ", _state(eng))
 		if sc.has("expect_text"):
 			_ran_keys["expect_text"] = true
-		for want in sc.get("expect_text", []):
+		var _et_entries: Array = sc["expect_text"] if typeof(sc["expect_text"]) == TYPE_ARRAY else [sc["expect_text"]]
+		for want in _et_entries:
 			_asserted += 1
 			_asserted_claim += 1
 			_sc_checks += 1
