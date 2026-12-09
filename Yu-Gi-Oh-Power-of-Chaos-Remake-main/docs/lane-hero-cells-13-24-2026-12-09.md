@@ -81,3 +81,52 @@ control cell in the same file; the "no change" half is named in the cell note, n
 - A cell whose every key already holds its value before the act is `UNMEASURED` (NO DELTA), not green: declare
   `allow_static_expect` and keep the counterfactual in a control cell.
 - `field` must carry both sides (`[[...],[]]`), even when one is empty (PF30).
+
+## Round 2 (same day, after main asked me to own the summon-trigger chain)
+
+### The answer convention that made Stratos look dead
+
+`Duel.answer_dialog(value)` (duel/core/duel_base.gd:322) reads a custom Yes/No as `value == 1` -> yes,
+`value != 1` -> no. The harness's `answers` array is passed straight through (`_answer_prompt` -> `answer_dialog(v)`),
+so `answers: [0]` answers **No** and `answers: [1]` answers **Yes**. My round-1 Stratos cell declared `[0]` and
+therefore measured "the player declined", which is why the dialog opened, the effect never ran and nothing moved.
+That is a cell defect, not a card defect. The Deck never dropped in that run either (deck=36 before and after);
+the "deck drop" I reported came from a variant, not from the answer-0 run.
+
+### Stratos 3159 is GREEN, measured three ways
+
+`tests/duel_harness/hero_audit_3159_stratos.json`:
+- CLAIM, hook: 3159 in zone 0, 2555 Avian on top of the Deck and the only Elemental HERO in it, `summon_hook`
+  with how=normal, `answers: [1]` -> hand gains 2555 (deck 36 -> 35). GREEN.
+- CONTROL, hook: same act on a vanilla 2555 with 3159 on top of the Deck -> hand gains nothing. GREEN.
+- DISPATCH, real summon: 3159 in hand, `core_hand_action` action 0 (the engine's own card-action handler f53a400),
+  `answers: [1]` -> 3159 lands in zone 0 and 2555 leaves the Deck for the hand. GREEN.
+  The window is answered by the cell-end pump, not inside the act, and the harness says so on the run line.
+
+### The dispatch point, and whether it is wired for every id
+
+`duel/core/duel_port_n.gd:47`, inside the Normal Summon step of `f57a7a0`, calls
+`CustomCardEffects.on_summon_or_flip(self, p, z, cards.id_of(idx) & 0xffff, "normal")` with **no id filter and no
+custom-id gate**: every Normal Summon, base pack or custom pool, reaches the custom layer. The same file dispatches
+`"flip"` at :85, `"special"` at :116, and the pile route at :1053 with the summon kind it computed; the Joey port
+does the same at joey_port_u.gd:496. `CustomCardEffects.on_summon_or_flip` (custom_card_effects.gd:717) then fans
+out to CustomEffectsMonsters1/2 and CustomEffectsHorus, so a card with no branch there simply does nothing.
+The DISPATCH cell above is the measured proof that a real Normal Summon (not a harness call into the hook)
+reaches the card's branch.
+
+### Woodsman 3154 and Ocean 3158 are GREEN, measured
+
+`tests/duel_harness/hero_audit_3154_3158_standby.json`, four cells:
+- 3154 CLAIM: zone 0 = 3154, 1003 Polymerization on top of the Deck, `standby_tick`, `answers: [1]` ->
+  hand gains 1003 (deck 36 -> 35). GREEN.
+- 3154 CONTROL: same act on a vanilla 2555 -> no 1003 in hand. GREEN.
+- 3158 CLAIM: zone 0 = 3158, 2555 in the Graveyard, `standby_tick`, `answers: [1]` -> 2555 moves GY -> hand,
+  Graveyard empty. GREEN.
+- 3158 CONTROL: same act on a vanilla 2555 with a 2555 in the Graveyard -> nothing moves. GREEN.
+
+Two things a later cell should know:
+- `standby_tick` raises the card's question **twice** for one card (the act's baseline pass raises it before the
+  tick pass), so a standby claim declares two answers: `[1, 0]`. With only `[1]` the second window is answered 0
+  by default and the run charges PUMP GAP even though the effect ran.
+- The answer is consumed by the cell-end pump, not inside the act, so the claim is read on the board after that
+  answer. The run line states this.
