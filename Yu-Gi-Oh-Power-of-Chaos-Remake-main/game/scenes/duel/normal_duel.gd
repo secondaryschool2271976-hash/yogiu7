@@ -1441,6 +1441,12 @@ func _step_online_timer(delta: float, presenting: bool) -> void:
 		Lan.send_timeout_concede()
 		_finish_online_forfeit_win("timeout", true)
 		return
+	# Una ventana abierta en el turno del rival que el cierre automatico no consigue contestar: es
+	# el unico cuadro sin reloj, y sin esto el duelo lo decidia el rival reclamando a los 130 s.
+	if _online_timer.prompt_expired and not _forfeit_handled:
+		Lan.send_timeout_concede()
+		_finish_online_forfeit_win("timeout", true)
+		return
 	if _online_timer.opponent_stalled:
 		_finish_online_forfeit_win("timeout")
 

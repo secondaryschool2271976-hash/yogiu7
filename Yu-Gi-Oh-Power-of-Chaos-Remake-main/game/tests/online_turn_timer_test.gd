@@ -105,6 +105,39 @@ func _run() -> void:
 	if "--autoeend" in OS.get_cmdline_user_args():
 		_autoeend()
 
+	# 9. La ventana abierta en el TURNO DEL RIVAL es el unico cuadro sin reloj: cuenta el suyo.
+	t = OnlineTurnTimer.new()
+	_advance(t, OnlineTurnTimer.PROMPT_GRACE_SEC - 10.0, 1, true)
+	_check("ventana en el turno del rival no expira antes de su gracia", not t.prompt_expired,
+		"prompt_expired=true antes de %d s" % int(OnlineTurnTimer.PROMPT_GRACE_SEC))
+	_check("ventana en el turno del rival no da colgado al rival", not t.opponent_stalled,
+		"opponent_stalled=true con la ventana abierta")
+	_advance(t, 12.0, 1, true)
+	_check("ventana en el turno del rival expira a los %d s" % int(OnlineTurnTimer.PROMPT_GRACE_SEC),
+		t.prompt_expired, "prompt_expired=false")
+	_check("la gracia de la ventana es menor que la del abandono: la ventana se resuelve primero",
+		OnlineTurnTimer.PROMPT_GRACE_SEC < OnlineTurnTimer.STALL_SEC,
+		"PROMPT_GRACE_SEC=%f STALL_SEC=%f" % [OnlineTurnTimer.PROMPT_GRACE_SEC, OnlineTurnTimer.STALL_SEC])
+	_check("la gracia de la ventana es menor que el reloj de turno: un cuadro no compra mas que un turno",
+		OnlineTurnTimer.PROMPT_GRACE_SEC < OnlineTurnTimer.TURN_LIMIT_SEC,
+		"PROMPT_GRACE_SEC=%f TURN_LIMIT_SEC=%f" % [OnlineTurnTimer.PROMPT_GRACE_SEC, OnlineTurnTimer.TURN_LIMIT_SEC])
+	_check("la gracia de la ventana es mayor que la respuesta automatica: un cuadro se contesta",
+		OnlineTurnTimer.PROMPT_GRACE_SEC > OnlineTurnTimer.RESPONSE_LIMIT_SEC,
+		"PROMPT_GRACE_SEC=%f RESPONSE_LIMIT_SEC=%f" % [OnlineTurnTimer.PROMPT_GRACE_SEC, OnlineTurnTimer.RESPONSE_LIMIT_SEC])
+	t = OnlineTurnTimer.new()
+	_advance(t, 400.0, 1, true, false, false, false, 2.0)
+	_check("ventana en el turno del rival con progreso no expira", not t.prompt_expired,
+		"prompt_expired=true con un paquete cada 2 s")
+	t = OnlineTurnTimer.new()
+	_advance(t, 200.0, 0, true)
+	_check("en mi turno la gracia no cuenta: ahi manda el reloj de turno con must_concede()",
+		not t.prompt_expired, "prompt_expired=true en mi turno")
+	t = OnlineTurnTimer.new()
+	_advance(t, OnlineTurnTimer.PROMPT_GRACE_SEC - 10.0, 1, true)
+	_advance(t, 1.0, 1, false)
+	_check("cerrar la ventana reinicia la cuenta", t.prompt_elapsed == 0.0,
+		"prompt_elapsed=%f" % t.prompt_elapsed)
+
 	_claim_rule()
 	_stuck_autoeend()
 

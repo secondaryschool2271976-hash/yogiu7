@@ -19,6 +19,21 @@ const OPPONENT_GRACE_SEC := 10.0
 const RESPONSE_LIMIT_SEC := 25.0
 ## Tope de espera sin progreso antes de dar el turno del rival por colgado.
 const STALL_SEC := TURN_LIMIT_SEC + OPPONENT_GRACE_SEC
+## Tope de espera CON UNA VENTANA ABIERTA EN EL TURNO DEL RIVAL. Es el unico cuadro que se queda
+## sin reloj: en mi turno el reloj de turno acaba en 0 y must_concede() cierra la partida, pero en
+## el turno del rival mi reloj no corre, el cuadro congela stall_elapsed y el unico desenlace lo
+## decidia el rival a los 130 s reclamando un abandono que no puede saber que era un cuadro.
+## Medido: 130 s en el cuadro de descarte con stall_elapsed clavado en 0 y ni un paquete fuera.
+##
+## 100 s, y cada limite tiene su razon:
+##   - MAS que la ventana de respuesta automatica (25): un cuadro se contesta, no se abandona solo.
+##   - MENOS que STALL_SEC (130) y con 30 s de margen: la concesion de este lado sale antes de que
+##     el rival reclame; con el mismo numero decidiria el tiempo de llegada de los paquetes.
+##   - MENOS que el reloj de turno (120): un cuadro nunca compra mas tiempo que un turno entero.
+##   - NO POR DEBAJO DE ~90: descartar cinco cartas o elegir materiales de ritual es una decision
+##     real y cortarla a mitad es perder un duelo que el jugador estaba jugando.
+## Las tres relaciones se afirman en tests/online_turn_timer_test.gd.
+const PROMPT_GRACE_SEC := 100.0
 ## Reintento del cierre automatico cuando el motor no acepta la respuesta.
 const AUTO_RETRY_SEC := 6.0
 const AUTO_RETRY_TURN_SEC := 15.0
@@ -47,6 +62,10 @@ var local_conceded := false
 ## Cierres automaticos que NO consiguieron cerrar el turno (el motor no acepta la respuesta: un
 ## cuadro que no se puede contestar solo). Es la unica senal de que el reloj a cero ya es derrota.
 var auto_fail := 0
+## Tiempo con una ventana local abierta en el turno del rival y sin progreso.
+var prompt_elapsed := 0.0
+## Esa ventana lleva mas de PROMPT_GRACE_SEC abierta: este lado pierde por tiempo.
+var prompt_expired := false
 var opponent_conceded := false
 var draw := false
 
@@ -112,6 +131,7 @@ func reset_turn(owner: int) -> void:
 	stall_elapsed = 0.0
 	opponent_stalled = false
 	auto_fail = 0
+	prompt_expired = false
 
 
 ## `progressed`: llego un paquete del rival o el motor avanzo desde el paso anterior. Reinicia
@@ -132,9 +152,18 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 	if progressed:
 		wait_stuck = 0.0
 		stall_elapsed = 0.0
+		prompt_elapsed = 0.0
 	# Presentacion y cartel inicial congelan los relojes, como antes del cambio.
 	if start_shaded or presenting:
 		return
+	# La ventana abierta en el turno del rival no tiene otro reloj: cuenta la suya. En mi turno la
+	# cubre el reloj de turno con must_concede(), asi que aqui no se cuenta dos veces.
+	if turn_owner == 1 and local_prompt_open:
+		prompt_elapsed += delta
+		if prompt_elapsed >= PROMPT_GRACE_SEC:
+			prompt_expired = true
+	else:
+		prompt_elapsed = 0.0
 	if turn_owner == 1:
 		if local_prompt_open:
 			response_wait += delta
