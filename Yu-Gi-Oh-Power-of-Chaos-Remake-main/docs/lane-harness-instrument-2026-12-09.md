@@ -328,3 +328,20 @@ act level, default 1, `-1` disables) picks the value. No cell needs `dlg_ans` fo
 Aim the SAME board's designate at a different legal target, and the cell must fail because the effect did
 not happen - not because the window was left open. A control that only drops `designate` proves the cell
 can fail, not that the target mattered.
+
+## 14. Named gaps measured, not inferred (2026-12-09)
+
+* **No opponent-hand selection window.** `probe_1070_hand.json` (1070 Confiscation, `list_picks: [0]`
+  declared): the cost lands (`P0 lp=7000`) and no list ever opens - `PUMP GAP`, `UNUSED DECLARATION ... 1 of
+  1 declared list_picks were never used`, `credited_list=0`. The harness's list handling reads only
+  `mode`, `loc`, `closing` and `custom_pick`, and nothing opens a hand view, so this is a missing route
+  (the same class as the chain window), not a missing key.
+* **Activate-then-real-turns has no act.** `auto_turn` does run real phase transitions
+  (`AT fN state= turn= turn_p= phase=`), but it is an act kind, not a step op, so a cell cannot activate a
+  card and then run N real turns in one act. The `next_turn` step flips the turn player and issues the
+  turn-start command without the phase walk. 1230 Nightmare's Steelcage and 1548 sit on this.
+* **1258 is a real card with blank text in the pack.** `cards.json` internal_id 1258, password 22610082,
+  category spell, `names.eng` and `descriptions.eng` both empty. The password is The Mask of Remnants
+  (Normal Spell: shuffle itself into the Deck, or take control of the monster it equips when put into play
+  by Masked Beast Des Gardius). So the slot is not a deliberate hole - the entry exists and its text was
+  never filled - and activating it is a no-op by the card's own text.

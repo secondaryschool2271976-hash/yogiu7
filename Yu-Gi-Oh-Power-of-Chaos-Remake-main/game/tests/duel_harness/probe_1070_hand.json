@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 1070 Confiscation: does any list window open after the 1000 LP cost? list_picks [0] declared so an opened list would be answered; expect the cost to land",
+   "hand": [
+    [
+     1070
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1070,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1070,
+      "frames": 240,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000
+   }
+  }
+ ]
+}
