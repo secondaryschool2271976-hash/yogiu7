@@ -245,7 +245,40 @@ func _t(key: String) -> String:
 			"tab_players": return "اللاعبين"
 			"tab_friends": return "الأصدقاء"
 			"tab_chat": return "الشات العام"
-			"tab_profile": return "ملفي والأوراق"
+			"tab_profile": return "ملفي الشخصي"
+			"tab_activity": return "النشاط العام"
+			"tab_live": return "المباشر"
+			"tab_settings": return "الإعدادات"
+			"mode_quick": return "توفيق سريع"
+			"mode_host": return "إنشاء غرفة"
+			"mode_join": return "انضمام بكود"
+			"mode_practice": return "الممارسة الأولية"
+			"mode_title": return "المبارزة"
+			"live_title": return "مباريات جارية الآن"
+			"live_sub": return "اختار مباراة تتفرج عليها من غير ما تلعب."
+			"live_stub": return "قائمة تجريبية — بانتظار قناة المشاهدة على السيرفر"
+			"live_empty": return "مفيش مباريات بتتذاع دلوقتي. أول ما تفتح مباراة للمشاهدة هتلاقيها هنا."
+			"live_watchers": return "%d متفرج"
+			"live_watch": return "مشاهدة"
+			"settings_title": return "الإعدادات"
+			"settings_sub": return "دي أذوناتك انت، والسيرفر بيمنع الفعل نفسه مش الشاشة بس."
+			"set_watch": return "خلّي الناس تتفرج عليّا"
+			"set_watch_desc": return "لما تقفلها، مفيش حد يقدر يشوف مبارياتك."
+			"set_copy": return "خلّي الناس تنسخ مجموعتي"
+			"set_copy_desc": return "لما تفتحها، أي لاعب يقدر ينسخ مجموعة الأوراق بتاعتك عنده."
+			"set_on": return "مفتوح"
+			"set_off": return "مقفول"
+			"record_title": return "آخر المباريات"
+			"record_wins": return "فوز"
+			"record_losses": return "خسارة"
+			"record_empty": return "لسه مفيش مباريات مسجّلة."
+			"record_stub": return "نموذج للشكل — محتاج سجل مباريات من السيرفر"
+			"copy_collection": return "انسخ مجموعته"
+			"copy_denied": return "اللاعب ده قافل نسخ المجموعة"
+			"online_deck_title": return "ديك الأونلاين"
+			"activity_title": return "النشاط العام"
+			"activity_sub": return "اللي بيحصل في الأونلاين دلوقتي، والشات العام تحت."
+
 			"copy_id": return "نسخ الـ ID"
 			"copied_id": return "تم نسخ الـ ID: \u200e%s\u200e"
 			"copy_code": return "نسخ الكود"
@@ -254,7 +287,7 @@ func _t(key: String) -> String:
 			"edit_online_deck": return "ديك الأونلاين"
 			"mm_title": return "توفيق عشوائي أونلاين (مباراة فورية)"
 			"mm_desc": return "ابحث تلقائياً عن خصم عشوائي متصل الآن بنفس الإصدار (\u200e%s\u200e) وابدآ المبارزة فوراً"
-			"mm_start": return "بدء التوفيق العشوائي"
+			"mm_start": return "ابدأ التوفيق العشوائي"
 			"mm_cancel": return "إلغاء البحث"
 			"mm_searching": return "جاري البحث عن خصم في \u200e%s\u200e... (%d في الانتظار)"
 			"mm_found": return "تم العثور على خصم: \u200e%s\u200e (#\u200e%s\u200e)! جاري الدخول للمبارزة..."
@@ -401,6 +434,39 @@ func _t(key: String) -> String:
 			"tab_friends": return "Amigos"
 			"tab_chat": return "Chat Global"
 			"tab_profile": return "Mi Perfil"
+			"tab_activity": return "Actividad"
+			"tab_live": return "En vivo"
+			"tab_settings": return "Ajustes"
+			"mode_quick": return "Emparejar"
+			"mode_host": return "Crear sala"
+			"mode_join": return "Unirse"
+			"mode_practice": return "Practica"
+			"mode_title": return "Duelo"
+			"live_title": return "Partidas en curso"
+			"live_sub": return "Elige una partida para mirar."
+			"live_stub": return "Lista de prueba: falta el canal de espectadores"
+			"live_empty": return "No hay partidas abiertas ahora."
+			"live_watchers": return "%d mirando"
+			"live_watch": return "Mirar"
+			"settings_title": return "Ajustes"
+			"settings_sub": return "Son tus permisos; el servidor impide la accion."
+			"set_watch": return "Dejar que me miren"
+			"set_watch_desc": return "Cerrado: nadie puede ver tus partidas."
+			"set_copy": return "Dejar copiar mi coleccion"
+			"set_copy_desc": return "Abierto: cualquiera puede copiar tus cartas."
+			"set_on": return "Abierto"
+			"set_off": return "Cerrado"
+			"record_title": return "Ultimas partidas"
+			"record_wins": return "Ganadas"
+			"record_losses": return "Perdidas"
+			"record_empty": return "Todavia sin partidas."
+			"record_stub": return "Muestra: falta el historial del servidor"
+			"copy_collection": return "Copiar su coleccion"
+			"copy_denied": return "Este jugador no permite copiar"
+			"online_deck_title": return "Mazo online"
+			"activity_title": return "Actividad"
+			"activity_sub": return "Lo que pasa online, y el chat global abajo."
+
 			"copy_id": return "Copiar ID"
 			"copied_id": return "ID copiado: %s"
 			"copy_code": return "Copiar código"
@@ -555,6 +621,39 @@ func _t(key: String) -> String:
 		"tab_friends": return "Friends"
 		"tab_chat": return "Global Chat"
 		"tab_profile": return "My Profile"
+		"tab_activity": return "Activity"
+		"tab_live": return "Live"
+		"tab_settings": return "Settings"
+		"mode_quick": return "Quick match"
+		"mode_host": return "Create room"
+		"mode_join": return "Join by code"
+		"mode_practice": return "Practice"
+		"mode_title": return "Duel"
+		"live_title": return "Matches running now"
+		"live_sub": return "Pick a match to watch without playing."
+		"live_stub": return "Sample list: waiting for the spectator channel"
+		"live_empty": return "No matches open to spectators right now."
+		"live_watchers": return "%d watching"
+		"live_watch": return "Watch"
+		"settings_title": return "Settings"
+		"settings_sub": return "These are your permissions; the server enforces the action."
+		"set_watch": return "Let people watch me"
+		"set_watch_desc": return "Closed: nobody can watch your matches."
+		"set_copy": return "Let people copy my collection"
+		"set_copy_desc": return "Open: any player can copy your cards."
+		"set_on": return "On"
+		"set_off": return "Off"
+		"record_title": return "Recent matches"
+		"record_wins": return "Won"
+		"record_losses": return "Lost"
+		"record_empty": return "No matches recorded yet."
+		"record_stub": return "Sample shape: needs the server match log"
+		"copy_collection": return "Copy their collection"
+		"copy_denied": return "This player does not allow copying"
+		"online_deck_title": return "Online deck"
+		"activity_title": return "Activity"
+		"activity_sub": return "What is happening online, with global chat below."
+
 		"copy_id": return "Copy ID"
 		"copied_id": return "Copied Player ID: %s"
 		"copy_code": return "Copy Code"
@@ -780,9 +879,7 @@ func _fit_panels_to_viewport() -> void:
 	_login_panel.custom_minimum_size = Vector2(login_w, 0)
 	var pick_w: float = minf(760.0, vp.x - 24.0)
 	_picker_panel.custom_minimum_size = Vector2(pick_w, 0)
-	var hub_w: float = minf(774.0, vp.x - 20.0)
-	var hub_h: float = minf(564.0, vp.y - 20.0)
-	_hub_panel.custom_minimum_size = Vector2(hub_w, hub_h)
+	_hub_panel.custom_minimum_size = Vector2(0, 0)
 	if is_instance_valid(_dm_panel):
 		_dm_panel.custom_minimum_size = Vector2(minf(520.0, vp.x - 28.0), minf(440.0, vp.y - 40.0))
 	if is_instance_valid(_invite_panel) and _invite_panel.visible:
@@ -1189,6 +1286,7 @@ func _build_picker_panel(parent: Control) -> void:
 
 	# Top identity & quick links bar
 	var top := HBoxContainer.new()
+	top.name = "HubTop"
 	top.add_theme_constant_override("separation", 8)
 	v.add_child(top)
 
@@ -1315,27 +1413,34 @@ func _refresh_picker_cards() -> void:
 
 # --- 3. Complete Edition Online Hub ---
 
-func _build_hub_panel(parent: Control) -> void:
+func _build_hub_panel(_center: Control) -> void:
+	var host := Control.new()
+	host.name = "HubHost"
+	host.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_backdrop.add_child(host)
+
 	_hub_panel.theme = DialogTheme.theme()
-	_hub_panel.add_theme_stylebox_override("panel", _make_box(DialogTheme.BACKGROUND, DialogTheme.CYAN.lerp(DialogTheme.GOLD, 0.55), 14, 2, 14))
-	_hub_panel.custom_minimum_size = Vector2(760, 548)
+	_hub_panel.add_theme_stylebox_override("panel", _make_box(DialogTheme.BACKGROUND, DialogTheme.CYAN.lerp(DialogTheme.GOLD, 0.55), 0, 0, 12))
+	_hub_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hub_panel.custom_minimum_size = Vector2(0, 0)
 	_hub_panel.hide()
-	parent.add_child(_hub_panel)
+	host.add_child(_hub_panel)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 8)
+	root_v.add_theme_constant_override("separation", 10)
 	_hub_panel.add_child(root_v)
 
 	# Top bar: player identity + edition switcher + copy ID + close
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 6)
+	top.add_theme_constant_override("separation", 8)
 	root_v.add_child(top)
 
 	_hub_me_label = Label.new()
 	_hub_me_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hub_me_label.clip_text = true
 	_hub_me_label.add_theme_font_override("font", Assets.ui_font(700))
-	_hub_me_label.add_theme_font_size_override("font_size", 15)
+	_hub_me_label.add_theme_font_size_override("font_size", 18)
 	_hub_me_label.add_theme_color_override("font_color", DialogTheme.GOLD)
 	top.add_child(_hub_me_label)
 
@@ -1343,14 +1448,16 @@ func _build_hub_panel(parent: Control) -> void:
 	for g: String in ONLINE_GAMES:
 		var gbtn := Button.new()
 		gbtn.text = _game_short(g)
-		gbtn.custom_minimum_size = Vector2(64, 32)
+		gbtn.custom_minimum_size = Vector2(70, 44)
+		gbtn.add_theme_font_size_override("font_size", 16)
 		gbtn.pressed.connect(func() -> void: _switch_selected_game(g))
 		top.add_child(gbtn)
 		_game_switch_btns[g] = gbtn
 
 	_hub_copy_id_btn = Button.new()
 	_hub_copy_id_btn.text = _t("copy_id")
-	_hub_copy_id_btn.custom_minimum_size = Vector2(92, 32)
+	_hub_copy_id_btn.custom_minimum_size = Vector2(104, 44)
+	_hub_copy_id_btn.add_theme_font_size_override("font_size", 15)
 	_hub_copy_id_btn.pressed.connect(func() -> void:
 		if Online.player_id != "":
 			DisplayServer.clipboard_set(Online.player_id)
@@ -1359,7 +1466,8 @@ func _build_hub_panel(parent: Control) -> void:
 
 	var close_btn := Button.new()
 	close_btn.text = "✕"
-	close_btn.custom_minimum_size = Vector2(36, 32)
+	close_btn.custom_minimum_size = Vector2(46, 44)
+	close_btn.add_theme_font_size_override("font_size", 18)
 	close_btn.pressed.connect(close_all)
 	top.add_child(close_btn)
 
@@ -1373,7 +1481,7 @@ func _build_hub_panel(parent: Control) -> void:
 	_challenge_banner.add_child(ch_row)
 	_challenge_label = Label.new()
 	_challenge_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_challenge_label.add_theme_font_size_override("font_size", 14)
+	_challenge_label.add_theme_font_size_override("font_size", 15)
 	_challenge_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
 	ch_row.add_child(_challenge_label)
 	var ch_cancel := Button.new()
@@ -1381,53 +1489,27 @@ func _build_hub_panel(parent: Control) -> void:
 	ch_cancel.pressed.connect(_cancel_challenge)
 	ch_row.add_child(ch_cancel)
 
-	# Tabs row (5 tabs: Online Duel | Players | Friends | Global Chat | My Profile)
+	# Seven tabs, one row, full width
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 5)
+	tabs.name = "HubTabs"
+	tabs.add_theme_constant_override("separation", 3)
 	root_v.add_child(tabs)
-
-	_tab_duel_btn = Button.new()
-	_tab_duel_btn.text = _t("tab_duel")
-	_tab_duel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_duel_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_duel_btn.pressed.connect(func() -> void: _switch_tab("duel"))
-	tabs.add_child(_tab_duel_btn)
-
-	_tab_players_btn = Button.new()
-	_tab_players_btn.text = _t("tab_players")
-	_tab_players_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_players_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_players_btn.pressed.connect(func() -> void: _switch_tab("players"))
-	tabs.add_child(_tab_players_btn)
-
-	_tab_ranked_btn = Button.new()
-	_tab_ranked_btn.text = RankedTab.tab_label()
-	_tab_ranked_btn.clip_text = true   # never widen the six-tab row; truncate instead
-	_tab_ranked_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_ranked_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_ranked_btn.pressed.connect(func() -> void: _switch_tab("ranked"))
-	tabs.add_child(_tab_ranked_btn)
-
-	_tab_friends_btn = Button.new()
-	_tab_friends_btn.text = _t("tab_friends")
-	_tab_friends_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_friends_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_friends_btn.pressed.connect(func() -> void: _switch_tab("friends"))
-	tabs.add_child(_tab_friends_btn)
-
-	_tab_chat_btn = Button.new()
-	_tab_chat_btn.text = _t("tab_chat")
-	_tab_chat_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_chat_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_chat_btn.pressed.connect(func() -> void: _switch_tab("chat"))
-	tabs.add_child(_tab_chat_btn)
-
-	_tab_profile_btn = Button.new()
-	_tab_profile_btn.text = _t("tab_profile")
-	_tab_profile_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_profile_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_profile_btn.pressed.connect(func() -> void: _open_profile_by_id(Online.player_id))
-	tabs.add_child(_tab_profile_btn)
+	for tab: String in HUB_TABS:
+		tabs.add_child(_make_tab_btn(tab))
+	# Seven full Arabic names need the row's inner padding, not a smaller font: the theme's
+	# button box eats about 32 px per tab, which is what clipped the last letter of two labels.
+	for t: String in _tab_btns.keys():
+		var tb: Button = _tab_btns[t]
+		for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var sb: StyleBox = tb.get_theme_stylebox(st)
+			if sb == null:
+				continue
+			var dup: StyleBox = sb.duplicate()
+			if dup is StyleBoxFlat:
+				var fl: StyleBoxFlat = dup
+				fl.content_margin_left = 4
+				fl.content_margin_right = 4
+			tb.add_theme_stylebox_override(st, dup)
 
 	_hub_content = VBoxContainer.new()
 	_hub_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1436,9 +1518,8 @@ func _build_hub_panel(parent: Control) -> void:
 
 	_hub_status_label = Label.new()
 	_hub_status_label.custom_minimum_size = Vector2(0, 22)
-	_hub_status_label.add_theme_font_size_override("font_size", 13)
+	_hub_status_label.add_theme_font_size_override("font_size", 14)
 	root_v.add_child(_hub_status_label)
-
 
 func _switch_selected_game(game_id: String) -> void:
 	if not Paths.has_game(game_id):
@@ -1461,7 +1542,9 @@ func _refresh_hub_header() -> void:
 	var fr_badge: int = Online.incoming_request_count + Online.total_dm_unread()
 	if fr_badge > 0:
 		f_txt += " (%d)" % fr_badge
-	_tab_friends_btn.text = f_txt
+	if _tab_btns.has("friends"):
+		var fbtn: Button = _tab_btns["friends"]
+		fbtn.text = f_txt
 	for g: String in ONLINE_GAMES:
 		var btn: Button = _game_switch_btns.get(g)
 		if btn == null:
@@ -1476,13 +1559,9 @@ func _refresh_hub_header() -> void:
 			btn.remove_theme_stylebox_override("pressed")
 			btn.remove_theme_stylebox_override("disabled")
 			btn.remove_theme_color_override("font_color")
-	_tab_duel_btn.disabled = _hub_tab == "duel"
-	_tab_players_btn.disabled = _hub_tab == "players"
-	if is_instance_valid(_tab_ranked_btn):
-		_tab_ranked_btn.disabled = _hub_tab == "ranked"
-	_tab_friends_btn.disabled = _hub_tab == "friends"
-	if is_instance_valid(_tab_chat_btn):
-		_tab_chat_btn.disabled = _hub_tab == "chat"
+	for t: String in _tab_btns.keys():
+		var tb: Button = _tab_btns[t]
+		tb.disabled = _hub_tab == t
 
 
 func _set_hub_status(text: String, color := Color(1.0, 0.94, 0.72)) -> void:
@@ -1506,6 +1585,8 @@ func _clear_hub_content() -> void:
 
 
 func _switch_tab(tab: String) -> void:
+	if tab == "activity":
+		tab = "chat"
 	if tab != "duel" and (_duel_hosting or _duel_joining or _matchmaking):
 		_stop_active_room_wait()
 	_hub_tab = tab
@@ -1523,13 +1604,13 @@ func _switch_tab(tab: String) -> void:
 		_build_friends_view()
 		_load_friends()
 	elif tab == "chat":
-		_build_chat_view()
+		_build_activity_view()
 		_load_global_chat()
 	elif tab == "profile":
 		_build_profile_view()
-
-
-# --- Tab 1: Online Duel Room for Selected Edition ---
+	elif tab == "settings":
+		_build_settings_view()
+	_ui_scale(_hub_content, 1.22)
 
 func _build_duel_view() -> void:
 	var scroll := ScrollContainer.new()
@@ -1680,6 +1761,7 @@ func _build_duel_view() -> void:
 	mm_info.add_child(mm_d)
 
 	_matchmaking_timer_lbl = Label.new()
+	# His build shows 00:00 before a queue starts. Keep that placeholder, do not blank it.
 	_matchmaking_timer_lbl.text = "00:00"
 	_matchmaking_timer_lbl.custom_minimum_size = Vector2(78, 0)
 	_matchmaking_timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1876,6 +1958,7 @@ func _build_duel_view() -> void:
 	_duel_lan_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	wv.add_child(_duel_lan_status)
 
+	_append_live_section(body)
 	_build_trace_row(body)
 	_refresh_pool_selector_ui()
 
@@ -2224,18 +2307,27 @@ func _make_player_row(p: Dictionary) -> Control:
 
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _make_box(DialogTheme.SURFACE, Color(DialogTheme.CYAN, 0.38), 8, 1, 8))
+	# Two lines: identity and stats on the first, actions on the second. On a phone the
+	# old single line squeezed the stats label until it clipped mid-word.
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	card.add_child(col)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	card.add_child(row)
+	col.add_child(row)
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 8)
+	act_row.alignment = BoxContainer.ALIGNMENT_END
+	col.add_child(act_row)
 
 	var dot := Label.new()
 	dot.text = "●"
 	dot.add_theme_color_override("font_color", Color(1.0, 0.62, 0.20) if in_match else (Color(0.32, 0.95, 0.45) if is_on else Color(0.55, 0.52, 0.58)))
-	row.add_child(dot)
+	act_row.add_child(dot)
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
+	act_row.add_child(info)
 
 	var name_lbl := Label.new()
 	name_lbl.text = "%s   (#%s)" % [pname, pid]
@@ -2244,8 +2336,12 @@ func _make_player_row(p: Dictionary) -> Control:
 	info.add_child(name_lbl)
 
 	var meta := Label.new()
+	# The row must never dictate the panel width: without this the longest meta line
+	# widens the whole hub and pushes the last tab off the screen edge.
+	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sandbox_suffix: String = (" · " + _t("pool_badge_sandbox")) if bool(p.get("allCardsUnlocked", false)) else ""
-	meta.text = "%s · %s: %d/%d · %s: %d%s" % [
+	meta.text = "%s · %s: %d من %d · %s: %d%s" % [
 		_t("in_match") if in_match else (_t("online") if is_on else _t("offline")),
 		_t("cards_lbl"), ucards, _catalog_total_cards(),
 		_t("wins_lbl"), wins,
@@ -2258,35 +2354,35 @@ func _make_player_row(p: Dictionary) -> Control:
 	var prof_btn := Button.new()
 	prof_btn.text = _t("view_profile")
 	prof_btn.pressed.connect(func() -> void: _open_profile_by_id(pid))
-	row.add_child(prof_btn)
+	act_row.add_child(prof_btn)
 
 	if fstatus == "none":
 		var add_btn := Button.new()
 		add_btn.text = _t("add_friend")
 		add_btn.pressed.connect(func() -> void: _send_friend_request_ui(pid))
-		row.add_child(add_btn)
+		act_row.add_child(add_btn)
 	elif fstatus == "incoming":
 		var acc_btn := Button.new()
 		acc_btn.text = _t("accept")
 		acc_btn.pressed.connect(func() -> void: _respond_request_ui(pid, true))
-		row.add_child(acc_btn)
+		act_row.add_child(acc_btn)
 		var rej_btn := Button.new()
 		rej_btn.text = _t("reject")
 		rej_btn.pressed.connect(func() -> void: _respond_request_ui(pid, false))
-		row.add_child(rej_btn)
+		act_row.add_child(rej_btn)
 	elif fstatus == "outgoing":
 		var tag := Label.new()
 		tag.text = _t("pending_out")
 		tag.add_theme_font_size_override("font_size", 12)
 		tag.add_theme_color_override("font_color", DialogTheme.GOLD)
-		row.add_child(tag)
+		act_row.add_child(tag)
 	elif fstatus == "friend":
 		var dm_btn := Button.new()
 		var unread: int = int(Online.dm_unread.get(pid, 0))
 		dm_btn.text = "%s (%d)" % [_t("friend_chat_btn"), unread] if unread > 0 else _t("friend_chat_btn")
 		_style_accent_button(dm_btn, Color(0.16, 0.28, 0.52, 0.96), Color(0.22, 0.36, 0.65, 1.0), DialogTheme.GOLD)
 		dm_btn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on, in_match))
-		row.add_child(dm_btn)
+		act_row.add_child(dm_btn)
 		if is_on:
 			var ch_btn := Button.new()
 			ch_btn.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
@@ -2295,12 +2391,12 @@ func _make_player_row(p: Dictionary) -> Control:
 				ch_btn.disabled = true
 			else:
 				ch_btn.pressed.connect(func() -> void: _start_challenge(pid, pname))
-			row.add_child(ch_btn)
+			act_row.add_child(ch_btn)
 		if _hub_tab == "friends":
 			var rm_btn := Button.new()
 			rm_btn.text = _t("remove_friend")
 			rm_btn.pressed.connect(func() -> void: _remove_friend_ui(pid))
-			row.add_child(rm_btn)
+			act_row.add_child(rm_btn)
 	if fstatus != "self" and fstatus != "friend" and is_on:
 		var ch2 := Button.new()
 		ch2.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
@@ -2309,7 +2405,7 @@ func _make_player_row(p: Dictionary) -> Control:
 			ch2.disabled = true
 		else:
 			ch2.pressed.connect(func() -> void: _start_challenge(pid, pname))
-		row.add_child(ch2)
+		act_row.add_child(ch2)
 
 	return card
 
@@ -2451,6 +2547,8 @@ func _load_friends() -> void:
 	if not inc.is_empty():
 		var h1 := Label.new()
 		h1.text = _t("incoming_title")
+		h1.horizontal_alignment = _hub_status_alignment()
+		h1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h1.add_theme_color_override("font_color", DialogTheme.GOLD)
 		_friends_list.add_child(h1)
 		for item: Variant in inc:
@@ -2459,11 +2557,16 @@ func _load_friends() -> void:
 
 	var h2 := Label.new()
 	h2.text = _t("friends_title")
+	h2.horizontal_alignment = _hub_status_alignment()
+	h2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h2.add_theme_color_override("font_color", DialogTheme.GOLD)
 	_friends_list.add_child(h2)
 	if fr.is_empty():
 		var emp := Label.new()
 		emp.text = _t("no_friends")
+		emp.horizontal_alignment = _hub_status_alignment()
+		emp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		emp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		emp.add_theme_font_size_override("font_size", 13)
 		_friends_list.add_child(emp)
 	else:
@@ -2703,6 +2806,7 @@ func _render_profile_contents() -> void:
 	var hdr_box := PanelContainer.new()
 	hdr_box.add_theme_stylebox_override("panel", _make_box(DialogTheme.SURFACE, Color(DialogTheme.CYAN, 0.45), 10, 1, 10))
 	_profile_container.add_child(hdr_box)
+	_record_section(_profile_container, p, is_self)
 	var hdr_v := VBoxContainer.new()
 	hdr_v.add_theme_constant_override("separation", 6)
 	hdr_box.add_child(hdr_v)
@@ -2713,6 +2817,7 @@ func _render_profile_contents() -> void:
 
 	var title_lbl := Label.new()
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_lbl.text = "%s %s  ·  ID: #%s  ·  %s: %d  ·  %s: %d" % [
 		"●" if is_on else "○", pname, pid,
 		_t("wins_lbl"), int(st.get("wins", 0)),
@@ -2779,7 +2884,9 @@ func _render_profile_contents() -> void:
 			top_r.add_child(ch)
 
 	var sum_lbl := Label.new()
-	sum_lbl.text = "%s: %d/%d  |  %s: %d  |  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d" % [
+	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_lbl.text = "%s: %d من %d  |  %s: %d  |  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d" % [
 		_t("unique_cards"), int(breakdown["unique"]), _catalog_total_cards(),
 		_t("total_copies"), int(breakdown["total_copies"]),
 		_t("f_normal"), int(breakdown["normal"]),
@@ -2985,6 +3092,7 @@ func _cancel_matchmaking() -> void:
 	Online.cancel_matchmaking()
 	if is_instance_valid(_matchmaking_timer_lbl):
 		_matchmaking_timer_lbl.text = "00:00"
+		_matchmaking_timer_lbl.show()
 	if is_instance_valid(_matchmaking_btn):
 		_matchmaking_btn.disabled = false
 	if is_instance_valid(_matchmaking_cancel_btn):
@@ -3064,10 +3172,14 @@ func _ban_text() -> String:
 # --- Tab 5: Global World Chat & Private Friend DM Modal ---
 
 func _build_chat_view() -> void:
+	_build_chat_into(_hub_content)
+
+
+func _build_chat_into(parent: Control) -> void:
 	_global_chat_scroll = ScrollContainer.new()
 	_global_chat_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_global_chat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_hub_content.add_child(_global_chat_scroll)
+	parent.add_child(_global_chat_scroll)
 
 	_global_chat_list = VBoxContainer.new()
 	_global_chat_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3076,7 +3188,7 @@ func _build_chat_view() -> void:
 
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
-	_hub_content.add_child(bar)
+	parent.add_child(bar)
 
 	_global_chat_input = LineEdit.new()
 	_global_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3684,6 +3796,7 @@ func _process(delta: float) -> void:
 		_matchmaking_elapsed += delta
 		var secs: int = int(_matchmaking_elapsed)
 		if is_instance_valid(_matchmaking_timer_lbl):
+			_matchmaking_timer_lbl.show()
 			_matchmaking_timer_lbl.text = "%02d:%02d" % [secs / 60, secs % 60]
 	if _waiting_challenge:
 		if Lan.room_code != "" and _challenge_banner.visible:
@@ -3719,3 +3832,434 @@ func _input(event: InputEvent) -> void:
 			_close_dm_modal()
 		else:
 			close_all()
+
+# --- Full-screen hub shell: mode strip, seven tabs, live list, settings ---
+
+const HUB_TABS := ["profile", "chat", "friends", "ranked", "players", "duel", "settings"]
+
+var _tab_btns := {}
+var _live_list: VBoxContainer
+
+
+func _tab_label(tab: String) -> String:
+	# His names, not build-135's: "النشاط العام" and "الممارسة الأولية" are the words on his
+	# screen today. Seven tabs in one 800 px row leave about 110 px each, so the row runs at
+	# font 13 and keeps the full words instead of shortening them.
+	if Assets.lang == "a":
+		match tab:
+			"profile": return "ملفي والأوراق"
+			"chat": return "النشاط العام"
+			"friends": return "الأصدقاء"
+			"ranked": return "التصنيف"
+			"players": return "اللاعبين"
+			"duel": return "الممارسة الأولية"
+			"settings": return "الإعدادات"
+	match tab:
+		"profile": return _t("tab_profile")
+		"chat": return _t("tab_activity")
+		"friends": return _t("tab_friends")
+		"ranked": return RankedTab.tab_label()
+		"players": return _t("tab_players")
+		"duel": return _t("tab_duel")
+		"settings": return _t("tab_settings")
+	return tab
+
+
+func _make_tab_btn(tab: String) -> Button:
+	var b := Button.new()
+	b.text = _tab_label(tab)
+	b.clip_text = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 46)
+	b.add_theme_font_size_override("font_size", 13)
+	b.pressed.connect(func() -> void: _switch_tab(tab))
+	_tab_btns[tab] = b
+	return b
+
+
+## One readable font scale for the whole hub: the phone canvas is 800 wide scaled to
+## 540 px, so a 12 px label lands at 8 px on his screen. Everything inside the content
+## box goes up once, here, instead of in forty literals.
+func _ui_scale(node: Node, factor: float) -> void:
+	for c: Node in node.get_children():
+		if c is Control:
+			var ctl := c as Control
+			var fs: int = ctl.get_theme_font_size("font_size")
+			if fs > 0:
+				ctl.add_theme_font_size_override("font_size", int(round(float(fs) * factor)))
+		if c.get_child_count() > 0:
+			_ui_scale(c, factor)
+
+
+func _section_head(title: String, sub: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	var t := Label.new()
+	t.text = title
+	t.add_theme_font_override("font", Assets.ui_font(700))
+	t.add_theme_font_size_override("font_size", 19)
+	t.add_theme_color_override("font_color", DialogTheme.GOLD)
+	v.add_child(t)
+	if sub != "":
+		var s := Label.new()
+		s.text = sub
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s.add_theme_font_size_override("font_size", 13)
+		s.add_theme_color_override("font_color", Color(0.80, 0.82, 0.78))
+		v.add_child(s)
+	return v
+
+
+func _stub_badge(text: String) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.20, 0.14, 0.04, 0.96), DialogTheme.GOLD, 6, 1, 6))
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
+	box.add_child(l)
+	return box
+
+
+# --- Mode strip: pool + the four ways into a match -----------------------
+
+func _build_activity_view() -> void:
+	var feed := PanelContainer.new()
+	feed.custom_minimum_size = Vector2(0, 330)
+	feed.add_theme_stylebox_override("panel", _make_box(Color(0.055, 0.075, 0.17, 0.96), Color(DialogTheme.CYAN, 0.35), 10, 1, 10))
+	_hub_content.add_child(feed)
+	var fv := VBoxContainer.new()
+	fv.add_theme_constant_override("separation", 6)
+	feed.add_child(fv)
+	fv.add_child(_section_head(_t("activity_title"), _t("activity_sub")))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fv.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	for r: Variant in _activity_sample():
+		list.add_child(_feed_row(r))
+	_build_chat_into(_hub_content)
+
+
+func _activity_sample() -> Array:
+	return [
+		{"who": "لاعب A", "what": "كسب مبارزة ترتيب ضد لاعب B", "when": "الآن"},
+		{"who": "لاعب C", "what": "فتح غرفة جديدة (كود 418203)", "when": "من دقيقة"},
+		{"who": "لاعب D", "what": "طلب صداقة من لاعب A", "when": "من 3 دقايق"},
+		{"who": "لاعب B", "what": "وصل للمستوى الفضي في التصنيف", "when": "من 8 دقايق"},
+	]
+
+
+func _feed_row(r: Variant) -> Control:
+	var d: Dictionary = r
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.05, 0.06, 0.13, 0.92), Color(0.18, 0.26, 0.40, 0.9), 6, 1, 6))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	var txt := Label.new()
+	txt.text = "%s — %s" % [str(d.get("who", "")), str(d.get("what", ""))]
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt.add_theme_font_size_override("font_size", 14)
+	txt.add_theme_color_override("font_color", Color(0.90, 0.90, 0.84))
+	row.add_child(txt)
+	var when := Label.new()
+	when.text = str(d.get("when", ""))
+	when.add_theme_font_size_override("font_size", 12)
+	when.add_theme_color_override("font_color", Color(0.66, 0.72, 0.76))
+	row.add_child(when)
+	return box
+
+
+# --- Tab: live matches (stub until the spectator relay lands) ------------
+
+## The rows below carry exactly the fields the spectator lane's watch_list entry has:
+## code, game, pool, host, guest, watchers, startedAt. Two names and a count, no
+## spectator names. Swap this function for the {type:"watch_list"} reply when the
+## relay serves it; nothing else in the tab has to change.
+func _live_matches_stub() -> Array:
+	return [
+		{"code": "418203", "game": "yugi", "pool": "competitive", "host": "لاعب A", "guest": "لاعب B", "watchers": 3, "startedAt": "الآن"},
+		{"code": "771905", "game": "kaiba", "pool": "sandbox", "host": "لاعب C", "guest": "لاعب D", "watchers": 1, "startedAt": "من 2 دقيقة"},
+		{"code": "305511", "game": "yugi", "pool": "competitive", "host": "لاعب E", "guest": "لاعب F", "watchers": 12, "startedAt": "من 5 دقايق"},
+	]
+
+
+## Matches to watch live here, under the room tools, so the tab row stays at the seven tabs
+## he already has. One section, same stub shape as the {type:"watch_list"} reply.
+func _append_live_section(body: VBoxContainer) -> void:
+	body.add_child(_section_head(_t("live_title"), _t("live_sub")))
+	body.add_child(_stub_badge(_t("live_stub")))
+	_live_list = VBoxContainer.new()
+	_live_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_live_list.add_theme_constant_override("separation", 8)
+	body.add_child(_live_list)
+	for m: Variant in _live_matches_stub():
+		_live_list.add_child(_live_row(m))
+	var empty := Label.new()
+	empty.text = _t("live_empty")
+	empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	empty.add_theme_font_size_override("font_size", 13)
+	empty.add_theme_color_override("font_color", Color(0.75, 0.78, 0.74))
+	body.add_child(empty)
+
+
+func _live_row(m: Variant) -> Control:
+	var d: Dictionary = m
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.09, 0.19, 0.96), Color(DialogTheme.CYAN, 0.35), 8, 1, 8))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 2)
+	row.add_child(v)
+	var names := Label.new()
+	names.text = "%s  ×  %s" % [str(d.get("host", "")), str(d.get("guest", ""))]
+	names.add_theme_font_override("font", Assets.ui_font(600))
+	names.add_theme_font_size_override("font_size", 16)
+	names.add_theme_color_override("font_color", Color(0.95, 0.90, 0.72))
+	v.add_child(names)
+	var meta := Label.new()
+	meta.text = "%s · %s · %s" % [_game_name(str(d.get("game", ""))), str(d.get("pool", "")), str(d.get("startedAt", ""))]
+	meta.add_theme_font_size_override("font_size", 12)
+	meta.add_theme_color_override("font_color", Color(0.72, 0.78, 0.80))
+	v.add_child(meta)
+	var wl := Label.new()
+	wl.text = _t("live_watchers") % int(d.get("watchers", 0))
+	wl.add_theme_font_size_override("font_size", 13)
+	wl.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
+	row.add_child(wl)
+	var b := Button.new()
+	b.text = _t("live_watch")
+	b.custom_minimum_size = Vector2(112, 40)
+	b.add_theme_font_size_override("font_size", 14)
+	b.disabled = true
+	row.add_child(b)
+	return box
+
+
+# --- Tab: settings, two permissions -------------------------------------
+
+func _privacy_path() -> String:
+	var dir: String = Paths.storage_dir
+	if dir == "":
+		return "user://online_privacy.cfg"
+	return dir.path_join("online_privacy.cfg")
+
+
+func _privacy_get(key: String) -> bool:
+	var def: bool = key == "allow_watch"
+	var cf := ConfigFile.new()
+	if cf.load(_privacy_path()) != OK:
+		return def
+	return bool(cf.get_value("privacy", key, def))
+
+
+func _privacy_set(key: String, value: bool) -> void:
+	var cf := ConfigFile.new()
+	cf.load(_privacy_path())
+	cf.set_value("privacy", key, value)
+	var err: int = cf.save(_privacy_path())
+	if err != OK:
+		_set_hub_status("save failed: %d" % err, Color(1.0, 0.6, 0.5))
+		return
+	_set_hub_status("%s: %s" % [_t("set_watch") if key == "allow_watch" else _t("set_copy"), _t("set_on") if value else _t("set_off")])
+
+
+func _build_settings_view() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hub_content.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 10)
+	scroll.add_child(body)
+	body.add_child(_section_head(_t("settings_title"), _t("settings_sub")))
+	body.add_child(_switch_row("allow_watch", _t("set_watch"), _t("set_watch_desc")))
+	body.add_child(_switch_row("allow_copy", _t("set_copy"), _t("set_copy_desc")))
+
+
+func _switch_row(key: String, title: String, desc: String) -> Control:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.09, 0.19, 0.96), Color(DialogTheme.CYAN, 0.35), 8, 1, 10))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 2)
+	row.add_child(v)
+	var t := Label.new()
+	t.text = title
+	t.add_theme_font_override("font", Assets.ui_font(700))
+	t.add_theme_font_size_override("font_size", 16)
+	t.add_theme_color_override("font_color", Color(0.95, 0.90, 0.72))
+	v.add_child(t)
+	var d := Label.new()
+	d.text = desc
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.add_theme_font_size_override("font_size", 12)
+	d.add_theme_color_override("font_color", Color(0.76, 0.80, 0.78))
+	v.add_child(d)
+	# One control, and the word on it is the state. No knob that can be read the other way.
+	var state := Button.new()
+	state.custom_minimum_size = Vector2(104, 46)
+	state.add_theme_font_override("font", Assets.ui_font(700))
+	state.add_theme_font_size_override("font_size", 17)
+	_style_switch_btn(state, _privacy_get(key))
+	state.pressed.connect(func() -> void:
+		var on: bool = not _privacy_get(key)
+		_privacy_set(key, on)
+		_style_switch_btn(state, on))
+	row.add_child(state)
+	return box
+
+
+func _style_switch_btn(btn: Button, on: bool) -> void:
+	var fill: Color = Color(0.42, 0.88, 0.52) if on else Color(0.98, 0.58, 0.30)
+	var ink: Color = Color(0.05, 0.12, 0.07) if on else Color(0.14, 0.07, 0.02)
+	btn.text = _t("set_on") if on else _t("set_off")
+	btn.add_theme_color_override("font_color", ink)
+	btn.add_theme_color_override("font_hover_color", ink)
+	btn.add_theme_color_override("font_pressed_color", ink)
+	btn.add_theme_stylebox_override("normal", _make_box(fill, fill, 9, 0, 8))
+	btn.add_theme_stylebox_override("hover", _make_box(fill.lightened(0.12), fill.lightened(0.12), 9, 0, 8))
+	btn.add_theme_stylebox_override("pressed", _make_box(fill.darkened(0.12), fill.darkened(0.12), 9, 0, 8))
+
+
+# --- Profile: record, online deck, copy gate -----------------------------
+
+func _recent_matches_sample() -> Array:
+	# STUB rows, but ordered and dated exactly like the relay log will be: endedAt is
+	# unix seconds and the list is sorted newest first, so the top row is the last match.
+	var now: int = int(Time.get_unix_time_from_system())
+	var rows: Array = [
+		{"opp": "لاعب A", "win": true, "game": "yugi", "pool": "competitive", "endedAt": now - 22 * 60},
+		{"opp": "لاعب B", "win": false, "game": "kaiba", "pool": "competitive", "endedAt": now - 6 * 60 * 60},
+		{"opp": "لاعب C", "win": true, "game": "yugi", "pool": "sandbox", "endedAt": now - 3 * 24 * 60 * 60},
+	]
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["endedAt"]) > int(b["endedAt"]))
+	return rows
+
+
+func _format_match_time(ts: int) -> String:
+	if ts <= 0:
+		return ""
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(ts)
+	var now: Dictionary = Time.get_datetime_dict_from_system()
+	var hm: String = "%02d:%02d" % [int(d["hour"]), int(d["minute"])]
+	var same_year: bool = int(d["year"]) == int(now["year"])
+	if same_year and int(d["month"]) == int(now["month"]) and int(d["day"]) == int(now["day"]):
+		return hm
+	var y: Dictionary = Time.get_datetime_dict_from_unix_time(ts - 86400)
+	if same_year and int(y["month"]) == int(now["month"]) and int(y["day"]) == int(now["day"]):
+		match Assets.lang:
+			"a": return "أمس " + hm
+			"s": return "Ayer " + hm
+		return "Yesterday " + hm
+	return "%02d/%02d %s" % [int(d["day"]), int(d["month"]), hm]
+
+
+func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> void:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.055, 0.075, 0.17, 0.96), Color(DialogTheme.GOLD, 0.45), 10, 1, 10))
+	parent.add_child(box)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	box.add_child(v)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	v.add_child(head)
+	var t := Label.new()
+	t.text = _t("record_title")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.add_theme_font_override("font", Assets.ui_font(700))
+	t.add_theme_font_size_override("font_size", 17)
+	t.add_theme_color_override("font_color", DialogTheme.GOLD)
+	head.add_child(t)
+	var st_val: Variant = p.get("stats", {})
+	var st: Dictionary = st_val if st_val is Dictionary else {}
+	var chips := Label.new()
+	chips.text = "%s %d  ·  %s %d" % [_t("record_wins"), int(st.get("wins", 0)), _t("record_losses"), int(st.get("losses", 0))]
+	chips.add_theme_font_size_override("font_size", 14)
+	chips.add_theme_color_override("font_color", Color(0.80, 0.95, 0.80))
+	head.add_child(chips)
+
+	if is_self:
+		var deck_row := HBoxContainer.new()
+		deck_row.add_theme_constant_override("separation", 10)
+		v.add_child(deck_row)
+		var dl := Label.new()
+		dl.text = "%s: %d · 40..80" % [_t("online_deck_title"), _deck_card_count(_selected_game)]
+		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dl.add_theme_font_size_override("font_size", 15)
+		dl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.84))
+		deck_row.add_child(dl)
+		var eb := Button.new()
+		eb.text = _t("edit_deck")
+		eb.custom_minimum_size = Vector2(160, 42)
+		eb.add_theme_font_size_override("font_size", 14)
+		eb.pressed.connect(func() -> void:
+			var g: String = _selected_game
+			close_all()
+			open_deck_editor_requested.emit(g))
+		deck_row.add_child(eb)
+
+	var rows: Array = _recent_matches_sample()
+	if rows.is_empty():
+		var el := Label.new()
+		el.text = _t("record_empty")
+		el.add_theme_font_size_override("font_size", 13)
+		v.add_child(el)
+	else:
+		v.add_child(_stub_badge(_t("record_stub")))
+		for r: Variant in rows:
+			var rd: Dictionary = r
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 10)
+			v.add_child(line)
+			var mark := Label.new()
+			var won: bool = bool(rd.get("win", false))
+			mark.text = _t("record_wins") if won else _t("record_losses")
+			mark.custom_minimum_size = Vector2(64, 0)
+			mark.add_theme_font_override("font", Assets.ui_font(700))
+			mark.add_theme_font_size_override("font_size", 14)
+			mark.add_theme_color_override("font_color", Color(0.62, 0.95, 0.66) if won else Color(1.0, 0.62, 0.52))
+			line.add_child(mark)
+			var opp := Label.new()
+			opp.text = "%s · %s" % [str(rd.get("opp", "")), _format_match_time(int(rd.get("endedAt", 0)))]
+			opp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			opp.add_theme_font_size_override("font_size", 14)
+			opp.add_theme_color_override("font_color", Color(0.90, 0.90, 0.84))
+			line.add_child(opp)
+
+	if not is_self:
+		var crow := HBoxContainer.new()
+		crow.add_theme_constant_override("separation", 10)
+		v.add_child(crow)
+		var allowed: bool = bool(p.get("allow_copy", false))
+		var cb := Button.new()
+		cb.text = _t("copy_collection")
+		cb.custom_minimum_size = Vector2(200, 42)
+		cb.add_theme_font_size_override("font_size", 14)
+		cb.disabled = not allowed
+		crow.add_child(cb)
+		if not allowed:
+			var n := Label.new()
+			n.text = _t("copy_denied")
+			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			n.add_theme_font_size_override("font_size", 12)
+			n.add_theme_color_override("font_color", Color(0.95, 0.72, 0.55))
+			crow.add_child(n)
