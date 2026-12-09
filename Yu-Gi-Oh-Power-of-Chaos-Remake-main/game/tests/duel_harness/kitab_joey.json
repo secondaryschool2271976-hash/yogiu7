@@ -58,7 +58,7 @@
      "down": true
     }
    ],
-   "prompt_pick": "Amazoness Tiger (yours)  ATK 1100",
+   "prompt_pick": "Face-down monster 1 (yours)",
    "act": {
     "p": 0,
     "card": 2830,
@@ -67,9 +67,9 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.up.0": true,
-    "p1.atkpos.0": true,
-    "p0.up.0": false
+    "p0.up.0": true,
+    "p0.atkpos.0": true,
+    "p1.up.0": false
    }
   },
   {
