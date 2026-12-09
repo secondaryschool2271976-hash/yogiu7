@@ -1,6 +1,7 @@
 extends Node2D
 const NATIVE_SORT := preload("res://core/native_card_sort.gd")
 const CARD_LIMITS := preload("res://core/native_card_limits.gd")
+const NORMAL_DUEL := preload("res://scenes/duel/normal_duel.gd")
 var _name_ranks := {}
 var _deck_criteria := {"main": "default", "side": "default", "fusion": "default"}
 var _sort_properties := PackedByteArray()
@@ -261,6 +262,7 @@ var _trunk_name_font: Font
 var _detail := RichTextLabel.new()
 var _detail_reveal: RefCounted = preload("res://core/card_detail_reveal.gd").new()
 var _stats := Label.new()
+var _deck_source := Label.new()
 var _detail_clip: Control
 var _detail_scroll: NativeScrollBar
 var _trunk_bar: NativeScrollBar
@@ -361,6 +363,7 @@ func _ready() -> void:
 	if not _swap:
 		_build_search_bar()
 	_apply_view()
+	_refresh_deck_source()
 	_sync_uids()
 	_relayout(true)
 	if _swap:
@@ -652,6 +655,38 @@ func _build_static() -> void:
 			_trunk_sprites.append(s)
 	_add_sprite(_tex(_script("kaban_detail").resource(0)), Vector2.ZERO)
 	_place_trunk()
+	_build_deck_source()
+
+
+
+## Que mazo jugara el proximo duelo offline. Lo resuelve normal_duel.resolve_offline_player_deck,
+## el mismo que usa el duelo, asi que lo que se lee aqui es lo que se juega. El editor es el
+## unico almacen del mazo offline: si no es valido, el duelo no empieza y se dice aqui.
+func _build_deck_source() -> void:
+	_deck_source.position = Vector2(216, 5)
+	_deck_source.size = Vector2(384, 20)
+	_deck_source.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_deck_source.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_deck_source.add_theme_font_override("font", _text_font)
+	_deck_source.add_theme_font_size_override("font_size", 13)
+	_deck_source.add_theme_color_override("font_color", Color(1.0, 0.97, 0.85))
+	_deck_source.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_deck_source.add_theme_constant_override("outline_size", 4)
+	add_child(_deck_source)
+	_refresh_deck_source()
+
+
+func _refresh_deck_source() -> void:
+	if _swap:
+		return
+	var active: Dictionary = SaveData.data.get("decks", {}).get(game, {})
+	var sel: Dictionary = NORMAL_DUEL.resolve_offline_player_deck(active)
+	if str(sel.get("kind", "")) == "active":
+		_deck_source.text = "مجموعتك النشطة" if Assets.lang == "a" else ("Tu mazo activo" if Assets.lang == "s" else "Active deck")
+	else:
+		var n: int = active.get("main", []).size()
+		_deck_source.text = (("لا يمكن بدء المبارزة: المجموعة %d بطاقة (المطلوب 40 إلى 80)" % n) if Assets.lang == "a" else (("El duelo no puede empezar: el mazo tiene %d cartas (40 a 80)" % n) if Assets.lang == "s" else ("Duel can't start: deck has %d cards (40 to 80)" % n)))
+	_deck_source.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _place_trunk() -> void:
