@@ -2091,13 +2091,21 @@ func _run() -> void:
 		_cell_deadline = _t_sc + _cell_budget_ms
 		_idle_calls = 0
 		_idle_frames = 0
+		# The charge for an unknown key lands BEFORE the per-cell baselines are taken below, so it used to be
+		# counted on the run and never on the cell that declared the key: the validator bit, the run went red, and
+		# the cell still read GREEN with guards+0 (measured 2026-12-09: a deliberately bogus key produced "one cell
+		# green, run red"). The amounts charged here are subtracted from the baselines below, so the cell carries it.
+		var _uk_fail := 0
+		var _uk_guard := 0
 		for _k in sc:
 			if not KNOWN_KEYS.has(str(_k)) and not str(_k).begins_with("expect_ids_dead") and not str(_k).begins_with("expect_baseline_atk"):
 				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
 				print("  !! UNKNOWN SCENARIO KEY '%s' in '%s': no code reads it, so whatever it was meant to check is not checked" % [str(_k), _sc_name])
 				guard_failures += 1
+				_uk_guard += 1
 				if _strict:
 					failures += 1
+					_uk_fail += 1
 		if str(sc.get("kind", "")) == "dna_net":
 			var f0 := failures
 			var a0 := _asserted
@@ -2206,7 +2214,7 @@ func _run() -> void:
 				print("  !! UNKNOWN KEY '%s' in scenario '%s' (typo of a real key; it would be ignored)" % [typo, _sc_name])
 				guard_failures += 1
 				failures += 1
-		var fail_before := failures
+		var fail_before := failures - _uk_fail
 		_sc_unmeasured = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
@@ -2215,7 +2223,7 @@ func _run() -> void:
 		_pre_expect.clear()
 		_no_delta_keys.clear()
 		_sc_unmeasured_nodelta = false
-		var guard_before := guard_failures
+		var guard_before := guard_failures - _uk_guard
 		var _ga_before := guards_absorbed
 		var _pg_before: int = _pump_gap_guards
 		var _uh_before: int = _unhonoured_guards
