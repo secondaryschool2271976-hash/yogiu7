@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "LANE1 1323 Gravity Bind placed face-up by the fixture: p0's Level 7 Red-Eyes cannot attack (no BP damage)",
+   "hand": [[2521], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}, {"card": 1323, "zone": 5, "c": 0}], [{"card": 3136, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+     {"op": "next_turn", "n": 2},
+     {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 300, "dlg_ans": 1,
+      "expect": {"p1.lp": 8000, "p1.field.0": 3136, "p0.field.0": 81}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 CONTROL for 1323: identical board, no Gravity Bind, the same attack lands (p1 6400, 3136 destroyed)",
+   "hand": [[2521], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}], [{"card": 3136, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+     {"op": "next_turn", "n": 2},
+     {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 300, "dlg_ans": 1,
+      "expect": {"p1.lp": 6400, "p1.field.0": 0}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1244 Shadow Spell (CPU trap fd) on p0's Red-Eyes: ATK must read 1700 and damage 900 (p1 7100)",
+   "hand": [[2521], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}], [{"card": 1244, "zone": 5, "c": 1}, {"card": 3136, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+     {"op": "next_turn", "n": 2},
+     {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 300, "dlg_ans": 1,
+      "expect": {"p0.atk.0": 1700, "p1.lp": 7100}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1028 Solemn Judgment set on p0's side, CPU hand holds 77: does the engine offer the negate window on the CPU's summon",
+   "hand": [[], [77]],
+   "field": [[{"card": 1028, "zone": 5, "c": 1}], []],
+   "act": {"kind": "auto_turn", "p": 0, "frames": 900, "dlg_ans": 1, "list_ans": 0},
+   "expect": {"p0.lp": 4000, "p1.grave.has:77": true}
+  },
+  {
+   "name": "LANE1 1031 Horn of Heaven set on p0's side with 81 to tribute, CPU hand holds 77: negate by tribute",
+   "hand": [[], [77]],
+   "field": [[{"card": 1031, "zone": 5, "c": 1}, {"card": 81, "zone": 0, "c": 0}], []],
+   "act": {"kind": "auto_turn", "p": 0, "frames": 900, "dlg_ans": 1, "list_ans": 0},
+   "expect": {"p0.field.0": 0, "p0.grave.has:81": true, "p1.grave.has:77": true}
+  }
+ ]
+}
