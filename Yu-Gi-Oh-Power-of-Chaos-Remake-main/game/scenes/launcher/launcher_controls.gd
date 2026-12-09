@@ -50,6 +50,7 @@ const ROW_PITCH := 43.0
 const CONTROL_X := 224.0          # columna de valores, alineada en todas las filas
 const KEY_STEP := 0.01            # one percent per key press (ui_left / ui_right)
 const SLIDERS := 3                # row 0 = music, row 1 = voices, row 2 = effects; selectors start after them
+const ASPECT_HINT_PITCH := 24.0   # aire extra bajo la fila del modo para su linea de aviso
 const SLIDER_KEYS := ["slider", "voice_slider", "sfx_slider"]
 const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
@@ -243,8 +244,20 @@ func _settings_center() -> Vector2:
 	return Vector2(MARGIN + RADIUS, _screen().y - MARGIN - RADIUS)
 
 
+## Alto del panel segun su contenido: el alto de siempre mas la linea de aviso del modo. El pie
+## (separador y nota de traducciones) cuelga del borde inferior del panel, asi que al crecer el
+## panel el pie baja con el y no puede chocar con la ultima fila.
+func _panel_content_height() -> float:
+	return (590.0 if _mobile_controls() else 580.0) + ASPECT_HINT_PITCH
+
+
+## Alto maximo que cabe en el lienzo; si el contenido lo supera, solo entonces se aprieta el paso de fila.
+func _panel_max_height() -> float:
+	return _screen().y - 4.0
+
+
 func _panel_rect() -> Rect2:
-	var panel_size := Vector2(560, 590) if _mobile_controls() else Vector2(560, 580)
+	var panel_size := Vector2(560, minf(_panel_content_height(), _panel_max_height()))
 	return Rect2((_screen() - panel_size) / 2.0, panel_size)
 
 
@@ -253,7 +266,11 @@ func _row_top() -> float:
 
 
 func _row_pitch() -> float:
-	return 30.0 if _mobile_controls() else 31.0
+	var base := 30.0 if _mobile_controls() else 31.0
+	var over := _panel_content_height() - _panel_max_height()
+	if over <= 0.0:
+		return base
+	return base - over / float(_code_row() + 1)
 
 
 func _mobile_controls() -> bool:
@@ -331,7 +348,8 @@ func _close_center() -> Vector2:
 func _row_rect(row: int) -> Rect2:
 	var r := _panel_rect()
 	var pitch := _row_pitch()
-	return Rect2(r.position.x + 18, r.position.y + _row_top() + row * pitch, r.size.x - 36, pitch - 6)
+	var extra := ASPECT_HINT_PITCH if row > SLIDERS else 0.0
+	return Rect2(r.position.x + 18, r.position.y + _row_top() + row * pitch + extra, r.size.x - 36, pitch - 6)
 
 
 ## Caja de valor de una fila, con la misma columna y anchura para musica y selectores.
@@ -882,11 +900,34 @@ func _cloud_changed() -> void:
 		_cloud_dialog.popup_centered()
 
 
+## El modo se aplica al instante para que el jugador vea lo que elige sin salir del panel. La pantalla
+## sigue fijando EXPAND al entrar (launcher.gd:105, launcher_android.gd:96), asi que esto no se lo quita:
+## solo adelanta lo que game.gd:660 haria al cambiar de pantalla, y volver a "ممتد" lo deshace en el acto.
+func _apply_aspect_live() -> void:
+	var tree := get_tree()
+	if tree != null and tree.root != null:
+		tree.root.content_scale_aspect = LauncherSettings.gameplay_aspect()
+
+
+## Una linea corta bajo "نسبة العرض" que dice lo que el jugador va a ver en la mesa.
+func _aspect_hint() -> String:
+	match LauncherSettings.aspect:
+		"stretch":
+			return _tr("البطاقات تطلع أطول من شكلها", "Las cartas salen más altas que su forma", "Cards come out taller than their shape")
+		"balanced":
+			return _tr("البطاقات تحفظ شكلها", "Las cartas mantienen su forma", "Cards keep their shape")
+		"original":
+			return _tr("البطاقات تحفظ شكلها مع فراغ أسود", "Las cartas mantienen su forma, con franjas negras", "Cards keep their shape, with black bands")
+		_:
+			return _tr("البطاقات تحفظ شكلها فوق خلفية", "Las cartas mantienen su forma sobre un fondo", "Cards keep their shape over a backdrop")
+
+
 func _cycle_option(row: int, step: int) -> void:
 	match row:
 		0:
 			var choices := LauncherSettings.ASPECTS
 			LauncherSettings.aspect = choices[wrapi(choices.find(LauncherSettings.aspect) + step, 0, choices.size())]
+			_apply_aspect_live()
 		1:
 			var choices := LauncherSettings.FRAME_RATES
 			LauncherSettings.frame_rate = choices[wrapi(choices.find(LauncherSettings.frame_rate) + step, 0, choices.size())]
@@ -1194,6 +1235,10 @@ func _draw_panel() -> void:
 		if _focused_row == row:
 			_round_rect(line, Color(CYAN, 0.08), 8)
 		_label_mid(names[row], Vector2(r.position.x + 36, line.get_center().y), 16, GOLD_LIGHT)
+		if row == SLIDERS:
+			# Linea completa bajo la fila del modo, al mismo cuerpo que las etiquetas: dice lo que el
+			# jugador va a notar en la mesa (la forma de las cartas), no el nombre del modo.
+			_label_mid(_aspect_hint(), Vector2(r.position.x + 36, line.end.y + 8.0), 16, Color(GOLD_LIGHT, 0.86))
 		var box := _control_rect(row)
 		_round_rect(box, Color(0.032, 0.04, 0.095), 7, CYAN if hot else Color(CYAN, 0.35))
 		if row < SLIDERS:
