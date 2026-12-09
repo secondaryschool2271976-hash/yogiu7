@@ -432,3 +432,27 @@ opponent-monster row that worked for 319/1043/1027.
 `p0.grave.count` 1 against the 2 discards Graceful Charity prints. One declared card id produced one discard, so
 whether the missing second discard is the card or the single-id key is **unresolved**; it needs a key that can name
 two cards before it is scored either way.
+
+## The combined shape opens the back-row window, and the designate feed does not close it (22:47)
+
+`s1_n_k.json`: 1004 Remove Trap and 1009 De-Spell with `answers: [0]` **and** the back-row
+`designate: [{"p":1,"loc":5,"z":0}]` in the same step, and 968 Graceful Charity with `discard_pick: [2522, 2521]`
+at act level.
+
+What the log shows, and it is precise:
+
+- 1004: no `SCRIPTED_WINDOWS` line this time - the window really opened - and it is `msg 129`, reported as
+  `AUTO-ANSWERED PROMPT ... no declared answer was consumed for this window, so the ENGINE answered it`. The Trap
+  is still in zone 5.
+- 1009: same, window `msg 107`, the Spell is still in zone 5.
+- 968: still `SCRIPTED_WINDOWS n=1` (the port answered) and `p0.grave.count` still 1 with two ids declared.
+
+So for the back row the sequence is now: the window opens (good, the `answers` declaration did that), and the
+`designate` entry as written does not feed the click that closes it - the engine's own answer takes the window
+first. That is the line the instrument lane asked for: the pick is declared but not consumed, on the S/T row
+only. The opponent-monster row (319/1043/1027) does resolve with the same declaration shape, which is why these
+two are a separate class and not the same bug.
+
+968 remains ambiguous in the same way: the discard window is port-answered and one card leaves the hand, so
+neither "the card discards 1" nor "the key cannot name 2" is established. It needs the discard window opened for
+the cell (declare `answers` as well) before the count means anything.
