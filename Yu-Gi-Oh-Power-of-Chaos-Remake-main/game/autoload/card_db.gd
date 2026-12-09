@@ -320,6 +320,31 @@ func names_a_destiny_hero(internal_id: int) -> bool:
 	return text_of(internal_id).contains("Destiny HERO - ")
 
 
+## Names of every "Elemental HERO" monster in the pool, built once. Elemental HERO names carry NO dash
+## ("Elemental HERO Burstinatrix"), so the by-name test cannot be one prefix string the way names_a_destiny_hero's
+## "Destiny HERO - " is: it has to look for each printed name.
+var _elemental_hero_names: Array[String] = []
+
+
+## True when this card's TEXT names a specific "Elemental HERO" monster, e.g. "Elemental HERO Burstinatrix".
+## Same rule as names_a_destiny_hero: the printed card NAME, not the bare archetype phrase, so a card that says
+## 'an "Elemental HERO" monster' generically names nothing and answers false. English text, so the match does not
+## move with the UI language; a card with no row answers false, which reads as "names nothing", never "unknown".
+func mentions_an_elemental_hero_name(internal_id: int) -> bool:
+	var t := text_of(internal_id)
+	if t == "":
+		return false
+	if _elemental_hero_names.is_empty():
+		for card in _by_internal_id.values():
+			var nm := str((card.get("names", {}) as Dictionary).get("eng", ""))
+			if nm.begins_with("Elemental HERO "):
+				_elemental_hero_names.append(nm)
+	for hero_name in _elemental_hero_names:
+		if t.contains(hero_name):
+			return true
+	return false
+
+
 func name_of(internal_id: int, lang := "") -> String:
 	var card := by_id(internal_id)
 	return text(card, "names", lang) if card else "?"

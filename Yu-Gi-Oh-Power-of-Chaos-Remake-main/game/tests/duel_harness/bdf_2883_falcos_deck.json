@@ -1,0 +1,104 @@
+{
+ "scenarios": [
+  {
+   "name": "2883 Winged Sage Falcos: the monster it destroys by battle is placed on top of the Deck",
+   "note": "RED-BEFORE ON ed989a6f ALONE, GREEN-AFTER ON THE STACK. Text: 'When this card destroys an opponent's face-up Attack Position monster by battle and sends it to their Graveyard: You can place that monster on top of their Deck.' THE RED-BEFORE is a measurement of the BASE, and the base is not the stack: on ed989a6f without this patch the effect never happened, because custom_effects_monsters_2.gd searched the Graveyard for the destroyed card before the engine had sent it there, so no offer was ever built - p1.grave.has:2555 true and p1.decktop 2522 unchanged, with no prompt in the window. THE GREEN-AFTER is the same cell on the assembled tree with this patch applied: field 2555@1000 and decktop 2522 before the attack, then field empty, deck 37 and decktop 2555 after, so the destroyed Avian is the top card of its owner's Deck. What moved it is the deferral in this patch itself - fa_pending written when the card has not arrived, drained by on_continuous_enforce - which is the ordering 2889 already had. Instrument: ed989a6f, harness md5=076656a64dcb381163ffebd6e4655e7c / 14336 lines.",
+   "field": [
+    [
+     {
+      "card": 2883,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.decktop": 2555,
+       "p1.grave.has:2555": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: 2889 Mystical Knight of Jackal: the monster it destroys by battle is returned to the top of the Deck",
+   "note": "GREEN. Same drive, same board, same claim shape; 2889 is the branch that defers the offer until the destroyed card reaches the Graveyard (jk_pending, drained by on_continuous_enforce), which is the ordering 2883 is missing. Not role: control - it is a positive claim that passes, and it is here so the same expect on two cards with one RED and one GREEN proves the drive and the board can produce the green state. The expect sits on the next_turn step after the attack for the same reason as the cell above.",
+   "field": [
+    [
+     {
+      "card": 2889,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.decktop": 2555,
+       "p1.grave.has:2555": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -115,6 +115,10 @@ const IDS: Array[int] = [
 	# 2026-12-07: HERO build lane. 3257 Vision HERO Gravito is a summon trigger (clause 1), so it must be in IDS or
 	# handles() says false and the router never reaches on_summon_or_flip for it.
 	3257,
+	# 2026-12-09: 3687 Destiny HERO - Dreadnought Master. Its ATK clause is CONTINUOUS, and modify_post_stats only
+	# consults modify_continuous for a card handles() accepts, so without this entry the 3687 arm below is dead code
+	# and the card keeps its printed 0. This is the 3266 Electrum shape the note above the continuous block records.
+	3687,
 	# 2026-12-07: HERO build lane. 3256 Masked HERO Furnace has a hand ignition (reveal, search, discard), so it must
 	# be in IDS or handles() says false and the router never asks can_activate/resolve for it.
 	3256,
@@ -2059,19 +2063,60 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, vyon_deck_pred, true, func(vy_i: int) -> void:
 					CustomDuelOps.send_from_deck_to_gy(duel, p, vy_i)
 					CustomDuelOps.shuffle_deck(duel, p)))
+	if cid == 3687 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p):
+		# Destiny HERO - Dreadnought Master, clause 3: "If this card is Special Summoned: You can add 2 cards from
+		# your Deck to your hand, that are 'Destiny HERO' monsters and/or mention a 'Destiny HERO' monster by name."
+		# Two OR arms, and both are needed: a Destiny HERO MONSTER (DESTINY_HERO_IDS, the same list spec_match reads),
+		# or any card, monster or not, whose printed text names one in the "Destiny HERO - <name>" form. The text arm
+		# is CardDB.names_a_destiny_hero, which matches the ENGLISH text and answers false for a card that only says
+		# "a 'Destiny HERO' monster" generically - so a generic-archetype card is not addable through it.
+		# "You can add 2" is up to 2: the second window only opens while a legal card is still in the Deck after the
+		# first pick, and the Deck is shuffled once, after both. Trigger is kind == "special", which both the
+		# Polymerization route and any later Special Summon raise, because the card says "If this card is
+		# Special Summoned" and does not name the method.
+		var dn_pred := func(d, idx, _s) -> bool:
+			var rid: int = CustomDuelOps.raw_id(d, idx)
+			if rid <= 0:
+				return false
+			if CustomDuelOps.is_monster(d, idx) and rid in ExtraCardEffects.DESTINY_HERO_IDS:
+				return true
+			return _names_a_destiny_hero(duel, idx)
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, dn_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3687, func() -> void:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, dn_pred, true, func(dn_i: int) -> void:
+					if dn_i < 0:
+						return
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, dn_i)
+					if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, dn_pred, true) < 0:
+						CustomDuelOps.shuffle_deck(duel, p)
+						return
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, dn_pred, true, func(dn_j: int) -> void:
+						if dn_j >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, dn_j)
+						CustomDuelOps.shuffle_deck(duel, p))))
 	if CustomLegendary.handles(cid):
 		CustomLegendary.on_summon(duel, p, z, cid, kind)
 	if cid == 3212 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p):
 		# Elemental HERO Spirit of Neos: "If this card is Special Summoned: You can add from your Deck to your hand 1
-		# 'Polymerization' or 1 Spell/Trap that mentions an 'Elemental HERO' monster's card name." The Polymerization
-		# half is implemented (1003 and 1034 are the pair the tree treats as Polymerization). The second half is NOT:
-		# the tree has no card-text lookup, so nothing can decide "mentions an Elemental HERO's card name" (named gap).
-		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_POLYMERIZATION) >= 0:
+		# 'Polymerization' or 1 Spell/Trap that mentions an 'Elemental HERO' monster's card name."
+		# BOTH halves are implemented now. The Polymerization half is the pair the tree treats as Polymerization
+		# (1003 and 1034). The second half was a NAMED GAP on "the tree has no card-text lookup"; that lookup exists
+		# as CardDB.mentions_an_elemental_hero_name, which matches the printed English card NAME (not the bare
+		# archetype phrase), so the arm is decided from the card's own text. The pick between a Polymerization and
+		# such a Spell/Trap is the player's, through the list window, the same shape as the 3239 search.
+		var sn_pred := func(d, idx, _s) -> bool:
+			var rid: int = CustomDuelOps.raw_id(d, idx)
+			if rid == CustomDuelOps.NATIVE_POLYMERIZATION or rid == 1034:
+				return true
+			if not (CustomDuelOps.is_spell(d, idx) or CustomDuelOps.is_trap(d, idx)):
+				return false
+			return _mentions_an_elemental_hero_name(duel, idx)
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, sn_pred, true) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3212, func() -> void:
-				var po: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_POLYMERIZATION)
-				if po >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, po)
-					CustomDuelOps.shuffle_deck(duel, p))
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sn_pred, true, func(sn_i: int) -> void:
+					if sn_i >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, sn_i)
+						CustomDuelOps.shuffle_deck(duel, p)))
 	if cid == 3251 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p):
 		# Elemental HERO Clay Guardian: "If this card is Special Summoned: You can Special Summon 1 'Elemental HERO'
 		# monster from your Deck, then if your opponent controls a card, you can inflict 400 damage to your opponent
@@ -3042,6 +3087,16 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 				CustomDuelOps.optional_effect(duel, dmg_p, 3061, dm_gy)
 
 
+## Winged Sage Falcos (2883): "You can place that monster on top of their Deck." Called from the battle hook when
+## the destroyed card is already in the GY, and from on_continuous_enforce once a deferred offer's card arrives.
+static func _falcos_offer(duel, atk_p: int, def_p: int, dcid: int) -> void:
+	var fa_run := func() -> void:
+		var gi: int = CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid)
+		if gi >= 0:
+			CustomDuelOps.move_pile_card(duel, def_p, CustomDuelOps.LOC_GRAVE, gi, def_p, CustomDuelOps.LOC_DECK)
+	CustomDuelOps.optional_effect(duel, atk_p, 2883, fa_run)
+
+
 static func _jackal_offer(duel, atk_p: int, def_p: int, dcid: int) -> void:
 	var jk_run := func() -> void:
 		var gi: int = CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid)
@@ -3279,12 +3334,16 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		if acid == 2843: # Timeater: skip opp next MP1
 			CustomDuelOps.set_pflag_net(duel, def_p, "skip_mp1_turn", t + 1)
 		if acid == 2883 and CustomDuelOps.is_atk_pos(duel, def_p, def_z): # Winged Sage Falcos
+			# Printed text: "When this card destroys an opponent's face-up Attack Position monster by battle and sends
+			# it to their Graveyard: You can place that monster on top of their Deck." The Core engine sends a
+			# battle-destroyed monster to the GY AFTER these hooks run, so the old branch looked in the Graveyard
+			# first, found nothing and never built the offer at all (measured: no window, p1.grave.has:2555 true,
+			# p1.decktop unchanged). Same ordering as 2889 just below, which already does it right: offer now when
+			# the card is already there, otherwise record it and offer when it arrives.
 			if CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid) >= 0:
-				var fa_run := func() -> void:
-					var gi: int = CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid)
-					if gi >= 0:
-						CustomDuelOps.move_pile_card(duel, def_p, CustomDuelOps.LOC_GRAVE, gi, def_p, CustomDuelOps.LOC_DECK)
-				CustomDuelOps.optional_effect(duel, atk_p, 2883, fa_run)
+				_falcos_offer(duel, atk_p, def_p, dcid)
+			else:
+				CustomDuelOps.state(duel).get_or_add("fa_pending", {})[str(atk_p)] = {"dp": def_p, "cid": dcid, "gy": CustomDuelOps.pile_count(duel, def_p, CustomDuelOps.LOC_GRAVE), "t": t}
 		if acid == 2884: # Great Dezard increment kill count
 			var dzf = CustomDuelOps.zflags(duel, atk_p, atk_z)
 			dzf["dezard_kills"] = int(dzf.get("dezard_kills", 0)) + 1
@@ -3299,10 +3358,14 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 				# "return 1 card from your hand to the bottom of the Deck": the player picks it (it used to be hand slot 0).
 				CustomDuelOps.choose_pile_then(duel, atk_p, CustomDuelOps.LOC_HAND, func(_d, _idx, _i) -> bool: return true, false, func(hi: int) -> void:
 					CustomDuelOps.move_pile_card(duel, atk_p, CustomDuelOps.LOC_HAND, hi, atk_p, CustomDuelOps.LOC_DECK, true))
-		if acid == 2942: # D.D. Crazy Beast banish destroyed
-			var gi = CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid)
-			if gi >= 0:
-				CustomDuelOps.banish_from_pile(duel, def_p, CustomDuelOps.LOC_GRAVE, gi)
+		if acid == 2942: # D.D. Crazy Beast: the monster it destroys by battle is removed from play
+			# Printed text: "A monster that this card destroys as a result of battle is removed from play." The code
+			# agreed with the text and still did nothing: it looked the destroyed card up in the Graveyard before the
+			# engine had sent it there, so the branch never banished anything (measured: p1.grave.has:2555 true,
+			# p1.banish.has:2555 false). banish_destroyed_from_gy keeps the banish and applies it once the card lands -
+			# the same route 2544 and 2710 take, and the ordering 2889 orders by hand.
+			if dcid > 0:
+				CustomDuelOps.banish_destroyed_from_gy(duel, def_p, dcid)
 		if acid == 3060: # Guardian Baou +1000 ATK
 			CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 1000, 0, false)
 		if acid == 3071 and not CustomDuelOps.is_atk_pos(duel, def_p, def_z): # Shinato burn = orig ATK
@@ -4132,6 +4195,18 @@ static func on_continuous_enforce(duel) -> void:
 		if CustomDuelOps.pile_count(duel, jk_dp, CustomDuelOps.LOC_GRAVE) > int(jk_e["gy"]) and CustomDuelOps.find_pile_index_by_id(duel, jk_dp, CustomDuelOps.LOC_GRAVE, int(jk_e["cid"])) >= 0:
 			jk_pend.erase(jk_pk)
 			_jackal_offer(duel, int(jk_pk), jk_dp, int(jk_e["cid"]))
+	# Winged Sage Falcos (2883): the same deferral, kept separate from jk_pending so 2889's measured path is not
+	# touched. Offer once the battle-destroyed card has reached the GY, same turn only.
+	var fa_pend: Dictionary = CustomDuelOps.state(duel).get("fa_pending", {})
+	for fa_pk in fa_pend.keys():
+		var fa_e: Dictionary = fa_pend[fa_pk]
+		var fa_dp: int = int(fa_e["dp"])
+		if int(fa_e["t"]) != CustomDuelOps.turn_number(duel):
+			fa_pend.erase(fa_pk)
+			continue
+		if CustomDuelOps.pile_count(duel, fa_dp, CustomDuelOps.LOC_GRAVE) > int(fa_e["gy"]) and CustomDuelOps.find_pile_index_by_id(duel, fa_dp, CustomDuelOps.LOC_GRAVE, int(fa_e["cid"])) >= 0:
+			fa_pend.erase(fa_pk)
+			_falcos_offer(duel, int(fa_pk), fa_dp, int(fa_e["cid"]))
 	# Destiny HERO - Plasma (3683): "Negate the effects of face-up monsters while your opponent controls them." The
 	# set is keyed on CONTROL: only the monsters the Plasma controller's OPPONENT controls are negated, so the board
 	# that tells the two readings apart is the mixed one (each side has a face-up monster). Recomputed every frame
@@ -4358,6 +4433,31 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 				if goka_idx != 0 and CustomDuelOps.is_monster(duel, goka_idx) and CustomDuelOps.raw_id(duel, goka_idx) in CustomDuelOps.HERO_IDS:
 					goka_n += 1
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + 100 * goka_n
+		3687: # Destiny HERO - Dreadnought Master: "This card's ATK becomes the total original ATK of other
+			# 'Destiny HERO' monsters in your field and GY." A SET, not a delta: the printed ATK is 0 and the clause
+			# REPLACES the value, so a boost from elsewhere is not added on top of the total. "Other" is the
+			# exclusion of this card itself, which is why the field arm skips this zone. ORIGINAL ATK comes from
+			# orig_stat (the card's own prop word), never from eff_atk, so a boosted Destiny HERO contributes its
+			# printed number and the total cannot feed on itself.
+			# The field arm counts FACE-UP monsters only. That is the reading this tree can state rather than a
+			# guess at the print: every other "monsters you control" sum in this file counts face-up ones (3152
+			# Heat, 3260 Absolute Zero, 2907 Tiger), and a face-down monster's identity is not what a continuous
+			# hook reads. The cell that stages a face-down Destiny HERO records this as the declared reading.
+			# The GY arm counts every Destiny HERO there: a card in the GY has no position.
+			var dn_total: int = 0
+			for dnz in 5:
+				if dnz == z:
+					continue
+				var dnz_i: int = CustomDuelOps.zone_idx(duel, p, dnz)
+				if dnz_i != 0 and CustomDuelOps.is_face_up(duel, p, dnz) \
+						and CustomDuelOps.raw_id(duel, dnz_i) in ExtraCardEffects.DESTINY_HERO_IDS:
+					dn_total += CustomDuelOps.orig_stat(duel, dnz_i, false)
+			for dng in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				var dng_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, dng)
+				if dng_idx != 0 and CustomDuelOps.is_monster(duel, dng_idx) \
+						and CustomDuelOps.raw_id(duel, dng_idx) in ExtraCardEffects.DESTINY_HERO_IDS:
+					dn_total += CustomDuelOps.orig_stat(duel, dng_idx, false)
+			out["atk_set"] = dn_total
 		2840: # Arsenal Bug: if no other Insect -> ATK/DEF 1000
 			var has_other = false
 			for zz in 5:
@@ -4636,6 +4736,34 @@ static func _flash_banish(duel, p: int, names: Array, left: int, done: Callable)
 		names.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)))
 		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
 		_flash_banish(duel, p, names, left - 1, done))
+
+
+## True when this card's printed text names a specific Destiny HERO ("Destiny HERO - <name>"), which is the second
+## half of 3687's "and/or". The accessor is CardDB.names_a_destiny_hero and it matches the ENGLISH text, so the match
+## does not move with the UI language; a card with no row answers false, which reads as "names nothing" rather than
+## "unknown". Resolved through the node on the tree root, the same way _is_normal_spell_row reads the card row.
+static func _names_a_destiny_hero(duel, idx: int) -> bool:
+	if Engine.get_main_loop() == null:
+		return false
+	var root = Engine.get_main_loop().get("root") as Node
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("names_a_destiny_hero"):
+		return false
+	return bool(db.call("names_a_destiny_hero", CustomDuelOps.raw_id(duel, idx)))
+
+
+## True when this card's printed text names a specific "Elemental HERO" monster, which is the second half of
+## 3212 Spirit of Neos's search. Same resolution path and same rule as _names_a_destiny_hero: the accessor is
+## CardDB.mentions_an_elemental_hero_name, it matches the ENGLISH text, and a card that only says 'an "Elemental
+## HERO" monster' generically names nothing and answers false.
+static func _mentions_an_elemental_hero_name(duel, idx: int) -> bool:
+	if Engine.get_main_loop() == null:
+		return false
+	var root = Engine.get_main_loop().get("root") as Node
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("mentions_an_elemental_hero_name"):
+		return false
+	return bool(db.call("mentions_an_elemental_hero_name", CustomDuelOps.raw_id(duel, idx)))
 
 
 ## Normal Spell, read from the card row first (CardDB.card_subcategory) and only from the subtype bits when the
