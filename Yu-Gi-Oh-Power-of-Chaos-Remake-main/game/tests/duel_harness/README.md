@@ -1899,3 +1899,28 @@ Three commits whose own `config/version` lines all disagree with what shipped: `
 `1b1fea8a` says `0.1.0-Abdo.128`, `ecce7832` says `1.3.5`, and the APK built from `8c738c99` carries
 `1.3.6-ʂĦαdow-android`. Anyone reading only the commits gets the wrong number. Quote the build's own version string,
 or say which APK you read it from, and name the commit only as the source of the code.
+
+## A card can land and still not be on the board at setup (2026-12-09)
+
+Before repeating a claim about what a fixture does NOT declare, read the fixture's keys and the harness's reader for that window. The same discipline covers a claim about a card: read what the card's own continuous requirement does to it after it is placed.
+
+2667 Toon Cannon Soldier was reported as "does not land" for most of a session. It lands. The 0xf4 placement writes the card into zone 0 (measured: PLACE5422B0 p=0 z=0 zone=0xa1195c written=0xc502, index 1282), and the next continuous-enforce pass destroys it, because the cell declared no Toon World:
+
+    custom_effects_monsters_1.gd:2876  if cid in [2667, 2669, 2670, 2671, 2672] and not has_toon_w:
+                                           CustomDuelOps.destroy_zone(duel, pl, z)
+
+2668 Toon Cyber Dragon is deliberately not in that list, which is the whole difference between the two cards and the reason a side-by-side comparison of them looked like a card defect. Declaring 954 keeps 2667 on the field (measured: field={ 0: "2667@1400", 5: "954" }, graveyard empty; Toon World lands at zone 5, not the zone-10 slot).
+
+The hazard is not a Toon fact. The same pass, at the same moment, destroys 2602 Malefic Cyber End with no field spell and 2706 Gradius' Option with no Gradius (both measured: field empty, the card in the graveyard), while 2761 Thunder Nyan Nyan alone stays because its condition holds. Any cell that places a card whose own continuous requirement it does not satisfy measures the card's destruction, not the placement, and nothing in the run says so.
+
+Two rig rules follow:
+
+- Read the before: board line, not the verdict, when a setup cell fails. Two of the three cells in the 2667 comparison came back RED and had placed correctly.
+- A stub is not the implementation. duel_decl.gd is a file of stubs and the derived ports override them: f403760 is _unported(0x403760) at duel_decl.gd:126 and a real placement at duel_port_a.gd:337, and the chain (Duel -> DuelCmds -> DuelPortO -> ... -> DuelPortA -> DuelPrims -> DuelDecl -> DuelBase) decides which one runs. f401ad0 is the same trap twice in one function: a stub at duel_decl.gd:12, cards.index_of at duel_prims.gd:58. Reading the stub and stopping produced a wrong report saying the command was unported.
+
+The four ways this cost a report in one week, all paid for:
+
+1. A number needs a base. Every count carries the harness md5, the line count, the invocation (X11 or --headless) and the ref with its sha, and every md5 is taken in the tree that produced the log. A blank field is a defect, not a detail.
+2. One claim, two owners. A fact relayed from another lane is a claim to check against your own tree; a lane's description of the instrument is a hypothesis until the act kind, the reader and the call site agree.
+3. Instrument the path that runs, not the path you read. The auto-answer line was first placed in the fallback logger, which a real list window never touches, so it was silent on exactly the cells it was built to catch.
+4. A stub is not the implementation (above).
