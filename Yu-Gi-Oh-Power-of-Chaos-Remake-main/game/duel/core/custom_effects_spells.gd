@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902
+	3615, 3697, 3698, 3900, 3915, 3902, 3909
 ]
 
 
@@ -418,6 +418,44 @@ static func _bs_zones(duel, pl: int, own: bool) -> Array:
 	return out
 
 
+## Valkyrie's Embrace (3909): "If all monsters you control are 'Valkyrie' monsters: Target 1 Attack Position
+## 'Valkyrie' monster you control and 1 face-up monster your opponent controls; ..." The condition is read off the
+## board, not off a flag. "All monsters you control" does not say face-up, so a face-down monster you control still
+## has to be a "Valkyrie" for the condition to hold; an empty field is vacuously true and the target scan is what
+## refuses it, because there is then no Attack Position "Valkyrie" to point at.
+static func _ve_all_valkyrie(duel, p: int) -> bool:
+	for ve_z in 5:
+		var ve_idx: int = CustomDuelOps.zone_idx(duel, p & 1, ve_z)
+		if ve_idx == 0:
+			continue
+		if not CustomDuelOps.name_matches(duel, ve_idx, "valkyrie"):
+			return false
+	return true
+
+
+## The first target: a face-up Attack Position "Valkyrie" you control. Defense Position is excluded because the effect
+## switches the monster to Defense, and a monster already in Defense cannot be switched, so it is not a legal target.
+static func _ve_own_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for ve_z in 5:
+		var ve_idx: int = CustomDuelOps.zone_idx(duel, p & 1, ve_z)
+		if ve_idx == 0 or not CustomDuelOps.is_face_up(duel, p & 1, ve_z):
+			continue
+		if CustomDuelOps.name_matches(duel, ve_idx, "valkyrie") and CustomDuelOps.is_atk_pos(duel, p & 1, ve_z):
+			out.append(ve_z)
+	return out
+
+
+## The second target: any face-up monster the opponent controls. "1 face-up monster your opponent controls" names no
+## position and no owner restriction beyond face-up, so both Attack and Defense Position qualify.
+static func _ve_opp_targets(duel, opp: int) -> Array:
+	var out: Array = []
+	for ve_z in 5:
+		if CustomDuelOps.zone_idx(duel, opp & 1, ve_z) != 0 and CustomDuelOps.is_face_up(duel, opp & 1, ve_z):
+			out.append(ve_z)
+	return out
+
+
 ## Double Hero Attack: does this Fusion Monster list "Elemental HERO Neos" (2561) as material (contact table or Fusion table)?
 static func _lists_neos(cid: int) -> bool:
 	if CustomEffectsMonsters2.CONTACT_FUSION_RECIPES.has(cid):
@@ -520,6 +558,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.count_faceup_id(duel, p, 2561) > 0
 	if cid == 3902: # Rainbow Bridge Bifrost: needs a face-up "Valkyrie" you control to point at
 		return not _bifrost_targets(duel, p).is_empty()
+	if cid == 3909: # Valkyrie's Embrace: all your monsters are "Valkyrie", an Attack Position one to switch, a face-up one of theirs, once per turn
+		return CustomDuelOps.can_hopt(duel, p, 3909) and _ve_all_valkyrie(duel, p) \
+				and not _ve_own_targets(duel, p).is_empty() and not _ve_opp_targets(duel, opp).is_empty()
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -801,6 +842,28 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var t = CustomDuelOps.turn_number(duel)
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)
+		return true
+	if cid == 3909: # Valkyrie's Embrace: switch your "Valkyrie" to Defense and, if you do, banish their monster; then no
+		# Special Summon except "Valkyrie" monsters for the rest of the turn. The banish is gated on the position change
+		# actually happening: change_position is a no-op on a position-locked or Spell-unaffected monster, so the state is
+		# read back rather than assumed. HOPT slot 0 is this card's own once-per-turn, marked on resolution.
+		var ve_mine: Array = _ve_own_targets(duel, p)
+		if ve_mine.is_empty() or _ve_opp_targets(duel, opp).is_empty():
+			return true
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "valkyrie") and CustomDuelOps.is_atk_pos(d, pl, zz), true, false, func(mine: Dictionary) -> void:
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(theirs: Dictionary) -> void:
+				# "and if you do": the switch is what the banish is gated on, and change_position is a no-op on a
+				# position-locked or Spell-unaffected monster. The gate is read BEFORE the call, not off the board after it:
+				# in Core the switch goes out as command 0x7f and the zone memory catches up a frame later, so a read-back
+				# here sees the old Attack Position and would swallow the banish every time (measured: VE-A red with
+				# change_position in the event list and the opponent's monster still on the field).
+				var ve_can_switch: bool = not CustomDuelOps.position_locked(duel, p, int(mine["z"])) and not CustomDuelOps.spell_unaffected(duel, p, int(mine["z"]))
+				CustomDuelOps.change_position(duel, p, int(mine["z"]), 1, 1)
+				if ve_can_switch:
+					CustomDuelOps.banish_zone(duel, int(theirs["p"]), int(theirs["z"]))
+				CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
+				CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "valkyrie")
+				CustomDuelOps.mark_hopt(duel, p, 3909)))
 		return true
 	if cid == CustomDuelOps.ORICHALCOS_ID: # The Seal of Orichalcos
 		CustomDuelOps.mark_opd(duel, p, CustomDuelOps.ORICHALCOS_ID)

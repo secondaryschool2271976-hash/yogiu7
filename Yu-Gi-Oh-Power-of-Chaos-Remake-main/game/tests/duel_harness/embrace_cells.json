@@ -1,0 +1,172 @@
+{
+ "scenarios": [
+  {
+   "name": "VE-A: Valkyrie's Embrace switches your Attack Position Valkyrie to Defense and banishes their face-up monster.",
+   "note": "Clause 2, through the engine's own S/T path (st_native: set, then two turn steps, then activate at zone 5), not a direct resolve call. Board: p0 Brunhilde 3906 Attack at zone 0, 3909 in hand; p1 Zweite 3907 face-up at zone 0. One candidate on each side, so choose_zone_then applies it without opening a prompt - the cell therefore declares no answers, and a declared answer that is never used is a PUMP GAP rather than a pass.",
+   "hand": [
+    [
+     3909
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3909,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3909
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": false,
+    "p1.banish.has:3907": true,
+    "p0.grave.has:3909": true,
+    "p0.field.0": 3906
+   }
+  },
+  {
+   "name": "VE-A-CONTROL: the same board without the activation keeps Brunhilde in Attack Position and Zweite on the field.",
+   "note": "Control for VE-A on the same board: the card sits in hand and is never activated, so the position change and the banish cannot come from anything but 3909. field_stats reads the zone; it is an inert act by design.",
+   "hand": [
+    [
+     3909
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "field_stats",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.atkpos.0": true,
+    "p1.banish.count": 0,
+    "p1.field.0": 3907,
+    "p0.hand.has:3909": true
+   }
+  },
+  {
+   "name": "VE-B: a non-Valkyrie monster you control turns the activation condition off.",
+   "note": "Clause 1, asserted through expect_can on the card's own can_activate: p0 controls Brunhilde (Valkyrie) and Bubbleman 2556 (not a Valkyrie), so 'if all monsters you control are Valkyrie monsters' is false. skip_resolve because there is nothing to resolve when the gate refuses.",
+   "hand": [
+    [
+     3909
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3909,
+    "loc": "hand",
+    "p": 0
+   },
+   "skip_resolve": true,
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3909": true,
+    "p1.field.0": 3907
+   }
+  },
+  {
+   "name": "VE-B-CONTROL: with only Valkyrie monsters on your side the same card is offered.",
+   "note": "Control for VE-B: same hand, same opponent, the non-Valkyrie removed, so every monster p0 controls is a Valkyrie and can_activate must be true. skip_resolve so the cell measures the gate and not the resolver.",
+   "hand": [
+    [
+     3909
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3909,
+    "loc": "hand",
+    "p": 0
+   },
+   "skip_resolve": true,
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3909": true
+   }
+  }
+ ]
+}
