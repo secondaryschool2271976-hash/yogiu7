@@ -1,5 +1,9 @@
 # Coverage census, 2026-12-09
 
+**Snapshot: the lane docs as they stood on origin at 22:25 EET (Africa/Cairo) on 2026-12-09.** The lanes were
+still committing while this was written; a verdict below is what its own doc said at that moment, and the doc
+names which one. One doc was unreadable at its tip and is named in section 8.
+
 One document, every card id in the game, and what the audit lanes of 2026-12-09 actually established
 about it.
 
@@ -1473,9 +1477,9 @@ section 6.
 | 3707 | Masked HERO Fountain | effect | extra | UNMEASURED | - | id: custom_effects_monsters_2.gd | 2: hero97_drawhand.json | 1 |
 | 3708 | Heroic Challenger - Thousand Blades | effect | extra | UNMEASURED | - | id: custom_effects_monsters_2.gd | 1: hero97_thousand_blades.json | 3 |
 | 3709 | Destiny HERO - Drawhand | effect | extra | UNMEASURED | - | id: custom_effects_monsters_2.gd | 2: hero97_bol_battle2.json | 1 |
-| 3903 | Valkyrie Sechste | effect | extra | NO HANDLER | NO HANDLER (lane-valkyrie-2026-12-09.md) | - | 2: brunhilde_cells.json | 0 |
-| 3904 | Valkyrie Sigrun | effect | extra | NO HANDLER | NO HANDLER (lane-valkyrie-2026-12-09.md) | - | 1: brunhilde_cells.json | 11 |
-| 3905 | Valkyrie Erste | effect | extra | NO HANDLER | NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 2 |
+| 3903 | Valkyrie Sechste | effect | extra | WORKS | WORKS (lane-valkyrie-2026-12-09.md) | - | 2: brunhilde_cells.json | 0 |
+| 3904 | Valkyrie Sigrun | effect | extra | WORKS | WORKS (lane-valkyrie-2026-12-09.md) | - | 1: brunhilde_cells.json | 11 |
+| 3905 | Valkyrie Erste | effect | extra | WORKS | WORKS (lane-valkyrie-2026-12-09.md) | - | - | 2 |
 | 3906 | Valkyrie Brunhilde | effect | extra | WORKS | WORKS (lane-valkyrie-2026-12-09.md) | id: custom_effects_monsters_1.gd, custom_effects_monsters_2.gd | 3: bifrost_cells.json | 0 |
 | 3907 | Valkyrie Zweite | effect | extra | WORKS | WORKS (lane-valkyrie-2026-12-09.md) | id: custom_effects_monsters_2.gd | 1: zweite_cells.json | 2 |
 | 3908 | Valkyrie Erda | effect | extra | NO HANDLER | NO HANDLER (lane-valkyrie-2026-12-09.md) | - | 5: erda_disc_cell.json | 2 |
@@ -1499,52 +1503,52 @@ section 6.
 | 311 | Silver Bow and Arrow | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 312 | Horn of Light | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
 | 313 | Horn of the Unicorn | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
-| 314 | Dragon Treasure | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 315 | Electro-Whip | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 314 | Dragon Treasure | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 315 | Electro-Whip | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 316 | Cyber Shield | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 6 |
 | 317 | Elegant Egotist | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 1: chop3128.json | 0 |
-| 318 | Mystical Moon | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 318 | Mystical Moon | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 319 | Stop Defense | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 320 | Malevolent Nuzzler | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 321 | Violet Crystal | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 322 | Book of Secret Arts | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 2: kitab_menu_core.json | 0 |
-| 323 | Invigoration | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 324 | Machine Conversion Factory | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 325 | Raise Body Heat | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 3 |
-| 326 | Follow Wind | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 327 | Power of Kaishin | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 1: audit_half_a.json | 0 |
+| 320 | Malevolent Nuzzler | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 321 | Violet Crystal | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 322 | Book of Secret Arts | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | 2: kitab_menu_core.json | 0 |
+| 323 | Invigoration | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 324 | Machine Conversion Factory | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 325 | Raise Body Heat | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 3 |
+| 326 | Follow Wind | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 327 | Power of Kaishin | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | 1: audit_half_a.json | 0 |
 | 329 | Forest | field | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 330 | Wasteland | field | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 331 | Mountain | field | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 332 | Sogen | field | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 333 | Umi | field | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | mentioned only: custom_duel_ops.gd | - | 0 |
 | 334 | Yami | field | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 335 | Dark Hole | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 22: brunhilde_cells.json | 46 |
-| 336 | Raigeki | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 10: cancel_pile_gates.json | 0 |
-| 337 | Mooyan Curry | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 338 | Red Medicine | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 339 | Goblin's Secret Remedy | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 340 | Soul of the Pure | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 341 | Dian Keto the Cure Master | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 342 | Sparks | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 343 | Hinotama | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 344 | Final Flame | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 346 | Tremendous Fire | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 335 | Dark Hole | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 22: brunhilde_cells.json | 46 |
+| 336 | Raigeki | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 10: cancel_pile_gates.json | 0 |
+| 337 | Mooyan Curry | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 338 | Red Medicine | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 339 | Goblin's Secret Remedy | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 340 | Soul of the Pure | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 341 | Dian Keto the Cure Master | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 342 | Sparks | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 343 | Hinotama | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 344 | Final Flame | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 346 | Tremendous Fire | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 347 | Swords of Revealing Light | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 2: flip_blanks.json | 0 |
 | 349 | Dark-Piercing Light | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 651 | Magical Labyrinth | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 652 | Warrior Elimination | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 653 | Salamandra | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 652 | Warrior Elimination | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 653 | Salamandra | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 655 | Eternal Rest | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
 | 656 | Megamorph | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 659 | Stain Storm | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 661 | Eradicating Aerosol | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 662 | Breath of Light | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 659 | Stain Storm | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 661 | Eradicating Aerosol | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 662 | Breath of Light | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 663 | Eternal Draught | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 667 | Bright Castle | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 667 | Bright Castle | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 669 | Black Luster Ritual | ritual | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 5: alias_ritual_deck_search.json | 0 |
 | 670 | Zera Ritual | ritual | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 2: alias_ritual_deck_search.json | 0 |
-| 671 | Harpie's Feather Duster | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 1: zz_immunity_st_zone_gate.json | 0 |
+| 671 | Harpie's Feather Duster | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 1: zz_immunity_st_zone_gate.json | 0 |
 | 672 | War-Lion Ritual | ritual | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 2: alias_ritual_deck_search.json | 0 |
 | 673 | Beastly Mirror Ritual | ritual | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 3: alias_ritual_deck_search.json | 0 |
 | 675 | Commencement Dance | ritual | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
@@ -1567,36 +1571,36 @@ section 6.
 | 1001 | Fissure | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
 | 1003 | Polymerization | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_monsters_2.gd | 65: aa_reporter_kind_arm.json | 0 |
 | 1004 | Remove Trap | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
-| 1006 | Blue Medicine | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 1007 | Raimei | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 1006 | Blue Medicine | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 1007 | Raimei | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1008 | Monster Reborn | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | mentioned only: custom_duel_ops.gd, custom_effects_traps.gd | 25: dtribe_2796.json | 0 |
 | 1009 | De-Spell | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
-| 1010 | Pot of Greed | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | name only: custom_effects_monsters_2.gd | 3: hero_rule2.json | 96 |
+| 1010 | Pot of Greed | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | name only: custom_effects_monsters_2.gd | 3: hero_rule2.json | 96 |
 | 1011 | Gravedigger Ghoul | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 1012 | Burning Spear | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 1: audit_half_a.json | 0 |
-| 1013 | Gust Fan | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 1: audit_half_a.json | 0 |
+| 1012 | Burning Spear | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | 1: audit_half_a.json | 0 |
+| 1013 | Gust Fan | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | 1: audit_half_a.json | 0 |
 | 1014 | The Inexperienced Spy | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1018 | Ancient Telescope | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1023 | Tribute to The Doomed | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
 | 1024 | Soul Release | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
 | 1025 | The Cheerful Coffin | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | mentioned only: custom_card_effects.gd | - | 0 |
 | 1027 | Change of Heart | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 8: god_phoenix_unaffected.json | 96 |
-| 1036 | Last Day of Witch | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 1037 | Exile of the Wicked | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 1: zz_monster_reincarnation.json | 0 |
+| 1036 | Last Day of Witch | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 1037 | Exile of the Wicked | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 1: zz_monster_reincarnation.json | 0 |
 | 1039 | Restructer Revolution | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1040 | Fusion Sage | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 1042 | Sword of Deep-Seated | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 1042 | Sword of Deep-Seated | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1043 | Block Attack | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1046 | Germ Infection | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1047 | Paralyzing Potion | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1054 | Last Will | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
-| 1058 | Ring of Magnetism | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 38 |
+| 1058 | Ring of Magnetism | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 38 |
 | 1059 | Share the Pain | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 8: leg_all.json | 6 |
-| 1060 | Stim-Pack | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 1061 | Heavy Storm | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 1: zz_immunity_st_zone_gate.json | 0 |
+| 1060 | Stim-Pack | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 1061 | Heavy Storm | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | 1: zz_immunity_st_zone_gate.json | 0 |
 | 1063 | Gravekeeper's Servant | continuous | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 5 |
 | 1064 | Curse of Fiend | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 1065 | Upstart Goblin | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 1065 | Upstart Goblin | normal | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1066 | Toll | continuous | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 1067 | Final Destiny | normal | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
 | 1068 | Snatch Steal | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | mentioned only: custom_duel_ops.gd | - | 0 |
@@ -1756,7 +1760,7 @@ section 6.
 | 2853 | Reasoning | normal | extra | UNMEASURED | UNMEASURED (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
 | 2862 | Royal Tribute | normal | extra | UNMEASURED | UNMEASURED (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
 | 2863 | Terraforming | normal | extra | UNMEASURED | UNMEASURED (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
-| 2868 | Pyramid Energy | quickplay | extra | FAILS | FAILS (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 5: probe_horus_immunity_routes.json | 0 |
+| 2868 | Pyramid Energy | quickplay | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 5: probe_horus_immunity_routes.json | 0 |
 | 2872 | Secret Pass to the Treasures | normal | extra | UNMEASURED | UNMEASURED (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
 | 2873 | Dark Designator | normal | extra | UNMEASURED | UNMEASURED (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
 | 2879 | Buster Rancher | equip | extra | UNMEASURED | UNMEASURED (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 4: probe_horus_immunity_routes.json | 0 |
@@ -1886,8 +1890,8 @@ section 6.
 | 3909 | Valkyrie's Embrace | normal | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md) | - | - | 2 |
 | 3910 | Mischief of the Time Goddess | quickplay | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 0 |
 | 3911 | Final Light | normal | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md) | - | - | 0 |
-| 3912 | Nibelung's Treasure | normal | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 0 |
-| 3913 | Nibelung's Ring | equip | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 0 |
+| 3912 | Nibelung's Treasure | normal | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md) | - | - | 0 |
+| 3913 | Nibelung's Ring | equip | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md) | - | - | 0 |
 | 3915 | The Seal of Orichalcos | field | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md); WORKS (lane-fieldzone-2026-12-09.md) | id: custom_effects_spells.gd | 4: zz_immunity_st_zone_gate.json | 0 |
 
 ### Traps (224)
@@ -2126,17 +2130,17 @@ section 6.
 | status | all | monster | spell | trap | extra | base |
 | --- | --- | --- | --- | --- | --- | --- |
 | FIXED | 9 | 6 | 2 | 1 | 6 | 3 |
-| WORKS | 166 | 50 | 79 | 37 | 112 | 54 |
+| WORKS | 213 | 53 | 123 | 37 | 118 | 95 |
 | WORKS-PLACE | 1 | 0 | 1 | 0 | 1 | 0 |
-| FAILS | 3 | 0 | 2 | 1 | 2 | 1 |
-| NO HANDLER | 9 | 4 | 5 | 0 | 9 | 0 |
-| UNMEASURED | 1270 | 770 | 315 | 185 | 729 | 541 |
+| FAILS | 2 | 0 | 1 | 1 | 1 | 1 |
+| NO HANDLER | 4 | 1 | 3 | 0 | 4 | 0 |
+| UNMEASURED | 1229 | 770 | 274 | 185 | 729 | 500 |
 | NO CODE FOUND | 24 | 24 | 0 | 0 | 24 | 0 |
 | ENGINE-ONLY | 500 | 500 | 0 | 0 | 0 | 500 |
 | **total** | **1982** | **1354** | **404** | **224** | **883** | **1099** |
 
-Measured in some form (a green, a green on placement, or a red that names the card): **179 of 1982, 9.0%**.
-Of those, 9 are cards a lane fixed and proved. 3 are cards a lane measured doing nothing or the wrong thing.
+Measured in some form (a green, a green on placement, or a red that names the card): **225 of 1982, 11.4%**.
+Of those, 9 are cards a lane fixed and proved. 2 are cards a lane measured doing nothing or the wrong thing.
 
 Read the split by source before reading anything else into these numbers: the custom pool
 (`extra_cards.json`, 883 rows) is where the lanes did their work, and it is also where "no handler" is a
@@ -2145,10 +2149,10 @@ real defect rather than a note about the engine.
 | custom pool (883) | |
 | --- | --- |
 | FIXED | 6 |
-| WORKS | 112 |
+| WORKS | 118 |
 | WORKS-PLACE | 1 |
-| FAILS | 2 |
-| NO HANDLER | 9 |
+| FAILS | 1 |
+| NO HANDLER | 4 |
 | UNMEASURED | 729 |
 | NO CODE FOUND | 24 |
 
@@ -2159,7 +2163,7 @@ Every lane doc on origin was read. The count is the number of distinct card ids 
 | doc | verdicts | fixed | works | works-place | fails | no handler | unmeasured |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `lane-deadcards-2026-12-09.md` | 34 | 3 | 4 | 0 | 0 | 0 | 27 |
-| `lane-spells-1-2026-12-09.md` | 134 | 0 | 27 | 0 | 0 | 0 | 107 |
+| `lane-spells-1-2026-12-09.md` | 134 | 0 | 68 | 0 | 0 | 0 | 66 |
 | `lane-traps-1-2026-12-09.md` | 106 | 0 | 18 | 0 | 1 | 0 | 87 |
 | `lane-spells-2-2026-12-09.md` | 135 | 1 | 40 | 0 | 0 | 0 | 108 |
 | `lane-choose-sacrifice-field-2026-12-09.md` | 4 | 0 | 1 | 0 | 0 | 0 | 3 |
@@ -2167,11 +2171,11 @@ Every lane doc on origin was read. The count is the number of distinct card ids 
 | `lane-fieldzone-2026-12-09.md` | 15 | 0 | 8 | 7 | 0 | 0 | 0 |
 | `lane-traps-2-2026-12-09.md` | 112 | 1 | 18 | 0 | 0 | 0 | 93 |
 | `lane-coin2877-2026-12-09.md` | 3 | 1 | 1 | 0 | 0 | 0 | 1 |
-| `lane-spells-3-2026-12-09.md` | 136 | 1 | 10 | 0 | 2 | 6 | 118 |
+| `lane-spells-3-2026-12-09.md` | 136 | 1 | 13 | 0 | 1 | 4 | 118 |
 | `lane-hero-cells-13-24-2026-12-09.md` | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 | `lane-hero2534-2026-12-09.md` | 10 | 0 | 10 | 0 | 0 | 0 | 0 |
 | `lane-hero3545-2026-12-09.md` | 13 | 2 | 9 | 0 | 0 | 0 | 2 |
-| `lane-valkyrie-2026-12-09.md` | 12 | 0 | 4 | 0 | 0 | 8 | 0 |
+| `lane-valkyrie-2026-12-09.md` | 10 | 0 | 7 | 0 | 0 | 3 | 0 |
 
 `lane-net-audit-2026-12-09.md` carries no card verdicts at all: it audits the online branches against
 `build-135`. It is read and reported here as "read, no card rows", which is why it does not appear above.
@@ -2204,15 +2208,13 @@ row says which is which where the docs let it.
 
 "Played" is grounded in the game's own ladder: `game/assets/decks/new_ladder.json` holds the character progression, 96 decks of 40 cards each, 536 distinct cards across them. A card in that file is a card a player meets in a duel; a card outside it is one they have to go looking for.
 
-### 7.1 Played, and measured broken or with no handler at all (3)
+### 7.1 Played, and measured broken or with no handler at all (1)
 
 These are the cards in the ladder that a lane found doing nothing or doing the wrong thing. They are
 first because a player meets them in a duel, not because they are the biggest number.
 
 | id | card | status | decks | what the lane said |
 | --- | --- | --- | --- | --- |
-| 3904 | Valkyrie Sigrun | NO HANDLER | 11 | not routed by any IDS and no hook arm: the card does nothing when played |
-| 3905 | Valkyrie Erste | NO HANDLER | 2 | not routed by any IDS and no hook arm: the card does nothing when played |
 | 3908 | Valkyrie Erda | NO HANDLER | 2 | not routed by any IDS and no hook arm: the card does nothing when played |
 
 ### 7.1b Played, and no code names them (15, of which 15 are vanilla Normal monsters)
@@ -2240,13 +2242,12 @@ it has no effect to route, and the engine reads its stats from card data. They a
 | 2783 | The Dragon Dwelling in the Cave | monster/normal | 1 |
 | 3072 | D.D. Trainer | monster/normal | 1 |
 
-### 7.2 Played, unmeasured (338, top 60 by decks)
+### 7.2 Played, unmeasured (334, top 60 by decks)
 
 | id | card | type | decks | custom route in game/duel | why it is unmeasured |
 | --- | --- | --- | --- | --- | --- |
 | 47 | Sangan | monster | 96 | no | no lane verdict |
 | 968 | Graceful Charity | spell/normal | 96 | no | spell normal; no cell written in this pass |
-| 1010 | Pot of Greed | spell/normal | 96 | yes | spell normal; no cell written in this pass |
 | 1027 | Change of Heart | spell/normal | 96 | no | spell normal; no cell written in this pass |
 | 3697 | Mask Change | spell/quickplay | 87 | yes | UNMEASURED: in IDS; no effect-level cell run in this window |
 | 3037 | Final Attack Orders | trap/continuous | 82 | yes | not run in this session |
@@ -2255,11 +2256,9 @@ it has no effect to route, and the engine reads its stats from card data. They a
 | 3170 | Fifth Hope | spell/normal | 64 | yes | UNMEASURED: in IDS; no effect-level cell run in this window |
 | 2774 | Fiend Comedian | trap/normal | 51 | yes | counts measured but not discriminating on this board |
 | 2787 | Blast with Chain | trap/normal | 47 | yes | not run in this session |
-| 335 | Dark Hole | spell/normal | 46 | yes | spell normal; no cell written in this pass |
 | 2904 | White Dragon Ritual | spell/ritual | 45 | yes | UNMEASURED: in IDS (effect lives in a shared module); no effect-level cell run in this window |
 | 3173 | Change of Hero - Reflector Ray | trap/normal | 44 | yes | not run in this session |
 | 1158 | Nobleman of Extermination | spell/normal | 42 | yes | no cell exercises this card yet |
-| 1058 | Ring of Magnetism | spell/equip | 38 | no | spell equip; needs a board of its own (choice, LP condition, standby tick, control change) |
 | 2736 | The Puppet Magic of Dark Ruler | spell/normal | 38 | yes | no cell exercises this card yet |
 | 3054 | Butterfly Dagger - Elma | spell/equip | 35 | yes | UNMEASURED: in IDS; no effect-level cell run in this window |
 | 1527 | Collected Power | trap | 31 | yes | not measured in this lane; section 5 names the reason |
@@ -2304,6 +2303,9 @@ it has no effect to route, and the engine reads its stats from card data. They a
 | 38 | Curse of Dragon | monster | 10 | no | no lane verdict |
 | 2623 | Proto-Cyber Dragon | monster/effect | 10 | yes | no lane verdict |
 | 2635 | Silent Magician | monster/effect | 10 | yes | no lane verdict |
+| 2636 | Silent Magician LV4 | monster/effect | 10 | yes | no lane verdict |
+| 2638 | Silent Magician Zero | monster/effect | 10 | yes | no lane verdict |
+| 2639 | Silent Swordsman | monster/effect | 10 | yes | no lane verdict |
 
 ### 7.3 Played, no custom reference at all (154)
 
@@ -2366,27 +2368,22 @@ id cannot reach the custom layer at all (section 8).
 | 2777 | Twin-Headed Wolf | monster/effect | 1 | id: custom_effects_monsters_1.gd |
 | 2803 | Newdoria | monster/effect | 1 | id: custom_effects_monsters_2.gd |
 
-### 7.5 The no-handler pile (33)
+### 7.5 The no-handler pile (28)
 
-9 of these are lane verdicts (`NO HANDLER`: a lane looked and found no route); 24 are this census's own static read (`NO CODE FOUND`: no lane verdict, and nothing in `game/duel/` names the card by id or by name).
+4 of these are lane verdicts (`NO HANDLER`: a lane looked and found no route); 24 are this census's own static read (`NO CODE FOUND`: no lane verdict, and nothing in `game/duel/` names the card by id or by name).
 
-24 of the 33 are **vanilla Normal monsters** (`monster_kind: normal` in their own row): they have no effect to implement, and doing nothing is the correct behaviour. They are listed so nobody "fixes" them:
+24 of the 28 are **vanilla Normal monsters** (`monster_kind: normal` in their own row): they have no effect to implement, and doing nothing is the correct behaviour. They are listed so nobody "fixes" them:
 
 `Opticlops (2708), Luster Dragon #2 (2711), Lizard Soldier (2714), Robotic Knight (2740), Wolf Axwielder (2749), The Illusory Gentleman (2776), The Dragon Dwelling in the Cave (2783), Shapesnatch (2801), Molten Behemoth (2815), Master Kyonshee (2821), Souleater (2825), Kabazauls (2851), Inpachi (2888), Luster Dragon (2909), Great Angus (2912), Sonic Duck (2973), Nin-Ken Dog (2998), Acrobat Monkey (3029), Battle Footballer (3031), Gagagigo (3033), D.D. Trainer (3072), Blazing Inpachi (3094), Soul Tiger (3099), Neo Bug (3101)`
 
-The other **9** are effect cards that nothing in `game/duel/` references. Playing one does nothing:
+The other **4** are effect cards that nothing in `game/duel/` references. Playing one does nothing:
 
 | id | card | type | decks |
 | --- | --- | --- | --- |
-| 3904 | Valkyrie Sigrun | monster/effect | 11 |
-| 3905 | Valkyrie Erste | monster/effect | 2 |
 | 3908 | Valkyrie Erda | monster/effect | 2 |
 | 3311 | Reverse of Neos | spell/quickplay | 0 |
 | 3901 | Ride of the Valkyries | spell/normal | 0 |
-| 3903 | Valkyrie Sechste | monster/effect | 0 |
 | 3910 | Mischief of the Time Goddess | spell/quickplay | 0 |
-| 3912 | Nibelung's Treasure | spell/normal | 0 |
-| 3913 | Nibelung's Ring | spell/equip | 0 |
 
 ## 8. Gaps, and the caveats that belong with these numbers
 
@@ -2427,9 +2424,35 @@ is negative, and `CustomCardEffects.handles()` returns false for every base id t
 point, which is how 969 was fixed and measured. This is why section 9 excludes the cards whose only appearance is
 a candidate list, and why a bucket of base ids needs the choke point before a cell.
 
+**One lane doc is unreadable at its tip.** `lane-spells-2-2026-12-09.md` on `lane/spells-2-2026-12-09` at
+`0a12b959` (22:17 EET) is committed one character per line: the blob itself is mangled, not the extraction.
+The spells-2 rows in this census therefore come from the last readable copy of that doc (the 22:01 state), and
+whatever that lane measured after 22:01 - its own commit message names 1160 Premature Burial as green - is not
+reflected here. Its table rows are otherwise the ones it wrote at 22:01.
+
+**Two updates I was told about but could not find in any doc.** 2832 Ordeal of a Traveler is reported as fixed
+and measured, and 3103/3105 as settled; the traps-2 doc at its tip still lists 2832 as UNMEASURED with "no hook
+reads it", and no other lane doc mentions a 2832 fix. The row stays UNMEASURED rather than taking a verdict
+from a message instead of a doc. The same applies to anything else a lane has measured since 22:25: this is a
+snapshot, not a live view.
+
 **One count this census could not reconcile.** The deadcards doc's tally line reads "5 measured engine-handled
 (§2, §2b)", but §2 names four (367, 761, 1252, 627) and there is no §2b section in the doc. The census records
 the four it can name; the fifth is not identifiable from the doc as written.
+
+**What can put a card in front of a player, in this tree.** One file: `game/assets/decks/new_ladder.json`,
+96 decks of 40 cards. There is no shop, starter or booster pool JSON anywhere under `game/assets`, and no
+other deck file, so a card outside the ladder reaches a player only through an effect that creates or tutors
+it - the Tokens are the clear case (1921 Kuriboh Token is in `KURIBOH_IDS`, `custom_duel_ops.gd:94`). That is
+why section 7 ranks by ladder decks: it is the only reachability evidence the repository holds.
+
+**A data gap worth recording separately from coverage.** `game/translations/arabic-cards.json` (1,804 rows)
+has no empty `english_name` and exactly five empty `description`: 1903 Glory of the King's Hand, 1920 Insect
+Monster Token, 1921 Kuriboh Token, 1922 Sheep Token, 1923 Slime Token. Four are Tokens, where an empty
+description is correct; 1903 is the one real blank text in that file, and nothing in `game/duel/` references
+it. The pack's own `common/db/cards.json` is not in this tree, so the same question cannot be answered for the
+base pack here - the instrument lane found id 1258 with both `names.eng` and `descriptions.eng` empty, and that
+count has to be run on a box with the pack extracted.
 
 **Instrument gaps the lanes named, and which this census therefore cannot cover:**
 
@@ -2525,7 +2548,7 @@ that shape will put a clause-less card into a work bucket, so the split reads th
 Two things this split does **not** include. First, the 78 cards whose only appearance in `game/duel/` is a
 candidate list rather than a route: an entry in `NATIVE_TARGET_REMOVERS` or a `MONSTERS` predicate is not a
 handler for that card, and handing them out would produce cells that measure the predicate instead of the card.
-Second, the cards a lane already measured: 166 WORKS, 9 FIXED, 3 FAILS, 1 WORKS-PLACE. Those are verdicts,
+Second, the cards a lane already measured: 213 WORKS, 9 FIXED, 2 FAILS, 1 WORKS-PLACE. Those are verdicts,
 not work items, except the FAILS (section 7.1) and the 9 lane-verdict `NO HANDLER` cards, which need code before
 a cell is worth writing.
 
