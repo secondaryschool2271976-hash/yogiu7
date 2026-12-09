@@ -199,7 +199,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -7216,6 +7216,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# effect prompt cannot queue behind it - the pump would answer the engine's message instead of the card's.
 			print("  HARNESS cleared a pre-existing engine dialog: ", str(duel.dialog_open).substr(0, 120))
 			duel.dialog_open = {}
+		if sc.has("auto_answer"):
+			# ADDITIVE 2026-12-09: cells declared this key and no code read it, so the pre-flight printed
+			# UNKNOWN SCENARIO KEY and the setting did nothing. Read here, before the step scan, so an
+			# explicit step answer still wins.
+			duel.auto_answer = int(sc["auto_answer"])
+			print("  PUMP: scenario auto_answer=", duel.auto_answer)
 		for _ps in act.get("steps", []):
 			if _ps.has("answers") or _ps.has("list_picks"):
 				duel.auto_answer = -1
@@ -7640,6 +7646,75 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# kind defaults to "spell", as before; the act-level counters key already parameterizes it, and a card
 				# gating on another counter kind was unmeasurable through this step while it was hard-coded.
 				CustomDuelOps.add_counter(eng, sp, sz, str(step.get("kind", "spell")), int(step["n"]))
+			elif typ == "attack":
+				# ADDITIVE 2026-12-09: the same declaration the st_native "attack" op makes, reachable from p16_steps.
+				# A p16_steps cell that needs the battle route could not declare an attack at all - the op did not exist and
+				# the step printed UNKNOWN STEP OP while the rest of its steps ran, which reads like a card that did nothing
+				# (hero97_bol_battle2, the banish-on-battle rider cell). No cell named "attack" inside p16_steps before this,
+				# so nothing that ran before changes. The declaration is the measured one: mask write + f53a400, with the
+				# engine's own battle sub-state machine running on real frames and a cursor click on the target zone.
+				var ap3: int = int(step.get("p", sp))
+				var az3: int = int(step.get("z", 0))
+				var dz3: int = int(step.get("dz", -1))
+				var bp_ans3: int = int(step.get("bp_ans", 0))
+				var declared3 := false
+				# The main-phase handler only asks "to Battle Phase?" when it is told to; the st_native attack op
+				# makes the same write before its loop (0xa133fc = 10). Without it the loop sits in phase 2.
+				eng.m.set_u8(0xa133fc, 10)
+				var alast3 := ""
+				for af3 in int(step.get("frames", 200)):
+					var curph3: int = (eng.m.u8(0xa133f2) >> 1) & 7
+					var hov3 := {}
+					var pressed3 := 0
+					if declared3 and curph3 == 3 and dz3 >= 0:
+						hov3 = {"p": 1 - ap3, "loc": 0, "i": dz3, "card": eng.f5419b0(1 - ap3, 0, dz3)}
+						pressed3 = 0x200
+					duel.set_frame_input(pressed3, 0, hov3, -1)
+					duel.frame()
+					if not duel.dialog_open.is_empty():
+						if curph3 != 3:
+							# "to Battle Phase?" -> 0 = Battle
+							_answer(duel, bp_ans3)
+						elif step.has("dlg_ans"):
+							_answer(duel, int(step["dlg_ans"]))
+					if not duel.list_open.is_empty() and step.has("list_ans"):
+						_close_list_like_window(duel, step)
+						duel.list_gone()
+					if not duel.ui_pending.is_empty() and step.has("ui_ans"):
+						duel.ui_answer(int(step["ui_ans"]))
+					if not declared3 and curph3 == 3 and (eng.m.u8(0xa133f2) & 1) == ap3:
+						var aidx3: int = CustomDuelOps.zone_idx(eng, ap3, az3)
+						eng.m.set_u32(0xa161a4, ap3)
+						eng.m.set_u32(0xa161a8, 0)
+						eng.m.set_u32(0xa161ac, az3)
+						var amask3: int = eng.f570cb0(aidx3, ap3)
+						print("  P16 attack z=%d id=%d atk=%d mask=0x%x" % [az3, CustomDuelOps.zone_id(eng, ap3, az3), CustomDuelOps.eff_atk(eng, ap3, az3), amask3])
+						if step.has("mask_has"):
+							_asserted += 1
+							_asserted_claim += 1
+							_sc_checks += 1
+							if (amask3 & int(step["mask_has"])) != int(step["mask_has"]):
+								print("  !! P16 attack mask missing bits 0x%x (mask 0x%x)" % [int(step["mask_has"]), amask3])
+								failures += 1
+						eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (2 << 2))
+						eng.m.set_u8(0xa1340f, (0 << 1) | (ap3 & 1))
+						eng.m.set_u8(0xa13410, az3)
+						eng.m.set_u16(0xa13404, aidx3)
+						eng.m.set_u8(0xa1340d, 0)
+						var aret3: int = eng.f53a400()
+						print("  P16 attack action ret=", aret3, " sb=", eng.m.u8(0xa133f4), " a114c0=%x" % eng.m.u32(0xa114c0))
+						declared3 = true
+					var asn3 := _state(eng)
+					if asn3 != alast3:
+						print("  P16 attack af%d %s" % [af3, asn3])
+						alast3 = asn3
+					if declared3 and curph3 == 3 and ((eng.m.u16(0xa133f2) >> 7) & 0xff) == 1 and eng.m.u8(0xa133f4) <= 1 and af3 > int(step.get("settle", 30)) and duel.dialog_open.is_empty() and duel.ui_pending.is_empty():
+						break
+				if not declared3:
+					print("  !! P16 attack: never reached a Battle Phase for player %d (" % ap3, _state(eng), ")")
+					guard_failures += 1
+					failures += 1
+				print("  P16 attack result lp0=%d lp1=%d p0field0=%d p1field0=%d" % [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0)])
 			else:
 				print("  !! UNKNOWN STEP OP '%s' in '%s': the step ran nothing, so whatever it was meant to do did not happen" % [typ, name])
 				guard_failures += 1
