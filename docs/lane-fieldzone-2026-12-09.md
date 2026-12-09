@@ -158,20 +158,31 @@ so that filter would let a Spell be Set as a monster. The ported filter is the o
 predicate (`MILLENNIUM_IDS and is_monster and not is_extra_deck_monster`). `_find_millennium_monster_in_deck`
 is left in place (still called by nothing in this branch's 2680 path).
 
-### 5b. 2649 Soul Crossing: NOT ported, cell NOT built — but the instrument it needs already exists
+### 5b. 2649 Soul Crossing: ALREADY IMPLEMENTED at the tip (not by eff7f59's helper) — MEASURED GREEN
 
-**Correction to what this lane first reported.** I wrote that the harness had no per-window answer list
-for custom `ask_pick` windows. That is wrong, and the check that settles it is two lines:
-`duel_harness.gd:3742` reads `var cp_seq: Array = sc.get("prompt_picks", [])` and `:3773-3774` take
-`cp_seq[cp_n[0]]` with the counter incremented once per prompt window. So **`prompt_picks` is already a
-per-window label sequence** and the 2649 cell needs no instrument change at all.
+Two corrections to this lane's earlier reports, both settled by reading and then measuring:
 
-The cell is therefore buildable next run: p0 two monsters + p1 two monsters + a Divine monster in hand
-(2501), activate 2649, `prompt_picks: [<p0's own monster>, <a p1 monster>, <a p1 monster>]`, assert
-`p0.gy.count == 1` and `p1.gy.count == 2`. The unpatched opponent-first order can only produce
-`p0.gy 2 / p1.gy 1`, so the same cell on the unpatched tree is its own red control. It was not built in
-this run because the remaining time went to the measured items above; `_soul_crossing_step` stays
-unported until that cell is green with that red control.
+1. **The per-window answer list exists.** `duel_harness.gd:3742` reads `sc.get("prompt_picks", [])`
+   and `:3773-3774` take `cp_seq[cp_n[0]]`, one entry per prompt window. The catch, learned from a
+   failed run (`!! PUMP GAP … no prompt_pick to install the hook`): `prompt_picks` alone installs
+   nothing — the scenario must ALSO declare `prompt_pick`, which installs the hook, and then
+   `prompt_picks[i]` is the label for window `i`.
+2. **Soul Crossing's per-Tribute pick is already in the tip**, implemented differently from eff7f59:
+   `custom_effects_spells.gd:2720` calls `CustomDuelOps.pick_zones_then(duel, p, sc_pred, 3, use_opp,
+   sc_finish, "Choose a monster to Tribute")`. `_soul_crossing_step` (eff7f59's helper) is absent
+   because the behaviour was built with the shared zone picker instead. Nothing to port.
+
+Cell `tests/duel_harness/lane_fz_2649_pick.json`, both scenarios GREEN, `EXIT code=0`:
+
+| scenario | answers | board after | verdict |
+| --- | --- | --- | --- |
+| own Avian first, then both opponent monsters | `["Elemental HERO Avian (yours)", "Red-Eyes B. Dragon (opponent's)", "Blue-Eyes White Dragon (opponent's)"]` | `field={ 1: "2559@2100", 2: "2501@3000" } gy=[2555, 2649]`, p1 `gy=[81, 2000]` | **GREEN** (asserted+4) |
+| CONTROL, the OTHER own monster first | same with Flame Wingman first | `field={ 0: "2555@1000", 2: "2501@3000" } gy=[2559, 2649]`, p1 `gy=[81, 2000]` | **GREEN** (asserted+3) |
+
+The two cells differ only in the first answer, and the GY follows that answer — so the window decides,
+not the zone order. The labels were read off a run (`Choose a monster to Tribute (n/3)` with
+`<name> (yours|opponent's)  ATK <n>`), not guessed. The fallback when no hook is installed is the old
+opponent-first order (measured earlier in this lane: p0 gy `[2555, 2559, 2649]`, p1 gy `[81]`).
 
 ## 5c. 2645 with a FUSION Elemental HERO — MEASURED GREEN, caveat closed
 
@@ -209,6 +220,7 @@ compute the number).
 - `game/tests/duel_harness/lane_fz_2680_zone10.json` (effect from zone 10 + must-fail control)
 - `game/tests/duel_harness/lane_fz_2680_pick.json` (the Millennium pick, red on the unpatched tree)
 - `game/tests/duel_harness/lane_fz_2645_fusion.json` (the bonus with a Fusion HERO + control)
+- `game/tests/duel_harness/lane_fz_2649_pick.json` (Soul Crossing's three Tributes, paired control)
 - `game/tests/duel_harness/duel_harness.gd`: the `activate` op accepts `z = 10` (Field Zone)
 - `game/duel/core/custom_effects_spells.gd`: 2680 asks which Millennium monster (eff7f59, measured)
 - `NOTES.md`: section 11.4 corrected (2626ac9 is already in 1.3.7, with the three line references)
