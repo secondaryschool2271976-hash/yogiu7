@@ -345,6 +345,7 @@ card that measures what the existing handler actually does.
 | 2761 | Thunder Nyan Nyan | **MEASURED GREEN** via `summon_post`, static (section 11a) |
 | 2782 | Cave Dragon | **MEASURED GREEN** for the Normal Summon clause (section 11c); the attack clause needs the battle driver |
 | 2742 | Possessed Dark Soul | **MEASURED GREEN** - `deadlane_2742_possessed_dark_soul.json` (section 11d) |
+| 2721 | Gray Wing | **MEASURED GREEN** - `deadlane_2721_gray_wing.json` (section 11e); the double attack itself needs the battle driver |
 | 2665, 2723, 2761, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 | rest | queued, ladder-deck order |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
@@ -409,3 +410,35 @@ monster.
 `--control`: `controls=2 caught=2 holes=0`. This is a real delta, not a static claim: the Tribute, the change of
 controller, and the Level 8 monster staying put all move between the before and after lines.
 
+
+### 11e. 2721 Gray Wing - measured, and a `clear_hand` trap worth passing on
+
+Printed: "Discard 1 card from your hand during your Main Phase 1. This monster can attack twice during the Battle Phase
+of this turn." The activation gate is `custom_effects_monsters_1.gd:963` (field, Main Phase 1, non-empty hand, flag not
+already set) and the flag it writes is `multi_atk_2`.
+
+`deadlane_2721_gray_wing.json`: with 2721 on P0's field in Main Phase 1 and a full hand, the act
+`{"kind":"activate","card":2721,"loc":"field","z":0,"dlg_ans":1}` discards one card (the run's after line moves 2522 to
+the GY) and `p0.zflag.0.multi_atk_2 == 1` (GREEN, asserted=1). `--control`: `controls=1 caught=1 holes=0`.
+
+**`clear_hand` empties the OPPONENT's hand, not the acting player's.** My first control used it to make the activation
+illegal and read CONTROL BROKEN instead: the run's after line shows P1's hand emptied and its five cards in P1's GY
+while P0 still held six. The control that works is the phase: the same board declared with `"phase": 3` is outside Main
+Phase 1, the activation is not legal, and `p0.zflag.0.multi_atk_2` reads false.
+
+UNMEASURED: the double attack itself (two legal attacks in the Battle Phase). That is the battle driver again.
+
+### 11f. What bucket 1 still needs
+
+- 2701 Great Long Nose and 2730 Fushi No Tori are spirits: the return-to-hand is armed by the summon hook
+  (`spirit_return_turn`, `custom_effects_monsters_1.gd:1720`) and executed by the End Phase tick (`on_end_phase`,
+  `:2773`). One cell cannot do both, so these need an act that runs a summon hook and then a phase tick.
+- 2739 Twin-Headed Behemoth revives from the GY during the End Phase, and its trigger is a destruction
+  (`on_destroyed`, `:2580`). Same shape: destroy, then tick.
+- 2710 Lesser Fiend, 2611 Millennium Scorpion, 2712 Airknight Parshath, 2723 Spear Dragon, 2777 Twin-Headed Wolf all
+  need a declared attack or a battle destruction.
+- 2665 Thestalos wants a Tribute Summon, 2731 Frontier Wiseman wants an opponent's Spell that targets a Warrior, 2762
+  Serpentine Princess wants the card returned from the field to the Deck.
+
+So the honest blocker list for this bucket is: a two-act cell (hook or destruction, then a phase tick) for 2701, 2730,
+2739, and the battle driver for the rest.
