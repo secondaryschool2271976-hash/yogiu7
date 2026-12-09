@@ -524,9 +524,21 @@ Measured on 2545 Dark Paladin and 2569 Elemental HERO Thunder Giant:
 - **More than one valid pair.** A list window opens, and its entries are the FUSION MONSTER ids, not the
   materials (`LIST ENTRIES [2545,0,0,0,0] rows=1` with two Dark Magicians in hand; `[2569] rows=1` with three
   Elemental HEROes in hand). A dialog follows the list pick. So the engine does not pick silently when there is a
-  choice, and the player is the one who picks the fusion monster. What the dialog asks, and whether a material
-  pick follows it, is not driven yet: a plain yes leaves the summon unfinished, and the dialog is not a declare
-  dialog (`declare_picks` is never consumed).
+  choice, and the player is the one who picks the fusion monster.
+
+What the dialogs say, from the game's own string table (`common/db/dlg_eng.json`, message ids are indices into
+that array): **91** "Select from the list a Fusion Monster that you wish to Special Summon", **92** "Select 2
+monsters that you wish to use as Fusion material", **93** "Select 3 monsters that you wish to use as Fusion
+material". So the engine asks the player to choose the materials, two or three of them, after the monster.
+
+**Why a multi-pair fusion cell still cannot pass.** The list row tap registers correctly (`LIST PICK row=0
+row_card=2545`) and `list_close` does hand the row to the engine (`engine.f5bfcc0(value)`), but the value that
+comes back is `-1`, the msg-91 dialog stays open to the end of the cell, and the activation is cancelled: the
+spell returns to the deck (`deck 37` before, `deck 38` after, `gy` empty) instead of resolving (`deck 37` with
+1003 in the `gy`). The harness says why at the list-close site: the return value for `f540d80` is an engine
+change and it is parked, and until it lands `closed` stays -1. So every fusion that needs a choice - more than
+one valid pair, or a three-material fusion - is unmeasured on this instrument, and the red is the instrument's.
+Cancelled before resolution is not "materials not found": the deck and graveyard counts tell them apart.
 
 **The trap that makes a lane go and fix a card that was never broken.** A fusion cell whose hand holds more than
 one valid pair and which declares no `list_picks` and no dialog answer gets row 0 and answer 0 by default: the
