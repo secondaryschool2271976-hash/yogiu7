@@ -2428,6 +2428,26 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	# "Cannot be destroyed by Spell/Trap effects" stops only a Spell/Trap source, not a native monster effect.
 	if bool(zf.get("indest_st_effect", false)) and (src_type < 0 or src_type == 0x15 or src_type == 0x16):
 		return true
+	# Four protections destroy_zone reads and this gate did not, so a native Spell destroyed a card that prints them.
+	# Measured on this tree (harness md5 7aedd965, data /tmp/data card_id.bin 0012952772): 3036 vs Raigeki 336 and vs
+	# Dark Hole 335, a Normal monster under 3004 vs Raigeki, and 3512 vs Raigeki were all destroyed before this block
+	# and all four held after it, with 2504 as the control that already held in the same run.
+	# D. D. Dragon (3036): "cannot be destroyed by Spell/Trap effects that do not target it". Whether the resolving
+	# native card targets comes from its own printed text (NATIVE_NONTARGET_REMOVERS), the list King's Sarcophagus
+	# already uses, never from the resolver - the native path does not record a targeting bit.
+	if bool(zf.get("nontarget_st_immune", false)) and (src_type == 0x15 or src_type == 0x16) \
+			and src_cid in CustomEffectsHorus.NATIVE_NONTARGET_REMOVERS:
+		return true
+	# Blaze Cannon (2517) and the Ra revived by Ancient Chant: unaffected by other cards' effects until that turn ends.
+	if int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
+		return true
+	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects", read off the id in the zone.
+	if zone_id(duel, p, z) == 3512 and not is_skill_drain_active(duel):
+		return true
+	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
+	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
+			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
+		return true
 	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
 
 

@@ -1,0 +1,250 @@
+{
+ "_note": "Which protection cards a NATIVE mass-destruction Spell actually consults. Source is the real card, activated from hand through the native hand_activate path (st_native), never a direct call: p1 casts Raigeki 336 (opponent's monsters) or Dark Hole 335 (all monsters). Every cell carries a plain Gaia 37 that MUST die, so a green on the protected monster cannot be a Spell that never resolved. E (2504 Immortal Phoenix) is the card that already holds: its protection is a zflag the native gate reads, so it is the in-run control for the failing arms. A: 3036 D.D. Dragon 'cannot be destroyed by Spell/Trap effects that do not target it' (flag nontarget_st_immune). B: the same card against Dark Hole, to show the failure is the native effect path and not one Spell. C: 3004 Non-Spellcasting Area, Normal monsters unaffected by other Spell effects. D: 3512 Timaeus 'Unaffected by other cards' effects' (id read only inside destroy_zone). Yugi offline.",
+ "scenarios": [
+  {
+   "name": "Raigeki 336 vs D.D. Dragon 3036: survives (non-targeting S/T destruction), Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3036,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 3036,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Dark Hole 335 vs D.D. Dragon 3036: survives the same protection, Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3036,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 335,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 3036,
+       "p0.field.1": 0,
+       "p1.field.0": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Raigeki 336 vs Non-Spellcasting Area 3004: Normal Gaia 37 survives, effect monster 2603 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3004,
+      "zone": 5
+     },
+     {
+      "card": 37,
+      "zone": 0
+     },
+     {
+      "card": 2603,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 37,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Raigeki 336 vs Timaeus 3512: survives (unaffected by other cards' effects), Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3512,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 3512,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "CONTROL Raigeki 336 vs Immortal Phoenix 2504 (indest_effect, read by the native gate): survives, Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2504,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 2504,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
