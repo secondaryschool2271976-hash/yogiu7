@@ -1,56 +1,110 @@
-# HERO 32 matrix index (cards 3200-3237)
+# HERO 32 card matrix (build-135), written from measurement
 
-One row per card: the fixture that actually places or drives it, and the route label taken from that
-fixture's act kinds (player-path / engine-driven / mixed / unclassified - unclassified is kept, not guessed).
-Absent from the card pool entirely (not unmeasured - missing): 3207, 3208, 3218, 3219. No row, no art.
+Every row below is a cell that RAN. Nothing is carried forward from the previous matrix: a card with no cell in this table was not measured here, and a cell that could not be judged carries its reason.
 
-Built 2026-12-09 on tree 59e5ee0f + the working tree, harness md5 07e1d28853c9ec6c1e66cd45337c60a3.
+## Inputs
 
-The `summon` column is the one that matters for a Fusion: `reachable` means a recipe entry exists in one of the
-three tables, `UNREACHABLE` means the card prints a category material line that the named-id tables cannot express,
-so no player can put it on the field and a green cell for it is a CLAUSE green, not a playable-card green.
-3200 and 3216 are exactly that. 3204 and 3213 are clause greens on an unreachable summon too.
+| item | value |
+|---|---|
+| tree | 4e09d54f for most rows; 7a197161 for the rows re-run on the current tip |
+| harness | 8db49fa9 (15,250 lines) / cb68656c (15,306 lines) |
+| rig | xvfb, no --headless |
+| pack | extra_cards.json rows=883 sha256=58e8669ab7f64ea7 |
+| source rows | /downloads/hero32_measure_cells.tsv (pin column kept per row) |
 
-| card | name | driving fixture(s) | route | summon | yugi offline |
-|---|---|---|---|---|---|
-| 3200 | Elemental HERO Escuridao | hero19_missing4.json | - | UNREACHABLE (category materials, no recipe) | GREEN (2 cells: ATK + control) |
-| 3201 | Elemental HERO Voltic | swap_vl.json, swap_vl_two_candidates.json, vl3201.json +3 | unclassified | n/a | GREEN |
-| 3202 | Elemental HERO Inferno | battle_atk_3202_inferno.json, eh3202_expiry.json | mixed | reachable | GREEN (4 cells, 2 controls) |
-| 3203 | Elemental HERO Terra Firma | hero19_b.json, probe_clause_3203.json, probe_clause_3203_control.json +2 | player-path | reachable | GREEN |
-| 3204 | Elemental HERO The Shining | hero19_a.json | player-path | UNREACHABLE (category materials, no recipe) | GREEN (2 cells incl. red-before) |
-| 3205 | Elemental HERO Wild Wingman | hero_ign.json | player-path | reachable | GREEN (2 cells) |
-| 3206 | Elemental HERO Neo Bubbleman | hero19_c.json, hero_3187_shadowmist.json +2 | player-path | n/a | GREEN (4 cells, 2 controls) |
-| 3207 | Destiny HERO - Denier (16605586) | ABSENT FROM POOL | - | absent | not run |
-| 3208 | Destiny HERO - Doom Overlord (62542673) | ABSENT FROM POOL | - | absent | not run |
-| 3209 | Destiny HERO - Dreadnought Servant | hero19_3209.json | player-path | n/a | GREEN (3 cells) |
-| 3210 | Elemental HERO Glow Neos | hero19_a.json, hero19_b.json, hero19_ep.json +3 | player-path | reachable | GREEN (2 cells) |
-| 3211 | Elemental HERO Magma Neos | hero19_missing4.json | - | reachable | GREEN (1 cell: contact fusion) |
-| 3212 | Elemental HERO Spirit of Neos | hero19_b.json, hero_inert8.json | player-path | n/a | GREEN (1 cell, deck_top fix) |
-| 3213 | Elemental HERO Nova Master | hero19_b.json, hero_battle.json, zz_defender_gy.json, zz_hero_3213.json | player-path | UNREACHABLE (category materials, no recipe) | GREEN (1 cell: battle + draw) |
-| 3214 | Elemental HERO Prisma | hero19_b.json, hero_inert8.json | player-path | n/a | GREEN (1 cell) |
-| 3215 | Elemental HERO Grandmerge | none | - | UNREACHABLE (category materials, no recipe) | RED (card gap: no category matcher) |
-| 3216 | Elemental HERO Shining Phoenix Enforcer | hero19_missing4.json | - | reachable | GREEN (2 cells: ATK + control) |
-| 3217 | Favorite Hero | probe_3217_act.json, probe_3217_favorite_hero.json | player-path | n/a | GREEN (2 cells) |
-| 3218 | Evil HERO Adusted Gold (13650422) | ABSENT FROM POOL | - | absent | not run |
-| 3219 | Evil HERO Infernal Rider (76978105) | ABSENT FROM POOL | - | absent | not run |
-| 3220 | Elemental HERO Shining Neos Wingman | probe_airneos.json | unclassified | reachable | GREEN (EP return + control) |
-| 3221 | Elemental HERO Storm Neos | hero19_missing4.json | - | reachable | not run |
-| 3222 | Elemental HERO Aqua Neos | hero19_a.json, hero19_ep.json, hero19_riders.json +1 | player-path | reachable | GREEN (contact fusion) |
-| 3223 | Elemental HERO Dark Neos | hero19_a.json, hero19_ep.json, hero19_riders.json +1 | player-path | reachable | GREEN (contact fusion) |
-| 3224 | Elemental HERO Grand Neos | hero19_a.json, hero19_ep.json, hero19_riders.json +1 | player-path | reachable | GREEN (contact fusion) |
-| 3225 | Elemental HERO Chaos Neos | hero19_a.json, hero19_ep.json, hero19_riders.json | player-path | reachable | GREEN (contact fusion) |
-| 3226 | Elemental HERO Flare Neos | ha_b2.json, ns3226_atk_v4.json | player-path | reachable | GREEN (ATK clause) |
-| 3227 | Elemental HERO Honest Neos | hero19_b.json, hero_inert8.json | mixed | n/a | GREEN (1 cell) |
-| 3228 | Elemental HERO Marine Neos | hero19_a.json, hero19_ep.json, hero19_riders.json +1 | player-path | reachable | GREEN (contact fusion) |
-| 3229 | Heroic Challenger - Assault Halberd | hero19_3229.json | mixed | n/a | GREEN (6 cells incl. controls) |
-| 3230 | Yubel | busy_3230_defer.json, hero_mon_wiseman.json, probe_ep_busy_dialog.json +3 | mixed | n/a | GREEN |
-| 3231 | Yubel - Terror Incarnate | yubel_3231_battle.json, yubel_3231_ep.json, yubel_proc.json +1 | mixed | n/a | GREEN |
-| 3232 | Spirit of Yubel | yubel_3232_revive.json, yubel_battle.json | engine-driven | n/a | GREEN |
-| 3233 | Yubel - The Loving Defender Forever | yubel_3233_battle.json | engine-driven | reachable | GREEN |
-| 3234 | Yubel - The Ultimate Nightmare | yubel_battle.json, yubel_proc.json | mixed | n/a | GREEN |
-| 3235 | Elemental HERO Necroid Shaman | probe_clause_3235_red.json | player-path | reachable | RED (card gap: destroy-and-Summon clause) |
-| 3236 | Skydive Scorcher | hero19_b.json | player-path | n/a | RED (card gap: no handler) |
-| 3237 | Hero Mask | ha_b2.json | player-path | n/a | GREEN |
+## Counts
 
-Yugi offline totals: 31 GREEN (with a control), 3 RED (all card gaps: 3215, 3235, 3236), 0 with no cell, 4 absent.
-Kaiba, Joey and the two online modes: not started.
+68 cells in 17 files: **45 GREEN, 6 RED, 17 UNMEASURED**, xvfb no --headless, harness 8db49fa9 (15,250 lines) at tree 4e09d54f, with the rows marked 7a197161 / cb68656c re-run on the current tip.
+
+## Card rows
+
+| card | cell | verdict | pin / harness | reason when not judged |
+|---|---|---|---|---|
+| 3200 | 3200 CONTROL: the same board with an empty Graveyard reads the printed 2500 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0 |
+| 3200 | 3200 Escuridao: +100 ATK for each Elemental HERO in my Graveyard, two in the GY reads 2500 -> 2700 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0 |
+| 3201 | Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO monster | RED | 4e09d54f / 8db49fa9 |  |
+| 3203 | 3203 Terra Firma GREEN-AFTER: it Tributes the face-up Elemental HERO Avian 2555 beside it and gains that monster's 1000 ATK until the End... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3203 | POSITIVE ALREADY-WORKING 3203 Terra Firma: the activate+answers shape in this file produces a real green (Tributes Avian, reads 3500) | GREEN | 7a197161 / cb68656c |  |
+| 3204 | 3204 The Shining RED-BEFORE (expect_fail): the same two HEROs banished on the OPPONENT's side, so the boost must not apply and 3200 must ... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3204 | 3204 The Shining: two of my Elemental HERO monsters banished -> 2600 + 600 = 3200 (static ATK clause, route: field read) | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.atk.0, p0.field.any:3204 |
+| 3205 | 3205 ALREADY-WORKING: no Spell/Trap on the field, activation not offered | GREEN | 7a197161 / cb68656c |  |
+| 3205 | 3205 Wild Wingman: discard 1, destroy the set Spell | GREEN | 7a197161 / cb68656c |  |
+| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card, not the name ruling) | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3206 | 3206 Neo Bubbleman: Special Summon from the hand by sending a face-up Elemental HERO Bubbleman you control and Metamorphosis from your ha... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3206 | 3206 Neo Bubbleman: at the end of the Damage Step it destroys the opponent's monster it battled | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: Metamorphosis in hand but no Bubbleman on the field -> cannot Special Summon | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.field.0, p0.grave.has:2607 |
+| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.isnamed.0.elemental_hero_bubbleman |
+| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: no Metamorphosis in hand -> cannot Special Summon | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.field.0, p0.grave.has:2556 |
+| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: the same battle hook with Neos 2561 as the attacker destroys nothing | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p1.field.any:2555 |
+| 3206 | 3206 Neo Bubbleman: while face-up its name is treated as Elemental HERO Bubbleman | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.isnamed.0.elemental_hero_bubbleman |
+| 3209 | 3209 DECLINED: same board, the player says NO to the destroy window (answers [0]) -> Field Spell 2697 stays and no Polymerization is adde... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3209 | 3209 Destiny HERO - Dreadnought Servant: face-up Field Spell 2697 on my side, Special Summon 3209 from the hand, then CONFIRM the destroy... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3209 | 3209 RED-BEFORE (expect_fail): same hand and deck but no Destiny HERO and no Field Spell on my side, so the ignition must not be offered ... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3210 | 3210 Glow Neos: contact fusion from the field (Neos 2561 + Glow Moss 3240) summons it from the Extra Deck, materials shuffled into the Deck | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3210 | 3210 Glow Neos: destroy a monster, then it cannot attack this turn | GREEN | 7a197161 / cb68656c |  |
+| 3210 | CONTACT FUSION CONTROL (expect_fail): 3210 with Aqua Dolphin 3241 instead of Glow Moss, so the summon must be refused and field.0 stays N... | GREEN | 7a197161 / cb68656c |  |
+| 3211 | 3211 Magma Neos: contact fusion from the field (Neos 2561 + Flare Scarab 3245 + Grand Mole 3244) summons it from the Extra Deck, material... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3212 | 3212 Spirit of Neos: Main Phase ignition shuffles it into the Deck and Special Summons Elemental HERO Avian 2555 from the Deck | GREEN | 7a197161 / cb68656c |  |
+| 3213 | 3213 Nova Master (2600) attacks 2556 Bubbleman (800) DECLARED BY INPUT on 3213: Bubbleman destroyed, 1800 to P1, and the draw | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3214 | 3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the Graveyard | GREEN | 7a197161 / cb68656c |  |
+| 3215 | 3215 Grandmerge: the fusion pile offers its own Fusion Summon (0x400) with Avian 2555 + Clayman 2558 on the field | RED | 7a197161 / cb68656c |  |
+| 3216 | 3216 CONTROL: the same board with an empty Graveyard reads the printed 2500 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0 |
+| 3216 | 3216 Shining Phoenix Enforcer: +300 ATK for each Elemental HERO card in my Graveyard, two in the GY reads 2500 -> 3100 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0 |
+| 3220 | AIRNEOS-3220 CONTROL: Shining Neos Wingman prints no End Phase return, so the same route leaves it on the field. The empty zone above is ... | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.field.any:3220 |
+| 3221 | 3221 Storm Neos: contact fusion from the field (Neos 2561 + Air Hummingbird 3242 + Aqua Dolphin 3241) summons it from the Extra Deck, mat... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3222 | 3222 Aqua Neos: contact fusion from the field (Neos 2561 + Aqua Dolphin 3241) summons it from the Extra Deck | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3222 | 3222 Aqua Neos: discard 1, destroy 1 random card in the opponent's hand | GREEN | 7a197161 / cb68656c |  |
+| 3223 | 3223 Dark Neos: contact fusion from the field (Neos 2561 + Dark Panther 3243) summons it from the Extra Deck | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3224 | 3224 Grand Neos: contact fusion from the field (Neos 2561 + Grand Mole 3244) summons it from the Extra Deck | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3224 | 3224 Grand Neos: return the opponent's only monster to the hand | GREEN | 7a197161 / cb68656c |  |
+| 3225 | 3225 Chaos Neos: contact fusion from the field (Neos + Dark Panther + Glow Moss) summons it from the Extra Deck | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3226 | 3226 Elemental HERO Flare Neos: with 1 Spell/Trap (2521, zone 5) on the field its ATK should be 2900 (2500 plus 400 for each) | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.atk.0, p0.field.any:3226 |
+| 3227 | 3227 Honest Neos: discard it to give the HERO on my field +2500 ATK (Avian 2555 reads 1000 -> 3500) | GREEN | 7a197161 / cb68656c |  |
+| 3228 | 3228 Marine Neos: contact fusion from the field (Neos 2561 + Marine Dolphin 3246) summons it from the Extra Deck | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3228 | 3228 Marine Neos: destroy 1 random card in the opponent's hand (one card leaves the hand for the GY, which one is random) | GREEN | 7a197161 / cb68656c |  |
+| 3229 | 3229 Heroic Challenger - Assault Halberd: Special Summon from the hand while the opponent controls a monster and I control none (route: c... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3229 | 3229 RED-BEFORE (expect_fail): the opponent controls NOTHING, so the state condition fails and Assault Halberd stays in the hand | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3229 | 3229 RED-BEFORE (expect_fail): the opponent controls a monster but so do I, so the condition fails and Assault Halberd stays in the hand | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3229 | 3229 RED-BEFORE (expect_fail): the same attack into Blue-Eyes 2000 (DEF 2500) deals no piercing damage and adds nothing | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3229 | 3229 add: the same battle damage adds 1 Heroic card (Heroic Envoy 3185) from the Deck to my hand | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3229 | 3229 pierce: Assault Halberd (ATK 1800) attacks Avian 2555 in Defense Position (DEF 1000) and the piercing battle damage is 800 to P1 | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3230 | 3230 Yubel ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller, 800 reflected to the attacker's cont... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3231 | T1 3231 Yubel - Terror Incarnate ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller, 800 reflected ... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3232 | 3232 Spirit of Yubel ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (3 of 3: p0.field.any:3232, p0.lp, p1.atk.0 |
+| 3233 | E1 3233 Yubel - The Loving Defender Forever (ATK 0) is attacked by Bubbleman 2556 (800): not destroyed by battle, no battle damage to eit... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3233 | E4 ALREADY-WORKING a plain monster (Avian 2555) destroyed by the same card effect: it goes to the GY, so the survival in E3 is 3233's own... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3233 | E2 ALREADY-WORKING a plain monster (Avian 2555) in the same battle: nothing is banished and the opponent takes no damage, so the banish a... | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (4 of 4: p0.field.any:2555, p0.lp, p1.lp, p1.banish.has:2556 |
+| 3233 | E3 3233 destroyed by a card effect (native_destroy): cannot be destroyed by card effects, so it stays on the field. | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.field.any:3233, p0.grave.has:3233 |
+| 3234 | 3234 Yubel - The Ultimate Nightmare ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage, 800 reflected and the attacke... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3235 | 3235 Necroid Shaman RED-BEFORE: Special Summoned with an opponent's Flame Wingman 2559 on their field and Mudballman 3146 in their Gravey... | RED | 4e09d54f / 8db49fa9 |  |
+| 3236 | 3236 Skydive Scorcher: with Nova Master 3213 (2600) on my field it destroys the 4500 ATK Blue-Eyes 2620 and burns for 4500 (no answers: t... | GREEN | 7a197161 / cb68656c |  |
+| 3236 | 3236 CONTROL: the opponent monster is Avian 2555 (ATK 1000, below my 2600), so it is not destroyed and no burn | UNMEASURED | 7a197161 / cb68656c | every asserted key already held its expected value before the act (2 of 2: p1.field.any:2555, p1.lp |
+| 3237 | HA 3237 Hero Mask: sends 1 Elemental HERO from Deck to GY | GREEN | 7a197161 / cb68656c |  |
+| 3261 | AIRNEOS-3261 green-after: Air Neos sits on the field through the End Phase and its printed return sends it back to the Extra Deck, so the... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3264 | AIRNEOS-3264: Cosmo Neos prints the End Phase return too, so it leaves the field. Its destroy rider is NOT implemented and is not claimed... | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3265 | 3265 Divine Neos: banish a HERO from the GY, +500 ATK | RED | 7a197161 / cb68656c |  |
+| 3265 | 3265 CONTROL (cost arm): GY holds no HERO, cannot activate, ATK stays 2500; proves the gain needs a legal banish, does not isolate +500 f... | UNMEASURED | 7a197161 / cb68656c | every asserted key already held its expected value before the act (2 of 2: p0.atk.0, p0.grave.has:2521 |
+| 3268 | AIRNEOS-3268: Nebula Neos prints the End Phase return, so it leaves the field. Its banish rider is NOT implemented and is not claimed here. | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3277 | HA 3277 Bubble Shuffle: Bubbleman tributed, HERO from hand summoned | RED | 7a197161 / cb68656c |  |
+| other | T2 ALREADY-WORKING a plain 0-ATK monster (Ojama Green 2999) in the same shape: destroyed by battle, its controller takes the 800, nothing... | GREEN | 4e09d54f / 8db49fa9 |  |
+| other | HA 3186 Double Hero Attack: Flare Neos on field, Flame Wingman in GY -> summoned | RED | 7a197161 / cb68656c |  |
+
+## Real card findings (effect-level, guards fired)
+
+- **3235 Necroid Shaman** - RED: Special Summoned with an opponent's Flame Wingman 2559 on their field and Mudballman 3146 in their Graveyard; the printed clause must destroy 2559 and Special Summon 3146 to their side, and nothing happens. No handler in the tree.
+- **3201 Voltic** - RED, guards+1: inflicting battle damage must Special Summon 1 banished Elemental HERO; it does not.
+
+## Route gap (a defect, not an instrument limit)
+
+- **3200 Escuridao, and 3216 Shining Phoenix Enforcer by the same act shape** - the engine offers no Fusion Summon target for the named pair. Measured twice on 7a197161 / cb68656c: Polymerization 1003 with hand [2555 Avian, 2557 Burstinatrix] resolves to the Graveyard with both materials still in hand and an empty field, and with `list_picks: [0]` declared the trailer reports `declared list_picks were never used (no list window opened)`. The materials are named cards, so this is not the category-material defect. The ATK clauses themselves read correctly: 2700 with two HEROs in the GY against a 2500 control, 3100 against a 2500 control. Evidence: /tmp/n7_h19m4_summon.log, /tmp/n7_h19m4_lp.log.
+
+## Unmeasured rows, grouped by why
+
+- **No act moves anything (fixable by a real act, not by a declaration):** 3200 and 3216's static ATK cells (superseded by the route gap above), 3226 (ns3226_atk_v4), 3232 (yubel_battle, needs a battle witness), 3206's name clause (hero_3206_neobubbleman). Their acts are `hold`, or a battle that moves no asserted key, so an unchanged value cannot be told from an act that never ran.
+- **Declared static and judged (the model to copy):** 3205's not-offered arm - allow_static_expect, counterfactual in the same file, GREEN, log line `NO DELTA, declared static by the fixture ... (p0.hand.has:2555)`.
+- **Controls asserting only 'unchanged':** the 3200/3216/3236/3265/3220 controls, 3233 E2 and E3, the five 3206 arms. Each carries its reason in the table; none is a card finding.
+
+## Control that cannot discriminate
+
+- **3265 Divine Neos, cost-arm control** asserts `p0.grave.has:2521` false and 2521 is a filler id, so the control cannot fail for the reason its name states. The harness prints a fixture warning for it on every run. Fix or rename before it is trusted.
+
