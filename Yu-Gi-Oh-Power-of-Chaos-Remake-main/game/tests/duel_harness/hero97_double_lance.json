@@ -43,7 +43,7 @@
    }
   },
   {
-   "name": "3638 Heroic Challenger - Double Lance CONTROL: no second copy in hand or GY -> nothing is Special Summoned",
+   "name": "3638 Heroic Challenger - Double Lance ALREADY-WORKING: no second copy in hand or GY -> nothing is Special Summoned",
    "note": "Same Normal Summon with no second copy anywhere: the effect has no legal card to take, so the field must stay as it was.",
    "field": [
     [

@@ -88,7 +88,7 @@
    }
   },
   {
-   "name": "3618 Evil HERO Vicious Claws CONTROL: no HERO monster on the field -> refused",
+   "name": "3618 Evil HERO Vicious Claws ALREADY-WORKING: no HERO monster on the field -> refused",
    "note": "The only monster on the field is Obelisk (2500), which is not a HERO: the target the card needs does not exist, so can_special_summon must refuse and nothing leaves the hand.",
    "field": [
     [

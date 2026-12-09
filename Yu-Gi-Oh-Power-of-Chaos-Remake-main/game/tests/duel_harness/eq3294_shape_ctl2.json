@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "SHAPE CONTROL 2: a 2500 attacker against a 1000 defender - is the ATK relation, not the card, what the attack op needs?",
+   "name": "SHAPE ALREADY-WORKING 2: a 2500 attacker against a 1000 defender - is the ATK relation, not the card, what the attack op needs?",
    "note": "Same attacker card (2561) that aborted as the weaker monster in shape control 1. Here it is the stronger monster.",
    "field": [
     [

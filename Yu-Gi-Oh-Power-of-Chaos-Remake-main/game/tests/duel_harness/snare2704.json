@@ -107,7 +107,7 @@
    "expect_can": true
   },
   {
-   "name": "DS5 control, nothing on field: not activatable",
+   "name": "DS5 ALREADY-WORKING, nothing on field: not activatable",
    "hand": [
     [
      2704

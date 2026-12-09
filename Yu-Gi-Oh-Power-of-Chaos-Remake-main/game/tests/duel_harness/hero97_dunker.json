@@ -33,7 +33,7 @@
    }
   },
   {
-   "name": "3643 Destiny HERO - Dunker CONTROL: the only card in hand is not a Destiny HERO -> cannot activate",
+   "name": "3643 Destiny HERO - Dunker ALREADY-WORKING: the only card in hand is not a Destiny HERO -> cannot activate",
    "note": "Same face-up Dunker with Elemental HERO Avian (2555) in hand: right kind of card, wrong name, so the cost cannot be paid and nothing may move or burn. No window opens: can_activate is false and the act reads the claim against the refused board. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
    "field": [
     [

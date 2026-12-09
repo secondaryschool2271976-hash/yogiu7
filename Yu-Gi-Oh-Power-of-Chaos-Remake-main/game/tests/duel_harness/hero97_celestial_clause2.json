@@ -36,7 +36,7 @@
    "clear_hand": 0
   },
   {
-   "name": "CONTROL 3641 clause 2: 3641 in the GY with NO other Destiny HERO - the partner is mandatory, so the effect is not offered",
+   "name": "ALREADY-WORKING 3641 clause 2: 3641 in the GY with NO other Destiny HERO - the partner is mandatory, so the effect is not offered",
    "note": "'this card AND 1 \"Destiny HERO\" monster' - with only itself in the GY the cost cannot be paid. This cell must stay refused after the clause lands, which is what separates the gate from a blanket allow. DISPLAY MODE: xvfb (X11).",
    "grave": [
     [
@@ -60,7 +60,7 @@
    "prompt_pick_any": true
   },
   {
-   "name": "CONTROL 3641 clause 2: a card in the hand - the effect needs an empty hand, so it is not offered",
+   "name": "ALREADY-WORKING 3641 clause 2: a card in the hand - the effect needs an empty hand, so it is not offered",
    "note": "'While you have no cards in your hand'. One filler in the hand is enough to refuse it; the GY still holds a legal partner, so the refusal is the hand gate and nothing else. DISPLAY MODE: xvfb (X11).",
    "grave": [
     [

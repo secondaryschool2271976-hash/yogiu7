@@ -73,7 +73,7 @@
    "note": "grave.count is 2 because the harness now sends the resolved Spell to the GY: Knospe + Rose Bud"
   },
   {
-   "name": "CONTROL rose bud 3274: no Knospe on the field, the Spell cannot activate",
+   "name": "ALREADY-WORKING rose bud 3274: no Knospe on the field, the Spell cannot activate",
    "hand": [
     [
      3274,
@@ -100,7 +100,7 @@
    "expect_can": false
   },
   {
-   "name": "CONTROL rose bud 3274: Knospe on the field but no Poison Rose in hand or Deck",
+   "name": "ALREADY-WORKING rose bud 3274: Knospe on the field but no Poison Rose in hand or Deck",
    "hand": [
     [
      3274

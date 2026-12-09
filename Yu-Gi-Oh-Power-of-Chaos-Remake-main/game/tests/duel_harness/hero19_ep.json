@@ -176,7 +176,7 @@
    }
   },
   {
-   "name": "3228 Marine Neos CONTROL: its printed text has NO End Phase return line, so the same End Phase must leave it on the field - the absence is deliberate, not an omission",
+   "name": "3228 Marine Neos ALREADY-WORKING: its printed text has NO End Phase return line, so the same End Phase must leave it on the field - the absence is deliberate, not an omission",
    "hand": [
     [
      2521

@@ -14,7 +14,7 @@
    "expect": {"p0.field.0": 0, "p0.field.1": 2555}
   },
   {
-   "name": "control, the same board with NO dialog armed: the question opens and No destroys Yubel, so the cell above is about the busy dialog and not about Yubel failing to resolve",
+   "name": "ALREADY-WORKING, the same board with NO dialog armed: the question opens and No destroys Yubel, so the cell above is about the busy dialog and not about Yubel failing to resolve",
    "hand": [[], []],
    "field": [[{"card": 3230, "zone": 0}, {"card": 2555, "zone": 1}], []],
    "lp": [8000, 8000],

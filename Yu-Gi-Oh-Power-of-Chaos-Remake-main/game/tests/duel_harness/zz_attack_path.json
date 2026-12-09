@@ -12,7 +12,7 @@
       "expect": {"p0.lp": 6400, "p1.lp": 8000, "p0.grave.has:3136": true, "p1.field.0": 81, "p0.field.0": 0}
     },
     {
-      "name": "CONTROL direct-call declaration (attack op): the same board reached with no input on the attacker",
+      "name": "ALREADY-WORKING direct-call declaration (attack op): the same board reached with no input on the attacker",
       "hand": [[2521], [2521]],
       "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
       "first": 0,

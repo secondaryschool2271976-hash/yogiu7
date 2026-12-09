@@ -32,7 +32,7 @@
    }
   },
   {
-   "name": "3695 Evil HERO Dead-End Prison CONTROL: no Dark Fusion Fusion on the field -> refused",
+   "name": "3695 Evil HERO Dead-End Prison ALREADY-WORKING: no Dark Fusion Fusion on the field -> refused",
    "note": "Same hand, but the only monster controlled is Elemental HERO Avian: the condition is not met, so can_special_summon must refuse.",
    "field": [
     [

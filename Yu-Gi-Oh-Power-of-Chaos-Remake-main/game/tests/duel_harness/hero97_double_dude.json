@@ -73,7 +73,7 @@
    "note": "Double Dude is 1000 ATK and attacks 2558 Elemental HERO Clayman (800 ATK): the first attack destroys it and deals 200, the second goes direct for 1000. 8000-200-1000 = 6800. The count comes from CustomEffectsMonsters1.max_attacks, which is the function the battle flow reads after each attack, so this cell measures the real second attack and not the return value. DISPLAY MODE: xvfb (X11), no prompt expected."
   },
   {
-   "name": "CONTROL 3704: the same board with 2555 Elemental HERO Avian, also 1000 ATK and one attack - p1 ends on 7800",
+   "name": "ALREADY-WORKING 3704: the same board with 2555 Elemental HERO Avian, also 1000 ATK and one attack - p1 ends on 7800",
    "hand": [
     [],
     []

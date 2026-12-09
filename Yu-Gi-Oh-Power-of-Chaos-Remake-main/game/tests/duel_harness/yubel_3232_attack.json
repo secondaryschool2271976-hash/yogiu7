@@ -40,7 +40,7 @@
    }
   },
   {
-   "name": "D2 CONTROL the same hand but p0's own monster declares the attack: the clause is 'an opponent's monster', so nothing may be summoned.",
+   "name": "D2 ALREADY-WORKING the same hand but p0's own monster declares the attack: the clause is 'an opponent's monster', so nothing may be summoned.",
    "field": [
     [
      {
@@ -76,7 +76,7 @@
    }
   },
   {
-   "name": "D3 CONTROL the opponent attacks and 3232 is not in the hand: nothing to summon, zone 1 stays empty.",
+   "name": "D3 ALREADY-WORKING the opponent attacks and 3232 is not in the hand: nothing to summon, zone 1 stays empty.",
    "field": [
     [
      {

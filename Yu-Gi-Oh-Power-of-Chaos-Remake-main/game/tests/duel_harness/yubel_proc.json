@@ -51,7 +51,7 @@
    }
   },
   {
-   "name": "A3 CONTROL a plain monster (Avian 2555) in the GY through the same primitive: it is summoned into zone 0, so the route itself works and only the Yubel cards are refused.",
+   "name": "A3 ALREADY-WORKING a plain monster (Avian 2555) in the GY through the same primitive: it is summoned into zone 0, so the route itself works and only the Yubel cards are refused.",
    "gy_post": [
     [
      2555

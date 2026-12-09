@@ -111,7 +111,7 @@
    }
   },
   {
-   "name": "CONTROL: no Destiny HERO among the materials (2555 Avian is WIND, 2550 is DARK and not a Destiny HERO), so Polymerization is not offered",
+   "name": "ALREADY-WORKING: no Destiny HERO among the materials (2555 Avian is WIND, 2550 is DARK and not a Destiny HERO), so Polymerization is not offered",
    "note": "This is the cell that must stay refused after the constant changes: if the scan ever degrades into a blanket allow, this goes green and the constant has stopped meaning anything. DISPLAY MODE: xvfb (X11).",
    "hand": [
     [

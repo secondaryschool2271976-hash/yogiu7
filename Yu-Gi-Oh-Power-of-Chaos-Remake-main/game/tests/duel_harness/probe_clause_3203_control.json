@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3203 Terra Firma CONTROL: the only monster beside it is Wretched Ghost of the Attic 562, which is not an Elemental HERO, so the clause must be illegal, nothing is Tributed and its ATK stays its printed 2500.",
+   "name": "3203 Terra Firma ALREADY-WORKING: the only monster beside it is Wretched Ghost of the Attic 562, which is not an Elemental HERO, so the clause must be illegal, nothing is Tributed and its ATK stays its printed 2500.",
    "field": [
     [
      {
@@ -32,7 +32,7 @@
    }
   },
   {
-   "name": "3203 Terra Firma CONTROL: it is alone on the field, so there is no Elemental HERO to Tribute and the clause must be illegal, ATK staying at its printed 2500.",
+   "name": "3203 Terra Firma ALREADY-WORKING: it is alone on the field, so there is no Elemental HERO to Tribute and the clause must be illegal, ATK staying at its printed 2500.",
    "field": [
     [
      {

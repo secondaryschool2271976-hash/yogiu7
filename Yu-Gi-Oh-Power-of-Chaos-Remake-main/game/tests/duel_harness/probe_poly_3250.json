@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "POLY 3250 NEGATIVE CONTROL: Great Tornado needs a WIND material; Clayman 2558 (EARTH) + Burstinatrix 2557 (FIRE) are both HERO and neither is WIND, so this must NOT fuse.",
+   "name": "POLY 3250 NEGATIVE ALREADY-WORKING: Great Tornado needs a WIND material; Clayman 2558 (EARTH) + Burstinatrix 2557 (FIRE) are both HERO and neither is WIND, so this must NOT fuse.",
    "hand": [
     [
      2558,

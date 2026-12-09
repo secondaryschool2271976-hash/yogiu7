@@ -25,7 +25,7 @@
    }
   },
   {
-   "name": "2639 Silent Swordsman CONTROL: the same pass with no Silent Swordsman on the field -> no ATK change",
+   "name": "2639 Silent Swordsman ALREADY-WORKING: the same pass with no Silent Swordsman on the field -> no ATK change",
    "note": "The same act with Elemental HERO Avian in the zone instead: the baseline reads 1000 and stays 1000, so the +500 is the card's own and not the phase's. If the gain were applied by the pass rather than by the card, this cell reads 1500 and fails.",
    "field": [
     [

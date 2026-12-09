@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "CONTROL Mirror Force 1056 at attack declaration: attack negated, 81 destroyed, no LP change",
+   "name": "ALREADY-WORKING Mirror Force 1056 at attack declaration: attack negated, 81 destroyed, no LP change",
    "hand": [
     [
      1056

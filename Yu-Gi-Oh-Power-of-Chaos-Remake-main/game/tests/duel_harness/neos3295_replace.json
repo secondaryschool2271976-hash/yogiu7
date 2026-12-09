@@ -29,7 +29,7 @@
    }
   },
   {
-   "name": "3295 control: the same board with no 3295 in the GY, the Neos Fusion monster is destroyed",
+   "name": "3295 ALREADY-WORKING: the same board with no 3295 in the GY, the Neos Fusion monster is destroyed",
    "field": [
     [
      {
@@ -51,7 +51,7 @@
    }
   },
   {
-   "name": "3295 CONTROL, wrong card: Elemental HERO Flame Wingman (2559), a Fusion that does NOT list Elemental HERO Neos, is destroyed even with 3295 in the GY, so the cell above is about the material and not about any Fusion",
+   "name": "3295 ALREADY-WORKING, wrong card: Elemental HERO Flame Wingman (2559), a Fusion that does NOT list Elemental HERO Neos, is destroyed even with 3295 in the GY, so the cell above is about the material and not about any Fusion",
    "field": [
     [
      {

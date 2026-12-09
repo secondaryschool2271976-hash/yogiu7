@@ -32,7 +32,7 @@
    }
   },
   {
-   "name": "3646 Evil HERO Sinister Necrom CONTROL: no Evil HERO in hand or Deck -> cannot activate, nothing moves",
+   "name": "3646 Evil HERO Sinister Necrom ALREADY-WORKING: no Evil HERO in hand or Deck -> cannot activate, nothing moves",
    "note": "Same GY copy with only Elemental HERO Avian (2555) in the Deck: there is no legal target, so the effect may not be activated and the card must stay in the GY unbanished. No window opens: can_activate is false, nothing is banished and the act reads the claim against the refused board. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
    "grave": [
     [

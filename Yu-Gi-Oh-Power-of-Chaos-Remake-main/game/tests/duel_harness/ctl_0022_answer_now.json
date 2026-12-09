@@ -18,7 +18,7 @@
     ]
    ],
    "first": 1,
-   "name": "CONTROL 0022: the flip dialog is answered by answer_now, not by the auto_dlg driver",
+   "name": "ALREADY-WORKING 0022: the flip dialog is answered by answer_now, not by the auto_dlg driver",
    "act": {
     "p": 1,
     "z": 0,

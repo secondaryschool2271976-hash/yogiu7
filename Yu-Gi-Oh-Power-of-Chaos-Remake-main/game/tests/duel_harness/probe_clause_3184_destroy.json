@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3184 clause 3 CONTROL (no clause on the destroyed card): Flame Wingman 2559 is destroyed by the same real battle and prints no such clause, so both opponent monsters must still be on the field - this fails if the clause fires for a card that does not have it.",
+   "name": "3184 clause 3 ALREADY-WORKING (no clause on the destroyed card): Flame Wingman 2559 is destroyed by the same real battle and prints no such clause, so both opponent monsters must still be on the field - this fails if the clause fires for a card that does not have it.",
    "field": [
     [
      {
@@ -41,7 +41,7 @@
    }
   },
   {
-   "name": "3184 clause 3 CONTROL (single legal target): the opponent has one monster only, so the clause has exactly one target and no bystander to protect - this fails if the clause silently needs two candidates before it does anything.",
+   "name": "3184 clause 3 ALREADY-WORKING (single legal target): the opponent has one monster only, so the clause has exactly one target and no bystander to protect - this fails if the clause silently needs two candidates before it does anything.",
    "field": [
     [
      {

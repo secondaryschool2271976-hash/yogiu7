@@ -124,7 +124,7 @@
    "needs_prompt": true
   },
   {
-   "name": "3670 Night Watchman control: against an Attack Position monster the defender is not destroyed",
+   "name": "3670 Night Watchman ALREADY-WORKING: against an Attack Position monster the defender is not destroyed",
    "hand": [
     [],
     []
@@ -161,7 +161,7 @@
    }
   },
   {
-   "name": "3670 Night Watchman control: another attacker against the same Defense Position monster leaves it standing",
+   "name": "3670 Night Watchman ALREADY-WORKING: another attacker against the same Defense Position monster leaves it standing",
    "hand": [
     [],
     []

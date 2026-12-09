@@ -13,7 +13,7 @@
    }
   },
   {
-   "name": "CONTROL 3611 with 363 instead of 2526: nothing is summoned and 363 stays in hand",
+   "name": "ALREADY-WORKING 3611 with 363 instead of 2526: nothing is summoned and 363 stays in hand",
    "hand": [[3611, 363, 82, 82], []],
    "phase": 2,
    "act": {"p": 0, "card": 3611, "loc": "hand", "z": -1},

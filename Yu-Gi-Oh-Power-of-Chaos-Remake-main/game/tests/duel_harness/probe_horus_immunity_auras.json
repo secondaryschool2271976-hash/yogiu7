@@ -31,7 +31,7 @@
    "note": "RED before the aura guard: 2993 read 1200 / 2000. If it reads 1000 / 1800 BEFORE the fix too, the fixture did not make the Field Spell active and this cell is inert: the control cell below is the fixture check, it must read 2600 / 1200 before and after. c=0 on the field-spell zone is load-bearing: for zones 5-10 f403760 passes f5423a0(..., 1 if c==0 else 0) and f5423a0 writes that bit to zone+6 bit 1, which is what is_face_up reads - so c=1 places a FACE-DOWN Field Spell whose aura never applies and this cell would pass while measuring nothing."
   },
   {
-   "name": "AURA control: the same Field Spell on a WATER monster with no immunity (2617 Mobius the Frost Monarch) must still apply, 2400 / 1000 -> 2600 / 1200.",
+   "name": "AURA ALREADY-WORKING: the same Field Spell on a WATER monster with no immunity (2617 Mobius the Frost Monarch) must still apply, 2400 / 1000 -> 2600 / 1200.",
    "field": [
     [
      {

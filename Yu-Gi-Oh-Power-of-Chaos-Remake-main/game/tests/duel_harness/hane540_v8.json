@@ -159,7 +159,7 @@
    }
   },
   {
-   "name": "CONTROL 540 picks the OTHER row: Hane-Hane goes to its owner's hand and monster 7 stays",
+   "name": "ALREADY-WORKING 540 picks the OTHER row: Hane-Hane goes to its owner's hand and monster 7 stays",
    "hand": [
     [],
     []
@@ -199,7 +199,7 @@
    }
   },
   {
-   "name": "CONTROL 601 Penguin Soldier: same board, native flip, the same monster 7 must reach its owner's hand",
+   "name": "ALREADY-WORKING 601 Penguin Soldier: same board, native flip, the same monster 7 must reach its owner's hand",
    "hand": [
     [],
     []

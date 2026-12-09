@@ -88,11 +88,11 @@
     "loc": "hand",
     "kind": "activate"
    },
-   "name": "HA 3276 control C: ordinary custom Trap 3167 in hand WITHOUT the flag is NOT activatable",
+   "name": "HA 3276 ALREADY-WORKING C: ordinary custom Trap 3167 in hand WITHOUT the flag is NOT activatable",
    "expect_can": false
   },
   {
-   "name": "HA 3276 control D: no Bubbleman -> 3276 not activatable",
+   "name": "HA 3276 ALREADY-WORKING D: no Bubbleman -> 3276 not activatable",
    "hand": [
     [
      3276

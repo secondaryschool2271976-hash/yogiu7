@@ -42,7 +42,7 @@
    }
   },
   {
-   "name": "3223 CONTROL: with no Dark Neos on the field Heat reads 2000",
+   "name": "3223 ALREADY-WORKING: with no Dark Neos on the field Heat reads 2000",
    "phase": 2,
    "hand": [
     [],
@@ -73,7 +73,7 @@
    }
   },
   {
-   "name": "3223 CONTROL: Dark Neos set face-down on the field cannot negate (activation not offered)",
+   "name": "3223 ALREADY-WORKING: Dark Neos set face-down on the field cannot negate (activation not offered)",
    "phase": 2,
    "hand": [
     [],

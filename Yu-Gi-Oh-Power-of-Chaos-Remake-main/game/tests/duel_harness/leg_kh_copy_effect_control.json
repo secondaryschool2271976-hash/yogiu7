@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "kh copy effect replacement CONTROL: the same board with NO copy seeded - activating 3502 resolves nothing, the printed card has no ignition",
+   "name": "kh copy effect replacement ALREADY-WORKING: the same board with NO copy seeded - activating 3502 resolves nothing, the printed card has no ignition",
    "phase": 2,
    "hand": [
     [

@@ -59,7 +59,7 @@
    }
   },
   {
-   "name": "E2 CONTROL the same drive fuses Flame Wingman 2559 (Avian + Burstinatrix, both in hand): the Fusion lands and the opponent takes no damage, so the 1000 in E1 is 3233's burn and not the fusion flow.",
+   "name": "E2 ALREADY-WORKING the same drive fuses Flame Wingman 2559 (Avian + Burstinatrix, both in hand): the Fusion lands and the opponent takes no damage, so the 1000 in E1 is 3233's burn and not the fusion flow.",
    "hand": [
     [
      2555,
@@ -100,7 +100,7 @@
    }
   },
   {
-   "name": "E3 CONTROL 3233 is NOT offered with 3230 + Elemental HERO Avian 2555 (a Normal Monster, fails the \"Effect Monsters\" half of the recipe): no Fusion, no burn (the click lands Avian as a plain Normal Summon in zone 0, not 3233).",
+   "name": "E3 ALREADY-WORKING 3233 is NOT offered with 3230 + Elemental HERO Avian 2555 (a Normal Monster, fails the \"Effect Monsters\" half of the recipe): no Fusion, no burn (the click lands Avian as a plain Normal Summon in zone 0, not 3233).",
    "hand": [
     [
      1003,

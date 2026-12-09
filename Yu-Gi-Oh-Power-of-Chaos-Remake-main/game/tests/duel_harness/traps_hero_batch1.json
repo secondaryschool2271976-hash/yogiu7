@@ -44,7 +44,7 @@
    "expect": {}
   },
   {
-   "name": "HERO2 3283 Feather Wind control: no Avian -> not legal",
+   "name": "HERO2 3283 Feather Wind ALREADY-WORKING: no Avian -> not legal",
    "hand": [
     [],
     []
@@ -136,7 +136,7 @@
    }
   },
   {
-   "name": "HERO4 3291 Mirror Gate control: no Elemental HERO targeted -> not legal",
+   "name": "HERO4 3291 Mirror Gate ALREADY-WORKING: no Elemental HERO targeted -> not legal",
    "hand": [
     [],
     []
@@ -211,7 +211,7 @@
    }
   },
   {
-   "name": "HERO6 3297 NEXT control: hand activation refused while a card is controlled",
+   "name": "HERO6 3297 NEXT ALREADY-WORKING: hand activation refused while a card is controlled",
    "hand": [
     [
      3244,
@@ -288,7 +288,7 @@
    }
   },
   {
-   "name": "HERO8 3313 Terra Firma Gravity control: no Terra Firma -> not legal",
+   "name": "HERO8 3313 Terra Firma Gravity ALREADY-WORKING: no Terra Firma -> not legal",
    "hand": [
     [],
     []
@@ -419,7 +419,7 @@
    "expect": {}
   },
   {
-   "name": "HERO11 3286 Hero Spirit control: no battle-destroyed Elemental HERO -> not legal",
+   "name": "HERO11 3286 Hero Spirit ALREADY-WORKING: no battle-destroyed Elemental HERO -> not legal",
    "hand": [
     [],
     []

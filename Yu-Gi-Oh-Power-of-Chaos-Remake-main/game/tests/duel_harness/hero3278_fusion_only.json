@@ -44,7 +44,7 @@
    }
   },
   {
-   "name": "3278 Contrast HERO Chaos CONTROL: the same Monster Reborn route DOES revive an ordinary monster",
+   "name": "3278 Contrast HERO Chaos ALREADY-WORKING: the same Monster Reborn route DOES revive an ordinary monster",
    "note": "CONTROL for the fusion-only deny: the identical route, the identical declaration, an ordinary monster in the GY instead of 3278. It must reach the field, which is what makes the deny cell's green mean \"this card is refused\" rather than \"this route is broken\". DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
    "hand": [
     [

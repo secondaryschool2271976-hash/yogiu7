@@ -45,7 +45,7 @@
    ]
   },
   {
-   "name": "3613 Destiny HERO - Drilldark CONTROL: the only monster in hand is not a Destiny HERO -> nothing is summoned",
+   "name": "3613 Destiny HERO - Drilldark ALREADY-WORKING: the only monster in hand is not a Destiny HERO -> nothing is summoned",
    "note": "Same summon with Elemental HERO Avian (2555, 1000 ATK) in hand: right ATK, wrong name. The filter must reject it and the field must stay as it was.",
    "field": [
     [

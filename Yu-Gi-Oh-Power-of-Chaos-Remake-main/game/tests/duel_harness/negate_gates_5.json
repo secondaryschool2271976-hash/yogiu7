@@ -35,7 +35,7 @@
    }
   },
   {
-   "name": "CONTROL 2798: the effect damage is aimed at the opponent -> not activatable",
+   "name": "ALREADY-WORKING 2798: the effect damage is aimed at the opponent -> not activatable",
    "hand": [
     [],
     []
@@ -99,7 +99,7 @@
    "skip_resolve": true
   },
   {
-   "name": "CONTROL 2875: the effect damage is aimed at the opponent -> not activatable",
+   "name": "ALREADY-WORKING 2875: the effect damage is aimed at the opponent -> not activatable",
    "hand": [
     [],
     []
@@ -171,7 +171,7 @@
    }
   },
   {
-   "name": "CONTROL 2926: the negated Spell is not Pot of Greed -> not activatable",
+   "name": "ALREADY-WORKING 2926: the negated Spell is not Pot of Greed -> not activatable",
    "hand": [
     [],
     []

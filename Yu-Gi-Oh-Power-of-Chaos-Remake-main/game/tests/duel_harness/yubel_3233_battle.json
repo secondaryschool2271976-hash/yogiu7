@@ -38,7 +38,7 @@
    }
   },
   {
-   "name": "E2 CONTROL a plain monster (Avian 2555) in the same battle: nothing is banished and the opponent takes no damage, so the banish and the 800 belong to 3233's own clause.",
+   "name": "E2 ALREADY-WORKING a plain monster (Avian 2555) in the same battle: nothing is banished and the opponent takes no damage, so the banish and the 800 belong to 3233's own clause.",
    "field": [
     [
      {
@@ -98,7 +98,7 @@
    }
   },
   {
-   "name": "E4 CONTROL a plain monster (Avian 2555) destroyed by the same card effect: it goes to the GY, so the survival in E3 is 3233's own protection.",
+   "name": "E4 ALREADY-WORKING a plain monster (Avian 2555) destroyed by the same card effect: it goes to the GY, so the survival in E3 is 3233's own protection.",
    "field": [
     [
      {

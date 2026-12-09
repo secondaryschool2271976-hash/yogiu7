@@ -33,7 +33,7 @@
    }
   },
   {
-   "name": "3647 Heroic Challenger - Swordshield CONTROL: no Heroic monster on your field -> cannot activate",
+   "name": "3647 Heroic Challenger - Swordshield ALREADY-WORKING: no Heroic monster on your field -> cannot activate",
    "note": "Same hand, but the only monster you control is Elemental HERO Avian (2555), which is not a \"Heroic\" name: the cost cannot be paid, so nothing may move and no flag may be written. The clause asks nothing: the send is the cost of the activation the cell itself performs, so no optional window opens and no answer is owed. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
    "field": [
     [

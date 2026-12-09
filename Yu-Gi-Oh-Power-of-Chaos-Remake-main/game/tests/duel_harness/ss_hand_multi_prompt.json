@@ -28,7 +28,7 @@
    }
   },
   {
-   "name": "control: the same six prompts answered No, so nothing is shuffled and the spell alone leaves the hand",
+   "name": "ALREADY-WORKING: the same six prompts answered No, so nothing is shuffled and the spell alone leaves the hand",
    "hand": [
     [
      2599

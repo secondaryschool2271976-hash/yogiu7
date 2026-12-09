@@ -21,7 +21,7 @@
    }
   },
   {
-   "name": "3627 Destiny HERO - Departed CONTROL: in the GY but the opponent has no free Monster Zone -> nothing moves",
+   "name": "3627 Destiny HERO - Departed ALREADY-WORKING: in the GY but the opponent has no free Monster Zone -> nothing moves",
    "note": "Same Standby with all five opponent Monster Zones occupied: there is no place to put it, so the card must stay in the GY rather than the summon being faked. The clause is mandatory (no \"you can\"), so the tick summons without asking and no answer is owed or declared. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
    "field": [
     [],

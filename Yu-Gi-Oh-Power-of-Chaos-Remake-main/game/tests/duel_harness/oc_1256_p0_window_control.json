@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "oc1256 CONTROL single player: p0's type-8 window is unchanged and p1 is CPU-picked",
+   "name": "oc1256 ALREADY-WORKING single player: p0's type-8 window is unchanged and p1 is CPU-picked",
    "note": "Control for the type-8 fix. Same board as the two-window cell with hot_seat off: p1 is the CPU, so human_answers(p1) is false and the f578c40 gate must behave exactly as it did before the change. The window owner is p0, so f578b00 reads player 0's hand with who=0 - the byte-for-byte old path. p0 loses the card it named; p1 loses one card to the CPU picker.",
    "hot_seat": false,
    "hand": [

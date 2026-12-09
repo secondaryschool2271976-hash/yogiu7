@@ -24,7 +24,7 @@
    }
   },
   {
-   "name": "oc1520C CONTROL same action, hot_seat off: CPU accepts, same final board, and NO dialog addressed to p1",
+   "name": "oc1520C ALREADY-WORKING same action, hot_seat off: CPU accepts, same final board, and NO dialog addressed to p1",
    "note": "Control for the gate: the board must be identical to A, so the only difference the gate makes is the window. Read the difference from dump_events (a dialog with p1 in A, none in C), not from the board.",
    "hot_seat": false,
    "hand": [[1520], []],

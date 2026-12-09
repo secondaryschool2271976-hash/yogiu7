@@ -52,7 +52,7 @@
    }
   },
   {
-   "name": "SANCT-PROOF CONTROL: the same custom Spell destroy on the same sanct-marked 1541 WITH Dark Sanctuary face-up in the Field Spell zone - the letter survives and never reaches the Graveyard",
+   "name": "SANCT-PROOF ALREADY-WORKING: the same custom Spell destroy on the same sanct-marked 1541 WITH Dark Sanctuary face-up in the Field Spell zone - the letter survives and never reaches the Graveyard",
    "note": "ds_neg b1 routes the destroy natively, which never reaches sanct_card_immune; this one goes through destroy_zone with effect_source=spell and effect_source_p set, which is the path that calls it",
    "hand": [
     [],
