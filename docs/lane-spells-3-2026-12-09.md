@@ -477,3 +477,24 @@ MEASURED, cell `lane3_3311_reverse_of_neos.json`, both cells GREEN:
 The Summon landed in zone 1, not zone 0, so the zone in the claim comes from the run's own board line and not from the
 declaration. Still open on this card: "is destroyed during the End Phase of this turn" is not implemented - the custom
 layer has no End Phase hook for it - so it is a documented gap.
+
+### 3910 Mischief of the Time Goddess - NOT IMPLEMENTED, documented limitation (the phase machine cannot hold it)
+
+Text (pack): "Neither player can activate cards or effects in response to this card's activation. Cannot be activated as
+Chain Link 2 or higher. At the end of your Battle Phase, if all monsters you control are 'Valkyrie' monsters (min. 1):
+Send this card to the GY, also, immediately after this effect resolves, skip to the start of the Battle Phase of your
+next turn. If you do, you cannot activate 'Mischief of the Time Goddess' until the end of that turn."
+
+The whole card is the jump. What the engine offers, read rather than assumed:
+- Per-phase skips exist as per-player flags keyed by turn number: `skip_dp_turn` / `skip_draw_phases` (consumed in
+  `_prepare_draw_phase`, custom_card_effects.gd:1455-1461, with `_reconcile_skipped_draw` undoing the engine's own
+  draw), `skip_bp_turn` (duel_port_m.gd:197) and `skip_mp1_turn` (joey_port_s.gd:189).
+- There is no Standby Phase skip flag anywhere in duel/core, and nothing in the custom layer can make a turn START at a
+  later phase: the flags skip a phase the machine was going to run, they do not move the machine's entry point.
+
+So "skip to the start of the Battle Phase of your next turn" cannot be expressed: with the flags available a next turn
+would still run its Standby Phase, and there is no route to enter it at the Battle Phase. I did not implement a
+half-version (skip DP + MP1 only) because a card that silently does most of its text is the failure mode this lane
+exists to find. Left unimplemented and named, per the instruction to document rather than force it.
+
+Not measured, therefore: any cell. The card has no handler and no cell, and it stays in the NO HANDLER column.
