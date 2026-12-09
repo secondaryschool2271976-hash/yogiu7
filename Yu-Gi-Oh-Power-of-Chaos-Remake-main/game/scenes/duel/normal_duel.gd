@@ -13,6 +13,14 @@ var _probe_phase := -1
 var _chat_panel: CanvasLayer = null
 var _chat_touch_finger := -1
 var _press_last_msec := 0
+## Last phase plate under the pointer and the process frame it was seen on. A touch click arrives
+## a couple of frames after the finger lands, by which time a stale card hover can have hidden the
+## plate; the press is paired with the plate seen in the last PHASE_PRESS_GRACE_FRAMES frames, only
+## while the pointer has not moved since (a pointer that left the plate must not click it).
+var _ph_seen := -1
+var _ph_seen_frame := -100
+var _ph_seen_pos := Vector2.ZERO
+const PHASE_PRESS_GRACE_FRAMES := 3
 const PRESS_BUFFER_MS := 1000
 ## Ventana de la lista de seleccion (duel_list_window.gd) mientras existe.
 var _list_window: Node2D = null
@@ -565,6 +573,15 @@ func _process(_delta: float) -> void:
 		return
 	var hover := _hover_input()
 	var phase_hover := _phase_hover()
+	var frame_now := Engine.get_process_frames()
+	if phase_hover >= 0:
+		_ph_seen = phase_hover
+		_ph_seen_frame = frame_now
+		_ph_seen_pos = _pointer_pos
+	elif (_press_bits & 0x200) != 0 and _ph_seen >= 0 and frame_now - _ph_seen_frame <= PHASE_PRESS_GRACE_FRAMES and _pointer_pos == _ph_seen_pos and game != "joey":
+		phase_hover = _ph_seen
+		hover = {}
+		_ph_seen = -1
 	# Hasta 6 pasos por fotograma tambien sin red: las cuentas atras del motor
 	# (preparacion del ataque, relojes entre comandos) no esperan a la pantalla;
 	# el bucle se corta en cuanto hay evento visual, ventana o turno del jugador.
