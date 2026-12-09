@@ -69,6 +69,7 @@ var _rest := 0                       # +0x3d0
 var _last := Vector2i(-1, -1)        # +0x3dc/+0x3e0
 var _started := false                # +0x3d8
 var _joey_title := 0                 # 47ed50: contador local, dos MT al byte bajo 16
+var _ar_title_rect := Rect2()        # rect del arte del titulo que en arabe no se dibuja
 var _kaiba_open := 0                 # 4613d0: 0..184 en pasos8 (24 ticks)
 var _origin := Vector2i.ZERO         # +0x3e4/+0x3e8
 var _detail_card := 0                # +0x10 del panel: indice (0 = reverso)
@@ -283,6 +284,7 @@ func _tick() -> void:
 	_glide_step()
 	_blend.tick()
 	_ops.clear()
+	_ar_title_rect = Rect2()
 	if not _started:
 		if _search_box != null:
 			_search_box.visible = false
@@ -559,6 +561,24 @@ func _build_detail() -> void:
 	_scroll.step = SCROLL_STEP
 	_scroll.scrolled.connect(func(value: int): _text.position.y = -value)
 	add_child(_scroll)
+
+
+## El buscador (z_index 110) flota sobre el titulo. La placa tapa el arte entero, tambien el tramo que el
+## buscador tapa; el rotulo se centra solo en el tramo que el buscador deja libre, medido sobre la placa que
+## de verdad se dibuja y no sobre el ancho del arte ingles.
+func _ar_title_span(title: Rect2) -> Rect2:
+	var left: float = title.position.x
+	var right: float = title.end.x
+	if _search_btn != null and _search_btn.visible:
+		var pill_left: float = _search_btn.position.x
+		var pill_right: float = pill_left + _search_btn.size.x
+		# El buscador flota sobre el titulo: el rotulo va en el trozo mas ancho que deja libre, a la
+		# izquierda (yugi, joey) o a la derecha (kaiba, donde el buscador cae sobre el principio).
+		if pill_left - left >= right - pill_right:
+			right = minf(right, pill_left - 4.0)
+		else:
+			left = maxf(left, pill_right + 4.0)
+	return Rect2(Vector2(left, title.position.y), Vector2(maxf(24.0, right - left), title.size.y))
 
 
 func _build_search_bar() -> void:
@@ -1422,6 +1442,12 @@ func _op(tex: Texture2D, rect: Rect2, src := Rect2(), alpha := 1.0, add := false
 
 func _put(i: int, at: Vector2i) -> void:
 	if i < _tex.size() and _tex[i] != null:
+		# El arte del titulo (atlas 0) trae la palabra inglesa dibujada dentro de la pagina: no hay
+		# variante "a" que lo sustituya. En arabe no se dibuja: debajo esta la misma pagina del fondo
+		# (fondo19 va primero), asi que quitar la orden deja la pagina limpia y el rotulo va encima.
+		if i == 0 and Assets.lang == "a":
+			_ar_title_rect = Rect2(Vector2(at), _tex[0].get_size())
+			return
 		_op(_tex[i], Rect2(Vector2(at), _tex[i].get_size()))
 
 
@@ -1468,7 +1494,16 @@ func _frame_kaiba_open() -> void:
 func _frame_detail() -> void:
 	if _detail == null or _detail.items.is_empty():
 		return
-	var bg := Assets.texture(_dir + _detail.resource(0))
+	# El fondo del pack se llama `list_bg.bmp`, sin el "?" de idioma que si llevan los demas recursos, y
+	# Assets.resolve solo sustituye "?". Por eso la version arabe del fondo no la encuentra el cargador y se
+	# prueba aqui: si el pack trae `list_bg_a` se usa, y si no, el fondo de siempre. Solo en arabe, porque
+	# el ingles y las demas lenguas siguen leyendo la palabra que trae el arte original.
+	var bg_rel: String = _dir + _detail.resource(0)
+	if Assets.lang == "a":
+		var ar_rel: String = _dir + String(_detail.resource(0)).get_basename() + AR_BG_SUFFIX
+		if Assets.resolve(ar_rel) != "":
+			bg_rel = ar_rel
+	var bg := Assets.texture(bg_rel)
 	if bg != null:
 		_op(bg, Rect2(Vector2.ZERO, bg.get_size()))
 	var big: Texture2D = CardDB.card_texture(int(_by_index[_detail_card].get("internal_id", 0))) \
@@ -1517,6 +1552,10 @@ func _frame_joey_title() -> void:
 		var shape := UiRandom.draw() & 3
 		var pause := UiRandom.draw() & 127
 		_joey_title += shape * 256 + pause
+	# El rotulo arabe necesita el rect del titulo en todos los ticks: aqui el titulo no pasa por _put(0) en
+	# cada frame (va rotando entre las tres texturas del neon), asi que se toma del layout, no del op dibujado.
+	if Assets.lang == "a" and _tex.size() > 0 and _tex[0] != null:
+		_ar_title_rect = Rect2(Vector2(_num(_scene, 0)), _tex[0].get_size())
 	var frame := 0
 	if (_joey_title & 255) < 16:
 		var value: int = PATTERN[((_joey_title >> 1) & 127) + ((_joey_title >> 8) & 3) * 8]
@@ -1664,6 +1703,117 @@ func _number_centered(font: DigitFont, value: int, center: Vector2i, advance := 
 
 func _draw() -> void:
 	_draw_ops(self, 0)
+	_draw_ar_plates(self)
+
+
+## El atlas de esta pantalla es solo ingles: no hay variante "a" de list_name ni de back_*, asi que en arabe
+## se dibuja el arte ingles y el jugador lee "CARD LIST" y "Back". Se tapa con una placa del color de la
+## propia pagina y se escribe el rotulo arabe encima. Los rects salen del op que el atlas dibuja de verdad,
+## no de la coordenada del layout: vale para los tres juegos y para cualquier tamano de ventana.
+const AR_LIST_TITLE := "قائمة البطاقات"
+const AR_LIST_BACK := "رجوع"
+const AR_BG_SUFFIX := "_a.bmp"     # unico sitio donde se nombra la variante arabe del fondo
+
+## Titulo: no se tapa, se quita. El arte ingles no se dibuja en arabe y queda la pagina del fondo, asi que
+## el rotulo va sobre arte vivo y su color es por superficie, no uno solo para los tres juegos.
+##   fill    color del rotulo, elegido contra el arte que queda debajo (contraste medido, no a ojo)
+##   outline filete fino del color opuesto: el fondo del titulo es una textura con luz y sombra, y el rotulo
+##           tiene que leerse sobre el tramo mas claro y el mas oscuro del mismo trozo
+const AR_TITLE := {
+	"yugi": {"size": 26, "fill": Color8(46, 30, 12), "outline": Color8(255, 248, 226)},
+	"kaiba": {"size": 24, "fill": Color8(26, 40, 66), "outline": Color8(232, 244, 255)},
+	"joey": {"size": 24, "fill": Color8(255, 248, 226), "outline": Color8(28, 14, 6)},
+}
+
+## Back: cada juego es un objeto distinto, no una palabra sobre papel (yugi: palabra abajo a la izquierda y
+## flecha encima; kaiba: boton con marco azul y su brillo; joey: cartel de crema inclinado sobre ladrillo).
+## Medido de cada sprite del pack:
+##   rect    bbox de la tinta de la palabra / tamano del sprite
+##   rot     angulo del borde superior del cartel; 0 en yugi y kaiba, que van rectos. Metodo: pixel de crema
+##           mas alto por columna en el 60% central del sprite y ajuste de recta (si alguien duda del angulo,
+##           ese es el metodo para comprobarlo, no el ojo)
+##   fill    mediana RGB de un anillo FUERA de los glifos: tinta dilatada 3 px excluida, caja +4 px, alpha>200.
+##           Con los glifos dentro la mediana seria 121/185/202 en vez de 232/117/230 y la placa de yugi
+##           saldria marron oscuro sobre papel claro. La dilatacion va como fraccion del sprite (0.031 = 3 px
+##           en 96), no 3 px fijos, para que mida lo mismo a 720 y a 1080
+##   feather lados difuminados; kaiba ninguno, porque su palabra va dentro de un marco con borde limpio y
+##           difuminarlo emborrona el marco. La flecha y el marco no se tocan: la placa no los pisa
+const AR_BACK := {
+	"yugi": {"rect": Rect2(0.073, 0.415, 0.677, 0.585), "rot": 0.0, "fill": Color8(232, 174, 106),
+			"feather": [true, true, true, true], "size": 18},
+	"kaiba": {"rect": Rect2(0.109, 0.167, 0.782, 0.476), "rot": 0.0, "fill": Color8(117, 170, 215),
+			"feather": [false, false, false, false], "size": 14},
+	"joey": {"rect": Rect2(0.093, 0.194, 0.851, 0.505), "rot": -12.09, "fill": Color8(230, 215, 196),
+			"feather": [true, true, true, true], "size": 18},
+}
+
+
+func _draw_ar_plates(canvas: CanvasItem) -> void:
+	if Assets.lang != "a" or _tex.size() < 2:
+		return
+	var title := Rect2()
+	var back := Rect2()
+	for op: Dictionary in _ops:
+		if int(op["layer"]) != 0 or op["tex"] == null:
+			continue
+		if op["tex"] == _tex[0] and title == Rect2():
+			title = op["rect"]
+		elif back == Rect2() and (op["tex"] == _tex[1] or (_tex.size() > 2 and op["tex"] == _tex[2])):
+			back = op["rect"]
+	if _ar_title_rect != Rect2():
+		var spec_t: Dictionary = AR_TITLE.get(game, AR_TITLE["yugi"])
+		_ar_label(canvas, _ar_title_span(_ar_title_rect), AR_LIST_TITLE, int(spec_t["size"]),
+				spec_t["fill"], spec_t["outline"])
+	if back != Rect2():
+		var spec: Dictionary = AR_BACK.get(game, AR_BACK["yugi"])
+		var frac: Rect2 = spec["rect"]
+		var r := Rect2(back.position + Vector2(frac.position.x * back.size.x, frac.position.y * back.size.y),
+				Vector2(frac.size.x * back.size.x, frac.size.y * back.size.y))
+		_ar_plate(canvas, r, r, AR_LIST_BACK, int(spec["size"]), spec["fill"], spec["feather"], float(spec["rot"]))
+
+
+func _ar_plate(canvas: CanvasItem, plate: Rect2, text_rect: Rect2, label: String, size: int, fill: Color,
+		feather: Array, rot_deg: float) -> void:
+	canvas.draw_rect(plate, fill, true)
+	_ar_feather(canvas, plate, fill, feather)
+	var font := Assets.ui_font(700)
+	var center: Vector2 = text_rect.get_center()
+	canvas.draw_set_transform(center, deg_to_rad(rot_deg), Vector2.ONE)
+	var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var dy: float = (font.get_ascent(size) - font.get_descent(size)) * 0.5
+	canvas.draw_string(font, Vector2(-w * 0.5, dy), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, fill.darkened(0.62))
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Rotulo sin placa: el texto va sobre el arte de la pagina, con un filete del color opuesto para que se
+## lea tanto en el tramo claro como en el oscuro del mismo fondo.
+func _ar_label(canvas: CanvasItem, text_rect: Rect2, label: String, size: int, fill: Color, outline: Color) -> void:
+	var font := Assets.ui_font(700)
+	var center: Vector2 = text_rect.get_center()
+	canvas.draw_set_transform(center, 0.0, Vector2.ONE)
+	var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var dy: float = (font.get_ascent(size) - font.get_descent(size)) * 0.5
+	var at := Vector2(-w * 0.5, dy)
+	canvas.draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, outline)
+	canvas.draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, fill)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Difuminado hacia fuera, un lado por booleano y en bandas de alfa decreciente: la placa se funde con el
+## arte en los lados donde el sprite continua, y en kaiba no se dibuja nada porque ahi manda el marco.
+func _ar_feather(canvas: CanvasItem, r: Rect2, fill: Color, sides: Array) -> void:
+	var band: float = maxf(1.0, r.size.y * 0.06)
+	for i in 5:
+		var grow: float = band * float(i + 1) / 5.0
+		var c := Color(fill.r, fill.g, fill.b, 0.45 * (1.0 - float(i) / 5.0))
+		if bool(sides[0]):
+			canvas.draw_rect(Rect2(r.position.x - grow, r.position.y - grow, r.size.x + grow * 2.0, grow), c, true)
+		if bool(sides[1]):
+			canvas.draw_rect(Rect2(r.position.x - grow, r.end.y, r.size.x + grow * 2.0, grow), c, true)
+		if bool(sides[2]):
+			canvas.draw_rect(Rect2(r.position.x - grow, r.position.y, grow, r.size.y), c, true)
+		if bool(sides[3]):
+			canvas.draw_rect(Rect2(r.end.x, r.position.y, grow, r.size.y), c, true)
 
 
 ## Godot no cambia la mezcla por orden de dibujo: lo aditivo va en una capa hija y lo que se
