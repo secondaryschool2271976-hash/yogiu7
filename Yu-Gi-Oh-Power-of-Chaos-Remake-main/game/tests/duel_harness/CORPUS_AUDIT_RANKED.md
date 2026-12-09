@@ -2,6 +2,19 @@
 
 Tree: /tmp/recut, corpus-843 at 28564250. Harness md5 33ebfc16b9450625255bc5cd84bf14ed, 14,331 lines. Method: **comment, not code** (a static read of the fixture JSON; no run). Nothing in the tree changed.
 
+## Known stale rows (2026-12-09)
+
+This list describes the tree it was computed on (corpus-843 at 28564250, harness 33ebfc16 @ 14,331 lines) and some
+rows no longer describe the current tree. They are listed here rather than edited in place: hand-editing one row of a
+census output makes it a hand-count claim dressed as a census row, and the next census pass would overwrite the edit
+anyway.
+
+- `sm_lv4_counters_joey.json`, the "index flip" note on its cells: the file now runs rc=0, 4 declared, 4 executed,
+  0 failed, 0 unmeasured, so the note no longer describes what it does.
+- `choice_cases.json` and `kitab_cases.json` are excluded above as another runner's `cases` format. Since 2026-12-09 the
+  harness refuses such a file by name at load (rc=2, "expected the top-level key \"scenarios\", found [\"cases\"]")
+  instead of throwing and hanging, so a lane that runs one gets a reason rather than a rc=124 that looks like a timeout.
+
 ## Corpus and what it covers
 
 - 774 scenario files, 3,487 cells. Two files (choice_cases.json, kitab_cases.json, 19 cells) use another runner's `cases` format and are excluded.
