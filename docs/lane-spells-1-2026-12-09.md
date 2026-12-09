@@ -409,3 +409,26 @@ Lane total: **83 of 136 WORKS.**
   designate; the opponent-monster shape does not cover it.
 
 Lane total: **85 of 136 WORKS**, 2 FAILS (1068 Snatch Steal caveated, 1011 Gravedigger Ghoul pending re-test).
+
+## The S/T-zone target wall is its own wall, and its first cause is the same auto_answer default (22:46)
+
+The parent's note says the back row may be expressible as `designate: [{"p":1,"loc":5,"z":0}]`, with no `answers`
+and no `pick_loc`. Tried exactly that on 1004 Remove Trap and 1009 De-Spell (`s1_n_j.json`): both still RED, the
+Trap and the Spell survive, and the log shows why it cannot be a verdict on the designate shape yet:
+
+```
+ST_NATIVE hand_activate handler ret=10557780 reenters=2 pending_list=1 ...
+SCRIPTED_WINDOWS '... Remove Trap with the S/T row designate ...' n=1 (the port answered these windows itself)
+```
+
+`pending_list=1` with `SCRIPTED_WINDOWS n=1` means the port answered the target window because the step's
+`auto_answer` was 0: `sa_declared` only counts `answers` and `list_picks` (`duel_harness.gd:9593`), so a cell that
+declares `designate` alone gets the automatic answer and the designate feed never gets a window to feed. The next
+attempt at this shape declares `answers` (or `auto_answer: -1`) **and** the back-row `designate` together. Until
+that is measured, the S/T-zone target is a **third designate class, unmeasured**, distinct from the
+opponent-monster row that worked for 319/1043/1027.
+
+`discard_pick` at act level with a card id (2522) **was** read - no PUMP GAP this time - and the cell then read
+`p0.grave.count` 1 against the 2 discards Graceful Charity prints. One declared card id produced one discard, so
+whether the missing second discard is the card or the single-id key is **unresolved**; it needs a key that can name
+two cards before it is scored either way.

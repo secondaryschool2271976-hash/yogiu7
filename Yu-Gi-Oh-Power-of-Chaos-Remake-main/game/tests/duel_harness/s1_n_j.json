@@ -1,0 +1,151 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 968 Graceful Charity with discard_pick at ACT level naming the card id",
+   "note": "Printed text: Draw 3, then discard any 2. discard_pick is read at scenario/act level and takes the CARD ID (raw_id), so 2522 is declared here at act level; a step-level key is never read.",
+   "hand": [
+    [
+     968
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 968,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 968,
+      "frames": 280
+     }
+    ],
+    "discard_pick": [
+     2522
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 2
+   }
+  },
+  {
+   "name": "S1 N 1004 Remove Trap with the S/T row designate (p1, loc 5, z 0)",
+   "note": "Printed text: Destroys 1 face-up Trap Card on the field. The back row is loc 5 and the pick belongs in designate, with no answers or pick_loc.",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1004,
+      "frames": 280
+     }
+    ],
+    "designate": [
+     {
+      "p": 1,
+      "loc": 5,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "S1 N 1009 De-Spell with the S/T row designate (p1, loc 5, z 0)",
+   "note": "Same back-row designate shape as 1004, on the Spell target.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1009,
+      "frames": 280
+     }
+    ],
+    "designate": [
+     {
+      "p": 1,
+      "loc": 5,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,147 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 968 Graceful Charity draws 3 then discards 2, with discard_pick declared",
+   "note": "Printed text: Draw 3 cards from your Deck, then discard any 2 cards from your hand. The type-8 discard window takes discard_pick, not answers.",
+   "hand": [
+    [
+     968
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 968,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 968,
+      "frames": 280,
+      "discard_pick": [
+       0,
+       0
+      ],
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 2
+   }
+  },
+  {
+   "name": "S1 N 1025 The Cheerful Coffin discards up to 3 monsters from the hand",
+   "note": "Printed text: You can discard up to 3 Monster Cards from your hand to the Graveyard. Three declared monsters plus the card itself.",
+   "hand": [
+    [
+     1025
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1025,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1025,
+      "frames": 280,
+      "discard_pick": [
+       0,
+       1,
+       2
+      ],
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 3
+   }
+  },
+  {
+   "name": "S1 N 1067 Final Destiny discards 5 and destroys every card on the field",
+   "note": "Printed text: Discard 5 cards from your hand to destroy all the cards on the field. P0 and P1 each hold a monster; both must go.",
+   "hand": [
+    [
+     1067
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1067,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1067,
+      "frames": 280,
+      "discard_pick": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ],
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}
