@@ -353,7 +353,7 @@ card that measures what the existing handler actually does.
 | 2723 | Spear Dragon | **MEASURED GREEN** for the position change and for piercing (sections 11h, 11k) |
 | 2665 | Thestalos the Firestorm Monarch | needs a Tribute Summon (same step as 2701) |
 | 2701 | Great Long Nose | needs a Tribute Summon: seq's normal_summon has no Tribute path (run prints mask=0x0) |
-| 2739 | Twin-Headed Behemoth | needs a destroy step in seq (section 11l) |
+| 2739 | Twin-Headed Behemoth | **MEASURED GREEN** - destroyed, it is scheduled and revives at 1000/1000 on the End Phase tick (section 11l) |
 | 2731 | Frontier Wiseman | **FIXED + MEASURED** - the destruction half is written in `custom_effects_spells.gd` (section 11m) |
 | 2762 | Serpentine Princess | needs a return-from-field-to-Deck step; `seq`'s bounce returns to the hand |
 | 2777 | Twin-Headed Wolf | needs a Flip monster destroyed by battle with it while another Fiend is out |
@@ -445,15 +445,18 @@ UNMEASURED: the double attack itself (two legal attacks in the Battle Phase). Th
 - 2701 Great Long Nose and 2730 Fushi No Tori are spirits: the return-to-hand is armed by the summon hook
   (`spirit_return_turn`, `custom_effects_monsters_1.gd:1720`) and executed by the End Phase tick (`on_end_phase`,
   `:2773`). One cell cannot do both, so these need an act that runs a summon hook and then a phase tick.
-- 2739 Twin-Headed Behemoth revives from the GY during the End Phase, and its trigger is a destruction
-  (`on_destroyed`, `:2580`). Same shape: destroy, then tick.
+- 2739 Twin-Headed Behemoth: CLOSED in 11l, and it corrects this section. `st_native`'s step loop does carry a
+  destruction and a following turn/phase write, so the two-act cell this section called missing does exist. What did
+  not exist was the tick: the `end_phase` op runs only the custom `on_end_phase` hooks, so nothing on the delayed queue
+  ever fires through it. The tick has to reach `on_phase_tick`.
 - 2710 Lesser Fiend, 2611 Millennium Scorpion, 2712 Airknight Parshath, 2723 Spear Dragon, 2777 Twin-Headed Wolf all
   need a declared attack or a battle destruction.
-- 2665 Thestalos wants a Tribute Summon, 2731 Frontier Wiseman wants an opponent's Spell that targets a Warrior, 2762
-  Serpentine Princess wants the card returned from the field to the Deck.
+- 2665 Thestalos wants a Tribute Summon and 2762 Serpentine Princess wants the card returned from the field to the
+  Deck.
 
-So the honest blocker list for this bucket is: a two-act cell (hook or destruction, then a phase tick) for 2701, 2730,
-2739, and the battle driver for the rest.
+So what this bucket still needs is: a Tribute Summon path for 2665 and 2701, a return-to-Deck step for 2762, a Flip
+monster destroyed by battle for 2777, and the battle driver for the rest. 2730 and 2739 are closed (11g, 11l) and 2731
+is fixed (11m).
 
 ### 11g. 2730 Fushi No Tori - the `seq` act does the summon and the turn in one cell
 
@@ -527,12 +530,45 @@ Printed: "Banish any monster destroyed by battle with this card." `deadlane_2710
 2555 and destroys it, and the claims are `p1.banish.has:2555` true with `p1.grave.has:2555` false - the destroyed card
 really goes to the banish pile, not the Graveyard. GREEN, asserted=2.
 
-### 11l. 2731 Frontier Wiseman and 2739 Twin-Headed Behemoth - what stopped them today
+### 11l. 2739 Twin-Headed Behemoth - MEASURED GREEN, and the earlier "no revive" was the instrument
 
-**2739 Twin-Headed Behemoth** needs a destruction and then an End Phase tick. `seq` has no destroy step: its step loop
-carries only `normal_summon`, `end_turn`, `next_turn`, `bounce` and plain `activate` (`duel_harness.gd:9545-9640`), and a
-real battle cannot run inside `seq`. The handler itself is `on_destroyed` -> `schedule_delayed(..., PHASE_EP,
-"revive_behemoth")` (`custom_effects_monsters_1.gd:2580`). One destroy step in `seq` would unlock it.
+My first run of this card said "destroyed and sent to the GY, but no revive". That reading was wrong, and the reason
+matters for every delayed-effect card in the queue: the `end_phase` step of `st_native` (`duel_harness.gd:8983`) calls
+`CustomEffectsTraps/Spells/Monsters1/Monsters2.on_end_phase` directly and never calls
+`CustomCardEffects.on_phase_tick`, which is the only caller of `_run_delayed_tasks`
+(`custom_card_effects.gd:887` -> `:1892`). So a `schedule_delayed` task cannot fire through that op at all. The card
+was never the problem; the tick was missing.
+
+The handler is `on_destroyed` -> `schedule_delayed(t, PHASE_EP, p, 2739, "revive_behemoth")`
+(`custom_effects_monsters_1.gd:2580`) and the revive itself is in `_execute_delayed`
+(`custom_card_effects.gd:1953-1964`), which special-summons it and sets 1000/1000.
+
+`deadlane_2739_twin_headed_behemoth.json` now holds four cells, all GREEN on this branch, `--control` reporting
+`controls=5 caught=5 holes=0`, `asserted=9`:
+
+| cell | what it asserts | result |
+| --- | --- | --- |
+| destroy only | `p0.grave.has:2739`, `p0.delayed.has:2739 == 1`, `p0.delayed.action:revive_behemoth == 1` | **GREEN** - the delay arms on the destruction |
+| destroy + EP tick (`next_turn n:1 phase:5`) | `p0.field.0 == 2739`, `p0.atk.0 == 1000` | **GREEN** - the card comes back and its ATK is 1000 |
+| control, same destruction + **M1** tick (`phase:2`) | the same two claims, `expect_fail` | **GREEN** as a control - nothing revives, so the revive is the End Phase tick and not the turn advance |
+| control, 2611 destroyed + EP tick | the same two claims, `expect_fail` | **GREEN** as a control - a different card does not revive |
+
+The phase-gate control is the one that makes the claim exact: the same board, the same destruction, the same turn
+advance, and the only difference is the phase the tick lands in. Without it "it came back after a turn passed" would be
+indistinguishable from "it came back in the End Phase".
+
+**What the tick is, and what it is not.** The harness says out loud that it cannot prove a real M2 -> End Phase
+transition (`duel_harness.gd:4271-4275`: "the engine never advances from M2 into the End Phase under the frame pump"),
+so the tick here is written as the phase byte, the same way the instrument's own `end_phase_tick` act delivers it. I
+checked that phase 5 is a state the engine really enters rather than a number I invented: `auto_turn` on the same board
+prints `AT phases_seen=[2, 5, 0, 1, 3, 4]` (`probe_2739_auto_turn_ep.json`), so phase 5 is the engine's own End Phase.
+
+**The one thing still missing, and it is an instrument gap.** The ideal cell is one run: 2739 attacks Gaia, is destroyed
+by battle, and the engine's own turn machine carries it into the End Phase. `auto_turn` can do the first half
+(`probe_2739_auto_turn_ep.json` GREEN: the battle resolves, P0 lp 8000 -> 5900, 2739 in the GY, Gaia at 2300) but the
+run then stalls in state 5 / phase 3 and never leaves the Battle Phase, at 5000 and again at 9000 frames. So a
+destroy-by-battle-then-End-Phase cell needs a fix in `auto_turn`'s battle tail, which belongs to the lane that owns
+`duel_harness.gd`. What is measured here is the destroy and the End Phase tick as two steps of one cell, not a battle.
 
 **2731 Frontier Wiseman - retried with a custom-switch equip, and it is a candidate defect.** My first attempt used 303
 Axe of Despair, which is not in `custom_effects_spells.gd`'s equip switch (line 830), so its activation went to the
@@ -548,8 +584,6 @@ destroy that card." So the negation half works and the destruction half does not
 and the control (no Wiseman, same Axe) asserts the ATK rise and reads GREEN as a control with `got 2800`. On the
 unpatched tree the main cell reads **RED** on `expected p0.grave.has:3016 == true, got false` - the honest reading was
 "negated but not destroyed", not "the card does nothing". That half is now written; see 11m.
-
-**2739 Twin-Headed Behemoth** is still queued behind the destroy step.
 
 ### 11m. 2731's destruction half - FIXED and MEASURED
 
