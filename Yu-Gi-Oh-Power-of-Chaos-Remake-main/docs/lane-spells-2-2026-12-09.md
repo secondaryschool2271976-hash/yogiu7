@@ -546,3 +546,14 @@ field and the card still in its zone, so the end-of-turn destroy a player would 
 that `preequip` links the card without activating it, so a counter that starts on activation may never have started. The
 settling experiment is written down: activate it with the `answers: [1]` route (the one that works for 300/1422/1160),
 then run the same 8 turns. If it still does not destroy, it is a FAILS.
+
+## Update 13: the 1548 settling experiment is blocked by the act model, not by the card
+
+`seq` does walk real phases - `sp2_b33.json` logs `SEQ end_turn f5 phase=0 turn=3 tp=1` through
+`turn=4 tp=0`, so end-of-turn transitions are reachable. But a `seq` step did not activate the card (1548 is still in
+the hand in the printed state) and `st_native` has no `auto_turn` step, so no single act both activates a card and then
+runs real turns. That is exactly the experiment 1548 needs, and it does not exist yet.
+
+So 1548 stays a candidate defect with its caveat intact: with the card face-up (preequip) and 8 real turns it does not
+destroy its monster, but the counter may start on activation and preequip never activates. The instrument need is one
+line: an act that can activate a card and then run `auto_turn`, or a `seq` step that activates.
