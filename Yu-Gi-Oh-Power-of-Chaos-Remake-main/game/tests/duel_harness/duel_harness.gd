@@ -7640,6 +7640,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  BDF record: destroyed id=%d attacker id=%d entry=0x%x pending 0xa1160e=0x%x (nothing moved yet)" % [fdid, faid, fentry, eng.m.u16(0xa1160e)])
 		eng.f54cf50(fap, fdp, fdz, fentry)
 		eng.m.set_u16(0xa1160e, 0xffff)
+		# THE ZONE INDEX IS CLEARED BY 0x78, AND NOTHING ABOVE ISSUES IT (measured 2026-12-09). f54cf50 issues
+		# 0x7a (the animation, whose step 3 clears bit18) and 0x7d (the GY card); it never touches the zone INDEX. The
+		# index is cleared by 0x78 (duel_cmds.gd:96 -> f547fc0, duel_port_c.gd:1002: m.set_u32(at, m.u32(at) &
+		# 0xfffff000)), and the engine issues 0x78 from the ATTACK machine's state 4, not from the destroy handler:
+		# duel_port_m.gd:1519-1521 "for owner in range(2): var record := m.u16(0xa114c4 + owner*12); if record & 8:
+		# issue(((attacker if owner == attacker else defender) << 15) | 0x78, record & 7, 0, 0)". Without it this act
+		# left the destroyed monster in its zone while the GY held the same card: measured before this line,
+		# p0 zone 0 raw=0x20c5cd index=1485 id=2870 with the summoned monster in zone 1 - a ghost the census lane
+		# handed over. ISSUED AFTER THE CONSUME, because f54cf50 reads the LIVE zone entry (duel_port_g.gd:428 and the
+		# issue(0x7d, m.u16(entry), ...) at :440) to build the GY card; a detach first would empty that entry and send
+		# card 0 to the GY. What 0x78 leaves behind is bit18 (0x40000), which 0x7a's step 3 would clear; that step does
+		# not run here (exec_commands abandons a command whose step does not set the running bit), so the zone reads
+		# raw=0x20c000 - index 0, which is what every pN.field.Z reader tests.
+		eng.issue(((fdp & 1) << 15) | 0x78, fdz, 0, 0)
+		print("  BDF detach: issued 0x78 for p%d zone %d (duel_port_m.gd:1521, the attack machine's state 4)" % [fdp & 1, fdz])
 		# The custom on-death hook is a SEPARATE call, and gated by the act: f54cf50 schedules the engine's own
 		# trigger ids (its list does not contain a custom id like 2870), so a custom card's on_destroyed is reached
 		# here only when the act says so. Named in the log, never silent.
