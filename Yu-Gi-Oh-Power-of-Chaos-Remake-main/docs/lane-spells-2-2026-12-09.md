@@ -135,7 +135,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1414 | Normal | Chosen One | native engine | **NO CELL** | oc_1414_mon.json,oc_1414_nm.json | no cell exercises this card yet |
 | 1416 | Ritual | Curse of the Masked Beast | native engine | **NO CELL** | phoenix_2630.json | no cell exercises this card yet |
 | 1417 | Continuous | Mask of Dispel | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1419 |Equip|Mask of the Accursed|native engine| **UNMEASURED** | - | equip designate window (prompt 101) needs a scenario-level `answers` entry; the earlier reds on this card were cells with no declared answer, not a card or tree fault (Update 4). Not yet re-run. |
+| 1419 |Equip|Mask of the Accursed|native engine| **UNMEASURED** | sp2_b26.json | `engine_standby` runs, but the controller's 500 LP does not land (p0.lp stays 8000 with 1419 preequipped on its own monster), so this route does not tick an equipped card's standby clause. Needs a standby route that actually runs the equipped card's upkeep before this can be called either way. |
 | 1420 |Equip|Mask of Brutality|native engine| **WORKS** | sp2_b14.json | +1000 on 40 (1400 -> 2400). Bonus measured, designate pick made by the end-of-cell pump. |
 | 1421 | Normal | Return of the Doomed | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1422 |Equip|Lightning Blade|native engine| **WORKS** | sp2_b14.json,sp2_b15.json,sp2_b18.json | Both halves of the card. Warrior 40 Celtic Guardian (EARTH): 1400 -> 2200, so +800 applies and the WATER clause does not. WATER 261 Little Swordsman of Aile (base 800): -> 1100, which is +800 and the -500 the card text puts on every WATER monster on the field. The +300 net a WATER monster shows is not a shortfall. Control on the non-Warrior 7 stays at 800, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
@@ -156,7 +156,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1545 | Normal | Bait Doll | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1546 | Quick-Play | De-Fusion | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1547 | Field | Fusion Gate | native engine | **WORKS** | ctl_contact_fusion_pile.json,ctl_contact_fusion_route.json,fgate_menu.json | sp2 probe cell: native hand_activate lands it in the field zone (GREEN) |
-| 1548 |Equip|Ekibyo Drakmord|native engine| **UNMEASURED** | - | equip designate window (prompt 101) needs a scenario-level `answers` entry; the earlier reds on this card were cells with no declared answer, not a card or tree fault (Update 4). Not yet re-run. |
+| 1548 |Equip|Ekibyo Drakmord|native engine| **UNMEASURED** | sp2_b26.json | Four `next_turn` steps leave 40 alive and 1548 in the S/T zone. `next_turn` writes the turn counter and issues a turn-start without passing through phase transitions, so an end-of-turn destroy has nothing to hang on. Needs real turn ends. |
 | 1549 | Normal | Miracle Dig | native engine | **WORKS** | sp2_b6.json | Three monsters return from the banished pile; the grave count is 4 because the Spell itself goes there (my first claim said 3). |
 | 1550 |Equip|Dragonic Attack|native engine| **UNMEASURED** | sp2_b19.json,sp2_b20.json,sp2_b21.json | Not a defect after all, and not measurable yet either: 1550 opens TWO dialogs on one activation. The first is msg 101; the second opens with no declared answer available and the pump auto-answers it 0, so the equip is declined and the card goes to the GY with the ATK flat at 1400. `sp2_b20.json` (one candidate on the field) and `sp2_b21.json` (two declared answers, list_picks and declare_picks) both end with 'dialog #1 opened with no declared answer; answered 0 by default' and '2 of 2 declared answers were never used'. Needs the harness to answer a second consecutive window inside one activation - the same gap 1213 Mystic Box has. |
 | 1551 | Normal | Spirit Elimination | native engine | **NO CELL** | - | no cell exercises this card yet |
@@ -493,3 +493,24 @@ damage number, not by the board line. 3 claims green in the equip cell, 2 in the
 
 `preequip` was used rather than activating the card because the designate window still does not close on this harness
 (Update 8); the card's own clause is what this measures, and the activation route is 1550/1213's open item.
+
+## Update 10: the designate clicks are a cell route problem, and two more cards need a phase route
+
+**Counts unchanged: 52 WORKS, 14 UNMEASURED, 69 NO CELL of 135.**
+
+The discriminator is the line after the click. On harness `fc1bac94` **neither 1550 nor 1213 ever prints a
+`DESIGNATE consumed` line**: both print only `DESIGNATE fed N frame(s) ... the window never showed as an open dialog
+record`, and 1213 adds `1 declared designate pick(s) were never consumed: no designate window opened for them`. Raising
+`designate_frames` to 300 changes nothing (`sp2_b27.json`). So no window was observable for the click, which makes this a
+route/cell problem and NOT a card finding for either card. The card-65535 field is a red herring: the instrument lane's
+green equip cells print it too.
+
+1419 and 1548 (`sp2_b26.json`) both came back RED on the route, not on the card:
+
+- **1419 Mask of the Accursed**: `engine_standby` runs but the 500 LP never lands, so that route does not tick an
+  equipped card's standby clause.
+- **1548 Ekibyo Drakmord**: four `next_turn` steps leave 40 alive and the card in its zone. `next_turn` writes the turn
+  counter and issues a turn-start without passing through a phase transition, so an end-of-turn destroy has nothing to
+  hang on.
+
+Both stay UNMEASURED with those reasons rather than being called defects.
