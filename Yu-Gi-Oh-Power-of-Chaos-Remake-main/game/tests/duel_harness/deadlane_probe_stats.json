@@ -1,0 +1,198 @@
+{
+ "scenarios": [
+  {
+   "name": "367 Shadow Ghoul with an EMPTY own Graveyard: printed base ATK 1600, no bonus to add",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 367,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe"
+   },
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "note": "Printed: 'Increase the ATK of this monster by 100 points for each monster in your own Graveyard.' With an empty Graveyard the bonus is 0, so this arm reads the base and the control arm below reads the bonus.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "367 Shadow Ghoul with 3 monsters in its own Graveyard: 1600 + 300",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 367,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2000,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe"
+   },
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 1900
+   },
+   "note": "Same board as the arm above plus exactly three monsters in P0's own Graveyard. The only difference is the pile, so the delta belongs to the clause.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "761 Insect Queen alone on the field: printed ATK 2200 + 200 for the one Insect on the field",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 761,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe"
+   },
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2400
+   },
+   "note": "Printed: 'The ATK of this card increases by 200 points for each Insect-Type monster on the field.' Insect Queen is itself an Insect, so the field holds exactly one.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "1252 Fairy King Truesdale face-up in Defence Position, alone: printed ATK 2200 + 500 for itself as the only Plant",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 1252,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe"
+   },
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2700
+   },
+   "note": "Printed: 'As long as this card remains face-up on the field, increase the ATK and DEF of all Plant-Type monsters on your side of the field by 500 points.' The card is itself a Plant, so the only Plant on the side is the source.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "627 Witch's Apprentice with a DARK monster beside it: 550 + 500, and the DARK monster 367 reads 1600 + 500",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 367,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe"
+   },
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 1050,
+    "p0.atk.1": 2100
+   },
+   "note": "Printed: 'increase the ATK of all DARK monsters by 500 points and decrease the ATK of all LIGHT monsters by 400 points.' 627 is DARK itself and so is 367 (Shadow Ghoul), with an empty Graveyard for the 367 arm so its own clause adds nothing.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "CONTROL for the four stat arms: vanilla 2000 (printed 3000) alone, its ATK must be exactly its printed base",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe"
+   },
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "note": "A card with no such clause. If this reads anything but 3000, the reader or the board is moving the number and the arms above mean nothing.",
+   "allow_static_expect": true
+  }
+ ]
+}

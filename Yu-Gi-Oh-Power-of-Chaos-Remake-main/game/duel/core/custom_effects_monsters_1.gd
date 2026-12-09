@@ -4,6 +4,7 @@ extends RefCounted
 ## across both Core (Duel / DuelMem) and Joey (JoeyEngine / JoeyMem).
 
 const IDS: Array[int] = [
+	1350, # The Fiend Megacyber (native id): the whole printed effect is the Special Summon condition below.
 	2500, 2501, 2502, 2503, 2504, 2505, 2506, 2508, 2509, 2510,
 	2511, 2512, 2513, 2514, 2515, 2516, 2518, 2519, 2523, 2524,
 	2525, 2526, 2527, 2528, 2531, 2532, 2533, 2534, 2535, 2536,
@@ -221,6 +222,13 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_BEUD, true) >= 0
 		2531: # Cyber Dragon: only opp controls monster
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.count_monsters(duel, opp, false) > 0
+		1350: # The Fiend Megacyber: "If your opponent has 2 or more monsters than you have on the field, you can
+			# summon this card without offering any Tributes." The printed text is the DIFFERENCE, not a count of the
+			# opponent's monsters, so 3 against 1 is not enough. It was absent from the tree (no module named the id)
+			# and the harness answered can_special_summon=false with the opponent three monsters up:
+			# deadlane_probe_ss.json, red before this arm, green after it, same board and pack.
+			return loc == CustomDuelOps.LOC_HAND \
+				and CustomDuelOps.count_monsters(duel, opp, false) - CustomDuelOps.count_monsters(duel, p, false) >= 2
 		2535: # Cyber Dragon Nachster: discard 1 other monster
 			# "You can only use each effect of 'Cyber Dragon Nachster' once per turn": two effects, two keys. This is the
 			# discard effect and it takes slot 1; the GY revive at the 2535 branch of on_summon_or_flip keeps slot 0. With
@@ -425,7 +433,7 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			CustomDuelOps.tribute_zone(duel, p, CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_BEUD, true))
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			return z
-		2531, 2556, 2668:
+		2531, 2556, 2668, 1350:
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			return z
 		2535: # Nachster

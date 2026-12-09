@@ -1,0 +1,133 @@
+# Lane: dead cards (125 / Class A) — 2026-12-09
+
+Scope: NOTES section 10's "125 cards whose text claims an effect and have no code", the list it points at
+(`dead-cards-0c33c416.md`), a prioritised table, and the simplest implementations with cells.
+
+**The file `dead-cards-0c33c416.md` does not exist.** It is not in any branch, tag or blob of this repo
+(`git rev-list --all --objects | grep dead` returns nothing for it, and `git log --all -S'dead-cards'` finds only the two
+commits that MENTION the name: `7abe7f46` in NOTES and `1684f70b` in the harness README). The audit that survived is
+`game/tests/duel_harness/CARD_AUDIT_CLASS_A.md`: the 125 rows at `0c33c416` were cut to **38 cards** at `fc3b2d5b`
+(its own section 1 records 105 → 48 → 41 → 39 → 38 as other lanes landed handlers). That file is the audit of record
+and this lane worked from it, not from a number in a chat message.
+
+## 1. The list on this tree, re-scanned (not measured)
+
+Presence scan re-run at `cd955421` (this branch's base): every `.gd` under `game/duel/`, comments and `"""` blocks
+stripped, each id looked for as a standalone integer. **35 of the 38 are still named nowhere**:
+
+```
+219 257 287 366 367 371 372 373 391 392 393 396 397 398 421 615 627 634 641 744 761 796 1113 1121 1170 1201 1202
+1231 1252 1350 1434 1518 3275 3310 3311
+```
+
+Three came off since `fc3b2d5b`: **741** Red-Eyes Black Metal Dragon, **1249** Cyber Harpie, **1901** Kuriboh.
+
+A presence scan says "no code names this id". It does not say the card is broken: the engine produces several of these
+behaviours from the card data with no GDScript naming the id. That is what the next section measures.
+
+## 2. Measured: four of the list are ENGINE-HANDLED, not dead
+
+`game/tests/duel_harness/deadlane_probe_stats.json`, 6 cells, run on this tree with Godot 4.7.2, pack
+`card_id.bin` md5 `00129527721aa4f71e1d8e5e519029f9`, harness `3f29005b` (15,614 lines):
+
+| cell | printed clause | reading |
+| --- | --- | --- |
+| 367 Shadow Ghoul, empty own GY | +100 ATK per monster in your own GY | `367@1600` |
+| 367 Shadow Ghoul, 3 monsters in own GY | same clause | `367@1900` |
+| 761 Insect Queen alone | +200 ATK per Insect-Type on the field | `761@2400` |
+| 1252 Fairy King Truesdale, face-up DEF | +500 ATK/DEF to your Plants | `1252@2700` |
+| 627 Witch's Apprentice + a DARK beside it | +500 ATK to DARK, −400 to LIGHT | `627@1050`, `367@2100` |
+| CONTROL: vanilla 2000 alone | none | `2000@3000` |
+
+`EXIT code=0`, 6/6 GREEN, `asserted=7`. With `--control`: `controls=7 caught=7 holes=0`.
+
+**367, 627, 761, 1252 come off the list.** Their clauses are computed by the engine from card data; nothing in
+`game/duel/` needs to name them, and writing a handler for them would double-count. This is the same shape as the
+491 Hoshiningen and 1111 Flash Assailant probes recorded in `CARD_AUDIT_CLASS_A.md` section 4, and it is the reason a
+presence scan is a map and not a verdict.
+
+The cells carry `allow_static_expect` because an unchanged value IS the claim here: the harness otherwise reports
+`NO DELTA` and calls the cell UNMEASURED, which is correct for a cell that meant to measure a change.
+
+## 3. Measured: 1350 The Fiend Megacyber was genuinely dead, and is implemented
+
+**Printed text:** "If your opponent has 2 or more monsters than you have on the field, you can summon this card
+without offering any Tributes." The condition is the DIFFERENCE, not a count of the opponent's monsters.
+
+**Before (unpatched tree, same board, same pack):** `can_special_summon: false` →
+`!! expected can_special_summon == true` and `!! expected p0.field.0 == 1350.0, got 0`. Cell RED, `EXIT code=1`.
+
+**The change** (`duel/core/custom_effects_monsters_1.gd`): `1350` added to `IDS`, a `can_special_summon` arm that
+returns true only when `count_monsters(opp) - count_monsters(p) >= 2` from the hand, and `1350` added to the
+no-cost `special_summon_from_pile` arm beside 2531 Cyber Dragon / 2556 Bubbleman. Native id in a custom `IDS` follows
+the existing pattern (2785, 2790, 2794, 2795 are native ids in the same list); `NATIVE_OVERRIDES` was NOT touched.
+
+**After:** `game/tests/duel_harness/deadlane_1350_megacyber.json`, 2 cells, `EXIT code=0`, both GREEN,
+`asserted=3`. With `--control`: `controls=3 caught=3 holes=0`.
+
+| tree | cell 1 (3 vs 0) | control (2 vs 1) |
+| --- | --- | --- |
+| unpatched | **RED** (`can_special_summon=false`, zone empty) | GREEN (refused, as printed) |
+| patched | **GREEN** (`can_special_summon=true`, `p0.field.0 == 1350`) | GREEN (refused, as printed) |
+
+The control arm is what makes the green mean something: it proves the gate is counting the difference rather than
+answering true for any board.
+
+## 4. Two instrument facts this lane paid for
+
+1. **`can_attack_probe` cannot measure a position or Tribute rule.** It prints
+   `CAG p=0 z=0 cid=2000 can_attack=true` for a vanilla in Defence Position, because `CustomCardEffects.can_attack` is
+   the CUSTOM gate; the position and Tribute rules live in the engine's own attack UI. 744 Panther Warrior and 796
+   Total Defense Shogun cannot be measured with it. (`deadlane_probe_attack.json`, 4 cells, all
+   `NO_DECLARED_CLAIM` — the act also reads `expect_can` from INSIDE `act`, not from the scenario, so a scenario-level
+   `expect_can` registers nothing. Not committed: a file of no-claim cells is a red in a corpus run.)
+2. **The `ai_battle` shape copied from `p20_flip_2603.json` declared no attack.** Canary: P0's 81 (2400) against P1's
+   1901 (300 ATK), `{"kind":"ai_battle","p":1,"card":1901,"turn_p":0,"bp":true,"frames":120}` →
+   `!! expected p1.lp == 5900.0, got 8000`, `EXIT code=1` at 24.8 s for one cell. So every battle-driven card below is
+   UNMEASURED, not fixed and not broken, until a lane finds the shape that declares the attack. (Three probes in the
+   README's own history failed the same way; this is the same class, and the log is the evidence.)
+
+## 5. The table, by effect type (priority = what a cell can decide cheaply)
+
+| # | ids | effect type | what a cell needs | status |
+| --- | --- | --- | --- | --- |
+| 1 | 1350 | Special Summon condition (difference) | `special_summon` + `expect_can` | **DONE, measured** |
+| 2 | 1518 | Special Summon, cost = banish 1 EARTH from GY (+300 ATK in the opponent's BP) | `special_summon` + a GY pile pick; the +300 needs a phase | queue, simplest next |
+| 3 | 373 | Special Summon by Tributing Sanga + Kazejin + Suijin on the field | `special_summon` + `tribute_zone` (helpers exist) | queue, cheap |
+| 4 | 391 | Special Summon from the Deck by Tributing Zoa equipped with Metalmorph | equip link + `special_summon` | queue, medium |
+| 5 | 1113 | Standby Phase: the only card you control goes to Defence | `standby_tick` exists | queue, cheap to try |
+| 6 | 257, 641 | Fusion substitute (one material, no other substitutions) | fusion material path | queue, medium |
+| 7 | 396, 397, 421, 634 | may attack the player directly | a battle driver that DECLARES the attack | **unmeasured** (4 cards, one line of code each) |
+| 8 | 744, 796 | Tribute to attack / attack while in Defence | a real attack from Defence Position | **unmeasured** |
+| 9 | 219, 287, 366, 1170, 1231 | battle-window clauses (draw on battle damage, DEF halved by LIGHT, coin on attack, equip on attack, damage reduced to 0 + −500 ATK) | a working battle driver | **unmeasured** |
+| 10 | 371, 372 | once per Duel, reduce an attacking monster's ATK to 0, owner chooses | `attack_declare` hook + a Yes/No dialog answer | **unmeasured** |
+| 11 | 392, 393, 398 | destroy at the End Phase of the 2nd/5th turn after the attack | a real turn advance (README: none exists) | **blocked by instrument** |
+| 12 | 615 | halve 3 turns, then double | a real turn advance | blocked (already parked in Class A §7.1) |
+| 13 | 1201 | negate a single-target Spell while face-down | the target window never reaches the harness (Class A §7.6) | blocked (parked) |
+| 14 | 1434 | 500 damage each time you gain LP | an LP-gain event hook (none in the custom layer) | blocked by missing hook |
+| 15 | 1202 | summon after Time Wizard's call, then a Spell from the Deck | Time Wizard's resolution + a Deck pick | queue, hard |
+| 16 | 3275, 3310, 3311 | equip +800 / Rainbow Neos / Reverse of Neos | equip flow, fusion summon, End Phase destruction | queue, hard |
+| 17 | 1121 | both players show their hands | nothing to measure (presentation only) | not a code gap |
+
+Count: 4 measured engine-handled (§2) + 1 measured and fixed (§3) + 30 queued/unmeasured/blocked = 35.
+
+## 6. What is NOT claimed
+
+- Nothing in rows 2-17 is fixed, and none of it is called broken. They are unmeasured.
+- 396/397/421/634 are the four cheapest implementations on the list (one `return true` each in
+  `can_direct_attack`, the same shape as 2768/2795) and they were **not** written, because the only cell that could
+  witness them needs a battle driver this lane could not make declare an attack. A green was not available, so the
+  code was not written.
+- The 125 number in NOTES is not reproducible from this tree: the file it cites does not exist, and the audit of
+  record says 38. Whoever quotes 125 should quote it with that history.
+
+## 7. Run lines used
+
+```
+xvfb-run -a <godot 4.7.2> --rendering-driver opengl3 --audio-driver Dummy --path game \
+  res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data \
+  --scenarios=res://tests/duel_harness/<file>.json --game=yugi [--control]
+```
+Pack: MediaFire `YU_GI_OH_DATA.pck`, 307,552,788 bytes, extracted to `/tmp/data` (8,336 files, 306,787,695 bytes),
+`common/bin/card_id.bin` md5 `00129527721aa4f71e1d8e5e519029f9`, `common/duel/yugi_image.bin` md5
+`e7c4a51257d1382cf6342e4c1aae3e8d`. Harness `md5=3f29005bb0963558b7c32c1699f9b813`, 15,614 lines, `display=X11`.
