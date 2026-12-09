@@ -8663,9 +8663,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  SEQ engine_standby f%d phase=%d turn=%d" % [sq_f, sq_ph, CustomDuelOps.turn_number(eng)])
 					if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 						_answer(duel, int(stp.get("dlg_ans", 1)))
-					if sq_seen.size() >= sq_want:
+					# THE TYPE-8 WINDOW (end-of-turn hand-limit discard) is answered by the step, not left to the engine:
+					# with no answer the engine picks the card itself and the number of turns the pump lands on drifts
+					# (measured: one run turn 4, the next turn 1). Answering it keeps the landing point in the cell.
+					if not duel.ui_pending.is_empty():
+						print("  SEQ engine_standby ui_pending -> answer %d" % int(stp.get("ui_answer", 0)))
+						duel.ui_answer(int(stp.get("ui_answer", 0)))
+					# STOP ON A PHASE, NOT ON A CLICK COUNT: the landing point is what the cell asked for.
+					if stp.has("until_phase") and sq_seen.size() > 0 and sq_ph == int(stp["until_phase"]):
 						break
-				print("  SEQ engine_standby phases_seen=%s" % str(sq_seen))
+					if not stp.has("until_phase") and sq_seen.size() >= sq_want:
+						break
+				print("  SEQ engine_standby phases_seen=%s end_phase=%d end_turn=%d" % [str(sq_seen), (duel.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.turn_number(eng)])
 				continue
 			var sp: int = int(stp.get("p", 0))
 			var scid: int = _id(stp["card"])

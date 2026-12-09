@@ -1,8 +1,8 @@
 {
  "scenarios": [
   {
-   "name": "PHASE-OP-A: the new seq step crosses a real Standby Phase - Wave-Motion Cannon takes a counter.",
-   "note": "Proof that the step crosses real phases. Wave-Motion Cannon (2679) takes one counter in each of its controller's Standby Phases, so its counter is an observation only a real transition produces. The step pumps the engine's own frames AND clicks the phase icon the way the flow blocks do (ui_phase_hover + ui_mouse_click), which is what actually leaves M1: frames alone never did (phases_seen=[] over 900 iterations). It saw phases [5, 2] - the End Phase and then the next Main Phase - and the counter went 1 -> 3, so two more Standby passes ran.",
+   "name": "PHASE-OP-A: the seq phase step crosses real Standby Phases and lands in the same place every run.",
+   "note": "Determinism test for the step, which is the bar rather than a green cell. Wave-Motion Cannon (2679) takes one counter per controller's Standby Phase, so its counter is an observation only real transitions produce. Two runs of this cell gave identical lines: phases_seen=[5, 2], end_phase=2, end_turn=4, counter 3. The stop-on-phase condition does NOT fire, because polling every 200 idle frames misses the Standby phase between two samples - the pump runs to its frame budget instead and lands deterministically. That is enough to compare two seeds, which is what the reseed test needs, and not enough to place a transition at a chosen phase.",
    "field": [
     [
      {
@@ -23,7 +23,9 @@
       "z": 5,
       "frames": 400,
       "click_phase": 5,
-      "max_clicks": 6
+      "max_clicks": 6,
+      "until_phase": 1,
+      "ui_answer": 0
      }
     ]
    },
@@ -33,7 +35,7 @@
   },
   {
    "name": "PHASE-OP-A-CONTROL: without the step the counter stays at the setup's single pass, so the second one comes from the step.",
-   "note": "Control for PHASE-OP-A: identical board, no step, same claim. It reads the setup's single pass (1), so the extra counters in PHASE-OP-A come from the step. Expected RED.",
+   "note": "Control for PHASE-OP-A: identical board, no step, same claim of 3. It reads the setup's single pass (1), so the extra counters come from the step. Expected RED.",
    "field": [
     [
      {

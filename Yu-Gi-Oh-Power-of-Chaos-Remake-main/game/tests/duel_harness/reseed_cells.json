@@ -1,0 +1,159 @@
+{
+ "scenarios": [
+  {
+   "name": "RESEED-1234: after a real phase crossing, rng_seed 1234 no longer gives die 1 - the seed has been overwritten.",
+   "note": "The reseed test, first half. This is exactly the cell 866b5e4e measured as die 1 (all opponent monsters destroyed), with the phase step in front of the activation. It is RED: after a real transition the die is not 1 any more. The board the run leaves is Zorc in its own GY with P0 at 0 LP, which is the die-6 branch.",
+   "rng_seed": 1234,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 1411,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "engine_standby",
+      "turn_p": 0,
+      "z": 0,
+      "frames": 400,
+      "click_phase": 5,
+      "max_clicks": 6,
+      "ui_answer": 0
+     },
+     {
+      "op": "activate",
+      "card": 3084,
+      "loc": "field",
+      "z": 0,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p1.grave.has:81": true,
+    "p1.grave.has:1411": true
+   },
+   "discard_pick": 0
+  },
+  {
+   "name": "RESEED-13: after a real phase crossing, rng_seed 13 no longer gives die 4 - it lands on the same branch as 1234.",
+   "note": "Second half. This is the cell 866b5e4e measured as die 4 (one opponent monster destroyed), with the phase step in front. It is RED and it lands on the same board as RESEED-1234: two different seeds, one outcome, so the seed is no longer deciding. That is the finding, and it is deterministic - two runs of the file printed identical lines.",
+   "rng_seed": 13,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 1411,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "engine_standby",
+      "turn_p": 0,
+      "z": 0,
+      "frames": 400,
+      "click_phase": 5,
+      "max_clicks": 6,
+      "ui_answer": 0
+     },
+     {
+      "op": "activate",
+      "card": 3084,
+      "loc": "field",
+      "z": 0,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p1.field.0": 81,
+    "p1.grave.has:1411": true,
+    "p1.grave.has:81": false
+   },
+   "discard_pick": 0
+  },
+  {
+   "name": "RESEED-SAME: with the seed overwritten both seeds give die 6, so Zorc destroys its own monsters.",
+   "note": "What the die does instead, after the crossing: seed 13 lands on the die-6 branch - Zorc destroys the controller's own monsters and the opponent's board is untouched. GREEN. Together with the two reds above this says the die is still rolling and still deterministic, it just no longer follows rng_seed once a phase has changed.",
+   "rng_seed": 13,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 1411,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "engine_standby",
+      "turn_p": 0,
+      "z": 0,
+      "frames": 400,
+      "click_phase": 5,
+      "max_clicks": 6,
+      "ui_answer": 0
+     },
+     {
+      "op": "activate",
+      "card": 3084,
+      "loc": "field",
+      "z": 0,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3084": true,
+    "p1.field.0": 81,
+    "p1.field.1": 1411,
+    "p1.grave.has:81": false
+   },
+   "discard_pick": 0
+  }
+ ]
+}
