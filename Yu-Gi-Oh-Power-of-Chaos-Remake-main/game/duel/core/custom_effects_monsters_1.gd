@@ -2802,6 +2802,16 @@ static func on_continuous_enforce(duel) -> void:
 			if cid == 2504: # Immortal Phoenix: unaffected by other cards' effects
 				zf["indest_effect"] = true
 				zf["untargetable"] = true
+			# Three cards printed a destruction protection that was registered nowhere: 2657 The Legendary Exodia
+			# Incarnate and 2664 The Winged Dragon of Ra, Sun Boss of Darkness ("Unaffected by other cards' effects")
+			# and 3220 Elemental HERO Shining Neos Wingman ("cannot be destroyed by card effects"). The flag is the one
+			# both destroy paths read - destroy_zone and native_effect_destroy_blocked - so one line covers a custom
+			# effect and a native card alike. Measured on build-135 tip 88b461e6 with harness md5 0350b3c2: Raigeki 336
+			# and destroy_zone both destroyed all three before this, both keep all three after it, with a plain Gaia 37
+			# dying beside them in every native cell and a Gaia-only control cell for the custom arm.
+			# The targeting half of "unaffected by other cards' effects" is NOT claimed here and stays unmeasured.
+			if cid == 2657 or cid == 2664 or cid == 3220:
+				zf["indest_effect"] = true
 			if cid == 2500 or cid == 2503: # Obelisk / Sphere Mode: el rival no puede elegirlos como objetivo
 				zf["untargetable"] = true
 			if cid == 2660: # Unstoppable Exodia Incarnate: no puede ser destruido por efectos del rival
