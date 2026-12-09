@@ -1711,13 +1711,12 @@ static func coin_toss(duel, p := 0) -> int:
 		r = custom_rand(duel) & 1
 	else:
 		r = randi() & 1
-	# Second Coin Toss (2726): una vez por turno se puede repetir el lanzamiento.
-	if has_faceup_id(duel, p, 2726) and r == 0 and can_opt(duel, p, 2726, 0):
-		mark_opt(duel, p, 2726, 0)
-		if duel.rng != null:
-			r = custom_rand(duel) & 1
-		else:
-			r = randi() & 1
+	# Second Coin Toss (2726) does NOT re-toss here. Its text is "عند القيام برمي عملة، يمكنك اختيار إعادة رمي
+	# العملة" - the player MAY re-roll - and this function returns the coin synchronously, so an answer would only
+	# arrive after the caller had already branched on the toss (measured on tip 88b461e6: with 2726 face-up the old
+	# code re-tossed tails into heads, negated the attack and moved p1.lp 8000 -> 7500 with no prompt, and spent the
+	# once-per-turn mark_opt the card grants the player). Until a caller can wait for the answer (coin_toss_then),
+	# the card does nothing instead of choosing for the player.
 	state(duel)["last_coin"] = r # 1 = Heads, 0 = Tails
 	return r
 
