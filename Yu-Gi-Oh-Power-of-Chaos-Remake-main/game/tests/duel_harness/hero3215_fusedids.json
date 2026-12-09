@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "FUSEDIDS-FUSION 3215 Grandmerge fused from Avian 2555 + Burstinatrix 2557 by Polymerization: the store holds both materials for its zone (fusedids.0 == 2). Before the fix on_summon_or_flip recorded nothing on the native route and this read -1 (no entry)",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3215
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3215,
+    "p0.fusedids.0": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "FUSEDIDS-NONFUSION 3687 is Special Summoned by Tributing Dreadmaster 3916, not by a Fusion Summon, so no material id may be recorded for its zone. The engine stamps zone bit 14 on this summon, so on_summon_or_flip does treat it as a fusion and records an EMPTY list: the assertion is 0 materials (fusedids.1 == 0), and -1 would mean no entry at all. Both are empty; a recorded material reads 1 or more and this cell fails",
+   "seed_deck40": true,
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "card": 3687,
+    "loc": "fusion",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "frames": 240
+   },
+   "expect": {
+    "p0.field.1": 3687,
+    "p0.grave.has:3916": true,
+    "p0.fusedids.1": 0
+   }
+  }
+ ]
+}

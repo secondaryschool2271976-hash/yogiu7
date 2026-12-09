@@ -10744,6 +10744,20 @@ func _query(duel, q: String) -> Variant:
 			var pf_v: Variant = pf_r.get("value")
 			print("  PFLAG p%d.%s = %s (%s)" % [p, pf_nm, str(pf_v), "bool" if pf_v is bool else ("int" if pf_v is int else ("float" if pf_v is float else "other"))])
 			return pf_v
+		"fusedids":
+			# pP.fusedids.Z = how many material ids state["fused_ids"] holds for the card now in P's Monster Zone Z,
+			# or -1 when that zone has NO entry at all. -1 and 0 are different states on purpose: an empty list is a
+			# fusion that recorded nothing, -1 is a card nothing ever recorded for (a non-fusion Special Summon). The
+			# store is keyed by the card index in the zone, the same key _note_fusion_materials writes. Read-only.
+			var fi_z := int(parts[2])
+			var fi_idx: int = CustomDuelOps.zone_idx(duel, p, fi_z)
+			var fi_all: Dictionary = CustomDuelOps.state(duel).get("fused_ids", {})
+			var fi_key := str(fi_idx)
+			if fi_idx == 0 or not fi_all.has(fi_key):
+				print("  FUSEDIDS p%d.z%d NO ENTRY -> -1" % [p, fi_z])
+				return -1
+			print("  FUSEDIDS p%d.z%d = %s" % [p, fi_z, str(fi_all[fi_key])])
+			return (fi_all[fi_key] as Array).size()
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
 		"netop23": return _net_op15(23)
