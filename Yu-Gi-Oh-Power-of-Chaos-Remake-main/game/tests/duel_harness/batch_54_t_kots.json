@@ -1,0 +1,225 @@
+{
+ "scenarios": [
+  {
+   "name": "ALREADY-WORKING: 2545 Dark Paladin from its two real materials, Dark Magician + Buster Blader",
+   "note": "Positive companion for the two cells below, and the drive check: Polymerization 1003 with Dark Magician 34 and Buster Blader 808, the two materials Dark Paladin 2545 names. A green here means the fusion drive itself works, so a red in the substitute cell below is about the substitute clause and not about the fixture.",
+   "hand": [
+    [
+     1003,
+     34,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: 108 Goddess with the Third Eye as the substitute for Dark Magician, the same clause on a card the port does register",
+   "note": "Companion for the 2596 cell: the same hand, the same Fusion Summon, and the substitute card swapped for 108 Goddess with the Third Eye, one of the four ids the port's substitute query registers (duel_port_e.gd f563b40 lists 0x6c, 0x101, 0x10c, 0x281 = 108, 257, 268, 641). A green here with a red on 2596 says the substitute machinery works and 2596 is the one card missing from the table, not that substitutes are broken in general.",
+   "hand": [
+    [
+     1003,
+     108,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "2596 King of the Swamp: used as the substitute for Dark Magician to Fusion Summon 2545 Dark Paladin",
+   "note": "Text: This card can be used as a substitute for any 1 Fusion Material whose name is specifically listed on the Fusion Monster Card, but the other Fusion Material(s) must be correct. You can discard this card to the Graveyard; add 1 Polymerization from your Deck to your hand. Hand: Polymerization 1003, King of the Swamp 2596 standing in for Dark Magician, and the real Buster Blader 808, so the Fusion Summon must produce 2545 if the substitute clause works. Drive note: after Polymerization resolves no material window opens (ui, list and dialog all empty, pending 0), and a hand click at that point Normal Summons the card, so the material selection is the engine's own; the substitute query it would need is duel_decl.gd f563b40, which returns _unported(0x563b40).",
+   "hand": [
+    [
+     1003,
+     2596,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "CONTROL 2596: the same Fusion Summon with a monster that is not a substitute in place of Dark Magician",
+   "note": "Named control for the cell above: the one thing changed is King of the Swamp 2596 for Avian 2555, a monster with no substitute clause. Dark Paladin 2545 needs Dark Magician by name, so this Fusion Summon must not produce it; a cell claiming it did must fail.",
+   "hand": [
+    [
+     1003,
+     2555,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   },
+   "expect_fail": true
+  }
+ ]
+}
