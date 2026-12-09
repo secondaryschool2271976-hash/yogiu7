@@ -4378,9 +4378,11 @@ static func on_end_phase(duel, turn_p: int) -> void:
 					var wy_self: int = CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_GRAVE, 3142)
 					if wy_self >= 0:
 						CustomDuelOps.banish_from_pile(duel, pl, CustomDuelOps.LOC_GRAVE, wy_self)
-					var wy_t: int = CustomDuelOps.choose_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes"))
-					if wy_t >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, pl, CustomDuelOps.LOC_GRAVE, wy_t, pl, true, false)
+					# "Special Summon 1 'Red-Eyes' monster from your GY" is the player's choice of WHICH one: this arm
+					# used to score the Graveyard and take the winner with no list window. Cell: lane_pick_3142.json.
+					CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes"), true, func(wy_t: int) -> void:
+						if wy_t >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, pl, CustomDuelOps.LOC_GRAVE, wy_t, pl, true, false))
 				if not CustomDuelOps.ask_optional(duel, pl, CustomDuelOps.effect_prompt(duel, 3142), wy_run):
 					wy_run.call()
 		# D.D. Scout Plane in Banished -> SS Attack Position

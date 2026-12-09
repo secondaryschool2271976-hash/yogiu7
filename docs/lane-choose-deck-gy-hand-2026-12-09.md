@@ -82,9 +82,26 @@ Deck.
 Log evidence (patched): `PICKLINE handler marks=0 keep=[0, 2] -> idx=0` and `marks=1 ... -> idx=2`.
 Both runs `EXIT code=0` patched, `EXIT code=1` unpatched.
 
-### The three code changes
+### 3142 Red-Eyes Wyvern — Graveyard pick
 
-`custom_effects_monsters_2.gd` only. All three replace a bare `choose_pile_card` + move with `choose_pile_then`,
+Printed: in your End Phase, if you did not Normal Summon/Set, banish this card from your GY to Special Summon 1
+"Red-Eyes" monster from your GY. The body inside `ask_optional` scored the Graveyard and summoned the winner.
+
+`tests/duel_harness/lane_pick_3142.json`: Wyvern 3142, Red-Eyes Black Dragon 81 and Red-Eyes Darkness Dragon
+2627 in the GY, `act kind end_phase_tick`, `answers [1, 0]`.
+
+| tree | row 0 cell | row 1 cell |
+| --- | --- | --- |
+| unpatched | **RED** - `expected p0.field.0 == 81.0, got 2627`, `no list window opened for them` | GREEN (the scorer also took 2627) |
+| patched | **GREEN**, 81 on the field | **GREEN**, 2627 on the field |
+
+Log evidence (patched): `PICKLINE handler marks=0 keep=[0, 1] -> idx=0` and `marks=1 ... -> idx=1`. Both runs
+`EXIT code=0` patched. A cosmetic count line remains: `1 of 2 declared answers were never used` (only one
+dialog fires here), which the harness counts but does not judge.
+
+### The four code changes
+
+`custom_effects_monsters_2.gd` only. All four replace a bare `choose_pile_card` + move with `choose_pile_then`,
 which opens the engine's list and falls back to the scored pick only when there is nobody to ask (CPU, net,
 replay, headless) — the same shape `2766 Soul Demolition` already uses.
 
@@ -111,7 +128,6 @@ it with `choose_pile_card` (score) or with the first legal copy:
 | 2577 Fallen Paradise of the Sacred Beasts | `custom_effects_spells.gd:1348` | hand → Deck → GY → banish | `choose_pile_card` per pile, first pile that has a match wins; no window |
 | 3232 (Yubel line) "add 1 ... from your Deck to your hand, or Set it" | `custom_effects_monsters_2.gd:3586` | Deck | `choose_pile_card`, then `set_st_from_pile` / `add_from_pile_to_hand` |
 | 3230 / 3231 Yubel revive | `custom_effects_monsters_2.gd:3619`, `:3652` | hand / Deck / GY | `choose_pile_card` "first legal copy" (the comment says the location is the player's choice) |
-| 3142 Red-Eyes line | `custom_effects_monsters_2.gd:4361`, `:4367` | GY | `choose_pile_card` (twice: the gate and the body) |
 | 2836 Dark Scorpion Burglars | `custom_effects_monsters_2.gd:3150` | opponent's Deck | `choose_pile_card` — the opponent's choice, so this only bites when the opponent is the local player |
 
 None of these has a cell yet. They are listed so the next run starts from a list, not from a re-read.
@@ -141,7 +157,7 @@ These are not failures. A lane that "fixes" them would be changing the card.
 ## What this lane did not do
 
 - No gate, no build, nothing published. `release/feed` is another lane's.
-- 92 card blocks in the four effect files touch a pile pick; 3 are fixed and measured here, 5 are listed above
+- 92 card blocks in the four effect files touch a pile pick; 4 are fixed and measured here, 4 are listed above
   as FAILS by code reading, and the rest are the correct-asks / correct-randoms / no-choice rows.
 - The `declare_picks` key is not needed for these two cards (their windows are list windows answered by
   `list_picks`, `credited_list=1`); a cell that declares `declare_picks` alone gets row 0 silently.
