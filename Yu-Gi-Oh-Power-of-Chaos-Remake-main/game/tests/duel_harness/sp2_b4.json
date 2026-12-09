@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "2810 Card Shuffle: pay 300 LP, answer both shuffle prompts",
+   "hand": [
+    [
+     2810
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2810,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 7700
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "2743 Emergency Provisions: two own face-up Spells, send one to the GY for +1000 LP",
+   "hand": [
+    [
+     2743
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2522,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2743,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 9000,
+    "p0.grave.count": 1
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "2719 A Wingbeat of Giant Dragon: return Blue-Eyes 2000 to hand, destroy the opponent's set S/T",
+   "hand": [
+    [
+     2719
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2719,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.has:2000": true,
+    "p1.field.5": 0
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "name": "2646 Skyscraper 2 - Hero City: activate from hand with an EMPTY GY lands in the field zone",
+   "hand": [
+    [
+     2646
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.10": 2646
+   }
+  },
+  {
+   "name": "2645 Skyscraper control: activate from hand lands in the field zone",
+   "hand": [
+    [
+     2645
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2645,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.10": 2645
+   }
+  },
+  {
+   "name": "2755 Smoke Grenade of the Thief: activate, equip link to 7 at z0",
+   "hand": [
+    [
+     2755
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2755,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.equip_link.5": 2755,
+    "p0.equip_link_tgt.5": 0
+   }
+  },
+  {
+   "name": "2756 Heart of Clear Water: activate on an 800 ATK monster, equip link stays",
+   "hand": [
+    [
+     2756
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2756,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.equip_link.5": 2756,
+    "p0.equip_link_tgt.5": 0
+   }
+  }
+ ]
+}
