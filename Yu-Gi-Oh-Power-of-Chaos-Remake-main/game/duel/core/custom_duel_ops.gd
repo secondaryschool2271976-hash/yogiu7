@@ -2835,7 +2835,16 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		var info: int = duel.m.local(0x14)
 		duel.m.set_u16(info, idx)
 		duel.m.set_u16(info + 2, p)
+		# The Joey destroy primitive dispatches the destroyed hook from inside f576960, where by_battle is not a parameter
+		# (that signature lives in generated code), so the flag travels as a state key for the length of this call. Without
+		# it the hook always heard false and every "destroyed by battle" gate on this path stayed shut.
+		var prev_dbb: Variant = state(duel).get("destroy_by_battle", null)
+		state(duel)["destroy_by_battle"] = by_battle
 		duel.f577880(info, p, z)
+		if prev_dbb == null:
+			state(duel).erase("destroy_by_battle")
+		else:
+			state(duel)["destroy_by_battle"] = prev_dbb
 	else:
 		duel.f54de00(p, z, 1, 1, by_battle)
 	state(duel)["destroying_monster_zone"] = []

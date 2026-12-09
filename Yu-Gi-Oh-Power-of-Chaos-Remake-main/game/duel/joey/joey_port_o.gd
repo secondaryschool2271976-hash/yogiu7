@@ -17,6 +17,10 @@ func f576940(info: int, mask: int) -> int:
 ## (576300/576360), aplica 576b30 a cada una empezando por el jugador del turno y devuelve los
 ## bits de a577f0 que cambiaron. info apunta a {u16 indice de la carta causante, u16 lado}.
 func f576960(info: int, mask: int, kind: int, flags: int) -> int:
+	# How this destruction happened, handed over by CustomDuelOps.destroy_zone through a state key for the length of its call.
+	# A state key and not a parameter because f576960 is declared in the generated joey_decl.gd with a fixed arity, and the
+	# Core half of this same fix (duel_port_e.gd) threads it as a parameter only because that signature is ours to change.
+	var jb_by_battle: bool = bool(CustomDuelOps.state(self).get("destroy_by_battle", false))
 	var old := m.u32(_JO_DESTROYING)
 	var face := (flags >> 1) & 1
 	var hit := f576300(info, mask, face) & 0xffffffff
@@ -56,7 +60,7 @@ func f576960(info: int, mask: int, kind: int, flags: int) -> int:
 				var raw_id := cards.id_of(m.u16(JoeyMem.zone(q, z)) & 0xfff) & 0xffff
 				var was_set_facedown: bool = z >= 5 and (m.u8(JoeyMem.zone(q, z) + JoeyMem.Z_FLAGS) & 2) == 0
 				if f576b30(q, z, k, (int(side != q) + flags) & 0xffffffff, m.u16(info)) != 0 and (k == 0xe or k == 0xf):
-					CustomCardEffects.on_destroyed(self, q, raw_id, false, side != q)
+					CustomCardEffects.on_destroyed(self, q, raw_id, jb_by_battle, side != q)
 					if k == 0xe:
 						CustomCardEffects.on_sent_to_gy(self, q, raw_id, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 						# Joey parity with f54de00: native sends must also register in sent_gy_this_turn (2988, 3139).
