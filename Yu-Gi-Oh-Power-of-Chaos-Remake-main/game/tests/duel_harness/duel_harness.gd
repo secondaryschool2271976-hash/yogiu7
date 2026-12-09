@@ -162,6 +162,14 @@ const ACT_KINDS := [
 var blocked_by_engine := 0
 var _blocked_keys := {}
 var _all_blocked_cell: bool = false   # this cell's every expect key was BLOCKED-BY-ENGINE: no claim was tested, so no GREEN
+var _sc_unmeasured: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
+var _sc_unmeasured_count: int = 0
+var _sc_unmeasured_instrument: bool = false  # true when the reason is the INSTRUMENT's own guard, not an unanswered prompt     # cells that came back UNMEASURED this run (its own third state, never a pass, never a card finding)
+var _unmeasured_cells: Array[String] = []
+## INSTRUMENT guards raised so far: the harness itself says the thing did not happen (an unknown act kind, a budget
+## blowout, a refused zone read, a stalled effect, a partly blocked claim, an act that never asserted, a setup step that
+## did not apply). NEVER absorbable by expect_guards: an allowance covers a cell's own doubtful guards, not the tool's.
+var _instrument_guards: int = 0
 var _unasserted_guards: int = 0       # UNASSERTED guards raised so far: a cell with no claim, never absorbable by expect_guards
 ## Engine capabilities decided once at startup by _probe_capabilities(): name -> bool. A key whose capability is absent is
 ## BLOCKED-BY-ENGINE under that name (see _is_blocked_key and the "== BLOCKED-BY-ENGINE" line).
@@ -286,7 +294,7 @@ var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left o
 
 ## Flags this file reads as --name=value. Anything else WITH a value is refused: a flag nobody reads is a lane
 ## believing it set something, and that is how `--game kaiba` (space form) ran every "Kaiba" cell as Yugi.
-const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump", "cases"]
+const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump", "cases", "pack-md5"]
 ## Bare flags (presence only) that this file or its runners pass. --strict is the default and is accepted so
 ## corpus.sh keeps working; --control and --lenient are read by the runner below.
 const ARG_BARE_NAMES := ["control", "lenient", "strict", "refuse-unanswerable"]
@@ -374,6 +382,8 @@ func _check_act_kind_known(kind: String) -> void:
 			failures += 1
 			print("  !! ACT KIND REGISTRY UNAVAILABLE: this script's own source could not be read (own path '" + _self_path() + "'), so an act name with no handler cannot be caught and would fall through to the generic activate path")
 			guard_failures += 1
+			# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+			_instrument_guards += 1
 			return
 		var re := RegEx.new()
 		re.compile('act_kind == "([a-z0-9_]+)"')
@@ -389,6 +399,8 @@ func _check_act_kind_known(kind: String) -> void:
 		# activate path, that path asserts, and the cell reads green for a drive it never ran.
 		print("  !! UNKNOWN ACT KIND '%s': nothing in this file compares it, so it falls through to the generic activate path and the cell cannot measure what its name says" % kind)
 		guard_failures += 1
+		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+		_instrument_guards += 1
 
 
 ## META_SELFTEST_PATCH_0001
@@ -409,6 +421,8 @@ func _key_registry() -> Dictionary:
 		failures += 1
 		print("  !! KEY REGISTRY UNAVAILABLE: this script's own source could not be read (own path '" + _self_path() + "'), so an act/step key nothing reads cannot be caught and would be credited")
 		guard_failures += 1
+		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+		_instrument_guards += 1
 		return _known_keys
 	var re := RegEx.new()
 	re.compile('[A-Za-z_][A-Za-z0-9_]*\\.(?:get|has)\\("([A-Za-z0-9_]+)"')
@@ -1521,6 +1535,14 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 				id = int(vv)
 			elif typeof(vv) == TYPE_STRING and str(vv).is_valid_int():
 				id = int(vv)
+		elif rest.begins_with("cannormal.") or rest.begins_with("canspecial."):
+			# The card id IS the key's second segment for the two summon-gate readers (pP.cannormal.<id>[.<tribute>]),
+			# so the extractor has it in hand and only had to be told where to look. Before this, every gate assert
+			# was counted UNATTRIBUTABLE: the wrong-player guard never compared it, and a guard that silently skips a
+			# claim is the defect this whole pass exists to name.
+			var gs: PackedStringArray = rest.split(".")
+			if gs.size() >= 2 and str(gs[1]).is_valid_int():
+				id = int(gs[1])
 		if id <= 0:
 			# ATTRIBUTABLE OR NOT: this claim names a player and the extractor found no card id in it. It is counted
 			# here rather than skipped in silence, because a guard that reports only what it can attribute must also
@@ -1738,6 +1760,10 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 ## way to untangle it was a lane that happened to keep its md5 by hand; the trailer now prints it itself.
 var _self_md5: String = ""
 var _self_lines: int = 0
+## PACK IDENTITY (2026-12-09): the md5 of the card_id.bin the engine actually loaded. Two lanes measured the same card
+## id on different packs in the same hour and got opposite answers (2500 was not a monster on one of them), and nothing
+## in either header would have said so. Printed with every cell, and a mismatch is UNMEASURED, never a green.
+var _pack_md5: String = ""
 
 func _self_identity() -> void:
 	var src := _self_src()
@@ -1879,6 +1905,10 @@ func _run() -> void:
 		# silent: a lane that meant Kaiba or Joey sees the word DEFAULT on its own log line.
 		print("== GAME yugi (DEFAULT: no --game= was passed; write --game=<id> to name it)")
 	var data := _arg("data")
+	var _pack_path: String = data.path_join("common/bin/card_id.bin") if data != "" else ""
+	_pack_md5 = FileAccess.get_md5(_pack_path) if _pack_path != "" and FileAccess.file_exists(_pack_path) else "MISSING"
+	var _pack_want_run: String = _arg("pack-md5", "")
+	print("== PACK card_id.bin md5=%s path=%s%s" % [_pack_md5, _pack_path, "" if _pack_want_run == "" else " expected=%s %s" % [_pack_want_run, "MATCH" if _pack_want_run == _pack_md5 else "MISMATCH"]])
 	var path := _arg("scenarios", "res://tests/duel_harness/redeyes.json")
 	var only := _arg("only")
 	# SPEED (patch 12c): --scenarios=a.json,b.json runs every file in ONE process, so the engine's own
@@ -2163,11 +2193,14 @@ func _run() -> void:
 				guard_failures += 1
 				failures += 1
 		var fail_before := failures
+		_sc_unmeasured = ""
+		_sc_unmeasured_instrument = false
 		var guard_before := guard_failures
 		var _ga_before := guards_absorbed
 		var _pg_before: int = _pump_gap_guards
 		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
+		var _ig_before: int = _instrument_guards
 		_ctl_broken_this_cell = false
 		if _is_synthetic_question(sc):
 			_synthetic_cells.append(_sc_name)
@@ -2230,6 +2263,17 @@ func _run() -> void:
 		# A prompt still open when the scenario ends means the resolution stopped waiting for an answer, so whatever
 		# came after it in the card's resolution never ran. Only the resolve path had this check (EFFECT STALLED);
 		# every other act path could end with a dialog or a list left hanging and still read green.
+		# PACK MISMATCH is UNMEASURED, not a card finding: a cell measured on the wrong pack measures a different card.
+		if _sc_unmeasured == "" and failures == fail_before:
+			var _pw_cell: String = str(sc.get("expect_pack_md5", ""))
+			if _pw_cell != "" and _pw_cell != _pack_md5:
+				_sc_unmeasured = "pack card_id.bin md5 %s is not the expected %s" % [_pack_md5, _pw_cell]
+			elif _pack_want_run != "" and _pack_want_run != _pack_md5:
+				_sc_unmeasured = "pack card_id.bin md5 %s is not the run's --pack-md5 %s" % [_pack_md5, _pack_want_run]
+			if _sc_unmeasured != "":
+				_sc_unmeasured_count += 1
+				_unmeasured_cells.append(_sc_name)
+				print("  == UNMEASURED '%s': %s. A cell measured on the wrong pack measures a different card, so it is not a card verdict." % [_sc_name, _sc_unmeasured])
 		if _cur != null and not bool(sc.get("allow_open_prompt", false)):
 			var oc := ""
 			var oc_d = _cur.get("dialog_open")
@@ -2251,9 +2295,21 @@ func _run() -> void:
 			if oc == "" and oc_u != null and not oc_u.is_empty():
 				oc = "ui_pending is still set: " + str(oc_u).substr(0, 80)
 			if oc != "":
+				# UNMEASURED (2026-12-09): the engine asked and nobody answered, so nothing after that point in the cell
+				# is evidence. When nothing ELSE in the cell failed, that is a third state - not a pass, not a card
+				# finding - recorded with the prompt's own text. When the cell also failed on its own it stays RED and
+				# the prompt is printed beside it: a red with an unanswered question behind it is still a red.
 				print("  !! PROMPT LEFT OPEN at scenario end in '%s' (%s): the resolution stopped waiting for an answer, so anything after it never ran. Declare allow_open_prompt if the open prompt is the thing under test." % [_sc_name, oc])
-				guard_failures += 1
-				failures += 1
+				if failures == fail_before:
+					_sc_unmeasured = oc
+					_sc_unmeasured_count += 1
+					_unmeasured_cells.append(_sc_name)
+					print("  == UNMEASURED '%s': the engine asked and nobody answered (%s). Nothing after that point is evidence: this cell is not a pass and not a card finding." % [_sc_name, oc])
+				else:
+					guard_failures += 1
+					# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+					_instrument_guards += 1
+					failures += 1
 		if bool(sc.get("characterization", false)):
 			# Characterization: records observed behavior only. Never counted as a pass or a failure, and the trailer says so.
 			var cfail := failures - fail_before
@@ -2320,7 +2376,8 @@ func _run() -> void:
 			# UNASSERTED list; adding it to failures charged one fact twice and made a no-claim cell read as a rejected
 			# claim, which is the number a lane uses to decide a card is broken. The run's non-zero exit carries it.
 			pass  # counted by _cell_bucket(_sc_name, "no_declared_claim") at the verdict
-		var _absorbable: int = maxi(0, guards_here - _ua_here)
+		var _ig_here: int = _instrument_guards - _ig_before
+		var _absorbable: int = maxi(0, guards_here - _ua_here - _ig_here)
 		# A declared allowance never reduces guard_failures (that counter is increment-only), so the guards it covers are
 		# counted here and printed: a cell that stays green under an allowance must still say how many guards it covered.
 		var _absorbed_here: int = mini(_absorbable, allowed_guards)
@@ -2332,6 +2389,19 @@ func _run() -> void:
 		if _charged_here > 0:
 			print("  !! UNDECLARED GUARD: %d guard(s) past the declared expect_guards=%d (a guard is a cell that could not prove its claim)" % [_charged_here, allowed_guards])
 			failures += _charged_here
+		# THE ALLOWANCE FLOOR, verdict half. A guard the instrument raises about ITSELF (an act kind with no handler, a
+		# budget blowout, a refused zone read, a stalled effect, a partly blocked claim, an act that never asserted, a setup
+		# step that did not apply) is subtracted above and can never be absorbed: an allowance is for the cell's own doubtful
+		# guards, not for the tool's own doubt. When it is the ONLY thing wrong the cell is UNMEASURED - the harness knows
+		# nothing was measured, and calling that RED would report a card finding the instrument never made.
+		if _ig_here > 0:
+			print("  !! INSTRUMENT GUARD: %d guard(s) where the HARNESS ITSELF says the thing did not happen; expect_guards cannot cover them (absorbed %d)" % [_ig_here, _absorbed_here])
+		if _ig_here > 0 and failures == fail_before and _sc_unmeasured == "":
+			_sc_unmeasured = "%d instrument guard(s): the harness itself says the thing did not happen, so there was nothing to measure" % _ig_here
+			_sc_unmeasured_instrument = true
+			_sc_unmeasured_count += 1
+			_unmeasured_cells.append(_sc_name)
+			print("  == UNMEASURED '%s': %s. An allowance cannot buy a measurement the instrument never made." % [_sc_name, _sc_unmeasured])
 		# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
@@ -2363,6 +2433,8 @@ func _run() -> void:
 		elif _cell_role == "control":
 			_cell_bucket(_sc_name, "controls_broken")
 			_sc_role_control_broken += 1
+		elif _sc_unmeasured != "":
+			_cell_bucket(_sc_name, "unmeasured")
 		elif _cell_red:
 			_cell_bucket(_sc_name, "rejected")
 		elif _cell_weak_reason != "":
@@ -2382,6 +2454,8 @@ func _run() -> void:
 			_cell_verdict = "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)"
 		elif _cell_weak_reason != "" and not _cell_red:
 			_cell_verdict = "WEAK (asserted, but its own declaration says the claim cannot catch a defect: %s - not a pass, not a card finding)" % _cell_weak_reason
+		elif _sc_unmeasured != "":
+			_cell_verdict = ("UNMEASURED (%s - not a pass, not a card finding)" % _sc_unmeasured) if _sc_unmeasured_instrument else ("UNMEASURED (the engine asked and nobody answered: %s - not a pass, not a card finding)" % _sc_unmeasured)
 		elif _ua_here > 0:
 			_cell_verdict = "NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)"
 		elif _cell_red:
@@ -2428,7 +2502,10 @@ func _run() -> void:
 	# false red. Until there is a per-cell signal that distinguishes "finished green without a CELL line" from "never
 	# reached a verdict", a cell that lands nowhere is caught by the mismatch line below, which names the count.
 	var _census_rejected: int = _sc_rejected
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken
+	# UNMEASURED is a bucket too (the third state): it was counted in _cell_bucket and left out of this sum, so a
+	# run with one UNMEASURED cell printed CENSUS MISMATCH "1 cell landed in no bucket" - a counter that does not add up
+	# is the defect this whole lane is about, so it is in the sum.
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -2508,7 +2585,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -2523,6 +2600,8 @@ func _run() -> void:
 	_godot_guard_postflight()
 	print("== SPEED TOTAL cells=%d proc_boot=%dms create=%dms start=%dms apply=%dms setup_idle=%dms act=%dms total=%dms%s" % [int(_sp_tot["cells"]), _t_proc, int(_sp_tot["create"]), int(_sp_tot["start"]), int(_sp_tot["apply"]), int(_sp_tot["setup"]), int(_sp_tot["act"]), int(_sp_tot["total"]), (" | timing=CONTENDED" if _timing_contended else "")])
 	print("== CELL BUDGET over_budget=%d idle_calls=%d idle_frames=%d" % [_cells_over, _idle_calls, _idle_frames])
+	if _sc_unmeasured_count > 0:
+		print("== UNMEASURED (the engine asked and nobody answered - not a pass, not a card finding): %d cell(s): %s" % [_sc_unmeasured_count, ", ".join(_unmeasured_cells)])
 	print("== HARNESS md5=%s lines=%d elapsed=%.1fs%s (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0, (" CONTENDED" if _timing_contended else "")])
 	# A file whose cell certifies a HOOK rather than a card prints its scope at the TOP of the trailer. A limitation
 	# that lives only in a comment or a fixture note gets cited as the real proof by the next person in a hurry.
@@ -3084,6 +3163,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if sc.has("phase") or _ph_decl != 2:
 		print("  phase: report byte -> %d%s. No phase-ENTRY step ran (README: writing the phase byte does not enter a phase), so a phase-gated effect has not been entered - use st_native end_phase / auto_turn when the cell needs the entry." % [_ph_decl, "" if sc.has("phase") else " (DEFAULT, not declared)"])
 	print("=== %s" % name)
+	# THREE HASHES, every cell: the instrument, the pack, and (in the trailer) the tip. A result quoted without these is
+	# not reproducible, and today two lanes quoted the same card id off two different packs.
+	print("=== HASHES harness=%s pack_card_id=%s" % [_self_md5, _pack_md5])
 	# The defaults a result is quoted with: first player, seed, and deck composition (filler = the 40
 	# stand-in Traps any undeclared deck gets; deck_only = the scenario declared its deck).
 	# THREE MODES, THREE VALUES. seed_deck40 is a declared 40-card pool and it is neither deck_only nor the filler
@@ -7727,6 +7809,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_turn_no_tp_executed += 1
 					var _tw_addr2: int = JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2
 					print("  !! TURN STEP WITHOUT tp: '%s' set the turn counter to %d and LEFT THE TURN PLAYER AT %d - the step did not say whose turn this is (counted in the trailer as turn_no_tp)" % [name, int(step["n"]), eng.m.u8(_tw_addr2) & 1])
+			elif typ == "enter_phase":
+				# ENTER a phase through the ENGINE's own phase command, not by writing the byte. f402840
+				# (duel/core/duel_cmds.gd:479, command ids 0x50-0x55) is what the game runs when a player clicks
+				# through phases: step 0 XORs bits 1-3 of 0xa133f2 and presents "phase", the next call finishes it.
+				# Writing the byte directly does NOT enter a phase, and st_native's attack waits for curph == 3, so a
+				# battle cell could not be expressed without this. Every call prints the phase it read, so the
+				# _unported stub in duel_decl.gd shows up as a line that never moves instead of a silent pass.
+				var eph: int = int(step.get("n", 3))
+				var ep_from: int = int(CustomDuelOps.phase(eng))
+				var ep_calls: int = 0
+				for _ei in range(int(step.get("calls", 6))):
+					var _er: int = int(eng.f402840(eph))
+					ep_calls += 1
+					duel.frame()
+					print("  STEP enter_phase call=%d want=%d ret=%d phase=%d | %s" % [_ei, eph, _er, int(CustomDuelOps.phase(eng)), _state(eng)])
+					if int(CustomDuelOps.phase(eng)) == eph:
+						break
+				for _ef in range(int(step.get("frames", 30))):
+					duel.frame()
+				print("  STEP enter_phase DONE from=%d want=%d phase=%d calls=%d | %s" % [ep_from, eph, int(CustomDuelOps.phase(eng)), ep_calls, _state(eng)])
 			elif typ == "trim":
 				# trigger is discard_hand_slot's 4th argument (custom_duel_ops.gd:1686): 0 suppresses the engine's
 				# discard activation for the trigger-sensitive effect ids (0x215, 0x1ce); default keeps that.
@@ -9504,6 +9606,8 @@ func _budget_breach(where: String) -> void:
 		last = _state(_cur).substr(0, 400)
 	print("  !! CELL BUDGET EXCEEDED in %s (budget %dms, cell '%s'): the engine never went idle, so this cell has no verdict. LAST STATE: %s" % [where, _cell_budget_ms, _sc_cur, last])
 	guard_failures += 1
+	# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+	_instrument_guards += 1
 
 func _budget_hit() -> bool:
 	if _cell_over:
@@ -10682,6 +10786,8 @@ func _query(duel, q: String) -> Variant:
 				# fails the run (the verdict charges it), while the null this returns fails its own comparison in
 				# _eval_expect. Charging `failures` here as well would count the same key twice - the round-6 lesson.
 				guard_failures += 1
+				# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+				_instrument_guards += 1
 				return null
 			return CustomDuelOps.zone_id(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
@@ -11727,6 +11833,8 @@ func _judge_stall(duel) -> void:
 		return
 	printerr("!! EFFECT STALLED: a prompt opened during resolution and the answer pass left it open (resolved=true is the return value, not completion) - declare act.drive + act.dlg_ans or act.answers/list_picks. %s" % _stall_note)
 	guard_failures += 1
+	# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+	_instrument_guards += 1
 	if not (_sc_cur in _stalled_cells):
 		_stalled_cells.append(_sc_cur)
 
@@ -11784,6 +11892,8 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		# compare while the blocked ones were never looked at, and the old code only failed the ALL-blocked case. Counted
 		# as a guard, so it has to be declared with expect_guards and shows up as guards_absorbed in the trailer.
 		guard_failures += 1
+		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+		_instrument_guards += 1
 		if not _partial_blocked.has(name):
 			_partial_blocked[name] = true
 		print("  !! PARTLY BLOCKED: %d of %d expect key(s) were never compared on this tree; this cell's green covers only the other %d" % [_blk_n, ex.size(), ex.size() - _blk_n])
@@ -11993,6 +12103,8 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 		print("  !! ACT DID NOT ASSERT: '%s' declared an act and an expect, but the act never reached its own check - one guard is raised (an undeclared guard is a failure), and the expects below are a setup check, not a verdict." % name)
 		print("  !! LATE ROUTE: the claim is re-read below against the final board; the route itself costs one guard, never a second failure event: ", name)
 		guard_failures += 1
+		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+		_instrument_guards += 1
 		var eng = _cur.engine if _cur is JoeyPresentationAdapter else _cur
 		_check_expect(eng, sc)
 	elif not has_ex and _sc_checks == 0:
@@ -12751,6 +12863,8 @@ func _activate_spell_to_gy(eng, p: int, cid: int, loc: int) -> void:
 	if c.is_empty():
 		print("  !! SPELL->GY: extra_cards.json has no row for %d, so the placement was NOT applied" % cid)
 		guard_failures += 1
+		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
+		_instrument_guards += 1
 		return
 	if str(c.get("category", "")) != "spell":
 		return

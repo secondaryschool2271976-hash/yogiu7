@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "H3402 GATE OPEN: P0 card destroyed with the source named as P1 (src_p=1) -> Hapi's prompt opens and its effect moves P1's grave cards to the hand",
+   "field": [
+    [
+     {
+      "card": "Hapi, Guidance of Horus",
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81,
+     81
+    ]
+   ],
+   "answers": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "list_picks": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.count": 0
+   }
+  }
+ ]
+}
