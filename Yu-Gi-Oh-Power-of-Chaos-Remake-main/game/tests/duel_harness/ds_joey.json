@@ -168,7 +168,11 @@
    "hand": [
     [
      1528,
-     3610
+     3610,
+     1541,
+     1542,
+     1543,
+     1544
     ],
     []
    ],
@@ -179,14 +183,24 @@
     },
     {
      "p": 0,
-     "card": 3610
+     "card": 1541
+    },
+    {
+     "p": 0,
+     "card": 1542
+    },
+    {
+     "p": 0,
+     "card": 1543
+    },
+    {
+     "p": 0,
+     "card": 1544
     }
    ],
    "act": {
     "p": 0,
-    "kind": "sanct_place",
-    "bz": 5,
-    "n": 4
+    "kind": "sanct_final"
    },
    "expect": {
     "p0.final": 1,
@@ -195,12 +209,49 @@
     "p0.spirit.2": true,
     "p0.spirit.3": true
    },
-   "answers": [
-    1,
-    1,
-    1,
-    1
-   ]
+   "pretm": [
+    {
+     "p": 0,
+     "st": 6,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 7,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 8,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 9,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "note": "Rebuilt like the Core twin: the four Spirit Messages are declared in Joey S/T zones and activated as monsters with the sanct mark, instead of four placements in one turn. The old shape placed one letter and marked the three filler Traps that were already in zones 1-3, so final=0 was the engine answering a board that held one letter - the cell was the defect, not the engine."
   },
   {
    "name": "dsj_final_missing_letter_control",

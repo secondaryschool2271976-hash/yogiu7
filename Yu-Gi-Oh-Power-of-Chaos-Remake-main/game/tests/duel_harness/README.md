@@ -45,6 +45,20 @@ Three hypotheses died on this question, kept here so nobody revives them:
   fuse. The experiment that seemed to refute it earlier was corrupted: it restored a value of 0 onto a field
   that was already 0, so it tested nothing. Invalid is not negative.
 
+## The spirit reader answers for a Spirit Message, not for the mark
+
+`pP.spirit.Z` used to ask only `is_spirit_monster`, which is the sanct mark on the zone plus "not the field zone".
+Measured on `dsj_final_counts_monster_letters`: a Joey cell that tried four Destiny Board placements in one turn
+left zones 1-3 holding filler Traps and still carrying the mark, so the reader answered true for a filler while
+the engine answered `final = 0` - and the engine was right. The reader now also requires the zone to hold one of
+1541..1544, which is what every cell asserting it means. No existing cell changes: the only cells that assert a
+spirit are the nine in `dark_sanctuary.json`, `ds_joey.json` and `ds_spirit_selftest.json`, they assert it on a
+real letter, and the selftest stays green both ways.
+
+The mark on a filler is unreachable in real play and is recorded here as hardening only: with one placement the
+only mark is on the real letter (measured), and the filler marks need four placements in a single turn, which
+Destiny Board does not allow. No engine change was made for it.
+
 ## Harness lineage: which md5 is which (2026-12-08)
 
 One census md5 is current: `a81aaa88`, on top of the shipped harness at `5d37d639` (`4eeab60f`, 12877 lines), which carries the setup clear. The census builds below it are named so a second census md5 cannot appear without a reason next to it. The census differs from the shipped harness in the CENSUS only; the duel path is the same code.
