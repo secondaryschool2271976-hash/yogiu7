@@ -59,13 +59,22 @@ automatic highest is correct and only the tie-break is missing; 2521 Bottomless 
 
 ## 4. Measured vs not (honest ledger)
 
-- **MEASURED, and it does not witness the pick:** `tests/duel_harness/p2529_settrap_picker.json` (Compulsory
-  Evacuation Device, a return-to-hand target = this lane) is **RED on this tree**: 2 of 4 cells rejected,
-  `!! AUTO-ANSWERED PROMPT ... msg -1 literal 'Choose the target' - no declared answer was consumed for this
-  window, so the ENGINE answered it`, and `expected p0.dlgseen == 2.0, got 1`. The cell was written against a
-  harness that opened two dialogs; the current one opens one, so the cell is stale and **cannot be quoted as
-  evidence that 2529's target is the player's**. It is the same class of defect the lane is hunting, in the
-  instrument rather than the card, and it needs re-cutting before anyone cites it.
+- **MEASURED GREEN - the lane's one honest CHOOSES cell for a field target:**
+  `tests/duel_harness/lane_choose_field_2529.json`, 3 cells, `EXIT code=0`, `judged_passed=3`, zero
+  AUTO-ANSWERED lines. 2529 Compulsory Evacuation Device ("Target 1 monster on the field; return it to the
+  hand") with Blue-Eyes 3000 and Red-Eyes 2400 on the opponent's side prints
+  `PROMPT opt Choose the target mode=list` and
+  `PROMPT options: ["Blue-Eyes White Dragon (opponent's)  ATK 3000", "Red-Eyes B. Dragon (opponent's)  ATK 2400"]`,
+  and the label the fixture declares decides the board: pick Blue-Eyes and `p1.field.0 == 81`, `p1.field.1 == 0`;
+  pick Red-Eyes and `p1.field.0 == 0`, `p1.field.1 == 2000`. The must-fail control declares the other label's
+  board and goes RED on both claims. The shape that makes this measure: `prompt_pick` (singular, installs the
+  hook) plus `prompt_picks` (the per-window label list), substring-matched against the printed options - the
+  `answers`/`list_picks` shape on the same card reports `AUTO-ANSWERED PROMPT` even when the row lands, because
+  the picker is a declare/list prompt, not a dialog the fixture can answer by number.
+- **STALE, do not quote:** `tests/duel_harness/p2529_settrap_picker.json` is **RED on this tree** (2 of 4 cells,
+  `!! AUTO-ANSWERED PROMPT ... msg -1 literal 'Choose the target'`, `expected p0.dlgseen == 2.0, got 1`). It was
+  written against a harness that opened two dialogs and the current one opens one, so it cannot be cited as
+  evidence about 2529 either way. `lane_choose_field_2529.json` supersedes it for this lane.
 - **UNMEASURED, with the reason:** the new `lane_choose_field_2594.json` (3 cells: pick row 1, pick row 0, and a
   must-fail control that claims the automatic board) is written and committed, but it cannot run yet:
   `!! FIELD ENTRY LOST AT SETUP ... player 0 zone 0 declared 2594 ... board now holds 0` and
@@ -77,19 +86,24 @@ automatic highest is correct and only the tie-break is missing; 2521 Bottomless 
 - So: **no green cell and no red control exist for the three fixes yet.** They are code changes with the
   engine's own prompt path behind them, and nothing more. Do not read them as measured.
 
-## 5. What the next run should do, in order
+## 5. Regression check after the edits (measured)
 
-1. Re-cut `p2529_settrap_picker.json` against harness `3f29005b` (one declare window, `answers` + `list_picks`
-   both declared - NOTES 11.10), then run it. That gives the lane its first honest CHOOSES cell for a field
-   target, and it is one of the four cards the user's complaint is about.
-2. Drive 2594 properly: place a Sacred Beast trap or use the fusion/`special_summon` act kind to get Uria onto
+`tests/duel_harness/ask_defer_2532.json` - GREEN, `EXIT code=0`, 8 claims - a `custom_effects_monsters_1.gd`
+monster effect still asks and resolves with the 2594/2516 edits in place. `p2529_settrap_picker.json` and
+`lane_choose_field_2529.json` both ran their traps through `custom_effects_traps.gd` with the 2779 rewrite in
+place, so that file loads and its trap dispatch still works.
+
+## 6. What the next run should do, in order
+
+1. Drive 2594 properly: place a Sacred Beast trap or use the fusion/`special_summon` act kind to get Uria onto
    the field, then activate the quick effect with two face-down S/Ts on the other side. `lane_choose_field_2594.json`
    is the cell waiting for that setup.
 3. Then 2516 and 2779, each as a pair (two picks, two outcomes) plus a must-fail control that claims the
-   automatic board.
+   automatic board. `lane_choose_field_2529.json` is the template: `prompt_pick` + `prompt_picks` with the
+   labels the PROMPT line prints.
 4. 2919 Formation Union: same shape, with a Union monster in hand and two legal hosts.
 
-## 6. Run line used here (measured)
+## 7. Run line used here (measured)
 
 ```
 xvfb-run -a /downloads/godotbin/Godot_v4.7.2-stable_linux.x86_64 --rendering-driver opengl3 --audio-driver Dummy \

@@ -1,0 +1,161 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60
+   },
+   "name": "2529 Compulsory Evacuation Device: two opponent monsters, the player picks Blue-Eyes and BLUE-EYES goes back to the hand",
+   "prompt_pick": "Blue-Eyes",
+   "prompt_picks": [
+    "Blue-Eyes"
+   ],
+   "expect": {
+    "p1.field.0": 81,
+    "p1.field.1": 0
+   },
+   "note": "The printed options are ['Blue-Eyes White Dragon (opponent's)  ATK 3000', 'Red-Eyes B. Dragon (opponent's)  ATK 2400'], so the label is how the player taps a row. Row 0 of that list is Blue-Eyes, and the assertion is the monster that LEFT, not the ATK it had."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60
+   },
+   "name": "2529 Compulsory Evacuation Device: same board, the player picks Red-Eyes and RED-EYES goes back to the hand",
+   "prompt_pick": "Red-Eyes",
+   "prompt_picks": [
+    "Red-Eyes"
+   ],
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 2000
+   },
+   "note": "The pair cell: same board, same act, one label different, opposite board. Together they say the pick decides."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60
+   },
+   "name": "CONTROL 2529: the Red-Eyes pick claiming the Blue-Eyes board must fail",
+   "prompt_pick": "Red-Eyes",
+   "prompt_picks": [
+    "Red-Eyes"
+   ],
+   "expect": {
+    "p1.field.0": 81,
+    "p1.field.1": 0
+   },
+   "expect_fail": true,
+   "note": "False-expect control: it declares the board the OTHER label produces. It must go RED, or the pair above is not measuring the label."
+  }
+ ]
+}
