@@ -332,3 +332,26 @@ activation path is not the same one. The 12 native Equip Spells stay UNMEASURED 
   pass, and the card opens no prompt, so this is not the designate class. The restriction is the native engine's
   and I did not find its flag in the custom code; the cell cannot yet tell "not implemented" from "the reader
   does not see it". Not called a defect, and not called a pass.
+
+## Update 3: cheap pile and LP movers, and why an attack-restriction cell cannot be read here
+
+**Counts now: 40 WORKS, 20 UNMEASURED, 75 NO CELL of 135.**
+
+Four more green in `sp2_b8.json`: 1183 Seal of the Ancients (pays its 1000 LP), 2507 Ancient Chant (Ra 2501 from
+the deck to the hand), 2806 Reversal Quiz (hand and field both emptied into the GY, 2 claims), 2809 Different
+Dimension Capsule (a card leaves the deck into the face-down banished pile).
+
+**1552 Vengeful Bog Spirit is UNMEASURED, not a FAIL, and so is 1230 Nightmare's Steelcage.** Both are
+original-game attack restrictions, and `pN.canatk` reads `CustomCardEffects.can_attack` - the CUSTOM predicate.
+A native card under 2500 that is not one of the five `NATIVE_OVERRIDES` (1532, 489, 540, 1048, 1521) has no
+custom handler, so whatever the native engine does about the attack never reaches that reader. A code read
+confirms there is no reference to card 1230 anywhere in `duel/core/*.gd`, while the custom predicate does carry
+clauses for cards it implements (2760 Array of Revealing Light, 2666 Thunderforce Attack, 3135 Inferno Fire
+Blast, 2977 Diffusion Wave-Motion). So the cell cannot tell "the engine does not restrict this" from "the reader
+cannot see the engine's restriction", and both stay UNMEASURED with that reason. The same applies to 1131
+Messenger of Peace, 1352 Insect Barrier and 1538 The Dark Door, which is why none of them got a cell.
+
+The rule this lane now applies: for an original-game card, only assert what a reader can actually see
+(`pN.lp`, the piles, `pN.field.Z`, `pN.up.Z`, `pN.atkpos.Z`, `pN.atk.Z`). A custom-only predicate like
+`pN.canatk` is a claim about the port's own rules, not about the native engine, and reading a native card's
+attack restriction through it would have produced a false RED.

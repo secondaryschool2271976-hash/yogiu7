@@ -1,0 +1,166 @@
+{
+ "scenarios": [
+  {
+   "name": "1183 Seal of the Ancients: pay 1000 LP and flip the opponent's face-down cards",
+   "hand": [
+    [
+     1183
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1183,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1183,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2507 Ancient Chant: The Winged Dragon of Ra 2501 from the deck to the hand",
+   "hand": [
+    [
+     2507
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2507,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.has:2501": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1552 Vengeful Bog Spirit: a monster summoned this turn cannot attack",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1552,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0,
+    "frames": 3
+   },
+   "expect": {
+    "p0.canatk.0": false
+   }
+  },
+  {
+   "name": "2806 Reversal Quiz: hand and field are sent to the GY",
+   "hand": [
+    [
+     2806,
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2806,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.count": 0
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2809 Different Dimension Capsule: one card leaves the deck face-down banished",
+   "hand": [
+    [
+     2809
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2809,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.banish.count": 1
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}
