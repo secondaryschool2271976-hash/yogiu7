@@ -2221,7 +2221,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	# This path skips the on_sent_to_gy dispatch that destruction reaches. Ra must still wake Immortal Phoenix (2504) in the GY.
 	if cid == 2501 and zone_idx(duel, p, z) == 0:
 		CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, LOC_FIELD_MONSTER, false)
-	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
+	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	sync_visuals(duel)
 	return true
@@ -2813,7 +2813,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), wedju_run)
 	process_pending_gy_banish(duel)
 	# Horus (3401..3404): a card you controlled left the field by an opponent's card effect.
-	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
+	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	return true
 
 
@@ -2831,7 +2831,7 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	else:
 		duel.f54e340(p, z, 1 if face_down else 0)
 	clear_zone_state(duel, p, z)
-	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
+	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)
 	return true
 
@@ -2853,7 +2853,7 @@ static func bounce_zone(duel, p: int, z: int) -> bool:
 	else:
 		duel.f54e420(p, z, 0)
 	clear_zone_state(duel, p, z)
-	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
+	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)
 	# Spring of Rebirth (2784): su controlador gana 500 cada vez que un monstruo vuelve a la mano.
 	for pl in 2:

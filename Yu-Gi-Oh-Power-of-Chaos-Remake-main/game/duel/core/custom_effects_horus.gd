@@ -125,6 +125,20 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			_sun_god_search(duel, p)
 			return true
 		if loc == CustomDuelOps.LOC_FIELD_ST and z >= 5:
+			# The activation of this Continuous Spell is offered at loc == HAND (can_activate) but RESOLVES at loc ==
+			# FIELD_ST: duel_port_f.gd:1633 derives the resolver's loc from the chain entry's zone, and the engine has
+			# already moved the card into its S/T zone by then. So the "when this card is activated" search has to run
+			# from this entry too. Opt slot 0 is the activation's own slot: if it is still unused this resolution IS
+			# the activation, and effect (3) waits for its own ignition activation (slot 1). Measured 2026-12-09: with
+			# only the HAND branch the search never ran on either the engine's chain or the harness's activate route.
+			# Only the engine's own chain resolution carries "chain_entry" (duel_port_f.gd:1633). That is what makes
+			# this resolution an ACTIVATION rather than the (3) ignition on a card that reached the field some other
+			# way, so the slot test alone is not enough: a fixture that drops the card face-up on the field also has
+			# slot 0 unused, and it must get effect (3), not the search.
+			if ctx.has("chain_entry") and CustomDuelOps.can_opt(duel, p, SUN_GOD, 0):
+				CustomDuelOps.mark_opt(duel, p, SUN_GOD, 0)
+				_sun_god_search(duel, p)
+				return true
 			CustomDuelOps.mark_opt(duel, p, SUN_GOD, 1)
 			_sun_god_effect(duel, p)
 			return true
@@ -209,13 +223,18 @@ static func _imsety_search(duel, p: int) -> void:
 
 ## A card that p controlled has left the field (destroyed, sent, banished or returned) by a card effect. Called from the
 ## destroy / send / banish / bounce paths. `opp_effect` is true when the effect belongs to the opponent.
-static func on_left_field(duel, p: int, left_cid: int, opp_effect: bool) -> void:
+static func on_left_field(duel, p: int, left_cid: int, opp_effect: bool, left_z: int = -1) -> void:
 	p &= 1
 	if not opp_effect or _in_damage_step(duel) or CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
 		return
 	for hz in _own_horus_zones(duel, p):
 		var cid: int = CustomDuelOps.zone_id(duel, p, hz)
-		if cid == left_cid and CustomDuelOps.zone_idx(duel, p, hz) == 0:
+		# Skip the zone the leaving card came from. That zone still READS the card here (the engine clears the index a
+		# frame later), so identity by card id is not enough: two copies of the same Horus monster are legal and
+		# skipping every zone that reads left_cid would also silence the survivor. left_z is the zone the caller took
+		# the card out of. The old test - cid == left_cid and zone_idx(duel, p, hz) == 0 - could never be true for a
+		# zone that still holds a card, so the monster fired its own trigger on its own departure.
+		if hz == left_z:
 			continue
 		if not CustomDuelOps.can_hopt(duel, p, cid, 3):
 			continue
