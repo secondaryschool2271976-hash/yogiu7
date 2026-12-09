@@ -690,6 +690,14 @@ func f405f90() -> int:
 	var p := cmd_player()
 	var index := f401ad0(cmd_a()) & 0xffff
 	var loc := cmd_b()
+	# 0xffff es el centinela de index_of (card_tables.gd:150-158): el id del comando no resuelve a
+	# ninguna fila. Todos los pasos de este manejador son sobre una carta que tiene que existir (subirla
+	# al tope del cementerio, reaction_flip, el destello), asi que con el centinela no hay nada que decir.
+	# Sin esto, el paso 2 presenta card_effect con f401a70(0xffff) = 0xffff, que no es una carta: el
+	# destello dibuja la cara UNKNOWN en el centro del campo.
+	if index == 0xffff:
+		finish()
+		return 0
 	match step():
 		0:
 			if loc == 0xe:
