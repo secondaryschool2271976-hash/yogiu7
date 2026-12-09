@@ -11225,6 +11225,18 @@ func _pump_gap(sc: Dictionary, why: String) -> void:
 
 
 func _pump_choices(duel, sc: Dictionary) -> void:
+	# Opt-in `list_close_capture` (default off): a prompt can open AFTER the one the pump just answered, so pump
+	# again while a pass still consumed a declared choice. With the key off this is the single pass it always was.
+	if not bool(sc.get("list_close_capture", false)):
+		_pump_choices_once(duel, sc)
+		return
+	for _i in 8:
+		var _before: int = _live_seen.size()
+		_pump_choices_once(duel, sc)
+		if _live_seen.size() == _before:
+			break
+
+func _pump_choices_once(duel, sc: Dictionary) -> void:
 	_choices_seen = []
 	if DisplayServer.get_name() == "headless":
 		var hs_act: Dictionary = sc.get("act", {})
@@ -12333,7 +12345,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			duel.list_close(row)
 		else:
 			duel.f407540(row, 1)
-			duel.list_close(1)
+			duel.list_close(row)
 		if _cap:
 			var _uic = _ui_owner(duel)
 			for _f in 120:
