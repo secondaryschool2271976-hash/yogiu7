@@ -124,3 +124,27 @@ That Kaiba and yugi agreeing cell for cell is why the other 33 cards are left yu
 
 - **3265 Divine Neos, cost-arm control** asserts `p0.grave.has:2521` false and 2521 is a filler id, so the control cannot fail for the reason its name states. The harness prints a fixture warning for it on every run. Fix or rename before it is trusted.
 
+
+## Corrections from lane 3545, 2026-12-09 (tree `cd955421`, harness `3f29005b`)
+
+Eleven ids were re-measured on the tip of `notes/coin-call-hero-audit`. Every row below is a cell that ran there;
+the run line is in `docs/lane-hero3545-2026-12-09.md`. Rows above this section that these cells contradict are named
+with the cell that contradicts them, and the row above is left as it was written so the two runs stay comparable.
+
+| card | cell | verdict on cd955421 | what changed or why it disagrees |
+|---|---|---|---|
+| 3216 | `hero_lane3545_atk.json` :: 3216 +300 ATK for each Elemental HERO in my GY (an effect-destroy puts a HERO in the GY, 2800 -> 3100) | GREEN | closes the UNMEASURED row above: the cell has an act that moves the value |
+| 3216 | `hero_lane3545_atk.json` :: CONTROL, the same act destroys a non-HERO and the ATK stays 2800 | GREEN | the other half of the clause |
+| 3220 | `hero_lane3545_atk.json` :: 3220 +300 ATK for each monster in my GY (3100 -> 3400) | GREEN | first measurement of the ATK clause |
+| 3220 | `hero_lane3545_atk.json` :: CONTROL, a destroyed Spell in the GY leaves it at 3100 | GREEN | |
+| 3220 | `hero_lane3545_protect.json` :: cannot be destroyed by card effects | GREEN | pair with the same act on 3216, which is destroyed |
+| 3211 | `hero_lane3545_atk_3211.json` :: +400 ATK for each card on the field (two cards -> one, 3800 -> 3400) | RED before `a039ddb5`, GREEN after | the tree had no 3211 arm in the static ATK table at all; the arm was added and the same cell now reads 3400 |
+| 3221 | `hero_lane3545_ignition.json` :: once per turn destroy all Spell and Trap Cards on the field | RED before `a039ddb5`, GREEN after | 3221 had no ignition branch and no `IDS` entry; both were added. The face-down control is GREEN both ways |
+| 3210 | `hero_lane3545_glow.json` :: rider, destroyed card is a Trap -> change to Defence | RED | the Trap is destroyed and Glow Neos takes the SPELL rider instead (`p0.direct.0` true, `p0.atkpos.0` true). Same with filler 2522 and with real Trap 2726; the raw zone word `p0.zb.0.6` reads 2 before and 2 after. Both ids are extra-pool (>= 2500), so the open question is whether `ctype` answers for the extra pool or the branch test is wrong - a native Trap id below 2500 settles it |
+| 3210 | `hero_lane3545_glow.json` :: rider, destroyed card is a Spell -> may attack directly | GREEN | |
+| 3214 | `hero_lane3545_name.json` :: the name becomes the sent material's (isnamed Avian true after, false with no activation) | GREEN | first measurement of the name clause |
+| 3227 | `hero_lane3545_ignition.json` :: second effect, discard a HERO and gain its ATK (2500 -> 3500), with a BEFORE cell at 2500 | GREEN | first measurement of the second effect |
+| 3222 | `hero19_riders.json` :: 3222 Aqua Neos RIDER, discard 1 then destroy 1 random card in the opponent's hand | RED | the row above records GREEN on `78138798`. Here the opponent loses a card but the discard cost never happens (`p0.hand.count` expected 1, got 5) |
+| 3224 | `hero19_riders.json` :: 3224 Grand Neos RIDER, return the opponent's monster to the hand | RED | the row above records GREEN on `78138798`. Here the bounced card 2620 lands in the Extra Deck pile (`fusion=[2620]`) |
+| 3224 | `probe_lane3545_bounce.json` :: the same bounce with the native id 81 | GREEN | so the Extra Deck landing is the extra-pool id (2620 >= 2500) and not a `bounce_zone` defect: the matrix row stands for native ids, and the `hero19_riders` cell needs a native target |
+| 3223 | `hero_dark.json` :: the negation targets a face-up Effect Monster | UNMEASURED | the cell leaves the target window to the engine (`AUTO-ANSWERED PROMPT ... 'Choose the target'`), so its RED names the cell, not the card |
