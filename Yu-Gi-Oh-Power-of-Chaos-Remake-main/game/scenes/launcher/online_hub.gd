@@ -276,7 +276,7 @@ func _t(key: String) -> String:
 			"copy_collection": return "انسخ مجموعته"
 			"copy_denied": return "اللاعب ده قافل نسخ المجموعة"
 			"online_deck_title": return "ديك الأونلاين"
-			"activity_title": return "النشاط العام"
+			"activity_title": return "الشات العام"
 			"activity_sub": return "اللي بيحصل في الأونلاين دلوقتي، والشات العام تحت."
 
 			"copy_id": return "نسخ الـ ID"
@@ -287,7 +287,7 @@ func _t(key: String) -> String:
 			"edit_online_deck": return "ديك الأونلاين"
 			"mm_title": return "توفيق عشوائي أونلاين (مباراة فورية)"
 			"mm_desc": return "ابحث تلقائياً عن خصم عشوائي متصل الآن بنفس الإصدار (\u200e%s\u200e) وابدآ المبارزة فوراً"
-			"mm_start": return "ابدأ التوفيق العشوائي"
+			"mm_start": return "بدء التوفيق العشوائي"
 			"mm_cancel": return "إلغاء البحث"
 			"mm_searching": return "جاري البحث عن خصم في \u200e%s\u200e... (%d في الانتظار)"
 			"mm_found": return "تم العثور على خصم: \u200e%s\u200e (#\u200e%s\u200e)! جاري الدخول للمبارزة..."
@@ -3848,11 +3848,11 @@ func _tab_label(tab: String) -> String:
 	if Assets.lang == "a":
 		match tab:
 			"profile": return "ملفي والأوراق"
-			"chat": return "النشاط العام"
+			"chat": return "الشات العام"
 			"friends": return "الأصدقاء"
 			"ranked": return "التصنيف"
 			"players": return "اللاعبين"
-			"duel": return "الممارسة الأولية"
+			"duel": return "المبارزة الأونلاين"
 			"settings": return "الإعدادات"
 	match tab:
 		"profile": return _t("tab_profile")
