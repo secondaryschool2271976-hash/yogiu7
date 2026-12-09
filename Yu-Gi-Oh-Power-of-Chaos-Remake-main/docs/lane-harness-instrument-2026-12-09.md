@@ -170,3 +170,35 @@ Note for the next lane that adds a key: scenario-level keys are checked against 
 while step keys are checked against a set derived from the file's own reads (`ACT/STEP KEYS: N handled keys`
 in the log). That asymmetry is why a deleted step key reads as `UNKNOWN STEP KEY` while an implemented
 scenario key can still be rejected as unknown (`opd_seed`).
+
+## 11. The designate click frame: what the slot readout actually said (2026-12-09)
+
+The designate feed printed `raw_id` from `CustomDuelOps.raw_id(eng, eng.f5419b0(p, loc, i))`. `f5419b0`
+returns the slot's **address** (`0xa1195c + (loc + i) * 0x94 + side`, `duel/core/duel_prims.gd:130`) and
+`raw_id` masks its argument with `& 0xfff` before `id_of()` (`duel/core/custom_duel_ops.gd:796`), so the
+print masked the address and reported `raw_id=65535` for **every** slot, full or empty. The spells-1 lane
+read that as "the click lands on an empty slot". It was the print, not the board.
+
+The print now reads the slot entry itself:
+
+```
+DESIGNATE click frame (timeout): slot p0 loc0 i0 entry=0x0000c006 idx=6 id=261 flags=0x03
+DESIGNATE click frame (timeout): slot p0 loc0 i0 entry=0x0000c01d idx=29 id=179 flags=0x02
+DESIGNATE click frame (timeout): slot p0 loc0 i0 entry=0x0000c061 idx=97 id=40 flags=0x03
+```
+
+`entry` is the raw `u32` at the slot address, `idx = entry & 0xfff` is the card index the engine's own
+selection filter reads, `id` is that index mapped to a card id, and `flags = m.u8(addr + 6)` is the zone
+flags (bit 2 face-up, bit 1 position). The `card` field the feed hands `set_frame_input` is now the card
+**index** (`f541a90`), not the address. The click itself never depended on that field: the engine reads the
+hover words `set_frame_input` writes (`0xa161a4/a8/ac`, `duel/core/duel_base.gd:268`).
+
+### A set S/T card cannot be designated by the msg-101 window
+
+`f568ac0` (`duel/core/duel_port_l.gd:530`) accepts a pick through `f57a060(0xe000e0)`, and the back-row
+branch of `f579630` (`duel/core/duel_port_n.gd:293`) requires, for a face-**down** card, the mask bit
+`2 << shift` (shift 0 for p0, 16 for p1). `0xe000e0` carries only the face-up bits (`0xe`, and `0xe0000`
+for p1), so the window can only ever take a **face-up** S/T card. A lane that points a designate at a set
+trap will see the window stay open to the end of the cell no matter which `loc`/`i` it clicks: that is the
+engine's target filter, not the harness's addressing. Read `flags & 2` in the printout above before
+concluding the click missed.

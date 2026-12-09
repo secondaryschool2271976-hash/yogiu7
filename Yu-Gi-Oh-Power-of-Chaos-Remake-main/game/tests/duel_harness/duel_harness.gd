@@ -9672,7 +9672,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var dsp: int = int(dsel.get("p", spp))
 					var dsl: int = int(dsel.get("loc", 0))
 					var dsi: int = int(dsel.get("z", dsel.get("i", 0)))
-					var dcard: int = eng.f5419b0(dsp, dsl, dsi)
+					# THE `card` FIELD IS A CARD INDEX, NOT AN ADDRESS. f5419b0(p, loc, i) returns the ADDRESS of the slot
+					# (0xa1195c + (loc + i) * 0x94 + side); f541a90 is just m.u32(that address) & 0xfff, the card index at
+					# it (duel_prims.gd:130/147). This feed passed the address, and so did the "slot as it read on the click
+					# frame" print, which then masked the ADDRESS to 12 bits before id_of(): every designate cell in the tree
+					# printed raw_id=65535 whether the slot was full or empty (measured 2026-12-09). The click itself lands
+					# because the engine reads the hover words set_frame_input writes (0xa161a4/a8/ac), not this field.
+					var dcard: int = eng.f541a90(dsp, dsl, dsi)
 					spk = {"p": dsp, "loc": dsl, "i": dsi, "card": dcard}
 					spress = 0x200
 					_designate_fed += 1
@@ -9688,7 +9694,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						# engine refused it" used to print identically (both showed card 65535 from the earlier frame), which
 						# cost the spells-2 lane a night on 1550 and 1213. 65535 here means the slot really was empty on the
 						# frame the window closed; a real id means the click landed on that card and the engine still declined.
-						print("  DESIGNATE click frame: slot p%d loc%d i%d raw_id=%d (%s)" % [dsp, dsl, dsi, CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi)), "empty slot on this frame" if CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi)) == 0xffff else "the card was under the cursor"])
+						# RAW SLOT, NOT A VERDICT. The old print passed the slot ADDRESS to raw_id(), which masks &0xfff before
+						# id_of(): every designate cell in the tree printed raw_id=65535 whether the slot held a card or not,
+						# and the spells-1 lane read that as "the click lands on an empty slot". Print the 32-bit entry, the
+						# index the engine's own filter reads (entry & 0xfff) and the id it maps to, and let the cell judge.
+						var daddr: int = eng.f5419b0(dsp, dsl, dsi)
+						var dentry: int = eng.m.u32(daddr) if daddr != 0 else 0
+						var didx: int = dentry & 0xfff
+						print("  DESIGNATE click frame: slot p%d loc%d i%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [dsp, dsl, dsi, dentry, didx, (CustomDuelOps.raw_id(eng, didx) if didx != 0 else 0), (eng.m.u8(daddr + 6) if daddr != 0 else 0)])
 						var ddone: Dictionary = _designate_last
 						_designate_picks.pop_front()
 						_designate_used += 1
@@ -9700,7 +9713,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_designate_picks.pop_front()
 						_designate_used += 1
 						_designate_fed = 0
-						print("  DESIGNATE click frame (timeout): slot p%d loc%d i%d raw_id=%d" % [dsp, dsl, dsi, CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi))])
+						var daddr_t: int = eng.f5419b0(dsp, dsl, dsi)
+						var dentry_t: int = eng.m.u32(daddr_t) if daddr_t != 0 else 0
+						var didx_t: int = dentry_t & 0xfff
+						print("  DESIGNATE click frame (timeout): slot p%d loc%d i%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [dsp, dsl, dsi, dentry_t, didx_t, (CustomDuelOps.raw_id(eng, didx_t) if didx_t != 0 else 0), (eng.m.u8(daddr_t + 6) if daddr_t != 0 else 0)])
 						print("  DESIGNATE fed %d frame(s) of click to p%d loc%d i%d (card %d): the window never showed as an open dialog record (the port closes it inside one frame), so the click is the evidence, not a held window" % [int(stp.get("designate_frames", 30)), dsp, dsl, dsi, int(CustomDuelOps.raw_id(eng, dcard))])
 				# picks: [{"f": frame, "p": p, "loc": loc, "i": index}] click one cursor target on that frame only
 				for spick in stp.get("picks", []):
