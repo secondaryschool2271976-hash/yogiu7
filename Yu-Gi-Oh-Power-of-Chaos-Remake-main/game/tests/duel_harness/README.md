@@ -2098,3 +2098,71 @@ Related, and the same failure in the DATA rather than the instrument: base ATK/D
 indexed through `card_intid.bin`/`card_id.bin`, which covers only the 1115 rows in `card_id.bin`. Cards 2555 and
 2620 have no row there at all because they live in a different table, so "no atk/def in the data" for an
 extra-deck card describes a lookup that never covered the population, not a missing card.
+
+## `end_phase` and `end_phase_tick` run the hooks, not the phase (2026-12-09)
+
+The harness said this itself, in the comment above the act kind (`duel_harness.gd:4210-4215`), and it is quoted rather
+than paraphrased because the wording is the whole point:
+
+> A HANDLER TICK, NOT A PHASE TRANSITION, and the name says so. The engine never advances from M2 into the End Phase
+> under the frame pump (measured: engine_end printed phases_seen=[4], ep_entries=0, left_ep=false), so no cell in this
+> harness can prove an EP transition. What it can prove is that the product handler does the right thing when the tick
+> arrives ... It writes no phase byte.
+
+The `end_phase` STEP OP (`duel_harness.gd:8761-8768`) is the same shape: it calls the four `on_end_phase` hooks, idles
+300 frames, and prints the state. It never asks the engine to end a phase and never writes the phase byte. So a cell
+using it runs the End Phase hooks while the game is not in an End Phase.
+
+The counter-example sits beside it: the `set_phase` precondition (`duel_harness.gd:3993-4005`) writes the phase byte and
+READS IT BACK, failing the cell when the read-back disagrees ("!! SET_PHASE the phase byte reads N after asking for M").
+The harness can therefore prove a phase it SET, and cannot advance one under the frame pump. Same distinction as the
+Draw Phase entry above: setting a value is not driving the machine.
+
+**The comment is not new. The count is.** 36 cells in the corpus use the `end_phase` op, and NONE of them asserts a
+`phase` key - so all 36 are hook claims, which is fine, and their names are the problem: they say "in the End Phase" and
+a reader takes that as a claim about a phase. Triage them as two lists, not 36 judgements in prose:
+
+- **List A - the cell asserts a phase transition.** Empty today. If a cell lands here, its claim is broken: nothing in
+  this harness can move the phase, so whatever it passes on is something else.
+- **List B - the cell asserts an effect the End Phase triggers.** All 36 today, across batch_54_r_yata,
+  drift_3138_3142_engine, fd_optional_batch1, heat3615, hero19_ep, mr2610_reborn_chain, ojama_3254_3255,
+  probe_airneos, reborn_ra, yubel_3230_ep, yubel_3231_ep, yubel_summon. These are hook claims and only their name and
+  comment need to say so.
+
+Do not turn this into "nothing can be in a later phase". The measured statement is about this driver under the frame
+pump, and that is the only form it should be written in.
+
+## A headless run does not leave a cell unjudged - it can produce a wrong board (2026-12-09)
+
+Measured on the tip, same cells, two rigs: 3237 Hero Mask is RED headless on two real assertions (grave.has:2558 false,
+name_as 2562 instead of 2558) because the deck-send pick auto-resolved to a different card than the cell declared, and
+GREEN under xvfb with the pick honoured. 3227 Honest Neos and 3203 Terra Firma are RED headless on the PUMP GAP and
+GREEN under xvfb, with their own board lines showing the effects working all along.
+
+So a headless run can emit a plausible red that reads as a card defect, which is the most expensive false signal this
+instrument can produce: it sends a lane hunting in a card that is fine. A custom `ask_optional` returns false with no
+display (`duel/core/custom_duel_ops.gd:4321`), so the choice is not the player's and the board may be a different board.
+
+The harness now refuses such a file at load instead of running it: rc=2, no FILE START, and every offending cell named
+with the key that made it one ("!! FIXTURE REFUSED (nothing ran): ... declares N cell(s) that need a player answer and
+this run has no display"). A refused run is not a red - the cell was never executed. With `--only`, the refusal applies
+only to the cells that were asked for; without it, the whole file is refused, because a batch must never silently drop
+the cells it cannot run.
+
+## Two ways this rig goes silent, and the line that tells them apart (2026-12-09)
+
+Both of these produce rc=124 with no verdict, and they are not the same failure:
+
+- **The project never booted.** Output is the Godot banner followed by autoload parse errors - "Identifier BuildInfo not
+  declared" (`autoload/update_feed.gd:34`), "Could not find type Layout" (`autoload/assets.gd:1111`), "Identifier
+  NativeClock not declared" - and then nothing until the timeout. Cause, measured twice today: a worktree with no
+  `.godot` import cache, or a stale one, and (in the ship lane's case) Godot invoked with `--path .` from the repo root
+  instead of from `game/`, so `project.godot` was never found. Fix: run from `game/`, and copy `.godot` in on a fresh
+  worktree before the first run.
+- **The tree booted and refused the file.** Output is the guard line, the PACK line, then
+  `!! HEADLESS PROMPT CELL (file refused, nothing ran): <cell> [<key>]` and `!! FIXTURE REFUSED (nothing ran): ...`,
+  exit rc=2 in about seven seconds, no FILE START. That is a working refusal, not a hang.
+
+If a log shows the banner and autoload errors, no harness line will ever print and nothing about the cell can be read
+from it. If it shows the guard and PACK lines, the harness is running and the next line tells you what it decided.
+
