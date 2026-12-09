@@ -1,0 +1,191 @@
+{
+ "scenarios": [
+  {
+   "name": "A: the shape I reported green - activate z5 with designate AND dlg_ans 1 (the dialog gets answered by dlg_ans every frame, with the cursor on the target)",
+   "hand": [
+    [
+     1004
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "B: the same board and step with NO dlg_ans, so only the click can resolve the window - this is the spells-1 shape",
+   "hand": [
+    [
+     1004
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "C: no dlg_ans, but answers [0] declared so the tail answers the open window inside the act",
+   "hand": [
+    [
+     1004
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320,
+      "answers": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  }
+ ]
+}

@@ -273,3 +273,24 @@ activates that card from a zone: `act.card=1004 loc='hand' :: the card is not de
 flip-activation cell therefore declares the card in `hand` as well as placing the set copy in the field,
 or the act stops before it does anything and the cell measures nothing. Measured 2026-12-09 on
 `lane_hi_remove_trap_1004.json`.
+
+### The designate window is resolved by an ACCEPT, not by the click (2026-12-09)
+
+Same board, three steps, `probe_1004_click.json` (p0 z5 = 1004 set, p1 z5 = 328 face-up Trap):
+
+* step with `designate` + `dlg_ans: 1`: trap destroyed, green. `dlg_ans` answers the open dialog every
+  frame, and that answer is what resolves the pick - the hover only puts the cursor on the card.
+* step with `designate` only: `DESIGNATE window msg=129 literal='Select 1 face-up Trap card for
+  destruction.' -> clicking p1 loc5 i0 (card 328)`, the hover sits on the right card for 320 frames, the
+  window never closes, `PROMPT LEFT OPEN` at the end, trap survives. This is the red every lane hit.
+* step with `designate` + `answers: [0]`: the same, and the answer tail holds the answer for 120 extra
+  frames without consuming it, because the answer pass only runs on a window it has not already seen.
+
+One window instance that stays open until something accepts it: not a double open, not a race.
+`_designate_window_open` keeps returning true, which is why the old timeout line claimed "the window never
+showed as an open dialog record" after printing that very window.
+
+The feed now sends the accept itself once the cursor has been on the target for two frames:
+`DESIGNATE accept 1 sent to the open window msg=129 with the cursor on p1 loc5 i0`, then
+`DESIGNATE consumed msg=... -> p1 zone 5: the window closed after the click`. `designate_accept` (step or
+act level, default 1, `-1` disables) picks the value. No cell needs `dlg_ans` for a designate window.
