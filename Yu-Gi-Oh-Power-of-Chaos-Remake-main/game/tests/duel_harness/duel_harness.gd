@@ -5513,14 +5513,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "core_menu" or str(act.get("kind", "activate")) == "core_hand_action":
 		# Core only (Yugi/Kaiba): hand action mask f570450 and, for core_hand_action, the card action handler f53a400
 		# (action 0 = Normal Summon, 4 = Set, 10/11 = Special Summon ATK/DEF) like the UI after the menu pick.
+		# `pile_loc` (default 11, the hand) and `pile_card` let this act address a pile other than the hand: the
+		# contact fusions are Special Summoned from the fusion pile (loc 12) by this same card-action handler.
+		# With neither key set the act does exactly what it did before: hand pile 11, index from ctx["pile_i"].
+		var _ploc: int = int(act.get("pile_loc", 11))
 		var cpi: int = int(ctx["pile_i"])
-		var cidx: int = CustomDuelOps.pile_idx(eng, p, 11, cpi)
+		if act.has("pile_card"):
+			cpi = CustomDuelOps.find_pile_index_by_id(eng, p, _ploc, int(act["pile_card"]))
+		var cidx: int = CustomDuelOps.pile_idx(eng, p, _ploc, cpi)
 		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
 		var cmask: int = eng.f570450(p, cpi, cidx)
 		print("  CMENU p=%d idx=%d id=%d lvl=%d skind=%d mask=0x%x normal=%s set=%s ss=%s" % [p, cidx, CustomDuelOps.raw_id(eng, cidx), (eng.f401a20(cidx) >> 25) & 0xf, eng.f541950(cidx), cmask, str((cmask & 1) != 0), str((cmask & 0x10) != 0), str((cmask & 0xc00) != 0)])
 		if str(act.get("kind", "activate")) == "core_hand_action":
 			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (int(act.get("action", 0)) << 2))
-			eng.m.set_u8(0xa1340f, (11 << 1) | (p & 1))
+			eng.m.set_u8(0xa1340f, (_ploc << 1) | (p & 1))
 			eng.m.set_u8(0xa13410, cpi)
 			eng.m.set_u16(0xa13404, cidx)
 			eng.m.set_u8(0xa1340d, 0)
