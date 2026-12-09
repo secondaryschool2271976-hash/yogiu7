@@ -133,3 +133,177 @@ triple-quoted blocks stripped.
 
 Every probe carries its control in the same file. A cell that cannot fail proves nothing, and
 a control that fails tells you the instrument is wrong rather than the card.
+
+## 6. Measured after this list was committed (2026-12-09, harness `8db49fa9`, 15,250 lines)
+
+Three of the 38 have since been read on the rig. **The number in section 1 is unchanged**, because a card comes off
+this list when the scan is re-run and does not find it, not when a note says so. These are the readings the next scan
+is checked against.
+
+- **1901 Kuriboh works, and its clause is engine-handled.** `probe_battle_1901_kuriboh.json` (md5
+  `754ee53d50909bb4a18b27db0cba1157`), three arms, all GREEN at rc=0. Answered `dlg_ans 1`: P0's LP stays at 8000,
+  `p0.grave.has:1901` true, `p0.grave.has:2000` true, P1's LP stays at 8000. Answered `dlg_ans 0`: P0's LP 6500 and
+  1901 still in hand. Control with no Kuriboh in hand: P0's LP 6500. The four facts the cell had to witness were
+  Kuriboh in the Graveyard, P0's LP still at 8000, P1's attack resolved with no battle damage, and the fate of the
+  DEFENDING monster. It does not survive: the 2000 defender is destroyed by battle in the same arm, because Kuriboh
+  removes the damage and not the destruction. A cell written to the expectation that the monster lives would have
+  failed on a card that works.
+- **615 Hourglass of Courage is not dead, and it has a base.** The printed ATK is **1100** and the field reads
+  **550**. The base comes from the pack through the engine's own formula, not from a card database:
+  `base_atk = ((prop >> 9) & 0x1ff) * 10` (`custom_duel_ops.gd:1026`), with `prop` read out of `card_prop.bin` via
+  `card_tables.gd:184`. Card 615 is row index 1025, prop `0x2914dc78`, ATK 1100, DEF 1200, type 17. The decode is
+  checked against rows the engine already displays: 2000 reads 3000/2500 and its state line prints `2000@3000`, and
+  1901 reads 300/200, which is Kuriboh's printed ATK. `probe_summon_615_hourglass.json` (md5
+  `3b85bea4cc4cb1b61464f9ea5e4fa316`), 3/3 GREEN at rc=0. **The 550 was printed by the state line, not asserted by
+  a cell**: the probe asserts the card is in the zone. Section 7.1 puts the number into an assertion.
+- **1201 Big Shield Gardna's clause is native, and the engine's own code names the card.**
+  `duel/core/duel_port_i.gd:372`, inside `f557660`: the activating card is `0x3ff` (1023 Tribute to The Doomed) or
+  `0x4bb` (1211 Thousand Knives), the targeted card is `0x4b1` (1201), and `(m.u16(zone + 6) & 3) == 1`. It then
+  issues `0x80` to that zone, calls `f54eed0(p, index, z)` and returns 0 without destroying. The same target test
+  appears again at `:656`. Nothing here is a missing handler; what is missing is a way to drive it (section 7.2).
+
+One data fact that travels with every stat reading, and the harness README now says it too: `base_atk` covers only
+the 1115 rows in `card_id.bin`. 2555 and 2620 have no row there at all because they live in a different table, so
+"the pack has no stats for this card" can be a lookup that never covered the population rather than a missing row.
+
+## 7. Three cell specifications for the cards still parked
+
+Each spec is written so the builder does not have to re-read the card: the printed clause, the board, the act, the
+assertion, the control arm, and the instrument capability the cell needs. Every cell below carries a control that
+would go red if the rig, rather than the card, were producing the number.
+
+### 7.1 615 Hourglass of Courage: the three-turn expiry, then the doubling
+
+**Printed clause (verbatim, from the pool dump):** "For 3 turns (including your opponent's) following the Summon of
+this card (including Flip Summon), the ATK and DEF of this monster is halved. After that, both ATK and DEF are
+doubled for the remainder of the Duel."
+
+**Already measured:** 1100/1200 printed, 550/600 on the field, in both the summon arm and the placement arm.
+
+**The two facts the cell must produce, and the one it must not assume.**
+
+1. The halving ends at the printed turn count. The clause says 3 turns including the opponent's; whether the summon
+   turn counts as the first of the three is a reading of the clause, not a value in it. The cell's job is to find the
+   turn at which the number changes and report it, with the reading it used stated in the cell name.
+2. After that change the value stays changed.
+3. **Do not assert a doubled value read off the text.** "both ATK and DEF are doubled" does not say doubled from
+   what. Two values are defensible: 1100 (double the halved 550) and 2200 (double the printed 1100). The cell
+   records which one the engine produces. The printed text belongs in the cell note as the claim, not in the
+   `expect` as the expectation.
+
+**Board.** P0: `hand` [615, filler], `field` empty. P1: one weak monster in defence, or an empty field. Keep both LPs
+out of reach of a lethal attack or a deck-out, because the cell needs several turns and a duel that ends early
+measures nothing.
+
+**Act.** Summon through the player path and assert the halved numbers, then walk the turns, then assert the value the
+walk produced:
+
+```
+{"kind":"core_hand_action","card":615,"loc":"hand","p":0,"action":0,"post_frames":300,
+ "expect":{"p0.field.0":615,"p0.atk.0":550,"p0.def.0":600}}
+```
+
+`p0.atk.Z` and `p0.def.Z` are `CustomDuelOps.eff_atk` and `eff_def` (`duel_harness.gd:11005`, `:11007`), the same
+numbers the state line prints. Assert the zone the card actually landed in; `p0.field.0` is where the fixture put it,
+not necessarily where the summon put it.
+
+**Control arms, both required.**
+
+- **The same turn walk with a card that has no such clause** (2000, printed 3000/2500) summoned the same way. Its ATK
+  must read 3000 at every step. If it moves, the turn driver is moving stats and the 615 number means nothing.
+- **615 in hand and never summoned**, walked through the same turns. Its ATK must not change while it is in hand, and
+  it must not halve when it arrives by a route the clause does not cover. That arm is also arm B of section 7.3.
+
+**What the instrument cannot do yet.** The gap is narrower than "no phases". A single phase can be entered:
+`draw_standby` with `set_phase 0` is a real Draw Phase and four fixtures do it. What cannot be done is advancing a
+TURN, and three drivers were measured failing at exactly that: `next_turn` writes the turn counter without passing
+through a phase, `engine_standby` with `from_phase 1` sat at phase 1 for 240 frames, and `auto_turn` on P0 for 300
+frames left the decktop unchanged. The harness README's own reach list names this card as the instance of that class
+(commit `34ce6108`: the class is "three turns later"). So the capability to ask for is **one op that ends the current
+turn through the engine and lands in the next turn's Draw Phase, repeatable, with the turn counter moving each
+time.** When that lands, this cell is ten minutes of work.
+
+**A green here must not come from a written byte.** A cell that writes the turn counter and reads the number is
+measuring its own write. That is why the control arm above is a different card rather than the same card twice.
+
+### 7.2 1201 Big Shield Gardna: a native Spell with a target
+
+**Printed clause (verbatim):** "When this card is face-down and targeted by a Spell Card whose effect targets only 1
+monster the Spell Card is negated and this card is turned face-up in Defense Position. When this card is attacked, it
+is shifted to Attack Position following the Damage step."
+
+**The engine site:** `duel_port_i.gd:372` in `f557660`, and again at `:656`. Activating card `0x3ff` (1023) or
+`0x4bb` (1211), target `0x4b1` (1201), `(m.u16(zone + 6) & 3) == 1`; then `issue(0x80)` to the zone, `f54eed0`, and
+`return 0` with no destroy.
+
+**Board.** P1 `field` zone 0: `{"card":1201,"zone":0,"c":11}`, which is position 1 with the face-up bit clear, i.e.
+face-down defence (measured in `batch_54_z_cbyte_monster.json`). P0 `hand`: [1023, filler].
+
+**Act.** Activate the Spell through the player path and answer the target selection:
+
+```
+{"kind":"st_native","p":0,"steps":[
+  {"op":"hand_activate","card":1023,"frames":240,"dlg_ans":1,"ui_ans":0},
+  {"op":"expect","expect":{"p1.field.0":1201,"p1.grave.has:1201":false,"p1.up.0":true,"p1.atkpos.0":false}}
+]}
+```
+
+`p1.up.Z` is `is_face_up` and `p1.atkpos.Z` is `is_atk_pos` (`duel_harness.gd:11042`, `:11043`). The state line shows
+the face-up bit but not attack versus defence, so a cell claiming Defence Position must use `atkpos` and not the
+print.
+
+**The facts, in the clause's own words:** 1201 still on the field, 1201 not in the Graveyard, 1201 face-up, 1201 in
+Defence Position. A fifth if the run shows it: the Spell in the Graveyard, i.e. it resolved rather than being
+cancelled.
+
+**Control arms.**
+
+- **The same Spell at a face-down monster with no clause** (a vanilla at `c:11`). It must be destroyed: `p1.field.0`
+  empty and `p1.grave.has:<id>` true. Without this arm the negation could be the Spell never resolving.
+- **1201 face-up in defence** (`c:1`). It must be destroyed. Face-down is a condition in the clause, not decoration.
+
+**What the instrument cannot do yet.** The harness README's reach list keeps this class open: `p16_steps`' `source`
+and `spell` ops fire the custom hooks with a synthetic effect source, and `net_spell` runs
+`CustomEffectsSpells.resolve`; both measure the fixture author's synthesis rather than the port. `st_native` does
+have `hand_activate` (action 3 from hand, `duel_harness.gd:8644`) and answers `ui_pending` with `ui_ans` in its step
+loop, so the pieces look present, but no cell in the corpus has been shown to reach a native Spell's target window
+that way. **The capability to ask for is one diagnostic run, not a rig: print `ui_pending` and the state after a
+`hand_activate` of 1023, to establish whether the target window opens there at all.** If it does, the cell above is
+buildable and the park comes off. If it does not, the README's class stands and the cell waits with it. The
+diagnostic must carry no `expect`: a print with no verdict is a diagnostic, and a cell that asserts before it has
+looked is the false-red class this harness has hit three times.
+
+### 7.3 Does placement run a summon-equivalent?
+
+**The question in one line.** 615 reads 550 whether it was really Normal Summoned or merely placed by the fixture, so
+either the fixture's placement runs a summon-equivalent, or the halving is not gated on the summon at all. The same
+question decides whether every stat-reading cell in the corpus that places a monster is measuring the summon path or
+something else, which is why it earns a cell of its own.
+
+**Four arms, one number read in each.**
+
+- **A, fixture placement:** 615 in `field` at `c:0`. Reads 550, already measured.
+- **B, real Normal Summon:** `core_hand_action` with `action: 0`. Reads 550, already measured.
+- **C, a route that is definitely not a summon:** the card arrives by Special Summon (`CustomDuelOps.special_summon_by_id`
+  through the `special_summon` act) or by being Set face-down and flipped. This is the arm that separates the two
+  explanations and it has not been run. If C reads 550, the halve is not gated on the summon. If C reads 1100, the
+  field-entry route matters and A's 550 means placement is summon-like.
+- **D, control:** a vanilla (2000, printed 3000) through all three routes. It must read 3000 in every arm, which is
+  what makes the A/B/C readings about the clause rather than about the routes.
+
+**This one needs no new instrument**, which is why it is first in section 7.4. It needs one thing in the cell names:
+which route each arm took.
+
+### 7.4 Which to build first
+
+**7.3 first.** It needs no new capability, it is four arms of one act, and its answer decides whether the two
+readings 615 already produced mean anything. It also tells every lane that places a monster by fixture whether it is
+measuring the summon path, which is a fact about the whole corpus rather than about this card.
+
+**7.2 second**, because the diagnostic that settles it is one run with no assertions, and its outcome either removes
+a park or closes a class in the README with evidence. Cheap in both directions.
+
+**7.1 last**, and only when a real turn advance lands. It is the most valuable of the three, since it settles a card
+with a number rather than a shape, and the easiest to get wrong, because a turn that was never taken produces a
+number that looks like a verdict. The harness README's own reach list names this card as the instance of that class,
+so the rig that closes it will be built for this card.
