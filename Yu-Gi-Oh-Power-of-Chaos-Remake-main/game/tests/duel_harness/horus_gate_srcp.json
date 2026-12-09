@@ -30,8 +30,8 @@
     1
    ],
    "list_picks": [
-    0,
-    0
+    1,
+    1
    ],
    "act": {
     "kind": "p16_steps",
@@ -51,7 +51,8 @@
    },
    "expect": {
     "p1.grave.count": 0
-   }
+   },
+   "note": "Picks are rows 1 then 1 on purpose. Hapi's candidate list is every GY and banished card of BOTH players, and by the time the prompt opens the card this act destroyed is in P0's own grave, so the first window offers 3 and row 0 is P0's card - not one of the two this claim is about. Picking row 0 measures a mixed pick and leaves one of P1's cards behind. The second window offers 2 because it already excludes what the first pick took. Do not change these back to [0, 0]: that is the shape that made this cell red while the gate was working perfectly."
   },
   {
    "name": "H3402 GATE CLOSED: the same board and the same destroy, with no source named (no src_p) -> Hapi's prompt must NOT open and P1's grave keeps both cards",
