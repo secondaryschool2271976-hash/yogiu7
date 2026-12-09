@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "BRAVE-3262: Brave Neos gains 100 ATK when a HERO monster reaches the GY during the duel - Avian sent from the field, ATK 2500 -> 2600",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3262,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.atk.0": 2600
+   }
+  },
+  {
+   "name": "BRAVE-3262 CONTROL: a non-HERO monster sent to the GY leaves the ATK at 2500, so the +100 counts HERO monsters and not GY cards",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3262,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2554": true,
+    "p0.atk.0": 2500
+   }
+  }
+ ]
+}
