@@ -498,3 +498,30 @@ half-version (skip DP + MP1 only) because a card that silently does most of its 
 exists to find. Left unimplemented and named, per the instruction to document rather than force it.
 
 Not measured, therefore: any cell. The card has no handler and no cell, and it stays in the NO HANDLER column.
+
+## 2918 Double Spell - the red split into cell defects and one card-side question
+
+The census red was `expected p0.hand.count == 7.0, got 6`. Split, and the split went mostly the cell's way:
+
+1. CELL DEFECT, arithmetic. 7 ignored the card's own cost. The hand is 5 dealt fillers + 2 declared (2918, 2901) - 1
+   discarded as the cost + 2 drawn by the copied Spell, so the number the old cell wanted could never be right.
+2. CELL DEFECT, the cost pick was never the player's. The activation opens "Choose the Spell to discard" and the cell
+   declared no answer, so the ENGINE picked. Declaring `list_picks` and `declare_picks` with the same row (per the
+   traps-2 note) makes the choice the player's, and the cell that claims the discarded card is 2901 - not Double Spell
+   itself - is now GREEN.
+3. CELL DEFECT, a claim the card's own resolution contradicts. The old cell asserted `p0.grave.has:2918 == false`.
+   Double Spell resolves and then goes to the Graveyard like any Normal Spell, so that claim was wrong by construction.
+   Replaced with `p0.grave.has:2901 == true`.
+
+Three of the four cells in `p18_2918.json` are GREEN now: the cost is the player's pick, the picked card is the one in
+the GY, and with no Spell in the opponent's GY the card refuses to activate.
+
+One cell stays RED and it is NOT the cell's arithmetic any more: the copied Field Spell does not draw. Fallen Paradise
+(2576) is custom-handled (custom_effects_spells.gd:1478) and its draw 2 is optional (`can_opt` / `mark_opt`), and the
+harness reports my declared Yes as UNUSED - the optional draw is never asked, so the copied effect is not reaching
+2576's handler on this route. Fallen Paradise's own condition is met (2624 is Raviel, one of its four names), so this is
+not a board problem. Attributed to the copy route in 2918's handler (`handles(g_cid)` then `resolve(...)` from the
+field), not yet to a line of code - so the card stays FAILS with that cause named, not "fixed".
+
+Unmeasured: whether a copied Spell that is NOT custom-handled does anything at all, since the copy path only calls
+`resolve` when `handles(g_cid)`.
