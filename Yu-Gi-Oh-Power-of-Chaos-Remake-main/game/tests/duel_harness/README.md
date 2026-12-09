@@ -1220,6 +1220,18 @@ THE RUN STILL CANNOT READ AS CLEAN. With refusals and no failures the exit line 
 prompt_cells_not_record_only=2` and exits 1. That is deliberate: cells that were never judged must not disappear behind
 a green-looking summary.
 
+## Five numbers that meant something else
+
+A confident wrong reading has come from a number whose meaning the reader assumed, five times in one day: `hand_slot`,
+`table_index`, `internal_id`, the row index, and the option-list position. Each was a real number read as a different
+real number, and each produced a report that looked like evidence.
+
+The one to carry: a lane reporting a fixture lie must name the card ids from the card table, not from the order the
+option list printed them. The list is not in zone order, so "2591 came first, so 2591 is the card the cell names" is an
+assumption - and it produced a confident report that the level-up fixture was inverted. It is not: 2591 is Horus and
+2636 is Silent, the cell declares and expects the Silent outcome correctly, and both directions measure green on the
+pin. A fixture-lie claim that cannot name the ids from the table is not a finding yet.
+
 ## The exit code: 0 measured, 1 failed, 3 refused to start, 4 not measured
 
 Four codes, and each means exactly one thing:
