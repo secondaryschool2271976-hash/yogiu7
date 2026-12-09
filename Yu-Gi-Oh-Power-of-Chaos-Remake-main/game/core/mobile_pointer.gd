@@ -928,9 +928,14 @@ func _dispatch_mouse(ev: InputEventMouse) -> void:
 			return
 	if vp != get_tree().root:
 		Game._input(ev)
-	# Un evento sintetico debe entrar en el arbol con el mismo espacio que un raton real.
+	# push_input(..., true) toma el punto en coordenadas del viewport de destino. En la ventana raiz
+	# eso es espacio de ventana, y ahi el consumidor (editor de mazos, 70b1ba8e) lo vuelve a pasar a
+	# lienzo con su propio get_global_transform_with_canvas(). En un SubViewport el mismo argumento
+	# es el lienzo del juego (800x600): convertir ahi sumaba el desplazamiento del contenedor de
+	# duel_margins y escalaba 1.33x, y el tablero, la pantalla de modo y el titulo probaban el punto
+	# de ventana contra rects de escena (celdas device_path_test 18F/12P, mode_rows_test 4F/12P).
 	var out: InputEventMouse = ev.duplicate()
-	out.position = _scene_to_viewport(ev.position)
+	out.position = _scene_to_viewport(ev.position) if vp == get_tree().root else ev.position
 	out.global_position = out.position
 	vp.push_input(out, true)
 
