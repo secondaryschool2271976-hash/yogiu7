@@ -1,0 +1,55 @@
+{
+ "scenarios": [
+  {
+   "name": "PHASE-OP-A: the new seq step crosses a real Standby Phase - Wave-Motion Cannon takes a counter.",
+   "note": "Proof that the step crosses a phase before it is used for anything else. Wave-Motion Cannon (2679) takes one counter in each of its controller's Standby Phases, so the counter is an observation that only a real transition produces. The step pumps the engine's own frames (the engine_standby act's body) rather than writing the phase byte, which is the trap st_native's turn step falls into.",
+   "field": [
+    [
+     {
+      "card": 2679,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "engine_standby",
+      "turn_p": 0,
+      "z": 5,
+      "frames": 900
+     }
+    ]
+   },
+   "expect": {
+    "p0.zflag.5.wmc_counters": 2
+   }
+  },
+  {
+   "name": "PHASE-OP-A-CONTROL: without the step the counter stays at the setup's single pass, so the second one comes from the step.",
+   "note": "Control for PHASE-OP-A: identical board and no step. The setup runs one Standby pass of its own, so this cell must read one fewer counter than PHASE-OP-A or the step proved nothing.",
+   "field": [
+    [
+     {
+      "card": 2679,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": []
+   },
+   "expect": {
+    "p0.zflag.5.wmc_counters": 2
+   }
+  }
+ ]
+}

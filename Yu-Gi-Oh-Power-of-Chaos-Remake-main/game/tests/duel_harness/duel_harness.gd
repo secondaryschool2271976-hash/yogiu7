@@ -8629,6 +8629,35 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "seq":
 		# Core: several activate steps in one duel; per-step expect_can optional.
 		for stp in act.get("steps", []):
+			if str(stp.get("op", "")) == "engine_standby":
+				# A PHASE TRANSITION INSIDE A STEPS ARRAY. The engine's own per-frame hook (duel.gd:321/325) is the only
+				# thing that enters and leaves a phase, so this pumps real frames instead of writing the phase byte:
+				# st_native's turn step writes 0xa133f2 and issues the turn-start command WITHOUT passing through a
+				# transition, which is why a seed or a per-phase effect measured after it proves nothing. It sits at the
+				# top of the loop because a step that crosses a phase names no card, and the deref below would abort.
+				if stp.has("from_phase"):
+					_set_phase(duel, int(stp["from_phase"]))
+					print("  SEQ engine_standby forced from_phase=%d" % int(stp["from_phase"]))
+				var sq_p: int = int(stp.get("turn_p", 0))
+				var sq_z: int = int(stp.get("z", 5))
+				var sq_last: int = (duel.m.u16(0xa133f2) >> 1) & 7
+				var sq_seen: Array = []
+				var sq_want: int = int(stp.get("stops_after", 2))
+				print("  SEQ engine_standby entry phase=%d turn=%d" % [sq_last, CustomDuelOps.turn_number(eng)])
+				for sq_f in int(stp.get("frames", 900)):
+					_idle(duel, 200)
+					duel.frame()
+					var sq_ph: int = (duel.m.u16(0xa133f2) >> 1) & 7
+					if sq_ph != sq_last:
+						sq_last = sq_ph
+						sq_seen.append(sq_ph)
+						print("  SEQ engine_standby f%d phase=%d turn=%d" % [sq_f, sq_ph, CustomDuelOps.turn_number(eng)])
+					if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+						_answer(duel, int(stp.get("dlg_ans", 1)))
+					if sq_seen.size() >= sq_want:
+						break
+				print("  SEQ engine_standby phases_seen=%s" % str(sq_seen))
+				continue
 			var sp: int = int(stp.get("p", 0))
 			var scid: int = _id(stp["card"])
 			if str(stp.get("op", "activate")) == "st_menu":
