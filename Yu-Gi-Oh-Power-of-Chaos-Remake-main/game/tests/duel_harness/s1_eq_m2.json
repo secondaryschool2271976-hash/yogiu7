@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 CONTROL (must fail) 1046: the same linked board must not read the un-drained 1400",
+   "note": "Same board as the 1100 cell (fixture link 1046 -> zone 0, one standby pass). The un-drained number must be REJECTED here, which is what makes that green falsifiable. It does NOT test the Machine-Type exclusion: that control could not be built (the fixture refused to place 1046 in zone 5 next to a machine monster, FIELD CHECK z5 got=0), so the exclusion is UNMEASURED.",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1046,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "expect_fail": true
+  }
+ ]
+}

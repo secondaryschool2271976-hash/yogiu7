@@ -96,7 +96,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 313 | Horn of the Unicorn | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 314 | Dragon Treasure | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 315 | Electro-Whip | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
-| 316 | Cyber Shield | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 316 | Cyber Shield | equip | WORKS | s1_eq_j | no: Harpie Lady 1300->1800 and Sisters 1950->2450, control red |
 | 317 | Elegant Egotist | normal | UNMEASURED | no cell written in this pass | yes: chop3128.json |
 | 318 | Mystical Moon | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 319 | Stop Defense | normal | UNMEASURED | no cell written in this pass | no |
@@ -128,11 +128,11 @@ That file is not evidence about those cards either way; do not quote it.
 | 346 | Tremendous Fire | normal | WORKS | s1_n_a..d | no |
 | 347 | Swords of Revealing Light | normal | UNMEASURED | no cell written in this pass | yes: flip_blanks.json, flip_y1.json |
 | 349 | Dark-Piercing Light | normal | UNMEASURED | no cell written in this pass | no |
-| 651 | Magical Labyrinth | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 651 | Magical Labyrinth | equip | UNMEASURED | s1_eq_probe4 | no: equip link lands (eq0=1 on Labyrinth Wall); tribute -> Wall Shadow not driven yet |
 | 652 | Warrior Elimination | normal | WORKS | s1_n_a..d | no |
 | 653 | Salamandra | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 655 | Eternal Rest | normal | UNMEASURED | no cell written in this pass | no |
-| 656 | Megamorph | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 656 | Megamorph | equip | WORKS | s1_eq_k | no: 1400->2800 with lower LP, ->700 with higher, control red |
 | 659 | Stain Storm | normal | WORKS | s1_n_a..d | no |
 | 661 | Eradicating Aerosol | normal | WORKS | s1_n_a..d | no |
 | 662 | Breath of Light | normal | WORKS | s1_n_a..d | no |
@@ -155,7 +155,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 720 | Dark Magic Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, ritual_dark_magic_720.json |
 | 954 | Toon World | continuous | UNMEASURED | no cell written in this pass | yes: bdf_toon_five_presence.json, p7_order.json |
 | 958 | Black Illusion Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, wrong_card_row.json |
-| 962 | 7 Completed | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 962 | 7 Completed | equip | WORKS | s1_eq_l | no: ATK branch 1400->2100; the DEF branch is UNMEASURED, the port answers its own choice window |
 | 966 | The Flute of Summoning Dragon | normal | UNMEASURED | no cell written in this pass | yes: joey_flute4.json, joey_flute6.json |
 | 967 | Shield & Sword | normal | UNMEASURED | no cell written in this pass | no |
 | 968 | Graceful Charity | normal | UNMEASURED | no cell written in this pass | no |
@@ -184,8 +184,8 @@ That file is not evidence about those cards either way; do not quote it.
 | 1040 | Fusion Sage | normal | UNMEASURED | no cell written in this pass | no |
 | 1042 | Sword of Deep-Seated | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 1043 | Block Attack | normal | UNMEASURED | no cell written in this pass | no |
-| 1046 | Germ Infection | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
-| 1047 | Paralyzing Potion | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 1046 | Germ Infection | equip | WORKS | s1_eq_m / s1_eq_m2 | no: fixture link + standby pass 1400->1100, control red; Machine exclusion UNMEASURED |
+| 1047 | Paralyzing Potion | equip | UNMEASURED | s1_eq_probe4 | no: equip links; the attack restriction needs a Battle Phase the route did not reach |
 | 1054 | Last Will | normal | UNMEASURED | no cell written in this pass | no |
 | 1058 | Ring of Magnetism | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 1059 | Share the Pain | normal | UNMEASURED | no cell written in this pass | yes: leg_all.json, oc_1071_counter_proof_suppressed.json |
@@ -196,7 +196,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 1065 | Upstart Goblin | normal | WORKS | s1_n_a..d | no |
 | 1066 | Toll | continuous | UNMEASURED | no cell written in this pass | yes: hero97_ss_hook.json |
 | 1067 | Final Destiny | normal | UNMEASURED | no cell written in this pass | no |
-| 1068 | Snatch Steal | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 1068 | Snatch Steal | equip | FAILS | s1_eq_probe4 | no: activating it leaves the opponent's monster in place, no control change and no LP change |
 | 1069 | Chorus of Sanctuary | field | WORKS | s1_field_a/b | no |
 | 1070 | Confiscation | normal | UNMEASURED | no cell written in this pass | no |
 | 1071 | Delinquent Duo | normal | UNMEASURED | no cell written in this pass | yes: leg_all.json, oc_1071_counter_proof_suppressed.json |
@@ -295,3 +295,23 @@ Proven end to end: `s1_script_check.json` was generated by it (300, 310, 304) an
 One trap it taught me: a bookkeeping key left in the cell (`_base`) is an `UNKNOWN SCENARIO KEY` guard and turns
 a passing cell RED, so the script pops it before writing. Anyone extending the generator should run the file it
 writes, not just read it.
+
+## The seven equips that needed a board of their own (2026-12-09 22:26-22:36)
+
+Each of these prints a clause a flat equip cell cannot reach: a named target, an LP condition, a choice, a
+standby drain, an attack restriction, or a control change. Files: `s1_eq_j.json` (316), `s1_eq_k.json` (656),
+`s1_eq_l.json` (962), `s1_eq_m.json` + `s1_eq_m2.json` (1046), `s1_eq_probe4.json` (651, 1047, 1068).
+
+| id | card | verdict | what the cell measured |
+| --- | --- | --- | --- |
+| 316 | Cyber Shield | **WORKS** | Harpie Lady 1300/1400 -> 1800/1400 and Harpie Lady Sisters 1950/2100 -> 2450/2100, both with `p0.field.5` = 316. Control: the un-boosted 1300 rejected. |
+| 656 | Megamorph | **WORKS** | lp [6000,8000]: 1400 -> **2800** (original ATK doubled); lp [8000,6000]: 1400 -> **700** (halved). Control: 1400 rejected on the doubling board. |
+| 962 | 7 Completed | **WORKS** (ATK branch) | machine 296 1400/1200 -> **2100**/1200 with `dlg_ans 1`. The DEF branch is **UNMEASURED**: the port answers its own choice window (`SCRIPTED_WINDOWS n=2`), so `dlg_ans 0` produces the identical board (2100/1200) and no cell can reach the other branch. |
+| 1046 | Germ Infection | **WORKS** (drain) | fixture link 1046 -> zone 0 through `link_equip` (which calls the engine's own `f54e730`) plus one Standby pass: 1400 -> **1100**. Control: the un-drained 1400 rejected. Two caveats, both stated rather than scored: (a) on the set/next-turn/activate route a single direct `standby_probe` call leaves ATK at 1400 (`s1_eq_m.json` record cell), so which route carries the drain matters and only the linked-before-the-pass route showed it; (b) the Machine-Type exclusion is **UNMEASURED** - the fixture refused to place 1046 in zone 5 beside a machine monster (`FIELD CHECK p0 z5 declared=1046 got=0`), so no exclusion control could be built. |
+| 651 | Magical Labyrinth | **UNMEASURED** | the equip link lands on Labyrinth Wall (`eq0=1`, ATK stays 0, which is the card's own printed 0). The second half, offering it as a Tribute to Special Summon Wall Shadow from the Deck, was not driven: it needs a Tribute Summon route this lane has not built. |
+| 1047 | Paralyzing Potion | **UNMEASURED** | the equip link lands (`eq0=1`). The restriction itself is not measured: the `p_attack` step after the activate step never reached a Battle Phase for player 0 (`!! ST_NATIVE attack: never reached a Battle Phase`), so the refusal was never exercised. `p0.canatk.0` exists as a reader but is a custom predicate on a native card, which this lane's rules do not score. |
+| 1068 | Snatch Steal | **FAILS** (as measured) | the card resolves face up in zone 5 and **nothing changes**: the opponent's monster stays in P1 zone 0 at 1300, P0's LP is unchanged, and no equip link is written (`eq0=0`). Cause, stated honestly: the designate answered zone 0 on OUR side, so the failure could be a targeting-route artifact rather than the card. It needs the two-step / prompt route before anyone calls the card broken; what is measured is that activating it leaves the board untouched. |
+
+That is 4 more WORKS (316, 656, 962, 1046), 2 UNMEASURED (651, 1047) and 1 FAILS (1068) out of the 7, so the lane
+stands at **73 of 136 measured WORKS**, zero card-level FAILS before 1068, and the remaining queue unchanged:
+36 Normal spells, 5 Continuous, 4 Quick-Play, 15 Ritual, then the 42 corpus-mentioned files.

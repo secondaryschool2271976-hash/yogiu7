@@ -1,0 +1,147 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 962 7 Completed on machine 296, answer 1: ATK +700 -> 2100/1200",
+   "note": "Printed text: A Machine-Type monster equipped with this card increases either its ATK or DEF by 700 points. Answer 1 measured to be the ATK branch (probe3: atk0=2100 base0=1400).",
+   "hand": [
+    [
+     962
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 962,
+    "steps": [
+     {
+      "op": "set",
+      "card": 962
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2100,
+    "p0.def.0": 1200,
+    "p0.field.5": 962
+   }
+  },
+  {
+   "name": "PROBE 962 answer 0 (DEF branch): the port answers its own choice window, so both answers read the same",
+   "note": "Printed text offers a choice between ATK and DEF +700. On this tree the port answers the window itself and always takes ATK: answer 0 still reads atk 2100 / def 1200, the same board as answer 1.",
+   "hand": [
+    [
+     962
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 962,
+    "steps": [
+     {
+      "op": "set",
+      "card": 962
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300,
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "record_only": true,
+   "record_reason": "probe: the ATK/DEF choice is not opened for the harness (SCRIPTED_WINDOWS n=2 on the answer-1 cell too), so the DEF branch cannot be measured from a cell; this run records what answer 0 actually produces"
+  },
+  {
+   "name": "S1 CONTROL (must fail) 962 answer 1 must not read 1400",
+   "note": "Same cell as the ATK branch; the un-boosted ATK must be rejected.",
+   "hand": [
+    [
+     962
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 962,
+    "steps": [
+     {
+      "op": "set",
+      "card": 962
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "expect_fail": true
+  }
+ ]
+}
