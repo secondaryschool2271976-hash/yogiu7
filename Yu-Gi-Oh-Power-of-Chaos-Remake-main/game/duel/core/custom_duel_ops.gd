@@ -1954,10 +1954,22 @@ static func _present(duel, kind: String, data: Dictionary = {}) -> void:
 		duel.present(kind, data)
 
 
-static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom := false, quiet := false) -> int:
+static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom := false, quiet := false, ignore_necrovalley := false) -> int:
 	from_p &= 1
 	to_p &= 1
 	if i < 0 or i >= pile_count(duel, from_p, from_loc):
+		return 0
+	# Necrovalley (2846): "Negate any card effect that would move a card in the GY to a different place." Until now the
+	# only Graveyard guard in the tree sat inside special_summon_from_pile, so the port's other routes out of the
+	# Graveyard (banish, to the hand, to the Deck) went through here unguarded: measured 2026-12-09, banish_from_pile
+	# with Necrovalley face up moved the card out (ret 1136, GY 1 -> 0, banish pile 0 -> 1). The guard belongs at this
+	# level because every pile-to-pile move in the port passes through this function. A GY-to-GY move is not "a
+	# different place" and stays allowed (custom_effects_spells.gd:1979 relies on that).
+	# NOT covered here: the engine's own native moves out of the Graveyard (the f54e340 / f54ca50 family and the op
+	# paths), which never enter this function. This guard covers the port's routes, not the binary's.
+	# ignore_necrovalley is for the port undoing its own bookkeeping, which is not a card effect: the one caller today
+	# is abort_ritual_selection (duel_base.gd), putting back the materials a cancelled ritual selection consumed.
+	if not ignore_necrovalley and from_loc == LOC_GRAVE and to_loc != LOC_GRAVE and is_necrovalley_active(duel):
 		return 0
 	var tmp: int = duel.m.local(4)
 	var idx: int = pile_idx(duel, from_p, from_loc, i)
@@ -2836,8 +2848,8 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	return true
 
 
-static func banish_from_pile(duel, p: int, loc: int, i: int) -> int:
-	return move_pile_card(duel, p, loc, i, p, LOC_BANISH)
+static func banish_from_pile(duel, p: int, loc: int, i: int, ignore_necrovalley := false) -> int:
+	return move_pile_card(duel, p, loc, i, p, LOC_BANISH, false, false, ignore_necrovalley)
 
 
 static func bounce_zone(duel, p: int, z: int) -> bool:
@@ -3121,7 +3133,10 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	if loc != LOC_FUSION and int(pflags(duel, target_p).get("ss_fusion_only_turn", -1)) == turn_number(duel):
 		return -1  # Elemental HERO Blazeman: cannot Special Summon except Fusion Monsters this turn
 	if loc == LOC_GRAVE and is_necrovalley_active(duel):
-		return -1  # Necrovalley (2846): its clause negates the move out of the Graveyard, ignore_conditions or not
+		# Necrovalley (2846): its clause negates the move out of the Graveyard, ignore_conditions or not.
+		# Redundant with the guard now inside move_pile_card (2026-12-09); kept because this route refuses before any
+		# summon condition or lock is evaluated, and the two refusals are cheap and say different things.
+		return -1
 	if loc == LOC_GRAVE and not ignore_conditions and not is_joey(duel) and duel.f56b9e0(src_p, i) == 0:
 		return -1  # "Must be Fusion Summoned / cannot be Special Summoned by other ways": bit 14 of the grave entry
 	var idx = pile_idx(duel, src_p, loc, i)

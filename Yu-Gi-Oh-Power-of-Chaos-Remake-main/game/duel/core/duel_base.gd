@@ -136,7 +136,9 @@ func abort_ritual_selection() -> bool:
 			for gi in range(CustomDuelOps.pile_count(self, pp, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
 				var gi_idx: int = CustomDuelOps.pile_idx(self, pp, CustomDuelOps.LOC_GRAVE, gi)
 				if CustomDuelOps.raw_id(self, gi_idx) == pid:
-					CustomDuelOps.move_pile_card(self, pp, CustomDuelOps.LOC_GRAVE, gi, pp, CustomDuelOps.LOC_HAND)
+					# Undoing a cancelled ritual selection: the port puts back what it took. That is not a card effect
+					# moving a card out of the Graveyard, so Necrovalley (2846) does not apply to it.
+					CustomDuelOps.move_pile_card(self, pp, CustomDuelOps.LOC_GRAVE, gi, pp, CustomDuelOps.LOC_HAND, false, false, true)
 					break
 		m.set_u8(0xa15fe1, mini(0x3f, m.u8(0xa15fe1) + int(pick.get("lv", 0))))
 	ritual_picks.clear()

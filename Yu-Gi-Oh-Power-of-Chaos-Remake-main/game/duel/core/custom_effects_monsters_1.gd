@@ -1136,7 +1136,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				# the card in the GY, summons nothing and does not use the once-per-turn.
 				var core_banish := func() -> void:
 					CustomDuelOps.mark_hopt(duel, p, 2532)
-					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+					# Necrovalley (2846): the banish is the cost, so a refused banish must not Special Summon.
+					if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi) <= 0:
+						return
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS, true, func(di: int) -> void:
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p, true, false))
 				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة من المقبرة؟", "¿Desterrar esta carta del Cementerio?", "Banish this card from your GY?"), core_banish):
@@ -2554,7 +2556,12 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 			if from_loc < 11:
 				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
 				if gi >= 0:
-					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+					# INTERNAL, not a card effect: the card's own rule is that it is banished instead of going to the
+					# Graveyard, so it should never be there at all. The port applies the replacement after the fact,
+					# and Necrovalley (2846) must not refuse it: refusing would leave the card in the Graveyard, the one
+					# place its rule says it must never be. Known simplification - the right fix is to apply the
+					# replacement before the card reaches the Graveyard, which is out of scope here.
+					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, true)
 		2588: # Guardian Slime: sent from hand or field to GY -> add Ra S/T
 			if (from_loc < 11 or from_loc == CustomDuelOps.LOC_HAND) and CustomDuelOps.can_hopt(duel, p, 2588, 2):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2507, 2517, 2604, 2652, 2659], true, func(si: int) -> void:

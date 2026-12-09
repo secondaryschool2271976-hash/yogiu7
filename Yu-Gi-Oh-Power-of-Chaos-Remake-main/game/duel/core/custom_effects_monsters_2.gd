@@ -842,7 +842,9 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dc_pred, true) >= 0:
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, dc_pred, true, func(dc_i: int) -> void:
 					if dc_i >= 0:
-						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dc_i, p, CustomDuelOps.LOC_BANISH)
+						# Necrovalley (2846): the banish is the cost, so a refused banish must not Special Summon.
+						if CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dc_i, p, CustomDuelOps.LOC_BANISH) <= 0:
+							return
 						CustomDuelOps.mark_hopt(duel, p, 3249)
 						var dc_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false))
 			return -1
@@ -1262,11 +1264,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						return
 					var partner: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, pi))
 					var self_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
-					if self_i >= 0:
-						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, self_i)
+					# Necrovalley (2846): the two banishes are the cost, so a refused banish stops the effect instead of
+					# leaving the draw free.
+					if self_i >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, self_i) <= 0:
+						return
 					var partner_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, partner)
-					if partner_i >= 0:
-						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, partner_i)
+					if partner_i >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, partner_i) <= 0:
+						return
 					CustomDuelOps.draw(duel, p, 2))
 			CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة ووحش بطل المصير من المقبرة؟", "Desterrar esta carta y 1 monstruo Destiny HERO del Cementerio?", "Banish this card and 1 Destiny HERO monster from your GY?"), cel2_run)
 		return
@@ -1371,7 +1375,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# searching one only made the card do nothing when the Deck held the other print.
 		CustomDuelOps.mark_opt(duel, p, 3612)
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS, true, func(vyg_i: int) -> void:
-			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, vyg_i)
+			# Necrovalley (2846): the banish is the cost, so a refused banish must not search.
+			if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, vyg_i) <= 0:
+				return
 			var vyp_i: int = _vyon_poly_deck_index(duel, p)
 			if vyp_i >= 0:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, vyp_i)
@@ -1433,8 +1439,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var nr_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3646)
 		if nr_gy < 0:
 			return
+		# Necrovalley (2846): the banish is the cost, so a refused banish must not summon.
+		if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, nr_gy) <= 0:
+			return
+		# Once per turn is spent only now that the cost (the self-banish) has been paid.
 		CustomDuelOps.mark_hopt(duel, p, 3646)
-		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, nr_gy)
 		var nr_pred: Callable = _necrom_pred()
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, nr_pred, true) >= 0:
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, nr_pred, true, func(nr_h: int) -> void:
@@ -1498,7 +1507,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var ml_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3622)
 		if ml_gy < 0:
 			return
-		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ml_gy)
+		# Necrovalley (2846): the banish is the cost, so a refused banish must not Special Summon.
+		if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ml_gy) <= 0:
+			return
 		var ml_dk: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3622)
 		if ml_dk >= 0:
 			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, ml_dk, p)
@@ -1773,8 +1784,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			else:
 				CustomDuelOps.mark_hopt(duel, p, 13139)
 				var mt_g: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3139)
-				if mt_g >= 0:
-					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mt_g)
+				# Necrovalley (2846): the banish is the cost, so a refused banish must not add from the Deck or GY.
+				if mt_g >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mt_g) <= 0:
+					return
 				for mt_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
 					var mt_f: int = CustomDuelOps.find_pile_index_by_id(duel, p, mt_loc, 3176)
 					if mt_f >= 0:
@@ -1923,7 +1935,6 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if CustomDuelOps.zone_idx(duel, p, zz) != 0:
 						CustomDuelOps.destroy_zone(duel, p, zz)
 		3100: # Freed the Brave Wanderer
-			CustomDuelOps.mark_opt(duel, p, 3100, z)
 			var my_atk = CustomDuelOps.eff_atk(duel, p, z)
 			var lis = _collect_attr_indices_in_gy(duel, p, 1)
 			if lis.size() >= 2:
@@ -1934,10 +1945,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var fr_target := func() -> void:
 					CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) > my_atk, true, true, pick_run581)
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, fr_flt, false, func(g1: int) -> void:
-					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, g1)
+					# Necrovalley (2846): "banish 2 LIGHT monsters from your Graveyard to target" - the banishes are
+					# the cost, so a refused banish stops the effect instead of destroying the target for free.
+					if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, g1) <= 0:
+						return
 					CustomDuelOps.after_queue(duel, func() -> void:
 						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, fr_flt, false, func(g2: int) -> void:
-							CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, g2)
+							if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, g2) <= 0:
+								return
+							# Once per turn is spent only now that both banishes (the cost) have been paid.
+							CustomDuelOps.mark_opt(duel, p, 3100, z)
 							CustomDuelOps.after_queue(duel, fr_target))))
 		3122: # Levia-Dragon - Daedalus
 			var uz = CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_UMI, true)
@@ -3786,8 +3803,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					var fl_spell := func(d, idx, _s) -> bool: return _is_normal_spell_row(d, idx)
 					var fl_go: Callable = func() -> void:
 						var fi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3269)
-						if fi >= 0:
-							CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fi)
+						# Necrovalley (2846): the self-banish and the three names are one cost; a refused banish must
+						# not go on to banish the names or search.
+						if fi >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fi) <= 0:
+							return
 						_flash_banish(duel, p, [], 3, func(ok: bool) -> void:
 							if not ok:
 								return

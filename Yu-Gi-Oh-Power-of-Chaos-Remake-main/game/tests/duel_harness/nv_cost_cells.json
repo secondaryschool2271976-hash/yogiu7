@@ -1,0 +1,185 @@
+{
+ "scenarios": [
+  {
+   "name": "NV-F (green when patched): Necrovalley face up, Freed 3100 activated with 3 LIGHT in the GY -> no card leaves the GY, Kaiser Dragon is not destroyed, and the once-per-turn is not burned.",
+   "field": [
+    [
+     {
+      "card": 3100,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 426,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2531,
+     2000,
+     462
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3100,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 260
+   },
+   "pile_picks": [
+    0
+   ],
+   "expect": {
+    "p0.banish.has:2531": false,
+    "p0.banish.has:2000": false,
+    "p0.grave.has:2531": true,
+    "p0.grave.has:2000": true,
+    "p0.grave.has:462": true,
+    "p1.field.1": 426,
+    "p1.field.0": 37,
+    "p0.canopt.3100.0": true
+   },
+   "note": "Written on the tip for the Necrovalley cost-abort measurement. Three claims: cost refused (cards stay in GY), effect does not resolve (target stays), once-per-turn not burned (canopt true). prompt_pick stays to install the picker hook; prompt_picks is dropped because the refusal path opens exactly ONE pile picker and never reaches the target list, and a declared answer the path cannot consume is a pump gap, not a measurement. pile_picks=[0] is one row: a SECOND pile prompt would raise 'no declared pile_picks entry' and redden the cell.",
+   "prompt_pick": "Kaiser Dragon"
+  },
+  {
+   "name": "NV-F-CONTROL: same board, no Necrovalley -> Freed works (cards banished, Kaiser Dragon destroyed); proves NV-F is refusing and not an empty activation.",
+   "field": [
+    [
+     {
+      "card": 3100,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 426,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2531,
+     2000,
+     462
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3100,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 260
+   },
+   "prompt_pick": "Kaiser Dragon",
+   "prompt_picks": [
+    "Kaiser Dragon"
+   ],
+   "pile_picks": [
+    0,
+    0
+   ],
+   "expect": {
+    "p0.banish.has:2531": true,
+    "p0.banish.has:2000": true,
+    "p0.grave.has:462": true,
+    "p1.field.1": 0,
+    "p1.field.0": 37,
+    "p0.canopt.3100.0": false
+   }
+  },
+  {
+   "name": "NV-N (green when patched): Necrovalley face up, Evil HERO Sinister Necrom 3646 activated from the GY -> it stays in the GY, nothing is Special Summoned, and the once-per-turn is not burned.",
+   "note": "Written on the tip for the Necrovalley cost-abort measurement.",
+   "grave": [
+    [
+     3646
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3654
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3646,
+    "loc": "grave",
+    "settle": true
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.banish.has:3646": false,
+    "p0.grave.has:3646": true,
+    "p0.canhopt.3646": true
+   },
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ]
+  },
+  {
+   "name": "NV-N-CONTROL: same board, no Necrovalley -> Necrom banishes itself and summons the Evil HERO.",
+   "note": "Clause: You can banish this card from your GY; Special Summon 1 Evil HERO monster from your hand or Deck, except Evil HERO Sinister Necrom. You can only use this effect of Evil HERO Sinister Necrom once per turn. Route: a GY ignition, the shape the Malicious cell uses (act with loc=grave). The hand holds no Evil HERO, so the Deck is the pile the effect takes from: 3654 Evil HERO Malicious Edge is the only legal target and it is an Effect Monster, so the Extra Deck exclusion does not come into it. Before the effect code 3646 is in no IDS list, so can_activate is never asked: this cell is RED before the change. The card asks which Evil HERO monster to Special Summon: the hand is empty, so the Deck list window opens with one legal row (3654, the only Evil HERO monster in the Deck), and the act DECLARES list_picks [0] = that row. The answer is answered, not auto-resolved. DISPLAY MODE: xvfb (X11), harness 5d0f5845. Every window this cell opens is ANSWERED from the answer declared in the scenario/step, not auto-resolved; headless cannot measure it because an optional prompt is never queued there and the automatic option runs instead.",
+   "grave": [
+    [
+     3646
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3654
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3646,
+    "loc": "grave",
+    "settle": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3654,
+    "p0.banish.has:3646": true,
+    "p0.grave.has:3646": false,
+    "p0.canhopt.3646": false
+   }
+  }
+ ]
+}
