@@ -1,0 +1,48 @@
+{
+ "scenarios": [
+  {
+   "name": "2680 Wedju Temple: the player picks WHICH Millennium monster comes out of the deck (two candidates)",
+   "lang": "e",
+   "prompt_pick": "Fiend Reflection of the Millennium",
+   "field": [
+    [
+     {
+      "card": 2680,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2578,
+     2601
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 10,
+      "frames": 240,
+      "expect": {
+       "p0.field.5": 2555,
+       "p0.field.6": 2578
+      }
+     }
+    ]
+   },
+   "note": "Two Millennium monsters on top of the deck: 2578 (1300/4) and 2601 (1500/4). The printed effect lets the player choose; the scoring pick in choose_pile_card takes 2601 (higher ATK), so a run that lands 2601 in zone 6 did not ask. prompt_pick names the LOW one, so this cell can only be green when the pick is the player's."
+  }
+ ]
+}

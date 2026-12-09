@@ -132,22 +132,47 @@ The revert is one line in `custom_effects_spells.gd:1713` and it is the only dif
 two runs (the harness file is identical). So: Wedju Temple's effect from the Field Zone is
 **MEASURED GREEN**, and the pre-2626ac9 gate is **MEASURED RED** on the same cell.
 
-## 5. `eff7f59` is NOT ported — patch ready, UNMEASURED
+**Merge-conflict risk, flagged:** this branch edits `duel_harness.gd` (the one-line `activate`
+guard). Any other lane that also edits `duel_harness.gd` will conflict on merge; the change is one
+`if` and its comment, so re-cutting it is trivial.
 
-Not in the tip, not in `39d6b742`:
+## 5. `eff7f59`: the 2680 half is now PORTED AND MEASURED; the 2649 half is not built yet
 
-- `_soul_crossing_step` does not exist, so 2649 Soul Crossing still tributes opponent-first, then own,
-  in engine order instead of letting the player pick each Tribute;
-- 2680's second half still calls `_find_millennium_monster_in_deck` (first match) instead of
-  `pick_pile_then`, so the player is not asked which Millennium monster to bring;
-- `tests/duel_harness/spell_pick_cost.json` is absent from every branch.
+`eff7f59` has two halves plus a cell. Neither half was in any shipping tree when this lane started.
 
-`pick_pile_then` itself **is** present at the tip (`custom_duel_ops.gd:6200`), so the patch applies.
-It is not ported here because no cell measures either pick yet, and this lane's rule is that nothing
-is called fixed without a green cell and a red control. The two hunks are in `eff7f59` verbatim and
-are a clean port whenever a cell exists (2649 needs a Divine monster in hand, three tributes across
-both fields, and a `list_picks` + `answers` declaration; 2680 needs the zone-10 activation this lane
-just made possible).
+### 5a. 2680 Wedju Temple: the player picks WHICH Millennium monster — MEASURED GREEN, red control RED
+
+New cell `tests/duel_harness/lane_fz_2680_pick.json`: 2680 face-up in zone 10, one monster in hand
+(2555), **two** Millennium monsters on top of the deck (2578 Fiend Reflection 1300/4 and 2601 Maiden
+of the Millennium Moon 1500/4), `prompt_pick` naming the **lower** one (2578). The scoring pick in
+`choose_pile_card` takes 2601, so a run that lands 2601 in zone 6 never asked.
+
+| tree | what the run printed | verdict |
+| --- | --- | --- |
+| tip, unpatched (`cd955421`) | `after activate: field={ 5: "2555", 6: "2601", 10: "2680" }`, and `!! PUMP GAP … prompt_pick declared but the engine never opened a picker window` | **RED** (`p0.field.6 == 2578` got 2601) |
+| tip + the port (this branch) | `PROMPT options: ["Maiden of the Millennium Moon", "Fiend Reflection of the Millennium"]` then `field={ 5: "2555", 6: "2578", 10: "2680" }` | **GREEN** (asserted+2) |
+
+The port is eff7f59's hunk with one deliberate difference: eff7f59's filter is
+`raw_id(d, idx) in MILLENNIUM_IDS`, and `MILLENNIUM_IDS` also holds 2680 and 2608, which are Spells —
+so that filter would let a Spell be Set as a monster. The ported filter is the old helper's own
+predicate (`MILLENNIUM_IDS and is_monster and not is_extra_deck_monster`). `_find_millennium_monster_in_deck`
+is left in place (still called by nothing in this branch's 2680 path).
+
+### 5b. 2649 Soul Crossing: NOT ported, and the cell is not buildable with today's harness
+
+The cell needs three separate "choose a monster to Tribute" windows answered with three different
+choices in one step. What the harness offers: `prompt_pick` is one label for the whole scenario, so
+every custom pick window in that cell gets the same answer, and a step's `answers`/`list_picks`
+address the engine's declare/list windows (NOTES 11.10), not a queue of `ask_pick` windows. A cell
+built on `prompt_pick` alone cannot show "the player picked his own monster first, then two of the
+opponent's" — it would answer the same label three times and then fall back once that label is gone.
+
+**The instrument that is missing:** a per-window answer list for custom `ask_pick` windows (the Nth
+`ask_pick` in a step takes the Nth entry), or an equivalent way to name a different choice per
+window. With that, the cell is: p0 two monsters + p1 two monsters + a Divine monster in hand, activate
+2649, answer the three windows own/opp/opp, and assert `p0.gy.count == 1`, `p1.gy.count == 2` — the
+unpatched opponent-first order can only produce `p0.gy 2 / p1.gy 1`, so the same cell is the red
+control. `_soul_crossing_step` from eff7f59 stays unported until that cell exists.
 
 ## 6. What this lane does NOT establish
 
@@ -168,5 +193,8 @@ just made possible).
 - `game/tests/duel_harness/lane_fz_2645_real.json` (3 cells: real placement, real bonus, control)
 - `game/tests/duel_harness/lane_fz_place_a.json`, `lane_fz_place_b.json` (14 placement cells)
 - `game/tests/duel_harness/lane_fz_2680_zone10.json` (effect from zone 10 + must-fail control)
+- `game/tests/duel_harness/lane_fz_2680_pick.json` (the Millennium pick, red on the unpatched tree)
 - `game/tests/duel_harness/duel_harness.gd`: the `activate` op accepts `z = 10` (Field Zone)
+- `game/duel/core/custom_effects_spells.gd`: 2680 asks which Millennium monster (eff7f59, measured)
+- `NOTES.md`: section 11.4 corrected (2626ac9 is already in 1.3.7, with the three line references)
 - this file
