@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1040 Fusion Sage: add 1 Polymerization from the Deck to the hand",
+   "note": "Printed text: Take 1 Polymerization from your Deck and add it to your hand. The Deck is then shuffled. The fixture Deck carries 1003 Polymerization so there is exactly one legal target.",
+   "hand": [
+    [
+     1040
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck": [
+    [
+     1003
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1040,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1040,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  },
+  {
+   "name": "S1 N 1024 Soul Release: up to 5 cards leave the Graveyard and are removed from the duel",
+   "note": "Printed text: Select up to 5 cards from either you or your opponent's Graveyard and remove them from the current Duel. p0's grave starts with two copies of 23 Skull Servant; both should end up banished and the grave empty.",
+   "hand": [
+    [
+     1024
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     23,
+     23
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1024,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1024,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.count": 2,
+    "p0.grave.count": 0
+   }
+  }
+ ]
+}

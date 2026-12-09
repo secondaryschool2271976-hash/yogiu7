@@ -709,3 +709,30 @@ Two harness facts this batch settled, both worth more than the cards:
 
 **Lane tally at 23:21: 94 of 136 measured WORKS, 3 FAILS (966 Flute of Summoning Dragon, 1068 Snatch Steal caveated,
 1011 Gravedigger Ghoul removing 1 of 2), 39 UNMEASURED each with a named cause.**
+
+## One harness gap with three cards behind it: the opponent-hand window (23:22, parent's ruling)
+
+1070 Confiscation, 1071 Delinquent Duo and 1077 The Forceful Sentry are **one harness gap, not three card
+verdicts**. The instrument lane ran 1070 with `list_picks: [0]` declared, the cost landed, and no list window ever
+opened (`PUMP GAP` and `UNUSED DECLARATION`, `credited_list` 0): the harness has no opponent-hand list driver and no
+op that opens one, so this is a missing route rather than a missing key. All three stay UNMEASURED with that cause
+named. 1070's LP payment (7000, asserted) is the one measured half.
+
+Everything measured on harness `a1f54102` with a designate is **provisional** behind `5451e4a6`, which makes the feed
+fire on the designate state instead of an id list. That covers 1004, 1009, 1023, 1059 and 1072 in this lane, and
+spells-2's finding that accepts commit for monster-zone targets but not for Spell/Trap-zone targets (1539, 1158) is
+exactly the risk for 1009 and 1004, whose targets are in the back row. Re-run those five on the new pin before any of
+them is called final.
+
+## Normals batch ab-ac: 1024 and 1040 unmeasured on fixture limits, not on the cards (23:22)
+
+- **1024 Soul Release: UNMEASURED.** "Up to 5" is a repeated window: the run banished exactly one of the two cards in
+  the grave (`banish=[23]`, `gy=[23, 1024]`) and then stopped, and the log says the declared `list_picks` were never
+  used, so the loop's window is not the list window the cell declared. Asserting "banished 1" would be a true
+  sentence about a cell, not about the card, because 1 is within "up to 5".
+- **1040 Fusion Sage: UNMEASURED.** The tree has no working deck-seeding fixture: `deck` is not read by any cell in
+  the tree, and `deck_top` (rows are lists, not bare ids - PF03) aborts the act handler outright
+  (`ABORTED: the handler died before any return`, 0.0s), so the search target cannot be placed and the cell cannot
+  reach its own check. Both are fixture limits, and neither says anything about the card.
+
+**Lane tally at 23:22: 94 of 136 measured WORKS, 3 FAILS, 39 UNMEASURED each with a named cause.**
