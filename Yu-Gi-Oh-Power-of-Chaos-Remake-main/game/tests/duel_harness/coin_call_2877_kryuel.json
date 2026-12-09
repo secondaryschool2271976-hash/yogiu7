@@ -1,0 +1,182 @@
+{
+ "_note": "2877 Kryuel, card text: \"When this card is sent to the Graveyard as a result of battle, toss a coin and call it. If you call it right, destroy 1 monster on your opponent's side of the field.\" (assets/cards/extra_cards.json index 1492). The toss is driven by a real battle: p0's Kryuel (1000 ATK) attacks p1's 81 (2400 ATK) declared BY INPUT, so the attacker dies as a result of battle and the card's own by_battle trigger runs. Seed 5 makes the coin TAILS on this board (read off the log, not assumed: the call window is row 0 Heads / row 1 Tails). Cell 1 calls Tails and the call is right, so 81 is destroyed; cell 2 calls Heads with the same seed and the same coin, so the call is wrong and nothing is destroyed. Cell 3 is the false-expect control: it declares the pre-fix outcome for a right call and must go RED. The declare row is delivered with declare_picks + dlg_ans on the attack step: the coin window opens in the middle of the battle, so the post-act pump cannot answer it in time for the resolution to finish (measured: with list_picks alone the window stayed open, the destroy never resolved and p0's GY was still empty when the act ended).",
+ "scenarios": [
+  {
+   "name": "2877 Kryuel CALL tails: seed5 makes the coin TAILS, the player CALLS tails, so the call is right and the opponent's only monster is destroyed",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2877,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "declare_picks": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:2877": true,
+    "p1.field.0": 0,
+    "p1.grave.has:81": true
+   },
+   "note": "Row 1 of the call window is Tails. The battle is the trigger: Kryuel@1000 attacks 81@2400 and dies, which is what the card's text asks for. A right call destroys the opponent's single monster; with no call window the toss is read raw and a tails coin destroys nothing (measured on the unpatched tree: this cell RED, p1.field.0 == 81)."
+  },
+  {
+   "name": "2877 Kryuel CALL heads: same seed, same board, the player CALLS heads, so the call is wrong and nothing is destroyed",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2877,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "declare_picks": [
+    0
+   ],
+   "expect": {
+    "p0.grave.has:2877": true,
+    "p1.field.0": 81,
+    "p1.grave.has:81": false
+   },
+   "note": "Same board and the same coin as the cell above, and the only difference is the row the player calls. It pins that the branch follows the CALL and not the coin: if the handler still branched on the raw face, a tails coin would destroy here too."
+  },
+  {
+   "name": "CONTROL 2877 CALL tails expects the pre-fix outcome (nothing destroyed) and must fail",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2877,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "declare_picks": [
+    1
+   ],
+   "expect": {
+    "p1.field.0": 81,
+    "p1.grave.has:81": false
+   },
+   "expect_fail": true,
+   "note": "The false-expect control: the same right call with the old tails-destroys-nothing outcome declared. It must go RED, or the cell above is not measuring the call."
+  }
+ ]
+}
