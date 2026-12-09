@@ -318,3 +318,27 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 - **تعارض سياسة:** إجراء النشر نفسه بيحتاج push على `main`/`master` أو تاج `v*` — وده عكس قاعدة «مفيش push على main ولا build-135». لازم قرار من صاحب الشغل قبل أي دفع.
 
 **الجاهز واللي ممكن يتعمل بمجرد ما الطريق يتحدد:** عدّاد النسخة `51.3.9` → `v1.3.9`، وبوابة الهارنس بتشتغل هنا (الخلايا المقاسة فوق)، وملف الـnotes للفيد تحريري بيتكتب، و`publish_update_feed.py --dry-run --skip-apk` بيتنفّذ للتحقق قبل الكتابة.
+
+### 11.14 النشر ١.٣.٩ — اتبنى واتنشر، والفيد اتكتب (2026-12-09)
+
+- **الفرع:** `notes/coin-call-hero-audit` مرفوع (tip `cd955421`) — مفيش دفع على `main`/`master`/`build-135`.
+- **البوابة:** `Card pool gates` على الفرع = **success** (رن `48380823181`).
+- **البناء:** `workflow_dispatch` مرفوض (`403 Resource not accessible by personal access token` — التوكن فيه `contents:write` ومفيهوش `workflow`)، فالبناء اتشغّل بالتاج `v1.3.9` على `cd955421` → **Build Android APK رن `48381008378` = success**، و`Launcher Windows` `48381008553`.
+- **الإصدار:** `v1.3.9` (prerelease) بـ4 أصول. النسخة `v1.3.9-ʂĦαdow-android`، `version_code` **96842961**، الحزمة `com.powerofchaos.arabic.edition`، الشهادة `5e1946af…ee60` (نفس المثبتة في الـworkflow).
+- **التحقق بالتنزيل:** نزّلت `PowerOfChaos-Android.apk` (114,123,583 بايت) وحسبت **sha256 `c757f581f0810f0226d7cae0b2849769f8b664b10e1d2d25c0be09875a382427`** — مطابق لأصل `.sha256` المنشور ولحقل `sha256` في `ANDROID_RELEASE.json`.
+- **الفيد:** `publish_update_feed.py --release-tag v1.3.9 --notes-file … --token-file …` كتب `android_update.json` على فرع `update-feed` (كوميت `8a20a822a89e817f3f1403b7f16c799f4d8fd5f7`، sha الملف `df3f9ac7…`)، والمحتوى المكتوب **صح**: `version 1.3.9-ʂĦαdow-android`، `version_code 96842961`، `url` على أصل الإصدار، ونص النوتس اللي المستخدم وافق عليه.
+- **التحقق الذاتي للسكربت فشل في لحظته، والسبب كاش الـCDN مش الكتابة:** `raw.githubusercontent.com/…/update-feed/android_update.json` كان بيرجّع النسخة القديمة (`1.3.5` / `96802028` / لينك `gofile.io`) بعد الكتابة، والهيدر بيقول `cache-control: max-age=300` و`expires 19:44:01 GMT`. يعني الكتابة على الفرع صحيحة ومؤكدة بالـAPI، والـraw بيتأخر لحد 5 دقايق. **لازم يتأكد بعد انتهاء الـTTL وقبل ما نعتبره منشور.**
+- **ملاحظة على الفيد القديم:** اللي كان منشور قبلنا كان `1.3.5` ولينكه على **gofile.io** مش على GitHub — يعني الفيد كان متأخر نُسختين عن آخر إصدار (1.3.7). ده اتغير دلوقتي.
+
+### 11.15 فالكيري (3901-3914) — المراجعة: القسم 4 في الملف قديم
+
+**اللي في الشجرة فعلًا (قراءة + رن):** 14 صف موجودين في `assets/cards/extra_cards.json` (3901-3914، وكل صف بيشاور على أرت `ad_<password>.webp`).
+- **6 معرّفات ليها كود تأثير حقيقي:** 3902 Bifrost (`custom_effects_spells.gd:522` شرط التنشيط و`:836` البونص)، 3906 Brunhilde (`custom_effects_monsters_2.gd:23` + `monsters_1.gd:2927` حصانة السبيل + trigger الدفاع)، 3907 Zweite (`monsters_2.gd:2105` summon trigger + استرجاع السحر المستمر)، 3908 Erda (`custom_duel_ops.gd:2399` + `duel_port_f.gd:1714`)، 3914 Wotan (`custom_effects_traps.gd:111` و`:410`). الباقي (3901، 3903، 3904، 3905، 3909-3913) **مفيش لهم أي كود** = ورق.
+- **فيه خلايا أصلًا** (20 خلية في 5 ملفات): `brunhilde_cells.json` 6، `zweite_cells.json` 8، `bifrost_cells.json` 3، `wotan_cells.json` 2، `erda_disc_cell.json` 1.
+- **اللي اتقاس منهم النهاردة (xvfb، باك `00129527`، هارنس `3f29005b`، شجرة `cd955421`):**
+  - Brunhilde: **BH-B GREEN** (الحصانة من سحر الخصم: Dark Hole مابتشيلهاش والوحش اللي جنبها بيتشال)، **BH-B-CONTROL GREEN**، **BH-C GREEN** (trigger الدفاع: دفع 1000 DEF ونجا من الهجوم). BH-A وBH-A-CONTROL **UNMEASURED** (ادعاء ATK ساكن). الخلية السادسة **ماتشغلتش** (الأمر خلص وقته عند 105 ثانية — مهلة مش حكم).
+  - Wotan: **WJ-A GREEN** (بيدل كارت الديك العلوي مع سحر في الإيد ويخلط)، WJ-A-CONTROL **UNMEASURED** (ساكن).
+  - Erda: **ED-DISC GREEN** (8 تأكيدات: الكروت اللي بتتبعت للجير مابتتشالش من اللعب).
+- **الأرت: ناقص فعلًا.** مفيش أي `ad_*.webp` في `assets/` خالص، فالـ14 صف بيشاوروا على ملفات مش موجودة. (ده يفسر «مستني الباكست».)
+- **الحكم على القسم 4:** جملة «الصفوف من غير كود تأثير = كروت ورق» **غلط على 6 من 14**. الصح: 6 عندهم كود وخلايا (منهم 4 خلايا خضرا مقاسة النهاردة)، 8 ورق، والأرت ناقص للـ14.
+- **اللي لسه:** تشغيل `zweite_cells.json` (8) و`bifrost_cells.json` (3) والخلية السادسة من Brunhilde؛ وتصحيح نص القسم 4 في الملف.
