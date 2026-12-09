@@ -24,6 +24,25 @@ Runs card effect code against a real duel state without a phone or UI. Lives in 
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
 is never committed.
 
+## The corpus audit list is a map of structure, not a clean bill of health (2026-12-09)
+
+CORPUS_AUDIT_RANKED.md and CORPUS_AUDIT_RANKED.tsv rank 554 of 3,487 cells (322 of 774 scenario files) whose asserts cannot,
+by structure, tell a working card from a broken one. The other 1,737 are **not caught by these rules**. That is not
+"verified". A cell absent from the list may still pass on nothing; the list only names the shapes a static read can see.
+
+Where the method failed, kept here so it is not rediscovered:
+- **Eight cells run with the act removed proved nothing.** The idea was to confirm "every expect is already true on the setup
+  board" by running the cell with no act. All eight came back RED, because the harness takes a guard on an act-less cell.
+  The setup-satisfied class (T4) is therefore static only, and it is not proof that a cell cannot fail: a survival claim
+  fails if the act breaks it.
+- **178 text hits for "no answers where a prompt is expected" were false positives** (a name or note that says choose, pick
+  or may). The ones read were cells that script their answers in another runner's `script` field, or cells that need none. Not ranked.
+- **31 text hits for "expects that match the bug" were false positives** (cells that record a defect correctly, or fixed
+  regressions). Not ranked.
+- **411 Core cells with act.p on one player and every expect on the other** were not ranked: the ones read were correct
+  (attacks, damage, steals). The check is listed for Joey cells only (T5, 58 cells), as p-flip candidates.
+- The reliable signal for an unanswered prompt is the run's PUMP GAP line, not text. Only a full X11 run gives it.
+
 ## Run
 
 ```
