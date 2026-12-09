@@ -414,12 +414,16 @@ func _run_case(name: String) -> void:
 	print("SHOTHAND %s" % str(hand_ids))
 	var idx: int = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_HAND, 40)
 	var cid: int = 40
+	var _t = duel.engine if (game == "joey" and OS.get_environment("SHOT_ENGINE") == "1") else duel
+	var _pp: int = (1 ^ duel.local_native_player ^ 1) if (_t != duel) else 0
+	print("SHOTTARGET is_joey=%s pp=%d" % [str(CustomDuelOps.is_joey(_t)), _pp])
 	match name:
 		"st", "trap_monster":
 			# A Trap in the S/T zone: set_st_from_pile presents its own events, cleared after.
-			var ti: int = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_DECK, 81)
-			var tz: int = CustomDuelOps.set_st_from_pile(duel, 0, CustomDuelOps.LOC_DECK, ti, 0, false)
+			var ti: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_DECK, 81)
+			var tz: int = CustomDuelOps.set_st_from_pile(_t, _pp, CustomDuelOps.LOC_DECK, ti, _pp, false)
 			print("SHOTST %s ti=%d tz=%d" % [name, ti, tz])
+			print("SHOTSTDIAG st_idx_on_target=%d st_id=%d free_mz=%d view_st=[%d,%d]" % [CustomDuelOps.zone_idx(_t, _pp, tz), CustomDuelOps.zone_id(_t, _pp, tz), CustomDuelOps.free_monster_zone(_t, _pp), CustomDuelOps.zone_id(duel, 0, tz), CustomDuelOps.zone_id(duel, 1, tz)])
 			_shot_st_z = tz
 			_drain()
 			await _settle(20)
@@ -429,15 +433,15 @@ func _run_case(name: String) -> void:
 	match name:
 		"pile", "pile_idle":
 			if name == "pile_idle": _no_engine = true
-			var pidx: int = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_DECK, 2500)
-			var r: int = CustomDuelOps.special_summon_from_pile(duel, 0, CustomDuelOps.LOC_DECK, pidx, 0)
+			var pidx: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_DECK, 2500)
+			var r: int = CustomDuelOps.special_summon_from_pile(_t, _pp, CustomDuelOps.LOC_DECK, pidx, _pp)
 			print("SHOTRET pile idx=%d ret=%d" % [pidx, r])
 		"by_id":
-			CustomDuelOps.special_summon_by_id(duel, 0, 2500)
+			CustomDuelOps.special_summon_by_id(_t, _pp, 2500)
 		"st":
-			print("SHOTRET st ret=%d" % CustomDuelOps.special_summon_from_st(duel, 0, _shot_st_z))
+			print("SHOTRET st ret=%d" % CustomDuelOps.special_summon_from_st(_t, _pp, _shot_st_z))
 		"trap_monster":
-			print("SHOTRET trap ret=%d" % CustomDuelOps.activate_trap_as_monster(duel, 0, _shot_st_z, 1000, 1000, 15, 0, 4, false))
+			print("SHOTRET trap ret=%d" % CustomDuelOps.activate_trap_as_monster(_t, _pp, _shot_st_z, 1000, 1000, 15, 0, 4, false))
 		"engine_ss":
 			_dest_zone = ZONE_Z
 			var hand_i := 0
@@ -499,7 +503,7 @@ func _run_case(name: String) -> void:
 			# fails in, and no existing case reaches it because the presentation always wires the callable.
 			_dest_zone = ZONE_P
 			duel.card_objects_busy_query = Callable()
-			CustomDuelOps.spawn_token(duel, 0, 0, false)
+			CustomDuelOps.spawn_token(_t, _pp, 0, false)
 			print("SHOTNODEFER busy_valid=%s" % str(duel.card_objects_busy_query.is_valid()))
 		"gy_revive":
 			# Gravekeeper Chief shape: a card reaches the GY, then is Special Summoned out of it.
@@ -517,7 +521,8 @@ func _run_case(name: String) -> void:
 		"token":
 			# El token aparece en la zona 0 (spawn_token(duel, 0, 0, ...)); medir la zona 2 era medir otro sitio.
 			_dest_zone = ZONE_P
-			CustomDuelOps.spawn_token(duel, 0, 0, false)
+			var _tk := CustomDuelOps.spawn_token(_t, _pp, 0, false)
+			print("SHOTTKDIAG ret=%d eng_z0=%d view_z0_p0=%d view_z0_p1=%d" % [_tk, CustomDuelOps.zone_id(_t, _pp, 0), CustomDuelOps.zone_id(duel, 0, 0), CustomDuelOps.zone_id(duel, 1, 0)])
 	var c2: Vector2 = Geometry.zone(0, _dest_zone, game)
 	_crop = Rect2(c2 - Vector2(30, 42), Vector2(60, 84))
 	# Card-identity read: which card should be in this zone, and the textures that mean "this card".
