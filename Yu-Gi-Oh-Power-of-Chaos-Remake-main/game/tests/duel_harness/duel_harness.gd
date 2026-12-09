@@ -289,7 +289,7 @@ var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left o
 const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump"]
 ## Bare flags (presence only) that this file or its runners pass. --strict is the default and is accepted so
 ## corpus.sh keeps working; --control and --lenient are read by the runner below.
-const ARG_BARE_NAMES := ["control", "lenient", "strict"]
+const ARG_BARE_NAMES := ["control", "lenient", "strict", "refuse-unanswerable"]
 
 var _argv: Dictionary = {}
 var _argv_seen: Dictionary = {}
@@ -571,6 +571,10 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 ##
 ## Rule ids match preflight_fixtures.py, the runnable twin (same wording, same order).
 var _pf_rejects: Array = []     # "file :: scenario :: declaration :: why [PFnn]"
+## --refuse-unanswerable (OFF by default): a cell stopped before it runs because the cell as written cannot be
+## answered. REFUSED is a THIRD outcome: neither pass nor fail, always printed with its reason, and it never charges a
+## failure event. Every rule behind the flag, so a run without it prints exactly what it printed before.
+var _refused_cells: Dictionary = {}   # cell name -> "R1 :: declaration :: why"
 # PF21: wrong-player asserts are WARNINGS, not refusals, and a warning that lives only in a body line is a silent
 # path. Every one is counted here and every warned CELL is named in the header block, so a sweep record that reads
 # the header cannot miss it (parent ruling 2026-12-06).
@@ -872,6 +876,17 @@ func _pf_rej(fname: String, sname: String, decl: String, why: String, rule: Stri
 	_pf_skip_names[sname] = true
 
 
+## A REFUSAL: the cell is skipped like a pre-flight reject, but counted apart and printed as its own verdict.
+## Reached only under --refuse-unanswerable; nothing calls it without the flag.
+func _refuse(fname: String, sname: String, decl: String, why: String, rule: String) -> void:
+	# Skip bookkeeping WITHOUT _pf_rej: a reject charges a failure event, and a refusal must charge nothing. The cell
+	# is counted as refused instead, and the exit turns non-zero on that count alone.
+	_refused_cells[sname] = "%s :: %s :: %s" % [rule, decl, why]
+	_pf_skip_pairs["%s :: %s" % [fname, sname]] = true
+	_pf_skip_names[sname] = true
+	print("== REFUSED [%s] %s :: %s :: %s" % [rule, sname, decl, why])
+
+
 ## What a value IS, in words, for a rejection message (type_string() is not on every engine build).
 func _pf_shape_name(v: Variant) -> String:
 	if v is Array:
@@ -1027,6 +1042,34 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		# none. A fixture that says both is telling two lanes two different things, and whichever number it lands in, the
 		# other is a lie.
 		_pf_rej(fname, sname, "record_only marker on a cell that declares %d claim(s)" % _cov_declared, "a cell cannot be both judged and record-only: drop the marker (it is a judged cell) or drop the claim (it is record-only)", "PF28")
+	# ---- R1 (--refuse-unanswerable, OFF by default): a p16_steps step that names a card, declares no zone key, and
+	# reaches an op that reads a zone, while the declared field places that card in a DIFFERENT zone than the op's
+	# default. The step would act on a board the cell never described. Refused at setup with its derivation printed.
+	# Without the flag nothing here runs, so output is byte-identical to a run that never had this rule.
+	if OS.get_cmdline_user_args().has("--refuse-unanswerable"):
+		var _r1_act: Variant = sc.get("act")
+		if typeof(_r1_act) == TYPE_DICTIONARY and str((_r1_act as Dictionary).get("kind", "")) == "p16_steps" and typeof((_r1_act as Dictionary).get("steps")) == TYPE_ARRAY:
+			var _r1_defaults := {"resolve_window": 11, "chainlink": 0, "window": 0, "spell_counters": 5, "arm_st": 5}
+			var _r1_i := 0
+			for _r1_st in ((_r1_act as Dictionary)["steps"] as Array):
+				if typeof(_r1_st) == TYPE_DICTIONARY:
+					var _r1_op := str((_r1_st as Dictionary).get("op", ""))
+					var _r1_cid: int = int((_r1_st as Dictionary).get("card", -1))
+					if _r1_defaults.has(_r1_op) and not (_r1_st as Dictionary).has("zone") and (_r1_st as Dictionary).has("card"):
+						var _r1_fld: Variant = sc.get("field")
+						var _r1_hit := ""
+						if typeof(_r1_fld) == TYPE_ARRAY:
+							for _r1_p in (_r1_fld as Array).size():
+								var _r1_side: Variant = (_r1_fld as Array)[_r1_p]
+								if typeof(_r1_side) != TYPE_ARRAY:
+									continue
+								for _r1_k in (_r1_side as Array).size():
+									var _r1_e: Variant = (_r1_side as Array)[_r1_k]
+									if typeof(_r1_e) == TYPE_DICTIONARY and int((_r1_e as Dictionary).get("card", -1)) == _r1_cid and int((_r1_e as Dictionary).get("zone", 0)) != int(_r1_defaults[_r1_op]):
+										_r1_hit = "field[%d][%d] places card %d in zone %d" % [_r1_p, _r1_k, _r1_cid, int((_r1_e as Dictionary).get("zone", 0))]
+						if _r1_hit != "":
+							_refuse(fname, sname, "R1 act.steps[%d] op '%s' card %d has no zone key" % [_r1_i, _r1_op, _r1_cid], "derivation: %s, but the op reads zone default %d, so the step would act on a zone the cell never described. Declare \"zone\" on the step." % [_r1_hit, int(_r1_defaults[_r1_op])], "R1")
+				_r1_i += 1
 	# ---- PF03: every two-row key the loader indexes [0]/[1] and then iterates.
 	for key in PF_PAIR_KEYS:
 		if not sc.has(key):
@@ -2551,12 +2594,18 @@ func _run() -> void:
 		print("== PUMP GAP (declared choice not exercised, NOT a PASS under --strict): ", pg)
 	for un in _unasserted:
 		print("== UNASSERTED (executed, NOT a PASS): ", un)
+	if not _refused_cells.is_empty():
+		print("== REFUSED cells=%d (a third outcome: neither pass nor fail, nothing charged; reasons above)" % _refused_cells.size())
 	var _rec_names: Array = _record_cells.keys()
 	_rec_names.sort()
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
 	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events
 	var _exit_code: int = 1 if ((failures - _role_control_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	# A refusal is neither a defect nor a pass. It makes the exit non-zero only under the flag, which is the only way
+	# _refused_cells can be non-empty, so a lane cannot read a refused cell as a clean run.
+	if not _refused_cells.is_empty():
+		_exit_code = 1
 	# WHY THE EXIT IS NON-ZERO, in one line, next to the RECORD list. A record-only cell that raised events keeps the
 	# non-zero exit (that is real information), but a lane reading the tail must be able to tell a card finding from an
 	# unclaimed observation without re-reading the whole log. record_red counts CELLS; the claim counts are failure EVENTS.
@@ -2567,6 +2616,8 @@ func _run() -> void:
 		if not _record_cells.has(String(_hc2)):
 			_prompt_nonrecord += 1
 	if _exit_code != 0:
+		if not _refused_cells.is_empty():
+			print("== EXIT NONZERO FROM REFUSED CELLS: refused=%d, judged claims failed=%d (a refusal is neither pass nor fail)" % [_refused_cells.size(), _judged_fail_events])
 		if _judged_fail_events == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
 			print("== EXIT NONZERO FROM RECORD-ONLY CELLS ONLY: record_red=%d, judged claims failed=0" % _sc_record_red)
 		elif _judged_fail_events > 0:
