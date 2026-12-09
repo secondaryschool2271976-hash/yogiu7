@@ -6,7 +6,7 @@
   "act": {"p": 0, "card": 3622, "loc": "grave"},
   "expect_can": true,
   "expect": {"p0.field.0": 3622, "p0.banish.has:3622": true, "p0.grave.has:3622": false}},
- {"name": "3622 Destiny HERO - Malicious CONTROL: no second copy in the Deck -> cannot activate, nothing moves",
+ {"name": "3622 Destiny HERO - Malicious ALREADY-WORKING: no second copy in the Deck -> cannot activate, nothing moves",
   "note": "Same grave, empty deck. The effect names the card it summons, so with no copy there is no legal activation.",
   "grave": [[3622], []],
   "deck_top": [[], []],

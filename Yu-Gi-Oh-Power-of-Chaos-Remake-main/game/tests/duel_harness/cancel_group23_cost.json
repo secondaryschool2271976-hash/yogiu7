@@ -43,7 +43,7 @@
    "prompt_cancel": true
   },
   {
-   "name": "CONTROL 2677 Uria: no Cancel, the effect and its cost happen",
+   "name": "ALREADY-WORKING 2677 Uria: no Cancel, the effect and its cost happen",
    "field": [
     [
      {
@@ -203,7 +203,7 @@
    "prompt_cancel": true
   },
   {
-   "name": "CONTROL 2891 Cannonholder: no Cancel, the effect and its cost happen",
+   "name": "ALREADY-WORKING 2891 Cannonholder: no Cancel, the effect and its cost happen",
    "field": [
     [
      {

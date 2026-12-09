@@ -1,0 +1,555 @@
+rank	file	cell_index	tags	name	reason
+1	ctl_0024_guard_in_control.json	0	T1	CONTROL 0024: the only failure is a harness guard; the control must NOT pass	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	ctl_0024_ok.json	0	T1	CONTROL 0024 GREEN: its own check fails as intended, no guard fires	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	dark_factory_3143.json	1	T1	CONTROL dark factory 3143: a copy left behind in the GY must not hold (the pre-fix signature)	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	df3143_one_target.json	1	T1	CONTROL dark factory 3143: one target is not activatable	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	df3143_opp_gy.json	2	T1	CONTROL dark factory 3143: the opponent's GY is never drawn from	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	df3143_three_targets.json	1	T1	CONTROL dark factory 3143: three in the GY does not leave two behind	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	dr_summon.json	1	T1	DR CONTROL wrong expect (field.0 stays 2907)	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	dr_summon.json	3	T1	DR CONTROL same-name expects empty field	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	ds_gate_attack.json	1	T1	ds_gate_target_plain_mixed - CONTROL: the same board and the same act as ds_gate_target_letter_mixed, one variable chang	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	fusion_gate_drive.json	2	T1	fgd_CONTROL_expects_graveyard	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	fusion_gate_mask.json	3	T1	fg_CONTROL_expects_1111	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	ojama_fusion.json	2	T1	3179 Ojama King control: only Green+Yellow (no Black) cannot make King	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	one_candidate_cancel.json	2	T1	one_cand_CONTROL_expects_1111	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	p20_flip_b.json	9	T1	CONTROL 2900 full target stays	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	phantom_seed.json	1	T1	CONTROL phantom: the old path adds the same card on top of the 40	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	phantom_seed.json	4	T1	CONTROL phantom field: the old path makes the pool 43	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	pick_joey_2715.json	1	T1	CONTROL 2715	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	pick_joey_2766.json	1	T1	CONTROL 2766	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	poly_be3.json	1	T1	CONTROL two picks only: with two materials the three-material fusion must not happen	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	poly_hand_mats_gy.json	1	T1	poly_CONTROL_expects_banish	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	sr3013.json	1	T1	CONTROL sr3013: 3013 in the GY must not hold (the pre-fix result)	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+1	ss_joey_destroy_gy.json	1	T1	control: the same destroy aimed at an empty zone must not reach the gy	expect_fail swallows this cell's failed checks; neither name nor note says what failure it expects
+2	fgate_player_route.json	0	T2,T3	fgate_player_route play 1547 from hand, Fusion action on the pile, fuse 2555+2557, materials banished	expect_guards=1: that many guards may pass without proving the claim; allow_open_prompt with no answer key: expects read with a prompt left open
+2	fgate_player_route.json	1	T2,T3	fgate_placed_gate same fusion with the Gate placed face up by the fixture	expect_guards=1: that many guards may pass without proving the claim; allow_open_prompt with no answer key: expects read with a prompt left open
+2	jrb4.json	0	T2,T5	JRB4a defect probe: 2802 set, opp empty, discard fodder in hand -> expect can false	skip_resolve: the act's resolution is skipped, then the expect is read; Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+2	ns3226_atk_v4.json	0	T2	3226 Elemental HERO Flare Neos: with 1 Spell/Trap (2521, zone 5) on the field its ATK should be 2900 (2500 plus 400 for 	expect_guards=1: that many guards may pass without proving the claim
+2	sw2_equips.json	1	T2	ctrl_3008_no_equip	expect_guards=1: that many guards may pass without proving the claim
+2	zz_joey_3201_redbefore.json	0	T2	RED BEFORE 3201 on the joey engine: the identical board with the touch removed (no cursor, no press)	expect_guards=1: that many guards may pass without proving the claim
+2	zz_seal_of_orichalcos_48179391.json	4	T2	OC3 [M1] 3915 clause 2: every monster its controller controls gains 500 ATK (Blue-Eyes 3000 -> 3500)	expect_guards=1: that many guards may pass without proving the claim
+2	zz_seal_of_orichalcos_48179391.json	5	T1,T2	OC3-CONTROL same board, claim the printed 3000: must go RED	expect_guards=1: that many guards may pass without proving the claim; expect_fail swallows this cell's failed checks
+2	zz_seal_of_orichalcos_48179391.json	6	T2	OC3b [M1] the bonus follows the controller: the opponent's Seal gives p0's monster nothing	expect_guards=1: that many guards may pass without proving the claim
+2	zz_seal_of_orichalcos_48179391.json	7	T1,T2	OC3b-CONTROL same board, claim the bonus crossed the field: must go RED	expect_guards=1: that many guards may pass without proving the claim; expect_fail swallows this cell's failed checks
+2	zz_seal_of_orichalcos_48179391.json	8	T2	OC4 [M1] 3915 clause 3: with two face-up Attack Position monsters the opponent cannot attack the lowest-ATK one, and can	expect_guards=1: that many guards may pass without proving the claim
+2	zz_seal_of_orichalcos_48179391.json	9	T1,T2	OC4-CONTROL same board, claim the lowest is attackable: must go RED	expect_guards=1: that many guards may pass without proving the claim; expect_fail swallows this cell's failed checks
+2	zz_seal_of_orichalcos_48179391.json	10	T2	OC4b [M1] with ONE face-up Attack Position monster the restriction is off	expect_guards=1: that many guards may pass without proving the claim
+2	zz_seal_of_orichalcos_48179391.json	11	T1,T2	OC4b-CONTROL same board, claim the restriction holds with one monster: must go RED	expect_guards=1: that many guards may pass without proving the claim; expect_fail swallows this cell's failed checks
+2	zzprobe_block_screen.json	2	T2,T4	BLOCK_SCREEN probe C NEGATIVE: block_screen is declared and the effect is NOT resolved, so no prompt ever opens in front	skip_resolve: the act's resolution is skipped, then the expect is read; every expect (1) is already true on the declared setup board; green proves non-change only
+3	hero19_3209.json	2	T1,T3	3209 RED-BEFORE (expect_fail): same hand and deck but no Destiny HERO and no Field Spell on my side, so the ignition mus	allow_open_prompt with no answer key: expects read with a prompt left open; expect_fail swallows this cell's failed checks
+3	hero19_3239.json	3	T1,T3	3239 RED-BEFORE (expect_fail): the same Normal Summon with no "Heroic" Spell/Trap in the Deck, so nothing is added and P	allow_open_prompt with no answer key: expects read with a prompt left open; expect_fail swallows this cell's failed checks
+3	hero19_3249.json	3	T1,T3	3249 RED-BEFORE (expect_fail): the same Normal Summon with no Masked HERO monster in the Deck or GY, so nothing is added	allow_open_prompt with no answer key: expects read with a prompt left open; expect_fail swallows this cell's failed checks
+3	hero19_3256.json	1	T1,T3	3256 RED-BEFORE (expect_fail): same reveal but the Deck holds no Mask Change and no Polymerization, so the ignition must	allow_open_prompt with no answer key: expects read with a prompt left open; expect_fail swallows this cell's failed checks
+3	hero19_3257.json	1	T1,T3	3257 RED-BEFORE (expect_fail): same summon but the banish pile holds Marshmallon 2603, not a HERO, so clause 1 must add 	allow_open_prompt with no answer key: expects read with a prompt left open; expect_fail swallows this cell's failed checks
+3	hero19_3690.json	1	T1,T3	3690 RED-BEFORE (expect_fail): the same destruction applied to a different Set trap, so 3690 never reaches the Deck	allow_open_prompt with no answer key: expects read with a prompt left open; expect_fail swallows this cell's failed checks
+3	hero19_vyon.json	1	T1,T3	3612 Vision HERO Vyon RED-BEFORE (expect_fail): same board but the GY holds Marshmallon 2603, not a HERO, so the ignitio	allow_open_prompt with no answer key: expects read with a prompt left open; expect_fail swallows this cell's failed checks
+3	hero3278_contrast.json	0	T3	3278 Contrast HERO Chaos: Fusion Summoned from 2 Masked HERO monsters (the recipe exists)	allow_open_prompt with no answer key: expects read with a prompt left open
+3	hero3278_contrast.json	2	T3	3278 Contrast HERO Chaos: treated as an Elemental HERO, so a SPEC_HERO recipe accepts it as material	allow_open_prompt with no answer key: expects read with a prompt left open
+3	hero_3206_sd_joey.json	2	T3	3206 Neo Bubbleman JOEY: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card)	allow_open_prompt with no answer key: expects read with a prompt left open
+3	hero_inert8.json	15	T3,T4	3175 Necroshade CONTROL: the same Normal Summon with no Necroshade in the GY is refused	allow_open_prompt with no answer key: expects read with a prompt left open; every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+3	joey_flute4.json	1	T3	joey flute activate opt3 (control: answer_all omitted, the choose-a-card dialog is never answered)	allow_open_prompt with no answer key: expects read with a prompt left open
+3	joey_flute6.json	1	T3	joey flute two dragons (control: answer_all omitted, the choose-a-card dialog is never answered)	allow_open_prompt with no answer key: expects read with a prompt left open
+3	leg7_green_h.json	1	T3	leg7k_3512_once_per_battle_gate	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_clause_3184_pos_red.json	0	T3	3184 Darkbright clause 2 RED-BEFORE: it attacked and the Damage Step has ended, so its printed clause changes it to Defe	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_clause_3184_pos_red.json	1	T3	3184 clause 2 CONTROL: Flame Wingman 2559 attacks the same way and prints no position clause, so it must still be in Att	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_clause_3203_control.json	0	T3	3203 Terra Firma ALREADY-WORKING: the only monster beside it is Wretched Ghost of the Attic 562, which is not an Element	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_clause_3203_control.json	1	T3	3203 Terra Firma ALREADY-WORKING: it is alone on the field, so there is no Elemental HERO to Tribute and the clause must	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_clause_3235.json	0	T3	3235 Necroid Shaman on the REAL route: Fusion Summoned through Fusion Gate from Wildheart 2570 + Necroshade 3175, with t	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_clause_3235_controls.json	0	T3	3235 ALREADY-WORKING A (destroyed but nothing revived): the opponent's Graveyard is EMPTY, so the clause destroys 2559 a	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_clause_3235_controls.json	1	T3	3235 ALREADY-WORKING B (revived on the wrong side / reviving what cannot be revived): the opponent's Graveyard holds onl	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_clause_3235_red.json	0	T3	3235 Necroid Shaman RED-BEFORE: Special Summoned with an opponent's Flame Wingman 2559 on their field and Mudballman 314	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_ep_busy_dialog.json	2	T3	PROBE C (SYNTHETIC dialog injected, not engine-opened): 3153 Lady Heat never asks - the does-not-ask control. The 400 da	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_fu_hook.json	0	T3	FU-HOOK-3267 green-after: Gaia Fusion Summoned natively through Fusion Gate (Avian 2555 + Clayman 2558); the opponent's 	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_fu_hook.json	1	T3	FU-HOOK-2559 ALREADY-WORKING green: Flame Wingman Fusion Summoned on the same route with the same opponent monster; it p	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pairs_red.json	0	T3	PAIR 2563 Neos Kluger: Elemental HERO Neos 2561 + Yubel 3230.	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pairs_red.json	1	T3	PAIR 3184 Darkbright: Sparkman 2566 + Necroshade 3175.	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pairs_red.json	2	T3	PAIR 3188 Rampart Blaster: Clayman 2558 + Burstinatrix 2557.	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pairs_red.json	3	T3	PAIR 3202 Inferno: Heat 3152 + Lady Heat 3153.	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pairs_red.json	4	T3	PAIR 3203 Terra Firma: Ocean 3158 + Woodsman 3154.	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pairs_red.json	5	T3	PAIR 3205 Wild Wingman: Wildheart 2570 + Avian 2555.	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pairs_red.json	6	T3	PAIR 3235 Necroid Shaman: Wildheart 2570 + Necroshade 3175.	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pairs_red.json	7	T3	PAIR 3216 Shining Phoenix Enforcer: Phoenix Enforcer 3148 face-up + Sparkman 2566 in hand.	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_pile_view.json	0	T3	PILE_VIEW loc 14 (grave): the native list the engine opens on a pile tap, mode 0 view-only so nothing is picked	allow_open_prompt with no answer key: expects read with a prompt left open
+3	probe_poly_3250.json	0	T3,T4	POLY 3250 NEGATIVE ALREADY-WORKING: Great Tornado needs a WIND material; Clayman 2558 (EARTH) + Burstinatrix 2557 (FIRE)	allow_open_prompt with no answer key: expects read with a prompt left open; every expect (1) is already true on the declared setup board; green proves non-change only
+3	probe_poly_3250.json	1	T3	POLY 3250 RECIPE GREEN-AFTER: Great Tornado (1 Elemental HERO + 1 WIND) from Avian 2555 + Air Hummingbird 3242 with the 	allow_open_prompt with no answer key: expects read with a prompt left open
+3	yubel_3233_fuse.json	1	T3	E2 ALREADY-WORKING the same drive fuses Flame Wingman 2559 (Avian + Burstinatrix, both in hand): the Fusion lands and th	allow_open_prompt with no answer key: expects read with a prompt left open
+4	archfiend.json	1	T4	archf 2990 passing roll 4 (seed 2): source survives	every expect (2) is already true on the declared setup board; green proves non-change only
+4	archfiend.json	3	T4	archf 2992 passing roll 4 (seed 2): source survives	every expect (2) is already true on the declared setup board; green proves non-change only
+4	archfiend.json	5	T4	archf 3022 passing roll 4 (seed 2): source survives	every expect (2) is already true on the declared setup board; green proves non-change only
+4	archfiend.json	7	T4	archf 3023 passing roll 4 (seed 2): source survives	every expect (2) is already true on the declared setup board; green proves non-change only
+4	archfiend.json	9	T4	archf 3048 passing roll 4 (seed 2): source survives	every expect (2) is already true on the declared setup board; green proves non-change only
+4	archfiend.json	11	T4	archf 3057 passing roll 4 (seed 2): source survives	every expect (2) is already true on the declared setup board; green proves non-change only
+4	archfiend.json	13	T4	archf 3058 passing roll 4 (seed 2): source survives	every expect (2) is already true on the declared setup board; green proves non-change only
+4	cc_bypass.json	1	T4	cc bypass ALREADY-WORKING: the same board with no cc, so no bypass line and the monster stays with p1	every expect (2) is already true on the declared setup board; green proves non-change only
+4	chop3128.json	3	T4	CHOP4 negative ALREADY-WORKING: GY has only non-equip spell 317 -> no equip	every expect (1) is already true on the declared setup board; green proves non-change only
+4	ctl_0022_answer_now.json	0	T4	ALREADY-WORKING 0022: the flip dialog is answered by answer_now, not by the auto_dlg driver	every expect (1) is already true on the declared setup board; green proves non-change only
+4	field_3078_native.json	1	T4	3078 C2 native mutation: the same destroy without Pandemonium - no search	every expect (1) is already true on the declared setup board; green proves non-change only
+4	fiend_skull.json	1	T4	2757 spell targets it: spell not negated, 2757 stays	every expect (2) is already true on the declared setup board; green proves non-change only
+4	group_c_2619_mound.json	0	T4	C-2619 Mound of the Bound Creator: a Level 10 monster cannot be destroyed by a card effect	every expect (1) is already true on the declared setup board; green proves non-change only
+4	group_c_2646_skyscraper2.json	1	T4	ALREADY-WORKING C-2646: the same GY without the battle-destruction mark - the activation is refused, nothing comes back	every expect (1) is already true on the declared setup board; green proves non-change only
+4	group_c_3078_pandemonium.json	1	T4	ALREADY-WORKING C-3078: the same destroy with no Pandemonium on the field adds nothing	every expect (1) is already true on the declared setup board; green proves non-change only
+4	group_c_3078_pandemonium.json	2	T4	ALREADY-WORKING C-3078: a non-Archfiend destroyed with Pandemonium on the field adds nothing (the search is Archfiend-ga	every expect (1) is already true on the declared setup board; green proves non-change only
+4	group_c_3078_pandemonium.json	3	T4	ALREADY-WORKING C-3078: an Archfiend destroyed BY BATTLE with Pandemonium on the field adds nothing (the clause excludes	every expect (1) is already true on the declared setup board; green proves non-change only
+4	hero3278_fusion_only.json	0	T4	3278 Contrast HERO Chaos: cannot be Special Summoned by other ways - Monster Reborn cannot revive it	every expect (2) is already true on the declared setup board; green proves non-change only
+4	hero97_captain_tenacious.json	1	T4	3626 Destiny HERO - Captain Tenacious ALREADY-WORKING: the Destiny HERO in the GY was not destroyed by battle -> nothing	every expect (2) is already true on the declared setup board; green proves non-change only
+4	hero97_departed.json	1	T4	3627 Destiny HERO - Departed ALREADY-WORKING: in the GY but the opponent has no free Monster Zone -> nothing moves	every expect (1) is already true on the declared setup board; green proves non-change only
+4	hero97_dian.json	1	T4	3625 Masked HERO Dian ALREADY-WORKING: no Level 4 or lower HERO in the Deck -> nothing is summoned	every expect (2) is already true on the declared setup board; green proves non-change only
+4	hero97_double_lance.json	1	T4	3638 Heroic Challenger - Double Lance ALREADY-WORKING: no second copy in hand or GY -> nothing is Special Summoned	every expect (1) is already true on the declared setup board; green proves non-change only
+4	hero97_drilldark.json	1	T4	3613 Destiny HERO - Drilldark ALREADY-WORKING: the only monster in hand is not a Destiny HERO -> nothing is summoned	every expect (1) is already true on the declared setup board; green proves non-change only
+4	hero97_dunker.json	1	T4	3643 Destiny HERO - Dunker ALREADY-WORKING: the only card in hand is not a Destiny HERO -> cannot activate	every expect (3) is already true on the declared setup board; green proves non-change only
+4	hero97_fear_monger.json	1	T4	3633 Destiny HERO - Fear Monger ALREADY-WORKING: in the GY but not destroyed by battle -> nothing moves	every expect (2) is already true on the declared setup board; green proves non-change only
+4	hero97_fountain.json	1	T4	ALREADY-WORKING 3707: a non-HERO monster in the hand is not offered, so the activation is refused	every expect (3) is already true on the declared setup board; green proves non-change only
+4	hero_3269_flash.json	1	T4	3269 Flash ALREADY-WORKING: destroyed by an effect, not by battle -> nothing happens	every expect (2) is already true on the declared setup board; green proves non-change only
+4	hero_ign.json	1	T4	3205 ALREADY-WORKING: no Spell/Trap on the field, activation not offered	every expect (1) is already true on the declared setup board; green proves non-change only
+4	hero_prot.json	0	T4	3686 Vapor: a Spell effect cannot destroy it	every expect (1) is already true on the declared setup board; green proves non-change only
+4	hero_prot.json	2	T4	3685 Divine Wind: battle cannot destroy it	every expect (1) is already true on the declared setup board; green proves non-change only
+4	hero_spec_destiny.json	2	T4	ALREADY-WORKING: no Destiny HERO among the materials (2555 Avian is WIND, 2550 is DARK and not a Destiny HERO), so Polym	every expect (1) is already true on the declared setup board; green proves non-change only
+4	kitab_st_other.json	0	T4	CORE other custom Trap 2644 Skill Drain: Set, no Activate on set turn, Activate after turn start, native activate flips 	every expect (1) is already true on the declared setup board; green proves non-change only
+4	kitab_st_sameturn.json	0	T4	CORE same-turn: custom Trap 2917 set -> NO Activate on set turn, Activate after turn start	every expect (1) is already true on the declared setup board; green proves non-change only
+4	kitab_st_sameturn.json	1	T4	CORE custom Normal Spell 2830 set (opp has fd monster): Activate offered on the set turn (engine arms Normal Spells at S	every expect (1) is already true on the declared setup board; green proves non-change only
+4	leg_kh.json	0	T4	kh_summon_trigger_no_copy_no_ignition	every expect (1) is already true on the declared setup board; green proves non-change only
+4	leg_kh_answer_unused_red_arm.json	0	T4	ANSWER-CONSUMPTION RED ARM (activate path): the same no-copy 3502 activation, but the cell declares answers [1]; the car	every expect (3) is already true on the declared setup board; green proves non-change only
+4	leg_kh_copy_effect_control.json	0	T4	kh copy effect replacement ALREADY-WORKING: the same board with NO copy seeded - activating 3502 resolves nothing, the p	every expect (3) is already true on the declared setup board; green proves non-change only
+4	mask_change.json	2	T4	3697 ALREADY-WORKING: Burstinatrix (FIRE) with only a WIND Masked HERO in the Extra Deck -> refused	every expect (2) is already true on the declared setup board; green proves non-change only
+4	mask_change_2.json	1	T4	MC2-B ALREADY-WORKING Mask Change II 3698: Bubbleman (WATER, Level 4) with only a WIND Masked HERO in the Extra Deck - t	every expect (3) is already true on the declared setup board; green proves non-change only
+4	mfd.json	2	T4	mfd_own_core	every expect (3) is already true on the declared setup board; green proves non-change only
+4	mil2608_ankh_keeps_2632.json	0	T4	2608 Millennium Ankh must not spin 2632 Sengenjin (always treated as a Millennium card)	every expect (2) is already true on the declared setup board; green proves non-change only
+4	necrovalley_2846.json	0	T4	2846 Necrovalley: O - Oversoul cannot Special Summon 2555 out of the GY - it stays there	every expect (2) is already true on the declared setup board; green proves non-change only
+4	negate_chain_entry_1.json	1	T4	ALREADY-WORKING 3102: identical board, the entry is declared for a zone that holds no card -> nothing is destroyed	every expect (1) is already true on the declared setup board; green proves non-change only
+4	nfsep_two.json	0	T4	NFSEP5 Hane-Hane 540 flipped by its OWNER p0 against two enemy monsters: the owner must choose which to return	every expect (1) is already true on the declared setup board; green proves non-change only
+4	ojama_3254_3255.json	3	T4	OJ-2 ALREADY-WORKING: the same sent-to-GY hook fired for a filler card adds nothing	every expect (3) is already true on the declared setup board; green proves non-change only
+4	p1_b27.json	0	T4	A2601_maiden_vs_Harpie_neither_destroyed	every expect (2) is already true on the declared setup board; green proves non-change only
+4	p1_b27.json	9	T4	D3061_meanae_no_scorpion_in_deck	every expect (1) is already true on the declared setup board; green proves non-change only
+4	phoenix_2630_timing.json	1	T4	2630 Sacred Phoenix: NOT back at the opponent's next Standby Phase (turn 2) - printed text says your next Standby Phase	every expect (4) is already true on the declared setup board; green proves non-change only
+4	probe_3184_pierce_stats.json	0	T4	DIAGNOSTIC (print-only, no claim): the printed ATK/DEF of card 33, the Defense Position body the piercing cell attacks.	every expect (1) is already true on the declared setup board; green proves non-change only
+4	probe_3184_pierce_stats.json	1	T4	DIAGNOSTIC (print-only, no claim): the printed ATK/DEF of 3184 Darkbright as the engine reports them.	every expect (1) is already true on the declared setup board; green proves non-change only
+4	probe_hero_ids.json	2	T4	HI-C NEGATIVE 3315 Wroughtweiler destroyed by battle with 3108 A Hero Emerges (a TRAP) in the GY. Correct = 3108 stays i	every expect (2) is already true on the declared setup board; green proves non-change only
+4	probe_reader_phase.json	0	T4	reader test A: scenario-level expect on a known reader, with the set_phase precondition	every expect (1) is already true on the declared setup board; green proves non-change only
+4	ritual_rebirth_nephthys.json	1	T4	ALREADY-WORKING 3611 with 363 instead of 2526: nothing is summoned and 363 stays in hand	every expect (2) is already true on the declared setup board; green proves non-change only
+4	ritual_rebirth_nephthys.json	2	T4	LEVEL GATE 3611 with 2526 but only 4 Levels of tribute: cannot be activated, Spell and 2526 stay in hand	every expect (3) is already true on the declared setup board; green proves non-change only
+4	watchbear.json	0	T4	3063 Watchbear: Pandemonium survives an opponent's card effect	every expect (1) is already true on the declared setup board; green proves non-change only
+4	yubel_3230_ep.json	3	T4	Y0-D ALREADY-WORKING 3230 in the OPPONENT's End Phase: 'During your End Phase' means nothing may happen - 3230 and 2555 	every expect (2) is already true on the declared setup board; green proves non-change only
+4	yubel_3231_ep.json	1	T4	U2 ALREADY-WORKING 3231 in the OPPONENT End Phase: nothing may be destroyed - 2555 and 2556 both stay	every expect (3) is already true on the declared setup board; green proves non-change only
+4	yubel_3232_attack.json	1	T4	D2 ALREADY-WORKING the same hand but p0's own monster declares the attack: the clause is 'an opponent's monster', so not	every expect (1) is already true on the declared setup board; green proves non-change only
+4	yubel_3232_attack.json	2	T4	D3 ALREADY-WORKING the opponent attacks and 3232 is not in the hand: nothing to summon, zone 1 stays empty.	every expect (1) is already true on the declared setup board; green proves non-change only
+4	zz_field_survival_probe.json	0	T4	FIELD ENTRY SURVIVAL: a declared field card is still in its zone 60 frames after placement	every expect (1) is already true on the declared setup board; green proves non-change only
+4	zz_field_survival_probe.json	1	T4	FIELD ENTRY SURVIVAL: the same card after 600 frames	every expect (1) is already true on the declared setup board; green proves non-change only
+5	armed10_list_cancel.json	1	T1	CONTROL: Cancel expecting the first candidate destroyed (must fail)	expect_fail swallows this cell's failed checks
+5	banner2807.json	3	T1	BN4 false control: Banner Main Phase expecting 1000 (must FAIL if fix works)	expect_fail swallows this cell's failed checks
+5	battle_atk_3202_inferno.json	3	T1	D CONTROL 3202 must NOT keep the stale 3300 after battle end (must fail)	expect_fail swallows this cell's failed checks
+5	bead_persist.json	3	T1	CONTROL: Bead face-up vs Trap expected false (must fail)	expect_fail swallows this cell's failed checks
+5	bottomless2521.json	1	T1	BT2 false control: expect grave 1 (must FAIL if banish works)	expect_fail swallows this cell's failed checks
+5	c16j_2902atk.json	0	T5	c16j_2902_atk_drops_after_union_leaves	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	c16j_noatk.json	0	T5	c16j_2902_noatk_union_must_stay_equipped	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	cancel_pile_gates.json	1	T1	ss_CONTROL cancel wrongly offered (must fail)	expect_fail swallows this cell's failed checks
+5	continuous_spells_5.json	1	T1	CONTROL 2604: the same board without the Glasses lets it attack the other monster (must fail)	expect_fail swallows this cell's failed checks
+5	continuous_spells_5.json	3	T1	CONTROL 2948: answering no twice pays nothing (the 7800 claim must fail)	expect_fail swallows this cell's failed checks
+5	continuous_spells_5.json	5	T1	CONTROL 2838: with the card in the GY nothing is drawn (the 81 claim must fail)	expect_fail swallows this cell's failed checks
+5	continuous_spells_5.json	7	T1	CONTROL 2788: with an empty hand it is destroyed (the survives claim must fail)	expect_fail swallows this cell's failed checks
+5	ctx_gate.json	1	T1	CONTROL (must fail): expects the key to be off	expect_fail swallows this cell's failed checks
+5	des_2770_all.json	1	T1	CONTROL ALL-CARDS 2770: same board, the face-down card in p0 z0 is 37 Summoned Skull (Normal, no FLIP), so the flip does	expect_fail swallows this cell's failed checks
+5	des_2900_all.json	1	T1	CONTROL ALL-MUST-GO 2900: same board shape with 37 Summoned Skull (Normal, no FLIP) face-down in p0 z0 and 2900 parked i	expect_fail swallows this cell's failed checks
+5	dread_st_side.json	1	T1	CONTROL DS-A: expects the opponent's 3163 to be destroyed (must fail)	expect_fail swallows this cell's failed checks
+5	dread_st_side.json	3	T1	CONTROL DS-B: expects P0's own Trap to survive (must fail)	expect_fail swallows this cell's failed checks
+5	dread_st_side.json	5	T1	CONTROL DS-C: expects the player's 3163 to be destroyed (must fail)	expect_fail swallows this cell's failed checks
+5	ds_ctrl_35.json	0	T1	CONTROL for ds_cannot_be_targeted_for_attacks: the same attacker (p1 z0) against a plain face-up monster in p0 z0 with n	expect_fail swallows this cell's failed checks
+5	ds_ctrl_35.json	1	T1	CONTROL for ds_does_not_stop_direct_attack: p0 controls a plain face-up monster with no sanct mark, so a direct attack i	expect_fail swallows this cell's failed checks
+5	falling_down_3017.json	1	T1	3017 control: the same board with no activation, so the monster stays with p1 and this cell must fail	expect_fail swallows this cell's failed checks
+5	falling_down_3017_equip_leave.json	1	T1	3017 control: same activation, no destroy, but the cell claims the monster is already back with p1, so it must fail	expect_fail swallows this cell's failed checks
+5	fd_2532_gate.json	1	T1	CONTROL 2532: decline expecting the banish+summon (must fail)	expect_fail swallows this cell's failed checks
+5	fd_2532_gate_joey.json	0	T5	JOEY 2532 Cydra Core (You can banish this card from your GY): decline leaves it in the GY, summons nothing	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_2532_gate_joey.json	1	T1,T5	CONTROL JOEY 2532: decline expecting the banish+summon (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_armed_cancel.json	1	T1	CONTROL 2511: Cancel expecting the cost paid (must fail)	expect_fail swallows this cell's failed checks
+5	fd_armed_cancel.json	4	T1	CONTROL 2512: Cancel expecting the cost paid (must fail)	expect_fail swallows this cell's failed checks
+5	fd_armed_cancel.json	7	T1	CONTROL 2508: Cancel expecting the cost paid (must fail)	expect_fail swallows this cell's failed checks
+5	fd_armed_cancel_joey_2508.json	1	T1,T5	CONTROL 2508: Cancel expecting the cost paid (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_armed_cancel_joey_2508.json	2	T5	2508 no Cancel: the effect still resolves (the optional path is not broken)	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_armed_cancel_joey_2511.json	1	T1,T5	CONTROL 2511: Cancel expecting the cost paid (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_armed_cancel_joey_2511.json	2	T5	2511 no Cancel: the effect still resolves (the optional path is not broken)	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_armed_cancel_joey_2512.json	1	T1,T5	CONTROL 2512: Cancel expecting the cost paid (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_armed_cancel_joey_2512.json	2	T5	2512 no Cancel: the effect still resolves (the optional path is not broken)	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_name_lists.json	1	T1	CORE CONTROL leak check can fail: monster face-up is named (must fail)	expect_fail swallows this cell's failed checks
+5	fd_name_lists.json	2	T1	CORE CONTROL expecting a Cancel on 2585 (must fail)	expect_fail swallows this cell's failed checks
+5	fd_name_lists.json	4	T1	CORE CONTROL expecting no Cancel on 2509 (must fail)	expect_fail swallows this cell's failed checks
+5	fd_name_lists_joey.json	0	T5	JOEY 2585 (mandatory cost): set monster not named, no declining Cancel offered, cost paid	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fd_name_lists_joey.json	1	T1	JOEY CONTROL leak check can fail: face-up named (must fail)	expect_fail swallows this cell's failed checks
+5	fd_name_lists_joey.json	2	T1	JOEY CONTROL expecting a Cancel on 2585 (must fail)	expect_fail swallows this cell's failed checks
+5	fd_optional_batch1.json	1	T1	CONTROL 2680: Cancel expecting the monster placed (must fail)	expect_fail swallows this cell's failed checks
+5	fd_optional_batch1.json	3	T1	CONTROL 2544: Cancel expecting the spell added (must fail)	expect_fail swallows this cell's failed checks
+5	fd_optional_batch1.json	5	T1	CONTROL 2660: Cancel expecting the card Set (must fail)	expect_fail swallows this cell's failed checks
+5	fd_optional_batch1.json	7	T1	CONTROL 2588: Cancel expecting the card added (must fail)	expect_fail swallows this cell's failed checks
+5	fd_optional_batch1.json	9	T1	CONTROL 3139: Cancel expecting the cost sent (must fail)	expect_fail swallows this cell's failed checks
+5	field_fgate_joey_offline.json	0	T5	1547 Fusion Gate offline JOEY, resolver drive: 2555+2557 -> 2559 on the field, materials banished	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	field_fgate_joey_offline.json	1	T5	1547 Fusion Gate offline JOEY, activation through the adapter: 2555+2557 -> 2559, materials banished	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	field_terrain.json	1	T1	terrain CONTROL expects normal (must fail)	expect_fail swallows this cell's failed checks
+5	field_terrain.json	6	T1	CONTROL expects offered (must fail)	expect_fail swallows this cell's failed checks
+5	flip_1048_1521.json	1	T1	CONTROL 1048: expects the opponent's card to stay face-down (must fail)	expect_fail swallows this cell's failed checks
+5	flip_1048_1521.json	3	T1	CONTROL 1048 S/T: expects the Spell/Trap to stay face-down (must fail)	expect_fail swallows this cell's failed checks
+5	flip_1048_1521.json	5	T1	CONTROL 1521: expects the Spell/Trap to stay on the field (must fail)	expect_fail swallows this cell's failed checks
+5	flip_3059.json	2	T1	CONTROL 3059: Equip in Deck but expects NOT in hand (must fail)	expect_fail swallows this cell's failed checks
+5	flip_3065_own_gy.json	1	T1	CONTROL 3065: expects GY card to stay (must fail)	expect_fail swallows this cell's failed checks
+5	flip_489_needleball.json	3	T1	CONTROL 489: expects the cost NOT paid and no damage (must fail)	expect_fail swallows this cell's failed checks
+5	flip_blanks.json	1	T1	CONTROL 582: the same board claims the Swords stayed on the field (must fail)	expect_fail swallows this cell's failed checks
+5	flip_classic_own_side.json	1	T1	CONTROL 427: expects the spell NOT in hand (must fail)	expect_fail swallows this cell's failed checks
+5	flip_classic_own_side.json	3	T1	CONTROL 101: expects trap NOT in hand (must fail)	expect_fail swallows this cell's failed checks
+5	flip_classic_own_side.json	5	T1	CONTROL 539: expects no draw (must fail)	expect_fail swallows this cell's failed checks
+5	flip_j1.json	1	T1,T5	CONTROL 461: expects no LP gain (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	flip_j1.json	3	T1	CONTROL 1435: expects no damage (must fail)	expect_fail swallows this cell's failed checks
+5	flip_j1.json	5	T1	CONTROL 1338: expects the Level 4 to survive (must fail)	expect_fail swallows this cell's failed checks
+5	flip_j1.json	6	T1	CONTROL 1338: expects the Level 5 destroyed (must fail)	expect_fail swallows this cell's failed checks
+5	flip_j2.json	1	T1,T5	CONTROL 539: expects no draw, hand 4 (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	flip_j2.json	3	T1	CONTROL 1436: expects no damage (must fail)	expect_fail swallows this cell's failed checks
+5	flip_j2.json	4	T1,T5	CONTROL 1436: expects hand unchanged at 4 (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	flip_j2.json	5	T5	JOEY flip 1254 Slate Warrior: +500 ATK (1900 to 2400) and +500 DEF (400 to 900) [Joey labels: flipper = p0]	Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	flip_j2.json	6	T1,T5	CONTROL 1254: expects ATK unchanged 1900 (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	flip_j2.json	7	T1,T5	CONTROL 1254: expects DEF unchanged 400 (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	flip_joey_1048.json	1	T1	CONTROL 1048: expects it to stay face-down (must fail)	expect_fail swallows this cell's failed checks
+5	flip_joey_1521.json	1	T1	CONTROL 1521: expects the Spell/Trap to stay (must fail)	expect_fail swallows this cell's failed checks
+5	flip_joey_489.json	1	T1,T5	CONTROL JOEY 489: expects no LP change (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	flip_nofixture.json	2	T1	CONTROL 1307: the same board claims nothing was summoned (must fail)	expect_fail swallows this cell's failed checks
+5	flip_nofixture.json	6	T1	CONTROL 2800: the same board claims the flipping player's LP never moved (must fail)	expect_fail swallows this cell's failed checks
+5	flip_nofixture.json	8	T1	CONTROL 610: the same board claims the opponent's graveyard stayed empty (must fail)	expect_fail swallows this cell's failed checks
+5	flip_nofixture.json	10	T1	CONTROL 729: with 729 still face-down the same query must say the monster can attack (must fail)	expect_fail swallows this cell's failed checks
+5	flip_piper.json	1	T1	CONTROL 39: expects the non-Dragon to flip too (must fail)	expect_fail swallows this cell's failed checks
+5	flip_piper.json	2	T1	CONTROL 39: expects Capture Jar to survive (must fail)	expect_fail swallows this cell's failed checks
+5	flip_y1.json	1	T1	CONTROL 83: expects the Trap to survive (must fail)	expect_fail swallows this cell's failed checks
+5	flip_y1.json	3	T1	CONTROL 83: expects the Spell destroyed (must fail)	expect_fail swallows this cell's failed checks
+5	flip_y1.json	5	T1	CONTROL 468: expects the Spell to survive (must fail)	expect_fail swallows this cell's failed checks
+5	flip_y1.json	7	T1	CONTROL 468: expects the Trap destroyed (must fail)	expect_fail swallows this cell's failed checks
+5	flip_y1.json	9	T1	CONTROL 223: expects the Trap to survive (must fail)	expect_fail swallows this cell's failed checks
+5	flip_y1.json	11	T1	CONTROL 540: expects the monster to stay (must fail)	expect_fail swallows this cell's failed checks
+5	fusion_gate_joey_mask.json	0	T5	jfg_recipe_main1_offers_0x8	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fusion_gate_joey_mask.json	1	T5	jfg_no_recipe_offers_nothing	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fusion_gate_joey_mask.json	2	T5	jfg_recipe_battle_offers_nothing	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	fusion_gate_joey_mask.json	3	T5	jfg_CONTROL_expects_1111	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	gryphons_feather_duster_3118.json	1	T1	3118 CONTROL (must fail): the refusal's outcome on that board, LP unchanged at 8000	expect_fail swallows this cell's failed checks
+5	gryphons_feather_duster_3118.json	2	T1	3118 CONTROL (must fail): the Arabic text's reading, the opponent's Spell/Trap destroyed	expect_fail swallows this cell's failed checks
+5	ha_b1_joey.json	0	T5	(joey) HA 3298 O - Oversoul: GY HERO Normal Avian special summoned (engine idx: adapter p0 = engine p1)	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	hero19_3229.json	1	T1	3229 RED-BEFORE (expect_fail): the opponent controls NOTHING, so the state condition fails and Assault Halberd stays in 	expect_fail swallows this cell's failed checks
+5	hero19_3229.json	2	T1	3229 RED-BEFORE (expect_fail): the opponent controls a monster but so do I, so the condition fails and Assault Halberd s	expect_fail swallows this cell's failed checks
+5	hero19_3229.json	4	T1	3229 RED-BEFORE (expect_fail): the same attack into DEF 2500 (Blue-Eyes) deals no battle damage, so neither the piercing	expect_fail swallows this cell's failed checks
+5	hero19_3239.json	1	T1	3239 RED-BEFORE (expect_fail): the same hand with only ONE face-up Warrior on the field, so can_special_summon is false 	expect_fail swallows this cell's failed checks
+5	hero19_3249.json	1	T1	3249 RED-BEFORE (expect_fail): the same hand with no HERO monster in the GY, so the cost cannot be paid and Dusk Crow st	expect_fail swallows this cell's failed checks
+5	hero19_3259.json	1	T1	3259 RED-BEFORE (expect_fail): same flip but the Deck top is 2555, so 1003 must never reach the GY	expect_fail swallows this cell's failed checks
+5	hero19_3689.json	1	T1	3689 RED-BEFORE (expect_fail): the same Standby Phase with Defender face-up in ATTACK, so the opponent draws nothing	expect_fail swallows this cell's failed checks
+5	hero19_3691.json	1	T1	3691 RED-BEFORE (expect_fail): only one Fusion Monster in the GY, so the Spell must not be offered and no card is drawn	expect_fail swallows this cell's failed checks
+5	hero19_a.json	1	T1	3204 The Shining RED-BEFORE (expect_fail): the same two HEROs banished on the OPPONENT's side, so the boost must not app	expect_fail swallows this cell's failed checks
+5	hero19_b.json	0	T1	CONTACT FUSION CONTROL (expect_fail): 3210 with Aqua Dolphin 3241 instead of Glow Moss, so the summon must be refused an	expect_fail swallows this cell's failed checks
+5	hero97_ss_hook.json	1	T1	DF1-CONTROL same board, claim the SECOND deck card was drawn too: must go RED, so the has:2000 false assertion above can	expect_fail swallows this cell's failed checks
+5	hp_prompt_joey.json	0	T5	hp plain81 full 2505: not summonable (card needs Slifer+Obelisk+Ra), no prompt	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	hp_prompt_joey.json	1	T5	hp custom fodder 2500/2501/2502 full 2505 no prompt	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	hp_prompt_joey.json	2	T5	hp Ra+plain full 2505: not summonable, no prompt	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	joey_native_opp.json	2	T1	JOEY C CONTROL (expect_fail): opponent cause expecting 2660 destroyed	expect_fail swallows this cell's failed checks
+5	joey_native_src_own.json	0	T5	JOEY own 335 (cause controller = victim's side) vs 2660 indest_opp_effect: destroyed (own effect is not blocked)	Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	joey_native_src_own.json	1	T1,T5	JOEY CONTROL (expect_fail): same, expecting 2660 survives	expect_fail swallows this cell's failed checks; Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	kitab_family_spells.json	1	T1	CONTROL 2520: the automatic highest-ATK pick flips Blue-Eyes instead (must fail)	expect_fail swallows this cell's failed checks
+5	kitab_family_spells.json	3	T1	CONTROL 2830: the automatic pick flips my own monster instead (must fail)	expect_fail swallows this cell's failed checks
+5	kitab_family_spells.json	5	T1	CONTROL 2793: the automatic highest-ATK Zombie (Vampire Lord) returns instead (must fail)	expect_fail swallows this cell's failed checks
+5	kitab_family_spells.json	7	T1	CONTROL 2917: only one Spell goes back and the other two stay in the GY (must fail)	expect_fail swallows this cell's failed checks
+5	kitab_family_spells.json	9	T1	CONTROL 2984: the deck keeps its order and 81 stays on top (must fail)	expect_fail swallows this cell's failed checks
+5	kitab_joey.json	5	T1	JOEY 2984 Spellbook Organization (control: claims the Spell does NOT reach the grave, which must fail)	expect_fail swallows this cell's failed checks
+5	kitab_joey_1096.json	0	T5	JOEY SET+ACTIVATE 1096 (original Book-type spell, Standby skip) probe	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	kitab_joey_setact.json	1	T5	JOEY SET+ACTIVATE 2830 Book of Taiyou	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	kitab_joey_setact.json	3	T5	JOEY SET+ACTIVATE 2917 Hidden Spellbook	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	leg_joey.json	4	T5	joey_kt_summon_trigger_banish_spelltrap	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	leg_joey_battle.json	0	T5	joey_kt_targeted_set_spell	Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	leg_joey_battle_kc.json	0	T5	joey_kc_targeted_set_trap	Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	level_up_silent_magician_joey.json	0	T5	joey LevelUp SM LV4 -> LV8 (raises)	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	maiden2601.json	3	T1	MM4 false control: Maiden destroyed expected 0 (must FAIL if Maiden survives)	expect_fail swallows this cell's failed checks
+5	maiden2601.json	6	T1	MM7 false control: expect attacker gone (must FAIL if it survives)	expect_fail swallows this cell's failed checks
+5	mr2610_gate.json	6	T1	CONTROL: god in hand + Monster Reborn in deck expects NOT activatable (must fail)	expect_fail swallows this cell's failed checks
+5	native_st_overblock.json	2	T1	C CONTROL (expect_fail): Man-Eater Bug vs Shield expecting Shield survives	expect_fail swallows this cell's failed checks
+5	net_flag_hopt.json	1	T1	CONTROL: expecting gradius_link 99 (must fail)	expect_fail swallows this cell's failed checks
+5	net_hopt.json	1	T1	CONTROL: expecting the peer's HOPT still available (must fail)	expect_fail swallows this cell's failed checks
+5	net_remote_2746.json	1	T1	CONTROL: expecting no summon (must fail)	expect_fail swallows this cell's failed checks
+5	net_remote_2870_request.json	1	T1	CONTROL: expecting no request packet (must fail)	expect_fail swallows this cell's failed checks
+5	oc_1071_counter_proof_suppressed.json	0	T1	oc1071 PROOF (expect_fail): the st_native default auto_answer answers the type-8 window itself, so the harness never see	expect_fail swallows this cell's failed checks
+5	ojama.json	3	T1	3179 Ojama King control: a zone that was not picked stays usable (must fail)	expect_fail swallows this cell's failed checks
+5	ojama_cpu_ai_joey.json	0	T5	REAL CPU main phase AI, Knight locks zones 0-2 of the CPU: where does it summon Yellow	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ojama_cpu_ai_joey.json	1	T5	control: same, no lock	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ojama_cpu_lock_joey.json	0	T5	JOEY CPU (MODE 6) Normal Summons Ojama Yellow while Knight locks zones 0-2: lands in zone 3	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ojama_cpu_lock_joey.json	1	T5	JOEY human path, Knight locks zones 0-2: Ojama Yellow lands in zone 3 (zones 0-2 empty)	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ojama_cpu_lock_joey.json	2	T1,T5	control: no lock, human path lands in zone 0, so the zone-3 expectation must fail	expect_fail swallows this cell's failed checks; Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ojama_joey.json	1	T1	JOEY 3015 Trio control: Level 1 expectation must fail	expect_fail swallows this cell's failed checks
+5	ojama_plain_core.json	6	T1	CONTROL Yellow attack: wrong LP expectation (must fail)	expect_fail swallows this cell's failed checks
+5	ojama_trio.json	3	T1	3015 Ojama Trio control: a Token destroyed twice-over is not charged 600 (must fail)	expect_fail swallows this cell's failed checks
+5	ojama_trio_joey.json	0	T5	JOEY 3015 Trio: token destroyed by a native effect costs its controller 300	Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	ojama_trio_joey.json	1	T5	JOEY 3015 Trio control: a plain monster destroyed the same way costs nothing (no token flag)	Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	onfield_side.json	1	T1	CONTROL OF-A: expects the CPU's own Trap to be destroyed (must fail)	expect_fail swallows this cell's failed checks
+5	onfield_side.json	3	T1	CONTROL OF-B: expects the human's own Trap to survive (must fail)	expect_fail swallows this cell's failed checks
+5	onfield_side.json	5	T1	CONTROL OF-C: expects P1's Trap to go instead (must fail)	expect_fail swallows this cell's failed checks
+5	onfield_side.json	7	T1	CONTROL OF-E: expects P1's Trap to survive (must fail)	expect_fail swallows this cell's failed checks
+5	onfield_side.json	9	T1	CONTROL OF-D: expects the player's Trap to survive (must fail)	expect_fail swallows this cell's failed checks
+5	p18_2778.json	1	T1	CONTROL (must fail): same activation expecting the Fiend untouched	expect_fail swallows this cell's failed checks
+5	p18_2918.json	1	T1	CONTROL (must fail): same activation expecting no draw	expect_fail swallows this cell's failed checks
+5	p20_2818.json	1	T1	CONTROL 2818: the same board claims the top card is still the filler (must fail)	expect_fail swallows this cell's failed checks
+5	p20_3059.json	1	T1	3059 control: hand.count 8 must fail	expect_fail swallows this cell's failed checks
+5	p20_assailant.json	2	T1	FALSE CONTROL 2822: the Gaia pick with the flipped position NOT expected	expect_fail swallows this cell's failed checks
+5	p20_assailant_probe.json	2	T1	FALSE CONTROL 2822: the input-declared cell with Gaia's position claimed unchanged (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip.json	1	T1	CONTROL 2842: expecting no damage (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip.json	3	T1	CONTROL 500: expecting the monster to survive (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip.json	5	T1	CONTROL 2933: expecting the monster to survive (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_2820.json	1	T1	CONTROL 2820: expecting no special summon (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_2820.json	3	T1	CONTROL 2820: expects Watcher 2823 on the field (must fail, headless auto-pick is Spy)	expect_fail swallows this cell's failed checks
+5	p20_flip_a.json	1	T1	CONTROL 500: expecting 37 to survive (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_a1.json	1	T1	CONTROL 500: expecting 37 to survive (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_b.json	1	T1	CONTROL 2842: expecting no damage (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_b.json	3	T1	CONTROL 2933: the destroyed monster must not turn up in the hand (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_b.json	5	T1	CONTROL 2826: the returned monster must not turn up in the GY (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_b.json	7	T1	CONTROL 2900 underfilled partial return must fail	expect_fail swallows this cell's failed checks
+5	p20_flip_b.json	11	T1	CONTROL 3098: the destroyed trap must not turn up in the hand (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_b.json	15	T1	CONTROL 3065: expects own GY card not to move (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_battle.json	1	T1	CONTROL: expecting no special summon after the battle flip (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_c.json	1	T1	CONTROL 265 with 1 S/T: expecting no damage (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_e.json	1	T1	CONTROL 3065: expecting the GY card to stay (must fail)	expect_fail swallows this cell's failed checks
+5	p20_flip_summon.json	1	T1	CONTROL flip summon 500: expecting 37 to survive (must fail)	expect_fail swallows this cell's failed checks
+5	p20_native_battle.json	1	T1	CONTROL 500: expecting attacker 37 to stay on the field (must fail)	expect_fail swallows this cell's failed checks
+5	p20_native_battle_dlg.json	1	T1	CONTROL 500 battle flip: expecting attacker 37 to survive (must fail)	expect_fail swallows this cell's failed checks
+5	p20_native_drive.json	1	T1	CONTROL hold, same board: 37 survives, so expecting it destroyed must fail	expect_fail swallows this cell's failed checks
+5	p2529_settrap_picker.json	2	T1	CONTROL: the row-0 cell claims the row-1 board (must fail)	expect_fail swallows this cell's failed checks
+5	p2529_settrap_picker.json	3	T1	CONTROL: the row-1 cell claims the row-0 board (must fail)	expect_fail swallows this cell's failed checks
+5	p3098_owner_side.json	3	T1	CONTROL: the row-0 cell claims the row-1 board (must fail)	expect_fail swallows this cell's failed checks
+5	pick_2585_gigarays.json	1	T1	CONTROL 2585: expects the field monster in the GY (the old automatic result) (must fail)	expect_fail swallows this cell's failed checks
+5	pick_2585_gigarays_joey.json	1	T1	CONTROL JOEY 2585: expects Opticlops sent (the old lowest-hand-slot auto order) (must fail)	expect_fail swallows this cell's failed checks
+5	pick_2715_disappear.json	1	T1	CONTROL 2715: expects the highest ATK card (Blue-Eyes) banished instead (must fail)	expect_fail swallows this cell's failed checks
+5	pick_2766_soul_demolition.json	1	T1	CONTROL 2766: expects the highest ATK card (Blue-Eyes) banished instead (must fail)	expect_fail swallows this cell's failed checks
+5	pjst_joey.json	2	T1	p_jst negative control: the same board and the same expects with NO press - this cell must fail	expect_fail swallows this cell's failed checks
+5	poly_hero_measure_b.json	5	T1	POLY HERO KNOWN-BAD (expect_fail): Electrum 3266 needs FOUR materials and does not fuse from the field	expect_fail swallows this cell's failed checks
+5	poly_native.json	4	T1	CONTROL poly_native gaia expects mats NOT in GY (must fail)	expect_fail swallows this cell's failed checks
+5	poly_rev.json	3	T1	CONTROL rev_faceup expects Ra NOT in GY (must fail)	expect_fail swallows this cell's failed checks
+5	pr3272_joey.json	0	T5	JOEY Poison Rose 3272: inflicts battle damage -> gains 200 ATK and loses 200 DEF	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	prompt_which_msg.json	1	T1	CONTROL which-prompt: claims msg 251 first (must fail)	expect_fail swallows this cell's failed checks
+5	prompt_which_twin.json	2	T1	CONTROL twin A claims the GY list (listloc.0 14): must fail	expect_fail swallows this cell's failed checks
+5	prompt_which_twin.json	3	T1	CONTROL twin B claims the Deck list (listloc.0 13): must fail	expect_fail swallows this cell's failed checks
+5	prompt_which_twin.json	4	T1	CONTROL twin A claims a Graveyard question was asked: must fail	expect_fail swallows this cell's failed checks
+5	reaper2881.json	1	T1	R2881F false control: expect hand 6 (must FAIL once the discard works)	expect_fail swallows this cell's failed checks
+5	reborn_ra.json	2	T1	CONTROL reborn_ra End Phase expects Ra NOT in GY (must fail)	expect_fail swallows this cell's failed checks
+5	rededm_2628.json	3	T1	2628 CONTROL (expect_fail): banish cost paid but expecting the Dragon NOT banished	expect_fail swallows this cell's failed checks
+5	rededm_2628.json	8	T1	2628 CONTROL (expect_fail): Dragon in hand but expecting it stays in hand	expect_fail swallows this cell's failed checks
+5	ritual_tribute_choice.json	1	T1	CONTROL 2904 with the same pick: the untouched monster must NOT be Tributed (must fail)	expect_fail swallows this cell's failed checks
+5	skull_lair_1532.json	1	T1	CONTROL 1532: picking the opponent's Opticlops leaves my own monster alive (must fail)	expect_fail swallows this cell's failed checks
+5	skyscraper2_2646.json	2	T1	2646 CONTROL (expect_fail): empty GY, expecting offered would be the bug	expect_fail swallows this cell's failed checks
+5	sm_lv4_counters.json	3	T1	CONTROL (must be red): wrong expectation counters==3 after 2 draws	expect_fail swallows this cell's failed checks
+5	sm_lv4_counters_joey.json	1	T5	LV4 owner draws: no counter (control)	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	sm_lv4_counters_joey.json	3	T1	CONTROL (must be red): wrong expectation counters==3 after 2 draws	expect_fail swallows this cell's failed checks
+5	sm_lv4_lv8.json	3	T1	CONTROL LV4 on_draw path expects LV4 still on field (must fail)	expect_fail swallows this cell's failed checks
+5	sm_net_draw.json	1	T1	CONTROL: expecting NO counter packet (must fail)	expect_fail swallows this cell's failed checks
+5	sm_net_engine_draw.json	1	T1	CONTROL engine draw: expecting NO op15 (must fail)	expect_fail swallows this cell's failed checks
+5	sm_net_engine_draw.json	3	T1	CONTROL engine draw Zero: expecting NO op11 (must fail)	expect_fail swallows this cell's failed checks
+5	snare2704.json	5	T1	DS6 false control: Skill Drain, expect activatable (must FAIL if DS1 behaves per text)	expect_fail swallows this cell's failed checks
+5	ss_2505_steps.json	0	T5	joey full 2505 steps	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ss_2505_steps.json	1	T5	joey 2505 not full steps	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ss_2505_steps2.json	0	T5	joey full 2505 plain fodder steps	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ss_2505_steps2.json	1	T5	joey 2505 plain fodder not full steps	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ss_banish_cost_joey.json	0	T5	joey bls banish cost own gy	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ss_bls_joey.json	1	T5	bls LIGHT+DARK in GY special act k10	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ss_tribute_full_field_joey.json	0	T5	joey full 2648	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ss_tribute_full_field_joey.json	1	T5	joey 2648 not full	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	ss_tribute_full_field_joey.json	4	T5	joey full 2627	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	st_650_apply.json	1	T1	CONTROL (expect_fail) Kunai 650: the same resolution must NOT leave 3136 at its printed 800	expect_fail swallows this cell's failed checks
+5	st_attack.json	1	T1	CONTROL false-expect: same attack, wrong LP (must fail)	expect_fail swallows this cell's failed checks
+5	st_trap_regression.json	1	T1	FALSE CONTROL: same Mirror Force run, expects the trap to STILL be in zone 5 (must fail)	expect_fail swallows this cell's failed checks
+5	st_verify_yugi.json	1	T1	FALSE CONTROL: same Mirror Force run with a wrong LP expectation (must fail)	expect_fail swallows this cell's failed checks
+5	swap_hero3_ss2_3273_3271.json	0	T1	Solid Soldier 3273: Normal Summon -> Special Summon 1 L4-or-lower HERO from the hand (TWO candidates, player picks the s	expect_fail swallows this cell's failed checks
+5	swap_hero3_ss2_3273_3271.json	1	T1	Liquid Soldier 3271: Normal Summon -> Special Summon 1 L4-or-lower HERO from the GY (TWO candidates, player picks the se	expect_fail swallows this cell's failed checks
+5	swap_pr.json	0	T1	Poison Rose 3272: inflicts battle damage -> gains 200 ATK and loses 200 DEF [SWAP: card on p1, act p1, expects still on 	expect_fail swallows this cell's failed checks
+5	swap_vl.json	0	T1	Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO monster [SWAP: card and banish on p1, ac	expect_fail swallows this cell's failed checks
+5	swap_vl_two_candidates.json	0	T1	Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO monster (TWO candidates, player picks th	expect_fail swallows this cell's failed checks
+5	terrain_sweep.json	10	T1	CONTROL Necrovalley: expects a terrain of its own, not Yami (must fail)	expect_fail swallows this cell's failed checks
+5	unify_selftest.json	2	T1	unify false_control: wrong LP must fail	expect_fail swallows this cell's failed checks
+5	unify_selftest.json	4	T1	unify false_control: late check false expect must fail	expect_fail swallows this cell's failed checks
+5	wedju_2680_millennium.json	1	T1	CONTROL 2680 deck holds 2578: expecting no deck placement (must fail)	expect_fail swallows this cell's failed checks
+5	wedju_2680_millennium_spell.json	1	T1	CONTROL 2680 deck holds 2610: the spell is placed from the deck (must fail once the restriction is applied)	expect_fail swallows this cell's failed checks
+5	wedju_2680_probe.json	2	T1	CONTROL 2680 cancel: expecting the monster placed (must fail)	expect_fail swallows this cell's failed checks
+5	wedju_2680_probe.json	3	T1	CONTROL 2680 confirm: expecting the monster to stay in hand (must fail)	expect_fail swallows this cell's failed checks
+5	wr3315_joey.json	0	T5	JOEY Wroughtweiler 3315: destroyed by battle -> add 1 Elemental HERO card + 1 Polymerization from GY to hand	Joey cell: act.p=0, every expect on p1 (index flip: check against the board)
+5	zz_2526_list.json	1	T1	CONTROL 2526 hand-source: same pick, a cell claiming the OTHER hand card (2630) went to the GY must fail	expect_fail swallows this cell's failed checks
+5	zz_2526_list.json	3	T1	CONTROL 2526 hand-source other row: same pick, a cell claiming 2526 went to the GY must fail	expect_fail swallows this cell's failed checks
+5	zz_2572_2568.json	1	T1	CONTROL 2572: same pick, a cell claiming the row-0 monster (Blue-Eyes) died must fail	expect_fail swallows this cell's failed checks
+5	zz_2572_2568.json	3	T1	CONTROL 2568: same two picks, a cell claiming the row-0 target (Gaia 2300) died must fail	expect_fail swallows this cell's failed checks
+5	zz_2693_2675.json	1	T1	CONTROL 2693: same pick, a cell claiming the row-0 monster (Blue-Eyes) died must fail	expect_fail swallows this cell's failed checks
+5	zz_2693_2675.json	3	T1	CONTROL 2675: same pick, a cell claiming the row-0 monster (Blue-Eyes) was turned face-down must fail	expect_fail swallows this cell's failed checks
+5	zz_2738_pos.json	1	T1	CONTROL 2738: same pick, a cell claiming the row-0 monster (Blue-Eyes) was toggled must fail	expect_fail swallows this cell's failed checks
+5	zz_2765_2886.json	1	T1	CONTROL 2765: same two picks, a cell claiming the row-0 target (Blackland DEF 800) died must fail	expect_fail swallows this cell's failed checks
+5	zz_2765_2886.json	3	T1	CONTROL 2886: same pick, a cell claiming the row-0 monster (Blue-Eyes) took the -800 must fail	expect_fail swallows this cell's failed checks
+5	zz_2805.json	1	T1	CONTROL 2805 clause 1: same Flip Summon, the taken monster must stay with its owner (must fail)	expect_fail swallows this cell's failed checks
+5	zz_2805.json	3	T1	CONTROL 2805 clause 1 (attacked route): the taken monster must stay with its owner (must fail)	expect_fail swallows this cell's failed checks
+5	zz_2805.json	5	T1	CONTROL 2805 clause 2: same flip, the controlled monster must NOT be able to attack directly (must fail)	expect_fail swallows this cell's failed checks
+5	zz_2805_pick.json	1	T1	CONTROL PICKID 2805 same act naming 37: a cell claiming the 3000 monster was taken must fail	expect_fail swallows this cell's failed checks
+5	zz_2812_pickid.json	1	T1	CONTROL 2812 PICKID: same act naming 37, a cell claiming the OTHER monster (2000, z1) died must fail	expect_fail swallows this cell's failed checks
+5	zz_2812_pickid.json	3	T1	CONTROL 2812 PICKID row1: naming 2000, a cell claiming 37 (z0) died must fail	expect_fail swallows this cell's failed checks
+5	zz_3038_2738.json	1	T1	CONTROL 3038: same pick, a cell claiming the row-0 monster (Blue-Eyes) was bounced must fail	expect_fail swallows this cell's failed checks
+5	zz_3038_2738.json	3	T1	CONTROL 2738: same pick, a cell claiming the row-0 monster (Blue-Eyes) was turned to Defence must fail	expect_fail swallows this cell's failed checks
+5	zz_3100_pile.json	1	T1	CONTROL 3100: same pile rows and same pick, a cell claiming the row-0 monster (Gaia) was destroyed must fail	expect_fail swallows this cell's failed checks
+5	zz_3151_2542.json	1	T1	CONTROL 3151: same two picks, a cell claiming the row-0 target (Blue-Eyes) died must fail	expect_fail swallows this cell's failed checks
+5	zz_3151_2542.json	3	T1	CONTROL 2542: same two picks, a cell claiming the row-0 target (Blue-Eyes) died must fail	expect_fail swallows this cell's failed checks
+5	zz_attack_path.json	2	T1	CONTROL false-expect on the input-declared cell: 1600 damage claimed as 0 (must fail)	expect_fail swallows this cell's failed checks
+5	zz_cat_of_ill_omen_2819.json	1	T1	CONTROL 2819: the same board claims the top card is a Dragon (must fail)	expect_fail swallows this cell's failed checks
+5	zz_designation_1532_lair.json	2	T1	1532 Skull Lair: the pick decides both the target and the banish count (GY holds 2, so Level <= 2): CONTROL one fact fli	expect_fail swallows this cell's failed checks
+5	zz_designation_1532_lair.json	4	T1	1532 Skull Lair: the pick decides both the target and the banish count (GY holds 2, so Level <= 2): CONTROL row 2 named,	expect_fail swallows this cell's failed checks
+5	zz_designation_2519_beud.json	2	T1	2519 BEUD (measured in BP, phase 3). Row order is NOT zone order: row 1 is the picker label 'Face-down monster 2' = P1 z	expect_fail swallows this cell's failed checks
+5	zz_designation_2519_beud.json	4	T1	2519 BEUD (measured in BP, phase 3). Row order is NOT zone order: row 1 is the picker label 'Face-down monster 2' = P1 z	expect_fail swallows this cell's failed checks
+5	zz_designation_2567_cost.json	2	T1	T3 [xvfb] CONTROL one fact flipped (no second card to send): cannot activate, must go red	expect_fail swallows this cell's failed checks
+5	zz_designation_2587_row.json	2	T1	2587 WEAKER CLAIM (row, not card id): CONTROL one fact flipped (row 1 named, the cell claims the zone-1 card died): must	expect_fail swallows this cell's failed checks
+5	zz_designation_2587_row.json	4	T1	2587 WEAKER CLAIM (row, not card id): CONTROL row 2 named, the cell claims the zone-0 card died: must go red	expect_fail swallows this cell's failed checks
+5	zz_designation_2689_discard.json	2	T1	2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): CONTROL one fact flipped (row 1 name	expect_fail swallows this cell's failed checks
+5	zz_designation_2689_discard.json	4	T1	2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): CONTROL row 2 named, the cell claims	expect_fail swallows this cell's failed checks
+5	zz_designation_2738_flip.json	2	T1	Y3 [xvfb] CONTROL one fact flipped (Flip Summon -> flipped): the flipped arm returns early, must go red	expect_fail swallows this cell's failed checks
+5	zz_designation_2839_row.json	2	T1	2839 WEAKER CLAIM (row, not card id): CONTROL one fact flipped (row 1 named, the cell claims the zone-6 card died): must	expect_fail swallows this cell's failed checks
+5	zz_designation_2839_row.json	4	T1	2839 WEAKER CLAIM (row, not card id): CONTROL row 2 named, the cell claims the zone-5 card died: must go red	expect_fail swallows this cell's failed checks
+5	zz_designation_2877_coin.json	2	T1	Y3 [xvfb] CONTROL one fact flipped (seed 7 -> 5, tails): no picker, must go red	expect_fail swallows this cell's failed checks
+5	zz_designation_2911_union.json	2	T1	U3 [xvfb] CONTROL one fact flipped (opp monster is not a Union, 37): cannot activate, must go red	expect_fail swallows this cell's failed checks
+5	zz_designation_2935_dice.json	2	T1	R3 [xvfb] CONTROL one fact flipped (seed 2 -> 1): no die hits lv4, no picker, must go red	expect_fail swallows this cell's failed checks
+5	zz_designation_3084_dice.json	2	T1	Z3 [xvfb] CONTROL one fact flipped (seed 8 -> 7): same asserts, must go red	expect_fail swallows this cell's failed checks
+5	zz_designation_kglider.json	2	T1	K2 CONTROL K1, one fact flipped: on_destroyed runs for the 2300 monster (id 37) instead of 3038, so 3038's bounce never 	expect_fail swallows this cell's failed checks
+5	zz_designation_static_a.json	1	T1	CONTROL 2705: same pick, a cell claiming Butterfly Dagger (zone 5) was the one sent must fail	expect_fail swallows this cell's failed checks
+5	zz_designation_static_a.json	3	T1	CONTROL 2567: same picks, a cell claiming Gaia (zone 1) paid the cost must fail	expect_fail swallows this cell's failed checks
+5	zz_designation_static_a.json	5	T1	CONTROL 2590: same picks, a cell claiming Gaia stayed on the field must fail	expect_fail swallows this cell's failed checks
+5	zz_designation_static_a.json	7	T1	CONTROL 2995: same pick, a cell claiming Blackland Fire Dragon was the target must fail	expect_fail swallows this cell's failed checks
+5	zz_designation_static_b.json	1	T1	CONTROL 2839: same pick, a cell claiming King's Sarcophagus was destroyed must fail	expect_fail swallows this cell's failed checks
+5	zz_designation_static_b.json	3	T1	CONTROL 2911: same pick, a cell claiming Y-Dragon Head was the one taken must fail	expect_fail swallows this cell's failed checks
+5	zz_designation_static_b.json	5	T1	CONTROL 2738: same pick, a cell claiming Gaia stayed in Attack Position must fail	expect_fail swallows this cell's failed checks
+5	zz_dragon_manipulator_2754.json	1	T1	CONTROL 2754: the same board claims the Dragon stays with its owner (must fail)	expect_fail swallows this cell's failed checks
+5	zz_exiled_force_2572.json	1	T1	CONTROL 2572: the same board claims the target survives (must fail)	expect_fail swallows this cell's failed checks
+5	zz_levelup_pick.json	2	T1	CONTROL 3130 pick Silent Magician LV4 but the claim says Horus went (must go red)	expect_fail swallows this cell's failed checks
+5	zz_levelup_pick.json	3	T1	CONTROL 3130 pick Horus LV4 but the claim says Silent Magician went (must go red)	expect_fail swallows this cell's failed checks
+5	zz_levelup_pick.json	6	T1	CONTROL 3130 relief pick 'from your hand' but the claim says the Deck copy left (must go red)	expect_fail swallows this cell's failed checks
+5	zz_monster_reincarnation.json	1	T1	MR1-CONTROL same board, same picks, claim the OTHER hand card went to the GY: must go RED	expect_fail swallows this cell's failed checks
+5	zz_monster_reincarnation.json	3	T1	MR2-CONTROL same board, row 1, claim the automatic pick's card (Blue-Eyes) came back instead: must go RED	expect_fail swallows this cell's failed checks
+5	zz_net_destroyed_pick.json	1	T1	CONTROL: expecting no request packet (must fail)	expect_fail swallows this cell's failed checks
+5	zz_rowcard2.json	2	T1	H3 CONTROL H2 tap row1 -> field.0 must NOT be 2555 (must go red)	expect_fail swallows this cell's failed checks
+5	zz_rowcard_cell.json	2	T1	G3 CONTROL G2 board tap row1 -> field.0 must NOT be 1504 (must go red)	expect_fail swallows this cell's failed checks
+5	zz_seal_of_orichalcos_48179391.json	1	T1	OC1-CONTROL same board and act, claim the destroy went through: must go RED	expect_fail swallows this cell's failed checks
+5	zz_seal_of_orichalcos_48179391.json	3	T1	OC2-CONTROL same seed, claim the card survived: must go RED	expect_fail swallows this cell's failed checks
+5	zz_seal_of_orichalcos_48179391.json	13	T1	OC5-CONTROL same board and activation, claim the placed monster was the one destroyed: must go RED	expect_fail swallows this cell's failed checks
+5	zz_seal_of_orichalcos_48179391.json	15	T1	OC6-CONTROL baseline flipped, claim the summon did not happen: must go RED	expect_fail swallows this cell's failed checks
+5	zz_stealth_bird_3089.json	1	T1	CONTROL 3089: the same board claims no damage (must fail)	expect_fail swallows this cell's failed checks
+5	zz_toon_cyber_dragon_2668.json	1	T1	CONTROL 2668: the same claim with a monster already on your field (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_1048_1521.json	1	T1	CONTROL 1048: expects the opponent's card to stay face-down (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_1048_1521.json	3	T1	CONTROL 1048 S/T: expects the Spell/Trap to stay face-down (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_1048_1521.json	5	T1	CONTROL 1521: expects the Spell/Trap to stay on the field (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_2728_shadow_tamer.json	1	T1	CONTROL 2728: expects the Fiend to stay with its owner (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_3059.json	2	T1	CONTROL 3059: Equip in Deck but expects NOT in hand (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_3065_own_gy.json	1	T1	CONTROL 3065: expects GY card to stay (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_classic_own_side.json	1	T1	CONTROL 427: expects the spell NOT in hand (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_classic_own_side.json	3	T1	CONTROL 101: expects trap NOT in hand (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_classic_own_side.json	5	T1	CONTROL 539: expects no draw (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_joey_1521.json	1	T1	CONTROL 1521: expects the Spell/Trap to stay (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_flip_joey_489.json	1	T1,T5	CONTROL JOEY 489: expects no LP change (must fail)	expect_fail swallows this cell's failed checks; Joey cell: act.p=1, every expect on p0 (index flip: check against the board)
+5	zzdr_p20_flip_2820.json	1	T1	CONTROL 2820: expecting no special summon (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_p20_flip_2820.json	3	T1	CONTROL 2820: expects Watcher 2823 on the field (must fail, headless auto-pick is Spy)	expect_fail swallows this cell's failed checks
+5	zzdr_p20_flip_a.json	1	T1	CONTROL 500: expecting 37 to survive (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_p20_flip_a1.json	1	T1	CONTROL 500: expecting 37 to survive (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_p20_flip_b.json	1	T1	CONTROL 2842: expecting no damage (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_p20_flip_c.json	1	T1	CONTROL 265 with 1 S/T on the opponent side: expecting no damage (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_p20_flip_e.json	1	T1	CONTROL 3065: expecting the GY card to stay (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_p20_flip_summon.json	1	T1	CONTROL flip summon 500: expecting 37 to survive (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_p20_native_drive.json	1	T1	CONTROL no answers: 37 survives (must fail)	expect_fail swallows this cell's failed checks
+5	zzdr_sus_orig_4.json	4	T1	SUS44/swap_hero3_ss2_3273_3271.json/Solid Soldier 3273: Normal Summon -> Special Summon 1 L4-or-lower HERO from the hand	expect_fail swallows this cell's failed checks
+5	zzdr_sus_orig_4.json	5	T1	SUS44/swap_hero3_ss2_3273_3271.json/Liquid Soldier 3271: Normal Summon -> Special Summon 1 L4-or-lower HERO from the GY 	expect_fail swallows this cell's failed checks
+5	zzdr_sus_rekey_4.json	4	T1	SUS44REKEY/swap_hero3_ss2_3273_3271.json/Solid Soldier 3273: Normal Summon -> Special Summon 1 L4-or-lower HERO from the	expect_fail swallows this cell's failed checks
+5	zzdr_sus_rekey_4.json	5	T1	SUS44REKEY/swap_hero3_ss2_3273_3271.json/Liquid Soldier 3271: Normal Summon -> Special Summon 1 L4-or-lower HERO from th	expect_fail swallows this cell's failed checks
+6	ab2769.json	1	T4	AB2 ALREADY-WORKING effect-destroy without Abacus -> no damage	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	armed10_list_cancel.json	0	T4	2509 CANCEL in the target list: nothing destroyed, no card chosen	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	armed10_list_cancel.json	3	T4	2509 list: the owner's OWN face-down trap is not named either (Cancel, nothing happens)	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	cancel_group23_cost.json	2	T4	2667 Toon Cannon: Cancel pays and spends nothing	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	cancel_group23_cost.json	4	T4	2891 Cannonholder: Cancel pays and spends nothing	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	continuous_spells_5.json	6	T4	2788 Spiritual Energy Settle Machine: it survives the End Phase when there is a card to discard	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	core_regression.json	9	T4	AD3 standby no LV5 in deck	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	core_regression.json	14	T4	Vier no reaction non-cyber	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	dread_st_side.json	0	T4	DS-A P0 Dread Servant 3694 destroyed by battle, P0 controls NO Spell/Trap: the opponent's 3163 must survive	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	dread_st_side.json	4	T4	DS-C MIRROR: P1 Dread Servant destroyed by battle, P1 controls NO Spell/Trap: the player's 3163 must survive	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	event_hooks.json	1	T4	3056 ALREADY-WORKING: sent to the GY by its own controller's effect it stays there	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_armed_cancel.json	0	T4	2511 LV5 (You can send 1 monster from your hand to the GY, then target...): Cancel in the cost list pays nothing, destro	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_armed_cancel.json	3	T4	2512 LV7 (You can send 1 monster from your hand to the GY; destroy...): Cancel in the cost list pays nothing, destroys n	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_name_lists.json	3	T4	CORE 2509 (printed: optional effect) list offers a declining Cancel; Cancel destroys nothing	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_optional_batch1.json	0	T4	2680 Wedju (You can place 1 monster from your hand): Cancel places nothing	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_optional_batch1.json	2	T4	2544 DMoC (You can target 1 Spell in your GY; add it): Cancel adds nothing	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_optional_batch1.json	4	T4	2660 Exodia (You can Set 1 Exodd or Obliterate!!! from your Deck): Cancel Sets nothing	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_optional_batch1.json	6	T4	2588 Slime (You can add 1 Ra Spell/Trap from your Deck): Cancel adds nothing	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_optional_batch1.json	8	T4	3139 Meteor (You can send 1 Level 5+ Normal Monster): Cancel sends nothing, no summon	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_optional_batch1_joey.json	0	T4	JOEY 2588 Slime (You can add 1 Ra Spell/Trap from your Deck): Cancel adds nothing	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	fd_optional_batch1_joey.json	2	T4	JOEY 3139 Meteor (You can send 1 Level 5+ Normal Monster): Cancel sends nothing, no summon	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	god_phoenix_unaffected.json	0	T4	2504 Immortal Phoenix vs Dark Hole: unaffected by other cards' effects, stays on the field	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	god_phoenix_unaffected.json	1	T4	2504 Immortal Phoenix vs Raigeki: stays on the field	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	god_phoenix_unaffected.json	2	T4	2504 Immortal Phoenix vs Change of Heart: control does not change	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero19_riders.json	1	T4	3210 Glow Neos RIDER CONTROL: the same activation with no face-up card on the opponent's side must be refused - a differ	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero19_riders.json	4	T4	3223 Dark Neos RIDER: the ignition that targets a face-up Effect Monster on the field is offered at all (Infernalqueen A	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero19_riders.json	5	T4	3223 Dark Neos RIDER CONTROL: with no Effect Monster to target the activation must be refused (a Normal Monster 2555 acr	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero19_riders.json	7	T4	3224 Grand Neos RIDER CONTROL: it may only target a monster the OPPONENT controls, so with my own 2555 across no legal t	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero19_riders.json	9	T4	3225 Chaos Neos RIDER: the coin-toss ignition is offered at all (3 tosses, outcome random, so the claim is that the effe	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero3278_contrast.json	1	T4	3278 Contrast HERO Chaos RECIPE CONTROL: two monsters that are not both Masked HERO do not fuse into it	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero3628_clause1.json	1	T4	3628 clause 1 control: in the GY since an earlier turn, Monster Reborn revives it	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero3628_clause1.json	2	T4	ALREADY-WORKING 2: a plain monster sent to the GY this turn is still a legal Monster Reborn target	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero97_infernal_prodigy.json	1	T4	3696 Evil HERO Infernal Prodigy ALREADY-WORKING: a monster controlled -> refused	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero97_plasma.json	1	T4	3683 Destiny HERO - Plasma clause 1 CONTROL: only 2 monsters to Tribute -> the summon is refused	every expect (4) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero97_vicious_claws.json	2	T4	3618 Evil HERO Vicious Claws ALREADY-WORKING: no HERO monster on the field -> refused	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_3206_neobubbleman.json	1	T4	3206 Neo Bubbleman ALREADY-WORKING: no Metamorphosis in hand -> cannot Special Summon	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_3206_neobubbleman.json	2	T4	3206 Neo Bubbleman ALREADY-WORKING: Metamorphosis in hand but no Bubbleman on the field -> cannot Special Summon	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_3206_neobubbleman.json	5	T4	3206 Neo Bubbleman ALREADY-WORKING: the same battle hook with Neos 2561 as the attacker destroys nothing	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_3654_tribute.json	1	T4	3654 B: opponent's field empty -> the same summon is refused, nothing moves	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_3654_tribute.json	2	T4	3654 C: opponent controls a monster but I have nothing to Tribute -> refused	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_ds.json	1	T4	3694 ALREADY-WORKING: not destroyed by battle, so the Spell/Trap stays (zone 5 still 2521)	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_inert8.json	1	T4	3214 Prisma CONTROL: no Fusion Monster in the Extra Deck -> the effect is not offered	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_inert8.json	3	T4	3227 Honest Neos CONTROL: no HERO monster on the field -> the effect is not offered	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_inert8.json	5	T4	3212 Spirit of Neos CONTROL: no Elemental HERO Normal Monster in the Deck -> the effect is not offered	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_inert8.json	9	T4	3296 Neos Wiseman CONTROL: Neos 2561 on the same hook with the same battled monster -> no burn, no LP gain	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_inert8.json	10	T4	2570 Wildheart: a Trap effect that destroys it leaves it on the field	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_inert8.json	13	T4	3212 attack CONTROL: Spirit of Neos is not in the hand -> nothing is summoned	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_mon_wiseman.json	1	T4	3296 Neos Wiseman ALREADY-WORKING: Neos alone, no Yubel on the field -> cannot Special Summon	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_mon_wiseman.json	2	T4	3296 Neos Wiseman: cannot be destroyed by card effects (native destroy on its own zone leaves it on the field)	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	hero_stats_battle_equip.json	6	T4	Inferno Wing: nothing destroyed -> no burn	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	leg7_green_g.json	0	T4	leg7k_3512_unaffected_by_effect_destroy	every expect (4) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	maiden2601.json	0	T4	MM1 1411 attacks Maiden 2601: Maiden must survive	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	maiden2601.json	1	T4	MM2 same: attacker must survive too ('neither can be destroyed')	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	maiden2601.json	4	T4	MM5 Maiden attacks 7@800: neither destroyed	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	maiden2601.json	5	T4	MM6 weaker attacker 7@800 into Maiden: attacker must survive	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	marshmallon_battle.json	0	T4	2603 Marshmallon face-up attacked by 3000 ATK: not destroyed by battle	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	menae.json	2	T4	control: declining the question adds nothing	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ojama.json	1	T4	3095 Delta Hurricane ALREADY-WORKING: only Green and Yellow -> cannot activate (board asserted: a board that did not loa	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ojama.json	5	T4	3095 Delta Hurricane ALREADY-WORKING: only Green -> cannot activate (board asserted: a board that did not load cannot pa	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ojama.json	6	T4	3095 Delta Hurricane ALREADY-WORKING: only Yellow+Black -> cannot activate (board asserted: a board that did not load ca	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ojama.json	7	T4	3095 Delta Hurricane ALREADY-WORKING: only Green+Black -> cannot activate (board asserted: a board that did not load can	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ojama.json	8	T4	3095 Delta Hurricane ALREADY-WORKING: only Yellow -> cannot activate (board asserted: a board that did not load cannot p	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ojama.json	9	T4	3095 Delta Hurricane ALREADY-WORKING: only Black -> cannot activate (board asserted: a board that did not load cannot pa	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	one_candidate_cancel.json	0	T4	one_cand_cancel_declines	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	onfield_side.json	0	T4	OF-A CPU arm: P1 Crimson Ninja 3098 flips, P0 has no Trap, P1's own Trap 3297 must survive	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	optional_cancel_group1.json	0	T4	2617 Mobius: Cancel leaves the board unchanged	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	optional_cancel_group1.json	2	T4	2676 Tyrant Burst: Cancel leaves the board unchanged	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	optional_cancel_group1.json	6	T4	2894 Cliff: Cancel leaves the board unchanged	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	optional_cancel_group1.json	8	T4	3049 Chick: Cancel leaves the board unchanged	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	p20_265.json	1	T4	265 flip with no S/T (control: expect no damage)	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	p20_flip_b.json	13	T4	custom 3065 Des Feral Imp: opponent GY negative, card stays there	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	p7_order.json	0	T4	P7 2667 order A: Toon World listed FIRST, tick: stays	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	p7_order.json	2	T4	P7 2667 order C: 2667 first then Toon World (old order) control	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	poly_rev.json	0	T4	rev_hand	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	probe_1059_share_the_pain.json	0	T4	BOARD 1059 probe: the setup board the record cell above runs against (this claim exists so the file does not trip NOTHIN	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	probe_airneos.json	1	T4	AIRNEOS-3220 CONTROL: Shining Neos Wingman prints no End Phase return, so the same route leaves it on the field. The emp	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	probe_ep_busy_dialog.json	1	T4	PROBE B (SYNTHETIC dialog injected, not engine-opened, same declared answer): nothing should happen - neither callback r	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	probe_ep_tick.json	1	T4	3153 Lady Heat EP tick, condition NOT MET: Lady Heat sits on the opponent's field, so turn player 0's EP tick deals noth	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	probe_ep_tick.json	2	T4	CONTROL, false about 3153: the same EP tick on a board with Elemental HERO Avian but no Lady Heat, so no damage	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	probe_horus_lv6_removal.json	2	T4	CoH1027 vs LV6 2592: control does not change	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	reborn_ra.json	0	T4	reborn_ra native + End Phase WITH 2610 flag: Ra must go to GY	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ritual_dark_magic_720.json	1	T4	CONTROL 720 with no named monster in hand: the engine must NOT offer Activate	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ritual_dark_magic_720.json	4	T4	GENERALITY 669 Black Luster Ritual with no Black Luster Soldier in hand: the Activate bit must not be offered	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ritual_named_monster.json	1	T4	ritual 2904 with 363 instead of its named monster: zone 0 stays empty and 363 stays in hand (HOLDS now; it was red befor	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ritual_tribute_choice.json	2	T4	REFUSAL 2904 with no named monster in hand: nothing is summoned and the Spell is not spent	every expect (4) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	shining_dragon.json	1	T4	2518 targeted by its own controller's spell: not negated	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	sm_lv4_lv8.json	2	T4	LV4 evolve declined (answer No): LV4 stays, LV8 not summoned	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	ss_c16_a2.json	0	T4	2709 control: Fiend summoned but 2709 not tributed -> no SS	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	traps_author_chunk1.json	2	T4	SD1 3075 Staunch Defender: opponent attacks, the attack is redirected to the monster I chose	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	traps_hero_batch1.json	1	T4	HERO2 3283 Feather Wind ALREADY-WORKING: no Avian -> not legal	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	traps_hero_batch1.json	3	T4	HERO4 3291 Mirror Gate ALREADY-WORKING: no Elemental HERO targeted -> not legal	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	traps_hero_batch1.json	5	T4	HERO6 3297 NEXT ALREADY-WORKING: hand activation refused while a card is controlled	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	traps_hero_batch1.json	6	T4	HERO7 3313 Terra Firma Gravity: legal during the opponent's attack with Terra Firma out	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	traps_hero_batch1.json	7	T4	HERO8 3313 Terra Firma Gravity ALREADY-WORKING: no Terra Firma -> not legal	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	traps_hero_batch1.json	8	T4	HERO9 3288 Kid Guard: never legal, no card in the pool is named Hero Kid	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	unify_selftest.json	1	T4	unify good: LP and hand count asserted	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	unify_selftest.json	3	T4	unify good: late check on early-return handler (zone_probe)	every expect (1) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	yubel_3233_battle.json	2	T4	E3 3233 destroyed by a card effect (native_destroy): cannot be destroyed by card effects, so it stays on the field.	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	zz_designation_2689_discard.json	3	T4	2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): row 2 of the hand named instead -> 8	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	zz_designation_2877_coin.json	3	T4	Y4 [xvfb] seed 5 asserted the right way: tails, nothing destroyed	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	zz_designation_2911_union.json	3	T4	U4 [xvfb] non-Union board asserted the right way: no activation, 37 stays	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	zz_designation_2935_dice.json	3	T4	R4 [xvfb] seed 1 asserted the right way: nothing destroyed, both stay	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	zz_designation_kglider.json	3	T4	K2-ok the same flipped board asserted the right way: nothing bounces, 37 stays on the field	every expect (3) is already true on the declared setup board; green proves non-change only; file has a control cell
+6	zz_seal_of_orichalcos_48179391.json	0	T4	OC1 [M1] 3915 clause 1: a card effect that would destroy it does not, the first time in the turn	every expect (2) is already true on the declared setup board; green proves non-change only; file has a control cell

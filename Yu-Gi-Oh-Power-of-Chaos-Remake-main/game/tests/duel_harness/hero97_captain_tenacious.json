@@ -53,7 +53,7 @@
    }
   },
   {
-   "name": "3626 Destiny HERO - Captain Tenacious CONTROL: the Destiny HERO in the GY was not destroyed by battle -> nothing moves",
+   "name": "3626 Destiny HERO - Captain Tenacious ALREADY-WORKING: the Destiny HERO in the GY was not destroyed by battle -> nothing moves",
    "note": "CONTROL: the same face-up card and the same GY card, but nothing is recorded as destroyed by battle, so choose_pile_card finds no legal target, no question is asked and no window opens. There is no answer to declare, which is the point: a window that never opens must not read as a pass for an unanswered one. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
    "field": [
     [

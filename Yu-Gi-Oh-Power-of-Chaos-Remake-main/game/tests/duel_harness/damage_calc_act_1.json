@@ -12,7 +12,7 @@
    "expect": {"p0.atk.0": 200, "p1.field.0": 2983}
   },
   {
-   "name": "damage_calc act control: with a defender that has no damage-calculation effect the attacker's ATK is untouched",
+   "name": "damage_calc act ALREADY-WORKING: with a defender that has no damage-calculation effect the attacker's ATK is untouched",
    "hand": [[], []],
    "field": [
     [{"card": 2561, "zone": 0, "c": 0}],

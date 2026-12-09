@@ -44,7 +44,7 @@
    }
   },
   {
-   "name": "3633 Destiny HERO - Fear Monger CONTROL: in the GY but not destroyed by battle -> nothing moves",
+   "name": "3633 Destiny HERO - Fear Monger ALREADY-WORKING: in the GY but not destroyed by battle -> nothing moves",
    "note": "CONTROL: the same GY, but 3633 is not recorded as destroyed by battle, so the effect is not offered at all: no question, no window, no answer to declare. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
    "grave": [
     [

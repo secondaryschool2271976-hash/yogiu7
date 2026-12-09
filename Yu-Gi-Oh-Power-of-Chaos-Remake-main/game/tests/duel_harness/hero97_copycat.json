@@ -27,7 +27,7 @@
    }
   },
   {
-   "name": "CONTROL 3701: a non-equip Spell in the GY does not let it Special Summon itself",
+   "name": "ALREADY-WORKING 3701: a non-equip Spell in the GY does not let it Special Summon itself",
    "note": "Same board with 2571 Enemy Controller in the GY instead - a Quick-Play Spell (csub 5), so the subtype test must refuse it. If the clause accepted any Spell the cell would go green here too, which is why the control is a Spell and not an empty Graveyard.",
    "hand": [
     [
@@ -98,7 +98,7 @@
    }
   },
   {
-   "name": "CONTROL 3701: a Level 7 FIEND on the field is not a Warrior, so the ignition is refused",
+   "name": "ALREADY-WORKING 3701: a Level 7 FIEND on the field is not a Warrior, so the ignition is refused",
    "note": "Same board as the measurement cell, with 3618 Evil HERO Vicious Claws (type_id 3, race bits 3, Level 7) in zone 1. Level 7 matches, the race does not, so _copycat_pred finds no target and can_activate must answer false. Without this cell a predicate that ignored the race would read green on the measurement cell alone.",
    "field": [
     [

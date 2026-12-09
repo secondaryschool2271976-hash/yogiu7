@@ -46,7 +46,7 @@
    }
   },
   {
-   "name": "CONTROL 2797: the link targets no S/T -> not activatable",
+   "name": "ALREADY-WORKING 2797: the link targets no S/T -> not activatable",
    "hand": [
     [],
     []
@@ -134,7 +134,7 @@
    }
   },
   {
-   "name": "CONTROL 2932: the negated link is not a Spell -> not activatable",
+   "name": "ALREADY-WORKING 2932: the negated link is not a Spell -> not activatable",
    "hand": [
     [],
     []
@@ -280,7 +280,7 @@
    }
   },
   {
-   "name": "CONTROL 2799: the link targets a non-Zombie -> not activatable",
+   "name": "ALREADY-WORKING 2799: the link targets a non-Zombie -> not activatable",
    "hand": [
     [],
     []

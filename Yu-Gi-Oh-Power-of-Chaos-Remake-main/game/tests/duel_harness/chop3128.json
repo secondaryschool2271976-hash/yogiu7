@@ -185,7 +185,7 @@
    }
   },
   {
-   "name": "CHOP4 negative control: GY has only non-equip spell 317 -> no equip",
+   "name": "CHOP4 negative ALREADY-WORKING: GY has only non-equip spell 317 -> no equip",
    "deck_only": [
     [
      2521,

@@ -51,7 +51,7 @@
    ]
   },
   {
-   "name": "3625 Masked HERO Dian CONTROL: no Level 4 or lower HERO in the Deck -> nothing is summoned",
+   "name": "3625 Masked HERO Dian ALREADY-WORKING: no Level 4 or lower HERO in the Deck -> nothing is summoned",
    "note": "Same battle, empty search target: the effect has nothing legal to summon, so the field must stay as it is. A cell that summoned anything here would be summoning something it was not allowed to. The battle-end step passes def_destroyed=true, which is what the engine does after the defender is destroyed. No confirm answer is supplied: the control must not offer the gate at all.",
    "field": [
     [

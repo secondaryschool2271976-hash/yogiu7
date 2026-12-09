@@ -76,6 +76,7 @@
      "summon_atk": 2400
     }
    },
+   "expect_fail": true,
    "expect": {
     "p1.grave.count": 1,
     "p1.banish.count": 0

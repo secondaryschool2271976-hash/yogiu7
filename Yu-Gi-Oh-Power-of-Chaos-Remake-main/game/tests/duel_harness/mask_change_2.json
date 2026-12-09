@@ -48,7 +48,7 @@
    }
   },
   {
-   "name": "MC2-B CONTROL Mask Change II 3698: Bubbleman (WATER, Level 4) with only a WIND Masked HERO in the Extra Deck - the card's own gate says it cannot be activated",
+   "name": "MC2-B ALREADY-WORKING Mask Change II 3698: Bubbleman (WATER, Level 4) with only a WIND Masked HERO in the Extra Deck - the card's own gate says it cannot be activated",
    "note": "Same hand and Extra Deck as MC2-A; only the monster's Attribute differs. Measured on the way to this cell: forcing the activation anyway with hand_activate does NOT respect the custom gate - the engine activates it, the discard is spent and nothing is summoned - so the refusal is asserted with expect_can, which is what asks the custom layer.",
    "hand": [
     [

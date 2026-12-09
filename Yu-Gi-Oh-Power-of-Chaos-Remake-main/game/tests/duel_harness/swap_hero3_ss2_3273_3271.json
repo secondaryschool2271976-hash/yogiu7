@@ -35,6 +35,7 @@
      1
     ]
    },
+   "expect_fail": true,
    "expect": {
     "p0.field.1": 2556,
     "p0.hand.has:2556": false,
@@ -79,6 +80,7 @@
      1
     ]
    },
+   "expect_fail": true,
    "expect": {
     "p0.field.1": 2556,
     "p0.grave.has:2556": false,

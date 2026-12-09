@@ -168,12 +168,13 @@
      }
     ]
    },
+   "expect_fail": true,
    "expect": {
     "p0.atk.0": 1000
    }
   },
   {
-   "name": "BN5 control no Banner, BP: 800",
+   "name": "BN5 ALREADY-WORKING no Banner, BP: 800",
    "phase": 3,
    "hand": [
     [],

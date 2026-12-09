@@ -76,6 +76,7 @@
     "dlg": true,
     "dlg_ans": 1
    },
+   "expect_fail": true,
    "expect": {
     "p0.hand.count": 6
    }

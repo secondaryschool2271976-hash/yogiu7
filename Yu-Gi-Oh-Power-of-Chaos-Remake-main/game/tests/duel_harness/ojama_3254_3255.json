@@ -37,7 +37,7 @@
    }
   },
   {
-   "name": "OJ-1 CONTROL: the same Ojama Yellow with NO Ojama Country keeps its printed 0 ATK and 1000 DEF",
+   "name": "OJ-1 ALREADY-WORKING: the same Ojama Yellow with NO Ojama Country keeps its printed 0 ATK and 1000 DEF",
    "note": "Same board minus the Field Spell. This is what makes the 1000/0 above the card and not the harness.",
    "hand": [
     [],
@@ -102,7 +102,7 @@
    }
   },
   {
-   "name": "OJ-2 CONTROL: the same sent-to-GY hook fired for a filler card adds nothing",
+   "name": "OJ-2 ALREADY-WORKING: the same sent-to-GY hook fired for a filler card adds nothing",
    "note": "Same event, same deck, different card id: nothing reaches the hand, so the three adds above belong to Ojamagic.",
    "hand": [
     [

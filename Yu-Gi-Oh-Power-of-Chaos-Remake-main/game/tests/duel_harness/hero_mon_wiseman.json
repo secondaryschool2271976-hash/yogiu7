@@ -42,7 +42,7 @@
    }
   },
   {
-   "name": "3296 Neos Wiseman CONTROL: Neos alone, no Yubel on the field -> cannot Special Summon",
+   "name": "3296 Neos Wiseman ALREADY-WORKING: Neos alone, no Yubel on the field -> cannot Special Summon",
    "hand": [
     [
      3296
@@ -103,7 +103,7 @@
    }
   },
   {
-   "name": "3296 Neos Wiseman CONTROL: the same native destroy removes a monster with no protection (Elemental HERO Neos)",
+   "name": "3296 Neos Wiseman ALREADY-WORKING: the same native destroy removes a monster with no protection (Elemental HERO Neos)",
    "hand": [
     [],
     []

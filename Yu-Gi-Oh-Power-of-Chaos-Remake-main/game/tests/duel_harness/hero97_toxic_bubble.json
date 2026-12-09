@@ -42,7 +42,7 @@
    "jdlg": 1
   },
   {
-   "name": "3617 Evil HERO Toxic Bubble CONTROL: Special Summoned with no Dark Fusion Fusion face-up -> summoned, no draw",
+   "name": "3617 Evil HERO Toxic Bubble ALREADY-WORKING: Special Summoned with no Dark Fusion Fusion face-up -> summoned, no draw",
    "note": "Same summon with Elemental HERO Avian (2555) as the only monster on the field: it is not a Fusion that must be Special Summoned with Dark Fusion, so the draw clause must not fire and both named Deck cards stay in the Deck. No window opens: with no Dark Fusion Fusion face-up the card's condition fails, so no question is asked and nothing is drawn. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
    "field": [
     [

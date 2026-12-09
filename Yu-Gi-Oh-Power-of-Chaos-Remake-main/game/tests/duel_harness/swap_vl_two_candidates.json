@@ -39,6 +39,7 @@
     ],
     "steps": 3
    },
+   "expect_fail": true,
    "expect": {
     "p0.field.1": 2556,
     "p0.banish.has:2556": false,

@@ -39,7 +39,7 @@
    }
   },
   {
-   "name": "CONTROL: the same 3622 route with no lock up still lands the copy",
+   "name": "ALREADY-WORKING: the same 3622 route with no lock up still lands the copy",
    "note": "Identical board and route without 3406. It proves the refusal above is the lock and not the route.",
    "grave": [
     [

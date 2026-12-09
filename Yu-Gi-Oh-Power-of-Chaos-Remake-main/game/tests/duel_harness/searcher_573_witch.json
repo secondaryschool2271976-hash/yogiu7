@@ -127,7 +127,7 @@
    "dlg_ans": 1
   },
   {
-   "name": "573 W3 control: deck top holds only 1409 Gadget Soldier (DEF 2000, over the filter) -> 1409 is never offered",
+   "name": "573 W3 ALREADY-WORKING: deck top holds only 1409 Gadget Soldier (DEF 2000, over the filter) -> 1409 is never offered",
    "note": "The DEF filter, measured. 1409 is over 1500 DEF and is the only real deck card; the LIST ENTRIES line shows rows=1 and the entry is NOT 1409 (it is the harness's own copy of 573, because a field entry's id is appended to the deck list - a harness artifact, not a product finding). 1409 must still be in the deck and never in the hand. Row 0 is declared so the window is answered rather than defaulted.",
    "field": [
     [
@@ -188,7 +188,7 @@
    ]
   },
   {
-   "name": "573 W4 control: the same Dark Hole with 1409 Gadget Soldier on p0's field and 3, 746 in the deck -> nothing added",
+   "name": "573 W4 ALREADY-WORKING: the same Dark Hole with 1409 Gadget Soldier on p0's field and 3, 746 in the deck -> nothing added",
    "note": "Proves the add is 573's and not the destroy path's: identical board, identical act, a different monster on the field, and NO declared answers or picks - if this cell prompts at all the trailer reports a pump gap, so a clean green here means the destroy path asked nothing.",
    "field": [
     [

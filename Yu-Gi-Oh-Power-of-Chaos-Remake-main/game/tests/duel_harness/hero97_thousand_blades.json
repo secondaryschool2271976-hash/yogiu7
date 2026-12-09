@@ -41,7 +41,7 @@
    }
   },
   {
-   "name": "CONTROL 3708: no Heroic card in the hand, so the ignition is refused",
+   "name": "ALREADY-WORKING 3708: no Heroic card in the hand, so the ignition is refused",
    "note": "Same board and Deck, but the hand holds 2815 Molten Behemoth, which is not a Heroic card. If the filter were 'any card' the activation would go through; the refusal is the measurement.",
    "field": [
     [

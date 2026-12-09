@@ -166,7 +166,7 @@
    "allow_open_prompt": true
   },
   {
-   "name": "CONTROL 3142: a non-Red-Eyes monster in the GY must not be summoned",
+   "name": "ALREADY-WORKING 3142: a non-Red-Eyes monster in the GY must not be summoned",
    "note": "Control for the End Phase trigger: 3133 is a Red-Eyes, 3166 is not. With only a non-Red-Eyes in the GY the effect must not fire at all, so the cell claims the Wyvern stays in the GY.",
    "hand": [
     [

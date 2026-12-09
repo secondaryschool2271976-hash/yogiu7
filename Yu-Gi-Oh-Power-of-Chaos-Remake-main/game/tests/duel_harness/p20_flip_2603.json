@@ -63,7 +63,7 @@
    "expect": {
     "p1.lp": 8000
    },
-   "expect_fail": true
+   "role": "control"
   }
  ]
 }

@@ -65,7 +65,7 @@
    "expect": {}
   },
   {
-   "name": "HERO 3684 control: chain_cid 1010 Pot of Greed is not in the list -> refused",
+   "name": "HERO 3684 ALREADY-WORKING: chain_cid 1010 Pot of Greed is not in the list -> refused",
    "hand": [
     [],
     []
@@ -97,7 +97,7 @@
    "expect": {}
   },
   {
-   "name": "CONTROL Pot of Greed 1010 is not a GY-target card: 3684 never fires and stays set",
+   "name": "ALREADY-WORKING Pot of Greed 1010 is not a GY-target card: 3684 never fires and stays set",
    "hand": [
     [
      3684

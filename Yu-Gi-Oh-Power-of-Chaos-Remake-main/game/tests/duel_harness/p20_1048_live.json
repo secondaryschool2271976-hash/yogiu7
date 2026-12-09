@@ -77,7 +77,7 @@
    }
   },
   {
-   "name": "control: 1048 flips by battle and survives a 600 ATK attacker, so face-up transitions are observable",
+   "name": "ALREADY-WORKING: 1048 flips by battle and survives a 600 ATK attacker, so face-up transitions are observable",
    "field": [
     [
      {

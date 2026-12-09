@@ -103,7 +103,7 @@
    }
   },
   {
-   "name": "control 2: a plain monster sent to the GY this turn is still a legal Monster Reborn target",
+   "name": "ALREADY-WORKING 2: a plain monster sent to the GY this turn is still a legal Monster Reborn target",
    "note": "2555 Elemental HERO Avian is an unrestricted Normal Monster, so the clause that guards 3628 must not touch it: the target list contains it and the revival happens on the same turn it entered the Graveyard. This is the cell that fails if the gate forgets to check WHICH card it is looking at. HAND ARITHMETIC: 5 fillers + 1 declared = 6, the played Reborn leaves 5. DISPLAY MODE: xvfb (X11).",
    "hand": [
     [

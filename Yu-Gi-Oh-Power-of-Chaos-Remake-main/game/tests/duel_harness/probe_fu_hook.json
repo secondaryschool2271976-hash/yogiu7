@@ -48,7 +48,7 @@
    }
   },
   {
-   "name": "FU-HOOK-2559 control green: Flame Wingman Fusion Summoned on the same route with the same opponent monster; it prints no Fusion Summon clause, so Bladedge stays 2600.",
+   "name": "FU-HOOK-2559 ALREADY-WORKING green: Flame Wingman Fusion Summoned on the same route with the same opponent monster; it prints no Fusion Summon clause, so Bladedge stays 2600.",
    "hand": [
     [
      2555,

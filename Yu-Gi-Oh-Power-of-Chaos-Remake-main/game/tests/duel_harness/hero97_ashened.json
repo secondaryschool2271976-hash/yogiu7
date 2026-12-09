@@ -21,7 +21,7 @@
    }
   },
   {
-   "name": "CONTROL 3706: a Fiend on the field is not a Pyro, so it is never the target - the card targets itself",
+   "name": "ALREADY-WORKING 3706: a Fiend on the field is not a Pyro, so it is never the target - the card targets itself",
    "note": "Same card, but the only other monster is 3618 Evil HERO Vicious Claws, a Fiend. If the predicate ignored the race the chooser would take the Fiend (2500 ATK against the card's own 2600 is close, and a predicate without the race test would offer both). What the cell pins down is that the Fiend is untouched and the card destroys itself, which is the only legal Pyro target on that board.",
    "field": [
     [

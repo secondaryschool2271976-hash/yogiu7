@@ -46,7 +46,7 @@
    "phase": 3
   },
   {
-   "name": "CONTROL 3102: identical board, the entry is declared for a zone that holds no card -> nothing is destroyed",
+   "name": "ALREADY-WORKING 3102: identical board, the entry is declared for a zone that holds no card -> nothing is destroyed",
    "hand": [
     [],
     []

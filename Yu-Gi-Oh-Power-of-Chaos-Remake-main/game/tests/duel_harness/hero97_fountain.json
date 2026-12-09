@@ -29,7 +29,7 @@
    }
   },
   {
-   "name": "CONTROL 3707: a non-HERO monster in the hand is not offered, so the activation is refused",
+   "name": "ALREADY-WORKING 3707: a non-HERO monster in the hand is not offered, so the activation is refused",
    "note": "Same card, same hand size, but the other monster is 2815 Molten Behemoth, a Pyro whose printed name carries none of the HERO archetype. If the filter were 'any monster' the activation would go through; the refusal is the measurement.",
    "hand": [
     [

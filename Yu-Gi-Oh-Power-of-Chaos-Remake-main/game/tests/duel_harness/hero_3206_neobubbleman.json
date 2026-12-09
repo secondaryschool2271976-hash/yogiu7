@@ -39,7 +39,7 @@
    "note": "Printed: cannot be Normal Summoned or Set; cannot be Special Summoned except by sending an Elemental HERO Bubbleman (2556) you control and Metamorphosis (2607) in your hand to the GY. Both costs are named by the card, so nothing is picked."
   },
   {
-   "name": "3206 Neo Bubbleman CONTROL: no Metamorphosis in hand -> cannot Special Summon",
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: no Metamorphosis in hand -> cannot Special Summon",
    "hand": [
     [
      3206
@@ -73,7 +73,7 @@
    }
   },
   {
-   "name": "3206 Neo Bubbleman CONTROL: Metamorphosis in hand but no Bubbleman on the field -> cannot Special Summon",
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: Metamorphosis in hand but no Bubbleman on the field -> cannot Special Summon",
    "hand": [
     [
      3206,
@@ -153,7 +153,7 @@
    }
   },
   {
-   "name": "3206 Neo Bubbleman CONTROL: the same battle hook with Neos 2561 as the attacker destroys nothing",
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: the same battle hook with Neos 2561 as the attacker destroys nothing",
    "field": [
     [
      {
@@ -181,7 +181,7 @@
    }
   },
   {
-   "name": "3206 Neo Bubbleman CONTROL: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman",
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman",
    "note": "2644 is placed in p1's S/T zone 5 with c=1, which this build places FACE UP (measured: FIELD CHECK p1 z5 ... up=true (c=1) and expect_fd false). With Skill Drain up, the name ruling is off. Placement note: on this build a c=1 S/T entry lands FACE DOWN in p0's S/T zone and FACE UP in p1's (measured: FIELD CHECK p0 z5 ... up=false (c=1) vs FIELD CHECK p1 z5 ... up=true (c=1)), so Skill Drain goes on p1's side and is_skill_drain_active reads both players.",
    "field": [
     [
@@ -212,7 +212,7 @@
    }
   },
   {
-   "name": "3206 Neo Bubbleman CONTROL: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card, not the name ruling)",
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card, not the name ruling)",
    "note": "Skill Drain negates the effects of face-up monsters on the field; this summon is the card's own procedure from the hand and its cost is a real 2556, so the summon still happens. Written because a first version of this cell expected it to be blocked and measured that it is not. Placement note: on this build a c=1 S/T entry lands FACE DOWN in p0's S/T zone and FACE UP in p1's (measured: FIELD CHECK p0 z5 ... up=false (c=1) vs FIELD CHECK p1 z5 ... up=true (c=1)), so Skill Drain goes on p1's side and is_skill_drain_active reads both players.",
    "field": [
     [

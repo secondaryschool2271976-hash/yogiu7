@@ -33,7 +33,7 @@
    "expect": {"p0.field.0": 0, "p1.field.0": 0, "p0.grave.count": 1, "p1.grave.count": 1}
   },
   {
-   "name": "3675 Treacherous Trap Hole control: with a Trap already in the controller's GY the effect is not offered",
+   "name": "3675 Treacherous Trap Hole ALREADY-WORKING: with a Trap already in the controller's GY the effect is not offered",
    "hand": [[], []],
    "grave": [[2521], []],
    "field": [

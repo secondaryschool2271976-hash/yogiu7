@@ -88,7 +88,7 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2507": false
+    "p0.hand.has:2507": false
    }
   },
   {
@@ -178,9 +178,9 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2507": true
+    "p0.hand.has:2507": true
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "JOEY 3139 Meteor (You can send 1 Level 5+ Normal Monster): Cancel sends nothing, no summon",
@@ -264,9 +264,9 @@
     "p": 0
    },
    "expect": {
-    "p1.grave.has:2561": false,
-    "p1.grave.has:2609": false,
-    "p1.field.0": 0
+    "p0.grave.has:2561": false,
+    "p0.grave.has:2609": false,
+    "p0.field.0": 0
    }
   },
   {
@@ -350,9 +350,9 @@
     "p": 0
    },
    "expect": {
-    "p1.field.0": 3139
+    "p0.field.0": 3139
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "JOEY 2680 Wedju (You can place 1 monster from your hand): Cancel places nothing",
@@ -380,8 +380,8 @@
     "p": 0
    },
    "expect": {
-    "p1.field.6": 0,
-    "p1.hand.has:2510": true
+    "p0.field.6": 0,
+    "p0.hand.has:2510": true
    }
   },
   {
@@ -409,9 +409,9 @@
     "p": 0
    },
    "expect": {
-    "p1.field.6": 2510
+    "p0.field.6": 2510
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "JOEY 2619 Mound (You can add 1 BOSS monster from your Deck): Cancel adds nothing",
@@ -510,7 +510,7 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2500": false
+    "p0.hand.has:2500": false
    }
   },
   {
@@ -609,9 +609,9 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2500": true
+    "p0.hand.has:2500": true
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "JOEY 2660 Exodia (You can Set 1 Exodd or Obliterate!!! from your Deck): Cancel Sets nothing",
@@ -700,8 +700,8 @@
     ]
    },
    "expect": {
-    "p1.field.5": 0,
-    "p1.field.6": 0
+    "p0.field.5": 0,
+    "p0.field.6": 0
    }
   },
   {
@@ -790,9 +790,9 @@
     ]
    },
    "expect": {
-    "p1.field.5": 2621
+    "p0.field.5": 2621
    },
-   "expect_fail": true
+   "role": "control"
   }
  ]
 }

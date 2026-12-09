@@ -33,7 +33,7 @@
    }
   },
   {
-   "name": "3686 CONTROL: the same Spell effect destroys 2555 in the same zone",
+   "name": "3686 ALREADY-WORKING: the same Spell effect destroys 2555 in the same zone",
    "hand": [
     [],
     []
@@ -97,7 +97,7 @@
    }
   },
   {
-   "name": "3685 CONTROL: the same battle destroy removes 2555",
+   "name": "3685 ALREADY-WORKING: the same battle destroy removes 2555",
    "hand": [
     [],
     []
@@ -167,7 +167,7 @@
    }
   },
   {
-   "name": "3685 CONTROL: the same attack destroyed nothing, so no draw (hand 6, deck 35)",
+   "name": "3685 ALREADY-WORKING: the same attack destroyed nothing, so no draw (hand 6, deck 35)",
    "hand": [
     [],
     []

@@ -8,7 +8,7 @@
    "expect": {"p0.field.5": 0, "p0.grave.has:3096": true, "p1.lp": 7300, "p0.lp": 8000}
   },
   {
-   "name": "F2 control other face-up spell destroyed -> no burn",
+   "name": "F2 ALREADY-WORKING other face-up spell destroyed -> no burn",
    "hand": [[], []],
    "field": [[{"card": 3004, "zone": 5, "c": 0}], []],
    "act": {"p": 0, "card": 3004, "loc": "field", "kind": "native_destroy", "z": 5},

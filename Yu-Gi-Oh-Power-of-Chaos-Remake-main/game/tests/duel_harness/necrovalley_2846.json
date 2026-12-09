@@ -43,7 +43,7 @@
    }
   },
   {
-   "name": "CONTROL 2846: the same summon with no Necrovalley puts 2555 on the field (must fail if the negate is unconditional)",
+   "name": "2846 HOLDS: the same summon with no Necrovalley puts 2555 on the field (fails only if the negate becomes unconditional)",
    "hand": [
     [
      3298

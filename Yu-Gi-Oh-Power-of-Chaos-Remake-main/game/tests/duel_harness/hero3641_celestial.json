@@ -59,7 +59,7 @@
    }
   },
   {
-   "name": "3641 Celestial CONTROL: with no face-up opponent Spell there is no burn",
+   "name": "3641 Celestial ALREADY-WORKING: with no face-up opponent Spell there is no burn",
    "note": "CONTROL for the burn. The identical board and the identical attack, with the opponent's Spell and Trap zone empty: the only LP movement must be the 1500 of battle, so 8000 - 1500 = 6500. This is what makes the claim cell's 6000 mean \"the clause burned 500\" rather than \"the defender's LP was already lower\". DISPLAY MODE: xvfb (X11).",
    "hand": [
     [

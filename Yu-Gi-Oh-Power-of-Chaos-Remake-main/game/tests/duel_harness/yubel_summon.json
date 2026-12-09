@@ -34,7 +34,7 @@
    }
   },
   {
-   "name": "W2 CONTROL 3230 destroyed by its OWN End Phase clause (nothing to tribute): the summon clause excludes its own effect, so 3231 must NOT appear.",
+   "name": "W2 ALREADY-WORKING 3230 destroyed by its OWN End Phase clause (nothing to tribute): the summon clause excludes its own effect, so 3231 must NOT appear.",
    "field": [
     [
      {
@@ -101,7 +101,7 @@
    }
   },
   {
-   "name": "W4 CONTROL a plain monster (Avian 2555) destroyed by the same effect with 3234 in the GY -> nothing is summoned.",
+   "name": "W4 ALREADY-WORKING a plain monster (Avian 2555) destroyed by the same effect with 3234 in the GY -> nothing is summoned.",
    "field": [
     [
      {

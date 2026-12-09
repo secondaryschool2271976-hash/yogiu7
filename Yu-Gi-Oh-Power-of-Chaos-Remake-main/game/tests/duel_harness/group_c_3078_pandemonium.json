@@ -36,7 +36,7 @@
    }
   },
   {
-   "name": "CONTROL C-3078: the same destroy with no Pandemonium on the field adds nothing",
+   "name": "ALREADY-WORKING C-3078: the same destroy with no Pandemonium on the field adds nothing",
    "field": [
     [],
     []
@@ -66,7 +66,7 @@
    }
   },
   {
-   "name": "CONTROL C-3078: a non-Archfiend destroyed with Pandemonium on the field adds nothing (the search is Archfiend-gated)",
+   "name": "ALREADY-WORKING C-3078: a non-Archfiend destroyed with Pandemonium on the field adds nothing (the search is Archfiend-gated)",
    "field": [
     [
      {
@@ -101,7 +101,7 @@
    }
   },
   {
-   "name": "CONTROL C-3078: an Archfiend destroyed BY BATTLE with Pandemonium on the field adds nothing (the clause excludes battle)",
+   "name": "ALREADY-WORKING C-3078: an Archfiend destroyed BY BATTLE with Pandemonium on the field adds nothing (the clause excludes battle)",
    "field": [
     [
      {

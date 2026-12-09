@@ -90,7 +90,7 @@
    }
   },
   {
-   "name": "CONTROL 3703 turn scope: the same lock set for another turn does not block this one",
+   "name": "ALREADY-WORKING 3703 turn scope: the same lock set for another turn does not block this one",
    "note": "The restriction is 'for the rest of this turn', so can_attack compares the flag against the current turn number instead of asking whether the flag exists. This cell plants the SAME key with the value 0 while the duel is on turn 1 and asks the same gate: the answer must be true. The positive cell plants it at the current turn through the card itself and reads false, so the pair shows the comparison is the turn and not the key's presence. An earlier attempt to do this by advancing the turn with a scenario-level turn_no was wrong: turn_no is a p16_steps key, not a scenario key, so the run stayed on turn 1 and read false - measured, not assumed. DISPLAY MODE: xvfb (X11), no prompt.",
    "field": [
     [

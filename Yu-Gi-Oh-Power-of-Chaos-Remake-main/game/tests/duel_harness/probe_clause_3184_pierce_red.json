@@ -35,7 +35,7 @@
    }
   },
   {
-   "name": "3184 clause 1 CONTROL: card 37 (2300 ATK, no piercing clause) attacks the same face-up Defense Position monster - it is destroyed and p0.lp stays 8000, so the LP assert can tell a piercer from a non-piercer. (Flame Wingman 2559 was the first control and was wrong for this job: its own battle-destroy effect inflicts damage equal to the destroyed monster's ATK, so it read 7400 and could not separate piercing from effect damage.)",
+   "name": "3184 clause 1 ALREADY-WORKING: card 37 (2300 ATK, no piercing clause) attacks the same face-up Defense Position monster - it is destroyed and p0.lp stays 8000, so the LP assert can tell a piercer from a non-piercer. (Flame Wingman 2559 was the first control and was wrong for this job: its own battle-destroy effect inflicts damage equal to the destroyed monster's ATK, so it read 7400 and could not separate piercing from effect damage.)",
    "field": [
     [
      {

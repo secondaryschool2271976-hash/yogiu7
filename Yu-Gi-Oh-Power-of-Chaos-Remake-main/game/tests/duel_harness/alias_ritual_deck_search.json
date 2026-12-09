@@ -358,7 +358,7 @@
    }
   },
   {
-   "name": "CONTROL base ritual 958 row 15 (scrolled) -> hand must gain 958",
+   "name": "ALREADY-WORKING base ritual 958 row 15 (scrolled) -> hand must gain 958",
    "note": "Base ritual spell, no effect_alias: must be correct before and after the fix. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
    "hand": [
     [
