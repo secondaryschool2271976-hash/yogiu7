@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1009 De-Spell with the fixed designate feed: the face-up Spell is destroyed",
+   "note": "Printed text: Destroys 1 Spell Card on the field; pack literal 'Designate the Spell card that you wish to destroy'. Board: p1 zone 5 holds 305 Laser Cannon Armor face-up, the only legal target.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1009,
+      "frames": 320,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "S1 FINDING 1004 Remove Trap: the face-up Trap is NOT destroyed (window refuses it)",
+   "note": "Printed text: Destroys 1 face-up Trap Card on the field. This cell asserts the REFUSAL as the finding: p1 zone 5 holds 328 Dragon Capture Jar face-up (confirmed by FIELD CHECK) and it is still there after the activate, so the only window the engine opens for this card cannot select a face-up Trap.",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1004,
+      "frames": 320,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 328
+   }
+  }
+ ]
+}
