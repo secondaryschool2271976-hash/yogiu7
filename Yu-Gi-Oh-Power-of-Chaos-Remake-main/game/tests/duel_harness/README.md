@@ -116,6 +116,20 @@ Destiny Board does not allow. No engine change was made for it.
 
 ## Harness lineage: which md5 is which (2026-12-08)
 
+Measure against the shipped build, not a detached worktree. Two checks, and they catch different things: confirm
+`config/version` in `game/project.godot` reads the current release (v1.3.7, tree `48abf241` at the time of writing),
+and confirm `tests/duel_harness/duel_harness.gd` is the md5 the pin announcement names. A worktree 151 commits
+behind reports v1.3.5, and its numbers describe a build the player is not holding. The harness md5 catches a tree
+sha that moved while the harness did not (`f41af2a5` carries the same harness as `9ac3369a`); the version string is
+the one a reader can see in the corner of every screenshot, so a frame that disagrees with it is self-evidently
+stale.
+
+Take the number from the pin announcement rather than from this file: at the time of writing the shipped harness is
+`9ac3369addf75fcd8eb81c91fc9f6c1d` at 15,204 lines, and the FILE START/END series moves it to
+`905a7c79733a3e57c03b5787d20a9716` at 15,208. A md5 written into prose goes stale the moment a harness patch lands,
+so the announcement is the source and this paragraph is the example.
+
+
 One census md5 is current: `a81aaa88`, on top of the shipped harness at `5d37d639` (`4eeab60f`, 12877 lines), which carries the setup clear. The census builds below it are named so a second census md5 cannot appear without a reason next to it. The census differs from the shipped harness in the CENSUS only; the duel path is the same code.
 
 | md5 | lines | what it is |
