@@ -1884,24 +1884,6 @@ The card must also be declared in the hand of the same player: `jst` sets from t
 and a failure. leg_ss8_cost_choice_joey.json (commit 6f658001) is the working shape: 2932 in the hand, jst {p:0,
 card:2932, ready:true}, no `field` entry (a `field` S/T on Joey is refused: "Joey S/T placement is not translated").
 
-## Where a declared yes/no answer is consumed (2026-12-09)
-
-An optional effect raised during resolution needs its answer declared at the SCENARIO level:
-
-- `"answers": [1]` on the scenario: consumed, the effect runs.
-- the same key inside `act`: NOT consumed. The cell reports `PUMP GAP (declared choice not exercised, NOT a PASS
-  under --strict)` and reads RED even though the effect ran and the board shows it.
-- the same key inside a `steps` entry: same as `act`.
-
-Failure signature to recognise: a PUMP GAP line plus the cell RED, while the state lines show the effect did
-happen (measured on hero3182_miracle_pos.json, 3182 Sunrise's Miracle Fusion search). Move the declaration to the
-scenario level; do not weaken the assert to get past it.
-
-Two related traps from the same run:
-- a custom yes/no answered through the `picks` path sends `_answer(0)`, which is No, whatever the log prints.
-- `deck_top` is the only key that names a position in the Deck. `deck_only` is the deck POOL and the opening deal
-  draws 5 off it, so a card declared there lands in the hand, not the Deck.
-
 ## Port entry points are not idempotent
 
 `f53a400` and the functions it dispatches to are not safe to call in a loop. `duel_port_b.gd:174-176` increments the native chain-link counter at `0xa15fc2` (list 0) / `0xa15fc0` (list 1) on every call that reaches it, after writing a 20-byte record at `0xa15c00 + count * 0x14` (`duel_port_b.gd:161-164`). Called once per frame it appends one link per frame, the record address walks past `DuelMem.END`, and `DuelMem.bytes` starts reporting out-of-bounds reads and writes (`duel_mem.gd:110`, `:130`). Measured on build-135 tip 9a9dd696: the same cell with two monsters in the opponent's Graveyard produced 504 out-of-bounds errors in 300 frames; with the Graveyard empty it produced none, because there was no chain to link. The harness idiom is one call per action followed by `_idle` (`duel_harness.gd:5624`). Assume no entry point in `duel_port_*.gd` is safe to call repeatedly until a run shows its state flat.
@@ -1914,7 +1896,10 @@ A hand can re-sort between reading a card's rect and pressing it, so a tap can s
 
 An optional effect raised during resolution needs its answer declared at the SCENARIO level:
 
-- `"answers": [1]` on the scenario: consumed, the effect runs.
+- `"answers": [1]` on the scenario: consumed on the kinds this was measured on (the resolution prompts below and
+  every `p16_steps` cell that declares one), and the effect runs. It is NOT the key that answers an `ai_battle`
+  battle dialog - there it is `dlg`/`dlg_ans` inside the act, and the scenario-level array is read without deciding
+  the window. A blanket "consumed" and a blanket "not consumed" are both false; the population is the fact.
 - the same key inside `act`: NOT consumed. The cell reports `PUMP GAP (declared choice not exercised, NOT a PASS
   under --strict)` and reads RED even though the effect ran and the board shows it.
 - the same key inside a `steps` entry: same as `act`.
