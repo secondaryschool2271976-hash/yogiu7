@@ -6389,6 +6389,12 @@ func f580ec0(param_1: int, param_2: int, param_3: int) -> int:
 			7:
 				_pc = 6 if (int(((param_2) & 0xffffffff) != ((((0x0) & 0xffffffff)) & 0xffffffff))) != 0 else 1
 			8:
+				# Reason 32-34 is the "your opponent summons" row (Core's 31-33; Core guard: 394c7231 in duel_port_h.f5533d0).
+				# +0x10 bit 8 is the summoning side, +2 bit 0 the responding card's controller. The printed text of such a
+				# trap is opponent-only, so a summon by the controller itself is not a legal response. Keyed on the two
+				# sides, not on a card id, so every opponent-only summon trap is covered.
+				if ((m.u16(param_1 + 0x10) >> 8) & 1) == (m.u16(param_1 + 2) & 1):
+					return 0
 				return ((1) & 0xff)
 			9:
 				_pc = 8 if (int((int((int(((0x1f) & 0xffffffff) < ((uVar3) & 0xffffffff))) != 0 and (int(((uVar3) & 0xffffffff) < ((0x23) & 0xffffffff))) != 0)) != 0 and (int((((((((m.u32((0xa55d74 + (_zo_signed((_zo_signed(_zo_signed((_zo_signed(_zo_signed((_zo_signed(_zo_signed((_zo_signed(m.u16(((_zo_signed((_zo_signed(param_1, 32) + _zo_signed(0x10, 32)), 32)) & 0xffffffff)), 32) & _zo_signed(0x1e00, 32)), 32), 32) >> ((9) & 31)), 32), 32) * _zo_signed(0x24, 32)), 32), 32) + _zo_signed(_zo_signed((_zo_signed(_zo_signed((_zo_signed(_zo_signed((_zo_signed(m.u16(((_zo_signed((_zo_signed(param_1, 32) + _zo_signed(0x10, 32)), 32)) & 0xffffffff)), 32) >> ((8) & 31)), 32), 32) & _zo_signed(1, 32)), 32), 32) * _zo_signed(0x351, 32)), 32), 32)), 32)) * 4))) & 0xffffffff) & ((0xfff) & 0xffffffff))) & 0xffffffff)) & 0xffffffff) != ((0) & 0xffffffff))) != 0)) != 0 else 7
