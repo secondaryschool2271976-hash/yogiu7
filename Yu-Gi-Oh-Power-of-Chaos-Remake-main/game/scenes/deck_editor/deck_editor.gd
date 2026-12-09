@@ -2156,6 +2156,7 @@ func _draw() -> void:
 			draw_texture(tex, b["rect"].position)
 	if Assets.lang == "a":
 		_draw_ar_labels(buttons)
+		_draw_ar_title()
 	_draw_top(self)
 	_draw_rect_selection()
 
@@ -2185,14 +2186,53 @@ func _draw_ar_labels(buttons: Dictionary) -> void:
 
 
 func _ar_plaque(r: Rect2, label: String, size: int) -> void:
-	draw_rect(r, Color(0.06, 0.09, 0.16), true)
-	draw_rect(r, Color(0.58, 0.48, 0.24, 0.72), false, 1.5)
+	_ar_plaque_tinted(r, label, size, Color(0.06, 0.09, 0.16), Color(1, 0.96, 0.80),
+			Color(0.58, 0.48, 0.24, 0.72))
+
+
+func _ar_plaque_tinted(r: Rect2, label: String, size: int, fill: Color, ink: Color,
+		border: Color) -> void:
+	draw_rect(r, fill, true)
+	draw_rect(r, border, false, 1.5)
 	var font := Assets.ui_font(700)
 	var ty: float = r.position.y + (r.size.y + font.get_ascent(size) - font.get_descent(size)) / 2.0
+	# Shadow opposite to the ink: light text on a dark plaque, dark text on a light one.
+	var shadow := Color(1, 1, 1, 0.30) if ink.get_luminance() < 0.35 else Color(0, 0, 0, 0.55)
 	draw_string(font, Vector2(r.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER,
-			r.size.x, size, Color(0, 0, 0, 0.9))
+			r.size.x, size, shadow)
 	draw_string(font, Vector2(r.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER,
-			r.size.x, size, Color(1, 0.96, 0.80))
+			r.size.x, size, ink)
+
+
+## Baked "DECK CONSTRUCTION" title of the editor. Yugi and joey end up with the Arabic search box
+## over it; kaiba's plate is taller than that box, so the English word stays on screen in an Arabic
+## UI. Cover the word with the skin's own plate colour and print the Arabic title in its place.
+## Ratios of the window, measured on kaiba at 720x1280: the word sits at (10,43)-(187,78) inside a
+## plate that runs (8,26)-(190,88). Drawing only: no Control is added and no hit area moves.
+const AR_TITLE_BAND := {"kaiba": Rect2(0.0111, 0.0203, 0.2556, 0.0500)}
+const AR_TITLE_LABEL := "بناء الديك"
+
+
+func _draw_ar_title() -> void:
+	if not AR_TITLE_BAND.has(game):
+		return
+	var f: Rect2 = AR_TITLE_BAND[game]
+	var vs := get_viewport_rect().size
+	var box := Rect2(vs.x * f.position.x, vs.y * f.position.y,
+			vs.x * f.size.x, vs.y * f.size.y)
+	# The plate is brushed metal, not a flat swatch: a shallow vertical gradient plus a hairline
+	# inset keeps the cover reading as part of the plate instead of a rectangle pasted on it.
+	var light := Color(0.953, 0.988, 1.000)
+	var dark := Color(0.906, 0.941, 0.980)
+	var strips := 12
+	for i in strips:
+		var t := float(i) / float(strips - 1)
+		var strip := Rect2(box.position.x, box.position.y + box.size.y * float(i) / float(strips),
+				box.size.x, box.size.y / float(strips) + 1.0)
+		draw_rect(strip, light.lerp(dark, t), true)
+	draw_rect(box.grow(-1.0), Color(0.686, 0.714, 0.765, 0.85), false, 1.0)
+	_ar_plaque_tinted(box, AR_TITLE_LABEL, clampi(int(box.size.y * 0.62), 11, 20),
+			Color(0, 0, 0, 0), Color(0.20, 0.21, 0.24), Color(0.55, 0.58, 0.64, 0.85))
 
 
 ## Y44ed00/44ed90, Ka450150/4501e0 y Jo476d20/476db0: la flecha refleja
