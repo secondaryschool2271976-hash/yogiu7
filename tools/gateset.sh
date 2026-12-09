@@ -8,7 +8,7 @@
 #     default-scenario verdict that the harness runs afterwards is its own REDEYES line
 #   * POOL prints the offending rows when it fails, not just rc
 #   * one aggregate GATES line names every step that is not green
-#   * CARDGATE declares the rows this branch adds: GATE_ADDED=3628,3900 ./gateset.sh ...  (the flag is
+#   * CARDGATE declares the rows this branch adds: GATE_ADDED=<ids this branch adds> ./gateset.sh ... (required; the gate refuses to guess)  (the flag is
 #     the list of added internal_ids, not a threshold, so a branch that adds two rows must say so)
 # NEVER run two of these at once on this box: see the VOID rule above.
 G=/tmp/Godot_v4.7.2-stable_linux.x86_64
@@ -80,9 +80,15 @@ grns=$(grep -cE "== CELL '.*' GREEN" "$OUT/pf.log")
 redeyes_rc=$(grep -oE 'judged claims failed=[0-9]+' "$OUT/pf.log" | tail -1 | grep -oE '[0-9]+')
 [ "${redeyes_rc:-0}" != "0" ] && RED+=(REDEYES)
 echo "REDEYES red=$reds green=$grns ${rej:-judged claims not reported}" | tee -a "$OUT/timings.txt"
-python3 "$GAME/tests/card_list_gate.py" --godot "$G" --data /tmp/data --before "$BASE" --after "$GAME" --added "${GATE_ADDED:-3628}" > "$OUT/cardgate.log" 2>&1
+if [ -z "${GATE_ADDED:-}" ]; then
+  RED+=(CARDGATE)
+  echo "CARDGATE NOT RUN: this gate will not guess. Pass GATE_ADDED=<comma-separated internal_ids this branch adds>." | tee -a "$OUT/timings.txt"
+  rc=1
+else
+python3 "$GAME/tests/card_list_gate.py" --godot "$G" --data /tmp/data --before "$BASE" --after "$GAME" --added "$GATE_ADDED" > "$OUT/cardgate.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CARDGATE)
 echo "CARDGATE rc=$rc $(grep -E 'GATE (PASS|FAIL)' "$OUT/cardgate.log" | tail -1)" | tee -a "$OUT/timings.txt"
+fi
 rm -f "$BASE/tests/duel_harness/card_list_gate_census.json" "$GAME/tests/duel_harness/card_list_gate_census.json"
 python3 "$GAME/tools/audit_custom_effects_ids.py" > "$OUT/audit.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(AUDIT)
