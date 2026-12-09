@@ -143,8 +143,8 @@
    "allow_open_prompt": true,
    "expect": {
     "p0.field.0": 2560,
-    "p0.hand.has:3217": 1,
-    "p0.deck.has:3217": 0
+    "p0.hand.has:3217": true,
+    "p0.deck.has:3217": false
    }
   }
  ]
