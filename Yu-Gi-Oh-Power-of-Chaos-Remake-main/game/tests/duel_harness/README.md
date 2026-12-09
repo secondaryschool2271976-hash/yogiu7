@@ -1637,3 +1637,27 @@ Two related traps from the same run:
 - a custom yes/no answered through the `picks` path sends `_answer(0)`, which is No, whatever the log prints.
 - `deck_top` is the only key that names a position in the Deck. `deck_only` is the deck POOL and the opening deal
   draws 5 off it, so a card declared there lands in the hand, not the Deck.
+
+## A declared pick that equals the engine's default proves nothing (2026-12-09)
+
+`choose_pile_then` and its relatives fall back to a scored pick (`prefer_highest`) when nobody answers. A cell whose
+`list_picks` names the card that fallback would have taken is green on a completely broken pick: the broken code and the
+fixed code end in the same hand. Measured on 2621 Obliterate!!! (GY clause): with 2530 and 2573 in the GY, the first
+red run showed 2573 in the hand with no pick at all, so a cell that "picked 2573" would have passed against a missing
+picker. Declare the value the default would NOT produce (there: index 0, 2530), and confirm it with a red run on the code
+without the fix before trusting the green. The same applies to `answers`: a `true` that the unfixed code also reaches by
+resolving on its own proves the ask only if the cell also fails when the ask is deleted.
+
+## Draws run before the prompt they opened is answered (2026-12-09)
+
+`draw_standby` with `n` > 1 performs all `n` draws and only then lets the pump answer the prompt the first draw opened.
+Two Draw Phase draws that both qualify for an optional card therefore both ask, and the once-per-turn mark, which is
+taken inside the Yes callback, is not yet set when the second draw is checked. This is an instrument limit, not a card
+defect (3120 Heart of the Underdog): do not write a once-per-turn cell as "n draws, the second must not ask". Seed the
+store instead (`hopt_seed`) and assert `pN.canhopt.<id>` after the Yes arm and the No arm.
+
+## sweep_2754.json: not run, on purpose (2026-12-09)
+
+193 set-only cells, about 20 s each (roughly 65 minutes), every one carrying a `weak_claim` that it passes for any card
+that can be set. It cannot see a draw or a prompt regression, so a green from it would read as coverage that does not
+exist. Replace it with cells that fail when the card's effect is dead; do not run it as a gate.
