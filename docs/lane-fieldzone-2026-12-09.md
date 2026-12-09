@@ -158,21 +158,35 @@ so that filter would let a Spell be Set as a monster. The ported filter is the o
 predicate (`MILLENNIUM_IDS and is_monster and not is_extra_deck_monster`). `_find_millennium_monster_in_deck`
 is left in place (still called by nothing in this branch's 2680 path).
 
-### 5b. 2649 Soul Crossing: NOT ported, and the cell is not buildable with today's harness
+### 5b. 2649 Soul Crossing: NOT ported, cell NOT built — but the instrument it needs already exists
 
-The cell needs three separate "choose a monster to Tribute" windows answered with three different
-choices in one step. What the harness offers: `prompt_pick` is one label for the whole scenario, so
-every custom pick window in that cell gets the same answer, and a step's `answers`/`list_picks`
-address the engine's declare/list windows (NOTES 11.10), not a queue of `ask_pick` windows. A cell
-built on `prompt_pick` alone cannot show "the player picked his own monster first, then two of the
-opponent's" — it would answer the same label three times and then fall back once that label is gone.
+**Correction to what this lane first reported.** I wrote that the harness had no per-window answer list
+for custom `ask_pick` windows. That is wrong, and the check that settles it is two lines:
+`duel_harness.gd:3742` reads `var cp_seq: Array = sc.get("prompt_picks", [])` and `:3773-3774` take
+`cp_seq[cp_n[0]]` with the counter incremented once per prompt window. So **`prompt_picks` is already a
+per-window label sequence** and the 2649 cell needs no instrument change at all.
 
-**The instrument that is missing:** a per-window answer list for custom `ask_pick` windows (the Nth
-`ask_pick` in a step takes the Nth entry), or an equivalent way to name a different choice per
-window. With that, the cell is: p0 two monsters + p1 two monsters + a Divine monster in hand, activate
-2649, answer the three windows own/opp/opp, and assert `p0.gy.count == 1`, `p1.gy.count == 2` — the
-unpatched opponent-first order can only produce `p0.gy 2 / p1.gy 1`, so the same cell is the red
-control. `_soul_crossing_step` from eff7f59 stays unported until that cell exists.
+The cell is therefore buildable next run: p0 two monsters + p1 two monsters + a Divine monster in hand
+(2501), activate 2649, `prompt_picks: [<p0's own monster>, <a p1 monster>, <a p1 monster>]`, assert
+`p0.gy.count == 1` and `p1.gy.count == 2`. The unpatched opponent-first order can only produce
+`p0.gy 2 / p1.gy 1`, so the same cell on the unpatched tree is its own red control. It was not built in
+this run because the remaining time went to the measured items above; `_soul_crossing_step` stays
+unported until that cell is green with that red control.
+
+## 5c. 2645 with a FUSION Elemental HERO — MEASURED GREEN, caveat closed
+
+New cell `tests/duel_harness/lane_fz_2645_fusion.json`: 2645 played from the hand, then Flame Wingman
+**2559** (2100) attacks 81 (2400).
+
+| cell | printed | verdict |
+| --- | --- | --- |
+| with 2645 | `af30 … field={ 0: "2559@3100", 10: "2645" }`, `attack result lp1=4900`, 81 destroyed | **GREEN** (asserted+3) |
+| CONTROL, no 2645 | `attack result lp0=7700`, 2559 destroyed, 81 survives | **GREEN** (asserted+2) |
+
+The first version of this cell declared 700 damage (the difference) and the run printed 4900: 81 was in
+Attack Position, so the opponent takes the attacker's full 3100. The expectation was wrong, the code was
+right — the same mistake NOTES 11.12 records, caught the same way (read the `before:`/`af` lines, do not
+compute the number).
 
 ## 6. What this lane does NOT establish
 
@@ -180,7 +194,7 @@ control. `_soul_crossing_step` from eff7f59 stays unported until that cell exist
   +1000 read are green. Whatever the player saw, it is not the field-zone route — the next suspect is
   the HERO side (NOTES 11.2: the summon-trigger chain `12b4cdb0`/`ae907933`/`e3137f40`/`f6d2cfb0`,
   never measured in a match), which other lanes own.
-- The 2645 cell's attacker is a main-deck HERO (2555). Fusion HEROes were not measured.
+- The 2645 attacker caveat is CLOSED: a Fusion Elemental HERO (2559) was measured too (section 5c).
 - 13 of the 14 field spells have no cell for their *face-up effect* (only their placement and 2680's
   activation were measured). The reads were audited by code, which per NOTES section 5 is not a
   measurement.
@@ -194,6 +208,7 @@ control. `_soul_crossing_step` from eff7f59 stays unported until that cell exist
 - `game/tests/duel_harness/lane_fz_place_a.json`, `lane_fz_place_b.json` (14 placement cells)
 - `game/tests/duel_harness/lane_fz_2680_zone10.json` (effect from zone 10 + must-fail control)
 - `game/tests/duel_harness/lane_fz_2680_pick.json` (the Millennium pick, red on the unpatched tree)
+- `game/tests/duel_harness/lane_fz_2645_fusion.json` (the bonus with a Fusion HERO + control)
 - `game/tests/duel_harness/duel_harness.gd`: the `activate` op accepts `z = 10` (Field Zone)
 - `game/duel/core/custom_effects_spells.gd`: 2680 asks which Millennium monster (eff7f59, measured)
 - `NOTES.md`: section 11.4 corrected (2626ac9 is already in 1.3.7, with the three line references)
