@@ -2770,6 +2770,13 @@ func _run() -> void:
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
+	# EXIT 3: NO FAILURES, BUT SOMETHING WAS NOT MEASURED. 0 means every cell passed, 1 means at least one cell failed,
+	# 3 means no failures and at least one cell was UNMEASURED. The distinct code is deliberate: if UNMEASURED returned 1,
+	# a lane greping for red would see a red that is not a card finding and learn to ignore the exit code. rc=1 keeps
+	# meaning exactly one thing, and rc=0 now means what it never meant before: everything asserted was actually measured.
+	if _exit_code == 0 and _sc_unmeasured_count > 0:
+		_exit_code = 3
+		print("== EXIT 3 NOT MEASURED: failures=0 unmeasured=%d of executed=%d - nothing to fix in the card, something to fix in the cell: %s" % [_sc_unmeasured_count, ran, ", ".join(_unmeasured_cells)])
 	print("== EXIT code=%d" % _exit_code)
 	get_tree().quit(_exit_code)
 
