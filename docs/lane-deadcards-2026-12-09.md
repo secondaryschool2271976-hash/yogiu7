@@ -534,11 +534,19 @@ carries only `normal_summon`, `end_turn`, `next_turn`, `bounce` and plain `activ
 real battle cannot run inside `seq`. The handler itself is `on_destroyed` -> `schedule_delayed(..., PHASE_EP,
 "revive_behemoth")` (`custom_effects_monsters_1.gd:2580`). One destroy step in `seq` would unlock it.
 
-**2731 Frontier Wiseman** needs a Spell whose effect targets a Warrior you control, activated for real. I tried 303 Axe
-of Despair from the hand onto 37 Gaia with 2731 on the field, declaring both `list_picks` and `declare_picks`. The run
-printed no after-state line, the Axe never reached the Graveyard, and in the control (no Wiseman) Gaia's ATK stayed
-2300, so the equip never applied either: the activation did not resolve at all. That is an unresolved route, not a card
-finding, so no cell ships for it - a RED from it would blame the card for my fixture. `preequip` cannot stand in,
-because it links an already-placed card and skips the activation that the negation is about.
+**2731 Frontier Wiseman - retried with a custom-switch equip, and it is a candidate defect.** My first attempt used 303
+Axe of Despair, which is not in `custom_effects_spells.gd`'s equip switch (line 830), so its activation went to the
+engine's designate window and nothing resolved - no after line, no ATK change even in the control. With 3016 Gravity
+Axe (in that switch) the route works: the control without the Wiseman shows Gaia 2300 -> 2800 and the Axe in zone 5.
+
+With the Wiseman on the field, the same activation leaves `field={0: "2731@1600", 1: "37@2300", 5: "3016"}`: the ATK
+did not move, so the Spell's effect WAS negated, but the Axe is still in the Spell/Trap zone and `p0.grave.has:3016` is
+false. The printed text is "Negate any Spell effects that target a Warrior-Type monster you control, and if you do,
+destroy that card." So the negation half works and the destruction half does not.
+
+`deadlane_2731_frontier_wiseman.json` holds both cells: the main cell asserts `p0.grave.has:3016` and `p0.atk.1 == 2300`
+and reads RED on the Graveyard claim only, and the control (no Wiseman, same Axe) reads GREEN as a control with
+`got 2800`. NOT FIXED YET: I have not written the arm, and the honest reading is "negated but not destroyed" rather
+than "the card does nothing".
 
 Both are queued with the reason rather than half-measured.
