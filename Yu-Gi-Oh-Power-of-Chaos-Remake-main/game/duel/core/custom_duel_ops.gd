@@ -1816,6 +1816,28 @@ static func coin_toss_then(duel, p := 0, on_result := Callable()) -> void:
 	done.call(r)
 
 
+## A coin toss whose card text says "call it": the player NAMES the face before the coin is thrown, the toss follows, and
+## the consequence still receives the coin that counts (1 heads, 0 tails), so a caller that branches on the face keeps
+## working. state["last_coin_call"] holds the called face for the cards whose text reads "if you call it right";
+## coin_call_right() compares it with the coin that counted. Second Coin Toss (2726) is unaffected: its offer is made
+## after the call, inside coin_toss_then, and a re-roll changes the coin, never the call.
+static func coin_toss_call_then(duel, p := 0, on_result := Callable()) -> void:
+	p &= 1
+	var called := func(token) -> void:
+		state(duel)["last_coin_call"] = int(token)
+		coin_toss_then(duel, p, on_result)
+	ask_pick(duel, p, lang_text("ارمِ العملة واختر الوجه", "Lanza la moneda y elige la cara", "Toss a coin and call it"),
+		[lang_text("صورة", "Cara", "Heads"), lang_text("كتابة", "Cruz", "Tails")], [1, 0], called)
+
+
+## True when the face the player called is the face that counted. A card whose path never asked reads heads as the
+## called face, which is what every "call it" handler assumed before the call existed, so a caller converted to the
+## right/wrong reading keeps its old behaviour when nothing asked.
+static func coin_call_right(duel) -> bool:
+	var st: Dictionary = state(duel)
+	return int(st.get("last_coin_call", 1)) == int(st.get("last_coin", -1))
+
+
 ## The multi-flip form of coin_toss_then: n flips are ONE toss, so Second Coin Toss (2726) offers one re-roll and a
 ## taken re-roll redoes ALL n flips. The offer is UNCONDITIONAL, because the card's printed text is:
 ## "When a coin toss is performed, you can choose to redo the coin toss. (If the toss involved multiple coin flips,

@@ -1,0 +1,162 @@
+{
+ "scenarios": [
+  {
+   "name": "2774 COIN CALL tails: seed5 makes the coin TAILS, the player CALLS tails, so the call is right and the opponent's GY is banished",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842,
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "list_picks": [
+    1
+   ],
+   "expect_can": true,
+   "expect": {
+    "p1.banish.has:2907": true,
+    "p1.grave.count": 0
+   },
+   "note": "Seed 5 is tails with no Second Coin Toss on the board (hero8_2774_coin_witness.json pins it). Row 1 of the call window is Tails, so a right call banishes all 3 opponent GY cards. Without a call window the toss stands alone and tails mills instead, which is the state this cell was written against. answers=[1] is the yes that delivers the row (a declare window needs both keys to be credited as answered by the fixture; with list_picks alone the instrument accuses the engine of answering it, measured 2026-12-09).",
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "2774 COIN CALL heads: same seed, same board, the player CALLS heads, so the call is wrong and the mill runs",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842,
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:81": true,
+    "p1.banish.count": 0
+   },
+   "note": "The answered pair for the call: the only difference from the tails cell is the declared row (1 = tails, 0 = heads) and the outcome is the opposite, so the branch is the player's call and not the raw face the code used to read. The claim is the named deck-top card (81) arriving in the owner's GY, which is what the wrong-call mill does and the board does not already show.",
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "CONTROL 2774 CALL tails expects the mill the pre-fix code produced (must fail)",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842,
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "list_picks": [
+    1
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:81": false,
+    "p1.grave.count": 3,
+    "p1.banish.count": 0
+   },
+   "expect_fail": true,
+   "note": "The false-expect control: the same right call with the old tails-mills outcome declared. It must go RED, or the banishing cell above is not measuring the call.",
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

@@ -245,3 +245,44 @@
 - **اللي لسه مش على خط الشحن:** `tests/online-regression` (6f6db694، 2026-12-01، rig اختبار عميلين + fixture Kunai 650) و`lane/anticheat-design` (01ee25b8، 2026-12-05، تصميم anti-cheat موقوف). الاتنين NO.
 - **المفتوح في القسم 1 من الملف:** ريل المتفرج (`node --test` 4/4 فشل بسبب `ws`/`pg` مش مسطّبين — غير مؤكد، البيئة)، وقاعدة إن أي «أخضر» على الريل لازم يكون من مجموعة شغالة مش من audit.
 - **اللي لسه ما اتعملش:** مفيش مقارنة بين فروع الأونلاين والملاحظات بند بند، ومفيش تشغيل لأي اختبار أونلاين (البيئة دي مفيش فيها node ولا قاعدة بيانات).
+
+### 11.10 الهارنس بيشتغل في بيئتنا — الوصفة الكاملة (مقاس 2026-12-09)
+
+**اتشغل فعلًا.** أول رن أخضر: `probe_bth4_one.json` على `build-135` تيب `d1d791c4` → `CELL ... GREEN`, `asserted+3`, `TIMING CLEAN`, `EXIT code=0`. الهارنس هنا `md5=3f29005bb0963558b7c32c1699f9b813` / **15,614 سطر** (مختلف عن `b67b7ba8`/15,191 اللي في القسم 5، فكل رقم تحت بيخص النسخة دي وبيسمّيها).
+
+**اللي محتاجه وبالفعل اتحصل عليه:**
+1. **Godot 4.7.2** (`Godot_v4.7.2-stable_linux.x86_64`، 78 ميجا) من `github.com/godotengine/godot-builds/releases/download/4.7.2-stable/`. بيرد `--version` بـ`4.7.2.stable.official.ed1daf0bf`.
+2. **باك البيانات** من لينك الـREADME: `mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck` (307,552,788 بايت). مش محتاج تسطيب: صفحة ميديافاير فيها `download####.mediafire.com/...` وبتتنزّل بـcurl.
+3. **فك الباك**: صيغة Godot pack v4 — هيدر 128 بايت (`GDPC`, `version=4`, `4.7.2`, `pack_flags=2`, `file_base=128`, `u64` عند 32 = 306,914,016 = طول البيانات)، **وجدول الملفات في آخر الباك** عند `128+306914016`: `u32 count=8336`، وبعدها لكل ملف `u32 path_len` + الاسم + `u64 offset` (نسبةً للـ`file_base`) + `u64 size` + 16 بايت md5 + `u32 flags`. اتقصّ بالـPython لـ`/tmp/data` (8336 ملف، 306,787,695 بايت) في نص ثانية. **الباك ده هو الصح**: `card_id.bin` md5 = `00129527721aa4f71e1d8e5e519029f9` (نفس اللي جدول الـREADME بيقول إنه بيشغّل الـfixtures، مش `928a0ad3` بتاع `/downloads/pocdata` اللي بيوقع كل خلية على `BOARD NOT LOADED`)، و`common/duel/yugi_image.bin` md5 = `e7c4a51257d1382cf6342e4c1aae3e8d` (نفس اللي في rig-notes).
+4. **xvfb** موجود (`xvfb-run`)، والـ`.godot` بيتعمل بـ`godot --headless --path game --import` في **22 ثانية**.
+
+**الرن (نفس سطر الـbench):**
+```
+xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo>/game \
+  res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data \
+  --scenarios=res://tests/duel_harness/<file>.json --game=yugi
+```
+**حواجز اتأكدت بالتجربة:** الجدول 8336 ملف بس فيه كل التلات ألعاب (yugi/joey/kaiba) — `--game=yugi` كفاية؛ `--audio-driver Dummy` بيشيل ضجيج الصوت؛ خلية واحدة ~9.5 ثانية، فالبوابة الكاملة مش هتخلص في 120 ثانية (ده سقف الأمر الواحد عندنا) — لازم ملف-ملف.
+
+**قاعدة إعلان النافذة (مقاس، مهمة لأي حد بيكتب خلية نافذة):** نافذة `declare` (زي اختيار وجه العملة) **مش بتتحسب إن الـfixture جاوبها** إلا لو الخلية معلنة **`answers` و`list_picks` مع بعض**. بـ`list_picks` لوحدها الهارنس بيقول `!! AUTO-ANSWERED PROMPT ... the ENGINE answered it` (والصح إنه هو اللي جاوب: `LIVE_CHOICE declare picker: row 1 -> value 1`). وبالـ`answers` لوحدها بيقرا القيمة **رقم صف** (سطر 13262: `drow = int(ans.pop_front())`)، برضه بيقول AUTO-ANSWERED. بالاتنين: `ANSWERS ... declared=1 consumed=1 credited_dlg=1` وبيسكت، بس بيفضل يطبع `!! UNUSED DECLARATION ... 1 of 1 declared answers were never used` — سطر عدّ بس (مش بيحرّك الحكم) ومتناقض مع سطر ANSWERS اللي فوقه؛ يتذكر في الخلية نفسها.
+
+### 11.11 إصلاح العملة — **مقاس أخضر** (أول إصلاح في الشغل ده بيتقاس)
+
+**الكود (`custom_duel_ops.gd`):** دالة جديدة `coin_toss_call_then(duel, p, on_result)` بتسأل الوجه الأول بـ`ask_pick` (اختيار من اتنين: Heads/Tails، توكن 1/0)، بتحفظ الاختيار في `state["last_coin_call"]`، وبعدين بتنادي `coin_toss_then` زي ما هي — فإعادة الرمي بتاعة 2726 لسه شغالة والوجه اللي بيوصل لـ`on_result` ما اتغيرش (Kryuel وDark Sanctuary ماتكسروش). ومساعد `coin_call_right(duel)` بيقارن `last_coin_call` بـ`last_coin`؛ لو مفيش اختيار مسجّل بيرجع «صح على الصورة» اللي هو السلوك القديم، فمفيش كارت بيتغير سلوكه من غير ما يعلن إنه بيسأل.
+**الكارت 2774 (الشيطان الكوميدي، `custom_effects_traps.gd:883`):** بقى يفرّع على **صح/غلط** بدل الوجه الخام، وبيستدعي `coin_toss_call_then`.
+
+**الخلية `tests/duel_harness/coin_call_2774.json`** (3 خلايا، بذرة 5 = كتابة، ومفيش 2726 على البورد):
+- `tails` (صف 1): النداء صح → `p1.banish.has:2907 true` و`p1.grave.count 0` → **GREEN**.
+- `heads` (صف 0): نفس البورد ونفس البذرة، النداء غلط → الكارت المسمّى 81 بينزل الجير من الديك → **GREEN**.
+- كنترول `expect_fail` بيدّعي نتيجة الكود القديم (الكتابة بتملّ) → **RED زي ما لازم**.
+
+**الدليل (نفس الخلية، نفس الباك، الفرق الكود بس):**
+
+| شجرة | اللوج | الحكم |
+| --- | --- | --- |
+| `build-135` بدون الإصلاح | `!! expected p1.banish.has:2907 == true, got false` / `p1.grave.count == 0.0, got 3`، ومفيش أي `LIVE_CHOICE`، و`list_picks ... never used (no list window opened for them)` | `EXIT code=1`، خلية 1 **RED** |
+| `build-135` + الإصلاح | `LIVE_CHOICE declare picker: row 1 -> value 1 (options ["Heads", "Tails"])` | `EXIT code=0`، **3 GREEN**، كنترول OK |
+
+يعني: النافذة بتفتح فعلًا بخيارين، والصف اللي اللاعب بيختاره هو اللي بيحدد النتيجة، والخلية بتبقى حمرا لما الكود يرجع لطريقة «الوجه الخام». **الحالة: MEASURED GREEN** على Godot 4.7.2 + باك `00129527` + هارنس `3f29005b`/15,614 + شجرة `d1d791c4`+الإصلاح، `display=X11`، `headless_prompt_cells=0`، `auto_answered=0`.
+
+**لسه مفتوح:** (1) 2877 Kryuel و3610 Dark Sanctuary نصّهم كمان «ارمِ وسمِّها» ولسه بيستخدموا `coin_toss_then` من غير سؤال — التحويل سطر واحد لكل واحد بس مفيش خلية، فمتعمّدش. (2) 3225 (تلات رميات) نصّه مش «سمِّها» فسايب زي ما هو. (3) فرع المِلّ في 2774 بيستخدم عدد كروت جير الخصم كعدد كروت يتطحن من ديك اللاعب — النص بيقول 3؛ ده عطل تاني، ما اتلمسش. (4) الخلية بتشتغل على المحرك Core بس (مفيش Joey).
