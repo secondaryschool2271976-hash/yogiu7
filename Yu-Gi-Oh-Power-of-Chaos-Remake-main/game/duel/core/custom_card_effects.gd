@@ -1294,7 +1294,7 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect := f
 	if cid == 2621 and from_loc == CustomDuelOps.LOC_FIELD_ST and not CustomDuelOps.net_remote_owner(duel, p) \
 			and CustomDuelOps.can_hopt(duel, p, 2621) and CustomEffectsTraps._find_in_gy(duel, p, CustomDuelOps.EXODIA_IDS) >= 0:
 		# "You can": the player is asked, and the once-per-turn mark is taken only inside the resolution (a No takes nothing).
-		CustomDuelOps.ask_optional(duel, p, "Obliterate!!!: add 1 Forbidden One monster or Exodia card from your GY to your hand?", func() -> void:
+		CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text('امحهم!!!: هل تضيف وحش 1 "المحظور" أو بطاقة "إكسوديا" من مقبرتك إلى يدك؟', "¡¡¡Obliterar!!!: ¿añadir 1 monstruo del Prohibido o 1 carta Exodia de tu Cementerio a tu mano?", "Obliterate!!!: add 1 Forbidden One monster or Exodia card from your GY to your hand?"), func() -> void:
 			resolve_chain_link(duel, p, 2621, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy": true}))
 	# Fuhma Shuriken (3096): "When this card is sent from the field to the Graveyard: inflict 700 damage to
 	# your opponent." The trigger is mandatory, so the damage is applied without a prompt.
@@ -1325,7 +1325,7 @@ static func _heart_of_the_underdog(duel, draw_p: int, count: int) -> void:
 			drew_normal = true
 	if not drew_normal:
 		return
-	CustomDuelOps.ask_optional(duel, p, "Heart of the Underdog: draw 1 more card?", func() -> void:
+	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("قلب المستضعف: هل تسحب بطاقة 1 أخرى؟", "Corazón del Oprimido: ¿robar 1 carta más?", "Heart of the Underdog: draw 1 more card?"), func() -> void:
 		CustomDuelOps.mark_hopt(duel, p, 3120)
 		CustomDuelOps.pflags(duel, p)["underdog_busy"] = true
 		CustomDuelOps.draw(duel, p, 1)
