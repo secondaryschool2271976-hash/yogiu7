@@ -198,3 +198,54 @@ path, tracks the banished count across 0/1/3, and the cells are shown to be able
 Note on the readers used here: every key in `bifrost_cells.json` is `p0.atk.0`, which reads the
 engine's own ATK value, not `pN.canatk` (a custom-only predicate). No RED in this lane comes
 from a custom-predicate read on a native card.
+
+## 6. Card work, in the order main set (3904 first)
+
+### 3903 Valkyrie Sechste - implemented, measured, red control
+
+`custom_effects_monsters_2.gd`: IDS entry, `VALKYRIE_MONSTER_IDS` (3903-3908, membership by id,
+not by the word in the name), clause 1 in `on_summon_or_flip` (Special Summoned -> Special Summon
+1 Valkyrie from the Deck except itself, hopt slot 0), clause 2 in `can_activate`/`resolve` (Main
+Phase -> send the top 2 of the opponent's Deck to the GY, hopt slot 1).
+
+`sechste_cells.json`, one run, `EXIT code=0`, 4/4:
+
+    SEC-A           Monster Reborn returns Sechste; trigger summons 3906 from the Deck  GREEN
+    SEC-A-CONTROL   same board, answer NO -> nothing is summoned                        GREEN
+    SEC-B           field ignition mills 2 (p1.grave.count 0 -> 2)                      GREEN
+    SEC-B-CONTROL   hopt_seed spends slot 1 -> nothing is milled                        GREEN
+
+Red control: with the clause-1 trigger disabled the same file reads
+`!! expected p0.field.1 == 3906.0, got 0`, SEC-A RED, `EXIT code=1`. Source restored.
+
+### 3904 Valkyrie Sigrun - clause 2 implemented and measured, clause 1 is a NAMED GAP
+
+Clause 2 (Normal or Special Summoned -> Special Summon 1 Level 8 or lower Valkyrie from your
+hand or GY, hopt slot 1) is in `on_summon_or_flip`. The hand is asked first and the GY second,
+and the summon happens from the pile the player picked. `sigrun_cells.json`:
+SGR-A (Monster Reborn returns Sigrun, trigger summons 3906 from the hand) GREEN,
+SGR-A-CONTROL (same board, answer NO, the hand copy stays in hand) GREEN,
+`EXIT code=0`, 2/2 in one run. Red control: trigger disabled -> `expected p0.field.1 == 3906.0,
+got 0`, RED, `EXIT code=1`; source restored.
+
+**Clause 1 is not implemented.** "If this card is in your hand: You can target 1 face-up
+Spell/Trap you control; send it to the GY, and if you do, Special Summon this card" is a hand
+ignition with a player-chosen target. The two hand-summon precedents in this module (3206 Neo
+Bubbleman, 3296 Neos Wiseman) both work only because the card's text fixes the cost and no
+picker opens inside the engine's hand-summon path; I did not want to guess that a picker is
+safe there without a run to prove it, so this half is marked at the IDS line and left out.
+That is the half that still does nothing on the ladder decks.
+
+### Harness rules learned the hard way here (each cost at least one run)
+
+- A monster's field ignition is driven as `{kind: "activate", loc: "field", z: N, settle: true}`,
+  the shape `hero97_infernal_gainer.json` uses. `card_action` with `action: 1` is the flip/menu
+  entry: the card resolved nothing, the cell read RED, and two runs went into that.
+- `Duel.answer_dialog` reads `1` as Yes and anything else as No. A cell that declares
+  `answers: [0]` against an "Activate the effect of ...?" dialog is measuring the decline.
+  SEC-B read RED for exactly this until it declared `answers: [1]`.
+- A control whose claim is "the number does not move" is UNMEASURED unless the cell declares
+  `allow_static_expect`.
+- Designate answers pick the first legal target in the engine's list, so a cell that needs a
+  named target must leave it as the only legal one. SGR-A does: the hand holds one legal
+  Valkyrie and the GY holds only Sigrun, which is Level 9 and out of the bound.
