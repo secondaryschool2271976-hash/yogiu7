@@ -2214,3 +2214,14 @@ Both of these produce rc=124 with no verdict, and they are not the same failure:
 If a log shows the banner and autoload errors, no harness line will ever print and nothing about the cell can be read
 from it. If it shows the guard and PACK lines, the harness is running and the next line tells you what it decided.
 
+
+## Count verdicts by parsing the token, never by grepping the words (2026-12-10)
+
+A verdict line is `== CELL '<name>' GREEN|RED|UNMEASURED (...)`. The name is free text and cells are named after what
+they prove, so `grep -c GREEN` counts `ALREADY-WORKING`, `RED-BEFORE` and `GREEN-AFTER` names as verdicts. On the
+2026-12-09 build sweep that turned a 3 GREEN / 0 RED file into "3 GREEN, 1 RED" and put a defect in a report that
+did not exist.
+
+Count by matching the token after the closing quote, e.g. `re.match(r"^== CELL '(.*)' (GREEN|RED|UNMEASURED)\b", line)`,
+and ignore the `== CELL BUDGET` line, which has no verdict. A count taken from cell names is worthless; the same rule
+applies to the summary lines, which name cells in their prose.
