@@ -17,6 +17,11 @@ by its own procedure had no shape and no drive. It does now: the card-action act
 `pile_loc` (12) and `pile_card`, which is the same handler the engine uses for a hand summon (duel_port_f.gd:262).
 Measured on 2687, which banishes 2686 and 2690 and lands on the field at 2200.
 
+**The `c` byte on a field entry, measured rather than remembered.** Two notes in circulation disagreed about it,
+so it was read back: the same Trap (2522) declared at p1 S/T zone 5 three times. `c: 0` prints `5: "2522"`, face
+up. `c: 11` and `c: 1` both print `5: "2522(fd)"`, face down. So 0 is face up and a nonzero byte is face down -
+the "1 = face-up defence" note is wrong. The cells are `batch_54_z_cbyte.json`.
+
 **Never assume the zone.** The board is not laid out the way the fixture author pictures it: 2687 lands in zone 2
 after its two materials are banished from zones 0 and 1, and another lane lost an hour to a card that lands in
 zone 1 because the effect empties zone 0 first. Assert the zone the engine actually used, or assert the card is

@@ -1,0 +1,112 @@
+{
+ "scenarios": [
+  {
+   "name": "MEASURE the c byte: a Trap at p1 S/T zone 5 with c=0",
+   "note": "Reads back what the engine calls face-up for this byte, instead of trusting either of the two conflicting notes. The state line marks a face-down card with (fd).",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2522,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "mask",
+      "card": 2522,
+      "frames": 10
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 2522
+   }
+  },
+  {
+   "name": "MEASURE the c byte: a Trap at p1 S/T zone 5 with c=11",
+   "note": "Reads back what the engine calls face-up for this byte, instead of trusting either of the two conflicting notes. The state line marks a face-down card with (fd).",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2522,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "mask",
+      "card": 2522,
+      "frames": 10
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 2522
+   }
+  },
+  {
+   "name": "MEASURE the c byte: a Trap at p1 S/T zone 5 with c=1",
+   "note": "Reads back what the engine calls face-up for this byte, instead of trusting either of the two conflicting notes. The state line marks a face-down card with (fd).",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2522,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "mask",
+      "card": 2522,
+      "frames": 10
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 2522
+   }
+  }
+ ]
+}
