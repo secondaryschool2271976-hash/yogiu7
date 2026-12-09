@@ -9695,6 +9695,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					spress = 0x200
 					_designate_fed += 1
 					var dwin: bool = _designate_window_open(duel, eng)
+					# THE CLICK PLACES THE CURSOR; THE DIALOG'S ACCEPT RESOLVES THE PICK. Measured 2026-12-09 on 1004 (msg 129
+					# "Select 1 face-up Trap card for destruction"): the hover sat on the right card (id=328, flags=0x02) for
+					# 320 frames and the window never closed, while the same board with dlg_ans 1 destroyed the trap. The
+					# scene's player clicks the card and the dialog's own button answers; the feed was only doing the first
+					# half. designate_accept picks the value (default 1, -1 turns the accept off and leaves the click alone).
+					if dwin and _designate_fed >= 2 and int(stp.get("designate_accept", act.get("designate_accept", 1))) >= 0:
+						var dacc: int = int(stp.get("designate_accept", act.get("designate_accept", 1)))
+						print("  DESIGNATE accept %d sent to the open window msg=%d with the cursor on p%d loc%d i%d" % [dacc, int(duel.dialog_open.get("msg", -1)), dsp, dsl, dsi])
+						_answer(duel, dacc)
 					if dwin and not _designate_clicking:
 						_designate_clicking = true
 						_designate_last = {"msg": int(duel.dialog_open.get("msg", -1)), "p": dsp, "z": dsi, "card": (CustomDuelOps.raw_id(eng, dcard) if dcard != 0 else 0)}
@@ -9728,12 +9737,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_designate_clicking = false
 						_designate_picks.pop_front()
 						_designate_used += 1
+						var dfed: int = _designate_fed
 						_designate_fed = 0
 						var daddr_t: int = eng.f5419b0(dsp, dsl, dsi)
 						var dentry_t: int = eng.m.u32(daddr_t) if daddr_t != 0 else 0
 						var didx_t: int = dentry_t & 0xfff
 						print("  DESIGNATE click frame (timeout): slot p%d loc%d i%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [dsp, dsl, dsi, dentry_t, didx_t, (CustomDuelOps.raw_id(eng, didx_t) if didx_t != 0 else 0), (eng.m.u8(daddr_t + 6) if daddr_t != 0 else 0)])
-						print("  DESIGNATE fed %d frame(s) of click to p%d loc%d i%d (card %d): the window never showed as an open dialog record (the port closes it inside one frame), so the click is the evidence, not a held window" % [int(stp.get("designate_frames", 30)), dsp, dsl, dsi, int(CustomDuelOps.raw_id(eng, dcard))])
+						print("  DESIGNATE fed %d frame(s) of click to p%d loc%d i%d (card %d), the whole step, and the window was still open at the end: the click alone did not resolve it (see the accept line above for whether an accept was sent)" % [dfed, dsp, dsl, dsi, int(CustomDuelOps.raw_id(eng, dcard))])
 				# picks: [{"f": frame, "p": p, "loc": loc, "i": index}] click one cursor target on that frame only
 				for spick in stp.get("picks", []):
 					if int(spick.get("f", -1)) == sf2:
