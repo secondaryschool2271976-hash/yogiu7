@@ -385,3 +385,31 @@ consume nothing. 1541's destroy cells consume nothing. 1542/1543/1544 consume `a
 yes/no. No cell in this batch asserts WHICH row a custom dialog chose; with the list-row fix still unlanded that assertion
 cannot be trusted. And no mask on a board is not no designation anywhere: these cells measure what they name on the board
 they declare, nothing wider.
+
+## Two owners of the same fact (2026-12-09)
+
+A shape to search for, not a bug to fix in bulk. Two places in the code hold a belief about the same fact - where a card
+is, which mode a Summon took - and each is correct on its own. The card misbehaves because they disagree, and the
+disagreement is invisible in either file alone.
+
+Two members, both measured:
+
+- **The True Sun God (3407), clause 1.** `custom_effects_horus.gd:83` offers the activation from the hand. The engine
+  resolves the same card with `cloc` derived from its own chain entry at `duel_port_f.gd:1633`, and for a Continuous
+  Spell that has just been placed that is `LOC_FIELD_ST`. Offer and resolution disagree about where the card is, so the
+  activation resolved through the field branch and the search never ran. Fixed by telling the two apart with the chain
+  entry (`ctx.has("chain_entry")`), not by loosening either side.
+- **Gilasaurus (1520).** `duel_port_l.gd:1424`. The engine offers two Summon modes (action 11 and mode 1) and the GY
+  revive fired on both, so a player who chose the plain Normal Summon still handed the opponent a monster. One side of
+  the code believed both modes were the special one. Fixed by asking on the mode that is not the special Summon.
+
+Why they are not the same bug: the first is a location computed twice by two owners; the second is a mode that was never
+threaded through. A name like "location bug" would have hidden the second member and "mode bug" would have hidden the
+first. What they share is the shape.
+
+The tell: when a card behaves differently under `st_native` than under the custom resolver, look for a fact the engine
+computes from its own chain entry that the card code computes from the act's arguments. That is a one-line search rather
+than a card-by-card hunt.
+
+Do not unify these on sight. Some member of this family is correct code on both sides that happens to disagree for a
+reason, and merging the two owners without the reason breaks a card that currently works.
