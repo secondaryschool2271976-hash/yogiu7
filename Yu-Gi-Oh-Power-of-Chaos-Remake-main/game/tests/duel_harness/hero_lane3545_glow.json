@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3210 Glow Neos rider TRAP: the destroyed face-up Trap 2726 leaves Glow Neos in Defence Position and grants no direct attack",
+   "name": "3210 Glow Neos rider TRAP with a NATIVE Trap 1178: the destroyed Trap leaves Glow Neos in Defence Position and grants no direct attack",
    "field": [
     [
      {
@@ -12,7 +12,7 @@
     ],
     [
      {
-      "card": 2726,
+      "card": 1178,
       "zone": 5,
       "c": 0
      }
@@ -28,11 +28,11 @@
    "allow_open_prompt": true,
    "expect": {
     "p1.field.5": 0,
-    "p1.grave.has:2726": true,
+    "p1.grave.has:1178": true,
     "p0.direct.0": false,
     "p0.atkpos.0": false
    },
-   "note": "The Trap branch of the printed rider, with a real Trap (2726 Second Coin Toss) instead of the filler 2522, which the previous run showed being read as a Spell (direct.0 true). Three keys: the Trap is destroyed, no direct attack was granted, and the position must read Defence."
+   "note": "The Trap branch with a card from the pack's own table (1178 is type 21, a Trap, in card_prop.bin) instead of the extra-pool 2522 and 2726. If this one changes to Defence, the fault is the extra pool; if it also grants the direct attack, the branch test is local to 3210."
   },
   {
    "name": "3210 Glow Neos rider SPELL: the destroyed face-up card is a Spell, so Glow Neos may attack directly this turn",
