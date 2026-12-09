@@ -351,7 +351,13 @@ card that measures what the existing handler actually does.
 | 2611 | Millennium Scorpion | **FIXED + MEASURED**: the arm added 500, the print says 300 (section 11i) |
 | 2710 | Lesser Fiend | **MEASURED GREEN** - the monster it destroys is banished (section 11j) |
 | 2723 | Spear Dragon | **MEASURED GREEN** for the position change and for piercing (sections 11h, 11k) |
-| 2665, 2723, 2761, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 | rest | queued, ladder-deck order |
+| 2665 | Thestalos the Firestorm Monarch | needs a Tribute Summon (same step as 2701) |
+| 2701 | Great Long Nose | needs a Tribute Summon: seq's normal_summon has no Tribute path (run prints mask=0x0) |
+| 2739 | Twin-Headed Behemoth | needs a destroy step in seq (section 11l) |
+| 2731 | Frontier Wiseman | needs a working equip-activation route (section 11l) |
+| 2762 | Serpentine Princess | needs a return-from-field-to-Deck step; `seq`'s bounce returns to the hand |
+| 2777 | Twin-Headed Wolf | needs a Flip monster destroyed by battle with it while another Fiend is out |
+| 2700 | Asura Priest | cells exist in other fixtures; to be verified rather than assumed |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
 
