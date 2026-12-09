@@ -447,7 +447,7 @@ func f55d7a0(e: int) -> int:
 	if (m.u8(e + 4) & 4) != 0:
 		return 0
 	var id: int = effect_card_id(m.u16(e)) & 0xffff
-	if id == 0x45c and (m.u8(e + 2) & 0xe) != 6:
+	if id == 0x45c and (m.u8(e + 2) & 0xe) != 4:
 		issue(m.u16(e + 2) << 15 | 0x94, (m.u16(e + 2) >> 4) & 0x3f, 0, 0)
 		return 0
 	var p: int = m.u8(0xa15fe1)
