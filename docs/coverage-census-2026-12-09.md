@@ -2460,7 +2460,7 @@ meets soonest.
 | --- | --- | --- | --- | --- |
 | 1 | `custom_effects_monsters_1.gd` | 17 | 90 | 2665, 2723, 2761, 2623, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 |
 | 2 | `custom_effects_monsters_2.gd` | 24 | 87 | 2969, 2876, 2895, 2965, 3025, 2840, 2855, 3021, 3027, 2814, 2857, 2942, 2836, 2843, 2844, 2849, 2940, 2968, 2803, 2835, 2841, 2874, 2931, 2939 |
-| 3 | `custom_duel_ops.gd` | 5 | 7 | 2733, 0, 2744, 2816, 2922 |
+| 3 | `custom_duel_ops.gd` | 4 | 5 | 2733, 2744, 2816, 2922 |
 | 4 | `custom_card_effects.gd` | 6 | 4 | 2866, 2861, 2986, 2991, 3030, 3125 |
 | 5 | `custom_effects_monsters_2.gd` | 24 | 3 | 3062, 3097, 3113, 2811, 2813, 2817, 2847, 2850, 2854, 2865, 2898, 2905, 2906, 2908, 2915, 2925, 2938, 2947, 2959, 2962, 2967, 2974, 2975, 2987 |
 | 6 | `custom_effects_horus.gd` | 2 | 0 | 3407, 3408 |
@@ -2468,6 +2468,11 @@ meets soonest.
 | 8 | `custom_effects_monsters_2.gd` | 23 | 0 | 2989, 2994, 2996, 2997, 3000, 3001, 3002, 3019, 3020, 3026, 3060, 3064, 3066, 3069, 3086, 3087, 3093, 3115, 3121, 3123, 3124, 3126, 3127 |
 
 8 buckets. Every bucket is one file, so two agents never edit the same module by accident.
+
+**One id was removed from the split: 0, Blue-Eyes White Dragon.** It appeared because `custom_duel_ops.gd:68`
+and `:152` list it in `BLUE_EYES_IDS` / `NATIVE_BLUE_EYES`, which are name-archetype membership lists, not a
+handler for the card - Blue-Eyes is a vanilla Normal monster with no clause to implement. Any `*_IDS` array of
+that shape will put a clause-less card into a work bucket, so the split reads the arm, not just the array.
 
 **Bucket 1 - `custom_effects_monsters_1.gd`, 17 cards** (`game/duel/core/custom_effects_monsters_1.gd`)
 
@@ -2481,11 +2486,11 @@ meets soonest.
 - cells will need: the summon-trigger chain (`on_summon_or_flip` with how=normal/flip/special), the Battle-Phase-end tick, and a real Fusion Summon where the clause is gated on "Fusion Summoned"; declare `answers: [1]` for Yes on any dialog and two answers for a standby claim.
 - harder than average: several of these are gated on a real Fusion Summon (3183-class) and the harness has no op that places a card through a Fusion Summon it did not perform, so those stay unmeasurable until that op exists.
 
-**Bucket 3 - `custom_duel_ops.gd`, 5 cards** (`game/duel/core/custom_duel_ops.gd`)
+**Bucket 3 - `custom_duel_ops.gd`, 4 cards** (`game/duel/core/custom_duel_ops.gd`)
 
-- ids: 2733 Susa Soldier [5 decks], 0 Blue-Eyes White Dragon [2 decks], 2744 Dark Ruler Ha Des, 2816 Maiden of the Aqua, 2922 Ultimate Obedient Fiend
-- cells will need: shared ops and predicate lists; the id may be a candidate rather than a handler, so read the array it sits in before writing a cell.
-- harder than average: predicate lists: a green cell here proves the predicate, not the card.
+- ids: 2733 Susa Soldier [5 decks], 2744 Dark Ruler Ha Des, 2816 Maiden of the Aqua, 2922 Ultimate Obedient Fiend
+- cells will need: these four have their clause maths in `custom_duel_ops.gd` (2733 the damage halving at :2444 and :3236, 2744 the destroyed-monster negate at :6337, 2816 the no-Field-Spell check at :6699, 2922 the field-size condition at :6351) but their dispatch is the monster's own `IDS` entry in `custom_effects_monsters_1.gd` (:22-23) or `custom_effects_monsters_2.gd` (:28, :34) - so a cell enters through the monster, not through duel_ops.
+- harder than average: the logic is split across two files, so a cell that fails cannot say which half is wrong without a print in both.
 
 **Bucket 4 - `custom_card_effects.gd`, 6 cards** (`game/duel/core/custom_card_effects.gd`)
 
@@ -2503,7 +2508,7 @@ meets soonest.
 
 - ids: 3407 The True Sun God, 3408 Heart of the Blue-Eyes
 - cells will need: removal predicates shared by several cards; these are base ids, so confirm the engine does not already own the effect before writing anything.
-- harder than average: base ids; the custom layer is not reached for them unless the id is in `NATIVE_OVERRIDES`, so a cell may be impossible rather than merely unwritten.
+- harder than average: not a base-id problem after all: 3407 and 3408 are extra-pool ids in this file's own `IDS` (:15), dispatched by `cid == SUN_GOD` / `cid == HEART_BE` (:80, :87, :122, :154), so the custom layer is reached normally. The file is a mixed batch (Horus 3400-3404, Sun God 3407, Heart of the Blue-Eyes 3408) with shared continuous-enforcement arms, so a cell here has to be careful which arm it is in.
 
 **Bucket 7 - `custom_effects_monsters_1.gd`, 17 cards** (`game/duel/core/custom_effects_monsters_1.gd`)
 
