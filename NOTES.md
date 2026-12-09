@@ -1273,3 +1273,11 @@ Every line below is measured unless it says otherwise. Anything marked unmeasure
 - الدرس: الشيري-بيك المعتمد مش شيري-بيك واصل لحد ما الكوميت يبقى reachable من ref حد تاني يقدر يعمله fetch. متحقق في sandbox ≠ متشحن، والاتنين اتخلطوا حوالي أربع دقايق.
 - تحقق مستقل على النسخة المدفوعة: origin/build-135 (ba3f02e0) مش ancestor لـrelease/1.4.1، و82e73baf و9fbf3091 الاتنين ancestor — يعني الكوميت ده كان هيضيع فعلاً.
 - الحالة: مفيش دفع للشيري-بيك، ولا build اتقطع. الطريق للفك: اللين يدفع lane/engine-union-2026-12-10 على ecc51bd6، أو الباتش يوصل مرفق بالـmd5 ويتحقق بنفس طريقة باتش اللمس (pre-image، post-image، apply --check، ملف واحد).
+
+### 11.81 — 10 ديسمبر 2026، 01:41
+
+**تالت مرة الليلة: باتش لشغل أصلاً على خط الـrelease**
+- الحالات التلاتة: (1) parentage release/next — الفرع اللي المفروض الـbuilds تطلع منه كان ancestor لـfefcea0b، يعني build منه مايحتويش 1.4.1 أصلاً؛ (2) كوميت الاتحاد ecc51bd6 — stranded على build-135 ومش ancestor، يعني مكانش هيشحن؛ (3) باكدج الدمج b5a3cc15 — إعادة قص لشغل موجود على release/1.4.1 في e780b6db، بنفس البلوبات بالظبط: extra_card_effects.gd عند db854f84 والخليتين عند e0f92709 و8176cafc، ونفس الشكل 3 ملفات و382 سطر.
+- التوقيع اللي بيكشف الحالة (3) من غير ما تشغّل أي حاجة: في نفس الـapply، "patch does not apply" على ملف موجود + "already exists in working directory" على ملف جديد. الاتنين مع بعض معناهم إن الباتش إعادة قص، مش تعارض.
+- الفحص اللي كان هيمنعها: git ls-tree origin/release/1.4.1 -- <path> ومقارنة بلوب الملف بالـpre-image أو الـpost-image اللي الباتش نفسه بيقولهم. السطر الواحد ده بيوفر run كامل.
+- السبب المشترك في التلاتة: لين شغال من build-135 أو من worktree قديم ومش سائل خط الـrelease فيه إيه أصلاً.
