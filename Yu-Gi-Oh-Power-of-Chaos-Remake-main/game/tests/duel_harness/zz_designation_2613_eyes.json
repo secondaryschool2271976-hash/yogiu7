@@ -1,0 +1,91 @@
+{
+  "scenarios": [
+    {
+      "name": "2613 Millennium-Eyes Illusionist: discarded from the hand, then the declared pick equips the opponent's Gaia to my Millennium-Eyes Restrict, and the other opponent monster stays",
+      "note": "Text: Discard this card, then target 1 Effect Monster your opponent controls; equip that target to an 'Eyes Restrict' Fusion Monster or 'Relinquished' you control. Route: activate from hand, which is the only loc the can_activate arm allows. The cost is the card itself: the resolve block finds 2613 in the hand and discards that slot, so the cell does not declare a discard_pick. Board: Millennium-Eyes Restrict (2614) is on my field because the arm searches 2614 first and falls back to native Relinquished; two opponent monsters so the target pick is a real choice. PF21 fires a wrong-player warning here and it is correct by construction: the effect moves the opponent's monster into my Spell/Trap zone, so the card legitimately reads as one player in the declarations and as the other in the expect. The guard models a card that stays on its owner's side; this card changes sides.",
+      "field": [
+        [
+          {
+            "card": 2614,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 426,
+            "zone": 1,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2613
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 2613,
+        "loc": "hand",
+        "kind": "activate",
+        "frames": 240
+      },
+      "prompt_pick": "Gaia",
+      "expect": {
+        "p1.field.0": 0,
+        "p0.field.5": 37,
+        "p1.field.1": 426
+      }
+    },
+    {
+      "name": "CONTROL 2613: same board and same declared pick, a cell claiming the other opponent monster was the one taken must fail",
+      "note": "Red-before for the cell above: same board, same act, same declared pick, only the claim moves to the other candidate. PF21 fires a wrong-player warning here and it is correct by construction: the effect moves the opponent's monster into my Spell/Trap zone, so the card legitimately reads as one player in the declarations and as the other in the expect. The guard models a card that stays on its owner's side; this card changes sides.",
+      "field": [
+        [
+          {
+            "card": 2614,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 426,
+            "zone": 1,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2613
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 2613,
+        "loc": "hand",
+        "kind": "activate",
+        "frames": 240
+      },
+      "prompt_pick": "Gaia",
+      "expect_fail": true,
+      "expect": {
+        "p0.field.5": 426
+      }
+    }
+  ]
+}
