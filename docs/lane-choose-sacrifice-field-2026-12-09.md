@@ -79,6 +79,10 @@ automatic highest is correct and only the tie-break is missing; 2521 Bottomless 
   hook) plus `prompt_picks` (the per-window label list), substring-matched against the printed options - the
   `answers`/`list_picks` shape on the same card reports `AUTO-ANSWERED PROMPT` even when the row lands, because
   the picker is a declare/list prompt, not a dialog the fixture can answer by number.
+- **MEASURED GREEN - the single-candidate half of the fix:** `tests/duel_harness/lane_choose_field_single.json`
+  (2529 with exactly one monster on the other side), `EXIT code=0`, GREEN, no `PROMPT` line in the run. The pick
+  path asks only at two or more candidates, so the fix did not turn every field target into a pointless window;
+  the single monster still went back to the hand.
 - **STALE, do not quote:** `tests/duel_harness/p2529_settrap_picker.json` is **RED on this tree** (2 of 4 cells,
   `!! AUTO-ANSWERED PROMPT ... msg -1 literal 'Choose the target'`, `expected p0.dlgseen == 2.0, got 1`). It was
   written against a harness that opened two dialogs and the current one opens one, so it cannot be cited as
@@ -95,7 +99,6 @@ automatic highest is correct and only the tie-break is missing; 2521 Bottomless 
   engine's own prompt path behind them, and nothing more. Do not read them as measured.
 
 ## 4b. Harness note for every lane (measured here)
-
 The `answers` / `list_picks` shape reports `!! AUTO-ANSWERED PROMPT ... the ENGINE answered it` on this picker
 family even when the declared row lands where the player put it - measured on 2529, both rows. The shape that
 measures a field target is **`prompt_pick` (singular, installs the hook) plus `prompt_picks` (the per-window
