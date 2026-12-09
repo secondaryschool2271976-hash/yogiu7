@@ -1,0 +1,176 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2989,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 1
+     },
+     {
+      "card": 2919,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2919,
+    "z": 5,
+    "action": 3,
+    "frames": 60
+   },
+   "name": "2919 Formation Union: Lunatite can host on either monster, the player picks Blue-Eyes and the equip links to ZONE 2",
+   "prompt_pick": "Blue-Eyes",
+   "prompt_picks": [
+    "Blue-Eyes"
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.6": 2989,
+    "p0.equip_link.6": 2989,
+    "p0.equip_link_tgt.6": 2
+   },
+   "note": "Only the equip branch is reachable here (no Union is already equipped, so _fu_equipped_union_slot is -1 and the Yes/No gate does not open), which isolates the host pick this lane fixed. 2989 Metallizing Parasite - Lunatite has an EMPTY UNION_PAIR_IDS list, so every face-up monster it controls is a legal host and the window has two rows. The candidate list is built by choose_zone with prefer_highest=true, so the rows are ordered by ATK: row 0 is card 2000 in ZONE 2 (prints as Blue-Eyes White Dragon, ATK 3000) and row 1 is card 81 in ZONE 1 (Red-Eyes B. Dragon, ATK 2400). equip_link_tgt is target_p*10+target_z, so 2 means P0 zone 2 and 1 means P0 zone 1; zone 0 is avoided as a host because 0 would be indistinguishable from no link."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2989,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 1
+     },
+     {
+      "card": 2919,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2919,
+    "z": 5,
+    "action": 3,
+    "frames": 60
+   },
+   "name": "2919 Formation Union: same board, the player picks Red-Eyes and the equip links to ZONE 1",
+   "prompt_pick": "Red-Eyes",
+   "prompt_picks": [
+    "Red-Eyes"
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.6": 2989,
+    "p0.equip_link.6": 2989,
+    "p0.equip_link_tgt.6": 1
+   },
+   "note": "Pair cell: same board, same act, one label different, the other host linked. Before the fix fu_do_eq called choose_zone with the highest-ATK host, so both labels produced the same link."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2989,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 1
+     },
+     {
+      "card": 2919,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2919,
+    "z": 5,
+    "action": 3,
+    "frames": 60
+   },
+   "name": "CONTROL 2919: the Red-Eyes pick claiming the Blue-Eyes link must fail",
+   "prompt_pick": "Red-Eyes",
+   "prompt_picks": [
+    "Red-Eyes"
+   ],
+   "expect": {
+    "p0.equip_link_tgt.6": 2
+   },
+   "expect_fail": true,
+   "note": "False-expect control: it declares the link the OTHER label produces (zone 2). It must go RED, or the pair above is not measuring the label."
+  }
+ ]
+}
