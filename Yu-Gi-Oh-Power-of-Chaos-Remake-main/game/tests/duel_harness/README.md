@@ -214,6 +214,12 @@ A card effect that lets the player choose one card used to be untestable offline
 - Limits: only the Core engine. Joey has its own `custom_prompt` path (`prompt_pick` also drives it) and the real
   phone UI list window is not exercised.
 
+## Routing is not reachability: WAITING_ON_A_CARD.md
+
+`probe_router_reach` answers "does code run for this id", not "can the card reach the state its text describes". A
+hook-only row means the code is there. Three clauses already found on that list have no legal trigger or target in the
+pool; they are named in `WAITING_ON_A_CARD.md`, which is the list to check before calling a hook-only card done.
+
 ## Counting dead cards: the registry count and the behavioural count disagree (2026-12-09)
 
 `res://tests/tools/probe_router_reach.tscn` asks, for every pool card that prints an effect, which of three states it is
