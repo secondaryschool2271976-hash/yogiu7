@@ -154,6 +154,10 @@
     }
    ],
    "prompt_pick": "Red-Eyes Insight",
+   "prompt_picks": [
+    "Red-Eyes Insight",
+    "Metamorphosis"
+   ],
    "act": {
     "p": 0,
     "card": 2917,
@@ -166,8 +170,9 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.grave.count": 1,
-    "p1.deck.count": 37
+    "p0.deck.has:2607": true,
+    "p0.deck.has:3132": true,
+    "p0.grave.has:2659": true
    }
   },
   {
