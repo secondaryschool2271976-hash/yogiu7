@@ -279,3 +279,56 @@ main, since this lane does not edit `duel_harness.gd`).
 **2752 Magic Reflector** stays UNMEASURED for the reader reason: it places a counter of kind `reflector` and
 `pN.counter.Z` only reads kind `spell`. The instrument need is `pN.counter.Z.<kind>` (or a `reflector` kind);
 the cell would then assert `p0.counter.5.reflector == 1` after targeting the face-up Spell at z6.
+
+## Update 2: the designate window is the real blocker (not just equips)
+
+**Counts now: 36 WORKS, 19 UNMEASURED, 80 NO CELL of 135.**
+
+Five more green in `sp2_b6.json` (3) and `sp2_b7.json` (0 new, see below): 1159 The Shallow Grave (each player
+Special Summons from their own GY), 1221 Card Destruction (the hand is discarded and 2521 reaches the GY),
+2571 Enemy Controller (the opponent's monster is changed to Defense Position), 1549 Miracle Dig, 1902 Scapegoat.
+
+Two of those first came back RED because MY expectation was wrong, and the effect had worked:
+
+- **1549 Miracle Dig**: I claimed `p0.grave.count == 3`; the run printed 4. Three monsters came back from the
+  banished pile and the Spell itself went to the GY, which is 4. The card is fine; the claim forgot the card.
+- **1902 Scapegoat**: I claimed the Sheep Token is 1921; the board showed 1922 in all four monster zones. The
+  token id was the cell's error (1921 and 1922 are the two token rows the fixtures already use). Four tokens,
+  card fine.
+
+### One root cause behind every native "designate a card" card
+
+`sp2_b6.json` and `sp2_b7.json` show the same failure shape on six different original-game cards, and it is the
+same shape the 12 native Equip Spells showed:
+
+| card | what it needs to designate | prompt the engine opens | result |
+|---|---|---|---|
+| 1422/1420/1450/1449/1182 (equips) | a monster | msg 101 | no link, `ST_EQ eq0=0`, ATK flat |
+| 1451 Offerings to the Doomed | a face-up monster | msg 123 | nothing destroyed |
+| 1319 Dimensionhole | your monster | msg 126 | monster stayed on the field |
+| 1213 Mystic Box | one monster each side | msg 148 | nothing moved |
+| 1316 Monster Recovery | your monster | msg 125 | monster stayed on the field |
+| 1539 Spiritualism | the opponent's S/T | msg 166 | S/T stayed in the zone |
+
+Every one of those windows opens as a dialog record with no text (`literal ''`) and the ENGINE answers it, so no
+target is ever chosen and the card's resolution stops at its first step. The prompt ids are real messages that
+exist in the shipped pack (`common/db/dlg_eng.json` has 4315 entries; 101 is "Designate the monster that you wish
+to equip"), so this is not missing game data and not a broken card: it is the harness having no way to name a
+zone for a designate window. It blocks the whole class, in every lane, not only this one.
+
+**I also tried the route the spells-1 lane reports as working** (`st_650_pair.json`: set from hand, `next_turn`
+n:2, then `activate` on zone 5 with `pick_loc 0, pick_i 0`, in `sp2_equip2.json`, 6 cells). It did not reproduce
+on this tree and this pack: all five equips came back `ST_EQ eq0=0 link0=0 atk0=800` with msg 101 still open, and
+the control cell ended with the dialog still open (UNMEASURED, "the engine asked and nobody answered"). So the
+working route in that file does not transfer to an Equip Spell here; 650 is a Trap that equips, and its
+activation path is not the same one. The 12 native Equip Spells stay UNMEASURED until the designate pick exists.
+
+### Labelled UNMEASURED, not FAILS
+
+- 1160, 1182, 1313, 1419, 1420, 1422, 1448, 1449, 1450, 1540, 1548, 1550: native Equip Spells, designate window.
+- 1319, 1451, 1213, 1316, 1539: designate window (each with the prompt id above).
+- 2752 Magic Reflector: the counter reader cannot see kind `reflector`.
+- 1230 Nightmare's Steelcage: `p0.canatk.0` still reads true after the card is activated and two opponent turns
+  pass, and the card opens no prompt, so this is not the designate class. The restriction is the native engine's
+  and I did not find its flag in the custom code; the cell cannot yet tell "not implemented" from "the reader
+  does not see it". Not called a defect, and not called a pass.
