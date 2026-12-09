@@ -20,6 +20,7 @@ const IDS: Array[int] = [
 	# gate answers false and the menu offers neither. The Yubel clauses themselves were already reachable through
 	# this module's tables and every existing Yubel cell keeps its verdict.
 	3259, 3689,
+	3906, # Valkyrie Brunhilde: continuous (+500 ATK per monster the opponent controls) + opponent's-Spell immunity + DEF-for-battle-protection trigger
 	3614, # Hero Kid: Special Summoned -> Special Summon any number of "Hero Kid" from the Deck
 	3622, # Destiny HERO - Malicious: GY ignition, banishes itself to Special Summon a second copy from the Deck
 	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
@@ -2831,6 +2832,29 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			if sp_other >= 0:
 				CustomDuelOps.mark_opt(duel, def_p, 3657, sp_z * 10 + 1)
 				CustomDuelOps.add_battle_atk(duel, def_p, sp_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, def_p, sp_other)))
+	# Valkyrie Brunhilde (3906): "When an opponent's monster declares an attack: You can make this card lose exactly
+	# 1000 DEF, and if you do, your "Valkyrie" monsters cannot be destroyed by battle this turn." The DEF is paid INSIDE
+	# the optional body, so a "no" costs nothing; the gate is only that Brunhilde is face-up on the defending side and
+	# can actually pay 1000 DEF. The protection is stamped as the TURN NUMBER in indest_battle, which
+	# indest_battle_holds reads as "this turn only", so it expires by itself and needs no cleanup pass. It goes through
+	# set_zflag_net because a RESOLUTION sets it, not the enforce pass (see the comment at the top of on_continuous_enforce).
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		var bh_z: int = -1
+		for bh_sz in 5:
+			if CustomDuelOps.is_face_up(duel, def_p, bh_sz) and CustomDuelOps.zone_id(duel, def_p, bh_sz) == 3906:
+				bh_z = bh_sz
+				break
+		if bh_z >= 0:
+			# No "DEF >= 1000" gate: the card prints no such condition, and a monster whose DEF is already low must
+			# still be offered the choice. What the rules add is the floor: DEF does not go below 0, so the loss is
+			# clamped to what the card actually has instead of being refused.
+			var bh_cost: int = min(1000, CustomDuelOps.eff_def(duel, def_p, bh_z))
+			CustomDuelOps.optional_effect(duel, def_p, 3906, func() -> void:
+				CustomDuelOps.add_stat_mod(duel, def_p, bh_z, 0, -bh_cost, false)
+				var bh_t: int = CustomDuelOps.turn_number(duel)
+				for bh_vz in 5:
+					if CustomDuelOps.is_face_up(duel, def_p, bh_vz) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, bh_vz), "valkyrie"):
+						CustomDuelOps.set_zflag_net(duel, def_p, bh_vz, "indest_battle", bh_t))
 	if cid == 3641: # Destiny HERO - Celestial clause 1: "When this card declares an attack: You can target 1 face-up
 		# Spell your opponent controls; destroy it, and if you do, inflict 500 damage to your opponent." The gate is
 		# "is there a face-up Spell on their field", which is what makes the window open; which one is the pick. The
@@ -4585,6 +4609,12 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 		3226: # Elemental HERO Flare Neos: +400 ATK for each Spell/Trap Card on the field
 			var fn_st: int = CustomDuelOps.count_st(duel, 0, true) + CustomDuelOps.count_st(duel, 1, true)
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + fn_st * 400
+		3906: # Valkyrie Brunhilde: "gains 500 ATK for each monster your opponent controls" (printed Arabic card)
+			var bh_n: int = 0
+			for bh_z in 5:
+				if CustomDuelOps.zone_idx(duel, opp, bh_z) != 0 and CustomDuelOps.is_face_up(duel, opp, bh_z):
+					bh_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + bh_n * 500
 
 
 static func can_attack(duel, p: int, z: int, cid: int) -> bool:

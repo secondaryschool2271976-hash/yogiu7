@@ -2844,6 +2844,9 @@ static func on_continuous_enforce(duel) -> void:
 			if cid == 2993 or (cid == 2592 and not CustomDuelOps.is_skill_drain_active(duel)): # Kay'est / Horus LV6: unaffected by any Spell effect
 				zf["spell_immune"] = true
 			zf.erase("spell_immune_opp") # opponent's Spells only: recomputed every enforce
+			if cid == 3906: # Valkyrie Brunhilde: "unaffected by your opponent's Spell effects". Set here, in the same pass
+				# that erases the flag above, so the flag cannot outlive the card and no other reader has to know about it.
+				zf["spell_immune_opp"] = true
 			if bool(zf.get("sb2577_immune", false)): # 2577 Fallen Paradise of the Sacred Beasts: the monster it Special Summoned
 				zf["spell_immune_opp"] = true
 				zf["trap_immune_opp"] = true
