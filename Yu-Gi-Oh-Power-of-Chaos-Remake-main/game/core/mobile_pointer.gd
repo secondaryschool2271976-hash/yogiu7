@@ -893,6 +893,16 @@ func _top_embedded_subwindow() -> Window:
 			return w
 	return null
 
+func _scene_to_viewport(point: Vector2) -> Vector2:
+	if Game.has_active_root_dialog():
+		return point
+	if is_instance_valid(Game._screen_host) and Game._screen_host.has_method("duel_transform"):
+		return Game._screen_host.duel_transform() * point
+	if is_instance_valid(Game._screen) and Game._screen.is_inside_tree():
+		return Game._screen.get_global_transform_with_canvas() * point
+	return point
+
+
 func _dispatch_mouse(ev: InputEventMouse) -> void:
 	if get_tree() == null:
 		return
@@ -918,7 +928,11 @@ func _dispatch_mouse(ev: InputEventMouse) -> void:
 			return
 	if vp != get_tree().root:
 		Game._input(ev)
-	vp.push_input(ev, true)
+	# Un evento sintetico debe entrar en el arbol con el mismo espacio que un raton real.
+	var out: InputEventMouse = ev.duplicate()
+	out.position = _scene_to_viewport(ev.position)
+	out.global_position = out.position
+	vp.push_input(out, true)
 
 func _move_mouse(point: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
