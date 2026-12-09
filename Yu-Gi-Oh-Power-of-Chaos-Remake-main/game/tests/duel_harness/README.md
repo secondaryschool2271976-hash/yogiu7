@@ -2260,3 +2260,20 @@ Run cost, so nobody reads a cap as a refusal: the 13-cell `probe_627_witchs_appr
 here, so it does not fit in a single 120-second invocation, and a 115-second cap prints ten cells and no verdict. Start
 it detached with its output and its exit code written to files, then read them back. A run killed mid-file is not a
 refusal, and a refusal (exit 3) is not a result.
+
+## An assertion that was already true before the act is a decoration (2026-12-10)
+
+An assertion that is true before the act is not a claim, it is a decoration, and the harness only catches it when the
+expected value happens to equal the initial one. Two instances of one shape in one night:
+
+- ab2769's `AB2 ALREADY-WORKING effect-destroy without Abacus -> no damage` asserts `p1.lp` 8000, and 8000 is what it
+  reads before the act, so the cell cannot tell "nothing happened" from "the act never ran". Pre-existing on the release
+  line; the harness says it in its own words, "nothing to fix in the card, something to fix in the cell".
+- The engine-gaps lane hit the same shape in its own refusal arm the same night.
+
+A cell asserting a "no change" outcome needs an instrument that can see the act, not a board read. `allow_static_expect`
+switches off the no-delta guard, so the value is only a measurement when a cell earlier in the same file declares
+`mutant`, the harness applies it after the before-snapshot and before the act, and the static cell names that twin in
+`static_expect_mutant`. No mutant, no green: without the twin the cell reports UNMEASURED and the file exits 4, which is
+neither a pass nor a card finding. `probe_627_witchs_apprentice.json` is the working pattern, five MUTANT cells named by
+the five static probes they license.
