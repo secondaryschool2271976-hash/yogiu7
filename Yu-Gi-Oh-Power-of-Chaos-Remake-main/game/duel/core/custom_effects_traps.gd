@@ -243,7 +243,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		2766: # Soul Demolition
 			return _has_race_on_field(duel, p, 3) and CustomDuelOps.can_pay_lp(duel, p, 500) and not CustomDuelOps.is_necrovalley_active(duel)
 		2773: # Burst Breath
-			return _has_race_on_field(duel, p, 1, false)
+			# Printed cost is "Tribute 1 Pyro-Type monster". Race 1 is Dragon on this pack (Red-Eyes 81 reads 1);
+			# Pyro is 4 (Wings of Wicked Flame 100 reads 4). Measured 2026-12-09: the gate accepted a Dragon board
+			# and refused a Pyro one.
+			return _has_race_on_field(duel, p, 4, false)
 		2774: # Fiend Comedian
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
 		2779: # Spirit's Invitation
@@ -862,7 +865,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi2)
 			return true
 		2773: # Burst Breath
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 1, true, false, func(tgt: Dictionary) -> void:
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 4, true, false, func(tgt: Dictionary) -> void:
 				var cap = CustomDuelOps.eff_atk(duel, p, tgt["z"])
 				CustomDuelOps.tribute_zone(duel, p, tgt["z"])
 				for pl in 2:

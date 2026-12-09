@@ -1,0 +1,289 @@
+{
+ "scenarios": [
+  {
+   "name": "2773 Burst Breath: FIXED: Pyro board is legal and the Pyro is tributed",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2773,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 100,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2773,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:100": true
+   }
+  },
+  {
+   "name": "2773 Burst Breath: CONTROL: the Pyro stays on the field (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2773,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 100,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2773,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 100
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2773 Burst Breath: FIXED: Dragon board is refused",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2773,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2773,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "2773 Burst Breath: CONTROL: Dragon board legal (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2773,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2773,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect_fail": true
+  },
+  {
+   "name": "2920 Secret Barrel: 600 damage for the opponent's 3 field cards",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2920,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2920,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7400
+   },
+   "clear_hand": 1
+  },
+  {
+   "name": "2920 Secret Barrel: CONTROL: 400 damage (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2920,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2920,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7600
+   },
+   "expect_fail": true,
+   "clear_hand": 1
+  },
+  {
+   "name": "3044 Frozen Soul: sets skip_next_bp on the opponent",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3044,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3044,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.pflag.skip_next_bp": true
+   },
+   "lp": [
+    6000,
+    8000
+   ]
+  },
+  {
+   "name": "3044 Frozen Soul: CONTROL: no flag (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3044,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3044,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.pflag.skip_next_bp": false
+   },
+   "expect_fail": true,
+   "lp": [
+    6000,
+    8000
+   ]
+  }
+ ]
+}
