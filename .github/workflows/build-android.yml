@@ -68,7 +68,10 @@ jobs:
           $presetText = [IO.File]::ReadAllText($presetPath).Replace("`r`n", "`n")
           $verCode = [Math]::Max(1000 + [int]$env:GITHUB_RUN_NUMBER, [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1700000000))
           $presetText = [regex]::Replace($presetText, '(?m)^version/code=\d+$', "version/code=$verCode")
-          $presetText = [regex]::Replace($presetText, '(?m)^version/name="[^"]*"$', "version/name=`"0.48.$($env:GITHUB_RUN_NUMBER)-custom-android`"")
+          $verName = ""
+          try { $verName = (& python game/tools/version_scheme.py --numeric --counter (Get-Content game/tools/build_counter.txt -Raw).Trim()).Trim() } catch { $verName = "" }
+          if ([string]::IsNullOrWhiteSpace($verName)) { $verName = "0.48.$($env:GITHUB_RUN_NUMBER)-custom-android" }
+          $presetText = [regex]::Replace($presetText, '(?m)^version/name="[^"]*"$', "version/name=`"$verName`"")
           [IO.File]::WriteAllText($presetPath, $presetText, [Text.UTF8Encoding]::new($false))
           Write-Host "Android package version/code=$verCode"
           $java = if ($env:JAVA_HOME_21_X64) { $env:JAVA_HOME_21_X64 } elseif ($env:JAVA_HOME_17_X64) { $env:JAVA_HOME_17_X64 } else { $env:JAVA_HOME }
