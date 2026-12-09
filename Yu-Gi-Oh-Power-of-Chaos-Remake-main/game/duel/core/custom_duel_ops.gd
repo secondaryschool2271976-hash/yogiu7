@@ -2532,6 +2532,17 @@ static func replace_destruction(duel, p: int, z: int) -> bool:
 	return false
 
 
+## Valkyrie Erda (3908) reads "any card destroyed by battle or card effect that would go to the OPPONENT'S GY is
+## banished instead": true when a face-up Erda sits on the side that is not the destroyed card's owner. A card
+## destroyed for its own controller while the opponent has Erda is untouched, which is what the control measures.
+static func erda_banishes(duel, owner: int) -> bool:
+	var other: int = 1 - (owner & 1)
+	for ez in 5:
+		if is_face_up(duel, other, ez) and zone_id(duel, other, ez) == 3908:
+			return true
+	return false
+
+
 static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	p &= 1
 	var idx = zone_idx(duel, p, z)
@@ -2679,6 +2690,13 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	state(duel)["destroyed_this_turn"][p].append(cid)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
 	state(duel)["sent_gy_field_this_turn"][p].append(cid)
+
+	# Valkyrie Erda (3908): "any card destroyed by battle or card effect that would go to the opponent's GY is banished
+	# instead." Booked HERE, at the one place destroy_zone registers a destroyed card as sent to the GY, and carried out
+	# by the existing process_pending_gy_banish pass at the end of this function: the card lands in the GY and moves to
+	# the banish pile in the same call, so the final board is the banished one. Same shape the Wedju branch uses.
+	if erda_banishes(duel, p):
+		state(duel).get_or_add("pending_gy_banish", []).append([p, cid, turn_number(duel)])
 	if by_battle:
 		note_battle_destroyed(duel, p, cid)
 	else:

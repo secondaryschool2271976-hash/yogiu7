@@ -1,8 +1,98 @@
 {
  "scenarios": [
   {
+   "name": "ED-A (green): p1's 2561 destroys p0's monster while Valkyrie Erda is face-up on p1's side -> the destroyed card is BANISHED, not sent to p0's GY.",
+   "note": "Clause 3, battle route, with the attacker on the side the working ai_battle shape drives (p:1, turn_p:1). p0's monster reads 1500 (Erda's other clause) against p1's 2500, so only p0's card dies. Claim is the pile: p0.banish.has:2561 true and p0.grave.has:2561 false. Generous frames because grave.has/banish.has read before ~250 frames after a battle can misreport. Single attacker (Erda itself, 2000 against a monster Erda's other clause has already cut to 1500), so the AI has no second attacker to choose.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3908,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3908,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 200,
+    "every": 8,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.banish.has:2561": true,
+    "p0.grave.has:2561": false
+   }
+  },
+  {
+   "name": "ED-A-CONTROL (green): the same board with 3906 in Erda's place -> the destroyed monster goes to p0's GY, so the banish above is Erda and not how this tree disposes of battle losses.",
+   "note": "Control for clause 3, same board, Erda replaced. A banish here would mean the clause is not Erda's. Control keeps a single attacker (2500 vs 2500, both die) so the only difference from ED-A is Erda.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 200,
+    "every": 8,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.grave.has:2561": true,
+    "p0.banish.has:2561": false
+   }
+  },
+  {
    "name": "ER-A (green): Valkyrie Erda is face-up on p0's side, so the opponent's 2500-ATK monster reads 1500 and Erda reads its own printed 2000.",
-   "note": "Clause 2: while Erda is on the field, the opponent's monsters lose 1000 ATK. The claim is read off the OPPONENT's monster (p1.atk.0), because this clause changes a card that is not the one imposing it - the failure this cell exists to catch is a reader that only ever sees Erda. ER-A-CONTROL measures the no-target path and ER-A-NO-ERDA the same board without Erda.",
+   "note": "Clause 2. The claim is read off the OPPONENT's monster (p1.atk.0). ER-A-CONTROL measures the no-target path, ER-A-NO-ERDA the same board without Erda.",
    "hand": [
     [],
     []
@@ -38,8 +128,8 @@
    }
   },
   {
-   "name": "ER-A-CONTROL (green): Erda alone, the opponent controls no monster -> Erda still reads 2000 and nothing else changes. The no-target path, measured rather than assumed.",
-   "note": "Control for the no-target path: a debuff with nothing to debuff must not touch Erda's own stats.",
+   "name": "ER-A-CONTROL (green): Erda alone, the opponent controls no monster -> Erda still reads 2000.",
+   "note": "Control for the no-target path.",
    "hand": [
     [],
     []
@@ -68,8 +158,8 @@
    }
   },
   {
-   "name": "ER-A-NO-ERDA (red arm, green here): the same opponent monster with a different card on p0's side reads its full 2500, so the 1500 above is Erda and not something the board does anyway.",
-   "note": "Red arm for clause 2, built as the same board with Erda replaced by 3906. A 1500 here would mean the debuff is not Erda's.",
+   "name": "ER-A-NO-ERDA (red arm, green here): the same opponent monster with a different card on p0's side reads its full 2500.",
+   "note": "Red arm for clause 2.",
    "hand": [
     [],
     []
@@ -101,6 +191,120 @@
    },
    "expect": {
     "p1.atk.0": 2500
+   }
+  },
+  {
+   "name": "ED-B (green): p1 resolves Dark Hole (335, engine native) while Erda is face-up on p1's side -> p0's destroyed monster is banished, not sent to its GY.",
+   "note": "Clause 3, card-effect route. This route is the one our destroy_zone owns, so it separates 'the clause is wrong' from 'the battle route never reaches the clause'. ED-B-CONTROL is the same Spell with Erda replaced.",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3908,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "loc": "hand",
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:2561": true,
+    "p0.grave.has:2561": false
+   }
+  },
+  {
+   "name": "ED-B-CONTROL (green): the same Dark Hole with 3906 in Erda's place -> p0's monster goes to the GY.",
+   "note": "Control for the card-effect route.",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "loc": "hand",
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2561": true,
+    "p0.banish.has:2561": false
    }
   }
  ]
