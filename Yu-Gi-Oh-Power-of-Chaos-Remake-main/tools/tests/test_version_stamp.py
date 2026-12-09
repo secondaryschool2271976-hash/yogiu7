@@ -99,3 +99,26 @@ def test_the_counter_selftest_passes():
     scheme = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scheme)
     assert scheme.selftest() == 0
+
+
+def _scheme():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("version_scheme", ROOT / "game" / "tools" / "version_scheme.py")
+    scheme = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scheme)
+    return scheme
+
+
+def test_project_and_preset_carry_the_version_the_counter_says():
+    scheme = _scheme()
+    assert scheme.sync(scheme.read_counter(), write=False) == []
+
+
+def test_the_apk_file_name_comes_from_the_counter_and_both_builders_agree():
+    scheme = _scheme()
+    assert scheme.apk_name(2) == "PowerOfChaos-v1.3.6.apk"
+    assert scheme.apk_name(6) == "PowerOfChaos-v1.3.10.apk"
+    assert scheme.apk_name(7) == "PowerOfChaos-v1.4.1.apk"
+    for counter in (1, 2, 6, 7, 76, 77, 977):
+        tag = scheme.tag_name(counter) + "-" + scheme.SUFFIX
+        assert build_apk.apk_file_name(tag) == scheme.apk_name(counter)
