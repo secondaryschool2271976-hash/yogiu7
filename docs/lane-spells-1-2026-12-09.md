@@ -456,3 +456,25 @@ two are a separate class and not the same bug.
 968 remains ambiguous in the same way: the discard window is port-answered and one card leaves the hand, so
 neither "the card discards 1" nor "the key cannot name 2" is established. It needs the discard window opened for
 the cell (declare `answers` as well) before the count means anything.
+
+## The back-row designate, on the harness whose window list matches the pack (22:49)
+
+Took `release/next`'s harness again as a file (md5 `fd54452f`, its own labelled commit) and re-ran 1004 and 1009
+with `designate: [{"p":1,"loc":5,"z":0}]` **only**, no `answers`:
+
+```
+!! expected p1.field.5 == 0.0, got 328
+ SCRIPTED_WINDOWS '... Remove Trap, designate only ...' n=1 (the port answered these windows itself)
+```
+
+Same for 1009. So on this harness the two shapes behave like this, and neither is the card:
+
+| declaration | what happens |
+| --- | --- |
+| `designate` only | `auto_answer` is still 0 (only `answers`/`list_picks` count as `sa_declared`), the PORT answers the window before any click is aimed: `SCRIPTED_WINDOWS n=1`, card does not move. |
+| `answers: [0]` + `designate` | the window really opens (`msg 129` / `msg 107`), and it is `AUTO-ANSWERED PROMPT ... no declared answer was consumed`, the ENGINE answers it, the designate click never lands: card does not move. |
+
+So the fed/consumed answer is **neither fed nor consumed**: in the designate-only case the port answers before the
+window exists for the harness, and in the answers case the engine answers inside the window. The opponent-monster
+row still resolves with the same declarations (319/1043/1027), so the S/T row remains a separate, unmeasured class.
+Both cards stay UNMEASURED; nothing here says the cards are broken.
