@@ -4451,8 +4451,14 @@ static func on_continuous_enforce(duel) -> void:
 			# Masked HERO Vapor (3686): "Cannot be destroyed by card effects." indest_effect is read by the effect
 			# destroy path and by native_effect_destroy_blocked, so it covers a custom effect and a native card alike.
 			# Skill Drain turns it off, which is why the flag is only written while sd is false.
-			if cid == 3686 and not sd:
-				CustomDuelOps.zflags(duel, pl, z)["indest_effect"] = true
+			if cid == 3686:
+				# "Cannot be destroyed by card effects", off while Skill Drain is up. The durable grant is the marker:
+				# CustomEffectsMonsters1.on_continuous_enforce owns indest_effect, clears it every pass and re-derives
+				# it from sb_indest_marker. The direct set stays so the flag is live on the very frame Vapor appears,
+				# because this pass runs AFTER that one and its marker is only read on the next frame.
+				CustomDuelOps.zflags(duel, pl, z)["sb_indest_marker"] = not sd
+				if not sd:
+					CustomDuelOps.zflags(duel, pl, z)["indest_effect"] = true
 			# Masked HERO Divine Wind (3685): "Cannot be destroyed by battle. Your opponent can attack with only 1
 			# monster during each Battle Phase." The cap is the engine's own per-turn flag, stamped with this turn so
 			# it expires by itself, and it is written on the OPPONENT of the card's controller.
@@ -4488,6 +4494,9 @@ static func on_continuous_enforce(duel) -> void:
 			elif cid == 3063 and not sd: # Pandemonium Watchbear
 				has_watchbear = true
 		if CustomDuelOps.zone_idx(duel, pl, 10) != 0 and CustomDuelOps.is_face_up(duel, pl, 10) and CustomDuelOps.zone_id(duel, pl, 10) == 3078:
+			# Pandemonium under Pandemonium Watchbear: the marker is the durable grant (read by the Monsters1 pass,
+			# which owns indest_effect), the direct set keeps the flag live on this frame.
+			CustomDuelOps.zflags(duel, pl, 10)["sb_indest_marker"] = has_watchbear
 			CustomDuelOps.zflags(duel, pl, 10)["indest_effect"] = has_watchbear
 		# Elemental HERO Clay Guardian (3251): "Other 'Elemental HERO' monsters you control cannot be destroyed by
 		# battle or card effects." Written on the other zones while a face-up Clay Guardian is on that side.

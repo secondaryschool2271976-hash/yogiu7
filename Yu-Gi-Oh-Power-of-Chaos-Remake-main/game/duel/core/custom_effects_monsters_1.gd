@@ -2815,6 +2815,23 @@ static func on_end_phase(duel, turn_p: int) -> void:
 						CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2621, 2622, 2707], true, func(si: int) -> void:
 							if CustomDuelOps.free_st_zone(duel, pl) >= 0:
 								CustomDuelOps.set_st_from_pile(duel, pl, CustomDuelOps.LOC_DECK, si, pl, false), true)
+## The flags this pass OWNS: the ones nothing else in the tree writes. Every pass clears them on the zone and the
+## conditions below re-grant the ones that still hold, so a protection a card granted and then lost (a Field Spell
+## destroyed, Skill Drain resolving) cannot outlive its source. A card's own identity is not at risk: its `if cid
+## == ...` line sits BELOW the clear, in this same pass, and re-sets the flag every frame. That is why Obelisk's
+## untargetable survives a Field Spell leaving while Mound of the Bound Creator's grant on him does not.
+##
+## MEMBERSHIP RULE, audited on build-135 tip 20691af3 with grep over duel/, autoload/, scenes/ and tests/: a key
+## belongs here only when this function is its ONLY writer, so a clear can never take away a grant somebody else
+## made. Writers found elsewhere, and therefore kept OUT of the list:
+##   indest_battle     16 writers elsewhere (battle tricks), and four places already erase it
+##   trap_immune_opp   one outside writer, custom_effects_spells.gd:1342 (2577's grant)
+##   spell_immune_opp  one outside writer, custom_effects_spells.gd:1341; already cleared every pass below
+## indest_effect is owned only because the two grants that lived in CustomEffectsMonsters2 now write a marker
+## (sb_indest_marker) that this pass turns into the flag, the same shape 2577 uses with sb2577_immune.
+const CONT_PASS_OWNED: Array[String] = ["untargetable", "indest_opp_effect", "indest_monster_effect", "indest_st_effect", "spell_immune", "indest_effect"]
+
+
 static func on_continuous_enforce(duel) -> void:
 	# DERIVED FLAGS, WRITTEN LOCALLY ON PURPOSE. Every flag this function sets is recomputed here, from the
 	# replicated board state, on both clients, every frame: there is nothing to replicate, and a set_*_net call
@@ -2840,6 +2857,17 @@ static func on_continuous_enforce(duel) -> void:
 				continue
 			var cid = CustomDuelOps.zone_id(duel, pl, z)
 			var zf = CustomDuelOps.zflags(duel, pl, z)
+			# Ownership (see CONT_PASS_OWNED): clear what this pass granted on the previous frame, then let the
+			# conditions below re-grant whatever still holds. A grant that belongs to the card's own identity is one
+			# of those conditions, a few lines down in this same pass, so it comes back within the same frame.
+			for _owned in CONT_PASS_OWNED:
+				zf.erase(_owned)
+			# Durable markers for grants that another pass derives. CustomEffectsMonsters2 writes sb_indest_marker for
+			# Masked HERO Vapor (3686) and for Pandemonium while Watchbear (3063) is face up, the way 2577 writes
+			# sb2577_immune; this pass owns indest_effect and re-derives it from the marker, so neither grant has to
+			# depend on the order the two passes run in.
+			if bool(zf.get("sb_indest_marker", false)):
+				zf["indest_effect"] = true
 			# Protecciones continuas de las cartas del mazo del usuario.
 			if cid == 2618: # Moremarshmallon: con Shining Sarcophagus no puede ser destruido en batalla
 				zf["indest_battle"] = _has_shining_sarc(duel, pl)
