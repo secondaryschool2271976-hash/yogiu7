@@ -1,0 +1,96 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3149 CLAIM: Bladedge 3149 (2600 ATK) attacks a face-up DEFENCE monster and inflicts PIERCING damage - p1 loses LP",
+   "note": "Board: p0 zone 0 = 3149, p1 zone 0 = 3088 in face-up Defence (c:1). Two next_turn steps first: the harness refuses an attack on turn 0 (no Battle Phase), so the attack happens on p0's second turn. Without piercing, an attack on a Defence Position monster never damages its controller whatever the ATK, so the p1 LP drop is the piercing clause alone. Control in this file: the same attack from 2555 Avian against the same defender deals nothing.",
+   "field": [
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6600,
+    "p0.field.0": 3149
+   }
+  },
+  {
+   "name": "HERO-3149 CONTROL: Avian 2555 (1000 ATK, no pierce) attacks the same defender and p1 LP does not move",
+   "note": "One card changed from the claim cell: the attacker 3149 -> 2555. Same defender, same act, same turns. Avian is weaker than the defender's DEF, so nothing is destroyed and no LP moves: the 8000 is the no-pierce reading. The attacker takes 200 (its 1000 ATK against the defender's higher DEF) and that p0.lp drop is the act's own change; the p1.lp 8000 is the static half, declared with allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 7800,
+    "p0.field.0": 2555
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3159 CLAIM: when Stratos 3159 is Normal Summoned it adds an Elemental HERO from the Deck to the hand",
+   "note": "Board: p0 zone 0 = 3159 (the card is on the field; the summon hook is what is driven), 2555 Avian on top of p0's Deck. summon_hook calls CustomCardEffects.on_summon_or_flip with how=normal, the product's own choke point for a summon trigger, and pumps what it queues. Stratos asks 'Yes = destroy Spells/Traps, No = add a HERO from your Deck', so the cell answers 0 (add). Control in this file: the same act on a vanilla 2555 adds nothing. The Deck pick is a list window, so the cell also declares list_picks:[0] to answer it.",
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "card": 3159,
+    "how": "normal",
+    "loc": "field",
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": true
+   }
+  },
+  {
+   "name": "HERO-3159 CONTROL: the same summon hook on Avian 2555 adds nothing, so the arrival above is the card",
+   "note": "One card changed: the monster on the field is 2555 (vanilla) instead of 3159. Same deck, same act. STATIC CLAIM: a vanilla adds nothing, so the cell declares allow_static_expect.",
+   "deck_top": [
+    [
+     3159
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "card": 2555,
+    "how": "normal",
+    "loc": "field"
+   },
+   "expect": {
+    "p0.hand.has:3159": false
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
