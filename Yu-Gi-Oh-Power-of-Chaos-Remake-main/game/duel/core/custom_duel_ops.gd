@@ -79,7 +79,9 @@ const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620]
 ## TRAP 2: the member list is the authority, not the printed name and not a dead-id check alone. A removal needs
 ## the card's own text, a provably dead id, OR a source that enumerates members by name. Additions are safe when
 ## the pack prints the archetype word in the card's own name.
-const RED_EYES_IDS := [81, 2627, 2628, 3131, 3132, 3133, 3139, 3141, 3142, 3176]
+## ADDED from the same member list and from printed names: 741 "Red-Eyes Black Metal Dragon" and 3509
+## "Red-Eyes Black Dragon Sword" both print the archetype word in their own names and both are on the list.
+const RED_EYES_IDS := [81, 741, 2627, 2628, 3131, 3132, 3133, 3139, 3141, 3142, 3176, 3509]
 const DARK_MAGICIAN_IDS := [34, 2034, 759, 2542, 2543, 2544, 2669, 2970]
 const TOON_IDS := [726, 727, 728, 766, 954, 2667, 2668, 2669, 2670, 2671, 2672, 2673]
 const HARPIE_IDS := [61, 62]
