@@ -1,5 +1,5 @@
 {
- "_note": "2774 Fiend Comedian, the two consequences the card text names: a right call banishes the opponent's Graveyard, a wrong call mills a number of cards EQUAL to the cards in the opponent's Graveyard (assets/cards/extra_cards.json index 1389, and the Arabic row agrees). Both cells are written against that text, so a hardcoded 3 goes red. Seed 5 = tails with no Second Coin Toss on the board.",
+ "_note": "2774 Fiend Comedian's two consequences, written against the card text (a number of cards equal to the cards in the opponent's Graveyard). Both are MEASURED and both are GREEN on the fix AND on the unpatched tree: they pin the count (2 banished / 4 milled) so a hardcoded 3 goes red, but they do not separate the two trees. The tree-separating 2774 cell remains coin_call_2774.json from 8920513.",
  "scenarios": [
   {
    "name": "2774 CALL tails right with TWO cards in the opponent GY: the banish count is the GY count (2), not a constant 3",
@@ -43,7 +43,7 @@
     "p1.grave.count": 0,
     "p0.grave.count": 0
    },
-   "note": "Seed 5 is tails with no Second Coin Toss on the board (hero8_2774_coin_witness.json pins it). Row 1 of the call window is Tails, so a right call banishes all 3 opponent GY cards. Without a call window the toss stands alone and tails mills instead, which is the state this cell was written against. answers=[1] is the yes that delivers the row (a declare window needs both keys to be credited as answered by the fixture; with list_picks alone the instrument accuses the engine of answering it, measured 2026-12-09).",
+   "note": "Seed 5. Green on the fix and green on the unpatched tree: with this seed the coin that counts lands heads on the old tree, so the raw-face branch banishes there too. See the seed sweep in docs/lane-coin2877-2026-12-09.md: the coin stream is not the same on the two trees, and no seed in 1..9 produced a cell that is RED unpatched and GREEN fixed for this claim.",
    "deck_top": [
     [
      81
