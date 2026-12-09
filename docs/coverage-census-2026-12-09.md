@@ -103,7 +103,7 @@ coverage, and this census does not either.
 
 ## 4. Merged status per card
 
-Seven buckets. The first four are lane verdicts, taken verbatim from the doc named in the row; the last
+Eight buckets. The first five are lane verdicts, taken verbatim from the doc named in the row; the last
 three are this census's own bookkeeping and are labelled as such.
 
 | status | means | source of the call |
@@ -941,7 +941,7 @@ section 6.
 | 2513 | Armityle the Chaos Phantasm | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd, custom_effects_spells.gd | 2: p17_2577.json | 0 |
 | 2514 | Armityle the Chaos Phantasm - Phantom of Fury | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd, custom_effects_spells.gd | 1: field_2576_2514.json | 0 |
 | 2515 | Black Luster Soldier - Envoy of the Beginning | effect | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd, custom_effects_spells.gd | 7: ss_banish_cost.json | 0 |
-| 2516 | Black Luster Soldier - Envoy of the Evening Twilight | effect | extra | UNMEASURED | UNMEASURED (lane-choose-sacrifice-field-2026-12-09.md) | id: custom_effects_monsters_1.gd | 5: pflag_reader_proof.json | 0 |
+| 2516 | Black Luster Soldier - Envoy of the Evening Twilight | effect | extra | WORKS | WORKS (lane-choose-sacrifice-field-2026-12-09.md) | id: custom_effects_monsters_1.gd | 5: pflag_reader_proof.json | 0 |
 | 2518 | Blue-Eyes Shining Dragon | effect | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd | 4: shining_dragon.json | 0 |
 | 2519 | Blue-Eyes Ultimate Dragon, the Boss-Surpassing Servant | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd | 1: zz_designation_2519_beud.json | 0 |
 | 2523 | Brain Controller | effect | extra | UNMEASURED | - | id: custom_duel_ops.gd, custom_effects_monsters_1.gd | 8: bc2523.json | 0 |
@@ -1329,10 +1329,10 @@ section 6.
 | 3151 | Elemental HERO Plasma Vice | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_2.gd | 1: zz_3151_2542.json | 0 |
 | 3152 | Elemental HERO Heat | effect | extra | WORKS | WORKS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 2: hero_dark.json | 5 |
 | 3153 | Elemental HERO Lady Heat | effect | extra | WORKS | WORKS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 3: probe_ep_busy_dialog.json | 2 |
-| 3154 | Elemental HERO Woodsman | effect | extra | UNMEASURED | UNMEASURED (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 1: probe_pairs_red.json | 3 |
+| 3154 | Elemental HERO Woodsman | effect | extra | WORKS | WORKS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 1: probe_pairs_red.json | 3 |
 | 3157 | Elemental HERO Knospe | effect | extra | WORKS | WORKS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd, custom_effects_spells.gd | 3: ha3.json | 0 |
-| 3158 | Elemental HERO Ocean | effect | extra | UNMEASURED | UNMEASURED (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 1: probe_pairs_red.json | 3 |
-| 3159 | Elemental HERO Stratos | effect | extra | FAILS | FAILS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 2: probe_3174_fixed.json | 9 |
+| 3158 | Elemental HERO Ocean | effect | extra | WORKS | WORKS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 1: probe_pairs_red.json | 3 |
+| 3159 | Elemental HERO Stratos | effect | extra | WORKS | WORKS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 2: probe_3174_fixed.json | 9 |
 | 3166 | Elemental HERO Captain Gold | effect | extra | WORKS | WORKS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_effects_monsters_2.gd | 1: drift_3138_3142_engine.json | 11 |
 | 3174 | Elemental HERO Blazeman | effect | extra | UNMEASURED | - | id: custom_effects_monsters_2.gd | 2: probe_3174_diag.json | 6 |
 | 3175 | Elemental HERO Necroshade | effect | extra | WORKS | WORKS (lane-hero-cells-13-24-2026-12-09.md) | id: custom_card_effects.gd, custom_effects_monsters_2.gd | 6: fusion_route_hero_a.json | 2 |
@@ -1494,11 +1494,11 @@ section 6.
 | 306 | Elf's Light | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | 1: audit_half_a.json | 0 |
 | 307 | Beast Fangs | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 308 | Steel Shell | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | 2: audit_half_a.json | 0 |
-| 309 | Vile Germs | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | 1: chop3128.json | 0 |
+| 309 | Vile Germs | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | 1: chop3128.json | 0 |
 | 310 | Black Pendant | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | 4: ar_3041_auto.json | 0 |
-| 311 | Silver Bow and Arrow | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
-| 312 | Horn of Light | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
-| 313 | Horn of the Unicorn | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
+| 311 | Silver Bow and Arrow | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | - | - | 0 |
+| 312 | Horn of Light | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
+| 313 | Horn of the Unicorn | equip | base | WORKS | WORKS (lane-spells-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
 | 314 | Dragon Treasure | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 315 | Electro-Whip | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 0 |
 | 316 | Cyber Shield | equip | base | UNMEASURED | UNMEASURED (lane-spells-1-2026-12-09.md) | - | - | 6 |
@@ -1628,7 +1628,7 @@ section 6.
 | 1179 | Sebek's Blessing | quickplay | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | - | 1: qp_draw_window.json | 0 |
 | 1181 | Riryoku | normal | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | - | 1: zz_lv6_riryoku.json | 0 |
 | 1182 | Sword of Dragon's Soul | equip | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
-| 1183 | Seal of the Ancients | normal | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | - | - | 0 |
+| 1183 | Seal of the Ancients | normal | base | WORKS | WORKS (lane-spells-2-2026-12-09.md) | - | - | 0 |
 | 1203 | Graceful Dice | quickplay | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | - | 1: qp_draw_window.json | 0 |
 | 1205 | Exchange | normal | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | - | - | 0 |
 | 1211 | Thousand Knives | normal | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_horus.gd | 1: probe_1201_diag.json | 0 |
@@ -1680,7 +1680,7 @@ section 6.
 | 1551 | Spirit Elimination | normal | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | - | - | 0 |
 | 1552 | Vengeful Bog Spirit | continuous | base | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | - | - | 0 |
 | 1902 | Scapegoat | quickplay | base | WORKS | UNMEASURED (lane-spells-2-2026-12-09.md); WORKS (lane-spells-2-2026-12-09.md) | mentioned only: duel_port_f.gd | - | 0 |
-| 2507 | Ancient Chant | normal | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_horus.gd, custom_effects_spells.gd | 4: lv9.json | 0 |
+| 2507 | Ancient Chant | normal | extra | WORKS | WORKS (lane-spells-2-2026-12-09.md) | id: custom_effects_horus.gd, custom_effects_spells.gd | 4: lv9.json | 0 |
 | 2517 | Blaze Cannon | quickplay | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_horus.gd, custom_effects_spells.gd | 3: lv9.json | 0 |
 | 2520 | Book of Moon | quickplay | extra | WORKS | WORKS (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 24: fiend_skull.json | 96 |
 | 2522 | Brain Control | normal | extra | WORKS | UNMEASURED (lane-spells-2-2026-12-09.md); WORKS (lane-spells-2-2026-12-09.md) | id: custom_effects_monsters_1.gd, custom_effects_spells.gd | 35: arm_menu_probe.json | 0 |
@@ -1742,10 +1742,10 @@ section 6.
 | 2789 | The Secret of the Bandit | normal | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
 | 2793 | Book of Life | normal | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 15: kitab.json | 0 |
 | 2804 | Call of the Mummy | continuous | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
-| 2806 | Reversal Quiz | normal | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 4: dh.json | 0 |
+| 2806 | Reversal Quiz | normal | extra | WORKS | WORKS (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 4: dh.json | 0 |
 | 2807 | Banner of Courage | continuous | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_card_effects.gd, custom_effects_spells.gd | 4: banner2807.json | 0 |
 | 2808 | Hieroglyph Lithograph | normal | extra | WORKS | WORKS (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
-| 2809 | Different Dimension Capsule | normal | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_card_effects.gd, custom_effects_spells.gd | 3: sweep_2754.json | 0 |
+| 2809 | Different Dimension Capsule | normal | extra | WORKS | WORKS (lane-spells-2-2026-12-09.md) | id: custom_card_effects.gd, custom_effects_spells.gd | 3: sweep_2754.json | 0 |
 | 2810 | Card Shuffle | continuous | extra | WORKS | WORKS (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
 | 2830 | Book of Taiyou | normal | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 16: kitab.json | 0 |
 | 2831 | Question | normal | extra | UNMEASURED | UNMEASURED (lane-spells-2-2026-12-09.md) | id: custom_effects_spells.gd | 3: sweep_2754.json | 0 |
@@ -1883,9 +1883,9 @@ section 6.
 | 3900 | Monster Reincarnation | normal | extra | UNMEASURED | UNMEASURED (lane-spells-3-2026-12-09.md) | id: custom_effects_spells.gd | 1: zz_monster_reincarnation.json | 0 |
 | 3901 | Ride of the Valkyries | normal | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 0 |
 | 3902 | Rainbow Bridge Bifrost | normal | extra | WORKS | UNMEASURED (lane-spells-3-2026-12-09.md); WORKS (lane-valkyrie-2026-12-09.md) | id: custom_effects_spells.gd | 1: bifrost_cells.json | 0 |
-| 3909 | Valkyrie's Embrace | normal | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 2 |
+| 3909 | Valkyrie's Embrace | normal | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md) | - | - | 2 |
 | 3910 | Mischief of the Time Goddess | quickplay | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 0 |
-| 3911 | Final Light | normal | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 0 |
+| 3911 | Final Light | normal | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md) | - | - | 0 |
 | 3912 | Nibelung's Treasure | normal | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 0 |
 | 3913 | Nibelung's Ring | equip | extra | NO HANDLER | NO HANDLER (lane-spells-3-2026-12-09.md); NO HANDLER (lane-valkyrie-2026-12-09.md) | - | - | 0 |
 | 3915 | The Seal of Orichalcos | field | extra | WORKS | WORKS (lane-spells-3-2026-12-09.md); WORKS (lane-fieldzone-2026-12-09.md) | id: custom_effects_spells.gd | 4: zz_immunity_st_zone_gate.json | 0 |
@@ -1911,7 +1911,7 @@ section 6.
 | 950 | Time Machine |  | base | UNMEASURED | UNMEASURED (lane-traps-1-2026-12-09.md) | - | 2: st_attack_950.json | 0 |
 | 960 | Negate Attack |  | base | WORKS | WORKS (lane-traps-1-2026-12-09.md) | name only: custom_effects_traps.gd | - | 0 |
 | 964 | Lightforce Sword |  | base | UNMEASURED | UNMEASURED (lane-traps-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
-| 969 | Chain Destruction |  | base | FAILS | FAILS (lane-traps-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
+| 969 | Chain Destruction |  | base | WORKS | WORKS (lane-traps-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 0 |
 | 990 | Magic-Arm Shield |  | base | UNMEASURED | UNMEASURED (lane-traps-1-2026-12-09.md) | - | - | 0 |
 | 1002 | Trap Hole |  | base | WORKS | WORKS (lane-traps-1-2026-12-09.md) | id: custom_effects_horus.gd | 8: bth_core_probe.json | 0 |
 | 1005 | Two-Pronged Attack |  | base | UNMEASURED | UNMEASURED (lane-traps-1-2026-12-09.md) | id: custom_effects_horus.gd | - | 26 |
@@ -2126,17 +2126,17 @@ section 6.
 | status | all | monster | spell | trap | extra | base |
 | --- | --- | --- | --- | --- | --- | --- |
 | FIXED | 9 | 6 | 2 | 1 | 6 | 3 |
-| WORKS | 151 | 46 | 69 | 36 | 103 | 48 |
+| WORKS | 166 | 50 | 79 | 37 | 112 | 54 |
 | WORKS-PLACE | 1 | 0 | 1 | 0 | 1 | 0 |
-| FAILS | 5 | 1 | 2 | 2 | 3 | 2 |
-| NO HANDLER | 11 | 4 | 7 | 0 | 11 | 0 |
-| UNMEASURED | 1281 | 773 | 323 | 185 | 735 | 546 |
+| FAILS | 3 | 0 | 2 | 1 | 2 | 1 |
+| NO HANDLER | 9 | 4 | 5 | 0 | 9 | 0 |
+| UNMEASURED | 1270 | 770 | 315 | 185 | 729 | 541 |
 | NO CODE FOUND | 24 | 24 | 0 | 0 | 24 | 0 |
 | ENGINE-ONLY | 500 | 500 | 0 | 0 | 0 | 500 |
 | **total** | **1982** | **1354** | **404** | **224** | **883** | **1099** |
 
-Measured in some form (a green, a green on placement, or a red that names the card): **166 of 1982, 8.4%**.
-Of those, 9 are cards a lane fixed and proved. 5 are cards a lane measured doing nothing or the wrong thing.
+Measured in some form (a green, a green on placement, or a red that names the card): **179 of 1982, 9.0%**.
+Of those, 9 are cards a lane fixed and proved. 3 are cards a lane measured doing nothing or the wrong thing.
 
 Read the split by source before reading anything else into these numbers: the custom pool
 (`extra_cards.json`, 883 rows) is where the lanes did their work, and it is also where "no handler" is a
@@ -2145,11 +2145,11 @@ real defect rather than a note about the engine.
 | custom pool (883) | |
 | --- | --- |
 | FIXED | 6 |
-| WORKS | 103 |
+| WORKS | 112 |
 | WORKS-PLACE | 1 |
-| FAILS | 3 |
-| NO HANDLER | 11 |
-| UNMEASURED | 735 |
+| FAILS | 2 |
+| NO HANDLER | 9 |
+| UNMEASURED | 729 |
 | NO CODE FOUND | 24 |
 
 ### What each lane contributed
@@ -2159,19 +2159,19 @@ Every lane doc on origin was read. The count is the number of distinct card ids 
 | doc | verdicts | fixed | works | works-place | fails | no handler | unmeasured |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `lane-deadcards-2026-12-09.md` | 34 | 3 | 4 | 0 | 0 | 0 | 27 |
-| `lane-spells-1-2026-12-09.md` | 134 | 0 | 23 | 0 | 0 | 0 | 111 |
-| `lane-traps-1-2026-12-09.md` | 106 | 0 | 17 | 0 | 2 | 0 | 87 |
-| `lane-spells-2-2026-12-09.md` | 135 | 1 | 36 | 0 | 0 | 0 | 112 |
-| `lane-choose-sacrifice-field-2026-12-09.md` | 4 | 0 | 0 | 0 | 0 | 0 | 4 |
+| `lane-spells-1-2026-12-09.md` | 134 | 0 | 27 | 0 | 0 | 0 | 107 |
+| `lane-traps-1-2026-12-09.md` | 106 | 0 | 18 | 0 | 1 | 0 | 87 |
+| `lane-spells-2-2026-12-09.md` | 135 | 1 | 40 | 0 | 0 | 0 | 108 |
+| `lane-choose-sacrifice-field-2026-12-09.md` | 4 | 0 | 1 | 0 | 0 | 0 | 3 |
 | `lane-heroes12-2026-12-09.md` | 14 | 0 | 12 | 0 | 0 | 0 | 2 |
 | `lane-fieldzone-2026-12-09.md` | 15 | 0 | 8 | 7 | 0 | 0 | 0 |
 | `lane-traps-2-2026-12-09.md` | 112 | 1 | 18 | 0 | 0 | 0 | 93 |
 | `lane-coin2877-2026-12-09.md` | 3 | 1 | 1 | 0 | 0 | 0 | 1 |
-| `lane-spells-3-2026-12-09.md` | 136 | 1 | 8 | 0 | 2 | 8 | 118 |
-| `lane-hero-cells-13-24-2026-12-09.md` | 12 | 0 | 9 | 0 | 1 | 0 | 2 |
+| `lane-spells-3-2026-12-09.md` | 136 | 1 | 10 | 0 | 2 | 6 | 118 |
+| `lane-hero-cells-13-24-2026-12-09.md` | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 | `lane-hero2534-2026-12-09.md` | 10 | 0 | 10 | 0 | 0 | 0 | 0 |
 | `lane-hero3545-2026-12-09.md` | 13 | 2 | 9 | 0 | 0 | 0 | 2 |
-| `lane-valkyrie-2026-12-09.md` | 14 | 0 | 4 | 0 | 0 | 10 | 0 |
+| `lane-valkyrie-2026-12-09.md` | 12 | 0 | 4 | 0 | 0 | 8 | 0 |
 
 `lane-net-audit-2026-12-09.md` carries no card verdicts at all: it audits the online branches against
 `build-135`. It is read and reported here as "read, no card rows", which is why it does not appear above.
@@ -2204,7 +2204,7 @@ row says which is which where the docs let it.
 
 "Played" is grounded in the game's own ladder: `game/assets/decks/new_ladder.json` holds the character progression, 96 decks of 40 cards each, 536 distinct cards across them. A card in that file is a card a player meets in a duel; a card outside it is one they have to go looking for.
 
-### 7.1 Played, and measured broken or with no handler at all (5)
+### 7.1 Played, and measured broken or with no handler at all (3)
 
 These are the cards in the ladder that a lane found doing nothing or doing the wrong thing. They are
 first because a player meets them in a duel, not because they are the biggest number.
@@ -2212,10 +2212,8 @@ first because a player meets them in a duel, not because they are the biggest nu
 | id | card | status | decks | what the lane said |
 | --- | --- | --- | --- | --- |
 | 3904 | Valkyrie Sigrun | NO HANDLER | 11 | not routed by any IDS and no hook arm: the card does nothing when played |
-| 3159 | Elemental HERO Stratos | FAILS | 9 | RED: the choice dialog opens, the Deck drops by one, the search never resolves; the lane calls it a RED cell rather than a card verdict (see section 8: its cell declares answers: [0] on a Yes/No dialog, so this verdict ... |
 | 3905 | Valkyrie Erste | NO HANDLER | 2 | not routed by any IDS and no hook arm: the card does nothing when played |
 | 3908 | Valkyrie Erda | NO HANDLER | 2 | not routed by any IDS and no hook arm: the card does nothing when played |
-| 3909 | Valkyrie's Embrace | NO HANDLER | 2 | not routed by any IDS and no hook arm: the card does nothing when played |
 
 ### 7.1b Played, and no code names them (15, of which 15 are vanilla Normal monsters)
 
@@ -2242,7 +2240,7 @@ it has no effect to route, and the engine reads its stats from card data. They a
 | 2783 | The Dragon Dwelling in the Cave | monster/normal | 1 |
 | 3072 | D.D. Trainer | monster/normal | 1 |
 
-### 7.2 Played, unmeasured (340, top 60 by decks)
+### 7.2 Played, unmeasured (338, top 60 by decks)
 
 | id | card | type | decks | custom route in game/duel | why it is unmeasured |
 | --- | --- | --- | --- | --- | --- |
@@ -2314,36 +2312,32 @@ are ranked by decks but they are the least likely to be broken:
 
 `Witch of the Black Forest (96), Mystic Tomato (17), Fairy's Gift (8), Giant Rat (8), UFO Turtle (8), Shining Angel (8), Mother Grizzly (8), Cyber Soldier of Darkworld (7), Red Archery Girl (7), Three-Headed Geedo (7), Terra the Terrible (6), Beautiful Headhuntress (6), Three-Legged Zombies (6), Ryu-Kishin Powered (6), Corroding Shark (6), Lady of Faith (6), Flying Kamakiri #1 (6), Rigras Leever (6), Overdrive (6), Skull Mariner (6), Shining Abyss (6), Fiend Reflection #2 (5), Water Omotics (5), Masaki the Legendary Swordsman (5), Machine King (5)`
 
-### 7.4 A code route and no cell at all (203, top 40 by decks)
+### 7.4 A code route and no cell at all (125, top 40 by decks)
 
-The id sits in a card-id context in `game/duel/` and no fixture at `cd955421` names it. That is a card with
-something to exercise and nothing exercising it. It is not proof that the code works: the code column is a
-pointer to where the next cell should aim.
+A "route" here is the narrow one: the id sits in an `_IDS` / `NATIVE_OVERRIDES` constant, in a `match` arm on
+`cid` / `raw_id` / `id`, or in a call that takes a card id. No fixture at `cd955421` names the card. That is a
+card with something to exercise and nothing exercising it. It is not proof that the code works: the code column
+is a pointer to where the next cell should aim.
+
+Cards that are only named in a candidate list (`NATIVE_TARGET_REMOVERS`, `MONSTERS`, a predicate array) are not
+in this table: an entry in one of those is not a handler for the card, and the traps-1 lane measured why a base
+id cannot reach the custom layer at all (section 8).
 
 | id | card | type | decks | code |
 | --- | --- | --- | --- | --- |
-| 1158 | Nobleman of Extermination | spell/normal | 42 | id: custom_effects_horus.gd |
-| 1527 | Collected Power | trap | 31 | id: custom_effects_horus.gd |
-| 1005 | Two-Pronged Attack | trap | 26 | id: custom_effects_horus.gd |
 | 2969 | Giant Orc | monster/effect | 15 | id: custom_effects_monsters_2.gd |
 | 2665 | Thestalos the Firestorm Monarch | monster/effect | 12 | id: custom_effects_monsters_1.gd |
 | 2723 | Spear Dragon | monster/effect | 12 | id: custom_effects_monsters_1.gd |
 | 2761 | Thunder Nyan Nyan | monster/effect | 12 | id: custom_effects_monsters_1.gd |
 | 2623 | Proto-Cyber Dragon | monster/effect | 10 | id: custom_effects_monsters_1.gd |
-| 727 | Toon Mermaid | monster | 9 | id: custom_effects_horus.gd |
 | 2876 | Gora Turtle | monster/effect | 9 | id: custom_effects_monsters_2.gd |
 | 2895 | Armor Exe | monster/effect | 8 | id: custom_effects_monsters_2.gd |
-| 735 | Blast Sphere | monster | 7 | id: custom_effects_horus.gd |
 | 2611 | Millennium Scorpion | monster/effect | 7 | id: custom_effects_monsters_1.gd |
 | 2700 | Asura Priest | monster/effect | 7 | id: custom_effects_monsters_1.gd |
-| 1022 | Anti Raigeki | trap | 6 | id: custom_effects_horus.gd |
 | 2710 | Lesser Fiend | monster/effect | 6 | id: custom_effects_monsters_1.gd |
 | 2965 | Chaos Command Magician | monster/effect | 6 | id: custom_effects_monsters_2.gd |
 | 3025 | Cyber Raider | monster/effect | 6 | id: custom_effects_monsters_2.gd |
-| 726 | Manga Ryu-Ran | monster | 5 | id: custom_effects_horus.gd |
-| 1063 | Gravekeeper's Servant | spell/continuous | 5 | id: custom_effects_horus.gd |
 | 1339 | Gradius | monster | 5 | name only: custom_effects_monsters_1.gd |
-| 1513 | Bazoo the Soul-Eater | monster | 5 | id: custom_effects_horus.gd |
 | 2733 | Susa Soldier | monster/effect | 5 | id: custom_duel_ops.gd, custom_effects_monsters_1.gd |
 | 2731 | Frontier Wiseman | monster/effect | 4 | id: custom_effects_monsters_1.gd |
 | 2782 | Cave Dragon | monster/effect | 4 | id: custom_effects_monsters_1.gd |
@@ -2352,38 +2346,45 @@ pointer to where the next cell should aim.
 | 2866 | Helpoemer | monster/effect | 4 | id: custom_card_effects.gd, custom_effects_monsters_2.gd |
 | 3021 | Blindly Loyal Goblin | monster/effect | 4 | id: custom_effects_monsters_2.gd |
 | 3027 | Mefist the Infernal General | monster/effect | 4 | id: custom_effects_monsters_2.gd |
-| 84 | King of Yamimakai | monster | 3 | id: custom_effects_horus.gd |
-| 119 | Dream Clown | monster | 3 | id: custom_effects_horus.gd |
-| 499 | Dragon Seeker | monster | 3 | id: custom_effects_horus.gd |
-| 1163 | Morphing Jar #2 | monster | 3 | id: custom_effects_horus.gd |
-| 1328 | Drill Bug | monster | 3 | id: custom_effects_horus.gd |
-| 1351 | Gearfried the Iron Knight | monster | 3 | id: custom_effects_horus.gd |
-| 1413 | Nuvia the Wicked | monster | 3 | id: custom_effects_horus.gd |
-| 1444 | The Forgiving Maiden | monster | 3 | id: custom_effects_horus.gd |
-| 1511 | Kycoo the Ghost Destroyer | monster | 3 | id: custom_effects_horus.gd |
 | 2730 | Fushi No Tori | monster/effect | 3 | id: custom_effects_monsters_1.gd |
+| 2742 | Possessed Dark Soul | monster/effect | 3 | id: custom_effects_monsters_1.gd |
+| 2762 | Serpentine Princess | monster/effect | 3 | id: custom_effects_monsters_1.gd |
+| 2814 | Royal Keeper | monster/effect | 3 | id: custom_effects_monsters_2.gd |
+| 2857 | Gravekeeper's Spear Soldier | monster/effect | 3 | id: custom_effects_monsters_2.gd |
+| 2942 | D.D. Crazy Beast | monster/effect | 3 | id: custom_effects_monsters_2.gd |
+| 0 | Blue-Eyes White Dragon | monster | 2 | id: custom_duel_ops.gd, custom_effects_monsters_1.gd, custom_effects_monsters_2.gd +4 |
+| 2701 | Great Long Nose | monster/effect | 2 | id: custom_effects_monsters_1.gd |
+| 2712 | Airknight Parshath | monster/effect | 2 | id: custom_effects_monsters_1.gd |
+| 2836 | Dark Scorpion Burglars | monster/effect | 2 | id: custom_effects_monsters_2.gd |
+| 2843 | Timeater | monster/effect | 2 | id: custom_effects_monsters_2.gd |
+| 2844 | Birdface | monster/effect | 2 | id: custom_effects_monsters_2.gd |
+| 2849 | A Man with Wdjat | monster/effect | 2 | id: custom_effects_monsters_2.gd |
+| 2940 | Amazoness Paladin | monster/effect | 2 | id: custom_effects_monsters_2.gd |
+| 2968 | Amazoness Blowpiper | monster/effect | 2 | id: custom_effects_monsters_2.gd |
+| 2721 | Gray Wing | monster/effect | 1 | id: custom_effects_monsters_1.gd |
+| 2739 | Twin-Headed Behemoth | monster/effect | 1 | id: custom_effects_monsters_1.gd |
+| 2777 | Twin-Headed Wolf | monster/effect | 1 | id: custom_effects_monsters_1.gd |
+| 2803 | Newdoria | monster/effect | 1 | id: custom_effects_monsters_2.gd |
 
-### 7.5 The no-handler pile (35)
+### 7.5 The no-handler pile (33)
 
-11 of these are lane verdicts (`NO HANDLER`: a lane looked and found no route); 24 are this census's own static read (`NO CODE FOUND`: no lane verdict, and nothing in `game/duel/` names the card by id or by name).
+9 of these are lane verdicts (`NO HANDLER`: a lane looked and found no route); 24 are this census's own static read (`NO CODE FOUND`: no lane verdict, and nothing in `game/duel/` names the card by id or by name).
 
-24 of the 35 are **vanilla Normal monsters** (`monster_kind: normal` in their own row): they have no effect to implement, and doing nothing is the correct behaviour. They are listed so nobody "fixes" them:
+24 of the 33 are **vanilla Normal monsters** (`monster_kind: normal` in their own row): they have no effect to implement, and doing nothing is the correct behaviour. They are listed so nobody "fixes" them:
 
 `Opticlops (2708), Luster Dragon #2 (2711), Lizard Soldier (2714), Robotic Knight (2740), Wolf Axwielder (2749), The Illusory Gentleman (2776), The Dragon Dwelling in the Cave (2783), Shapesnatch (2801), Molten Behemoth (2815), Master Kyonshee (2821), Souleater (2825), Kabazauls (2851), Inpachi (2888), Luster Dragon (2909), Great Angus (2912), Sonic Duck (2973), Nin-Ken Dog (2998), Acrobat Monkey (3029), Battle Footballer (3031), Gagagigo (3033), D.D. Trainer (3072), Blazing Inpachi (3094), Soul Tiger (3099), Neo Bug (3101)`
 
-The other **11** are effect cards that nothing in `game/duel/` references. Playing one does nothing:
+The other **9** are effect cards that nothing in `game/duel/` references. Playing one does nothing:
 
 | id | card | type | decks |
 | --- | --- | --- | --- |
 | 3904 | Valkyrie Sigrun | monster/effect | 11 |
 | 3905 | Valkyrie Erste | monster/effect | 2 |
 | 3908 | Valkyrie Erda | monster/effect | 2 |
-| 3909 | Valkyrie's Embrace | spell/normal | 2 |
 | 3311 | Reverse of Neos | spell/quickplay | 0 |
 | 3901 | Ride of the Valkyries | spell/normal | 0 |
 | 3903 | Valkyrie Sechste | monster/effect | 0 |
 | 3910 | Mischief of the Time Goddess | spell/quickplay | 0 |
-| 3911 | Final Light | spell/normal | 0 |
 | 3912 | Nibelung's Treasure | spell/normal | 0 |
 | 3913 | Nibelung's Ring | spell/equip | 0 |
 
@@ -2398,14 +2399,37 @@ both trees are in the census. None was missing or unreadable.
 harness passes `answers` straight through. So `answers: [0]` on a Yes/No question measures the decline.
 Checking the lane branches for new cells that declare `answers: [0]`:
 
-- `hero_audit_3159_stratos.json` (13-24 lane) declares it. That lane also ran `answers: [1]` and
-  `[0] + list_picks`, and all three arms were RED, so its FAILS on 3159 does not rest on the [0] arm alone -
-  but it is the one live verdict in this census that touches the pattern, and it should be re-run under the
-  corrected rule before anyone fixes code for it.
+- `hero_audit_3159_stratos.json` (13-24 lane) declares it, and that cell is the case that proves the rule:
+  with `answers: [0]` the dialog opened, the player declined, and the lane read a dead card. The lane's later
+  section withdraws that red and measures 3159 GREEN three ways with `answers: [1]` (hook, control, and a real
+  Normal Summon), so the census row for 3159 is WORKS, not FAILS, and the earlier red is recorded as the
+  `[0]` pattern rather than a card defect.
 - `lane_choose_field_2594.json` (choose-field lane) declares it; that lane already reports the cell cannot
   run at all (`BOARD NOT LOADED`), so nothing in the census depends on it.
 - No other lane branch adds a cell with `answers: [0]`. In the corpus at `cd955421`, 16 of the 922 fixtures
   declare it, naming 13 distinct cards; no lane verdict above is taken from one of those files.
+
+**The lane docs moved while this census was being written.** Thirteen of the seventeen lane docs changed on
+origin between the first read and the second (22:00-22:10 EET), so every verdict above was re-derived from the
+branch tips, not from the earlier copies. What that changed: 309/311/312/313 to WORKS (spells-1),
+1183/2507/2806/2809 to WORKS (spells-2), 969 to WORKS and 1244 left as the only traps-1 FAILS, 3154/3158/3159
+to WORKS (13-24, which now reports 12 of 12 green), 3909 and 3911 to WORKS (spells-3 implemented them), 2516
+to WORKS (choose-field), and 3204/3183/3263/3265/3268 plus 3210/3223 to WORKS with fuller clauses (hero2534 and
+hero3545). Net: FAILS fell from 5 to 3, NO HANDLER from 11 to 9, WORKS rose from 151 to 166. A second heroes12
+doc, `lane-heroes12-hook-map-2026-12-09.md`, was added; it maps every hook arm an Elemental HERO id reaches and
+agrees with that lane's verdicts.
+
+**A structural finding that limits what a cell can prove.** The traps-1 lane measured the chain:
+`duel_port_h.gd` `f551a40` computes the engine's own effect row and enters the custom layer only when that row
+is negative, and `CustomCardEffects.handles()` returns false for every base id that is not one of the five
+`NATIVE_OVERRIDES` (1532, 489, 540, 1048, 1521). So a **base-pack** card's response window never reaches
+`CustomEffectsTraps` at all; adding it to that `IDS` list is dead code. The path that works is an opt-in choke
+point, which is how 969 was fixed and measured. This is why section 9 excludes the cards whose only appearance is
+a candidate list, and why a bucket of base ids needs the choke point before a cell.
+
+**One count this census could not reconcile.** The deadcards doc's tally line reads "5 measured engine-handled
+(§2, §2b)", but §2 names four (367, 761, 1252, 627) and there is no §2b section in the doc. The census records
+the four it can name; the fifth is not identifiable from the doc as written.
 
 **Instrument gaps the lanes named, and which this census therefore cannot cover:**
 
@@ -2423,4 +2447,80 @@ own verdict or a static read of this tree. It did not audit the base pack's 15 u
 not check whether a green from one lane still holds on another lane's tip: several lanes fixed code on their
 own branches, and those fixes are not in `cd955421`, so a card this census calls FIXED is fixed **on its
 lane branch**, not on the base commit and not in a build.
+
+## 9. Work split: the cards that have a route and no cell
+
+Source of every row below: a card with no lane verdict, no fixture at `cd955421` naming it, and an id in an
+`_IDS` / `NATIVE_OVERRIDES` constant, a `match` arm on `cid` / `raw_id` / `id`, or a card-id call. That is
+118 cards. They are grouped by the file that holds the route, then split so no bucket is much over 25, then
+ordered by the number of ladder decks the bucket's cards appear in, so the first bucket is the one a player
+meets soonest.
+
+| # | file | cards | ladder decks in the bucket | ids |
+| --- | --- | --- | --- | --- |
+| 1 | `custom_effects_monsters_1.gd` | 17 | 90 | 2665, 2723, 2761, 2623, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 |
+| 2 | `custom_effects_monsters_2.gd` | 24 | 87 | 2969, 2876, 2895, 2965, 3025, 2840, 2855, 3021, 3027, 2814, 2857, 2942, 2836, 2843, 2844, 2849, 2940, 2968, 2803, 2835, 2841, 2874, 2931, 2939 |
+| 3 | `custom_duel_ops.gd` | 5 | 7 | 2733, 0, 2744, 2816, 2922 |
+| 4 | `custom_card_effects.gd` | 6 | 4 | 2866, 2861, 2986, 2991, 3030, 3125 |
+| 5 | `custom_effects_monsters_2.gd` | 24 | 3 | 3062, 3097, 3113, 2811, 2813, 2817, 2847, 2850, 2854, 2865, 2898, 2905, 2906, 2908, 2915, 2925, 2938, 2947, 2959, 2962, 2967, 2974, 2975, 2987 |
+| 6 | `custom_effects_horus.gd` | 2 | 0 | 3407, 3408 |
+| 7 | `custom_effects_monsters_1.gd` | 17 | 0 | 2538, 2546, 2552, 2583, 2584, 2600, 2613, 2651, 2674, 2699, 2741, 2758, 2767, 2768, 2785, 2794, 2795 |
+| 8 | `custom_effects_monsters_2.gd` | 23 | 0 | 2989, 2994, 2996, 2997, 3000, 3001, 3002, 3019, 3020, 3026, 3060, 3064, 3066, 3069, 3086, 3087, 3093, 3115, 3121, 3123, 3124, 3126, 3127 |
+
+8 buckets. Every bucket is one file, so two agents never edit the same module by accident.
+
+**Bucket 1 - `custom_effects_monsters_1.gd`, 17 cards** (`game/duel/core/custom_effects_monsters_1.gd`)
+
+- ids: 2665 Thestalos the Firestorm Monarch [12 decks], 2723 Spear Dragon [12 decks], 2761 Thunder Nyan Nyan [12 decks], 2623 Proto-Cyber Dragon [10 decks], 2611 Millennium Scorpion [7 decks], 2700 Asura Priest [7 decks], 2710 Lesser Fiend [6 decks], 2731 Frontier Wiseman [4 decks], 2782 Cave Dragon [4 decks], 2730 Fushi No Tori [3 decks], 2742 Possessed Dark Soul [3 decks], 2762 Serpentine Princess [3 decks], 2701 Great Long Nose [2 decks], 2712 Airknight Parshath [2 decks], 2721 Gray Wing [1 deck], 2739 Twin-Headed Behemoth [1 deck], 2777 Twin-Headed Wolf [1 deck]
+- cells will need: the same summon-trigger chain plus the continuous modifier readers (`p0.atk.Z` / `p0.def.Z`) and, where the card asks, a `prompt_pick` + `prompt_picks` target window rather than `answers`/`list_picks`.
+- harder than average: mixed families in one file; a bucket can span a summon trigger and a continuous modifier, which need different cells.
+
+**Bucket 2 - `custom_effects_monsters_2.gd`, 24 cards** (`game/duel/core/custom_effects_monsters_2.gd`)
+
+- ids: 2969 Giant Orc [15 decks], 2876 Gora Turtle [9 decks], 2895 Armor Exe [8 decks], 2965 Chaos Command Magician [6 decks], 3025 Cyber Raider [6 decks], 2840 Arsenal Bug [4 decks], 2855 Gravekeeper's Chief [4 decks], 3021 Blindly Loyal Goblin [4 decks], 3027 Mefist the Infernal General [4 decks], 2814 Royal Keeper [3 decks], 2857 Gravekeeper's Spear Soldier [3 decks], 2942 D.D. Crazy Beast [3 decks], 2836 Dark Scorpion Burglars [2 decks], 2843 Timeater [2 decks], 2844 Birdface [2 decks], 2849 A Man with Wdjat [2 decks], 2940 Amazoness Paladin [2 decks], 2968 Amazoness Blowpiper [2 decks], 2803 Newdoria [1 deck], 2835 Guardian Sphinx [1 deck], 2841 Wandering Mummy [1 deck], 2874 Giant Axe Mummy [1 deck], 2931 Pixie Knight [1 deck], 2939 Pitch-Dark Dragon [1 deck]
+- cells will need: the summon-trigger chain (`on_summon_or_flip` with how=normal/flip/special), the Battle-Phase-end tick, and a real Fusion Summon where the clause is gated on "Fusion Summoned"; declare `answers: [1]` for Yes on any dialog and two answers for a standby claim.
+- harder than average: several of these are gated on a real Fusion Summon (3183-class) and the harness has no op that places a card through a Fusion Summon it did not perform, so those stay unmeasurable until that op exists.
+
+**Bucket 3 - `custom_duel_ops.gd`, 5 cards** (`game/duel/core/custom_duel_ops.gd`)
+
+- ids: 2733 Susa Soldier [5 decks], 0 Blue-Eyes White Dragon [2 decks], 2744 Dark Ruler Ha Des, 2816 Maiden of the Aqua, 2922 Ultimate Obedient Fiend
+- cells will need: shared ops and predicate lists; the id may be a candidate rather than a handler, so read the array it sits in before writing a cell.
+- harder than average: predicate lists: a green cell here proves the predicate, not the card.
+
+**Bucket 4 - `custom_card_effects.gd`, 6 cards** (`game/duel/core/custom_card_effects.gd`)
+
+- ids: 2866 Helpoemer [4 decks], 2861 Mucus Yolk, 2986 Goblin of Greed, 2991 Maju Garzett, 3030 Great Maju Garzett, 3125 Berserk Gorilla
+- cells will need: the central dispatch tables; a cell has to reach the card through the same entry the engine uses, so check `handles()` first.
+- harder than average: these are dispatch tables, so the id may be a flag rather than a handler.
+
+**Bucket 5 - `custom_effects_monsters_2.gd`, 24 cards** (`game/duel/core/custom_effects_monsters_2.gd`)
+
+- ids: 3062 Guardian Elma [1 deck], 3097 Granadora [1 deck], 3113 Mataza the Zapper [1 deck], 2811 8-Claws Scorpion, 2813 Sasuke Samurai, 2817 Byser Shock, 2847 Charm of Shabti, 2850 Yomi Ship, 2854 Nightmare Horse, 2865 Moisture Creature, 2898 Magical Plant Mandragola, 2905 Decayed Commander, 2906 Great Phantom Thief, 2908 Neko Mane King, 2915 Second Goblin, 2925 Tribe-Infecting Virus, 2938 Helping Robo for Combat, 2947 Burning Beast, 2959 Koitsu, 2962 Royal Magical Library, 2967 Dimension Jar, 2974 Kiryu, 2975 Freezing Beast, 2987 Reflect Bounder
+- cells will need: the summon-trigger chain (`on_summon_or_flip` with how=normal/flip/special), the Battle-Phase-end tick, and a real Fusion Summon where the clause is gated on "Fusion Summoned"; declare `answers: [1]` for Yes on any dialog and two answers for a standby claim.
+- harder than average: several of these are gated on a real Fusion Summon (3183-class) and the harness has no op that places a card through a Fusion Summon it did not perform, so those stay unmeasurable until that op exists.
+
+**Bucket 6 - `custom_effects_horus.gd`, 2 cards** (`game/duel/core/custom_effects_horus.gd`)
+
+- ids: 3407 The True Sun God, 3408 Heart of the Blue-Eyes
+- cells will need: removal predicates shared by several cards; these are base ids, so confirm the engine does not already own the effect before writing anything.
+- harder than average: base ids; the custom layer is not reached for them unless the id is in `NATIVE_OVERRIDES`, so a cell may be impossible rather than merely unwritten.
+
+**Bucket 7 - `custom_effects_monsters_1.gd`, 17 cards** (`game/duel/core/custom_effects_monsters_1.gd`)
+
+- ids: 2538 Cyber End Dragon, 2546 Dark Paladin - Wave-Motion, 2552 Dragon Master Knight, 2583 Gandora-X the Blackmetal Rampaging Dragon, 2584 Gandora-X the Dragon of Demolition, 2600 Magical Scientist, 2613 Millennium-Eyes Illusionist, 2651 Spirit Reaper, 2674 True Exodia, 2699 The Hunter with 7 Weapons, 2741 Ryu Senshi, 2758 Spirit Ryu, 2767 Yamata Dragon, 2768 Inaba White Rabbit, 2785 Tyrant Dragon, 2794 Des Lacooda, 2795 Servant of Catabolism
+- cells will need: the same summon-trigger chain plus the continuous modifier readers (`p0.atk.Z` / `p0.def.Z`) and, where the card asks, a `prompt_pick` + `prompt_picks` target window rather than `answers`/`list_picks`.
+- harder than average: mixed families in one file; a bucket can span a summon trigger and a continuous modifier, which need different cells.
+
+**Bucket 8 - `custom_effects_monsters_2.gd`, 23 cards** (`game/duel/core/custom_effects_monsters_2.gd`)
+
+- ids: 2989 Metallizing Parasite - Lunatite, 2994 Gyaku-Gire Panda, 2996 Outstanding Dog Marron, 2997 Sasuke Samurai #2, 3000 Dark Flare Knight, 3001 Agido, 3002 Zolga, 3019 Thousand Needles, 3020 Fear from the Dark, 3026 Guardian Tryce, 3060 Guardian Baou, 3064 Keldo, 3066 Mudora, 3069 Arsenal Summoner, 3086 Chaos Necromancer, 3087 Hyper Hammerhead, 3093 Spirit of the Pot of Greed, 3115 Pinch Hopper, 3121 Gren Maju Da Eiza, 3123 Insect Princess, 3124 Black Tyranno, 3126 Balloon Lizard, 3127 Lord Poison
+- cells will need: the summon-trigger chain (`on_summon_or_flip` with how=normal/flip/special), the Battle-Phase-end tick, and a real Fusion Summon where the clause is gated on "Fusion Summoned"; declare `answers: [1]` for Yes on any dialog and two answers for a standby claim.
+- harder than average: several of these are gated on a real Fusion Summon (3183-class) and the harness has no op that places a card through a Fusion Summon it did not perform, so those stay unmeasurable until that op exists.
+
+Two things this split does **not** include. First, the 78 cards whose only appearance in `game/duel/` is a
+candidate list rather than a route: an entry in `NATIVE_TARGET_REMOVERS` or a `MONSTERS` predicate is not a
+handler for that card, and handing them out would produce cells that measure the predicate instead of the card.
+Second, the cards a lane already measured: 166 WORKS, 9 FIXED, 3 FAILS, 1 WORKS-PLACE. Those are verdicts,
+not work items, except the FAILS (section 7.1) and the 9 lane-verdict `NO HANDLER` cards, which need code before
+a cell is worth writing.
 
