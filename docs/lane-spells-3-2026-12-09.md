@@ -634,3 +634,15 @@ A card declared in a Spell/Trap or Field zone with `"c": 1` is placed FACE-DOWN.
 and every trigger that needs the card face-up is dead, with no error and no warning: the cell then reads as "the card
 did nothing". Declare such a card with no `c` flag (or `c: 0`). This lane lost a 3078 attempt to it; the instrument
 lane reports the same fact from the other side, so it is worth assuming it has cost other lanes verdicts they never saw.
+
+## RULE (provenance, decides whether a hand-activation cell can measure anything)
+
+Hand activation of an Equip Spell resolves IF AND ONLY IF the card is in the custom equip switch in
+`custom_effects_spells.gd` (the `2729, 2755, 2756, ...` list at line 830). Those cards resolve the activation
+themselves and write the equip link, so a hand-activation cell measures the card: this lane has ten of them green with
+their controls (2950, 3011, 3016, 3054, 3081, 3082, 3096, 3275, 3279, 3294).
+
+A card OUTSIDE that list (303 Axe of Despair, 2963 Autonomous Action Unit, 3017 Falling Down) hands its activation to the
+engine's own designate window, which cannot be answered from a cell: the run prints no after-state, the card never
+reaches the GY and nothing moves. Do not read that as the card doing nothing. Use `preequip` for those where the subject
+is the equip's EFFECT, or name the gap.
