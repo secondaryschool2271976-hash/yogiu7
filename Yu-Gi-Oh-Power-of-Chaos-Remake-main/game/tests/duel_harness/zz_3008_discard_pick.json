@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "3008 Twin Swords: the player picks WHICH card the cost sends to the GY (row 1 = 3142)",
+   "hand": [
+    [
+     3008,
+     3141,
+     3142
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3008,
+    "loc": "hand",
+    "kind": "activate",
+    "block_screen": true,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3142": true,
+    "p0.hand.has:3141": true,
+    "p0.hand.has:3008": false
+   },
+   "note": "MEASURED: at cost time 3008 has already left the hand, so the window lists the rest of the hand in pile order - row 0 was 3141, row 1 was 3142 (row 2 was an unrelated default-fixture card, which is how the first version of this cell went red with the patch applied). Control: the same board with list_picks [0] must send 3141. ZERO-CANDIDATE ARM NOT DELIVERED YET: measured that can_activate is NOT gated on the discard (with only 3008 in hand the card was still offered and 3008 left the hand), so the empty-hand case is a resolve-time early return, and the harness board that produces a genuinely empty hand at cost time still needs work."
+  }
+ ]
+}

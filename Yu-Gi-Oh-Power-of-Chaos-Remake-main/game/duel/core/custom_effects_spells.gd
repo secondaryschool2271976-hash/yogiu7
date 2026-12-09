@@ -1712,9 +1712,6 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.optional_effect(duel, p, 3054, func() -> void:
 					CustomDuelOps.return_destroyed_to_hand_from_gy(duel, p, 3054))
 				return true
-			if cid == 3008 or cid == 3052:
-				if CustomDuelOps.discard_matching_hand(duel, p, func(_d, _idx, _i): return true) == 0:
-					return false
 			# The local human player picks the monster (choose_zone_then: Yes = this one, No = next); CPU, net and
 			# replays keep the automatic pick.
 			var eq_pred: Callable = _equip_target_pred(p, cid)
@@ -1725,7 +1722,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					# Heart of Clear Water: destroyed if the equipped monster has 1300 ATK or more.
 					if CustomDuelOps.eff_atk(duel, tgt["p"], tgt["z"]) >= 1300:
 						CustomDuelOps.destroy_zone(duel, p, z)
-			CustomDuelOps.choose_zone_then(duel, p, eq_pred, true, false, eq_on_pick)
+			var eq_open := func() -> void:
+				CustomDuelOps.choose_zone_then(duel, p, eq_pred, true, false, eq_on_pick)
+			if cid == 3008 or cid == 3052:
+				# "Send 1 card from your hand to the Graveyard": WHICH card is the player's choice, so it is asked.
+				# discard_cost asks the local human and keeps the automatic pick for CPU/net/replay. The discard is the
+				# cost, so an empty hand means this card cannot be paid for and the effect does not proceed.
+				if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) <= 0:
+					return false
+				CustomDuelOps.discard_cost(duel, p, eq_open)
+				return true
+			eq_open.call()
 			return true
 		2736: # The Puppet Magic of Dark Ruler
 			var pm_plan: Dictionary = _puppet_plan(duel, p)
@@ -2433,8 +2440,15 @@ static func on_end_phase(duel, tp: int) -> void:
 				CustomDuelOps.draw_replicated(duel, pl, d_cnt)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2788) and pl == tp: # Spiritual Energy Settle Machine
 			var sz = CustomDuelOps.find_zone_of_id(duel, pl, 2788, true)
-			if sz >= 0 and CustomDuelOps.discard_matching_hand(duel, pl, func(_d, _idx, _i): return true) == 0:
-				CustomDuelOps.destroy_zone(duel, pl, sz)
+			if sz >= 0:
+				# "Discard 1 card from your hand during each of your Standby Phases. If you do not, destroy this card":
+				# WHICH card is the player's choice (discard_cost asks the local human, CPU/net/replay keep the
+				# automatic pick). With no card in hand there is nothing to discard and the card destroys itself.
+				# NOT wired yet: the "destroy this card instead of discarding" decline.
+				if CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_HAND) <= 0:
+					CustomDuelOps.destroy_zone(duel, pl, sz)
+				else:
+					CustomDuelOps.discard_cost(duel, pl, func() -> void: pass)
 
 
 static func on_continuous_enforce(duel) -> void:
