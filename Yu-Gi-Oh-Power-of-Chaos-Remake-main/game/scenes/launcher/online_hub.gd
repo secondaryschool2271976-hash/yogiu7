@@ -10,8 +10,12 @@ extends CanvasLayer
 ## 4) Invitaciones directas a duelo en tiempo real respetando la edicion elegida.
 
 signal launch_online_duel(game_id: String)
-signal open_deck_editor_requested(game_id: String)
+## El boton de dike del hub abre el UNICO dike online (SaveData.online_deck()), no el activo de la
+## edicion: un dike, dos puertas. `art_game` solo elige el aspecto del editor.
+signal open_online_deck_editor_requested(art_game: String)
 signal open_classic_lan_requested(game_id: String)
+## El aviso de "dike solo en este dispositivo" abre la sincronizacion de la cuenta.
+signal open_cloud_sync_requested
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const RankedTab := preload("res://scenes/launcher/ranked_tab.gd")
@@ -191,6 +195,14 @@ func _deck_card_count(game_id: String) -> int:
 	return 40
 
 
+## El dike online es uno solo para las dos ediciones online, asi que aqui se cuenta ese y no el activo
+## de la edicion que el jugador esta mirando. 0 es una respuesta: significa que no hay dike online.
+func _online_deck_card_count() -> int:
+	if is_instance_valid(SaveData) and not SaveData.data.is_empty():
+		return SaveData.online_deck_main_count()
+	return 0
+
+
 func _t(key: String) -> String:
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	if lang == "a":
@@ -226,6 +238,8 @@ func _t(key: String) -> String:
 			"installed_ready": return "جاهز للعب أونلاين"
 			"not_installed": return "غير مثبّت على جهازك"
 			"deck_info": return "مجموعتك: %d ورقة"
+			"online_deck_info": return "ديك الأونلاين: %d ورقة \u00b7 40..80"
+			"online_deck_local_only": return "الديك ده على الجهاز ده بس \u2014 اربط المزامنة عشان يوصلك على أجهزتك التانية."
 			"enter_online": return "دخول الأونلاين"
 			"tab_duel": return "المبارزة الأونلاين"
 			"tab_players": return "اللاعبين"
@@ -237,6 +251,7 @@ func _t(key: String) -> String:
 			"copy_code": return "نسخ الكود"
 			"copied_code": return "تم نسخ كود الغرفة: \u200e%s\u200e"
 			"edit_deck": return "تعديل المجموعة"
+			"edit_online_deck": return "ديك الأونلاين"
 			"mm_title": return "توفيق عشوائي أونلاين (مباراة فورية)"
 			"mm_desc": return "ابحث تلقائياً عن خصم عشوائي متصل الآن بنفس الإصدار (\u200e%s\u200e) وابدآ المبارزة فوراً"
 			"mm_start": return "بدء التوفيق العشوائي"
@@ -378,6 +393,8 @@ func _t(key: String) -> String:
 			"installed_ready": return "Listo para jugar online"
 			"not_installed": return "No instalado"
 			"deck_info": return "Tu mazo: %d cartas"
+			"online_deck_info": return "Mazo online: %d cartas \u00b7 40..80"
+			"online_deck_local_only": return "Este mazo solo esta en este dispositivo \u2014 vincula la sincronizacion para tenerlo en tus otros dispositivos."
 			"enter_online": return "Entrar Online"
 			"tab_duel": return "Duelo Online"
 			"tab_players": return "Jugadores"
@@ -389,6 +406,7 @@ func _t(key: String) -> String:
 			"copy_code": return "Copiar código"
 			"copied_code": return "Código copiado: %s"
 			"edit_deck": return "Editar Mazo"
+			"edit_online_deck": return "Mazo Online"
 			"mm_title": return "Emparejamiento Aleatorio Online"
 			"mm_desc": return "Busca automáticamente un oponente conectado en %s"
 			"mm_start": return "Buscar Partida"
@@ -529,6 +547,8 @@ func _t(key: String) -> String:
 		"installed_ready": return "Ready for Online"
 		"not_installed": return "Not installed"
 		"deck_info": return "Your Deck: %d cards"
+		"online_deck_info": return "Online Deck: %d cards \u00b7 40..80"
+		"online_deck_local_only": return "This deck is only on this device \u2014 link sync to have it on your other devices."
 		"enter_online": return "Enter Online"
 		"tab_duel": return "Online Duel"
 		"tab_players": return "Players"
@@ -540,6 +560,7 @@ func _t(key: String) -> String:
 		"copy_code": return "Copy Code"
 		"copied_code": return "Copied Room Code: %s"
 		"edit_deck": return "Edit Deck"
+		"edit_online_deck": return "Online Deck"
 		"mm_title": return "Random Online Matchmaking"
 		"mm_desc": return "Automatically pair with a random connected duelist in %s"
 		"mm_start": return "Find Random Match"
@@ -1550,21 +1571,33 @@ func _build_duel_view() -> void:
 	ed_info.add_child(ed_title)
 
 	var ed_deck := Label.new()
-	ed_deck.text = _t("deck_info") % _deck_card_count(_selected_game)
+	ed_deck.text = _t("online_deck_info") % _online_deck_card_count()
 	ed_deck.add_theme_font_size_override("font_size", 13)
 	ed_deck.add_theme_color_override("font_color", Color(0.86, 0.80, 0.68))
 	ed_info.add_child(ed_deck)
 
 	var deck_btn := Button.new()
-	deck_btn.text = _t("edit_deck")
+	deck_btn.text = _t("edit_online_deck")
 	deck_btn.custom_minimum_size = Vector2(140, 38)
 	deck_btn.pressed.connect(func() -> void:
 		if not Paths.has_game(_selected_game):
 			return
 		var g: String = _selected_game
 		close_all()
-		open_deck_editor_requested.emit(g))
+		open_online_deck_editor_requested.emit(g))
 	ed_row.add_child(deck_btn)
+
+	# Sin cuenta vinculada el dike no viaja: decirlo donde esta la cuenta de cartas, no callarlo.
+	if is_instance_valid(CloudSync) and not CloudSync.linked():
+		var ed_sync := Button.new()
+		ed_sync.text = _t("online_deck_local_only")
+		ed_sync.flat = true
+		ed_sync.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+		ed_sync.add_theme_font_size_override("font_size", 11)
+		ed_sync.add_theme_color_override("font_color", Color(0.98, 0.76, 0.36))
+		ed_sync.add_theme_color_override("font_hover_color", Color(1.0, 0.88, 0.55))
+		ed_sync.pressed.connect(func() -> void: open_cloud_sync_requested.emit())
+		body.add_child(ed_sync)
 
 	# Online Server Pool Selector (Competitive vs Deck Testing)
 	var pool_card := PanelContainer.new()

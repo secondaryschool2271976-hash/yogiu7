@@ -195,6 +195,9 @@ var _modal: Node = null
 var _new_rows := {}                 # 44f920/447ed0/44ea60: estado NEW por fila
 var _dirty := false
 var _swap := false
+## El editor esta editando el dike online (SaveData.online_deck()), no el activo de una edicion.
+## Cada escritura va a su clave: una edicion nunca se lleva una edicion del dike online.
+var _online := false
 var _swap_initial_main := 0
 var _swap_transition: RefCounted = preload("res://scenes/deck_editor/swap_arrow_transition.gd").new()
 var _swap_surface_cache := {}
@@ -308,6 +311,7 @@ func _init(game_id: String, mode := "edit") -> void:
 	game = game_id
 	_swap_transition.variant = game_id
 	_swap = mode == "swap"
+	_online = mode == "online"
 	_dir = "%s/deck_c/" % game
 
 
@@ -397,8 +401,8 @@ func _save_initial_deck_ydc() -> void:
 # --- datos ---------------------------------------------------------------------------------
 
 func _load_deck() -> void:
-	var saved := SaveData.deck(game)
-	var draft: Variant = SaveData.data.get("deck_drafts", {}).get(game)
+	var saved: Dictionary = SaveData.online_deck() if _online else SaveData.deck(game)
+	var draft: Variant = SaveData.data.get("deck_drafts", {}).get(_draft_key())
 	if not _swap and draft is Dictionary:
 		saved = draft
 	for zone in ["main", "side", "fusion"]:
@@ -407,7 +411,11 @@ func _load_deck() -> void:
 			ids.append(int(id))
 		_deck[zone] = ids
 		_deck_criteria[zone] = _stored_criterion(zone)
-	if not _swap:
+	if _online:
+		# El duelo online no manda side (lan_connect.gd:_deck_packet lleva principal y fusion), asi que
+		# el dike online no tiene zona de side: dejarla en pantalla seria un control que no hace nada.
+		_deck["side"] = []
+	if not _swap and not _online:
 		# 458610 ->436e80: Deck.ydc activo tambien figura en el catalogo publico (diferido para no trabar la apertura en movil).
 		_save_initial_deck_ydc.call_deferred()
 	_sort_deck()
@@ -1887,6 +1895,10 @@ func _zone_at(p: Vector2) -> int:
 		return BAG
 	if x < ZONE_LEFT:
 		return -1
+	if _online and y >= ZONE_MAIN_Y and y < ZONE_SIDE_Y:
+		# Dike online: no hay zona de side, asi que esa banda no es zona de nada. Devolver -1 la deja
+		# inerte: ni se coge ni se suelta una carta donde nadie la lee.
+		return -1
 	if y < ZONE_MAIN_Y:
 		return 0
 	return 1 if y < ZONE_SIDE_Y else 2
@@ -2341,7 +2353,8 @@ func _draw_counters() -> void:
 	var total: int = _deck["main"].size()
 	var total_font := _font_big if total >= MAIN_MIN else _font_big_red
 	total_font.draw_right(self, _counter_text(total), Vector2(positions[0], positions[2]))
-	_font_big.draw_right(self, _counter_text(_deck["side"].size()), Vector2(positions[0], positions[3]))
+	if not _online:
+		_font_big.draw_right(self, _counter_text(_deck["side"].size()), Vector2(positions[0], positions[3]))
 	_font_big.draw_right(self, _counter_text(_deck["fusion"].size()), Vector2(positions[0], positions[4]))
 
 func _counter_text(value: int) -> String:
@@ -2555,9 +2568,12 @@ func _deck_valid(deck: Dictionary) -> bool:
 func _autosave_deck() -> void:
 	if _swap or not _deck_valid(_deck):
 		return
-	SaveData.set_deck(game, _deck.duplicate(true))
+	if _online:
+		SaveData.set_online_deck(_deck.duplicate(true))
+	else:
+		SaveData.set_deck(game, _deck.duplicate(true))
 	_store_criteria()
-	SaveData.data.get_or_add("deck_drafts", {}).erase(game)
+	SaveData.data.get_or_add("deck_drafts", {}).erase(_draft_key())
 	SaveData.save()
 	_dirty = false
 
@@ -2567,7 +2583,7 @@ func _autosave_deck() -> void:
 func _exit_tree() -> void:
 	if _swap or _leaving or not _dirty or _deck_valid(_deck):
 		return
-	SaveData.data.get_or_add("deck_drafts", {})[game] = _deck.duplicate(true)
+	SaveData.data.get_or_add("deck_drafts", {})[_draft_key()] = _deck.duplicate(true)
 	SaveData.save()
 
 
@@ -2590,13 +2606,19 @@ func _leave() -> void:
 		return
 	_leaving = true
 	set_process(false)
-	SaveData.set_deck(game, _deck.duplicate(true))
-	SaveData.data.get_or_add("deck_drafts", {}).erase(game)
+	if _online:
+		SaveData.set_online_deck(_deck.duplicate(true))
+	else:
+		SaveData.set_deck(game, _deck.duplicate(true))
+	SaveData.data.get_or_add("deck_drafts", {}).erase(_draft_key())
 	_dirty = false
 	_save_settings()
 	SaveData.save()
 	Audio.play_sfx("%s/voice/internal/return.wav" % game)
-	Game.open_title(game, "deck")
+	if _online:
+		Game.close_online_deck_editor()
+	else:
+		Game.open_title(game, "deck")
 
 
 func _set_filter(filter: String) -> void:
@@ -2642,6 +2664,8 @@ func _copy_limit_used(id: int) -> int:
 func _rule_ok(id: int, src: int, dest: int) -> bool:
 	if src == dest:
 		return false
+	if _online and dest == 1:
+		return false
 	if dest != BAG and not (src in [0, 1, 2] and dest in [0, 1, 2]):
 		# 448e80: copias en el mazo por debajo del limite (53fd30).
 		if _copy_limit_used(id) >= _copy_limit(id):
@@ -2662,6 +2686,8 @@ func _rule_ok(id: int, src: int, dest: int) -> bool:
 ## 448090: caben `count` cartas mas en dest.
 func _capacity_ok(dest: int, count: int) -> bool:
 	if dest == -1:
+		return false
+	if _online and dest == 1:
 		return false
 	if dest == BAG:
 		return true
@@ -2948,6 +2974,20 @@ func _decks_dir() -> String:
 	return Paths.save_dir.path_join(DECKS_DIR)
 
 
+## Clave de guardado a la que pertenece lo que se esta editando. El dike online tiene la suya, asi que
+## un borrador o un guardado del editor online nunca escribe en el dike activo de una edicion.
+func _draft_key() -> String:
+	return "online" if _online else game
+
+
+## Importar un .ydc desde el editor. En el editor del dike online el archivo se guarda y la coleccion
+## se completa, pero NO se convierte en el dike activo de ninguna edicion: el dike online vive aparte y
+## el activo de la edicion es el del jugador offline.
+func _import_ydc(path: String, custom_name: String, defer_save: bool, ready_made: bool) -> Dictionary:
+	return SaveData.import_ydc_to_all_games(path, custom_name, defer_save, ready_made,
+			"" if _online else game, not _online)
+
+
 func _deck_files() -> PackedStringArray:
 	var out := PackedStringArray()
 	if not DirAccess.dir_exists_absolute(_decks_dir()):
@@ -3064,7 +3104,7 @@ func _import_many(raw_names: PackedStringArray) -> void:
 			deck[z] = ints
 		if Ydc.save(tmp, deck, SaveData.deck_file_header()):
 			# ready_made: la copia va a la pestana de conjuntos listos, no a la de importados.
-			var res := SaveData.import_ydc_to_all_games(tmp, label, true, true, game)
+			var res := _import_ydc(tmp, label, true, true)
 			if bool(res.get("ok", false)):
 				names.append(str(res.get("name", label)))
 			elif str(res.get("error", "")) == "deck_refused":
@@ -3076,7 +3116,7 @@ func _import_many(raw_names: PackedStringArray) -> void:
 		return
 	for i in range(names.size() - 1, 0, -1):
 		# No cap on the number of decks. Write the profile once at the end, not once per deck.
-		SaveData.import_ydc_to_all_games(_decks_dir().path_join(names[i] + ".ydc"), names[i], true, false, game)
+		_import_ydc(_decks_dir().path_join(names[i] + ".ydc"), names[i], true, false)
 	SaveData.save()
 	_import(names[0])
 
@@ -3204,7 +3244,7 @@ func _finish_deck_save(deck_name: String, code: String, warning := "") -> void:
 	if not Ydc.save(path, _deck, SaveData.deck_file_header(true)):
 		_code_status("تعذر حفظ ملف الديك", true)
 		return
-	var res: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true, false, game)
+	var res: Dictionary = _import_ydc(path, deck_name, true, false)
 	if not bool(res.get("ok", false)):
 		_code_status("تعذر إضافة الديك إلى الديكات المستوردة", true)
 		return
@@ -3329,7 +3369,7 @@ func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 	if not Ydc.save(path, deck, SaveData.deck_file_header(true)):
 		_code_status(_recover_failure_text("تعذر حفظ ملف الديك."), true)
 		return
-	var imported: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true, false, game)
+	var imported: Dictionary = _import_ydc(path, deck_name, true, false)
 	if not bool(imported.get("ok", false)):
 		_code_status(_recover_failure_text("تعذر إضافة الديك إلى الديكات المستوردة."), true)
 		return
@@ -3414,7 +3454,7 @@ func _import_external_many(paths: PackedStringArray) -> void:
 		return
 	var decks: Array = []
 	for path: String in paths:
-		var res := SaveData.import_ydc_to_all_games(path, "", false, false, game)
+		var res := _import_ydc(path, "", false, false)
 		if not bool(res.get("ok", false)):
 			if str(res.get("error", "")) == "deck_refused":
 				_message("warning", "dlg_ok_ok_derr", Vector2(-1, -1), PackedStringArray([_import_refusal_text(res)]))
@@ -3512,17 +3552,17 @@ func _import(name: String) -> void:
 	var head := Ydc.header(path)
 	var expected := SaveData.deck_file_header()
 	if head.size() != 8 or not Ydc.header_matches(head, expected):
-		var cross := SaveData.import_ydc_to_all_games(path, name, false, false, game)
+		var cross := _import_ydc(path, name, false, false)
 		if bool(cross.get("ok", false)):
 			_accept_import(cross["deck"])
 			return
 	var cleaned: Dictionary = preload("res://core/native_deck_import.gd").filter(deck, game, SaveData.data.collection, _copy_limit, COPY_VARIANTS, CardDB.by_id)
 	if not cleaned.removed.is_empty():
-		var cross := SaveData.import_ydc_to_all_games(path, name, false, false, game)
+		var cross := _import_ydc(path, name, false, false)
 		if bool(cross.get("ok", false)):
 			_accept_import(cross["deck"])
 			return
-	SaveData.import_ydc_to_all_games(path, name, false, false, game)
+	_import_ydc(path, name, false, false)
 	_accept_import(cleaned.deck)
 
 ## Texto de un import rechazado porque el dike trae cartas que esta version no tiene o no puede

@@ -217,7 +217,12 @@ func _save_pending_changes() -> void:
 			var deck_val: Variant = _screen.get("_deck")
 			var dirty_val: Variant = _screen.get("_dirty")
 			if bool(dirty_val) and deck_val is Dictionary and _screen.has_method("_deck_valid") and bool(_screen.call("_deck_valid", deck_val)):
-				SaveData.set_deck(str(_screen.get("game")), (deck_val as Dictionary).duplicate(true))
+				if bool(_screen.get("_online")):
+					# El editor esta editando el dike online: escribirlo como activo de una edicion seria
+					# pisar el dike offline del jugador con el dike de online.
+					SaveData.set_online_deck((deck_val as Dictionary).duplicate(true))
+				else:
+					SaveData.set_deck(str(_screen.get("game")), (deck_val as Dictionary).duplicate(true))
 				_screen.set("_dirty", false)
 			if _screen.has_method("_save_settings"):
 				_screen.call("_save_settings")
@@ -794,6 +799,30 @@ func open_deck_editor(game: String) -> void:
 		goto(scr.new(target_game))
 	else:
 		push_error("Game.open_deck_editor: failed to load/instantiate deck_editor.gd")
+
+
+## El editor del dike online: la misma pantalla, atada al unico dike que usan los duelos online
+## (SaveData.online_deck()) en vez del activo de una edicion. `art_game` solo decide el aspecto
+## (arte, musica, topes): los dos juegos online comparten pool y limites, asi que un solo dike vale
+## para los dos.
+##
+## La primera vez que se abre, el dike online se copia del activo de esa edicion si se puede jugar,
+## y la copia se marca como hecha: arranca donde el jugador esta y despues los dos dikes se separan.
+func open_online_deck_editor(art_game := "yugi") -> void:
+	var target := art_game if art_game in GAMES else "yugi"
+	if is_instance_valid(SaveData) and not SaveData.data.is_empty():
+		SaveData.seed_online_deck_from(target)
+	current_game = target
+	var scr: Script = load("res://scenes/deck_editor/deck_editor.gd")
+	if scr != null and scr.can_instantiate():
+		goto(scr.new(target, "online"))
+	else:
+		push_error("Game.open_online_deck_editor: failed to load/instantiate deck_editor.gd")
+
+
+## Salir del editor del dike online vuelve al lanzador, que es donde vive el menu online.
+func close_online_deck_editor() -> void:
+	open_launcher()
 
 
 ## Visor de repeticiones del duelo: `what` = "demo" (Repeticion) o "tutorial".

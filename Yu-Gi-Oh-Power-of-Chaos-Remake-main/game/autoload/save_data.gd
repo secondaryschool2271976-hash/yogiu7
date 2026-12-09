@@ -17,6 +17,14 @@ var _startup_checked: Dictionary = {}
 var _broken_cards_repaired := false
 ## Save key: the extra-card grant already ran for this save.
 const EXTRA_GRANT_FLAG := "extra_cards_granted"
+## El unico dike que usan los duelos online, guardado aparte de los dikes activos por edicion
+## (data["decks"][game]). Es una clave de primer nivel y no una cuarta entrada de "decks" porque
+## todo lo que recorre "decks" da por hecho que las claves son GAMES (reparacion de cartas,
+## ensure_game, _decks_snapshot en online_service.gd).
+const ONLINE_DECK_KEY := "online_deck"
+## Se escribe la primera vez que se abre el editor del dike online, haya copiado algo o no, para que
+## la siembra ocurra una sola vez y no meses despues por sorpresa.
+const ONLINE_DECK_SEEDED_KEY := "online_deck_seeded"
 
 
 func _ready() -> void:
@@ -564,6 +572,84 @@ func set_deck(game: String, deck_data: Dictionary) -> void:
 	save()
 
 
+## El unico dike que usan los duelos online (ONLINE_DECK_KEY), con la misma forma que el activo de una
+## edicion.
+
+## {"main": [...], "fusion": [...], "side": [...]} con ids enteros; zonas vacias si no hay nada.
+func online_deck() -> Dictionary:
+	return _deck_zones(data.get(ONLINE_DECK_KEY))
+
+
+## Cartas del dike online. Es lo que enseña el menu online ("N/40..80"); el menu no debe leer
+## la forma guardada por su cuenta.
+func online_deck_main_count() -> int:
+	return (online_deck().get("main", []) as Array).size()
+
+
+func set_online_deck(deck_data: Dictionary) -> void:
+	data[ONLINE_DECK_KEY] = _deck_zones(deck_data)
+	save()
+
+
+## Copia normalizada de un dike guardado. Nunca devuelve las listas del llamador: el editor muta
+## _deck en sitio y el guardado tiene que ser una copia.
+static func _deck_zones(raw: Variant) -> Dictionary:
+	var out := {"main": [], "fusion": [], "side": []}
+	if not (raw is Dictionary):
+		return out
+	for zone: String in ["main", "fusion", "side"]:
+		var list: Variant = (raw as Dictionary).get(zone)
+		if not (list is Array):
+			continue
+		var ids: Array = []
+		for v: Variant in list:
+			ids.append(int(v))
+		out[zone] = ids
+	return out
+
+
+func online_deck_empty() -> bool:
+	var d := online_deck()
+	return (d["main"] as Array).is_empty() and (d["fusion"] as Array).is_empty() \
+			and (d["side"] as Array).is_empty()
+
+
+func online_deck_seeded() -> bool:
+	return bool(data.get(ONLINE_DECK_SEEDED_KEY, false))
+
+
+## Llena el dike online UNA vez desde el dike activo de una edicion, y solo si ese dike se puede
+## jugar (40..80 en el principal). Devuelve true si copio.
+##
+## Copia principal y fusion, nunca el side: el duelo online no manda side (lan_connect.gd:_deck_packet
+## lleva principal y fusion), asi que arrastrarlo seria un control que no hace nada.
+## La marca se escribe aunque no haya copiado: la siembra es un intento, no una espera.
+func seed_online_deck_from(game: String) -> bool:
+	if online_deck_seeded():
+		return false
+	if not online_deck_empty():
+		# Ya hay un dike online guardado: no se pisa nunca, aunque falte la marca.
+		data[ONLINE_DECK_SEEDED_KEY] = true
+		save()
+		return false
+	data[ONLINE_DECK_SEEDED_KEY] = true
+	var copied := false
+	if game in GAMES:
+		var decks_var: Variant = data.get("decks")
+		if decks_var is Dictionary:
+			var source := _deck_zones((decks_var as Dictionary).get(game, {}))
+			var size: int = (source["main"] as Array).size()
+			if size >= 40 and size <= 80:
+				data[ONLINE_DECK_KEY] = {
+					"main": (source["main"] as Array).duplicate(),
+					"fusion": (source["fusion"] as Array).duplicate(),
+					"side": [],
+				}
+				copied = true
+	save()
+	return copied
+
+
 func _new_game(initial_game := "") -> Dictionary:
 	var fresh := {"version": VERSION, "collection": {}, "decks": {}, "stats": {}, "seen": {}}
 	for game in GAMES:
@@ -858,7 +944,10 @@ func base_name_for_unique(name: String) -> String:
 ## unlocks/ensures the required card copies in the player's collection, and saves a normalized
 ## .ydc copy in saves/decks/ with the current installation's header so it works in every Deck Editor.
 ## defer_save: skip the profile write at the end so a bulk import can call save() once.
-func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false, ready_made := false, only_game := "") -> Dictionary:
+## apply_active: false guarda el archivo y la coleccion pero NO lo convierte en el dike activo de
+## ninguna edicion. Lo usa el editor del dike online, donde el archivo es una copia del dike online y
+## escribir el activo de la edicion seria pisar el dike offline del jugador.
+func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false, ready_made := false, only_game := "", apply_active := true) -> Dictionary:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()
 	if data.is_empty():
@@ -963,7 +1052,7 @@ func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save 
 		var user_imported: Dictionary = data.get_or_add("user_imported_decks", {})
 		user_imported[safe_name] = true
 	var active_applied := false
-	if total_cards > 0:
+	if total_cards > 0 and apply_active:
 		# only_game: el dike se importa desde el editor de un duelista concreto y solo ese duelista lo
 		# recibe como dike activo. Sin duelista (importar desde el menu) se aplica a las tres ediciones.
 		var targets: Array[String] = []

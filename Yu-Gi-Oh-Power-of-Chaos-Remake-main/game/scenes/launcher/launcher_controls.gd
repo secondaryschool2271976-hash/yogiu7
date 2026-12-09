@@ -541,6 +541,11 @@ func _request_import_save() -> void:
 	_import_dialog.popup_file_dialog()
 
 
+## Abre el dialogo de sincronizacion desde otra pantalla (p. ej. el aviso del dike online).
+func open_cloud() -> void:
+	_cloud_dialog.popup_centered()
+
+
 func open_ydc_import() -> void:
 	_ydc_dialog.popup_file_dialog()
 

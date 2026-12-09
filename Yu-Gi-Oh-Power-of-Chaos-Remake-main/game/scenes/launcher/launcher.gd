@@ -277,7 +277,8 @@ func _setup_online_controls() -> void:
 	if show_ui:
 		_online_hub = preload("res://scenes/launcher/online_hub.gd").new()
 		_online_hub.launch_online_duel.connect(_launch_online_duel)
-		_online_hub.open_deck_editor_requested.connect(_open_online_deck_editor)
+		_online_hub.open_online_deck_editor_requested.connect(_open_online_deck_editor)
+	_online_hub.open_cloud_sync_requested.connect(_open_cloud_sync)
 		_online_hub.open_classic_lan_requested.connect(_open_online_classic_lan)
 		add_child(_online_hub)
 		if is_instance_valid(Online) and not Online.is_logged_in() and not Online.startup_prompt_dismissed:
@@ -324,6 +325,11 @@ func _open_account_login() -> void:
 	if _leaving or _online_hub == null or not is_instance_valid(_online_hub):
 		return
 	_online_hub.call("open_login", "")
+
+
+func _open_cloud_sync() -> void:
+	if is_instance_valid(_controls):
+		_controls.open_cloud()
 
 
 func _setup_reward_controls() -> void:
@@ -626,7 +632,8 @@ func _open_online_deck_editor(game_id: String) -> void:
 		_online_hub.queue_free()
 		_online_hub = null
 	Audio.stop_music()
-	Game.open_deck_editor(game_id)
+	# El dike online, no el activo de la edicion: un dike, dos puertas.
+	Game.open_online_deck_editor(game_id)
 
 
 func _open_online_classic_lan(game_id: String) -> void:
