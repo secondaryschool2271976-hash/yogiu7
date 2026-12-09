@@ -2244,3 +2244,19 @@ From the engine-gaps lane, both measured on the release tree:
 - A flow act that consumes the pending-destruction word unconditionally will destroy the card whether or not the
   engine recorded it, so assert the board on the act that does not consume the word - `battle_destroy`, not
   `battle_destroy_flow`. Three instances so far.
+
+## Two fixture traps and one run-cost fact (2026-12-10)
+
+Both traps produce a green that is about the fixture rather than the card, and both cost a lane a run tonight:
+
+- A mutation that deletes the card the act names tests the fixture, not the card. Clearing hand slot 0 (`0xa11fb8`) so
+  the named card is gone aborts the step before it runs, and the cell reads NO_DECLARED_CLAIM with two guards instead
+  of measuring anything. Mutate the cost, not the card.
+- A preequipped board proves a card's effect applies, never that a player can reach it. A fixture that writes the equip
+  link directly produces a correct-looking board and a green cell, and the card can still be unactivatable - which is
+  what 3275 turned out to be.
+
+Run cost, so nobody reads a cap as a refusal: the 13-cell `probe_627_witchs_apprentice.json` takes about 150 seconds
+here, so it does not fit in a single 120-second invocation, and a 115-second cap prints ten cells and no verdict. Start
+it detached with its output and its exit code written to files, then read them back. A run killed mid-file is not a
+refusal, and a refusal (exit 3) is not a result.
