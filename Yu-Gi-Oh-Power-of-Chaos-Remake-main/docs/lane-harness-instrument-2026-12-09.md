@@ -371,3 +371,26 @@ While a designate pick is outstanding, any open dialog is now treated as the win
 window outside the list prints
 `!! DESIGNATE window msg=N is NOT in DESIGNATE_MSGS and its literal is '...': the feed answers it anyway`.
 That line is how the list gets extended from evidence instead of from the windows someone happened to see.
+
+## 15. Blank cards in the base pack, and what an accept actually commits
+
+**Blank cards** (`/tmp/data/common/db/cards.json`, 1114 rows): four rows have an empty eng name AND an empty
+eng description - internal_id **1250, 1251, 1257, 1258**. Nine have an empty description: those four plus
+1903, 1920, 1921, 1922, 1923, where 1920-1923 are token slots and empty is correct. All four blanks are in
+the base pack only; `assets/cards/extra_cards.json` has none and does not contain them. So 1258 is one of a
+cluster, not a one-off.
+
+**The accept does not commit by itself.** The answer reaches the port's selection routine, which calls
+`f564ef0(e, p, z)` (`duel/core/duel_port_k.gd:769`), and that has three gates:
+
+```
+if f54f910(m.u16(e), p, z) == 0: return 0          # the effect's own target validator
+if _k_player(e) == 0 and f579890() == 0: return 0  # f579890 reads 0xa114a8 & 0x201: the CLICK bits must still be set
+f564e70(e, p, z)                                    # the commit
+```
+
+So a designate can close the window on the right card and still commit nothing: either the effect's own
+validator refuses that location, or the click state was gone on the frame the accept landed. That is the
+shape behind "monster-zone targets apply, S/T targets do not" (1213/1181 vs 1539/1158). The probe that
+separates them: print `0xa114a8`, `m.u16(e)`, the `(p, z)` passed and the return of `f54f910(effect, p, z)`
+at the accept, for a monster-target window and an S/T-target window in the same run.
