@@ -249,3 +249,46 @@ That is the half that still does nothing on the ladder decks.
 - Designate answers pick the first legal target in the engine's list, so a cell that needs a
   named target must leave it as the only legal one. SGR-A does: the hand holds one legal
   Valkyrie and the GY holds only Sigrun, which is Level 9 and out of the bound.
+
+### 3905 Valkyrie Erste - clause 2 implemented and measured, clause 1 is a NAMED GAP
+
+Clause 2 ("If you control a Valkyrie monster other than Valkyrie Erste: You can banish 1 monster
+from your opponent's GY, then this card's ATK becomes the banished monster's original ATK, until
+the end of this turn") is in `can_activate`/`resolve` on the field-ignition branch, hopt slot 1.
+`can_activate` holds the printed condition (another face-up Valkyrie under this player's control)
+and "there is a monster in the opponent's GY", so the effect cannot open with nothing to resolve.
+The original ATK is read **before** the banish: `banish_from_pile` shifts the pile, so the index
+the pick returned stops naming the same card afterwards. It is `orig_stat`, not `eff_atk`, so a
+monster that was boosted while it was on the field still contributes its printed number.
+
+`erste_cells.json`, both cells in one run, `EXIT code=0`:
+- ERT-A GREEN: Erste (1600) plus 3906 face-up, one monster in the opponent's GY (81, original
+  ATK 2400) -> `p0.atk.0` reads 2400 and `p1.banish.has:81` is true. Two claims, so a green
+  cannot come from the ATK alone. The GY holds one legal monster, so the designate has one legal
+  target and the cell is not reading whichever row the engine listed first.
+- ERT-A-CONTROL GREEN: the same board and the same GY with Erste alone. `can_activate` reads
+  false and the act is refused; ATK stays 1600 and nothing is banished. It declares
+  `allow_static_expect` because its claim is that the number does not move.
+
+Red control: with the resolver branch disabled (`if false and cid == 3905`) the same run reads
+`expected p0.atk.0 == 2400.0, got 1600` and `expected p1.banish.has:81 == true, got false`, ERT-A
+RED, `EXIT code=1`; the control cell stayed green; source restored, no other diff.
+
+**Clause 1 is not implemented, and it is not just unimplemented - it has no reachable path.**
+"If this card is Special Summoned from your hand by a Spell effect: You can add 1 Valkyrie
+monster from your Deck to your hand." Two reads would carry it, and both exist:
+`ss_src_loc` (set in `special_summon_from_pile`, custom_duel_ops.gd:3372, read inside the summon
+hook by monsters_1.gd:2038 for the hand case) says the summon came from the hand, and
+`summon_source` (custom_duel_ops.gd:2415) names the summoner. But every `special_summon_from_pile`
+call with `LOC_HAND` in `custom_effects_spells.gd` is card-specific - Elemental HEROes (3162 Fake
+Hero, 3171 HERO's Bond, 3274 Rose Bud), Red-Eyes, Level 7s, unions, rituals - and **no Spell in
+the pool special summons a Valkyrie from the hand**. The trigger therefore cannot fire on any
+real card, so a handler for it could never be measured green and its red control could never be
+shown. Building it would be exactly the half-written handler that reads as done. Left at the IDS
+line as a named gap.
+
+One thing worth recording for whoever picks this up: `summoned_by` (the zone record
+`summon_source` reads first) is written only from `state["native_intent"]` in `f5422b0`
+(duel_prims.gd:606), so the **custom** Spell path writes no record at all. A custom-Spell
+hand summon would have to be read from `state["resolving_card"]` inside the hook, which is the
+second branch of `summon_source`, not the record.
