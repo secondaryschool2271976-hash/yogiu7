@@ -21,7 +21,7 @@ const IDS: Array[int] = [
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
 	3615, 3697, 3698, 3900, 3915, 3902,
-	3236, 3282, 3284, 3285, 3290, 3299
+	3236, 3282, 3284, 3285, 3290, 3299, 3295
 ]
 
 
@@ -534,6 +534,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return _hf_four_in_gy(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _hf_deck_normals(duel, p).is_empty()
 	if cid == 3282: # Feather Shot: a face-up "Elemental HERO Avian" of mine
 		return CustomDuelOps.count_faceup_id(duel, p, 2555) > 0
+	if cid == 3295: # Neos Fusion: a Neos-material Fusion of exactly 2 in the Extra Deck, both in my hand, Deck or field
+		return not _nf_targets(duel, p).is_empty()
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -1054,6 +1056,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3282: # Feather Shot: the target's attack count, and every other monster of mine locked out of attacking
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) == 2555, true, false, func(pick) -> void:
 			_fs_grant(duel, p, int(pick["z"])))
+		return true
+	if cid == 3295: # Neos Fusion: send the two materials from hand, Deck or field to the GY, then Special Summon it
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _nf_sources(d, p, CustomDuelOps.raw_id(d, idx)).size() == 2, true, func(fi: int) -> void:
+			_nf_fuse(duel, p, fi))
 		return true
 	match cid:
 		1532: # Skull Lair: elige el monstruo a destruir; su Nivel N = monstruos a desterrar del Cementerio
@@ -3467,3 +3473,92 @@ static func _fs_grant(duel, p: int, z: int) -> void:
 	for zz in 5:
 		if zz != z and CustomDuelOps.zone_idx(duel, p, zz) != 0:
 			CustomDuelOps.set_zflag_net(duel, p, zz, "cannot_attack_turn", t)
+
+
+## Neos Fusion (3295): "Send from your hand, Deck, or field to the GY, the Fusion Materials that are mentioned on a
+## Fusion Monster that mentions exactly 2 monsters as material, including "Elemental HERO Neos", then Special Summon
+## that Fusion Monster from your Extra Deck, ignoring its Summoning conditions." The Extra Deck rows that meet
+## "exactly 2 materials including Neos" are 2563 (Neos + Yubel 3230), 2564, 3220 and 3262. Unlike Miracle Contact the
+## Graveyard and the banished pile are NOT legal sources, which is what the negative cell checks.
+static func _nf_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		if _nf_sources(duel, p, fid).size() == 2:
+			out.append(fid)
+	return out
+
+
+## One entry per material: [loc, index, card_idx], where loc 0 = a field zone index, 1 = a hand index, 4 = a Deck
+## index. Empty means at least one material is nowhere it is allowed to be.
+static func _nf_sources(duel, p: int, fid: int) -> Array:
+	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+	if recipe.size() != 2 or not (2561 in recipe):
+		return []
+	var out: Array = []
+	var used: Array = []
+	var first_idx: int = 0
+	for spec: int in recipe:
+		var found: Array = []
+		for zz in 5:
+			var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
+			if zx != 0 and not (("z:%d" % zz) in used) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx, spec, true, first_idx):
+				found = [0, zz, zx]
+				used.append("z:%d" % zz)
+				break
+		if found.is_empty():
+			for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+				var hx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
+				if not (("h:%d" % hi) in used) and _miracle_match(duel, hx, spec, false, first_idx):
+					found = [1, hi, hx]
+					used.append("h:%d" % hi)
+					break
+		if found.is_empty():
+			for di in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+				var dx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, di)
+				if not (("d:%d" % di) in used) and _miracle_match(duel, dx, spec, false, first_idx):
+					found = [4, di, dx]
+					used.append("d:%d" % di)
+					break
+		if found.is_empty():
+			return []
+		if first_idx == 0:
+			first_idx = int(found[2])
+		out.append(found)
+	return out
+
+
+static func _nf_fuse(duel, p: int, fi: int) -> void:
+	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+	var srcs: Array = _nf_sources(duel, p, fid)
+	if srcs.size() != 2:
+		return
+	# "Send ... to the GY": the hand and Deck indices shift as cards leave, so the cards to send are collected first
+	# and then found again by id. A field zone index stays valid through the whole send.
+	var hand_ids: Array = []
+	var deck_ids: Array = []
+	for src: Array in srcs:
+		match int(src[0]):
+			0:
+				CustomDuelOps.send_zone_to_gy(duel, p, int(src[1]))
+			1:
+				hand_ids.append(int(CustomDuelOps.raw_id(duel, int(src[2]))))
+			_:
+				deck_ids.append(int(CustomDuelOps.raw_id(duel, int(src[2]))))
+	for hid: int in hand_ids:
+		var hgi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, hid)
+		if hgi >= 0:
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hgi, p, CustomDuelOps.LOC_GRAVE)
+	for did: int in deck_ids:
+		var dgi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, did)
+		if dgi >= 0:
+			CustomDuelOps.send_from_deck_to_gy(duel, p, dgi)
+	var sfi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+	if sfi < 0:
+		return
+	# "ignoring its Summoning conditions": a Special Summon and not a Fusion Summon, so no record_fusion_check.
+	CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p, true, false, -1, true)
+	# "You cannot Special Summon for the rest of this turn after this card resolves": the engine's absolute lock, the
+	# same flag Millennium Ankh and Non Aggression Area read, which carries no archetype exception. Set AFTER the
+	# summon above or the card blocks the monster it just brought out.
+	CustomDuelOps.set_pflag_net(duel, p, "cannot_summon_until_turn", CustomDuelOps.turn_number(duel))

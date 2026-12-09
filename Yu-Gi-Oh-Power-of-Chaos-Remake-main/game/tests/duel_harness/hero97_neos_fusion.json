@@ -1,0 +1,100 @@
+{
+ "_note": "3295 Neos Fusion. Text: 'Send from your hand, Deck, or field to the GY, the Fusion Materials that are mentioned on a Fusion Monster that mentions exactly 2 monsters as material, including \"Elemental HERO Neos\", then Special Summon that Fusion Monster from your Extra Deck, ignoring its Summoning conditions.' Recipe used: 2563 Elemental HERO Neos Kluger = Neos (2561) + Yubel (3230). Cell 1 puts Yubel in the DECK, which is the clause Miracle Contact does not have, so a handler that only copied Miracle Contact fails it. Cell 3 puts both materials in the GRAVEYARD only, where Neos Fusion may not reach, so it must not be offered.",
+ "scenarios": [
+  {
+   "name": "3295 Neos Fusion OFFERED: Neos Kluger in the Extra Deck, Neos in hand and Yubel in the DECK",
+   "hand": [
+    [
+     3295,
+     2561
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3295,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "deck_only": [
+    [
+     3230
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3295 Neos Fusion EFFECT: the hand Neos and the Deck Yubel go to the GY and Neos Kluger (2563) lands",
+   "hand": [
+    [
+     3295,
+     2561
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3295,
+      "loc": "hand",
+      "resolve": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2563
+   },
+   "deck_only": [
+    [
+     3230
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3295 NEGATIVE: both materials only in the GRAVEYARD, which Neos Fusion may not use, so it is not offered",
+   "hand": [
+    [
+     3295
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2561,
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3295,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}
