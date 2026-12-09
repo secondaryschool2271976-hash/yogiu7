@@ -239,12 +239,50 @@
     "card": 3265,
     "loc": "field",
     "z": 0,
-    "kind": "activate"
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
     "p0.atk.0": 3000,
     "p0.grave.has:2555": false
+   }
+  },
+  {
+   "name": "3265 CONTROL (cost arm): GY holds no HERO, cannot activate, ATK stays 2500; proves the gain needs a legal banish, does not isolate +500 from other board effects",
+   "grave": [
+    [
+     2521
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3265,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3265,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.atk.0": 2500,
+    "p0.grave.has:2521": true
    }
   }
  ]
