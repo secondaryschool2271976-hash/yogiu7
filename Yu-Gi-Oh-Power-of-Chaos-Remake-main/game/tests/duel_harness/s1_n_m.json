@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1004 Remove Trap: designate only + auto_answer -1 at act level",
+   "note": "Printed text: Destroys 1 face-up Trap Card on the field. auto_answer -1 keeps the port out of the window without relying on sa_declared, and designate names the back row (loc 5, z 0).",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1004,
+      "frames": 320,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "S1 N 1009 De-Spell: designate only + auto_answer -1 at act level",
+   "note": "Same combination on the Spell target.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1009,
+      "frames": 320,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  }
+ ]
+}

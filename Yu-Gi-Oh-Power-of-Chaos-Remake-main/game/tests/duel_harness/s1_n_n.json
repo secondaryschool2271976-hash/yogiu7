@@ -1,0 +1,166 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE designate loc5 z0",
+   "note": "Probe: which designate encoding addresses p1's S/T slot that holds 328. The DESIGNATE line prints the raw_id it resolved; 65535 means the slot it named is empty.",
+   "record_only": true,
+   "record_reason": "probe: the raw_id the designate feed resolves for each loc/z encoding",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1004,
+      "frames": 200,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "PROBE designate loc5 z5",
+   "note": "Probe: which designate encoding addresses p1's S/T slot that holds 328. The DESIGNATE line prints the raw_id it resolved; 65535 means the slot it named is empty.",
+   "record_only": true,
+   "record_reason": "probe: the raw_id the designate feed resolves for each loc/z encoding",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1004,
+      "frames": 200,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "PROBE designate loc0 z5",
+   "note": "Probe: which designate encoding addresses p1's S/T slot that holds 328. The DESIGNATE line prints the raw_id it resolved; 65535 means the slot it named is empty.",
+   "record_only": true,
+   "record_reason": "probe: the raw_id the designate feed resolves for each loc/z encoding",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1004,
+      "frames": 200,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 0,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

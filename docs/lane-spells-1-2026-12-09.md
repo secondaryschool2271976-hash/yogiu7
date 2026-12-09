@@ -478,3 +478,22 @@ So the fed/consumed answer is **neither fed nor consumed**: in the designate-onl
 window exists for the harness, and in the answers case the engine answers inside the window. The opponent-monster
 row still resolves with the same declarations (319/1043/1027), so the S/T row remains a separate, unmeasured class.
 Both cards stay UNMEASURED; nothing here says the cards are broken.
+
+## The designate feed cannot address the back row on this tree (22:50)
+
+`auto_answer: -1` at act level plus designate-only **does** open the window (msg 129 / msg 107 stay open at
+scenario end: `PROMPT LEFT OPEN`), and the feed then reports the click it aimed:
+
+```
+DESIGNATE click frame (timeout): slot p1 loc5 i0 raw_id=65535
+DESIGNATE fed 30 frame(s) of click to p1 loc5 i0 (card 65535)
+```
+
+`raw_id=65535` is an EMPTY slot, and the board is not empty: `FIELD CHECK p1 z5 declared=328 got=328 up=true`
+appears in the same run. Three encodings tried in `s1_n_n.json` - `loc5/z0`, `loc5/z5`, `loc0/z5` - all resolve
+to `raw_id=65535`. So on this tree the designate feed's `f5419b0(p, loc, i)` cannot name a card in the back row,
+which is a harness-side gap, not a card and not a cell-recipe problem. The opponent-monster row addresses fine
+with the same machinery, so the two rows use different addressing and only the monster row is covered.
+
+Both cards stay UNMEASURED. The clean negative for the instrument lane: the window opens (so the answers
+declaration is not the blocker any more), the click is aimed, and it lands on 65535.
