@@ -10684,6 +10684,16 @@ func _query(duel, q: String) -> Variant:
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
+		"cannormal":
+			# pP.cannormal.<card id>[.<0|1>] = may that card be NORMAL summoned right now, without (0, the default) or
+			# with (1) a tribute. A summon gate is a property of the card in this state, not of a board slot, so the key
+			# takes an id rather than a zone. Before this reader the gate could only be printed (:6142), never asserted,
+			# so a cell that "proved" a gate existed was green on a tree where the gate was missing.
+			return CustomCardEffects.can_normal_summon(duel, p, int(parts[2]), parts.size() >= 4 and int(parts[3]) != 0)
+		"canspecial":
+			# pP.canspecial.<card id>[.<loc>.<zone>] = may that card be SPECIAL summoned from loc (default 11, hand) into
+			# zone (default 0). Same reason as cannornormal: the answer existed at :6144 and had no key to be asserted with.
+			return CustomCardEffects.can_special_summon(duel, p, int(parts[2]), int(parts[3]) if parts.size() >= 4 else 11, int(parts[4]) if parts.size() >= 5 else 0)
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
