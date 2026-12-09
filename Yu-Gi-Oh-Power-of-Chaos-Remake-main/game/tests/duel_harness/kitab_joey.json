@@ -30,9 +30,9 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.field.0": 2678,
-    "p0.up.0": false,
-    "p1.up.0": true
+    "p1.field.0": 2678,
+    "p1.up.0": false,
+    "p0.up.0": true
    }
   },
   {
