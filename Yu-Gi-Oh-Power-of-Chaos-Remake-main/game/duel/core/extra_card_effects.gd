@@ -130,7 +130,10 @@ const SPEC_MASKED_HERO := 9050
 ## 3683 Plasma, 3687 Dreadnought Master, 3688 Dusktopia, 3689 Defender, 3694 Dread Servant. The six added on
 ## 2026-12-08 were in the pool with that exact prefix and were missing from this list, so 3258 Dangerous could
 ## not use any of them as its "1 Destiny HERO" material: the card read as implemented and did nothing.
-const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3626, 3627, 3628, 3633, 3641, 3643, 3683, 3687, 3688, 3689, 3694]
+## "Destiny HERO" monsters in the pool. 3916 Dreadmaster is here because it IS a Destiny HERO (its own reader skips
+## itself); 3704 Double Dude is still missing from this list - a separate finding, not changed here, because it would
+## move what 3687/3694 may pick out of the GY and no cell covers that yet.
+const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3626, 3627, 3628, 3633, 3641, 3643, 3683, 3687, 3688, 3689, 3694, 3916]
 const NEOS_IDS := [2561, 2562, 3212, 3227]
 const NEOSPACIAN_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246]
 
@@ -884,6 +887,22 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			# layer and this continuous arm was the extra one: it made the gain permanent and doubled
 			# it inside the window (6500 against 2800 + one 1850).
 			pass
+		3916:
+			# Destiny HERO - Dreadmaster (c97942172), clause 3: "The ATK/DEF of this card become the combined
+			# original ATK of all other Destiny HERO monsters you control." A reader, not a gain: the printed
+			# stat is 0/0, so the whole value comes from here and with the arm removed the card reads 0.
+			var dh_sum := 0
+			for dz_i in 5:
+				if dz_i == z:
+					continue
+				var dz = DuelMem.zone(p, dz_i)
+				var dz_idx = m.u16(dz) & 0xfff
+				if dz_idx == 0 or (m.u8(dz + 6) & 2) == 0:
+					continue
+				if duel.cards.id_of(dz_idx) in DESTINY_HERO_IDS:
+					dh_sum += CustomDuelOps.base_atk(duel, dz_idx)
+			m.set_u32(out + 4, dh_sum)
+			m.set_u32(out + 8, dh_sum)
 	return Vector2i(atk_add, def_add)
 
 

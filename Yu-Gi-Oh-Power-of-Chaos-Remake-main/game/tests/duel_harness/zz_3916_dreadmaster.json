@@ -1,0 +1,95 @@
+{
+ "scenarios": [
+  {
+   "name": "zz_3916_atk_is_sum_of_other_destiny_heroes",
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3622,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3628,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3916,
+    "loc": "field",
+    "z": 0,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.field.0": 3916,
+    "p0.atk.0": 1100,
+    "p0.def.0": 1100
+   }
+  },
+  {
+   "name": "zz_3916_ignores_a_non_destiny_hero",
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3916,
+    "loc": "field",
+    "z": 0,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 0,
+    "p0.def.0": 0
+   }
+  },
+  {
+   "name": "zz_3916_alone_reads_zero",
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3916,
+    "loc": "field",
+    "z": 0,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 0,
+    "p0.def.0": 0
+   }
+  }
+ ]
+}

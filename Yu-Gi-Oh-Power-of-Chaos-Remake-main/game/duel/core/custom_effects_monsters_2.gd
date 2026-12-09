@@ -10,7 +10,9 @@ extends RefCounted
 ## 3613, 3625 and 3695 were each lost that way). Arms in hook functions (on_summon_or_flip, on_destroyed,
 ## on_battle_end, on_damage_calc, ...) do NOT need an entry, because hooks dispatch by event rather than through
 ## handles() - that is why 3230 Yubel and 3184 Darkbright work with no IDS line - but adding one costs nothing.
-## After adding a card, re-run tools/audit_custom_effects_ids.py: it lists every id this file names that no module
+## After adding a card, run res://tests/tools/probe_router_reach.tscn (xvfb + --data=): it prints, for every pool card
+## that prints an effect, whether the router reaches it, whether the id is named in duel code, or neither. It replaces the
+## old tools/audit_custom_effects_ids.py reference here, which pointed at a script that does not exist.
 ## can route, and the answer should be a short list of hook-only arms you can account for.
 
 const IDS: Array[int] = [
