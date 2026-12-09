@@ -1,0 +1,14 @@
+{"scenarios": [
+ {"name": "2761 Thunder Nyan Nyan placed AFTER the setup enforce pass: the board takes the card, the continuous arm then destroys it, and the GY is the measured delta",
+  "hand": [[2761], [2000]], "field": [[], []], "first": 0,
+  "act": {"kind": "st_native", "p": 0, "steps": [
+    {"op": "place_after_setup", "card": 2761, "p": 0, "frames": 30},
+    {"op": "expect_fd", "p": 0, "z": 0, "frames": 1, "allow_missing": true}
+  ]},
+  "expect": {"p0.grave.has:2761": true}},
+ {"name": "CONTROL (must fail): the same placement claiming the card STAYS on the field - if that reads green the enforce arm never ran and the cell above proves nothing",
+  "expect_fail": true,
+  "hand": [[2761], [2000]], "field": [[], []], "first": 0,
+  "act": {"kind": "st_native", "p": 0, "steps": [{"op": "place_after_setup", "card": 2761, "p": 0, "frames": 30}]},
+  "expect": {"p0.field.0": 2761}}
+]}
