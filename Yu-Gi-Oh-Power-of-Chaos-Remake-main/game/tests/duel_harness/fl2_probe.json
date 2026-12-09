@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE A: read level/race/atk of 37 81 2000 2882 2899 and flip 539 by summon",
+   "field": [
+    [
+     {"card": 37, "zone": 0, "c": 0},
+     {"card": 81, "zone": 1, "c": 0},
+     {"card": 2000, "zone": 2, "c": 0},
+     {"card": 2882, "zone": 3, "c": 0},
+     {"card": 2899, "zone": 4, "c": 0}
+    ],
+    [
+     {"card": 539, "zone": 0, "c": 11}
+    ]
+   ],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1, "auto_dlg": true, "frames": 200, "ui_ans": 0, "jdlg": 1},
+   "expect": {
+    "p0.level.0": 999, "p0.level.1": 999, "p0.level.2": 999, "p0.level.3": 999, "p0.level.4": 999,
+    "p0.race.0": 999, "p0.race.1": 999, "p0.race.2": 999, "p0.race.3": 999, "p0.race.4": 999,
+    "p0.atk.0": 999, "p0.atk.2": 999,
+    "p1.up.0": true, "p1.events.draw": 999
+   }
+  },
+  {
+   "name": "PROBE B: flip summon 539 by the ui route, read hand/deck counts",
+   "field": [
+    [],
+    [
+     {"card": 539, "zone": 0, "c": 11}
+    ]
+   ],
+   "act": {"p": 1, "z": 0, "kind": "native_flip_summon", "auto_dlg": true, "frames": 200, "ui_ans": 0},
+   "expect": {"p1.up.0": true, "p1.hand.count": 999, "p1.deck.count": 999, "p1.events.draw": 999}
+  }
+ ]
+}
