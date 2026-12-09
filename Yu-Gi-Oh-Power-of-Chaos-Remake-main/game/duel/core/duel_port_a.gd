@@ -564,13 +564,16 @@ func f4052b0() -> int:
 			f541cb0(DuelMem.MOVING_CARD, zone)
 			var source := animation_location(p, z, 0, m.u8(zone + 6))
 			m.set_u32(zone, m.u32(zone) & 0xfffbffff)
-			# "but banish it when it leaves the field": a copy carrying the zone flag banishes instead of going to the
-			# Graveyard. f543610(p, z, 1) is the same removal with the destination as a parameter, so this is a
-			# diversion rather than a second removal path. This is the one site every destruction route reaches:
-			# f54e250 -> f54de00 issues 0x79, custom destroy_zone reaches f54de00 too, and battle (f54cf50 -> 0x7a)
-			# resolves its destruction through this same handler. NAMED GAP: CustomDuelOps.send_zone_to_gy
-			# (custom_duel_ops.gd:2124) calls f544300 directly and never passes here, so a card removed by that custom
-			# path is not diverted. Neither of the two consumers today is removed that way.
+			# "but banish it when it leaves the field": a copy carrying the armed rider banishes instead of going to
+			# the Graveyard. f543610(p, z, 1) is the same removal with the destination as a parameter, so this is a
+			# diversion rather than a second removal path. This is NOT the one site every destruction route reaches,
+			# and the two routes it misses are covered below the handlers rather than here: f54e250 -> f54de00 issues
+			# 0x79 and custom destroy_zone reaches f54de00 too, but battle (f54cf50 -> 0x7a) goes to f4054b0 and moves
+			# the card itself, and CustomDuelOps.send_zone_to_gy (custom_duel_ops.gd:2124) calls f544300 directly.
+			# Both reach the Graveyard write, so the rider is also read at f544300 (duel_prims.gd:489), which covers
+			# every route that reaches the Graveyard; this handler keeps its diversion for the animation and the zone
+			# clear it performs. Measured: hero97_bol_battle2.json is red with the diversion only here and green with
+			# the write covered (tests/duel_harness/DESTRUCTION_ROUTES_ENGINE.md).
 			if CustomDuelOps.banishes_on_leave(self, p, z):
 				f543610(p, z, 1)
 			else:

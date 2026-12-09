@@ -69,13 +69,13 @@ func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 	if (fl & 4) != 0:
 		return 0
 	var was_set_facedown: bool = z >= 5 and (m.u8(zone + 6) & 2) == 0
-	# UNION SUBSTITUTION, and it has to be here rather than only in CustomDuelOps.destroy_zone: this handler is the one
-	# site every destruction route reaches (the native destroy f54e250 -> 0x79, custom destroy_zone -> here, and battle
-	# f54cf50 -> 0x7a -> here), while destroy_zone is the custom path alone. Measured 2026-12-09: a Union-equipped host
-	# killed in battle had its link and union_equipped flag intact at the destroy decision and nothing consulted them,
-	# because the substitution lived only in destroy_zone's equip block. Before the zone is marked dead, so the monster
-	# is never recorded as destroyed at all. Known gap, named by the same rule's author: CustomDuelOps.send_zone_to_gy
-	# (custom_duel_ops.gd:2124) calls f544300 directly and never passes here, so a card removed that way is not diverted.
+	# UNION SUBSTITUTION IS NOT CONSULTED HERE, and this is the destruction route that still lacks it: native effect
+	# destruction (f54e250 -> this function -> 0x79) never passes CustomDuelOps.destroy_zone, so a Union-equipped host
+	# destroyed by an engine effect loses the host and the Union with it. The other two routes are covered elsewhere -
+	# battle at _m_battle_destroy (duel_port_m.gd:1330), where the equip link and union_equipped are still present, and
+	# a custom destroy at destroy_zone's equip block. Battle does NOT reach this function: f54cf50 issues 0x7a and
+	# f4054b0 moves the card itself. Adding the guard here would change the native effect route's resolution, so it is
+	# named and not taken; a route-by-store table with the three routes is tests/duel_harness/DESTRUCTION_ROUTES_ENGINE.md.
 	m.set_u16(zone + 0x90, fl | 4)
 	f54dcf0(p, z)
 	var pbit := 0x8000 if p != 0 else 0
