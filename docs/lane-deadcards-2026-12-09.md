@@ -520,3 +520,19 @@ CONTROL BROKEN, because Gaia's own ATK is 2300 - a control value has to be one o
 Printed: "Banish any monster destroyed by battle with this card." `deadlane_2710_2611_battle.json`: 2710 (2100) attacks
 2555 and destroys it, and the claims are `p1.banish.has:2555` true with `p1.grave.has:2555` false - the destroyed card
 really goes to the banish pile, not the Graveyard. GREEN, asserted=2.
+
+### 11l. 2731 Frontier Wiseman and 2739 Twin-Headed Behemoth - what stopped them today
+
+**2739 Twin-Headed Behemoth** needs a destruction and then an End Phase tick. `seq` has no destroy step: its step loop
+carries only `normal_summon`, `end_turn`, `next_turn`, `bounce` and plain `activate` (`duel_harness.gd:9545-9640`), and a
+real battle cannot run inside `seq`. The handler itself is `on_destroyed` -> `schedule_delayed(..., PHASE_EP,
+"revive_behemoth")` (`custom_effects_monsters_1.gd:2580`). One destroy step in `seq` would unlock it.
+
+**2731 Frontier Wiseman** needs a Spell whose effect targets a Warrior you control, activated for real. I tried 303 Axe
+of Despair from the hand onto 37 Gaia with 2731 on the field, declaring both `list_picks` and `declare_picks`. The run
+printed no after-state line, the Axe never reached the Graveyard, and in the control (no Wiseman) Gaia's ATK stayed
+2300, so the equip never applied either: the activation did not resolve at all. That is an unresolved route, not a card
+finding, so no cell ships for it - a RED from it would blame the card for my fixture. `preequip` cannot stand in,
+because it links an already-placed card and skips the activation that the negation is about.
+
+Both are queued with the reason rather than half-measured.
