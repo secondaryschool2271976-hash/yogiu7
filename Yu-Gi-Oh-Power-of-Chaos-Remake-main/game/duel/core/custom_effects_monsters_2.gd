@@ -2002,6 +2002,32 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	# 3256 Masked HERO Furnace clause 2: "If you Special Summon a non-FIRE 'HERO' Fusion Monster(s) (except during the
+	# Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand
+	# (even if not), but banish it when it leaves the field."
+	# ss_src_loc == LOC_FUSION is the Fusion Summon discriminator, measured: a real Fusion Summon reads 12 at this hook
+	# and the same card revived by Monster Reborn reads 14, so the same comparison refuses a revival. FIRE is 4, from
+	# monster_attr = (prop >> 29) & 7 over all 867 pool rows. The rider is armed on the copy that lands.
+	if kind == "special" and cid != 3256 \
+			and int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_FUSION \
+			and CustomDuelOps.can_opt(duel, p, 3256, 1):
+		var fu_idx = CustomDuelOps.zone_idx(duel, p, z)
+		if fu_idx != 0 and CustomDuelOps.is_extra_deck_monster(duel, fu_idx) \
+				and CustomDuelOps.name_matches(duel, fu_idx, "hero") \
+				and CustomDuelOps.monster_attr(duel, fu_idx) != 4 \
+				and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3256) >= 0 \
+					or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3256) >= 0):
+			CustomDuelOps.optional_effect(duel, p, 3256, func() -> void:
+				CustomDuelOps.mark_opt(duel, p, 3256, 1)
+				var fu_gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3256)
+				var fu_loc = CustomDuelOps.LOC_GRAVE
+				if fu_gi < 0:
+					fu_gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3256)
+					fu_loc = CustomDuelOps.LOC_HAND
+				if fu_gi >= 0:
+					var fu_nz = CustomDuelOps.special_summon_from_pile(duel, p, fu_loc, fu_gi, p, true, false)
+					if fu_nz >= 0:
+						CustomDuelOps.arm_banish_on_leave(duel, p, 3256))
 	if cid == 3628 and kind == "special" and int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_GRAVE and not bool(CustomDuelOps.pflags(duel, p).get("disk_cmd_used", false)):
 		# Destiny HERO - Disk Commander clause 2: "If this card is Special Summoned from the GY: You can draw 2
 		# cards. You can only use this effect of "Destiny HERO - Disk Commander" once per Duel." ss_src_loc is the

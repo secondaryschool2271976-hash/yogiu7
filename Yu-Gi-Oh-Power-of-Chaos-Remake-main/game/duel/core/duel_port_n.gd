@@ -985,6 +985,27 @@ func f57c440() -> int:
 	var flags := m.u16(0xa15bee)
 	if not (flags & 1):
 		return 0
+	# One clear per SUMMON EVENT, not per turn and not per call: this function is re-entered several times
+	# inside one summon (measured: flags 261 then 293, same descriptor 0x4000, one dispatch on each), so a clear
+	# on every entry wipes the key the first dispatch just claimed and the second one fires. Bit 0 of the flags
+	# word is the engine's own "summon pending" bit: the 0 -> 1 transition is the start of a summon, and that is
+	# the only moment the dedupe key is cleared. A card that comes back to the hand and is summoned again is a
+	# new 0 -> 1 transition, so it still fires.
+	var _sof_st: Dictionary = CustomDuelOps.state(self)
+	var _sof_pending: int = flags & 1
+	# A summon EVENT is either the pending bit rising, or the engine writing a different summon descriptor.
+	# The bit alone is not enough: measured on a same-turn second Normal Summon (Double Summon), the flags word
+	# never drops bit 0 between the two summons, so the 0 -> 1 transition never happens and the second summon
+	# found the dedupe key still claimed by the first and paid nothing. The descriptor does move between the two
+	# summons (0x4040 then 0x4140, constant across all ten entries of each), so a descriptor change is the second
+	# signal. Both are read at this one site, which is the only place that clears the key.
+	var _sof_desc: int = m.u32(0xa15be0)
+	var _sof_rose: bool = _sof_pending != 0 and int(_sof_st.get("sof_pending", 0)) == 0
+	var _sof_desc_moved: bool = int(_sof_st.get("sof_desc", -1)) != _sof_desc
+	if _sof_rose or _sof_desc_moved:
+		_sof_st["sof_done"] = ""
+	_sof_st["sof_pending"] = _sof_pending
+	_sof_st["sof_desc"] = _sof_desc
 	var desc := m.u32(0xa15be0)
 	if not (flags & 2) or not (desc & 1):
 		var handler: int = [0, 0x57aca0, 0x57b140, 0x57b6e0, 0x57bb60, 0x57bd40, 0x57c0c0][(flags & 0x1c) >> 2]

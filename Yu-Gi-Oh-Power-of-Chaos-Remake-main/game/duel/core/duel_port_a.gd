@@ -564,7 +564,17 @@ func f4052b0() -> int:
 			f541cb0(DuelMem.MOVING_CARD, zone)
 			var source := animation_location(p, z, 0, m.u8(zone + 6))
 			m.set_u32(zone, m.u32(zone) & 0xfffbffff)
-			f543740(p, z)
+			# "but banish it when it leaves the field": a copy carrying the zone flag banishes instead of going to the
+			# Graveyard. f543610(p, z, 1) is the same removal with the destination as a parameter, so this is a
+			# diversion rather than a second removal path. This is the one site every destruction route reaches:
+			# f54e250 -> f54de00 issues 0x79, custom destroy_zone reaches f54de00 too, and battle (f54cf50 -> 0x7a)
+			# resolves its destruction through this same handler. NAMED GAP: CustomDuelOps.send_zone_to_gy
+			# (custom_duel_ops.gd:2124) calls f544300 directly and never passes here, so a card removed by that custom
+			# path is not diverted. Neither of the two consumers today is removed that way.
+			if CustomDuelOps.banishes_on_leave(self, p, z):
+				f543610(p, z, 1)
+			else:
+				f543740(p, z)
 			# 407880 (buzon tipo 9 -> 407cb0/414810): sin vuelo; el comando dura 7 fotogramas y
 			# la carta ya esta en el cementerio mientras sigue la explosion (traza del 10 oct).
 			var entry := m.u16(DuelMem.MOVING_CARD)

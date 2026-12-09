@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "3256 clause 2 POSITIVE: non-FIRE HERO Fusion (2559 Flame Wingman) Fusion Summoned, Furnace returns from the GY and is banished when it leaves",
+   "note": "Same drive as nocode_fusion.json's green NC-CTRL cell (Polymerization 1003 + 2555 Avian + 2557 Burstinatrix into 2559 Flame Wingman, a WIND HERO Fusion), with 3256 in the GY. The clause must offer to Special Summon it; ss_src_loc is 12 (LOC_FUSION) at that landing, which is the discriminator, and the copy is armed so destroying it banishes it instead of sending it to the GY. Red before the clause exists: 3256 stays in the GY and never reaches the field. Then the landed copy is destroyed (the custom destroy route) and the rider must send it to the banish pile: banish.has:3256 true, grave.has:3256 false.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3256
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 2559,
+    "p0.field.1": 0,
+    "p0.banish.has:3256": true,
+    "p0.grave.has:3256": false
+   }
+  },
+  {
+   "name": "3256 clause 2 NEGATIVE: the same drive with a FIRE HERO Fusion (3148 Phoenix Enforcer) - the clause must not fire",
+   "note": "Same hand, same picks, same act, only the Extra Deck target differs and it is FIRE. The clause must not offer anything: no prompt, 3256 stays in the GY. A predicate that always answers true passes the positive and fails this arm.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3256
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3148
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3148,
+    "p0.grave.has:3256": true,
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

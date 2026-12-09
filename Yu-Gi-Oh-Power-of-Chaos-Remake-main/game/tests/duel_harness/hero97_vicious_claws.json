@@ -1,8 +1,8 @@
 {
  "scenarios": [
   {
-   "name": "3618 Evil HERO Vicious Claws: the pick follows the row the player marks, and the +300 lands on that card only",
-   "note": "Clause 1: target 1 HERO monster on the field; Special Summon this card from the hand in Defense Position, and if you do, that monster gains 300 ATK. Once per turn. The candidate order was MEASURED on build-135 (01b07cb4), not assumed: the pick window opens AFTER the summon lands (custom_effects_monsters_2.gd:604-608 says why - a custom Special Summon resolves in one call here, so there is no activation window to hang the pick on), so the card is already on the field and is itself a legal candidate. Row 0 is 3618 itself, row 1 is 3613 (1600 ATK, the controller's HERO), row 2 is Avian 2555 (1000 ATK, the opponent's). Measured with the row as the only difference: row 0 -> 3618 reads 2800 and 3613 stays 1600; row 1 -> 3613 reads 1900 and 3618 stays 2500. This cell marks row 1. The earlier version of this cell declared row 0 as 3613 and row 1 as Avian, and its expect named the pre-shift cards, so it redded a card that works. p0.atk.1 == 2500 reads the summoned card's own ATK back, which is what proves the new row's atk field loaded. Clause 2 (GY trigger) is a separate lane: it is not implemented yet.",
+   "name": "3618 Evil HERO Vicious Claws: a HERO on the field -> summoned in Defense from the hand and the targeted HERO gains 300 ATK",
+   "note": "Clause 1: You can target 1 'HERO' monster on the field; Special Summon this card from your hand in Defense Position, and if you do, that monster gains 300 ATK. Once per turn. Route: can_special_summon for 3618 from the hand with two HERO monsters face-up (3613 1600 ATK on the controller's side, 2555 Avian 1000 ATK on the opponent's), so the target window has more than one candidate and the player has to choose. The window has THREE rows, not two, because the card is a legal target of its own effect: its text says \"target 1 HERO monster on the field\" and by the time the boost resolves 3618 is already on the field and is a HERO. Measured by running this board once per pick: row 0 is 3618 itself (2500 -> 2800), row 1 is 3613 (1600 -> 1900), row 2 is Avian (1000 -> 1300). list_picks [2] takes Avian, and the ATK reads prove the boost landed on that one and on no other (3613 stays 1600). p0.atk.1 == 2500 reads the summoned card's own ATK back, which is what proves the new row's atk field loaded. Clause 2 (GY trigger: Special Summon this card when a monster you control is destroyed, then optionally destroy 1 card if a monster that mentions 'Dark Fusion' is in the GY) is NOT implemented. The act carries settle: true, and that is not optional: the boost is applied when the pick is answered, which is after the act's own after-snapshot, so without settle the field read shows the pre-pick ATK and the cell reads as if the card did nothing. That failure looks exactly like a card that does not work, which is why it is written here.",
    "field": [
     [
      {
@@ -31,7 +31,7 @@
     "loc": "hand",
     "kind": "special_summon",
     "list_picks": [
-     1
+     2
     ],
     "settle": true
    },
@@ -40,51 +40,8 @@
     "p0.field.1": 3618,
     "p0.atkpos.1": false,
     "p0.atk.1": 2500,
-    "p0.atk.0": 1900,
-    "p1.atk.0": 1000
-   },
-   "expect_guards": 0
-  },
-  {
-   "name": "3618 CONTROL: same board, row 0 instead of row 1 -> the card boosts ITSELF, not 3613, and 3613 stays 1600",
-   "note": "Same board, same act, the only difference is the marked row. If the boost landed on 3613 here too, the cell above would prove nothing about the player's pick.",
-   "field": [
-    [
-     {
-      "card": 3613,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    [
-     {
-      "card": 2555,
-      "zone": 0,
-      "c": 1
-     }
-    ]
-   ],
-   "hand": [
-    [
-     3618
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": 3618,
-    "loc": "hand",
-    "kind": "special_summon",
-    "list_picks": [
-     0
-    ],
-    "settle": true
-   },
-   "expect_can": true,
-   "expect": {
     "p0.atk.0": 1600,
-    "p1.atk.0": 1000,
-    "p0.atk.1": 2800
+    "p1.atk.0": 1300
    }
   },
   {

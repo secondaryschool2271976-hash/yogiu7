@@ -521,6 +521,52 @@ static func zflags(duel, p: int, z: int) -> Dictionary:
 		st["zone_flags"][k] = {}
 	return st["zone_flags"][k]
 
+## "but banish it when it leaves the field": true when the copy in zone (p, z) must go to the banish pile instead of
+## the Graveyard. Read by the engine's 0x79 handler (duel_port_a.gd f4052b0), which is the one site every destruction
+## route passes through: native effect destruction (f54e250 -> f54de00), custom destroy_zone (-> f54de00) and battle
+## (f54cf50 -> 0x7a -> that handler's resolution). Armed by whichever effect put the copy on the field, on that copy's
+## own zone, so a flag can never outlive the copy: move_zone_state carries zone flags with the card, and the zone key
+## is cleared when the zone empties.
+## Armed per (player, card id) by whichever effect put that copy on the field, consumed by that copy's removal. A zone
+## flag cannot carry this: the engine ISSUES its removal message (0x79) and the caller clears the zone state
+## (clear_zone_state at custom_duel_ops.gd:2657 and duel_port_e.gd:144) before the queue drains, so by the time the
+## 0x79 handler runs the zone's flags are already gone - measured on 3709, where the handler saw
+## {"spell_immune": false} for a zone that carried banish_on_leave two frames earlier.
+static func arm_banish_on_leave(duel, p: int, cid: int) -> void:
+	var st = state(duel)
+	var tbl: Dictionary = st.get("bol_armed", {})
+	var k := "%d:%d" % [p & 1, cid]
+	tbl[k] = int(tbl.get(k, 0)) + 1
+	st["bol_armed"] = tbl
+
+
+## Same question asked of a raw entry address, for the write itself (duel_prims.gd f544300). Battle reaches the pile
+## through f4054b0 and never through f4052b0, so the diversion cannot live only in the 0x79 handler.
+static func banishes_on_leave_entry(duel, entry_addr: int) -> bool:
+	var entry: int = duel.m.u32(entry_addr)
+	if (entry & 0xfff) == 0:
+		return false
+	return _consume_bol(duel, (entry >> 12) & 1, raw_id(duel, entry & 0xfff))
+
+
+static func _consume_bol(duel, p: int, cid: int) -> bool:
+	var st = state(duel)
+	var tbl: Dictionary = st.get("bol_armed", {})
+	var k := "%d:%d" % [p & 1, cid]
+	var n := int(tbl.get(k, 0))
+	if n <= 0:
+		return false
+	tbl[k] = n - 1
+	st["bol_armed"] = tbl
+	return true
+
+
+static func banishes_on_leave(duel, p: int, z: int) -> bool:
+	var idx = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	return _consume_bol(duel, p, raw_id(duel, idx))
+
 
 ## El estado personalizado de un monstruo (ATK/DEF, banderas, contadores, trampa-monstruo) se guarda por "p:z".
 ## Si el motor lo cambia de zona (control), el estado viaja con el: se mueve la clave y el destino queda sin estado previo.

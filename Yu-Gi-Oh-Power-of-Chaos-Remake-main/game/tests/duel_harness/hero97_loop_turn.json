@@ -1,0 +1,43 @@
+{
+ "scenarios": [
+  {
+   "name": "2848 across a real turn: Normal Summon, engine turn loop, second copy summoned and paid",
+   "note": "Second arm of the summon-trigger dedupe pair, and the cell that killed the earlier 'nothing clears the once-per-turn flag' finding. Two copies of 2848 in hand: summon the first on turn 1 (pays 500, p1.lp 7500), then seq op end_turn clicks the scene's End Phase plate (set_frame_input(0x200,0,{},5) for one frame, the same call turn_run makes) and lets the engine's own state machine run the turn loop, then the second copy is summoned on turn 2. Measured: the once-per-turn flag DuelMem.pl(p)+8 bit 0x10 goes 16 -> 0 exactly at the turn transition, the second summon is offered (mask 0x11) and pays 500, p1.lp 7000. Writing a phase byte and pumping frames does NOT drive that transition; the plate click does.",
+   "hand": [
+    [
+     2848,
+     2848
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2848
+     },
+     {
+      "op": "end_turn",
+      "frames": 260
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2848
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2848,
+    "p1.lp": 7000
+   }
+  }
+ ]
+}

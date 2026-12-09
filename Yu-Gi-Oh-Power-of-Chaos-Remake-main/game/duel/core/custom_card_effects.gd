@@ -703,6 +703,11 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	# still dispatches by hand would otherwise do. A double fire is silent and worse than a dead trigger.
 	if str(CustomDuelOps.state(duel).get("sof_done", "")) == CustomDuelOps.sof_key(p, z, cid, kind):
 		return
+	# Claim this landing for the CURRENT summon event. Any other call site that dispatches the same
+	# (player, zone, card, kind) inside the same event is dropped by the guard above; the event boundary is
+	# the clear at the top of duel_port_n.f57c440 and the pile route's own clear, so a genuine second summon
+	# (bounce to hand, summon again) is a new event and still fires.
+	CustomDuelOps.state(duel)["sof_done"] = CustomDuelOps.sof_key(p, z, cid, kind)
 	# Los disparados por Invocacion/Volteo tambien son efectos que resuelven: marcan el origen
 	# para que Mirror Force Dragon (2616) vea los objetivos elegidos por el rival.
 	var st_sof = CustomDuelOps.state(duel)
@@ -1801,7 +1806,10 @@ static func _execute_delayed(duel, task: Dictionary) -> void:
 						var dh_z = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dh_i, p, true, false)
 						if dh_z >= 0:
 							CustomDuelOps.set_pflag_net(duel, p, "drawhand_revived", 1)
-							CustomDuelOps.set_pflag_net(duel, p, "drawhand_banish", 1))
+							CustomDuelOps.set_pflag_net(duel, p, "drawhand_banish", 1)
+							# The rider is armed on this copy's own zone, which is what the engine's 0x79 handler reads
+							# (CustomDuelOps.banishes_on_leave -> f543610(p, z, 1) instead of f543740(p, z)).
+							CustomDuelOps.arm_banish_on_leave(duel, p, 3709))
 		"revive_phoenix", "revive_vampire_lord", "revive_behemoth":
 			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
