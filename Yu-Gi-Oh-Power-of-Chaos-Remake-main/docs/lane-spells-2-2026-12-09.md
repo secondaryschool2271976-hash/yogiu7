@@ -135,7 +135,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1414 | Normal | Chosen One | native engine | **NO CELL** | oc_1414_mon.json,oc_1414_nm.json | no cell exercises this card yet |
 | 1416 | Ritual | Curse of the Masked Beast | native engine | **NO CELL** | phoenix_2630.json | no cell exercises this card yet |
 | 1417 | Continuous | Mask of Dispel | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1419 |Equip|Mask of the Accursed|native engine| **UNMEASURED** | sp2_b30.json,sp2_b31.json | Preequipped face-up on p0's own 40 and walked through real phase transitions with auto_turn (End -> p1 Draw -> Standby -> Main 1 all logged), the 500 LP clause never fires: p0.lp stays 8000. Not called a defect because the run may not have reached p0's OWN Standby after the cycle; the next attempt needs auto_turn long enough to come back round to p0. |
+| 1419 |Equip|Mask of the Accursed|native engine| **WORKS** | sp2_b32.json | Preequipped face-up on p0's own 40 and given a FULL round trip with auto_turn (6 turns, real End -> Draw -> Standby -> Main 1 transitions), the controller pays its 500: p0.lp 8000 -> 7500. The two shorter runs (2 turns) read 8000, which is why this needed the round trip rather than another shape. |
 | 1420 |Equip|Mask of Brutality|native engine| **WORKS** | sp2_b14.json | +1000 on 40 (1400 -> 2400). Bonus measured, designate pick made by the end-of-cell pump. |
 | 1421 | Normal | Return of the Doomed | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1422 |Equip|Lightning Blade|native engine| **WORKS** | sp2_b14.json,sp2_b15.json,sp2_b18.json | Both halves of the card. Warrior 40 Celtic Guardian (EARTH): 1400 -> 2200, so +800 applies and the WATER clause does not. WATER 261 Little Swordsman of Aile (base 800): -> 1100, which is +800 and the -500 the card text puts on every WATER monster on the field. The +300 net a WATER monster shows is not a shortfall. Control on the non-Warrior 7 stays at 800, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
@@ -156,7 +156,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1545 | Normal | Bait Doll | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1546 | Quick-Play | De-Fusion | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1547 | Field | Fusion Gate | native engine | **WORKS** | ctl_contact_fusion_pile.json,ctl_contact_fusion_route.json,fgate_menu.json | sp2 probe cell: native hand_activate lands it in the field zone (GREEN) |
-| 1548 |Equip|Ekibyo Drakmord|native engine| **UNMEASURED** | sp2_b30.json,sp2_b31.json | Preequipped face-up and walked through real turns with auto_turn, 40 is still on the field and the card still in its zone, so the end-of-turn destroy did not run in the turns measured. Same caveat as 1419: the second turn of its controller may not have been reached. |
+| 1548 |Equip|Ekibyo Drakmord|native engine| **UNMEASURED** | sp2_b30.json,sp2_b31.json,sp2_b32.json | CANDIDATE DEFECT: preequipped face-up on p0's own 40 and given 8 turns (4 round trips, so the end of p0's 2nd turn is well past), the monster is still on the field at 1400 and the card is still in its zone - the end-of-turn destroy does not happen. One caveat keeps it from being a FAILS: `preequip` links the card without activating it, so a counter that starts on activation may never have started. The settling experiment is to activate the card first (the `answers: [1]` route that works for 300/1422/1160) and then run the same 8 turns. |
 | 1549 | Normal | Miracle Dig | native engine | **WORKS** | sp2_b6.json | Three monsters return from the banished pile; the grave count is 4 because the Spell itself goes there (my first claim said 3). |
 | 1550 |Equip|Dragonic Attack|native engine| **UNMEASURED** | sp2_b19.json,sp2_b20.json,sp2_b21.json | Not a defect after all, and not measurable yet either: 1550 opens TWO dialogs on one activation. The first is msg 101; the second opens with no declared answer available and the pump auto-answers it 0, so the equip is declined and the card goes to the GY with the ATK flat at 1400. `sp2_b20.json` (one candidate on the field) and `sp2_b21.json` (two declared answers, list_picks and declare_picks) both end with 'dialog #1 opened with no declared answer; answered 0 by default' and '2 of 2 declared answers were never used'. Needs the harness to answer a second consecutive window inside one activation - the same gap 1213 Mystic Box has. |
 | 1551 | Normal | Spirit Elimination | native engine | **NO CELL** | - | no cell exercises this card yet |
@@ -532,3 +532,17 @@ attempt runs auto_turn long enough to come back round to p0.
 
 **1448 Scroll of Bewitchment** needs an attribute choice as well as a target, so the designate click blocks it; there IS
 a reader for the result (`pN.attr.Z`), so it becomes measurable the moment the designate window closes.
+
+## Update 12: 1419 green on a full round trip, 1548 named as a candidate defect
+
+**Counts now: 54 WORKS, 12 UNMEASURED, 69 NO CELL of 135.**
+
+**1419 Mask of the Accursed is WORKS.** Face-up on p0's own monster with a full 6-turn round trip, the controller pays
+its 500: p0.lp 8000 -> 7500. Two shorter runs (2 turns) read 8000, which is the trap: the clause fires in the OWNER's
+Standby, and a run that ends before coming back round to p0 cannot show it.
+
+**1548 Ekibyo Drakmord is a named candidate defect, not a dead end.** Over 8 turns the equipped monster is still on the
+field and the card still in its zone, so the end-of-turn destroy a player would feel does not happen. The one caveat is
+that `preequip` links the card without activating it, so a counter that starts on activation may never have started. The
+settling experiment is written down: activate it with the `answers: [1]` route (the one that works for 300/1422/1160),
+then run the same 8 turns. If it still does not destroy, it is a FAILS.
