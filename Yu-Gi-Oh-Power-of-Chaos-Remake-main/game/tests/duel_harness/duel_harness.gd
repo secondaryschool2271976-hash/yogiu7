@@ -6594,9 +6594,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		bd_seen.append_array(_choices_seen)
 		print("  DMG prompts=", bd_seen.size(), " ", str(bd_seen))
 		print("  DMG after: ", _state(eng))
+		# The loop below was NOT inside this if: a battle_damage cell with no expect_text read sc["expect_text"]
+		# anyway, GDScript raised "Invalid access to property or key 'expect_text'" at that line, the handler died
+		# before _check_expect, and every cell after it in the file never ran (measured: vl3201, 3201 Voltic).
+		# A cell that declares no expect_text has no text claim to check, so the entries list is empty and the
+		# loop runs zero times; the cell's own expects are still read by _check_expect below.
+		var _et_entries: Array = []
 		if sc.has("expect_text"):
 			_ran_keys["expect_text"] = true
-		var _et_entries: Array = sc["expect_text"] if typeof(sc["expect_text"]) == TYPE_ARRAY else [sc["expect_text"]]
+			_et_entries = sc["expect_text"] if typeof(sc["expect_text"]) == TYPE_ARRAY else [sc["expect_text"]]
 		for want in _et_entries:
 			_asserted += 1
 			_asserted_claim += 1
