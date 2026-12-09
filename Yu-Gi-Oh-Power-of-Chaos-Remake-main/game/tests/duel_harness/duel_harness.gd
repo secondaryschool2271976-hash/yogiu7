@@ -2574,7 +2574,24 @@ func _run() -> void:
 			# which _resolve_accusations reads. They disagree whenever a route delivers an answer without crediting it,
 			# and the old line showed only the first - which made a live false notice look fixed for hours. Print both.
 			print("  ANSWERS kind=%s declared=%d consumed=%d credited_dlg=%d credited_list=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, _decl_consumed_dlg, _decl_consumed_list, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
-		if _auto_implicit and _dlg_seen > 0:
+		# The flag set by the resolution loop only covers cells that go through it, so the audit reads the SCENARIO: a
+		# cell that declares no answers/list_picks/declare_picks/pick_ids anywhere lets the port answer its windows,
+		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
+		# cell that declares dlg_ans only, which is exactly the class the spells-1 lane reported.
+		var _ai_declared := false
+		if sc.has("answers") or sc.has("list_picks") or sc.has("declare_picks") or sc.has("pick_ids"):
+			_ai_declared = true
+		var _ai_act: Variant = sc.get("act", null)
+		if typeof(_ai_act) == TYPE_DICTIONARY:
+			var _ai_ad: Dictionary = _ai_act
+			if _ai_ad.has("answers") or _ai_ad.has("list_picks") or _ai_ad.has("declare_picks") or _ai_ad.has("pick_ids"):
+				_ai_declared = true
+			for _ai_st in _ai_ad.get("steps", []):
+				if typeof(_ai_st) == TYPE_DICTIONARY:
+					var _ai_sd: Dictionary = _ai_st
+					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate"):
+						_ai_declared = true
+		if not _ai_declared and _dlg_seen > 0:
 			# The audit line: this cell declared no answers/list_picks, so auto_answer was 0 and the port answered every
 			# window the card opened. Count-only, changes no verdict: the flip of the default is a corpus-wide decision,
 			# and this line is what makes that decision possible instead of blind.
