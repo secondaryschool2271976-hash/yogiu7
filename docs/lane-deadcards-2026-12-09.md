@@ -550,3 +550,25 @@ and reads RED on the Graveyard claim only, and the control (no Wiseman, same Axe
 than "the card does nothing".
 
 Both are queued with the reason rather than half-measured.
+
+### 11m. 2731's missing half, and where it has to be written
+
+The destruction half is not a monsters_1 change. 2731 is implemented only as protection: the enforce pass at
+`custom_effects_monsters_1.gd:2994` sets `spell_immune` on Warrior-Type monsters while Wiseman is face-up, and
+`custom_duel_ops.gd:2952` keeps such a monster from being destroyed by Spell effects. Nothing anywhere negates a Spell
+and destroys it: `custom_card_effects.gd` has no `negate*` function at all, and `custom_duel_ops.gd` only ever asks
+whether a zone is immune.
+
+So the fix belongs in the Spell activation path - `custom_effects_spells.gd` (or the activation resolver in
+`custom_card_effects.gd`), not in this lane's file. The arm would be: on a Spell that targets a Warrior-Type monster,
+when its controller's opponent controls a face-up 2731, negate the effect and destroy the Spell card. The cell is
+already written and waiting: `deadlane_2731_frontier_wiseman.json` asserts `p0.grave.has:3016` with
+`p0.atk.1 == 2300`, and the control (no Wiseman) shows the same Axe equipping for 2800. Routed rather than written here,
+because a negation hook touches every Spell activation and belongs to the lane that owns that file.
+
+### 11n. 2762 Serpentine Princess - `seq`'s bounce cannot reach it
+
+`seq`'s `bounce` step calls `CustomDuelOps.bounce_zone` (`duel_harness.gd:9634`), which returns the card to its owner's
+hand. It takes no destination, so it cannot express "shuffled from the field into your Deck", which is the trigger
+2762's handler watches (`on_continuous_enforce`: had_serpentine and no longer on the field and 2762 in the Deck). The
+card stays queued behind a return-to-Deck step.
