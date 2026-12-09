@@ -257,13 +257,45 @@ func has_unlock_snapshot() -> bool:
 	return data.get("pre_unlock", null) is Dictionary
 
 
+## Every copy the saved decks actually use, by card id, over the three games and the three zones.
+## A revert keeps these: a deck must not end up holding cards its owner no longer has, and the deck
+## he built must not be edited either.
+func deck_card_copies() -> Dictionary:
+	var out := {}
+	var decks_var: Variant = data.get("decks")
+	if not (decks_var is Dictionary):
+		return out
+	for g: Variant in (decks_var as Dictionary).keys():
+		var d_var: Variant = (decks_var as Dictionary)[g]
+		if not (d_var is Dictionary):
+			continue
+		for zone: String in ["main", "fusion", "side"]:
+			var list_var: Variant = (d_var as Dictionary).get(zone)
+			if not (list_var is Array):
+				continue
+			for raw_id: Variant in (list_var as Array):
+				var cid := int(raw_id)
+				if cid <= 0:
+					continue
+				var key := str(cid)
+				out[key] = int(out.get(key, 0)) + 1
+	return out
+
+
 ## Restaura la coleccion anterior al codigo y limpia la marca de desbloqueo.
 ## No devuelve starter_pending: el mazo inicial ya se entrego.
+## Restores the collection as it was before the unlock, plus every card a saved deck still uses.
 func revert_unlock_all() -> bool:
 	var snap: Variant = data.get("pre_unlock", null)
 	if not (snap is Dictionary):
 		return false
-	data["collection"] = snap.duplicate(true)
+	var restored: Dictionary = (snap as Dictionary).duplicate(true)
+	var used: Dictionary = deck_card_copies()
+	for key: Variant in used.keys():
+		var have := int(restored.get(key, 0))
+		if have < int(used[key]):
+			restored[key] = int(used[key])
+	data["collection"] = restored
 	data.erase("pre_unlock")
 	data["all_cards_unlocked"] = false
 	save()

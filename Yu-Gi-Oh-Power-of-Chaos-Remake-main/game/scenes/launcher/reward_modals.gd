@@ -1798,13 +1798,13 @@ func _finish_spin() -> void:
 		var entry: Dictionary = SPECIAL_SETS[_won_set_index]
 		var full_deck := _build_special_set_full_deck(entry)
 		var export_name = "Set_" + str(entry.get("id", "ready"))
-		var res := SaveData.apply_ready_made_deck(full_deck, export_name, true)
+		var res := SaveData.apply_ready_made_deck(full_deck, export_name, false)
 		_refresh_wheel_cooldown_ui()
 		_wheel_status.add_theme_color_override("font_color", Color(0.45, 1.0, 0.68))
 		_wheel_status.text = _tr(
-			"🎉 مبروك! تم فتح جميع البطاقات وحفظ «\u200e%s\u200e.ydc» (%d بطاقة) وتصديرها لواجهة الدكات وتفعيلها!",
-			"🎉 ¡Mazo «%s.ydc» (%d cartas) guardado, exportado y activado con todas las cartas!",
-			"🎉 Unlocked all cards, saved \"%s.ydc\" (%d cards), and exported to Deck Editor!"
+			"🎉 مبروك! تم حفظ «\u200e%s\u200e.ydc» (%d بطاقة) وتصديرها لواجهة الدكات وتفعيلها!",
+			"🎉 ¡Mazo «%s.ydc» (%d cartas) guardado, exportado y activado!",
+			"🎉 Deck \"%s.ydc\" (%d cards) saved and exported to the Deck Editor!"
 		) % [str(res.get("name", export_name)), int(res.get("main_count", 40))]
 		if is_instance_valid(Online) and Online.is_logged_in():
 			Online.sync_collection_now()
@@ -3351,14 +3351,14 @@ func _on_select_ready_made_deck(item: Dictionary) -> void:
 	var deck_dict: Dictionary = item.get("deck", {})
 	var exp_name := str(item.get("export_name", "Ready_Deck"))
 	var disp_name := str(item.get("name", exp_name))
-	var res := SaveData.apply_ready_made_deck(deck_dict, exp_name, true)
+	var res := SaveData.apply_ready_made_deck(deck_dict, exp_name, false)
 	# Also export all other ready-made decks to saves/decks/ so the Deck Editor's Load (.YDC) screen has all of them ready!
 	SaveData.export_all_ready_made_decks_to_ydc(_ready_decks_entries)
 	_ready_decks_status.add_theme_color_override("font_color", Color(0.42, 0.98, 0.66))
 	_ready_decks_status.text = _tr(
-		"✓ تم فتح جميع البطاقات وحفظ «\u200e%s\u200e» بصيغة (\u200e%s\u200e.ydc) وتصدير المجموعات الجاهزة لواجهة الدكات وتفعيلها!",
-		"✓ ¡Todas las cartas desbloqueadas! «%s» guardado como (%s.ydc) y exportado al Editor de Mazos.",
-		"✓ All cards unlocked! \"%s\" saved as (%s.ydc), exported to Deck Editor, and activated!"
+		"✓ تم حفظ «\u200e%s\u200e» بصيغة (\u200e%s\u200e.ydc) وتصدير المجموعات الجاهزة لواجهة الدكات وتفعيلها!",
+		"✓ ¡Mazo «%s» guardado como (%s.ydc) y exportado al Editor de Mazos!",
+		"✓ Deck \"%s\" saved as (%s.ydc), exported to the Deck Editor, and activated!"
 	) % [disp_name, str(res.get("name", exp_name))]
 	card_unlocked.emit(int(item.get("cover_id", 34)))
 
@@ -3387,8 +3387,8 @@ func _on_ready_decks_unlock_and_export_all() -> void:
 func _on_ready_decks_open_editor() -> void:
 	if _ready_decks_entries.is_empty():
 		_populate_ready_decks_entries()
-	# Ensure all cards are unlocked and all ready-made decks are exported to .ydc before opening the Deck Editor
-	SaveData.unlock_all()
+	# Export the ready-made decks for the Deck Editor. Opening the editor does NOT unlock the pool:
+	# that made a player who only wanted to look at a deck own every card in the game.
 	SaveData.export_all_ready_made_decks_to_ydc(_ready_decks_entries)
 	close_all()
 	var target_game := "joey"

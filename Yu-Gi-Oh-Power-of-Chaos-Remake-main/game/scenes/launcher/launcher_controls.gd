@@ -304,7 +304,9 @@ func _code_rect(choice: String) -> Rect2:
 	var box := _control_rect(_code_row())
 	if not SaveData.has_unlock_snapshot():
 		return box if choice == "card_code" else Rect2()
-	var width := mini(96, int(box.size.x * 0.3))
+	# Wide enough to say what it does. A 96 px box with an 11 pt label read as a stray icon at the
+	# bottom of the panel, which is why a player who needed it never found it.
+	var width := clampi(int(box.size.x * 0.42), 120, maxi(120, int(box.size.x) - 90))
 	if choice == "revert":
 		return Rect2(box.end.x - width, box.position.y, width, box.size.y)
 	return Rect2(box.position, Vector2(box.size.x - width - 6.0, box.size.y))
@@ -892,6 +894,20 @@ func _confirm_revert() -> void:
 	_revert_result.dialog_text = _tr("عادت مجموعتك الحقيقية.", "Tu colección real ha vuelto.", "Your real collection is back.") if ok else _tr("لا توجد مجموعة محفوظة قبل الكود.", "No hay colección guardada anterior al código.", "There is no saved collection from before the code.")
 	_revert_result.popup_centered()
 	queue_redraw()
+	if ok and is_instance_valid(Online) and Online.is_logged_in():
+		_push_reverted_collection()
+
+
+## The account's stored collection has to match the reverted save, or the next session merges the
+## free cards straight back in and the revert looks broken. The relay replaces the stored list when
+## the push says replace: true, and this push never merges the account's cards in first.
+func _push_reverted_collection() -> void:
+	var res: Dictionary = await Online.push_collection_replace_now()
+	if bool(res.get("ok", false)):
+		_revert_result.dialog_text = _tr("عادت مجموعتك الحقيقية، وحُدِّثت نسخة حسابك.", "Tu colección real ha vuelto y tu cuenta ya tiene esa copia.", "Your real collection is back, and your account now holds that copy.")
+	else:
+		_revert_result.dialog_text = _tr("عادت مجموعتك على هذا الجهاز، لكن تعذّر تحديث نسخة حسابك. اتصل بالشبكة ثم أعد المحاولة.", "Tu colección ha vuelto en este dispositivo, pero no se pudo actualizar tu cuenta. Conéctate y vuelve a intentarlo.", "Your collection is back on this device, but your account copy could not be updated. Reconnect and try again.")
+	_revert_result.popup_centered()
 
 
 ## Un conflicto surgido al volver al selector se pregunta en cuanto aparece.
@@ -1295,8 +1311,8 @@ func _draw_panel() -> void:
 		var revert_box := _code_rect("revert")
 		var revert_hot := _hover == "revert_unlock"
 		_round_rect(revert_box, Color(0.24, 0.04, 0.07), 7, GOLD if revert_hot else Color(GOLD, 0.35))
-		var revert_label := _tr("إلغاء الفتح", "Revertir", "Revert")
-		_label_mid(revert_label, revert_box.get_center() - Vector2(_font.get_string_size(revert_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+		var revert_label := _tr("استعادة مجموعتي", "Restaurar colección", "Restore my collection")
+		_label_mid(revert_label, revert_box.get_center() - Vector2(_font.get_string_size(revert_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2.0, 0), 12, GOLD_LIGHT)
 	if LauncherSettings.improved_card_texts or arabic:
 		var foot := r.end.y - 26
 		draw_line(Vector2(r.position.x + 36, foot - 14), Vector2(r.end.x - 36, foot - 14), Color(CYAN, 0.2), 1.0, true)

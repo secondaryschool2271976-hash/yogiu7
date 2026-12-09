@@ -725,6 +725,32 @@ func sync_collection_now() -> Dictionary:
 	return res
 
 
+## Push the local collection as the account's WHOLE collection, without merging the account's cards
+## in first. A revert needs this: the normal first sync of a session merges the account's cards into
+## the save keeping the larger count, which hands back the very cards the player just gave up.
+## The relay replaces the stored list only when the body says replace: true (relay-server
+## server.js /api/me/sync); without it the revert could never stick.
+func push_collection_replace_now() -> Dictionary:
+	if not is_logged_in():
+		return {"ok": false, "error": "logged_out"}
+	if _syncing:
+		return {"ok": false, "error": "busy"}
+	_syncing = true
+	var payload: Dictionary = _build_collection_payload()
+	payload["replace"] = true
+	payload["decks"] = _decks_snapshot(true)
+	var sent_hash: String = JSON.stringify([payload.get("collection", {}), _decks_snapshot(false)], "", true)
+	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/me/sync", payload, true)
+	_syncing = false
+	if bool(res.get("ok", false)):
+		_cloud_hash = sent_hash
+		# The account now holds exactly what this device holds, so a later merge changes nothing.
+		_cloud_merged = true
+		_save_session()
+		_apply_auth_result(res)
+	return res
+
+
 var _admin_token: String = ""
 
 
