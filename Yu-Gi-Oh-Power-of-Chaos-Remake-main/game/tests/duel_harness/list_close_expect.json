@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "lc_expect_list_closed captures the close: 2539 fuses out of the list and the cell asserts the row the engine handed back",
+   "note": "The claim is the CLOSE, not the fusion: the engine writes duel.list_close_choice from 0xa16178 between the answer call and the closing call that zeroes it, and this cell compares that value against 0. Polymerization 1003 plus three Machines with 2100+ ATK (2531, 2668, 2602) opens the material window; list_ans 0 is the row the cell asks for and expect_list_closed 0 is what the window returned. The pick line prints row= and closed= side by side, so a hit-area offset or a pick swap shows up as the two disagreeing. Deliberately declares no board claim: whether the fusion then completes is a different cell's question, and folding it in here would let a card defect answer a question about the close. The harness prints auto_answered=5 prompts on this cell: those are windows the cell did not name, answered by the ENGINE, and they are expected here - the pick is driven through steps.list_ans and the claim is only the close of the window that list_ans 0 named, so an engine-answered dialog beside it neither makes nor breaks this claim. Declaring them would be a claim about a choice this cell does not make.",
+   "hand": [
+    [
+     1003,
+     2531,
+     2668,
+     2602
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2539
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 80,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect_list_closed": 0,
+   "list_close_capture": true
+  },
+  {
+   "name": "lc_expect_list_closed_no_capture the same board and the same claim with the flag off: this control is SUPPOSED to fail, and its failing is the proof that the claim beside it is load-bearing",
+   "note": "The control for the cell above, on the identical board with the identical act and the identical claim, and the ONLY difference is the missing list_close_capture. With the flag off the engine never writes duel.list_close_choice, so it still reads its -1 default: the harness prints LIST CLOSE NOT CAPTURED and the comparison fails. role=control, so this red is the designed outcome and proves the green beside it comes from the flag and not from the board. If this cell ever PASSES, the key is reading something other than the close. This control is SUPPOSED to fail: the red is the proof the claim beside it is load-bearing, not a card finding and not a defect in the instrument. The harness prints auto_answered=5 prompts on this cell: those are windows the cell did not name, answered by the ENGINE, and they are expected here - the pick is driven through steps.list_ans and the claim is only the close of the window that list_ans 0 named, so an engine-answered dialog beside it neither makes nor breaks this claim. Declaring them would be a claim about a choice this cell does not make.",
+   "role": "control",
+   "hand": [
+    [
+     1003,
+     2531,
+     2668,
+     2602
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2539
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 80,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect_list_closed": 0
+  }
+ ]
+}

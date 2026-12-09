@@ -227,7 +227,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -521,7 +521,7 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var dict_keys := ["expect", "expect_declare", "expect_pump", "expect_a", "expect_b"]
 	var can_keys := ["expect_can"]  # the corpus writes this as a bool (284 sites, 60 files); an object is also accepted
 	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
-	var num_keys := ["expect_baseline_atk", "expect_guards"]
+	var num_keys := ["expect_baseline_atk", "expect_guards", "expect_list_closed"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
 	var str_keys := ["expect_noclaim_class"]
 	for sc: Dictionary in parsed.get("scenarios", []):
@@ -2919,7 +2919,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -10305,7 +10305,7 @@ func _count_declared(sc: Dictionary) -> void:
 	# (_asserted_claim) and charges a failure. Not counting it here made every expect_fail cell report a COVERAGE
 	# NEGATIVE - declared N, evaluated N+1 - measured on armed10_list_cancel.json, 4 of 4 cells. forbid_prompt_options
 	# is the same shape: the pump reads it as a claim on the window.
-	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered", "expect_fail", "forbid_prompt_options"]:
+	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered", "expect_fail", "forbid_prompt_options", "expect_list_closed"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
 				for kk in (sc[k] as Dictionary).keys():
@@ -11935,6 +11935,44 @@ func _judge_stall(duel) -> void:
 		_stalled_cells.append(_sc_cur)
 
 
+## expect_list_closed: the value the list window HANDED BACK when it closed - `duel_base.gd` `list_close_choice`,
+## taken from 0xa16178 between the answer call and the closing call that zeroes it. It is the close, not the row the
+## cell asked for: a hit-area offset or a pick swap makes the two disagree, and the pick line prints both.
+##
+## Only measurable under `list_close_capture` (scenario key, default off): with the flag off the engine never writes
+## the property, it still reads its -1 default, and that -1 is the ABSENCE OF A CAPTURE rather than a close value. A
+## cell that declares the claim without the flag is charged and told which key is missing - a number compared against
+## a property nobody wrote is not a measurement, and calling it one would be a green or a red that blames the card.
+func _check_list_closed(duel, sc: Dictionary) -> void:
+	if not sc.has("expect_list_closed"):
+		return
+	var _want: int = int(sc["expect_list_closed"])
+	var _cap: bool = bool(sc.get("list_close_capture", false))
+	var _closed: bool = false
+	for _i in range(_prompt_log.size() - 1, -1, -1):
+		var _e: Dictionary = _prompt_log[_i]
+		if str(_e.get("k", "")) == "list" and _e.has("closed"):
+			_closed = true
+			break
+	if not _closed:
+		# No window closed in this cell, so nothing handed a value back and the instrument never made the measurement.
+		# An instrument guard, which the run turns into UNMEASURED when nothing else failed - never a card finding.
+		print("  !! LIST CLOSE NOT REACHED: expect_list_closed=%d is declared, but no list window closed in this cell, so nothing handed a value back to compare. Drive the window (act.answers / list_picks / a steps list_ans) or drop the claim." % _want)
+		guard_failures += 1
+		_instrument_guards += 1
+		return
+	if not _cap:
+		print("  !! LIST CLOSE NOT CAPTURED: expect_list_closed=%d is declared without \"list_close_capture\": true, so the engine never wrote duel.list_close_choice and the comparison below reads its untouched -1 default. That -1 is the absence of a capture, not a close value: set the flag." % _want)
+	# The Duel holds the property (duel_base.gd). A handler may pass the engine object instead (Joey), so read both and
+	# take the first that answers; a tree without the property at all leaves the value at -1 and the print says why.
+	var _got_v: Variant = null
+	for _src in [duel, _cur]:
+		if _src != null and _src.get("list_close_choice") != null:
+			_got_v = _src.get("list_close_choice")
+			break
+	_check_num("list_close_choice", _want, int(_got_v) if _got_v != null else -1)
+
+
 func _check_expect(duel, sc: Dictionary) -> void:
 	if _cell_over:
 		# A cell that blew its budget has no board to assert on. One named timeout beats a cascade of
@@ -11957,6 +11995,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		print("  PUMP ANSWERS ", " | ".join(_live_seen))
 		_live_seen = []
 	_judge_stall(duel)
+	_check_list_closed(duel, sc)
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
 	for hck in ex.keys():
 		if str(hck).find(".hand.count") >= 0:

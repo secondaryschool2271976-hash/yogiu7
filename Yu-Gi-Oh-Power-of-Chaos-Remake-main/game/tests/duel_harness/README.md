@@ -1759,6 +1759,23 @@ What it settled: on 2545 and 2539 the engine does accept the row - `closed=0`, t
 machinery is not broken. The spell still stays in hand and the field stays empty, which puts the fault after the
 pick, not in it.
 
+## `expect_list_closed` (a claim, and it needs `list_close_capture`)
+
+A scenario key. It asserts the value the list window HANDED BACK when it closed: `duel_base.gd`
+`list_close_choice`, taken from `0xa16178` between the answer call and the closing call that zeroes it. It is the
+close, not the row the cell asked for - the pick line prints `row=` and `closed=` side by side, and they disagree on
+a hit-area offset or on a pick swap.
+
+Measured only under `list_close_capture`. With the flag off the engine never writes the property and it still reads
+its `-1` default, so a cell that declares the claim without the flag is charged and told which key is missing: that
+`-1` is the absence of a capture, not a close value, and a number compared against a property nobody wrote is
+neither a green nor a red about the card. A cell in which no list window closed at all is UNMEASURED (an instrument
+guard), because nothing handed a value back.
+
+The pair that shows the flag is doing the work, both cells on one board and one claim, only the flag differing:
+`list_close_expect.json` - `lc_expect_list_closed` (flag on) and `lc_expect_list_closed_no_capture`
+(`role: control`, flag off).
+
 ## Why a unique-pair fusion cell proves nothing about the pick machinery
 
 The reason the unique-pair cells pass is that they never open a window at all: one valid pair resolves with no
