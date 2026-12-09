@@ -206,7 +206,10 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			# one shared key the discard would close the revive for the turn, which the printed text does not say.
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.can_hopt(duel, p, 2535, 1) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) >= 2 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, s): return s != _slot and CustomDuelOps.is_monster(d, idx), false) >= 0
 		2543: # DMG Magician's Apprentice: discard 1 card
-			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.can_hopt(duel, p, 2543) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) >= 2
+			# "You can only Special Summon this card once per turn this way": the discard summon is its own once-per-turn
+			# and takes slot 1. Slot 0 belongs to the add-on-summon effect (the 2543 branch of on_summon_or_flip), so using
+			# one does not close the other.
+			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.can_hopt(duel, p, 2543, 1) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) >= 2
 		2554: # Egyptian God Slime (Extra Deck): Tribute 1 Lv10 Aqua with 0 ATK
 			return loc == CustomDuelOps.LOC_FUSION and _find_god_slime_tribute(duel, p) >= 0
 		2556: # Bubbleman: only card in hand
@@ -429,7 +432,7 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var ai: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, a_pred, false)
 			if ai < 0:
 				return -1
-			CustomDuelOps.mark_hopt(duel, p, 2543)
+			CustomDuelOps.mark_hopt(duel, p, 2543, 1)
 			var a_done := func(pick: int) -> void:
 				if pick < 0:
 					return
