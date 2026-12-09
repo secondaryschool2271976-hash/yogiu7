@@ -414,3 +414,28 @@ three-card deck). `clear_hand` empties the hand at act time and takes 3912 with 
 until the pile is empty; the declared `hand` is placed earlier, at 1441). So no existing key leaves exactly one card
 in the hand with 3913 still in the Deck, and the arm stays unmeasured rather than being measured on a board the card
 would refuse.
+
+### 3913 Nibelung's Ring - IMPLEMENTED, equip measured GREEN, attack clause UNMEASURED
+
+Text (pack): "The equipped monster cannot attack, be Tributed, change its battle position, or activate its effect(s).
+During your Draw Phase, draw 2 cards instead of conducting your normal draw. If a Monster Card(s) is drawn by this
+effect, you must discard 1 of them."
+
+Code: 3913 joins the custom IDS list and the equip can_activate/resolve switch, and `_equip_target_pred` now reverses
+the side rule for it (the Ring equips a monster the OPPONENT controls, where every other custom equip takes the
+controller's side). `apply_equip_flags` sets `cannot_attack`, `cannot_pos` and `cannot_tribute` on the equipped
+monster's zone, and the attack legality port already consults `CustomCardEffects.can_attack` (duel_port_e.gd:794), so
+the flags are read by the engine's own gate rather than by a custom predicate alone.
+
+MEASURED, cell `3913 activated from hand` - GREEN, with its control GREEN (the control's claim fails as intended):
+
+    expect p0.field.5 == 3913, p1.field.0 == 81   -> both hold
+    CONTROL (no Ring): the same claim fails as intended
+
+Not measured, and named rather than implied:
+- The attack restriction. The equip link here is made by code across the two sides; `preequip` can only link an equip
+  to a monster on the SAME side (harness 3612: `link_equip(eng, pep, pe_eq, pep, tgt)`), and a fixture cannot leave the
+  Ring already equipped to an opponent's monster. The restriction is in the port's gate, but no cell drives a refused
+  attack declaration on it yet.
+- The draw-phase clause (draw 2, discard 1 of the drawn monsters) needs a Draw Phase hook the custom layer does not
+  have; documented gap, not invented behaviour.

@@ -3992,6 +3992,12 @@ static func apply_equip_flags(duel, cid: int, tgt_p: int, tgt_z: int) -> void:
 		2852: # Nightmare Wheel: the target's controller is on the other machine and checks can_attack / change_position there
 			zf["cannot_attack"] = true
 			zf["cannot_pos"] = true
+		3913: # Nibelung's Ring: the equipped monster cannot attack, be Tributed, change its battle position or activate
+			# its effects. The flags are read by the attack legality port (duel_port_e.gd:794 -> CustomCardEffects.can_attack)
+			# and by the position gate, so the restriction ends by itself when the Ring leaves the field.
+			zf["cannot_attack"] = true
+			zf["cannot_pos"] = true
+			zf["cannot_tribute"] = true
 		2756:
 			zf["indest_battle"] = true
 			zf["indest_targeted"] = true

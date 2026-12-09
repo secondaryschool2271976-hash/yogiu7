@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "3913 Nibelung's Ring: activated from hand, the only legal target is the opponent's face-up monster -> the Ring lands in my S/T zone and the opponent's monster survives",
+   "hand": [
+    [
+     3913
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "answers": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 3913,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.5": 3913,
+    "p1.field.0": 81
+   },
+   "note": "Printed text: 'The equipped monster cannot attack, be Tributed, change its battle position, or activate its effect(s).' The equip targets a monster the OPPONENT controls, so the predicate reverses the usual side rule; only 3913's own legal target is on the board (my 3906 is excluded by that side rule), which keeps this cell free of the designate-first-target trap. The attack clause is implemented in the attack legality port and is NOT measured here (see doc)."
+  },
+  {
+   "name": "CONTROL 3913 absent: the same board must leave my S/T zone empty (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.field.5": 3913
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control: same board, no Ring, the same claim."
+  }
+ ]
+}
