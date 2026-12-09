@@ -1661,3 +1661,10 @@ store instead (`hopt_seed`) and assert `pN.canhopt.<id>` after the Yes arm and t
 193 set-only cells, about 20 s each (roughly 65 minutes), every one carrying a `weak_claim` that it passes for any card
 that can be set. It cannot see a draw or a prompt regression, so a green from it would read as coverage that does not
 exist. Replace it with cells that fail when the card's effect is dead; do not run it as a gate.
+
+## The destroy op does not put a card in the graveyard (2026-12-09)
+
+The `destroy` op calls `on_destroyed` and nothing else. A handler that defers until the card is in the grave therefore
+dies at the 240-tick cap with `GRAVE WAIT DROPPED`, and any cell that relies on that op landing a card in the GY is
+measuring a board the product never reaches. Four of the thirteen cases in `choice_cases.json` had to declare the
+destroyed card in `grave` for exactly that reason.
