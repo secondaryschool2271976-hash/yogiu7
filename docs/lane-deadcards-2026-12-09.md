@@ -70,6 +70,28 @@ the evidence file and greens on both trees on purpose - it witnesses the engine,
 UNMEASURED, still: the second sentence. The harness has no act that attempts a same-turn position change and reads the
 refusal (ask #3, section 10).
 
+### 2c. Measured: 257 Beastking of the Swamps and 641 Mystical Sheep #1 are ENGINE-HANDLED (fusion substitute)
+
+Both print the same clause: "You can substitute this card for any 1 Fusion-Material Monster. You cannot substitute for
+any other Fusion-Material Monsters in the current Fusion." Neither id appears anywhere in `game/duel/`.
+
+The harness's `fusion_list` act calls the engine's own validator (`f563e50`) for each fusion monster in the fusion pile
+and prints the result. Probed on the tree with no code changes (`probe_257_641_substitute.json`, all cells `record_only`
+because the validator's answer is a print and not an expect key):
+
+| materials in hand | fusion target | engine validator |
+| --- | --- | --- |
+| 37 Gaia + 38 Curse of Dragon (sanity) | 36 Gaia the Dragon Champion | 1 |
+| 37 Gaia + **257** | 36 | 1 - the substitute is accepted |
+| 141 Flame Manipulator + **641** | 14 Flame Swordsman | 1 - the substitute is accepted |
+| **257 + 641** (two substitutes) | 36 | 0 - refused, which is the second sentence |
+| 37 + 2555 (unrelated monster, control) | 36 | 0 |
+
+So the engine already implements both sentences, and a handler would double-count. No code ships for these two.
+
+What this is NOT: a green cell. The validator's verdict has no reader in the harness, so these cells are RECORD, not
+passes. Ask #5 in section 10 is to expose it.
+
 ## 3. Measured: 1350 The Fiend Megacyber was genuinely dead, and is implemented
 
 **Printed text:** "If your opponent has 2 or more monsters than you have on the field, you can summon this card
@@ -160,7 +182,7 @@ the run, not assumed.
 | 3 | 373 | Special Summon by Tributing Sanga + Kazejin + Suijin on the field | `special_summon` + `tribute_zone` (helpers exist) | **DONE, measured** |
 | 4 | 391 | Special Summon from the Deck by Tributing Zoa equipped with Metalmorph | equip link + `special_summon` | queue, medium |
 | 5 | 1113 | Standby Phase: the only card you control goes to Defence | `standby_tick` exists | **engine-handled, measured** (section 2b); the position-lock sentence is UNMEASURED |
-| 6 | 257, 641 | Fusion substitute (one material, no other substitutions) | fusion material path | queue, medium |
+| 6 | 257, 641 | Fusion substitute (one material, no other substitutions) | fusion material path | **engine-handled** (section 2c); the evidence is a print, so no cell claim yet |
 | 7 | 396, 397, 421, 634 | may attack the player directly | a battle driver that DECLARES the attack | **unmeasured** (4 cards, one line of code each) |
 | 8 | 744, 796 | Tribute to attack / attack while in Defence | a real attack from Defence Position | **unmeasured** |
 | 9 | 219, 287, 366, 1170, 1231 | battle-window clauses (draw on battle damage, DEF halved by LIGHT, coin on attack, equip on attack, damage reduced to 0 + −500 ATK) | a working battle driver | **unmeasured** |
@@ -173,7 +195,7 @@ the run, not assumed.
 | 16 | 3275, 3310, 3311 | equip +800 / Rainbow Neos / Reverse of Neos | equip flow, fusion summon, End Phase destruction | queue, hard |
 | 17 | 1121 | both players show their hands | nothing to measure (presentation only) | not a code gap |
 
-Count: 5 measured engine-handled (§2, §2b) + 3 measured and fixed (§3, §3b, §3c) + 27 queued/unmeasured/blocked = 35.
+Count: 7 measured engine-handled (§2: 367, 627, 761, 1252; §2b: 1113; §2c: 257, 641) + 3 measured and fixed (§3, §3b, §3c) + 25 queued/unmeasured/blocked = 35.
 
 ## 6. What is NOT claimed
 
@@ -251,7 +273,7 @@ cell wrote itself. A step op that enters the OPPONENT's Battle Phase through the
 it for the attacking side) is what is missing; the assert would be `p0.atk.0 == 2000` in that phase with
 `p0.atk.0 == 1700` in P0's own Battle Phase as its control.
 
-## 10. Two more instrument asks
+## 10. More instrument asks
 
 **Ask #3 - a same-turn position change that can be read as refused (1113 Dark Zebra, second sentence).**
 `change_position` refuses when `position_locked` sees `cannot_pos_turn == turn_number`, but no act in the harness tries
@@ -271,3 +293,9 @@ predicate, so on a native card it cannot tell "the engine does not allow this" f
 rule". The cell would be: P0's field holds 390 equipped with 657, 391 sits in the deck, and one act asks the engine for
 its legal special summons (or attempts the deck summon) and prints what it offered. Asserts: `p0.field.N == 391` with
 `p0.grave.has:390 == true` and `p0.deck` short one, control cell with Zoa unequipped where nothing is offered.
+
+**Ask #5 - expose the engine's fusion validator result as a claim (257, 641).** `fusion_list` already computes
+`f563e50(p, fidx, out)` per fusion monster and prints it as `result`. A cell needs it as an expect key, e.g.
+`expect_fusion_ok: 36` reading true/false for that target. The cells would then be: hand 37 + 257, fusion pile [36],
+assert fusion_ok for 36 true, with the control hand 37 + 2555 asserting false; and hand 257 + 641 asserting false for the
+"no second substitute" sentence. Today those five probes are RECORD cells and cannot become passes.
