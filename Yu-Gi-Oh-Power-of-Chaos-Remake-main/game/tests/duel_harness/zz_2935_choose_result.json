@@ -1,8 +1,8 @@
 {
   "scenarios": [
     {
-      "name": "2935 Roulette Barrel: seed 1234 rolls 1 then 4 and the answers take the FIRST roll, so the Level 4 monster is not destroyed",
-      "note": "Text: roll twice, choose 1 result, destroy 1 monster whose Level equals the chosen result. The claim here is the discriminating one: with the first roll chosen, D.D. Warrior Lady (Level 4) cannot die. On the tree without the choice (measured, /tmp/rb_unfixed.log) the same answers left gy=[2541] and both Level 1 monsters alive, because the engine never asked and destroyed the Level 4 monster itself - this cell is RED there and GREEN with the fix. NAMED GAP, measured this run: when the chosen roll matches more than one monster the target picker does not open behind the result question and the engine takes the first match (Winged Kuriboh, zone 0), so this cell claims only that the Level 4 monster survives, not which Level 1 monster died.",
+      "name": "2935 Roulette Barrel: seed 1234 rolls 1 then 4, the answers take the FIRST roll, and the declared target destroys Magical Scientist while D.D. Warrior Lady and Winged Kuriboh stay",
+      "note": "Text: roll twice, choose 1 result, destroy 1 monster your opponent controls whose Level equals the chosen result. Route: the choice is the engine's own 'activate 1 of these effects' shape (optional_one_of), each roll offered in turn, so the answers live INSIDE act - with answers at scenario top level the harness leaves auto_answer at 0, the engine treats the local human as not awaiting a pick, and the target window falls back to its first row instead of asking. The target window here is a declare dialog, so the row is declared with declare_picks: [1] = the second candidate (Magical Scientist, zone 2). NAMED GAP REMOVED, and it was mine, not the card's: an earlier version of this fixture claimed the target picker 'does not open behind the result question'. It opens; the fixture was answering the wrong way. The pred also lacked a player test, so the card offered the controller's own monsters - fixed in the same change.",
       "field": [
         [
           {
@@ -36,14 +36,19 @@
         "loc": "field",
         "z": 0,
         "kind": "activate",
-        "frames": 240
+        "frames": 240,
+        "answers": [
+          1
+        ]
       },
-      "answers": [
-        1
-      ],
       "expect": {
-        "p1.field.1": 2541
-      }
+        "p1.field.2": 0,
+        "p1.field.1": 2541,
+        "p1.field.0": 2681
+      },
+      "declare_picks": [
+        1
+      ]
     },
     {
       "name": "CONTROL 2935: same board, same seed and the same answers (first roll), a cell claiming the Level 4 monster died must fail",
@@ -81,15 +86,16 @@
         "loc": "field",
         "z": 0,
         "kind": "activate",
-        "frames": 240
+        "frames": 240,
+        "answers": [
+          1
+        ]
       },
-      "answers": [
-        1
-      ],
       "expect_fail": true,
       "expect": {
         "p1.field.1": 0
-      }
+      },
+      "declare_picks": []
     },
     {
       "name": "2935 Roulette Barrel: same board and seed, the answers take the SECOND roll, and the Level 4 monster dies while both Level 1 monsters stay",
@@ -127,17 +133,18 @@
         "loc": "field",
         "z": 0,
         "kind": "activate",
-        "frames": 240
+        "frames": 240,
+        "answers": [
+          0,
+          1
+        ]
       },
-      "answers": [
-        0,
-        1
-      ],
       "expect": {
         "p1.field.1": 0,
         "p1.field.0": 2681,
         "p1.field.2": 2600
-      }
+      },
+      "declare_picks": []
     }
   ]
 }

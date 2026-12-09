@@ -1963,7 +1963,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var rb_destroy := func(chosen: int) -> void:
 				var pred_rb = func(d, pl, zz, idx):
 					var lv = CustomDuelOps.monster_level(d, idx)
-					return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and lv == chosen
+					# "1 monster your OPPONENT controls": the original pred had no player test, so the card also offered the
+					# controller's own monsters (measured: Roulette Barrel itself came up as a target row).
+					return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and lv == chosen
 				var pick_run509 := func(pick) -> void:
 					CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
 				CustomDuelOps.choose_zone_then(duel, p, pred_rb, true, true, pick_run509)
