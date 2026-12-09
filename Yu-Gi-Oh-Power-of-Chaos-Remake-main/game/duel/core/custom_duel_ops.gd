@@ -66,7 +66,20 @@ const PHANTASM_IDS := [2513, 2514, 2595, 2624, 2625]
 const EGYPTIAN_GOD_IDS := [2500, 2501, 2502]
 const WICKED_GOD_IDS := [2661, 2662, 2663]
 const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620]
-const RED_EYES_IDS := [81, 2081, 2627, 2628, 3131, 3132, 3133, 3134, 3135, 3136, 3138, 3139, 3140, 3141, 3142, 3176]
+## Red-Eyes membership, settled 2026-12-09 against the source that enumerates members by name:
+## https://yugipedia.com/wiki/List_of_%22Red-Eyes%22_cards (English and Japanese names for every member).
+## REMOVED on that list, not on printed names: 3134 Cards of the Red Stone, 3135 Inferno Fire Blast,
+## 3136 Black Dragon's Chick, 3138 The Black Stone of Legend, 3140 Black Metal Dragon. None of the five is a
+## member - 3136 was specifically excluded before its rename because its Japanese name carries no
+## レッドアイズ (the archetype page, https://yugipedia.com/wiki/Red-Eyes, states the case). 2081 is removed as a
+## provably dead id: it is in neither card table, so it could never match.
+## TRAP 1: the Red-Eyes archetype page's design table pairs "Black Metal Dragon" 3140 with Metalmorph as a
+## retrained card. That table is flavour, not membership, and 3140 is absent from the member list. Reading the
+## archetype page for entries instead of the member list re-adds it.
+## TRAP 2: the member list is the authority, not the printed name and not a dead-id check alone. A removal needs
+## the card's own text, a provably dead id, OR a source that enumerates members by name. Additions are safe when
+## the pack prints the archetype word in the card's own name.
+const RED_EYES_IDS := [81, 2627, 2628, 3131, 3132, 3133, 3139, 3141, 3142, 3176]
 const DARK_MAGICIAN_IDS := [34, 2034, 759, 2542, 2543, 2544, 2669, 2970]
 const TOON_IDS := [726, 727, 728, 766, 954, 2667, 2668, 2669, 2670, 2671, 2672, 2673]
 const HARPIE_IDS := [61, 62]

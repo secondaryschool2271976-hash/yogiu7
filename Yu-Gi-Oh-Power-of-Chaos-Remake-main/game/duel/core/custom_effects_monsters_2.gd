@@ -4351,7 +4351,10 @@ static func on_end_phase(duel, turn_p: int) -> void:
 									CustomDuelOps.destroy_zone(duel, yu_p, yu_z))
 		# Red-Eyes Wyvern (3142): in your End Phase, if you did not Normal Summon/Set, banish it from the
 		# GY to Special Summon a "Red-Eyes" monster from the GY. The current official text has no exclusion for
-		# "Red-Eyes B. Chick" (3136); the old print did and the engine carried it until 2026-12-09.
+		# "Red-Eyes B. Chick"; the old print did and the engine carried it until 2026-12-09. Removing the clause
+		# is correct on the modern text alone, and the second half landed with it: 3136 is out of RED_EYES_IDS
+		# because it is not on the archetype's member list (see the note there), so the filter below no longer
+		# offers it. Without that second half the filter would still offer a card that is not a member.
 		if pl == turn_p and CustomDuelOps.can_hopt(duel, pl, 3142) and not CustomDuelOps.normal_summon_used(duel, pl) and CustomDuelOps.free_monster_zone(duel, pl) >= 0 and not CustomDuelOps.is_necrovalley_active(duel):
 			var wy_gi: int = CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_GRAVE, 3142)
 			if wy_gi >= 0 and CustomDuelOps.choose_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.raw_id(d, idx) != 3142) >= 0:
