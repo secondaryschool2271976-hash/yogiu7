@@ -1,0 +1,162 @@
+{
+ "scenarios": [
+  {
+   "name": "3292 Neo Space: Elemental HERO Neos 2561 reads 3000 (2500+500) in the damage window",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "note": "Continuous +500 from the face-up Field Spell, read in the damage window.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "CONTROL 3292 absent: the same Neos reads 2500",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "note": "Same board minus the Field Spell.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "3915 The Seal of Orichalcos: Elemental HERO Neos 2561 reads 3000 (2500+500)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "note": "The Seal's +500 clause, read in the damage window.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "CONTROL 3915 absent: the same Neos reads 2500",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "note": "Same board minus the Field Spell.",
+   "allow_static_expect": true
+  }
+ ]
+}

@@ -1,0 +1,172 @@
+{
+ "scenarios": [
+  {
+   "name": "3254 Ojama Country: with a face-up Ojama controlled, Neos 2561 (2500) reads 2000 (its DEF)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3254,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 1,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.1": 2000
+   },
+   "note": "Ojama Yellow 3177 is face-up in zone 0, so the switch clause is on; Neos in zone 1 must read its DEF (2000) as ATK.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "CONTROL 3254 absent: the same Neos reads 2500",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 1,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.1": 2500
+   },
+   "note": "Same board minus the Field Spell.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "2846 Necrovalley: Gravekeeper's Spy 2820 (1200) reads 1700",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1700
+   },
+   "note": "Necrovalley's +500 to Gravekeeper's, read in the damage window.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "CONTROL 2846 absent: the same Spy reads 1200",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1200
+   },
+   "note": "Same board minus the Field Spell.",
+   "allow_static_expect": true
+  }
+ ]
+}
