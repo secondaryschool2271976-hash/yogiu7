@@ -1,6 +1,6 @@
 # Where a destroyed card actually leaves the field (engine map)
 
-Branch `hero97-drawhand`. Line numbers read on the tree that carries this file.
+Landed on `build-135` (from branch `hero97-drawhand`). Line numbers read on the tree that carries this file.
 The card-additions lane keeps its own measured map in `DESTRUCTION_ROUTES.md`; this file is the
 engine side and the two are deliberately separate.
 
@@ -55,11 +55,29 @@ red on the handler-only build with the attack landing and green once the write i
 ### The battle cell
 
 `hero97_bol_battle2.json` arms the rider through the 3709 revive (p16_steps: destroy, turn 2, phase, pump
-[1,1]) and then destroys the copy **in battle** with the `attack` op that harness patch 0007 adds to
-p16_steps. The lane harness does not carry that op yet, so the cell is red-for-the-instrument there until
-0007 lands; it was measured on the patched harness (md5 62c82b6f51695f97c4624a1b735d7eb5, 14,424 lines).
-The proof that it is a battle and not a drive that ran is in the log line: lp0 8000 -> 5600, the attacker's
-field slot emptied, the defender still standing.
+[1,1]) and then destroys the copy **in battle** with the `attack` op in p16_steps. That op is in this tree
+as of `830cfc86` (harness md5 `d68ed5583993f8649b22edaa2f89c61d`, 14538 lines). The lane's own copies are
+`eac4721a907ebc7e54bd6dae83f87d93` (bol7) and `9d1834e4b31927d3674b73ab8f3fbc01` (bol8, which adds the hover-flag guard);
+the build-135 copy differs from the lane's only by the four harness commits build-135 already carried plus the `KNOWN_KEYS`
+merge, so the attack op itself is identical on both.
+
+Measured on build-135, display X11 (`xvfb-run -a godot --rendering-driver opengl3`, data pack `/tmp/pk_bd`,
+`card_id.bin` `00129527721aa4f71e1d8e5e519029f9`), 2 cells, 4 assertions, 0 guards, 0 late, exit 0:
+
+- the claim: the revived copy dies in battle and ends `banish=[3709] gy=[]`, with lp0 8000 -> 5600, the
+  attacker's field slot emptied and the defender still standing - that is what proves a battle ran and not
+  a drive that did nothing;
+- the control: the same board, the same attacker, the same defender, minus the destroy+revive that arms the
+  rider - that copy ends `gy=[3709] banish=[]`.
+
+So the banish is the rider and not a property of battle destruction. This supersedes the sentence in
+`f6d2cfb0`'s message that called banish-on-battle covered-by-code and unmeasured. That message is not
+rewritten; the correction lives here and in the commit that carries this note.
+
+Run it with a display, not `--headless`. The revive's own prompt needs one: headless prints
+`PUMP GAP ... answers/list_picks declared but the display is headless, so no choice was made` and charges a
+guard, which reds the claim cell while both of its assertions have already passed (`banish=[3709] gy=[]`,
+lp0 5600). That is the instrument, not the card.
 
 ### Why the armed state is not a zone flag (measured)
 
