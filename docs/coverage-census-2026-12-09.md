@@ -2440,6 +2440,20 @@ snapshot, not a live view.
 (§2, §2b)", but §2 names four (367, 761, 1252, 627) and there is no §2b section in the doc. The census records
 the four it can name; the fifth is not identifiable from the doc as written.
 
+**What can put a card in front of a player, in this tree.** One file: `game/assets/decks/new_ladder.json`,
+96 decks of 40 cards. There is no shop, starter or booster pool JSON anywhere under `game/assets`, and no
+other deck file, so a card outside the ladder reaches a player only through an effect that creates or tutors
+it - the Tokens are the clear case (1921 Kuriboh Token is in `KURIBOH_IDS`, `custom_duel_ops.gd:94`). That is
+why section 7 ranks by ladder decks: it is the only reachability evidence the repository holds.
+
+**A data gap worth recording separately from coverage.** `game/translations/arabic-cards.json` (1,804 rows)
+has no empty `english_name` and exactly five empty `description`: 1903 Glory of the King's Hand, 1920 Insect
+Monster Token, 1921 Kuriboh Token, 1922 Sheep Token, 1923 Slime Token. Four are Tokens, where an empty
+description is correct; 1903 is the one real blank text in that file, and nothing in `game/duel/` references
+it. The pack's own `common/db/cards.json` is not in this tree, so the same question cannot be answered for the
+base pack here - the instrument lane found id 1258 with both `names.eng` and `descriptions.eng` empty, and that
+count has to be run on a box with the pack extracted.
+
 **Instrument gaps the lanes named, and which this census therefore cannot cover:**
 
 - The native Equip / designate window (`msg 101` and friends): 12 native Equip Spells plus 5 more cards
