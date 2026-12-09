@@ -371,3 +371,44 @@ While a designate pick is outstanding, any open dialog is now treated as the win
 window outside the list prints
 `!! DESIGNATE window msg=N is NOT in DESIGNATE_MSGS and its literal is '...': the feed answers it anyway`.
 That line is how the list gets extended from evidence instead of from the windows someone happened to see.
+
+## 15. Blank cards in the base pack, and what an accept actually commits
+
+**Blank cards** (`/tmp/data/common/db/cards.json`, 1114 rows): four rows have an empty eng name AND an empty
+eng description - internal_id **1250, 1251, 1257, 1258**. Nine have an empty description: those four plus
+1903, 1920, 1921, 1922, 1923, where 1920-1923 are token slots and empty is correct. All four blanks are in
+the base pack only; `assets/cards/extra_cards.json` has none and does not contain them. So 1258 is one of a
+cluster, not a one-off.
+
+**The accept does not commit by itself.** The answer reaches the port's selection routine, which calls
+`f564ef0(e, p, z)` (`duel/core/duel_port_k.gd:769`), and that has three gates:
+
+```
+if f54f910(m.u16(e), p, z) == 0: return 0          # the effect's own target validator
+if _k_player(e) == 0 and f579890() == 0: return 0  # f579890 reads 0xa114a8 & 0x201: the CLICK bits must still be set
+f564e70(e, p, z)                                    # the commit
+```
+
+So a designate can close the window on the right card and still commit nothing: either the effect's own
+validator refuses that location, or the click state was gone on the frame the accept landed. That is the
+shape behind "monster-zone targets apply, S/T targets do not" (1213/1181 vs 1539/1158). The probe that
+separates them: print `0xa114a8`, `m.u16(e)`, the `(p, z)` passed and the return of `f54f910(effect, p, z)`
+at the accept, for a monster-target window and an S/T-target window in the same run.
+
+### Only a window the engine is asking a TARGET in is answered
+
+"Any open dialog" was wrong in the other direction: spells-2 measured msg 235 on 5451e4a6 - a DISCARD prompt
+("Discard from your hand.") - and the feed would have answered it as if it were a designation, while the
+loud line invited the next lane to add 235 to `DESIGNATE_MSGS`. The state that says "this is a target
+question" is the engine's own selection mask: `f57a060` ORs the requested mask into
+`ui_target_selection_mask` when a selection routine asks. The feed captures that value when the pick starts
+and only treats an open window as the designate window when the mask has moved since. Otherwise it prints
+`!! DESIGNATE msg=N literal='...' is open but the engine has NOT asked for a target ... do not add this id
+to DESIGNATE_MSGS` and leaves the window alone.
+
+**Open question from the A/B on this build** (`probe_1004_accept_ab.json`): both the normal 1004 cell and
+the same cell with `designate_accept: -1` are green, and neither prints an accept line - i.e. the click
+alone took the trap. That contradicts the earlier `probe_1004_click.json` run where the same board with
+`designate` only stayed open and the trap survived. The patches between those runs should be inert when no
+accept fires, so one of the two readings is wrong and the next run should settle it before any lane leans
+on "the click alone is enough".

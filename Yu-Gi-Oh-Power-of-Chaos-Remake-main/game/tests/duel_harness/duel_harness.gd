@@ -9700,12 +9700,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# a fix that silently does nothing for the cases nobody had seen yet. A designate pick is outstanding
 					# here, so any dialog that is open at this point is the window we are being asked to answer; if its id is
 					# outside the list, say so out loud rather than skipping it.
+					# ...BUT ONLY A WINDOW THE ENGINE IS ASKING A TARGET IN. Firing on "any open dialog" was wrong in the other
+					# direction: spells-2 measured msg 235 on 5451e4a6, which is a DISCARD prompt ("Discard from your hand."),
+					# and the feed would have answered it as if it were a designation - and the loud line would have invited
+					# the next lane to add 235 to DESIGNATE_MSGS. The state that actually says "this is a target question" is
+					# the engine's own selection mask: f57a060 ORs the requested mask into ui_target_selection_mask when a
+					# selection routine asks. The mask is captured when the pick starts, so a window that opened without it
+					# moving is left alone and says so.
+					if not dsel.has("mask0"):
+						dsel["mask0"] = eng.ui_target_selection_mask
 					var dwin: bool = _designate_window_open(duel, eng)
 					if not dwin and not duel.dialog_open.is_empty():
-						dwin = true
 						var dmsg_x: int = int(duel.dialog_open.get("msg", -1))
-						if not DESIGNATE_MSGS.has(dmsg_x):
-							print("  !! DESIGNATE window msg=%d is NOT in DESIGNATE_MSGS and its literal is '%s': the feed answers it anyway, and this line is the one to add it from" % [dmsg_x, _dlg_pack_text(dmsg_x)])
+						if eng.ui_target_selection_mask != int(dsel.get("mask0", -1)):
+							dwin = true
+							if not DESIGNATE_MSGS.has(dmsg_x):
+								print("  !! DESIGNATE window msg=%d is NOT in DESIGNATE_MSGS: the engine asked for a TARGET (ui_target_selection_mask moved) and its literal is '%s', so the feed answers it and this line is the one to add it from" % [dmsg_x, _dlg_pack_text(dmsg_x)])
+						else:
+							print("  !! DESIGNATE msg=%d literal='%s' is open but the engine has NOT asked for a target (ui_target_selection_mask unchanged): the feed leaves it alone - do not add this id to DESIGNATE_MSGS" % [dmsg_x, _dlg_pack_text(dmsg_x)])
 					# THE CLICK PLACES THE CURSOR; THE DIALOG'S ACCEPT RESOLVES THE PICK. Measured 2026-12-09 on 1004 (msg 129
 					# "Select 1 face-up Trap card for destruction"): the hover sat on the right card (id=328, flags=0x02) for
 					# 320 frames and the window never closed, while the same board with dlg_ans 1 destroyed the trap. The
