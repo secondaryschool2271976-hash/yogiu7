@@ -4706,12 +4706,17 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 					if CustomDuelOps.is_face_up(duel, az_p, az_z) and CustomDuelOps.monster_attr(duel, az_i) == 3:
 						az_n += 1
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + az_n * 500
-		3262: # Elemental HERO Brave Neos: +100 ATK for each HERO monster in your GY. The Neo-Spacian half of the
-			# printed text is NOT counted here: the tree carries no Neo-Spacian id list, so that half is an open gap.
+		3262: # Elemental HERO Brave Neos: "Gains 100 ATK for each \"Neo-Spacian\" and \"HERO\" monster in your GY" - BOTH
+			# halves count, one +100 per qualifying monster. The Neo-Spacian ids are ExtraCardEffects.NEOSPACIAN_IDS
+			# (3240-3246, the same range this file documents in the 2561 note above). An earlier version of this arm said
+			# the tree carried no Neo-Spacian id list and counted only HEROes, which under-counted the card: the list
+			# existed, the comment was written from a search that did not find it, and the search was in the wrong file -
+			# so grep the constant by name across duel/core before concluding a list is missing.
 			var bn2_n: int = 0
 			for bi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
 				var bix: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, bi)
-				if CustomDuelOps.is_monster(duel, bix) and CustomDuelOps.raw_id(duel, bix) in CustomDuelOps.HERO_IDS:
+				var bn2_id: int = CustomDuelOps.raw_id(duel, bix)
+				if CustomDuelOps.is_monster(duel, bix) and (bn2_id in CustomDuelOps.HERO_IDS or bn2_id in ExtraCardEffects.NEOSPACIAN_IDS):
 					bn2_n += 1
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + bn2_n * 100
 		3200: # Elemental HERO Escuridao: +100 ATK for each Elemental HERO monster in your GY

@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "BRAVE-3262 Neo-Spacian half: printed text is 'Gains 100 ATK for each \"Neo-Spacian\" and \"HERO\" monster in your GY', so a Neo-Spacian reaching the GY takes Brave Neos 2500 -> 2600",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3262,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3240,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3240": true,
+    "p0.atk.0": 2600
+   }
+  },
+  {
+   "name": "BRAVE-3262 Neo-Spacian CONTROL: a monster that is neither Neo-Spacian nor HERO reaches the GY and the ATK stays 2500, so the +100 is not simply counting GY monsters",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3262,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2554": true,
+    "p0.atk.0": 2500
+   }
+  }
+ ]
+}
