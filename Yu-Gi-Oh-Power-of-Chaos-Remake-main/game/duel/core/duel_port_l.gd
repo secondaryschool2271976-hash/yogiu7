@@ -1413,12 +1413,27 @@ func f56e6e0(mode: int, alternate: int) -> int:
 				custom_tribs = 0  # Elemental HERO Necroshade: Normal Summon without Tributing (once)
 				CustomCardEffects.necroshade_consume(self, p)
 			if custom_tribs == 0 or (custom_tribs < 0 and level <= 4):
+				var gila := effect_card_id(index) == 0x5f0 and ((m.u32(0xa13408) >> 2) & 15) in [10, 11]
 				_l_summon_done(mode, alternate != 0, f543360(p), 0)
-				if effect_card_id(index) == 0x5f0 and ((m.u32(0xa13408) >> 2) & 15) in [10, 11]:
-					var other := 1 - p
-					if f56ba50(other, 0x447, 0) != 0 and f543330(other) > 0 and f56e660(other) != 0:
-						f53baa0(((((m.u32(0xa1340e) & 0xffffff1c) << 7) | ((m.u32(0xa13410) >> 8) & 0x1f) | 0xe40) << 16) | index, 0)
-						_l_action_end()
+				if gila:
+					var gila_revive := func() -> void:
+						var other := 1 - p
+						if f56ba50(other, 0x447, 0) != 0 and f543330(other) > 0 and f56e660(other) != 0:
+							f53baa0(((((m.u32(0xa1340e) & 0xffffff1c) << 7) | ((m.u32(0xa13410) >> 8) & 0x1f) | 0xe40) << 16) | index, 0)
+							_l_action_end()
+					# 1520 Gilasaurus (c85800949): "You can treat the Normal Summon of this card as a Special Summon.
+					# If you do, your opponent can Special Summon 1 monster from their Graveyard." Action 11 IS that
+					# choice (the menu already offers it), so it revives without a question. The plain Normal Summon
+					# (mode 1) has to be ASKED: the revive used to fire on both, so a player who never chose the
+					# Special Summon still handed the opponent a monster.
+					if mode == 0:
+						gila_revive.call()
+					else:
+						CustomDuelOps.ask_optional(self, p, CustomDuelOps.lang_text(
+								"هل تعامل الاستدعاء العادي كاستدعاء خاص (جيلاسوروس)؟",
+								"¿Tratar la Invocación Normal como Invocación Especial (Gilasaurus)?",
+								"Treat this Normal Summon as a Special Summon (Gilasaurus)?"),
+								gila_revive, func() -> void: pass)
 				return 0
 			if custom_tribs == 1 or (custom_tribs < 0 and level <= 6):
 				_l_tribute_question(0x5ad288, 10, p)
