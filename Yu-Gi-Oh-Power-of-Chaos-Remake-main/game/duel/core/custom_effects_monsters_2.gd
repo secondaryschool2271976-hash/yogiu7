@@ -25,6 +25,7 @@ const IDS: Array[int] = [
 	3622, # Destiny HERO - Malicious: GY ignition, banishes itself to Special Summon a second copy from the Deck
 	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
 	3907, # Valkyrie Zweite: summon trigger (destroy 1 face-up opponent monster) + GY Continuous Spell recovery
+	3903, # Valkyrie Sechste: Special-Summon trigger (Special Summon 1 Valkyrie from the Deck) + Main Phase mill of 2
 	2800, 2803, 2805, 2811, 2812, 2813, 2814, 2816, 2817, 2818,
 	2819, 2820, 2822, 2823, 2826, 2833, 2835, 2836, 2839, 2840,
 	2841, 2842, 2843, 2844, 2847, 2848, 2849, 2850, 2854, 2855,
@@ -311,6 +312,12 @@ static func _cf_end_phase_return(duel, pl: int, z: int, cid: int) -> void:
 				if CustomDuelOps.zone_idx(duel, q, zz) != 0:
 					CustomDuelOps.spin_zone(duel, q, zz)
 			CustomDuelOps.shuffle_deck(duel, q)
+
+
+## Valkyrie Sechste (3903) clause 1 searches a "Valkyrie" monster from the Deck. The archetype in this pool is the
+## six monsters 3903-3908; membership is by internal id, never by the word in the name (the same trap the HERO lane
+## recorded: a comment that says "there is no list" is a claim, and counting names is not counting handlers).
+const VALKYRIE_MONSTER_IDS: Array[int] = [3903, 3904, 3905, 3906, 3907, 3908]
 
 
 static func handles(cid: int) -> bool:
@@ -1067,6 +1074,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return false
 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _necrom_pred(), true) >= 0 \
 				or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, _necrom_pred(), true) >= 0
+	if cid == 3903 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
+		# Valkyrie Sechste clause 2: "During your Main Phase: You can send the top 2 cards of your opponent's Deck to
+		# the GY." Slot 1 of the card's two once-per-turn effects (slot 0 is the Special Summon trigger). The phase
+		# window itself is the UI's, as recorded on 3705 - state() carries no phase keys, so a gate on them would
+		# refuse the card forever. What this answers is the once-per-turn and whether the opponent has a Deck left.
+		if not CustomDuelOps.can_hopt(duel, p, 3903, 1):
+			return false
+		return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_DECK) > 0
 	if cid == 3705: # Evil HERO Infernal Gainer: Main Phase 1 ignition, banishing itself from the field as the cost.
 		# The window is the controller's own Main Phase 1 (the phase number the engine keeps in state), the card must
 		# be face-up on the field, and there must be a Fiend to target. Clause 2, the return in the second Standby
@@ -1470,6 +1485,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if nr_d >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, nr_d, p, true, false)
 					CustomDuelOps.shuffle_deck(duel, p))
+		return
+	if cid == 3903: # Valkyrie Sechste clause 2: send the top 2 cards of the opponent's Deck to the GY
+		CustomDuelOps.mark_hopt(duel, p, 3903, 1)
+		CustomDuelOps.mill(duel, 1 - p, 2)
 		return
 	if cid == 3705: # Evil HERO Infernal Gainer: banish itself, then the TARGET keeps a second attack while it is
 		# face-up under this player's control. The grant lives on the target's zone because the card that made it is
@@ -2102,6 +2121,21 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		CustomDuelOps.optional_effect(duel, p, 3628, func() -> void:
 			CustomDuelOps.set_pflag_net(duel, p, "disk_cmd_used", true)
 			CustomDuelOps.draw(duel, p, 2))
+	if cid == 3903 and kind == "special" and CustomDuelOps.can_hopt(duel, p, 3903, 0):
+		# Valkyrie Sechste clause 1: "If this card is Special Summoned: You can Special Summon 1 "Valkyrie" monster
+		# from your Deck, except "Valkyrie Sechste"." Deck only, as printed; the excluded card is this one, so the
+		# filter drops 3903 rather than trusting the pool to have no second copy. The gate is "there is one to
+		# name": with no other Valkyrie in the Deck the effect is not offered and the once-per-turn is not spent.
+		var sec_pred := func(d, idx, _i) -> bool:
+			var sid: int = CustomDuelOps.raw_id(d, idx)
+			return sid != 3903 and sid in VALKYRIE_MONSTER_IDS
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, sec_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3903, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3903, 0)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sec_pred, true, func(sec_i: int) -> void:
+					if sec_i >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, sec_i, p)
+						CustomDuelOps.shuffle_deck(duel, p)))
 	if cid == 3907 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3907, 0):
 		# Valkyrie Zweite clause 1: "If this card is Normal or Special Summoned: You can target 1 face-up monster your
 		# opponent controls; destroy it." The gate is "there is one to name"; which one is the player's pick, offered
