@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3911,
+	3615, 3697, 3698, 3900, 3901, 3915, 3902, 3909, 3911,
 	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
 ]
 
@@ -294,6 +294,39 @@ static func _final_light_resolve(duel, p: int) -> void:
 		var fl_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, int(fl_ids[fl_k]))
 		if fl_gi >= 0:
 			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fl_gi, p)
+
+
+## Ride of the Valkyries (3901): the differently-named "Valkyrie" monsters in the hand, each name once.
+## GAPS, named in the lane doc: the text says "any number", so a subset is a choice this does not offer; the
+## "3 or more -> no battle damage until the end of the next turn" clause is set for THIS turn only; the End Phase
+## shuffle of every monster you control and the GY effect that adds "Mischief of the Time Goddess" are not implemented.
+static func _ride_valkyries_ids(duel, p: int) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for rv_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		var rv_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, rv_i)
+		if rv_idx == 0 or not CustomDuelOps.is_monster(duel, rv_idx):
+			continue
+		if not CustomDuelOps.name_matches(duel, rv_idx, "valkyrie"):
+			continue
+		var rv_id: int = CustomDuelOps.raw_id(duel, rv_idx)
+		var rv_nm: String = CustomDuelOps.display_name(duel, rv_id)
+		if seen.has(rv_nm):
+			continue
+		seen[rv_nm] = true
+		out.append(rv_id)
+	return out
+
+
+static func _ride_valkyries_resolve(duel, p: int) -> void:
+	var rv_ids: Array = _ride_valkyries_ids(duel, p)
+	var rv_n: int = 0
+	for rv_k in rv_ids.size():
+		var rv_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, int(rv_ids[rv_k]))
+		if rv_hi >= 0 and CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, rv_hi, p) >= 0:
+			rv_n += 1
+	if rv_n >= 3:
+		CustomDuelOps.set_pflag_net(duel, p, "no_battle_damage_turn", CustomDuelOps.turn_number(duel))
 
 
 static func _bifrost_targets(duel, p: int) -> Array:
@@ -844,6 +877,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if not CustomDuelOps.can_hopt(duel, p, 3911) or not CustomDuelOps.can_pay_lp(duel, p, 1000):
 				return false
 			return not _final_light_ids(duel, p).is_empty()
+		3901: # Ride of the Valkyries: a differently-named "Valkyrie" in the hand and a free monster zone
+			if CustomDuelOps.free_monster_zone(duel, p) < 0:
+				return false
+			return not _ride_valkyries_ids(duel, p).is_empty()
 		2904, 3018, 3047, 3053, 3083, 3611: # Ritual Spells: needs the Ritual Monster in hand and enough Levels to Tribute
 			return _can_ritual(duel, p, cid)
 		2918: # Double Spell
@@ -934,6 +971,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3911: # Final Light: pay 1000 per differently-named "Valkyrie" in the GY and Special Summon them
 		CustomDuelOps.mark_hopt(duel, p, 3911)
 		_final_light_resolve(duel, p)
+		return true
+	if cid == 3901: # Ride of the Valkyries: Special Summon the differently-named "Valkyrie" monsters in the hand
+		_ride_valkyries_resolve(duel, p)
 		return true
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)

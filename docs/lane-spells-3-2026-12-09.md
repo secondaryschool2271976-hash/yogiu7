@@ -347,3 +347,28 @@ Cell `lane3_3911_final_light.json`, 2 cells, `EXIT code=0`:
 - `GREEN` - the control: same board, no Final Light, the 6000 claim fails.
 
 **Named gap:** the opponent's optional Special Summon out of their own GY is not implemented.
+
+### 3901 Ride of the Valkyries - IMPLEMENTED (first clause) AND MEASURED GREEN
+
+Text: *"Special Summon any number of 'Valkyrie' monsters with different names from your hand. If you Special Summoned 3 or
+more monsters with this effect, you take no battle damage until the end of the next turn. During the End Phase of the turn
+you activated this card, shuffle all monsters you control into the Deck. You can banish this card from your GY; add 1
+'Mischief of the Time Goddess' from your Deck to your hand."*
+
+Implemented: id in `IDS`; `can_activate` needs a differently-named "Valkyrie" in the hand and a free monster zone; `resolve`
+Special Summons every differently-named one from the hand, and when three or more arrive it sets
+`no_battle_damage_turn` for the current turn.
+
+Cell `lane3_3901_ride_of_the_valkyries.json`, 2 cells, `EXIT code=0`:
+- `GREEN` - three names in hand (Brunhilde 3906, Sechste 3903, Erste 3905): all three leave the hand and land at zones
+  0/1/2 with the run's own values (`3906@1800`, `3903@0`, `3905@1600`).
+- `GREEN` - the control: same hand, no Ride of the Valkyries, the card stays in hand.
+
+Two things the first attempt taught, kept because they are cell errors and not card findings: the act was refused pre-flight
+because **3901 itself was not declared in the hand** (an act on a card that is not in the pile stops before it does
+anything), and my `p0.grave.count == 0` claim was wrong - the activated card does reach the GY, so the claim was dropped
+rather than explained away.
+
+**Named gaps:** the text says "any number", and this offers no subset choice; the no-battle-damage clause covers this turn
+only, not "the end of the next turn"; the End Phase shuffle of every monster you control and the GY effect that adds
+"Mischief of the Time Goddess" are not implemented.
