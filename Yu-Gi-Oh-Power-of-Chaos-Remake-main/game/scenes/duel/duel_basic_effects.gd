@@ -470,6 +470,15 @@ static var _unresolved_card_logged: Dictionary = {}
 
 const CARD_ID_INVALID := 0xffff
 
+## NOTA: esta guarda NO es la causa del panel negro que el jugador reporto en Mound of the Bound
+## Creator (2619). Medido en su propio camino, la activacion desde la mano por la accion de carta de
+## la UI no emite ningun card_effect: 400 frames dan seis move, seis table_sync, un reaction_card con
+## portrait_native, un hand_to_spell y card_effect 0, y ninguno de los 39 ops despachados cae en
+## 0x70-0x7f. El motivo esta en duel_port_f.gd:189: la rama custom exige ctype(index) < 0x15 y 2619
+## es Field Spell, ctype 0x16, asi que esa activacion cae en la ruta nativa (0xc5).
+## La guarda sigue valiendo por si misma, porque un card_effect con un id que no se puede dibujar
+## pinta un panel en blanco y eso si esta medido; lo que no hace es arreglar el caso de 2619.
+
 
 static func _skip_unresolved_card(owner: Node2D, event: Dictionary) -> bool:
 	if not event.has("card"):
