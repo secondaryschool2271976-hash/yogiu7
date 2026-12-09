@@ -1239,9 +1239,9 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			# dlgtext.has:<text> is a text search of the prompt log, not a pile read: the one non-pile reader that takes has:.
 			if not pf_pile_readers.has(parts[1]) and parts[1] != "dlgtext":
 				_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' has no pile to read: has:/count are only meaningful on the pile readers (%s), and a zone reader takes parts[2] as a zone index, where int('%s') would make it 0 and the cell would assert on zone 0 whatever was meant; write pN.field.<zone> for a zone" % [parts[1], ", ".join(pf_pile_readers), parts[2]], "PF22")
-		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]) and not parts[2].is_valid_int():
+		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]) and not parts[2].is_valid_int() and not parts[2].begins_with("any:"):
 			_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' takes parts[2] as a zone index and '%s' is not one; int() would make it 0" % [parts[1], parts[2]], "PF22")
-		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]):
+		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]) and not parts[2].begins_with("any:"):
 			var zz: int = parts[2].to_int()
 			if zz < 0 or zz > 10:
 				_pf_rej(fname, sname, "expect key '%s'" % q, "zone %d is outside 0..10; the reader indexes a zone array with it" % zz, "PF22")
@@ -10420,6 +10420,18 @@ func _query(duel, q: String) -> Variant:
 			# "capability absent" for spirit and _eval_expect cannot tell the two apart. The refusal is the guard; the
 			# failure event comes from the null failing its own comparison (the note on the guard says why there is
 			# no `failures` line here).
+			# ADDITIVE 2026-12-09: pN.field.any:<id> is the zone-agnostic arrival read - true when that card sits
+			# in ANY monster zone (0..4) of that side. The matrix's arrival claims are written as pN.field.<zone>,
+			# which asserts the engine's PLACEMENT, and placement differs between duelists: joey put a
+			# contact-fusion result at zone 0 where core puts it at 2, so the same cell read red on joey for a
+			# summon that did happen. A new third segment, so no existing cell's reading changes, and the PF22
+			# refusal for pN.field.has/count stays exactly as it was.
+			if parts.size() >= 3 and str(parts[2]).begins_with("any:"):
+				var fa_id: int = int(str(parts[2]).substr(4))
+				for fa_z in 5:
+					if CustomDuelOps.zone_id(duel, p, fa_z) == fa_id:
+						return true
+				return false
 			if parts.size() < 3 or not str(parts[2]).is_valid_int():
 				print("  !! BAD ZONE QUERY %s: the 'field' reader takes parts[2] as a zone index (0..10) and '%s' is not one, so this would have answered about zone 0. Use pN.field.<zone>, or a pile reader (hand/grave/deck/banish/fusion) for has:/count" % [q, str(parts[2]) if parts.size() >= 3 else ""])
 				# ONE REFUSED KEY, ONE FAILURE EVENT: the guard is the named cause and an undeclared guard already
