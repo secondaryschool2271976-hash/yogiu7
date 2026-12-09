@@ -4,6 +4,7 @@ extends RefCounted
 
 const IDS: Array[int] = [
 	3690,
+	969,
 	2521, 2529, 2553, 2605, 2606, 2621, 2629, 2631, 2644, 2650,
 	2652, 2658, 2707, 2715, 2718, 2720, 2724, 2734, 2737, 2745,
 	2747, 2750, 2751, 2759, 2766, 2769, 2773, 2774, 2779, 2780,
@@ -85,6 +86,62 @@ static func handles(cid: int) -> bool:
 	return cid in IDS
 
 
+## 969 Chain Destruction: how many cards in the summoning player's hand and Deck still carry the summoned
+## monster's id. can_activate uses the same count resolve() destroys, so the gate and the effect cannot drift.
+static func _cd_copies(duel, owner: int, z: int) -> int:
+	if z < 0 or z >= 5:
+		return 0
+	var cid: int = CustomDuelOps.zone_id(duel, owner, z)
+	if cid == 0:
+		return 0
+	var n := 0
+	for loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
+		for i in CustomDuelOps.pile_count(duel, owner, loc):
+			var idx: int = CustomDuelOps.pile_idx(duel, owner, loc, i)
+			if idx != 0 and CustomDuelOps.raw_id(duel, idx) == cid:
+				n += 1
+	return n
+
+
+## BASE-PACK TRAPS THAT RESPOND TO A SUMMON NEED A WINDOW THE PORT OPENS ITSELF.
+## duel_port_h.gd f551a40 asks the custom layer only when the card has NO engine effect row (`row < 0`), which is
+## true of the extra pool (2500+) and false of every base-pack id. So a base trap in IDS is reachable from the
+## player's own S/T menu (duel_port_m.gd:1195 has no row test) but NOT from the engine's summon window. This list
+## is the explicit exception: these ids get a port-side window opened at the summon choke point
+## (CustomCardEffects.on_summon_or_flip), and nothing else does, so no extra-pool trap is offered twice.
+const BASE_SUMMON_TRAP_IDS: Array[int] = [969]
+
+
+## The summon window for the ids above: for each face-down S/T zone of the summoning player's opponent, ask the
+## card whether it responds to THIS summon and resolve the first one that does, then send it to the GY (this path
+## has no engine chain entry to do it). Guarded so a resolution that triggers another summon cannot re-enter.
+static func open_base_summon_window(duel, summon_p: int, summon_z: int) -> void:
+	var st: Dictionary = CustomDuelOps.state(duel)
+	if bool(st.get("in_base_summon_window", false)):
+		return
+	if summon_z < 0 or summon_z >= 5:
+		return
+	var atk: int = CustomDuelOps.eff_atk(duel, summon_p, summon_z)
+	if atk <= 0:
+		return
+	var owner: int = 1 - (summon_p & 1)
+	var ctx: Dictionary = {"event": "summon", "summon_p": summon_p & 1, "summon_z": summon_z, "summon_atk": atk, "is_trap": true}
+	for z in range(5, 10):
+		var idx: int = CustomDuelOps.zone_idx(duel, owner, z)
+		if idx == 0 or CustomDuelOps.is_face_up(duel, owner, z):
+			continue
+		var cid: int = CustomDuelOps.raw_id(duel, idx)
+		if not (cid in BASE_SUMMON_TRAP_IDS):
+			continue
+		if not can_activate(duel, owner, cid, CustomDuelOps.LOC_FIELD_ST, z, ctx):
+			continue
+		st["in_base_summon_window"] = true
+		CustomCardEffects.resolve_chain_link(duel, owner, cid, CustomDuelOps.LOC_FIELD_ST, z, ctx)
+		CustomDuelOps.send_zone_to_gy(duel, owner, z)
+		st["in_base_summon_window"] = false
+		break
+
+
 ## 3914 Wotan's Judgment needs a Spell Card in the hand to switch with the top of the Deck.
 static func _wj_spell_in_hand(duel, p: int) -> bool:
 	for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
@@ -156,6 +213,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_normal_monster(d, idx), true) >= 0
 		3131: # Red-Eyes Spirit
 			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel) and _red_eyes_spirit_target(duel, p) >= 0
+		969: # Chain Destruction: the opponent summoned a monster with ATK 2000 or less and a same-name copy is
+			# still in the summoner's hand or Deck (a summon with no copy left is not this card's activation).
+			return (ev == "summon" or ev == "normal_summon" or ev == "special_summon") \
+					and int(ctx.get("summon_p", -1)) == opp and int(ctx.get("summon_atk", 0)) <= 2000 \
+					and _cd_copies(duel, opp, int(ctx.get("summon_z", -1))) > 0
 		2521: # Bottomless Trap Hole
 			return (ev == "summon" or ev == "normal_summon") and int(ctx.get("summon_p", -1)) == opp and int(ctx.get("summon_atk", 0)) >= 1500
 		2529: # Compulsory Evacuation Device
@@ -587,6 +649,25 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, rs_flt, true, func(rs_i: int) -> void:
 					if CustomDuelOps.free_monster_zone(duel, p) >= 0:
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, rs_i, p))
+			return true
+		969: # Chain Destruction: the summoned monster survives; every same-name card in the summoner's hand and
+			# Deck is destroyed. move_pile_card runs the "sent to the GY" hooks for each copy.
+			var cd_z: int = int(ctx.get("summon_z", -1))
+			var cd_id: int = 0
+			if cd_z >= 0 and cd_z < 5:
+				cd_id = CustomDuelOps.zone_id(duel, opp, cd_z)
+			if cd_id == 0:
+				return false
+			var cd_n := 0
+			for cd_loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
+				var cd_i: int = CustomDuelOps.pile_count(duel, opp, cd_loc) - 1
+				while cd_i >= 0:
+					var cd_idx: int = CustomDuelOps.pile_idx(duel, opp, cd_loc, cd_i)
+					if cd_idx != 0 and CustomDuelOps.raw_id(duel, cd_idx) == cd_id:
+						CustomDuelOps.move_pile_card(duel, opp, cd_loc, cd_i, opp, CustomDuelOps.LOC_GRAVE)
+						cd_n += 1
+					cd_i -= 1
+			print("  CHAIN DESTRUCTION 969: %d same-name cop%s of %d destroyed from the summoner's hand/Deck" % [cd_n, "y" if cd_n == 1 else "ies", cd_id])
 			return true
 		2521: # Bottomless Trap Hole: primero destruye, luego destierra (asi dispara los "cuando es destruido").
 			var sz := int(ctx.get("summon_z", -1))
