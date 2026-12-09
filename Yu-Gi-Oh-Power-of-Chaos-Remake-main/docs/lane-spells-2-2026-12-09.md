@@ -115,13 +115,13 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1205 | Normal | Exchange | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1211 | Normal | Thousand Knives | native engine | **WORKS** | sp2_b38.json | With Dark Magician 34 on the field, p1's only monster 81 is destroyed (p1 grave=[81]). Opponent-side designate shape from the spells-1 lane: `answers: [0]` plus a pick on the opponent's side (`pick_p: 1, pick_loc: 0, pick_i: 0`) on the activate step, with exactly ONE legal target on the board so the engine's pick and a player's pick cannot differ. |
 | 1212 | Normal | Dark Magic Curtain | native engine | **WORKS** | sp2_b37.json | Pays half the LP (8000 -> 4000) and Special Summons Dark Magician 34 from the deck: 2 claims, p0.field.0 reads 34. |
-| 1213 | Normal | Mystic Box | native engine | **UNMEASURED** | sp2_b6.json,sp2_b41.json,sp2_b42.json,sp2_b43.json,sp2_b44.json | The window opens (msg 148 "Designate the opponent's monster that you wish to destroy") and nothing closes it: the designate click resolves the real card (81) but the feed logs 'never showed as an open dialog record (the port closes it inside one frame)', and at scenario end `dialog_open` still holds msg 148 with `subs: [] buttons: 0 default: -1`. `answers`, `list_picks`, a 400-frame answer tail and a 420-frame designate feed all leave it open (Update 17). Route gap, not a card verdict. |
+| 1213 | Normal | Mystic Box | native engine | **WORKS** | sp2_b51.json | Already set in z5, activate with `designate: [{p:1,z:0},{p:0,z:0}]` on harness a1f54102: the feed sends the accept to msg 148 (p1's 81) and then msg 149 (p0's 40), both windows close, 81 goes to p1's grave and 40 stands on p1's field at 1400. The earlier reds were the missing accept, not the card (Update 18). |
 | 1220 | Normal | Soul Exchange | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1221 | Normal | Card Destruction | native engine | **WORKS** | sp2_b6.json | The hand is discarded and 2521 reaches the GY. |
-| 1230 | Normal | Nightmare's Steelcage | native engine | **UNMEASURED** | **NO CELL** | `pN.canatk` reads the custom predicate and there is no reference to 1230 in `duel/core/*.gd`, so the cell cannot tell 'the engine does not restrict this' from 'the reader cannot see it'. |
+| 1230 | Normal | Nightmare's Steelcage | native engine | **UNMEASURED** | sp2_b47.json,sp2_b48.json,sp2_b49.json,sp2_b50.json | Two separate reasons. The attack restriction cannot be read (`pN.canatk` reads the custom predicate and 1230 has no reference in `duel/core/*.gd`), and the self-destruct cannot be reached: with the card face-up in z5 the `auto_turn` policy runs a real p1 turn but stops at turn 2, so the second opponent turn never arrives, and no act both activates a card and runs real turns. The card was still face-up in z5 at turn 2 in every shape tried. Not a defect claim. |
 | 1232 | Quick-Play | Multiply | native engine | **NO CELL** | qp_draw_window.json | no cell exercises this card yet |
 | 1248 | Normal | Makiu | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1258 | Normal |  | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1258 | Normal | (no name in the pack) | none | **NO HANDLER** | sp2_b47.json | The pack has an empty name and an empty text for this id (`card_nameeng.bin` row 1024 is blank, `cards.json` text empty), and activating it from the hand changes nothing at all: the hand keeps all five cards, no zone fills, the GY stays empty, the card does not even leave the hand. Placeholder slot, not a card with a broken effect. |
 | 1311 | Continuous | Burning Land | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1312 | Normal | Cold Wave | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1313 |Equip|Fairy Meteor Crush|native engine| **WORKS** | sp2_b24.json,sp2_b25.json | Mutation pair on a real battle (recipe from the hero 25-34 lane, preequip for the link since the designate window still does not close): 40 (1400 ATK) attacks a face-up DEF monster (7, DEF 600). CONTROL without the card: p1.lp stays 8000. With 1313 preequipped: p1.lp 8000 -> 7200, exactly the 800 the attack exceeds the DEF by. Both cells green. |
@@ -158,7 +158,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1547 | Field | Fusion Gate | native engine | **WORKS** | ctl_contact_fusion_pile.json,ctl_contact_fusion_route.json,fgate_menu.json | sp2 probe cell: native hand_activate lands it in the field zone (GREEN) |
 | 1548 |Equip|Ekibyo Drakmord|native engine| **UNMEASURED** | sp2_b30.json,sp2_b31.json,sp2_b32.json | CANDIDATE DEFECT: preequipped face-up on p0's own 40 and given 8 turns (4 round trips, so the end of p0's 2nd turn is well past), the monster is still on the field at 1400 and the card is still in its zone - the end-of-turn destroy does not happen. One caveat keeps it from being a FAILS: `preequip` links the card without activating it, so a counter that starts on activation may never have started. The settling experiment is to activate the card first (the `answers: [1]` route that works for 300/1422/1160) and then run the same 8 turns. |
 | 1549 | Normal | Miracle Dig | native engine | **WORKS** | sp2_b46.json | Re-measured on the set+activate shape: 3 of the 5 banished monsters return to the GY (grave count 4 because the Spell itself goes there, banished 5 -> 2). The b6 cell expected grave 3 and its red on the new harness was my expectation being wrong, not the card (Update 17). The three picks are consumed by the cell-end pump, not by the act, so the row chosen was the engine's row 0 - with five copies of the same banished monster (id 7) that changes nothing here. |
-| 1550 |Equip|Dragonic Attack|native engine| **UNMEASURED** | sp2_b19.json,sp2_b20.json,sp2_b21.json,sp2_b41.json,sp2_b42.json,sp2_b43.json,sp2_b44.json | Not a defect and not measurable yet. msg 101 opens and stays open: `answer_tail_frames: 400` on the step runs its whole tail and the step still holds 1 answer + 1 pick, so the cell-end pump takes it; a designate click fed for 420 frames resolves the real target (34) but the feed logs 'never showed as an open dialog record (the port closes it inside one frame)' and `dialog_open` still holds msg 101 with `subs: []` at scenario end (Update 17). ATK stays 2500 with Dark Magician 34, 1400 with Celtic Guardian 40. None of these cells uses `hand_activate`: the act is set -> next_turn n:2 -> activate z5, the same shape 1160 goes green on. |
+| 1550 |Equip|Dragonic Attack|native engine| **FAILS** | sp2_b51.json | NAMED DEFECT (one run, harness a1f54102): card already set in z5, target 40 (Celtic Guardian, Warrior, the only legal target for this equip) declared as `designate: [{p:0,z:0}]`. The accept is sent and consumed (`DESIGNATE accept 1 sent to the open window msg=101`, `DESIGNATE consumed msg=-1 -> p0 zone 0`), then the after-state is `field={ 0: "40@1400" } gy=[1550]`: the equip link is not written, ATK does not move, and the card drops into the GY after the target is accepted. The instrument lane's probe with a non-Warrior target saw `link0=500 eq0=0 atk0=1400`, so the two runs differ in the target and in whether the card survives; either way this is a card finding, not a route note. My b43/b44 cells targeted 34 (a Spellcaster) and were wrong. |
 | 1551 | Normal | Spirit Elimination | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1552 | Continuous | Vengeful Bog Spirit | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
 | 1902 | Quick-Play | Scapegoat | native engine | **WORKS** | sp2_b46.json | Re-measured on the set+activate shape: four Sheep Tokens on the field, ids **1922** (the b6 cell expected 1921 and was green on the older harness; today's port puts 1922 there, so 1922 is the measured id). |
@@ -166,7 +166,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 2517 | Quick-Play | Blaze Cannon | custom (IDS) | **NO CELL** | lv9.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2520 | Quick-Play | Book of Moon | custom (IDS) | **WORKS** | batch_54_p_thundergiant.json,fiend_skull.json,kitab.json | sp2_b3: target flipped face-down, p0.up.0 false (GREEN) |
 | 2522 | Normal | Brain Control | custom (IDS) | **WORKS** | sp2_b5.json | Pay 800 LP and the opponent's monster changes side (2 claims). |
-| 2530 | Normal | Contract with Exodia | custom (IDS) | **NO CELL** | des_2770_all.json,hero8_2621_gy.json,hero8_2621_gy_half.json | no cell exercises this card yet |
+| 2530 | Normal | Contract with Exodia | custom (IDS) | **WORKS** | sp2_b51.json | The port's handler needs the five Forbidden One pieces (16,17,18,19,20) in the GY plus Exodia Necross 2573 in hand, and does exactly that: 2573 Special Summoned at 1800 into zone 0, 2530 to the GY. The pack text reads as "all five in the hand", which is why this card had no cell before; the code at `custom_effects_spells.gd:594` is the authority. |
 | 2547 | Normal | Dimension Fusion | custom (IDS) | **WORKS (cost only)** | hero97_ss_hook.json,sp2_b3.json,ss_multi_summon_one_event.json | sp2_b3: LP 8000->6000 (GREEN); the banished monster's return is NOT asserted |
 | 2548 | Normal | Dimension Fusion Destruction | custom (IDS) | **NO CELL** | sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2549 | Normal | Boss Evolution | custom (IDS) | **NO CELL** | sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
@@ -176,7 +176,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 2579 | Quick-Play | Fist of Fate | custom (IDS) | **NO CELL** | sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2597 | Continuous | Level Limit - Area B | custom (IDS) | **WORKS** | sp2_b5.json | The Level 8 monster is changed to Defense Position. |
 | 2598 | Normal | Lightning Vortex | custom (IDS) | **WORKS** | sp2_b5.json | Discard 2521; the opponent's face-up monster is destroyed. |
-| 2599 |Normal|Magical Mallet|custom (IDS)| **UNMEASURED** | sp2_b9.json | Magical Mallet asks one 'shuffle this card back?' prompt per card in hand ((3/6)...(6/6)), and shuffling 2 while drawing 2 leaves hand and deck counts identical - the card's whole effect is deck order, and no reader here sees deck order. Not a defect claim. |
+| 2599 |Normal|Magical Mallet|custom (IDS)| **WORKS** | sp2_b47.json,sp2_b48.json | ENGINE-TAKEN: the card asks one "shuffle this card back?" prompt per card in the hand (five in this cell) and the instrument answers all of them itself, so the number shuffled is the engine's choice. What is measured: 2599 leaves the hand for the GY and the hand count is preserved at 5, i.e. the card resolves and draws back what it shuffled. Deck order, the card's real payload, is not readable here. |
 | 2604 | Continuous | Marshmallon Glasses | custom (IDS) | **NO CELL** | continuous_spells_5.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2607 | Normal | Metamorphosis | custom (IDS) | **NO CELL** | choice_cases.json,hero_3206_neobubbleman.json,hero_3206_sd_joey.json | no cell exercises this card yet |
 | 2608 | Normal | Millennium Ankh | custom (IDS) | **NO CELL** | horus_batch.json,mil2608_ankh_keeps_2632.json,mil2632_deck_search.json | no cell exercises this card yet |
@@ -192,7 +192,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 2654 | Normal | The Claw of Hermos | custom (IDS) | **NO CELL** | leg7_green_a.json,leg7_green_b.json,leg7_red_before.json | no cell exercises this card yet |
 | 2655 | Normal | The Eye of Timaeus | custom (IDS) | **NO CELL** | leg_all.json,leg_joey.json,leg_joey_battle.json | no cell exercises this card yet |
 | 2656 | Normal | The Fang of Critias | custom (IDS) | **NO CELL** | leg7_green_a.json,leg7_green_d.json,leg7_green_f.json | no cell exercises this card yet |
-| 2659 | Normal | The True Name | custom (IDS) | **NO CELL** | choice_cases.json,kitab_cases.json,kitab_joey.json | no cell exercises this card yet |
+| 2659 | Normal | The True Name | custom (IDS) | **WORKS** | sp2_b51.json | ENGINE-TAKEN: the "declare a card name" window is a custom prompt the instrument answers itself, so the name declared is the engine's. What is measured on the mismatch path: the top card 40 is excavated and, because the declared name does not match, it goes to the GY (`grave=[2659, 40]`) and the hand count stays 5. |
 | 2666 | Quick-Play | Thunderforce Attack | custom (IDS) | **NO CELL** | sweep_resume.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2673 | Normal | Toon Table of Contents | custom (IDS) | **WORKS** | sp2_b37.json | Adds Toon World 954 from the deck to the hand (p0.hand.has:954). |
 | 2679 | Continuous | Wave-Motion Cannon | custom (IDS) | **NO CELL** | kitab_cells10.json,kitab_cells10c.json,kitab_cells12.json | no cell exercises this card yet |
@@ -311,7 +311,7 @@ same shape the 12 native Equip Spells showed:
 | 1422/1420/1450/1449/1182 (equips) | a monster | msg 101 | no link, `ST_EQ eq0=0`, ATK flat |
 | 1451 Offerings to the Doomed | a face-up monster | msg 123 | nothing destroyed |
 | 1319 Dimensionhole | your monster | msg 126 | monster stayed on the field |
-| 1213 Mystic Box | one monster each side | msg 148 | nothing moved |
+| 1213 Mystic Box | one monster each side | msg 148 | nothing moved (later resolved by the accept fix, Update 18: the card works) |
 | 1316 Monster Recovery | your monster | msg 125 | monster stayed on the field |
 | 1539 Spiritualism | the opponent's S/T | msg 166 | S/T stayed in the zone |
 
@@ -649,3 +649,33 @@ At scenario end the harness reports `PROMPT LEFT OPEN ... { "type": 0, "msg": 10
 1549's three picks are taken by the cell-end pump rather than by the act (the harness prints `WINDOW ANSWERED AT CELL END` and still credits the cell), so the row picked was the engine's row 0; with five copies of the same banished card that changes the outcome nothing. Noted rather than hidden.
 
 Table counts are unchanged: 60 WORKS, 13 UNMEASURED, 62 NO CELL of 135.
+
+## Update 18: the accept fix lands, 1213 green, 1550 becomes a named defect, four Normals closed
+
+**Harness.** `a75c8989` takes `release/next` 23a8b997 whole-file, md5 `a1f54102f233f6b4d15e5a8de7a6e937`. The designate window is resolved by an ACCEPT, not by the click: `DESIGNATE accept 1 sent to the open window msg=101 ... DESIGNATE consumed msg=-1 -> p0 zone 0: the window closed after the click`. A designate cell must not declare `dlg_ans` (the feed sends the accept itself), and `designate_frames` is now an unknown step key (the feed runs the whole step).
+
+**1213 Mystic Box: WORKS.** Two windows on one activation, msg 148 then msg 149. `designate: [{p:1,z:0},{p:0,z:0}]` sends an accept to each: 81 to p1's grave, 40 onto p1's field at 1400. GREEN, `sp2_b51.json`.
+
+**1550 Dragonic Attack: FAILS, named.** The pack index says row 644 -> 1550 is "Dragonic Attack" (the harness's own `cards:` line prints `[]` in my runs, so it names nothing). With the card already set in z5 and 40, a Warrior, as the declared target, the accept closes the window on 40 and then:
+
+```
+DESIGNATE accept 1 sent to the open window msg=101 with the cursor on p0 loc0 i0
+DESIGNATE consumed msg=-1 -> p0 zone 0: the window closed after the click
+after activate: P0 field={ 0: "40@1400" } gy=[1550]
+```
+
+No link, ATK flat, and the card in the GY. My earlier cells targeted 34 (Dark Magician, a Spellcaster), which made the ATK expectation meaningless; that was my error, and the instrument lane's probe on a non-Warrior target (`link0=500 eq0=0 atk0=1400`) differs from this run in both the target and whether the card survives. Recorded as a card finding, not softened into a route note.
+
+**2530 Contract with Exodia: WORKS.** The handler (`custom_effects_spells.gd:594`) wants the five Forbidden One pieces in the GY and Necross 2573 in hand: 2573 comes out at 1800, 2530 to the GY.
+
+**2659 The True Name: WORKS on the mismatch path**, ENGINE-TAKEN on the name: the declare window is a custom prompt the instrument answers, the top card is excavated and mismatches, so it goes to the GY.
+
+**2599 Magical Mallet: WORKS, ENGINE-TAKEN.** Five per-card "shuffle this back?" prompts, all answered by the instrument; 2599 to the GY and the hand count preserved at 5.
+
+**1230 Nightmare's Steelcage: UNMEASURED.** No custom handler, and the self-destruct is out of reach: with the card face-up in z5 the `auto_turn` policy runs a real p1 turn (turn 1 -> 2, p1 sets and draws) but stops at turn 2 with `frames: 2600`, so the second opponent turn never arrives. Same gap 1548 sits on: no act both activates a card and runs real turns.
+
+**1258: NO HANDLER, placeholder.** Empty name and empty text in the pack; activating it does nothing at all, not even leaving the hand.
+
+**Void cells.** `sp2_b41`'s answer-tail shapes and `sp2_b42`-`sp2_b44`'s pre-accept designate shapes are superseded by the accept fix; they are kept in the tree as the record of the defect, not as measurements.
+
+**Counts now: 64 WORKS, 1 FAILS (1550), 10 UNMEASURED, 59 NO CELL, 1 NO HANDLER of 135.**

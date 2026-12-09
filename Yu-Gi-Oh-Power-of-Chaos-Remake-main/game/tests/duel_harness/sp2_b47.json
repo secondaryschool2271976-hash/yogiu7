@@ -1,0 +1,203 @@
+{
+ "scenarios": [
+  {
+   "name": "1258 (no name in the pack) activate from the hand: read the board",
+   "hand": [
+    [
+     1258
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1258,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1258
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "allow_static_expect": "1258 has no name or text in the pack; the claim is that nothing changes"
+  },
+  {
+   "name": "1230 Nightmare's Steelcage after ONE opponent turn: still on the field",
+   "hand": [
+    [
+     1230
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1230,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1230
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 1230
+   }
+  },
+  {
+   "name": "1230 Nightmare's Steelcage after TWO opponent turns: destroyed by its own text",
+   "hand": [
+    [
+     1230
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1230,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1230
+     },
+     {
+      "op": "next_turn",
+      "n": 4
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1230": true
+   }
+  },
+  {
+   "name": "2599 Magical Mallet: shuffle from the hand and draw the same number back",
+   "hand": [
+    [
+     2599,
+     40,
+     34
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2599,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2599
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 2
+   }
+  },
+  {
+   "name": "2659 The True Name: declare a name, the top card 40 excavated",
+   "hand": [
+    [
+     2659
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2659,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2659
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300,
+      "declare_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:40": true
+   }
+  }
+ ]
+}

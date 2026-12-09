@@ -1,0 +1,206 @@
+{
+ "scenarios": [
+  {
+   "name": "1550 Dragonic Attack already set in z5, designate click on the Warrior 40: 1400 -> 1900",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1550,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1550,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900
+   }
+  },
+  {
+   "name": "1213 Mystic Box already set in z5, two designate picks: p1's 81 destroyed, p0's 40 changes side",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1213,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1213,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 0
+       },
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:81": true,
+    "p1.field.0": 40
+   }
+  },
+  {
+   "name": "2530 Contract with Exodia: five Forbidden One pieces in the GY, Necross 2573 in hand -> 2573 on the field",
+   "hand": [
+    [
+     2530,
+     2573
+    ],
+    []
+   ],
+   "grave": [
+    [
+     20,
+     18,
+     19,
+     16,
+     17
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2530,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2530
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2573
+   }
+  },
+  {
+   "name": "2659 The True Name: excavates the top card 40, name mismatch, 40 to the GY (declare window engine-answered)",
+   "hand": [
+    [
+     2659
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2659,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2659
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:40": true,
+    "p0.hand.count": 5
+   },
+   "answers": [
+    1,
+    1,
+    1
+   ]
+  }
+ ]
+}

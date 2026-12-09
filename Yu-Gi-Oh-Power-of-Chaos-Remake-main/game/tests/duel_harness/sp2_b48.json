@@ -1,0 +1,142 @@
+{
+ "scenarios": [
+  {
+   "name": "1230 Nightmare's Steelcage at p0's turn 6, after the second opponent turn: destroyed",
+   "hand": [
+    [
+     1230
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1230,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1230
+     },
+     {
+      "op": "next_turn",
+      "n": 6
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1230": true
+   }
+  },
+  {
+   "name": "2599 Magical Mallet: five per-card prompts answered Yes, so five shuffle and five are drawn",
+   "hand": [
+    [
+     2599,
+     40,
+     34
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2599,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2599
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2599": true,
+    "p0.hand.count": 5
+   },
+   "answers": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "2659 The True Name with a declare pick: the excavated top card 40",
+   "hand": [
+    [
+     2659
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2659,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2659
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.gy.has:40": false
+   },
+   "declare_picks": [
+    0
+   ],
+   "answers": [
+    1,
+    1,
+    1
+   ]
+  }
+ ]
+}

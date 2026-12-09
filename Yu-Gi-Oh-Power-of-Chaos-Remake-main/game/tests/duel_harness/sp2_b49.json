@@ -1,0 +1,127 @@
+{
+ "scenarios": [
+  {
+   "name": "1230 Nightmare's Steelcage face-up in z5 then SIX real turns: its own text destroys it after the second opponent turn",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1230,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 900,
+    "turns": 6,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p0.grave.has:1230": true
+   }
+  },
+  {
+   "name": "2659 The True Name with a declare pick: the excavated top card 40 goes to the hand",
+   "hand": [
+    [
+     2659
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2659,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2659
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:40": true
+   },
+   "declare_picks": [
+    0
+   ],
+   "answers": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "2530 Contract with Exodia: all five Forbidden One pieces in the hand",
+   "hand": [
+    [
+     2530,
+     20,
+     18,
+     19,
+     16,
+     17
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2530,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2530
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 0
+   }
+  }
+ ]
+}

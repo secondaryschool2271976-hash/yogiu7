@@ -1,0 +1,110 @@
+{
+ "scenarios": [
+  {
+   "name": "1230 Nightmare's Steelcage face-up in z5 then real turns to turn 6: its own text destroys it after the second opponent turn",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1230,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 2600,
+    "turns": 6,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p0.grave.has:1230": true
+   }
+  },
+  {
+   "name": "2659 The True Name: excavates the top card 40 and, on a name mismatch, sends it to the GY (the declare window is engine-answered, so the name taken is the engine's)",
+   "hand": [
+    [
+     2659
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2659,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2659
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:40": true,
+    "p0.hand.count": 4
+   },
+   "answers": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "2530 Contract with Exodia with all five Forbidden One pieces in the hand",
+   "hand": [
+    [
+     2530,
+     20,
+     18,
+     19,
+     16,
+     17
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2530,
+    "loc": "hand",
+    "p": 0,
+    "z": 0,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.lp": 0
+   }
+  }
+ ]
+}
