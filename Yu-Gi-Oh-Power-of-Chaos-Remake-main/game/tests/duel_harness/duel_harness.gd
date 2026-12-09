@@ -181,6 +181,15 @@ var _auto_answered: int = 0
 var _auto_answered_total: int = 0
 var _auto_answered_cells: Array[String] = []
 var _cell_answers_declared: bool = false
+## STAGE 1, per window kind: a declaration answers a dialog or a list, and the reporter fires per kind. The single
+## boolean above silenced every prompt in a cell, of either kind, once anything was declared anywhere - so a cell
+## that answered its dialog and left a list window open printed nothing. A key this table cannot classify sets both
+## flags, which preserves today's silence rather than inventing a firing arm (measured 2026-12-09: no cell in the
+## corpus declares a bare "answers", so the ambiguous branch covers nobody).
+const DECL_DLG_KEYS := ["dlg_ans", "dlg_answer", "answer", "confirm_answers"]
+const DECL_LIST_KEYS := ["list_ans", "list_picks", "declare_picks", "prompt_pick", "prompt_picks", "pile_picks", "net_picks", "pick_ids"]
+var _decl_dlg: bool = false
+var _decl_list: bool = false
 var _sc_allow_open: bool = false   # true when the reason is "every claim already held before the act"  # true when the reason is the INSTRUMENT's own guard, not an unanswered prompt     # cells that came back UNMEASURED this run (its own third state, never a pass, never a card finding)
 var _unmeasured_cells: Array[String] = []
 ## INSTRUMENT guards raised so far: the harness itself says the thing did not happen (an unknown act kind, a budget
@@ -3931,6 +3940,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# by the engine on the player's behalf, and the cell measures the engine's choice. auto_answer is NOT in this list:
 	# it is the switch that lets the engine answer, not a declaration of what to answer.
 	_cell_answers_declared = false
+	_decl_dlg = false
+	_decl_list = false
 	_sc_allow_open = bool(sc.get("allow_open_prompt", false))
 	var _akeys := ["answer", "answers", "list_picks", "declare_picks", "block_screen", "prompt_pick", "prompt_picks", "pile_picks", "confirm_answers", "dlg_ans", "dlg_answer", "list_ans", "net_picks", "pick_ids"]
 	for _ak in _akeys:
@@ -3939,6 +3950,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var _av: Variant = _src[_ak]
 				if _av != null and not (_av is String and str(_av) == "") and not (_av is Array and (_av as Array).is_empty()):
 					_cell_answers_declared = true
+					if _ak in DECL_DLG_KEYS:
+						_decl_dlg = true
+					if _ak in DECL_LIST_KEYS:
+						_decl_list = true
 	for _st in act.get("steps", []):
 		if typeof(_st) != TYPE_DICTIONARY:
 			continue
@@ -3947,6 +3962,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var _sv: Variant = (_st as Dictionary)[_ak]
 				if _sv != null and not (_sv is String and str(_sv) == "") and not (_sv is Array and (_sv as Array).is_empty()):
 					_cell_answers_declared = true
+					if _ak in DECL_DLG_KEYS:
+						_decl_dlg = true
+					if _ak in DECL_LIST_KEYS:
+						_decl_list = true
 	_pre_expect.clear()
 	_no_delta_keys.clear()
 	var _ex_pre: Dictionary = sc.get("expect", {}) if typeof(sc.get("expect")) == TYPE_DICTIONARY else {}
@@ -9863,7 +9882,11 @@ func _name_of(id: int) -> String:
 ## opens and closes inside one frame). It lived only in the fallback for one run, and the level-up cell it was built for
 ## printed nothing: the window opened, the engine answered it, and the line never ran.
 func _note_prompt(kind: String) -> void:
-	if _cell_answers_declared or _sc_allow_open:
+	if _sc_allow_open:
+		return
+	if kind == "list" and _decl_list:
+		return
+	if kind != "list" and _decl_dlg:
 		return
 	_auto_answered += 1
 	_auto_answered_total += 1
