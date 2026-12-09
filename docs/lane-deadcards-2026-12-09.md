@@ -347,7 +347,9 @@ card that measures what the existing handler actually does.
 | 2742 | Possessed Dark Soul | **MEASURED GREEN** - `deadlane_2742_possessed_dark_soul.json` (section 11d) |
 | 2721 | Gray Wing | **MEASURED GREEN** - `deadlane_2721_gray_wing.json` (section 11e); the double attack itself is unmeasured |
 | 2730 | Fushi No Tori | **MEASURED GREEN** - spirit return via `seq` (section 11g) |
-| 2712 | Airknight Parshath | **MEASURED GREEN** for the battle-damage draw (section 11h); piercing needs a DEF-position defender |
+| 2712 | Airknight Parshath | **MEASURED GREEN** for the battle-damage draw (section 11h); piercing unmeasured |
+| 2611 | Millennium Scorpion | **FIXED + MEASURED**: the arm added 500, the print says 300 (section 11i) |
+| 2710 | Lesser Fiend | **MEASURED GREEN** - the monster it destroys is banished (section 11j) |
 | 2723 | Spear Dragon | **MEASURED GREEN** for the position change (section 11h); piercing needs a DEF-position defender |
 | 2665, 2723, 2761, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 | rest | queued, ladder-deck order |
 
@@ -481,3 +483,26 @@ So Parshath draws on battle damage and Spear Dragon really does change to Defenc
 UNMEASURED for both: the piercing clause itself. It needs the defender in Defence Position, and the fixture places
 monsters in Attack Position; a cell that declares a DEF-position defender needs a placement key the harness does not
 have yet (or a card whose own effect puts it in Defence first).
+
+### 11i. 2611 Millennium Scorpion - a real card bug, found by the cell, fixed
+
+Printed: "Each time this card destroys 1 monster on your opponent's side of the field by battle and sends it to the
+Graveyard, this card gains 300 ATK." The arm at `custom_effects_monsters_1.gd:2451` added **500**, with a comment that
+said "+500 ATK" - the older print of the card.
+
+`deadlane_2611_millennium_scorpion.json`: 2611 (base 2000) attacks 2555 and destroys it.
+
+| tree | claim | result |
+| --- | --- | --- |
+| unpatched | `p0.atk.0 == 2300` (2000 + 300) | **RED, got 2500** - the arm added 500 |
+| patched (500 -> 300) | the same claim, plus `p1.grave.has:2555` | **GREEN**, asserted=2 |
+| control, both trees | 37 Gaia destroys the same monster, claim `p0.atk.0 == 2600` (what a +300 gain would read) | GREEN as a control, `got 2300` |
+
+`--control` on the patched tree: `controls=2 caught=2 holes=0`. The first control I wrote claimed 2300 for Gaia and read
+CONTROL BROKEN, because Gaia's own ATK is 2300 - a control value has to be one only the effect could produce.
+
+### 11j. 2710 Lesser Fiend - measured
+
+Printed: "Banish any monster destroyed by battle with this card." `deadlane_2710_2611_battle.json`: 2710 (2100) attacks
+2555 and destroys it, and the claims are `p1.banish.has:2555` true with `p1.grave.has:2555` false - the destroyed card
+really goes to the banish pile, not the Graveyard. GREEN, asserted=2.
