@@ -214,6 +214,20 @@ A card effect that lets the player choose one card used to be untestable offline
 - Limits: only the Core engine. Joey has its own `custom_prompt` path (`prompt_pick` also drives it) and the real
   phone UI list window is not exercised.
 
+## Counting dead cards: the registry count and the behavioural count disagree (2026-12-09)
+
+`res://tests/tools/probe_router_reach.tscn` asks, for every pool card that prints an effect, which of three states it is
+in: ROUTED (`CustomCardEffects.handles()` true), HOOKONLY (not routed but the id is named in duel code - a hook arm, an
+`ExtraCardEffects` modifier, or a reader table), or DEAD (neither). Run it with xvfb and the usual `--data=`.
+
+The numbers it prints are why this exists. On the tip it reports routed=455, hookonly=25, dead=1 of 481 effect-classified
+pool cards - so `handles()` alone calls 26 cards dead and 25 of them are not. A hook arm never needs an IDS entry (see the
+rule at the top of `custom_effects_monsters_2.gd`), and `ExtraCardEffects` is consulted by 50 call sites without going
+through `handles()` at all. Counting match arms is wrong the other way: it misses every hook-only card.
+
+Neither count is evidence that a clause FIRES. Only a cell is. Use the probe to choose which cards to look at, and a cell
+to say whether the effect works.
+
 ## Answering prompts: four facts that each cost a run (2026-12-09)
 
 Read this before writing any cell that answers a question. Every one of these reads as a broken card and is a broken fixture.
