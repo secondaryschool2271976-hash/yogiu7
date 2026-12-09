@@ -1,0 +1,117 @@
+{
+ "scenarios": [
+  {
+   "name": "3223 Dark Neos: the target window is answered by the cell (row 0 = Heat 3152) and its continuous +200-per-Elemental-HERO is negated (2000 -> 1600)",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3223,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.zflag.0.negated": true,
+    "p1.atk.0": 1600
+   },
+   "note": "The target window is answered through the harness's prompt hook (prompt_pick matches an option label), not left to the engine. 3152 Heat is the only face-up Effect Monster on the board, and the claim is its own continuous +200-per-Elemental-HERO stopping: 2000 -> 1600 with the negated flag set.",
+   "prompt_pick": "Heat"
+  },
+  {
+   "name": "3223 CONTROL: the same board with Dark Neos face-down - the ignition is not offered and nothing is negated",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3223,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p1.zflag.0.negated": false,
+    "p1.atk.0": 2000
+   },
+   "allow_static_expect": true,
+   "note": "No answers declared on purpose: a refused activation opens no window, and an answer declared for a window that never opens is a PUMP GAP."
+  },
+  {
+   "name": "3223 BEFORE: the same board with no activation reads Heat at 2000 and not negated, so the 1600 above is the negation",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p1.zflag.0.negated": false,
+    "p1.atk.0": 2000
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
