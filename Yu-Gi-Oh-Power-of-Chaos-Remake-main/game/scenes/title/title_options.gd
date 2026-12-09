@@ -227,6 +227,8 @@ func _draw() -> void:
 		var x := (bits / 8 - 2) * w / 3
 		draw_texture_rect_region(_tex[3], Rect2(_pos(3) + Vector2(x, 0), Vector2(w / 3, _tex[3].get_height())),
 				Rect2(x, 0, w / 3, _tex[3].get_height()))
+	if Assets.lang == "a" and game != "joey":
+		_draw_ar_options()
 	if game != "joey" and selected > 1:
 		draw_texture(_tex[selected + 2], _pos(selected + 2))
 	# 42dea0: dos columnas de flechas y una pieza; Y/K segunda fila señalada.
@@ -240,6 +242,30 @@ func _draw() -> void:
 		var arrow_size := Vector2(button, size.y)
 		draw_texture_rect_region(_tex[12], Rect2(_pos(10 + selected), arrow_size),
 				Rect2(Vector2(button * selected, button if game != "joey" else 0.0), arrow_size))
+
+## Arabic: the panel is original art with the English labels baked in and there is no Arabic art, so
+## each baked label is covered by an opaque plate and relabelled on top, the same treatment as the title
+## menu (title_screen.gd _draw_ar_menu_overlay). The wood, the frame, the speakers and the slider stay
+## visible. Drawn after the pieces and before the selection frame, which still draws above the plates.
+func _ar_plaque(r: Rect2, label: String, size: int) -> void:
+	draw_rect(r, Color(0.06, 0.09, 0.16), true)
+	draw_rect(r, Color(0.58, 0.48, 0.24, 0.72), false, 1.5)
+	var font := Assets.ui_font(700)
+	var ty: float = r.position.y + (r.size.y + font.get_ascent(size) - font.get_descent(size)) / 2.0
+	draw_string(font, Vector2(r.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, Color(0, 0, 0, 0.9))
+	draw_string(font, Vector2(r.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, Color(1, 0.96, 0.80))
+
+
+func _draw_ar_options() -> void:
+	_ar_plaque(Rect2(295, 322, 218, 46), "الإعدادات", 26)
+	_ar_plaque(Rect2(290, 373, 222, 32), "مستوى الصوت", 18)
+	_ar_plaque(Rect2(343, 447, 117, 32), "الشاشة", 18)
+	_ar_plaque(Rect2(206, 477, 180, 37), "نافذة", 15)
+	_ar_plaque(Rect2(402, 477, 189, 37), "ملء الشاشة", 15)
+	_ar_plaque(Rect2(385, 508, 229, 36), "16 / 24 / 32 بت", 14)
+	_ar_plaque(Rect2(326, 544, 151, 38), "رجوع", 17)
 
 
 
