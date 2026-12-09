@@ -185,6 +185,7 @@
     "kind": "activate"
    },
    "expect_can": true,
+   "weak_claim": "the p1.deck.count claim measures the OPPONENT's deck, which this Spell does not touch; the card's own effect is claimed by p0.grave.has:2984",
    "expect": {
     "p1.deck.count": 35,
     "p0.grave.has:2984": true
@@ -205,6 +206,7 @@
     "kind": "activate"
    },
    "expect_can": true,
+   "weak_claim": "the p1.deck.count claim measures the OPPONENT's deck, which this Spell does not touch; the failing claim this cell exists for is p0.grave.has:2984",
    "expect": {
     "p1.deck.count": 35,
     "p0.grave.has:2984": false
