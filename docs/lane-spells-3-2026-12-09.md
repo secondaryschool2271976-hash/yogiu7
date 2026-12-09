@@ -713,3 +713,30 @@ where a Field Spell's own activation puts it in zone 10; and it passes Double Sp
 copy a Field Spell whose handler reads its zone, and read the zone the copy lands in from the board line.
 
 So: copy route, not the card. Named cause, one measurement short, not touched in the tree.
+
+## CORRECTION: 2918's copy route WORKS - the two earlier sections about it were wrong, and the arithmetic was mine
+
+The two sections above ("The copy route in 2918, as its own finding" and "The copy route: it is the ROUTE, not the
+handler") are WRONG and are kept only so nobody re-derives them. The card works. I had the hand arithmetic wrong twice,
+and I read a hand count instead of the deck.
+
+The board line, from the run that now passes:
+
+    before: P0 hand=[2918, 2901, 2521, 2522, 2521, 2522] deck=37 ... P1 gy=[2576]
+    after:  P0 hand=[2521, 2522, 2521, 2522, 2522, 2521] deck=35 gy=[2901, 2576, 2918]
+
+Hand starts at 6. The activation moves 2918 to the field and the cost discards 2901, so 6 -> 4. The copied Fallen
+Paradise then draws 2, so 4 -> 6, and the deck goes 37 -> 35, which is the two draws visible in a pile that filler cannot
+fake. The copy goes to MY Graveyard, as the code intends.
+
+So the census red `expected p0.hand.count == 7.0, got 6` was a cell defect all the way down: 7 ignored the two cards
+that leave the hand, and my "corrected" 8 counted the draws without counting the activation and the cost. The right
+number was 6 and it was there in the first run.
+
+Cell `p18_2918.json` is now four for four: the copy draws (hand.count 6, grave.has:2576, both asserted), the discarded
+card is the player's pick, the picked card is the one in the GY, and with no Spell in the opponent's GY the card refuses
+to activate.
+
+Lesson for the lane, worth more than the card: a hand-count claim is only trustworthy when it is checked against the
+DECK as well, because the deck is the pile the draws come out of and no filler can fake it. Two of my three wrong
+numbers would have been caught by reading `deck=` in the same line.

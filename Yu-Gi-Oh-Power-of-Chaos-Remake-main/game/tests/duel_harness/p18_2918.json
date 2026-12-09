@@ -33,9 +33,10 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.hand.count": 8
+    "p0.hand.count": 6,
+    "p0.grave.has:2576": true
    },
-   "note": "Arithmetic: 5 dealt fillers + 2918 + 2901 - 1 discarded cost + 2 drawn by the copied Fallen Paradise = 8. Fallen Paradise draws 2 only with Raviel/Hamon/Uria/Armityle on the field (2624 is Raviel) and the draw is optional, so the cell answers Yes. The old 7 ignored the cost discard and the old run left the optional draw unanswered.",
+   "note": "Arithmetic that the board line actually shows: hand starts 6 (2918, 2901, 4 fillers), the activation moves 2918 to the field and the cost discards 2901 (6 -> 4), the copied Fallen Paradise draws 2 (4 -> 6) and the copy goes to my GY. Deck 37 -> 35 confirms the two draws. The earlier 7 and 8 were both wrong; the card works.",
    "list_picks": [
     0
    ],
