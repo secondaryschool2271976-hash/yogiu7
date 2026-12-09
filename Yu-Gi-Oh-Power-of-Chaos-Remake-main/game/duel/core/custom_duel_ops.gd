@@ -3239,8 +3239,13 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	return z
 
 
-static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1) -> int:
+static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1, ignore_locks := false) -> int:
 	p &= 1
+	# The summon locks (cannot_summon_until_turn, Ra's Disciple 3406, ss_lock_until_ep by kind) belong here, in the
+	# primitive, because no caller of this function consults can_special_summon first. The parameter defaults to
+	# GUARDED: ignore_locks is true at exactly two sites, both of which replay a summon another machine resolved.
+	if not ignore_locks and ss_lock_refuses(duel, p, cid):
+		return -1
 	if not ss_route_ok(duel, cid):
 		return -1
 	# forced_z: the zone the resolving machine chose (op 4 carries it); if it is not free here, the first free zone.
@@ -4875,7 +4880,9 @@ static func _net_ctrl_defer(duel, packet: PackedByteArray) -> void:
 			# boards show the monster (the card stays in the pile on this machine).
 			var lp: int = packet.decode_u8(6)
 			var lf: int = packet.decode_u8(9)
-			special_summon_by_id(duel, lp, packet.decode_u16(10), -1, -1, (lf & 2) != 0, (lf & 1) != 0, packet.decode_u8(12))
+			# BYPASS, named: this mirrors a Special Summon the other machine has ALREADY resolved, so the local board
+			# must show it whatever the rules say. A lock refusing here would leave one board short of the other.
+			special_summon_by_id(duel, lp, packet.decode_u16(10), -1, -1, (lf & 2) != 0, (lf & 1) != 0, packet.decode_u8(12), true)
 		return
 	st.get_or_add("net_ctrl_retry", []).append({"pk": packet, "n": n + 1})
 
@@ -4911,7 +4918,9 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 			var fl4: int = packet.decode_u8(9)
 			var a4: int = packet.decode_u16(14) if packet.size() >= 18 else 0xffff
 			var d4: int = packet.decode_u16(16) if packet.size() >= 18 else 0xffff
-			special_summon_by_id(duel, fp, cid, -1 if a4 == 0xffff else a4, -1 if d4 == 0xffff else d4, (fl4 & 2) != 0, (fl4 & 1) != 0, packet.decode_u8(12))
+			# BYPASS, named: op 4 replays a summon already decided on the other machine (tokens, Trap monsters), not a
+			# summon this machine is performing. Same reason as the net_ctrl_defer fallback above.
+			special_summon_by_id(duel, fp, cid, -1 if a4 == 0xffff else a4, -1 if d4 == 0xffff else d4, (fl4 & 2) != 0, (fl4 & 1) != 0, packet.decode_u8(12), true)
 		elif op == 8:
 			# Carta del campo al mazo (spin_zone): se busca por id en la zona indicada o, si no esta, en el resto del campo.
 			var z8: int = packet.decode_u8(12)

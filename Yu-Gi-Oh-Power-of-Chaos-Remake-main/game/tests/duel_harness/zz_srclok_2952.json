@@ -1,0 +1,71 @@
+{
+ "_note": "special_summon_by_id and the summon locks. 2952 Physical Double Special Summons a Mirage Token by id (custom_effects_traps.gd:1108, the one real-card call site), so it is the path the guard was added to. Cell 1 puts Ra's Disciple 3406 face-up on the summoning player's side: the lock is in force, so the token must NOT appear and p0 zone 0 stays empty. Cell 2 is the control - the same activation with no lock - where the token lands as 1411 in p0 zone 0, which proves the activation and the summon work and that any refusal in cell 1 is the lock's. The lock is a real card on the board, not a flag set by hand.",
+ "scenarios": [
+  {
+   "name": "2952 Physical Double under Ra's Disciple 3406 lock: the Mirage Token is NOT summoned",
+   "field": [
+    [
+     {
+      "card": 2952,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 3406,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1411,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2952,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "turn_p": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 3406
+   },
+   "allow_static_expect": true,
+   "note": "allow_static_expect covers only the 'nothing appears' half: the summon path is proven live by the CONTROL cell in this file, which is the same 2952 activation on the same board with the lock removed and lands the Mirage Token 1411 in p0 zone 0. The lock itself is a real card on the board (3406 face-up), not a flag set by hand."
+  },
+  {
+   "name": "CONTROL no lock: the same 2952 activation summons the Mirage Token as 1411 in p0 zone 0",
+   "field": [
+    [
+     {
+      "card": 2952,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1411,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2952,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "turn_p": 1
+   },
+   "expect": {
+    "p0.field.0": 1411
+   }
+  }
+ ]
+}
