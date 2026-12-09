@@ -341,3 +341,28 @@ wait on a real turn advance (section 7.1).
 **A reading is not a measurement until it is an assertion.** Arms A and B were GREEN in section 6 as field-zone
 assertions with the ATK printed by the state line. Here the numbers 550, 600, 3000, 2500 and 1000 are all in
 `expect`, which is why `--control` has 18 claims to flip and no holes.
+
+### 7.6 What 7.2's diagnostic measured (2026-12-09, harness `add46f6a8`, 15,569 lines)
+
+`probe_1201_diag.json`, two arms, and **it asserts nothing**. The harness counts both cells as RECORD, and its own
+line says so: "record-only ... never a pass, never a card finding". The trailer reads `asserted=0 record=2`, so
+`EXIT code=0` on this file means nothing failed, not that anything passed. Read it as a print, not as evidence.
+
+What the print shows, in both arms:
+
+- `hand_activate` of 1211 does move the Spell into P0's S/T zone 5 and start the native handler:
+  `handler ret=10557780 reenters=2 pending_list=1 chain_list=0 step=2 running=false`.
+- The target choice never reaches the harness. The trailer's `scripted_windows=2` line says it in the instrument's
+  own words: "the port answered these windows itself; none of them was opened for the harness".
+- The board is unchanged when the act ends. 1211 sits in zone 5, 1201 is still in P1's zone 0 (face-down in arm one,
+  face-up in arm two), and neither Graveyard has a new card.
+
+So the 1201 park is now witnessed on the rig rather than inherited from the README: the window that would name the
+target is answered inside the port, and the harness is never offered it. The cell in 7.2 cannot be built until a lane
+makes that window reachable. When one does, the four facts are already written down there.
+
+**A verdict shape worth knowing.** A cell that ends with a prompt or a list still open has measured nothing, and the
+harness now reports that as its own state rather than as a red on the card: `PROMPT LEFT OPEN` (nobody told the cell
+what to press), `SCRIPTED_WINDOWS` (the port answered it itself), `PUMP GAP` (the window opened inside a step that
+does not pump), and `RECORD` (the cell declared no claim). All four are more useful than a green, because each names
+which part of the instrument, rather than the card, is missing.
