@@ -325,7 +325,26 @@ static func _additive(item: CanvasItem) -> void:
 		_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	item.material = _add_material
 
+
+## Un evento de invocacion/colocacion dibuja su propia copia de la carta y tapa la zona mientras
+## dura (event["hide"]). Si la zona ya tiene OTRA carta - el motor la cambio durante la animacion -
+## esa copia es de una carta que ya no esta ahi: no se dibuja y la zona vuelve a mostrarse tal
+## como esta. Con la zona vacia o con la misma carta no se toca nada, que es el caso normal.
+static func zone_stale(owner: Node2D, event: Dictionary) -> bool:
+	if not event.has("card") or not event.has("zone"): return false
+	var table = owner.get("table")
+	if table == null: return false
+	var p := int(event.get("p", 0))
+	if p < 0 or p > 1: return false
+	var z := clampi(int(event.get("zone", 0)), 0, 4)
+	var slot: Dictionary = table.field[p][z]
+	if slot.is_empty(): return false
+	if int(slot.get("card", -1)) == int(event["card"]): return false
+	event["hide"] = []
+	return true
+
 static func _summon(owner: Node2D, event: Dictionary, counter: int) -> void:
+	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
 	var scale := (counter + 64) * 256
 	if scale <= 32768:
@@ -357,6 +376,7 @@ static func _summon(owner: Node2D, event: Dictionary, counter: int) -> void:
 		second.modulate.a = first.modulate.a
 
 static func _render_set(owner: Node2D, event: Dictionary, counter: int) -> void:
+	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
 	var wave := Math.cos_fx(counter - 128)
 	var alpha := (wave * 176) >> 16
@@ -379,6 +399,7 @@ static func _render_set(owner: Node2D, event: Dictionary, counter: int) -> void:
 ## Joey 44efd0: dibujo portado funcion a funcion (JoeyFxSet: 44f370/44f390). La carta base no
 ## es de este objeto: la mesa aun no ha escrito la zona mientras espera, igual que en _render_set.
 static func _render_joey_set(owner: Node2D, event: Dictionary, frame: int) -> void:
+	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
 	_card(owner, event, center, Geometry.FIELD_SIZE, 256, event.get("angle", 0), event.get("face", false))
 	var fx := JoeyFxSet.new()
@@ -395,6 +416,7 @@ static func _render_joey_set(owner: Node2D, event: Dictionary, frame: int) -> vo
 ## Joey 44f630: dibujo portado funcion a funcion (JoeyFxSummon: 44f9f0/44fa10). Durante el arco
 ## iris la carta base es de la mesa, que aun no ha escrito la zona (como en _summon).
 static func _render_joey_summon(owner: Node2D, event: Dictionary, frame: int) -> void:
+	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
 	var fx := JoeyFxSummon.new()
 	fx.center = Vector2i(center)
