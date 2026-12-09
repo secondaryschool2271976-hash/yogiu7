@@ -223,5 +223,44 @@ func _ready() -> void:
 			SaveData.seed_online_deck_from("yugi")
 			and int((SaveData.online_deck()["main"] as Array)[0]) == 1000, "")
 
+	# 10. El dike viaja dentro de la partida: un conflicto de sincronizacion puede pisarlo, asi que
+	#     el resumen dice cuantas cartas lleva cada lado y los dos lados se copian antes de resolver.
+	var with_deck := {"version": 2, "collection": {"1": 3}, "decks": {"yugi": _deck(40, 1000)},
+			"stats": {"yugi": {"wins": 2, "losses": 1}}}
+	with_deck[SaveData.ONLINE_DECK_KEY] = _deck(42, 5000)
+	var sum_with: Dictionary = CloudSync.summary(with_deck, "phone", 100)
+	_check("10a the conflict summary carries the online deck count",
+			int(sum_with.get("online_deck", -1)) == 42, str(sum_with))
+	var without_deck := {"version": 2, "collection": {}, "decks": {}, "stats": {}}
+	_check("10b control: a save with no online deck reports zero",
+			int(CloudSync.summary(without_deck, "pc", 100).get("online_deck", -1)) == 0, "")
+	var keep_dir := "/tmp/online_deck_cell_conflicts"
+	DirAccess.remove_absolute(keep_dir.path_join("system-local-x.json"))
+	var kept := CloudSync.write_conflict_copy(keep_dir, "local", "{\"online_deck\": 1}".to_utf8_buffer())
+	_check("10c a conflict side is written to a real file",
+			kept != "" and FileAccess.file_exists(kept)
+			and FileAccess.get_file_as_string(kept).contains("online_deck"), kept)
+	_check("10d an empty side writes nothing", CloudSync.write_conflict_copy(keep_dir, "remote", PackedByteArray()) == "", "")
+	var dialog_script: Script = load("res://scenes/launcher/cloud_dialog.gd")
+	var side_en: String = dialog_script._describe(sum_with, "phone", false, false)
+	var side_ar: String = dialog_script._describe(sum_with, "phone", false, true)
+	_check("10f the conflict dialog names the online deck in both languages",
+			side_en.contains("Online deck: 42") and side_ar.contains("ديك الأونلاين: 42"), side_en)
+	_check("10g control: a side without the field shows 0 instead of crashing",
+			dialog_script._describe(CloudSync.summary(without_deck, "pc", 1), "pc", true, false).contains("Mazo online: 0"), "")
+	var lines_a: PackedStringArray = side_en.split("\n")
+	var lines_b: PackedStringArray = dialog_script._describe(CloudSync.summary(without_deck, "pc", 1), "pc", false, false).split("\n")
+	var same_shape: bool = lines_a.size() == 6 and lines_a.size() == lines_b.size()
+	if same_shape:
+		for i in range(1, lines_a.size()):
+			same_shape = same_shape and lines_a[i].split(":")[0] == lines_b[i].split(":")[0]
+	_check("10h both sides show the same fields in the same order", same_shape, str(lines_a))
+	var cloud_src := FileAccess.get_file_as_string("res://autoload/cloud_sync.gd")
+	var resolve_at := cloud_src.find("func resolve_conflict(")
+	var local_copy_at := cloud_src.find("write_conflict_copy(keep_dir, \"local\"")
+	var remote_copy_at := cloud_src.find("write_conflict_copy(keep_dir, \"remote\"")
+	_check("10e resolving a conflict copies both sides before it acts",
+			resolve_at >= 0 and local_copy_at > resolve_at and remote_copy_at > resolve_at, "")
+
 	print("== online deck cell: %d checks, %d failed" % [_checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
