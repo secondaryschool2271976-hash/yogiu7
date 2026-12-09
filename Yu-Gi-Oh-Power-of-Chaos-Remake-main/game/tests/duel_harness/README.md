@@ -1668,3 +1668,31 @@ The `destroy` op calls `on_destroyed` and nothing else. A handler that defers un
 dies at the 240-tick cap with `GRAVE WAIT DROPPED`, and any cell that relies on that op landing a card in the GY is
 measuring a board the product never reaches. Four of the thirteen cases in `choice_cases.json` had to declare the
 destroyed card in `grave` for exactly that reason.
+
+## 1520 Gilasaurus: the box belongs to action 10, not action 11
+
+The cursor menu offers a hand monster two summon actions, and `duel_port_f.gd:265` passes `[1 if action == 10 else 0, 1]` into `f56e6e0`, so `mode` is 1 for action 10 (plain Normal Summon) and 0 for action 11 (the treat-as-Special-Summon entry). Action 11 IS the player's choice, so it revives the opponent's Graveyard monster with no question. The question ("Treat this Normal Summon as a Special Summon?") belongs to action 10 only, and it is raised by `CustomDuelOps.ask_optional` in the 0x5f0 block of `duel_port_l.gd`.
+
+Consequence for cells: `ui_1520.gd` drives action 11 and requires a box, so it is RED by construction and must stay that way unless its expectation changes. The card's cell is `ui_gila.gd` (`--action=10|11 --answer=0|1 --expect=revive|norevive`). Do not "fix" the product to put a box on action 11.
+
+## Rules for a cell that answers a pick window (2026-12-09, both measured on 3504)
+
+Two rules, not anecdotes: each cost a run on 3504, and each one produces a green or a hang that blames the
+wrong thing.
+
+1. **A list window opens even when exactly ONE card is legal.** `choose_pile_then`/`choose_zone_then` ask
+   whenever there is a local human to ask, no matter how many candidates the filter left. A cell that assumes
+   "one legal card means no window" and declares no pick ends with the window open and the resolution stalled
+   (`PROMPT LEFT OPEN ... a list window is still open`), so nothing after it ran. Declare the pick count on
+   every path that can open a window, including the single-candidate path (measured: 3504 with one Normal
+   Trap in the deck, window loc 13, `native_selection`).
+
+2. **The window lists the whole pile, and the cards that are not legal are present but not selectable.** A
+   Deck pick shows 20 rows at a time from the top of the pile; the filter decides which rows the handler will
+   accept, not which rows the list shows. So a cell must assert on the row it MARKS, never on "row 0 is the
+   only option" and never on "row 0 is my card": `deck_top` places its ids in the order written (measured:
+   `deck_top [[2521, 2631]]` puts 2521 at row 0 and 2631 at row 1), and a cell that reads row 0 under a
+   different deck order marks a different card and still goes green. This is also the shape of the build-100
+   3504 report: the handler at `custom_legendary.gd:159` is byte-identical between build-100 and 01b07cb4
+   (`git diff` empty, no commit in range), so a "2631 on top but 2521 added" result can only come from the
+   row the cell marked or from a deck_top that did not land on the pile the effect reads.
