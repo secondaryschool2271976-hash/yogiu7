@@ -1114,6 +1114,9 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 					atk_delta += 700
 				3294: # Neos Force (+800 ATK)
 					atk_delta += 800
+				3275: # Bubble Blaster (+800 ATK, and the equip target predicate keeps it on Elemental HERO Bubbleman)
+					if CustomDuelOps.name_matches(duel, idx, "elemental hero bubbleman"):
+						atk_delta += 800
 				3279: # Cyclone Boomerang (+500 ATK)
 					atk_delta += 500
 				3217: # Favorite Hero: the equipped monster gains ATK equal to its ORIGINAL DEF, and only while
@@ -1516,6 +1519,9 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 				# 3082: counted by the union branch above
 				3096:
 					atk_delta += 700
+				3275: # Bubble Blaster (+800 ATK to Elemental HERO Bubbleman only)
+					if CustomDuelOps.name_matches(duel, lix, "elemental hero bubbleman"):
+						atk_delta += 800
 	if atk_delta != 0:
 		m.set_u32(out + 4, maxi(0, int(m.u32(out + 4)) + atk_delta))
 	if def_delta != 0:
