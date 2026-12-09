@@ -180,3 +180,84 @@ HARNESS NOTE for the next lane writing a standby cell: expect two prompts for on
 act's pass) and declare two answers, `[1, 0]`. With only `[1]` the second window is auto-answered and the run
 charges PUMP GAP even though the effect ran. Same for a cell that counts prompts: subtract the setup pass, or the
 count is one too high.
+
+# FINDING (relay, not a card): a ranked room's seats were not bound to the accounts that were matched
+
+Measured 2026-12-09 on the relay in this repo (`relay-server/server.js`), against a real relay process over real
+sockets, with the exact control messages the game client sends. Reproducer: `relay-server/test/token_binding.test.js`
+(`cd relay-server && node --test test/token_binding.test.js`). It seeds three accounts in a throwaway store, queues
+two of them for a competitive ranked match, and then attacks the room matchmaking reserved for them.
+
+## What the code did
+
+- `createMatchRoom()` (server.js:838) reserved a room and told each of the two matched players `match_found` with the
+  room code and `isHost`. The room record held **no account ids at all**.
+- `msg.type === "host"` with a `claimCode` (server.js:2105) checked only that the room exists, is reserved, matches
+  the game, and has no host yet. The claimant's identity (`ws._presenceId || verifyToken(msg.token)`) was looked up
+  only for the "unlocked account must play in the sandbox" rule, never compared with the matched pair.
+- `msg.type === "join"` on a reserved room (server.js:2215) did the same: the guest's token was never compared with
+  the matched pair.
+- The only secret was the six-digit room code (`generateRoomCode()`, 100000..999999), and `watch_list` already
+  publishes the codes of live matches to any connected socket, so a code was both the weak link and, for a live
+  match, a public one.
+
+## What it did, before the fix
+
+Same command, unpatched tree (`git checkout -- server.js`), the four cases print their request and the relay's answer:
+
+| case | request (token minted for the account named) | relay answered |
+| --- | --- | --- |
+| legitimate host, control | `{"type":"host","game":"yugi","name":"Hana","claimCode":"231478","token":<100002>}` | `{"type":"hosted","code":"231478","game":"yugi","pool":"competitive"}` |
+| legitimate guest, control | `{"type":"join","code":"231478","game":"yugi","name":"Omar","token":<100001>}` | `{"type":"ready","code":"231478","role":"guest","pool":"competitive","opponent":"Hana"}` |
+| stranger (100003) claims the host seat of a room matched for 100001 and 100002 | `{"type":"host","game":"yugi","name":"Stranger","claimCode":"240654","token":<100003>}` | `{"type":"hosted","code":"240654","game":"yugi","pool":"competitive"}` |
+| stranger (100003) takes the guest seat | `{"type":"join","code":"494132","game":"yugi","name":"Stranger","token":<100003>}` | `{"type":"ready","code":"494132","role":"guest","pool":"competitive","opponent":"Hana"}` |
+| garbage token claims the host seat | `{"type":"host","game":"yugi","name":"Nobody","claimCode":"637253","token":"v1.garbage.garbage"}` | `{"type":"hosted","code":"637253","game":"yugi","pool":"competitive"}` |
+
+So: a valid token for an account that was not matched claimed either seat, and a token the relay could not verify
+at all claimed the host seat. The code read in the audit was right; this is the measurement it was missing.
+`node --test test/token_binding.test.js` on the unpatched tree: 1 pass (the legitimate control), 3 fail.
+
+## The fix (token binding only)
+
+`relay-server/server.js`, 22 added lines, no change to matchmaking, room lifecycle or scoring:
+
+1. `createMatchRoom()` decides which of the two is host (it already did) and now stores `hostId` and `guestId` on
+   the reserved room, from the two queued entries' `playerId` (matchmaking already requires a verified presence, so
+   both are always known).
+2. The `host` claim on a `claimCode` requires a verified `hostPlayerId` equal to `reservedRoom.hostId`; otherwise
+   `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}`.
+3. The `join` of a **reserved** room requires a verified `guestPlayerId` equal to `room.guestId`, same error. A plain
+   room (a typed code between friends) is untouched: whoever holds that code may still join it, which is what a
+   private room is.
+
+## What it does, after the fix
+
+Same command, patched tree: 4 pass, 0 fail.
+
+| case | relay answers |
+| --- | --- |
+| legitimate host, control | `{"type":"hosted","code":"271211","game":"yugi","pool":"competitive"}` |
+| legitimate guest, control | `{"type":"ready","code":"271211","role":"guest","pool":"competitive","opponent":"Hana"}` |
+| stranger (100003) claims the host seat | `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}` |
+| stranger (100003) takes the guest seat | `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}` |
+| garbage token claims the host seat | `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}` |
+| expired token (minted with `exp` 60 s in the past) for the matched host | `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}` |
+
+Full relay suite after the fix: `node --test test/*.test.js` -> 30 pass, 0 fail (collection sync, ranked maths, all
+spectator tests, and the four new ones).
+
+## Limits of this measurement, stated
+
+- Measured against the real relay process over real sockets with the client's own message shapes
+  (`lan.gd:975-1000`: `type`, `game`, `name`, `pool`, `allowWatch`, `token`, and `claimCode` for the host or `code`
+  for the guest). It was NOT driven through two Godot clients doing ranked matchmaking; that is the one step this
+  box cannot stand up cheaply, and it would not change the binding question, which is decided entirely by the two
+  messages above.
+- The claim socket in this probe is a fresh socket carrying only `token`, which is what the client does
+  (`claim_online_match()` opens a new connection). A socket that already sent `presence` carries `ws._presenceId`
+  and is bound by the same rule.
+- Replay: the session token is a stateless HMAC with an expiry, so a captured token replays until it expires. That
+  is unchanged by this fix and is not a room-binding hole, because a replay still resolves to the same account and
+  now only that account's own seat. No per-room nonce exists to replay.
+- Not measured: whether the live deployment at `poc-online-relay.onrender.com` runs this revision. The fix is in the
+  repo's relay source; deploying it is not part of this lane.
