@@ -1,0 +1,105 @@
+{
+ "scenarios": [
+  {
+   "name": "300 Legendary Sword (flat +300) on 40 Celtic Guardian: bisect cell, same recipe as the five that failed",
+   "hand": [
+    [
+     300
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 300,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700
+   }
+  },
+  {
+   "name": "1429 Card of Safe Return: The Shallow Grave Special Summons from the GY, so draw 1 (hand 6 -> 7)",
+   "hand": [
+    [
+     1159
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1429,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     7
+    ],
+    [
+     2000
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1159,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1159,
+      "frames": 180,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 7
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}
