@@ -141,3 +141,25 @@ md5 `00129527721aa4f71e1d8e5e519029f9` (the pack the README pins); harness `md5=
 - A native card that opens a designate window and gets no declared answer comes back with the window left open and the effect apparently dead; that is the cell, not the card. A scenario-level `answers: [1]` answers it (measured in the spells-2 lane: 300 Legendary Sword on Celtic Guardian 40 reads 40@1700, 1422 Lightning Blade 1400 -> 2200).
 - The harness consumes that answer at cell end (`WINDOW ANSWERED AT CELL END ... consumed by the end-of-cell pump, not by the act`), so the effect is measured but the pick is not attributable inside the act. Label such a verdict that way.
 - On a `hand_activate` cell, `p0.hand.count` is the 5 fillers + declared cards + the act delta, not the declared count.
+
+## 6b. The three unmeasured fixes: exact setup each one needs
+
+**2919 Formation Union** (`custom_effects_traps.gd:1069`, `fu_do_eq`). Needs a Union monster sitting in the
+Spell/Trap zone as an equip card (`_fu_equip_union_zone` has to return a zone), plus two legal hosts on the same
+side (`UNION_PAIR_IDS` for that Union, or any face-up monster when the pair list is empty), 2919 face-up in a
+Spell/Trap zone, and a free S/T slot. The card asks "Yes: equip a Union monster. No: unequip a Union monster and
+Special Summon it." before the host list, so the cell needs `answers: [1]` for that gate and then
+`prompt_pick`/`prompt_picks` with the host label read off the `PROMPT options:` line. Pair it (two hosts, two
+outcomes) and add the must-fail control that claims the other host board.
+
+**2779 Spirit's Invitation** (`custom_effects_traps.gd:1361`). The trigger is `on_end_phase` finding a Spirit
+whose `spirit_return_turn` equals the current turn, and a fixture placement does not set that flag: the Spirit has
+to be summoned inside the act, so the cell needs a two-step act (summon the Spirit, then the end-phase tick)
+rather than a setup entry, with 2779 face-up in a Spell/Trap zone and two opponent monsters to choose between.
+
+**2594 Uria** (`custom_effects_monsters_1.gd:1053`). Blocked on the harness placement fix: the card cannot be
+Normal Summoned and the next enforce pass undoes a fixture placement. `lane_choose_field_2594.json` is ready for
+the moment placement lands; its two trap labels have to be read off its `PROMPT options:` line.
+
+Rule carried from the parent: a fix that is not measured before the build is documented as
+code-fixed-unmeasured and stays out of the changelog.
