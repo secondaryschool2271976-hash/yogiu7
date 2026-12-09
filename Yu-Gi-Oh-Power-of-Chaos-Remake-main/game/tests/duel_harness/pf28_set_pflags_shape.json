@@ -1,0 +1,8 @@
+{
+ "scenarios": [
+  {"name": "F set_pflags wrong shape is refused at preflight",
+   "set_pflags": [[{"disk_cmd_used": 1}], []],
+   "act": {"kind": "wait_for", "p": 0, "wait": [{"query": "p0.pflag.disk_cmd_used", "value": 1}], "max_frames": 5, "chunk": 1},
+   "expect": {"p0.pflag.disk_cmd_used": 1}}
+ ]
+}

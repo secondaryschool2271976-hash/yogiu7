@@ -1,0 +1,26 @@
+{
+ "scenarios": [
+  {"name": "A pflag PASS: a real Special Summon hook sets skip_bp_turn",
+   "field": [[{"card": 2516, "zone": 0, "c": 0}], []],
+   "act": {"kind": "summon_hook", "p": 0, "z": 0, "how": "special"},
+   "expect": {"p0.pflag.skip_bp_turn": 1}},
+  {"name": "B pflag RED ARM: same board, hook never runs",
+   "field": [[{"card": 2516, "zone": 0, "c": 0}], []],
+   "act": {"kind": "summon_hook", "p": 0, "z": 0, "how": "normal"},
+   "expect_fail": true,
+   "expect": {"p0.pflag.skip_bp_turn": 1}},
+  {"name": "C pflag PASS: seeded flag reads back",
+   "set_pflags": [{"disk_cmd_used": 1}, {}],
+   "act": {"kind": "wait_for", "p": 0, "wait": [{"query": "p0.pflag.disk_cmd_used", "value": 1}], "max_frames": 5, "chunk": 1},
+   "expect": {"p0.pflag.disk_cmd_used": 1}},
+  {"name": "D summon_hook fix: 3695 Dead-End Prison sets dep_prison_turn through the product choke point",
+   "field": [[{"card": 3695, "zone": 0, "c": 0}], []],
+   "act": {"kind": "summon_hook", "p": 0, "z": 0, "how": "special"},
+   "expect": {"p0.pflag.dep_prison_turn": 1}},
+  {"name": "E summon_hook fix RED ARM: 3695 with how=normal sets nothing",
+   "field": [[{"card": 3695, "zone": 0, "c": 0}], []],
+   "act": {"kind": "summon_hook", "p": 0, "z": 0, "how": "normal"},
+   "expect_fail": true,
+   "expect": {"p0.pflag.dep_prison_turn": 1}}
+ ]
+}

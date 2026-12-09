@@ -36,6 +36,11 @@ var dialog_injected := 0
 ##            sanct diff (sanct_summon_from_pile arms the sanct flag). The call lives in engine_probe_spirit.gd, next to this file, NOT here: a missing static function
 ##            is a parse error, so this file must never parse the call. _probe_capabilities() load()s the probe; if the load fails the "spirit" key is BLOCKED-BY-ENGINE
 ##            (capability "spirit"), never a red and never a pass. A tree with the helper needs no change.
+##   pflag  - TREE-DEPENDENT, same probe pattern. pP.pflag.NAME reads CustomDuelOps.pflags(duel, P)[NAME], the per-player
+##            custom-flag dictionary every once-per-turn limit in this port is written to; the accessor takes the name as a
+##            plain string, so any flag reads by name. The call lives in engine_probe_pflag.gd. A flag that has never been
+##            written this duel reads 0 and says so ("NOT SET this duel"), which is a real state and not a missing reader;
+##            a tree without CustomDuelOps.pflags is BLOCKED-BY-ENGINE, never a red and never a pass.
 const BLOCKED_READERS := []
 
 ## The phase field (0xa133f2 bits 1-3) as the game names it: custom_duel_ops.gd:6-11 has DP 0, SP 1, BP 3, EP 5,
@@ -463,7 +468,8 @@ func _ready() -> void:
 ## engine-side parse error for the probe file on a tree without the helper; it is that probe failing, not a cell.)
 func _probe_capabilities() -> void:
 	var probes := {"spirit": "res://tests/duel_harness/engine_probe_spirit.gd",
-		"tribreq": "res://tests/duel_harness/engine_probe_tribreq.gd"}
+		"tribreq": "res://tests/duel_harness/engine_probe_tribreq.gd",
+		"pflag": "res://tests/duel_harness/engine_probe_pflag.gd"}
 	for cap in probes:
 		var ok := false
 		var path: String = probes[cap]
@@ -866,6 +872,22 @@ func _pf_rej(fname: String, sname: String, decl: String, why: String, rule: Stri
 	_pf_skip_names[sname] = true
 
 
+## What a value IS, in words, for a rejection message (type_string() is not on every engine build).
+func _pf_shape_name(v: Variant) -> String:
+	if v is Array:
+		return "an Array"
+	if v is Dictionary:
+		return "a Dictionary"
+	if v is String:
+		return "a String"
+	if v is bool:
+		return "a bool"
+	if v is int or v is float:
+		return "a number"
+	if v == null:
+		return "null"
+	return "an unsupported value"
+
 func _pf_id(v: Variant) -> int:
 	# _id() with no push_error: -1 means "a name the custom pack does not carry", which is a fixture fault
 	# that used to be silent (the UNKNOWN CARD guard skips every id <= 0).
@@ -952,6 +974,20 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	# The same counter the runtime bucket uses (_count_declared), so the census number and the trailer number are the
 	# same question asked at the same place. Static: it needs no execution, which is why a capped run can still print it.
 	_count_declared(sc)
+	# PF28 - A DECLARATION SHAPE THAT CANNOT APPLY IS A REJECT, NOT A SILENT NO-OP. set_pflags takes a list of two
+	# DICTIONARIES ([{flag: value}, {flag: value}]), while every other placement key takes [[p0...], [p1...]]. A lane's
+	# first guess is therefore the nested shape, and the apply loop casts each element to Dictionary: a nested element
+	# is dropped with no print, no guard and no state change, and the cell then reads as though the card never set the
+	# flag - a plausible red that blames the card. Measured 2026-12-09: [[{disk_cmd_used: 1}], []] was accepted silently.
+	if sc.has("set_pflags"):
+		var spf_raw: Variant = sc["set_pflags"]
+		if typeof(spf_raw) != TYPE_ARRAY:
+			_pf_rej(fname, sname, "set_pflags", "set_pflags must be [{p0 flags}, {p1 flags}] - a list of two DICTIONARIES - and it is %s, so no flag can be applied and the cell would read as though the card never set one" % _pf_shape_name(spf_raw), "PF28")
+		else:
+			for spi in (spf_raw as Array).size():
+				var spe: Variant = (spf_raw as Array)[spi]
+				if typeof(spe) != TYPE_DICTIONARY:
+					_pf_rej(fname, sname, "set_pflags[%d]" % spi, "set_pflags is [{p0 flags}, {p1 flags}] - a list of DICTIONARIES, not the [[p0],[p1]] shape the placement keys use. Element %d is %s, so the apply loop drops it with no print and no state change and the cell reads as though the card never set the flag" % [spi, _pf_shape_name(spe)], "PF28")
 	# THE OTHER SHAPE, and the reason this line exists: _count_declared DOES read act.targets[].expect (7617-7632), so such a
 	# cell is counted as declaring and never reaches the no-claim classifier - but the can_attack_target branch compares it
 	# in-branch with a bare failures += 1 (3017-3019) that never touches _asserted. Counted, and asserted by nothing. It sits
@@ -6563,7 +6599,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var sh_how: String = str(act.get("how", "tribute"))
 		var sh_cid: int = CustomDuelOps.zone_id(eng, p, sh_z)
 		print("  SUMMONHOOK p=%d z=%d id=%d how=%s" % [p, sh_z, sh_cid, sh_how])
-		CustomEffectsMonsters1.on_summon_or_flip(eng, p, sh_z, sh_cid, sh_how)
+		# The PRODUCT's own choke point, not one module of it: CustomCardEffects.on_summon_or_flip sets the summon
+		# bookkeeping (effect_source, the ss_idx / tribute_summoned zone flags, the sof_done dedup) and then dispatches
+		# to BOTH CustomEffectsMonsters1 and CustomEffectsMonsters2 (custom_card_effects.gd:753-754). Calling Monsters1
+		# alone made every card whose hook lives in Monsters2, or in CustomCardEffects itself, unmeasurable through
+		# this act: measured 2026-12-09, 3695 Evil HERO Dead-End Prison ran here with how=special and its
+		# dep_prison_turn flag (custom_effects_monsters_2.gd:2156) stayed unset.
+		CustomCardEffects.on_summon_or_flip(eng, p, sh_z, sh_cid, sh_how)
 		_idle(duel, 4000)
 		# A "you can" summon trigger QUEUES its prompt; nothing answers it unless this act pumps, and the end-of-act
 		# pump reported the declared answer as unused - so the cell went red while the effect never got a chance.
@@ -10605,6 +10647,25 @@ func _query(duel, q: String) -> Variant:
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"hasatk": return CustomDuelOps.has_attacked(duel, p, int(parts[2]))
 		"flag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
+		"pflag":
+			# pP.pflag.NAME = the per-player custom flag NAME (CustomDuelOps.pflags), the dictionary every once-per-turn
+			# limit in this port writes through set_pflag_net. The player-level twin of "flag", which reads a ZONE.
+			# Without this reader a cell could seed a flag and measure that it BLOCKS something, but no cell could
+			# measure that a real action SETS it - the half that decides whether the limit works in play.
+			# The call lives in engine_probe_pflag.gd (see _probe_capabilities): a missing static function is a parse
+			# error, and _is_blocked_key turns an absent capability into BLOCKED-BY-ENGINE before _query runs.
+			if not bool(_caps.get("pflag", false)):
+				return null
+			var pf_nm := ".".join(parts.slice(2))
+			var pf_r: Dictionary = (_cap_probe["pflag"] as GDScript).call("ask", duel, p, pf_nm)
+			if not bool(pf_r.get("known", false)):
+				# A flag that has never been written is a real state (a once-per-turn flag before its action), not a
+				# missing reader. Printed so a cell that expects 0 shows WHY it read 0.
+				print("  PFLAG p%d.%s NOT SET this duel -> 0" % [p, pf_nm])
+				return 0
+			var pf_v: Variant = pf_r.get("value")
+			print("  PFLAG p%d.%s = %s (%s)" % [p, pf_nm, str(pf_v), "bool" if pf_v is bool else ("int" if pf_v is int else ("float" if pf_v is float else "other"))])
+			return pf_v
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
 		"netop23": return _net_op15(23)
