@@ -14,7 +14,7 @@ const IDS: Array[int] = [
 	2979, 2980, 2982, 2985, 3006, 3007, 3012, 3014, 3015, 3024,
 	3037, 3040, 3041, 3042, 3044, 3067, 3068, 3073, 3075, 3077,
 	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173, 3513,
-	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684,
+	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684, 3914,
 ]
 
 
@@ -85,6 +85,14 @@ static func handles(cid: int) -> bool:
 	return cid in IDS
 
 
+## 3914 Wotan's Judgment needs a Spell Card in the hand to switch with the top of the Deck.
+static func _wj_spell_in_hand(duel, p: int) -> bool:
+	for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		if CustomDuelOps.is_spell(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)):
+			return true
+	return false
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -100,6 +108,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			and not (cid == 3297 and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.count_st(duel, p, true) == 0):
 		return false
 	match cid:
+		3914: # Wotan's Judgment: a monster is targeted for an attack, and there is a Spell in the hand to switch with
+			# the top of the Deck. The "end the Battle Phase" half has no facility in this tree (see the card record).
+			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p \
+					and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0 and _wj_spell_in_hand(duel, p)
 		3513: # Tyrant Wing: equip to 1 face-up Dragon monster on the field
 			return not _tw_dragon_zones(duel).is_empty()
 		3172: # Hero Counterattack
@@ -377,6 +389,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		3914: # Wotan's Judgment, CLAUSE 1 ONLY: switch the top card of the Deck with a Spell Card in the hand, then shuffle.
+			# Clause 2 (negate the attack AND end the Battle Phase) is deliberately NOT written: this tree can negate an
+			# attack but has no facility to end a Battle Phase, and half of that clause would read as a working card.
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, 0, p, CustomDuelOps.LOC_HAND)
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx), true, func(wi: int) -> void:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, wi, p, CustomDuelOps.LOC_DECK)
+				CustomDuelOps.shuffle_deck(duel, p))
+			return true
 		3513: # Tyrant Wing: the player picks the Dragon, then the Trap equips itself to it (+400 ATK/DEF, 2 attacks on monsters)
 			var tw_cands: Array = _tw_dragon_zones(duel)
 			if tw_cands.is_empty():
