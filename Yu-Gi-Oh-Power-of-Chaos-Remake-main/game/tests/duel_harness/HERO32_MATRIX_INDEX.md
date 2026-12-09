@@ -118,6 +118,8 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 - **Kaiba** (same file, same 8 cells, harness add46f6a, tree 78138798): 4 GREEN, 0 RED, 4 UNMEASURED - the same eight verdicts cell for cell, no new red. The row is not engine-dependent.
 - **Joey**: NOT MEASURABLE, and not for any of the three card-side reasons. The cells place their boards with `field` and `hand`, which the Joey engine does not apply: the run reports FIELD ENTRY LOST AT SETUP on the first two cells and their reds blame the fixture, not the card. That is the same Joey instrument class already named in this project (the engine needs jfield/jplace/jgy/jst), so it is an instrument limit, never a card finding. The file is also slow under Joey (3 of 8 cells inside 110 seconds).
 
+That Kaiba and yugi agreeing cell for cell is why the other 33 cards are left yugi-only: their single-engine coverage is a deliberate extrapolation from this one comparison, not an omission. Only 3206's file has ever been run on Kaiba, and no card has a Joey verdict - the Joey engine cannot place a board from `field`/`hand` yet, so a Joey column would report the instrument, not the cards.
+
 ## Control that cannot discriminate
 
 - **3265 Divine Neos, cost-arm control** asserts `p0.grave.has:2521` false and 2521 is a filler id, so the control cannot fail for the reason its name states. The harness prints a fixture warning for it on every run. Fix or rename before it is trusted.
