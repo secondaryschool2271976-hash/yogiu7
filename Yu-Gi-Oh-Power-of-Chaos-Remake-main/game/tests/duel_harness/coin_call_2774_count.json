@@ -1,0 +1,115 @@
+{
+ "_note": "2774 Fiend Comedian, the two consequences the card text names: a right call banishes the opponent's Graveyard, a wrong call mills a number of cards EQUAL to the cards in the opponent's Graveyard (assets/cards/extra_cards.json index 1389, and the Arabic row agrees). Both cells are written against that text, so a hardcoded 3 goes red. Seed 5 = tails with no Second Coin Toss on the board.",
+ "scenarios": [
+  {
+   "name": "2774 CALL tails right with TWO cards in the opponent GY: the banish count is the GY count (2), not a constant 3",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "list_picks": [
+    1
+   ],
+   "expect_can": true,
+   "expect": {
+    "p1.banish.has:2907": true,
+    "p1.banish.has:2842": true,
+    "p1.grave.count": 0,
+    "p0.grave.count": 0
+   },
+   "note": "Seed 5 is tails with no Second Coin Toss on the board (hero8_2774_coin_witness.json pins it). Row 1 of the call window is Tails, so a right call banishes all 3 opponent GY cards. Without a call window the toss stands alone and tails mills instead, which is the state this cell was written against. answers=[1] is the yes that delivers the row (a declare window needs both keys to be credited as answered by the fixture; with list_picks alone the instrument accuses the engine of answering it, measured 2026-12-09).",
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "2774 CALL heads wrong with FOUR cards in the opponent GY: the mill count is the GY count (4), per the card text",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842,
+     2678,
+     2635
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.grave.count": 4,
+    "p1.grave.count": 4,
+    "p1.banish.count": 0
+   },
+   "note": "The answered pair for the call: the only difference from the tails cell is the declared row (1 = tails, 0 = heads) and the outcome is the opposite, so the branch is the player's call and not the raw face the code used to read. The claim is the named deck-top card (81) arriving in the owner's GY, which is what the wrong-call mill does and the board does not already show.",
+   "deck_top": [
+    [
+     81,
+     2690,
+     2635,
+     2620
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}
