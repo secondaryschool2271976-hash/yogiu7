@@ -445,3 +445,14 @@ Not measured, and named rather than implied:
   DOCUMENTED GAP, with the reason: the custom layer has no Draw Phase hook to replace the normal draw with a draw-2
   and a conditional discard, so the clause is not implemented rather than approximated by something the text does not
   name.
+
+## Harness defect fixed on this branch: `opd_seed` was read but not declared (the 3915 arm's UNKNOWN SCENARIO KEY)
+
+The 3915 arm died with `UNKNOWN SCENARIO KEY 'opd_seed'`. The key is not missing from the harness: `duel_harness.gd`
+reads it at 4026-4033, and `zz_orichalcos_once_per_duel.json` uses it. What was missing is the word in the
+`KNOWN_KEYS` allowlist, so the unknown-key guard rejected a key the file below it implements. One-word fix in
+`KNOWN_KEYS` (`"hopt_seed", "opd_seed",`), and the same fixture that carries the key now runs with no unknown-key
+line at all - its remaining UNMEASURED cell is that fixture's own business, not a refusal of the key.
+
+That is a class worth naming: a fixture can be red because the allowlist and the reader disagree, and the error text
+("UNKNOWN SCENARIO KEY") points at the cell rather than at the allowlist.
