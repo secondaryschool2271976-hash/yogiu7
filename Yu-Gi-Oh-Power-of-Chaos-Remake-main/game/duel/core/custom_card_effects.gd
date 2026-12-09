@@ -715,6 +715,12 @@ const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 29
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
+	# BASE-PACK TRAP WINDOW (2026-12-09): the engine asks the custom layer for a trap only when the card has no
+	# engine effect row (duel_port_h.gd f551a40, `row < 0`), so a base-pack trap that responds to a summon never
+	# reaches CustomEffectsTraps from the engine's own window. Opened here, at the one choke point every landing
+	# goes through, and restricted to the explicit id list so no extra-pool trap is offered twice.
+	if kind in ["normal", "special", "tribute"] and z >= 0 and z < 5:
+		CustomEffectsTraps.open_base_summon_window(duel, p & 1, z)
 	if cid in CustomDuelOps.HAND_REVEAL_IDS and not hand_synced and CustomDuelOps.net_remote_owner(duel, 1 - p):
 		CustomDuelOps.net_sync_hand(duel, 1 - p, func() -> void: on_summon_or_flip(duel, p, z, cid, kind, true))
 		return

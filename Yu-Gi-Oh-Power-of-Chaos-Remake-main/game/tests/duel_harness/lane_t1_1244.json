@@ -1,0 +1,29 @@
+{
+ "scenarios": [
+  {
+   "name": "LANE1 FIX 1244 Shadow Spell through the owner's own S/T menu: set, next turn, activate -> p1 Red-Eyes 2400-700=1700",
+   "hand": [[1244], []],
+   "field": [[], [{"card": 81, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 1244, "steps": [
+     {"op": "set", "card": 1244},
+     {"op": "expect_fd", "z": 5, "card": 1244},
+     {"op": "next_turn", "n": 1},
+     {"op": "activate", "card": 1244, "z": 5, "dlg_ans": 1, "list_ans": 0, "frames": 240,
+      "expect": {"p0.up.5": true, "p1.atk.0": 1700}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 CONTROL for 1244: same board, the trap is set but never activated -> p1 Red-Eyes stays 2400",
+   "hand": [[1244], []],
+   "field": [[], [{"card": 81, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 1244, "steps": [
+     {"op": "set", "card": 1244},
+     {"op": "expect_fd", "z": 5, "card": 1244},
+     {"op": "next_turn", "n": 1},
+     {"op": "expect_fd", "z": 5, "card": 1244, "expect": {"p1.atk.0": 2400, "p0.up.5": false}}
+   ]},
+   "expect": {}
+  }
+ ]
+}
