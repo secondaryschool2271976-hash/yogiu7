@@ -135,6 +135,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			# this resolution an ACTIVATION rather than the (3) ignition on a card that reached the field some other
 			# way, so the slot test alone is not enough: a fixture that drops the card face-up on the field also has
 			# slot 0 unused, and it must get effect (3), not the search.
+			# ASSUMPTION THIS BRANCH RESTS ON, written down because it is a coupling and not a fact of the engine:
+			# only an ACTIVATION arrives with a chain entry. The engine's chain resolution builds ctx from the chain
+			# entry (duel_port_f.gd:1633), so an activated card has one; a card that a fixture or an effect placed
+			# face up on the field does not, and must fall through to the (3) ignition below. H3407-C is the cell
+			# that fails if this stops holding: it puts the card face up at z5 with no chain entry and asserts
+			# p0.hand.has:2501 false, so a search that leaks into the ignition path turns it red. If the engine ever
+			# starts handing a chain entry to a non-activation, this branch becomes an extra search and nothing else
+			# in the tree would report it.
 			if ctx.has("chain_entry") and CustomDuelOps.can_opt(duel, p, SUN_GOD, 0):
 				CustomDuelOps.mark_opt(duel, p, SUN_GOD, 0)
 				_sun_god_search(duel, p)
