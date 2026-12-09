@@ -283,3 +283,59 @@ How this repo deploys it (read from the repo, nothing was deployed):
 
 So: the fix protects ranked play once the `relay-server` change is on the branch Render deploys and the service has
 rebuilt. That merge is the release owner's call, not mine; nothing was deployed from this lane.
+
+## Round 5 (2026-12-09 night, second sitting): BUCKET 3 and BUCKET 6
+
+Cells are `game/tests/duel_harness/bucket3_*.json` and `bucket6_3408_heart.json`. Every cell carries the card's
+printed text in its note; every claim has a control in the same file that changes one thing.
+
+| card | cells | result |
+| --- | --- | --- |
+| 2733 Susa Soldier | CLAIM + CONTROL | GREEN both. 2000 ATK direct attack halves to 1000 (p1.lp 7000); control 2561 Neos (2500 ATK, not 2733) deals its full 2500 (p1.lp 5500). Control ATK is deliberately not 2000 so the two readings cannot be confused. Unmeasured: no-Special-Summon, End Phase return. |
+| 2744 Dark Ruler Ha Des | CLAIM + CONTROL | GREEN both (negate clause). Victim 2506 Amulet Dragon in Defence Position (its on-destroyed effect Special Summons a Spellcaster from the GY), 2612 in p1's GY, attacker 3654 Malicious Edge (2600, Fiend), Ha Des face-up: nothing returns. Control removes only Ha Des: 2612 returns. Unmeasured: cannot-be-Special-Summoned-from-the-GY. |
+| 2816 Maiden of the Aqua | CLAIM + CONTROL | Claim GREEN = the defect measured: with Daedalus + Maiden face-up and no Field Spell, can_activate(3122) is false. Control GREEN = the instrument works: with 333 Umi the same board activates and Daedalus resolves. |
+| 2922 Ultimate Obedient Fiend | 3 cells | GREEN all three. Alone with an empty hand it attacks directly for 3500; with a second card on the field can_attack is false; the negate clause measured with the same Amulet Dragon victim. |
+| 3408 Heart of the Blue-Eyes | CLAIM + CONTROL | GREEN both (clause 2). Discarding it from the hand adds 2608 Millennium Ankh from the deck; control with no Ankh in the deck: can_activate false, nothing moves. Unmeasured: clauses 1 and 3. |
+| 3407 The True Sun God | none | UNMEASURED. See the instrument need below. |
+
+### FINDING 2816 Maiden of the Aqua: the printed clause is implemented and never consulted
+
+`CustomDuelOps.is_umi_active` (custom_duel_ops.gd:6695) is the only place 2816 appears in the tree and it has no
+call site. The only two Umi consumers, 3122 Levia-Dragon - Daedalus can_activate (custom_effects_monsters_2.gd:1236)
+and its resolve (:1981), check ids 333 and 2697 directly. So "while there is no face-up Field Spell, the field is
+treated as Umi" currently changes nothing for any card.
+
+Not fixed, on purpose, and this is the reason: wiring is_umi_active into those two sites would be a rules error, not
+a repair. Daedalus's condition is a COST - "send 1 face-up 'Umi' you control to the Graveyard" - and Maiden of the
+Aqua is not a card named Umi, so with the Maiden alone Daedalus must stay unactivatable. The clause needs a consumer
+that reads the Umi STATE rather than a card named Umi, and this port has none: a tree-wide search for 333 finds no
+stat or continuous path either, so the real Umi's own field boost is not implemented here. Correcting that is a
+design change (implement the Umi state, then point the state readers at it), not a wiring fix inside two call sites.
+
+### INSTRUMENT NEED: 3407 clause (1), the "when this card is activated" search
+
+Measured, not assumed. The harness's generic activate path (act kind "activate", loc hand) resolves 3407 WITHOUT a
+chain entry, and custom_effects_horus.gd:146 gates the search on `ctx.has("chain_entry")` (built from the chain entry
+at duel_port_f.gd:1633). On that route the card falls through to effect (3) and asks "Send this card from the field to
+the GY": the cell's list_picks answered that question, which would have been a green measuring the wrong clause.
+`core_hand_action` with action 0 and with action 3 both return ret=0 for a Spell in the hand (action 0 is the normal
+summon, action 3 is the activate on a card already in an S/T zone), so neither reaches the engine's own chain for a
+hand activation. What is needed is a route that activates a Continuous Spell from the hand through the engine's chain
+so a chain entry exists; until then 3407 clause (1) is UNMEASURED and the fixture is not committed.
+
+### Harness notes for the next lane (each one cost a run tonight)
+
+1. `pN.field.count` does not exist: `field` is a zone reader, so use `pN.field.<zone>` (PF22 rejects the count form).
+2. `deck_only` switches the whole fixture to a declared-only deck (`SETUP ... decks=deck_only`), which left both decks
+   at 0 cards and the attack op could not reach a Battle Phase. To make a card available to a search, put it in the
+   hand or on top of the deck instead.
+3. `clear_hand` takes a PLAYER INDEX, not a boolean: `clear_hand: true` clears player 1.
+4. An expect that names a card the fixture never declares is rejected (PF20), so a control that asserts a card did NOT
+   arrive must still declare that card somewhere.
+5. 3230 Yubel "cannot be destroyed by battle": an attack cell built on it measures nothing (it survived a 2450 ATK
+   attack with no damage). 2506 Amulet Dragon in Defence Position is the victim that works for battle-destruction
+   negate cells.
+6. A battle cell reports one auto-answered prompt (msg 229, empty literal) that appears in claim and control alike;
+   the control's outcome is what shows the engine's answer does not suppress the effect.
+7. Two runs back to back hang at the OpenGL banner: `pkill -f Xvfb; pkill -9 -f Godot; rm -f /tmp/.X*-lock` before
+   each run, then `xvfb-run -a`.
