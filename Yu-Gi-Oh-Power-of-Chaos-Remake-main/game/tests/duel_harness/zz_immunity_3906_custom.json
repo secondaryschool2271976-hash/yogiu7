@@ -1,0 +1,68 @@
+{
+  "_note": "3906 Valkyrie Brunhilde, the CUSTOM route. The printed clause is \"Unaffected by your opponent's Spell effects\". The native arm (a real Raigeki through the engine) is zz_immunity_waiting_3906.json; these cells take the same board through CustomDuelOps.destroy_zone, which is the route a custom card effect uses. The source is declared as a step (op source), so the destroy knows a Spell of a named player is what is resolving - without src_p the opponent-only clause cannot be asked at all. Gaia 37 dies in every cell, which is what proves the destroy actually ran on the board: a cell that only asserted '3906 is still there' would be green on a destroy that never happened. Two controls, each flipping one half of the clause: cell 2 makes the Spell the controller's own, cell 3 makes the source a monster effect of the opponent. The mutant arm is recorded in the patch that lands this file: with the 3906 line erased from the enforce pass, cell 1 goes RED and both controls stay GREEN, so cell 1 reddens for the protection and not for the board.",
+  "scenarios": [
+    {
+      "name": "3906 CUSTOM destroy_zone, opponent's Spell (src_p=1): Brunhilde survives, Gaia 37 dies",
+      "field": [
+        [
+          {"card": 3906, "zone": 0},
+          {"card": 37, "zone": 1}
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {"op": "enforce"},
+          {"op": "source", "kind": "spell", "src_p": 1},
+          {"op": "destroy", "p": 0, "z": 0},
+          {"op": "destroy", "p": 0, "z": 1}
+        ]
+      },
+      "expect": {"p0.field.0": 3906, "p0.field.1": 0}
+    },
+    {
+      "name": "3906 CONTROL ownership: the same Spell belongs to Brunhilde's own controller (src_p=0), so it destroys her",
+      "field": [
+        [
+          {"card": 3906, "zone": 0},
+          {"card": 37, "zone": 1}
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {"op": "enforce"},
+          {"op": "source", "kind": "spell", "src_p": 0},
+          {"op": "destroy", "p": 0, "z": 0},
+          {"op": "destroy", "p": 0, "z": 1}
+        ]
+      },
+      "expect": {"p0.field.0": 0, "p0.field.1": 0}
+    },
+    {
+      "name": "3906 CONTROL source type: the opponent's MONSTER effect (src_p=1, kind=monster) destroys her - the clause is Spells only",
+      "field": [
+        [
+          {"card": 3906, "zone": 0},
+          {"card": 37, "zone": 1}
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {"op": "enforce"},
+          {"op": "source", "kind": "monster", "src_p": 1},
+          {"op": "destroy", "p": 0, "z": 0},
+          {"op": "destroy", "p": 0, "z": 1}
+        ]
+      },
+      "expect": {"p0.field.0": 0, "p0.field.1": 0}
+    }
+  ]
+}

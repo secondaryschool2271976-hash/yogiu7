@@ -1,0 +1,97 @@
+{
+  "_note": "3906 Valkyrie Brunhilde, the NATIVE route (printed: \"Unaffected by your opponent's Spell effects\"). HISTORY, kept because the file was written as a waiting cell and its name said so: when it was cut, grep for 3906 over duel/ found no handler, nothing wrote spell_immune_opp, and both cells were RED for that reason. The card has since landed (custom_effects_monsters_1.gd on_continuous_enforce writes spell_immune_opp in the same pass that erases it), and the pair was re-measured GREEN on build-135 tip 44f22540 - headless rig, harness sha256 f306930d10af5b6a. The file is renamed from zz_immunity_waiting_3906.json: a name that says 'waiting' outlives the fact and gets read as current. Gaia 37 dying beside the claim proves the Spell resolved; cell 2 is the opponent-only control. The custom route for the same card is zz_immunity_3906_custom.json. 3916 Dreadmaster is not here: its protection only exists after its own Special Summon, so a placed-on-field cell would measure nothing - its cells drive the summon first (zz_3916_dreadmaster.json).",
+  "scenarios": [
+    {
+      "name": "3906 Valkyrie Brunhilde vs OPPONENT Raigeki 336: survives (unaffected by opp Spell effects), Gaia 37 dies",
+      "hand": [
+        [],
+        [
+          336
+        ]
+      ],
+      "field": [
+        [
+          {
+            "card": 3906,
+            "zone": 0
+          },
+          {
+            "card": 37,
+            "zone": 1
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 1,
+        "card": 336,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 336,
+            "list_ans": 0,
+            "dlg_ans": 1,
+            "ui_ans": 0,
+            "frames": 240,
+            "expect": {
+              "p0.field.0": 3906,
+              "p0.field.1": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CONTROL 3906 vs its OWN controller's Dark Hole 335: the clause is opponent-only, so it dies",
+      "hand": [
+        [
+          335
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 3906,
+            "zone": 0
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "card": 335,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 335,
+            "list_ans": 0,
+            "dlg_ans": 1,
+            "ui_ans": 0,
+            "frames": 240,
+            "expect": {
+              "p0.field.0": 0,
+              "p1.field.0": 0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
