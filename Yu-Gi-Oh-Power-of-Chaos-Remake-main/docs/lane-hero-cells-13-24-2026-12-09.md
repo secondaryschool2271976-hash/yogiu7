@@ -339,3 +339,15 @@ so a chain entry exists; until then 3407 clause (1) is UNMEASURED and the fixtur
    the control's outcome is what shows the engine's answer does not suppress the effect.
 7. Two runs back to back hang at the OpenGL banner: `pkill -f Xvfb; pkill -9 -f Godot; rm -f /tmp/.X*-lock` before
    each run, then `xvfb-run -a`.
+
+### INSTRUMENT NEED: 2744 clause 1, "Cannot be Special Summoned from the GY"
+
+This one is a finding about our instrument coverage, not about the card. The card implements the clause - it is
+gated in can_activate at custom_effects_monsters_1.gd:197, on loc == LOC_GRAVE - but no cell can currently show the
+refusal on the Core engine. The only reader of CustomCardEffects.can_special_summon that the harness exposes is
+inside joey_sweep (duel_harness.gd, the sweep that prints can_normal / can_set / can_ss per id), and that runs on the
+Joey engine with its own turn byte. The card pool also offers no revive card to reach it from the other side: there is
+no Monster Reborn, Premature Burial or Call of the Haunted in assets/cards/extra_cards.json, and the revivers that do
+exist are self-revives (2526, 2630) or restricted to a type Ha Des is not (2506 Amulet Dragon, Spellcasters only).
+What is needed is a can_special_summon read for the Core engine at a given loc, or a generic "revive one monster from
+a GY" fixture. Until then 2744 clause 1 is UNMEASURED.
