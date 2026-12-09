@@ -275,8 +275,8 @@ Red control: with the resolver branch disabled (`if false and cid == 3905`) the 
 RED, `EXIT code=1`; the control cell stayed green; source restored, no other diff.
 
 **Clause 1 is not implemented, and it is not just unimplemented - it has no reachable path.**
-"If this card is Special Summoned from your hand by a Spell effect: You can add 1 Valkyrie
-monster from your Deck to your hand." Two reads would carry it, and both exist:
+"If this card is Special Summoned from your hand by a Spell effect: You can target 1
+'Mischief of the Time Goddess' in your GY; add it to your hand." Two reads would carry it, and both exist:
 `ss_src_loc` (set in `special_summon_from_pile`, custom_duel_ops.gd:3372, read inside the summon
 hook by monsters_1.gd:2038 for the hand case) says the summon came from the hand, and
 `summon_source` (custom_duel_ops.gd:2415) names the summoner. But every `special_summon_from_pile`
@@ -292,3 +292,60 @@ One thing worth recording for whoever picks this up: `summoned_by` (the zone rec
 (duel_prims.gd:606), so the **custom** Spell path writes no record at all. A custom-Spell
 hand summon would have to be read from `state["resolving_card"]` inside the hook, which is the
 second branch of `summon_source`, not the record.
+
+### 3908 Valkyrie Erda - both continuous clauses implemented and measured
+
+The printed text is three things: "You can only control 1 Valkyrie Erda", the -1000 ATK on the
+opponent's face-up monsters while Erda was Special Summoned by the effect of a "Valkyrie" card,
+and the replacement that banishes a card destroyed by battle or card effect that would be sent
+to the opponent's GY.
+
+**The gate.** Both working clauses hang on the same condition, so it is one reader
+(`erda_qualifies` / `erda_controlled`) over a zone flag `erda_valk_src`. The flag is written by
+`note_valkyrie_summon` from the Valkyrie card's own summon route (Sigrun's clause 2 and Sechste's
+clause 1 both call it with the zone the summon landed in), **not** from `summon_source` at the
+summon hook. That was measured, not assumed: in the chain Monster Reborn revives Sigrun and
+Sigrun's trigger summons Erda, the hook-time read answers `state=id cid=1008` - the OUTER
+resolving card - for both placements, so a gate read there would name Monster Reborn instead of
+the Valkyrie card. `ERA-PROBE` in `erda_cells.json` asserts that read, so if `summon_source` ever
+starts naming the inner card the cell says so instead of silently changing what the gate means.
+
+**The drain** is in `team_bonus`, not `modify_continuous`, for the same reason Sunrise (3182) is:
+`modify_continuous` is only consulted for a card `handles()` accepts, and the monsters this
+debuff lands on are the OPPONENT's, usually in no IDS list.
+
+**The replacement** is a destination redirect in `destroy_zone`, placed after every protection
+and after the engine's own destroy primitive, so the card is still destroyed and its destroyed
+hooks still fire; it then leaves the GY for the banish pile through the shared
+`banish_destroyed_from_gy` retry, which exists because the Core engine lands a battle-destroyed
+card in the GY after its destroyed hooks. It is gated on the OPPONENT's qualifying Erda, so a
+card destroyed on Erda's own side still reaches its owner's GY. It is not applied on the
+send-to-GY route (`send_zone_to_gy`), because the print says "destroyed".
+
+`erda_cells.json`, 4/4 in one run, `EXIT code=0`:
+- ERA-A GREEN: Monster Reborn revives Sigrun (3904) from the GY, Sigrun's trigger Special Summons
+  Erda (3908, Level 8) from the hand, and the opponent's 81 reads 2400 - 1000 = **1400**. The cell
+  also asserts `p0.zflag.1.erda_valk_src` = 1, so a green cannot come from the drain happening to
+  read 0.
+- ERA-A-CONTROL GREEN: Erda on the same board, revived by Monster Reborn instead of summoned by a
+  Valkyrie card -> the opponent's monster stays at 2400. It removes the summon SOURCE, not the
+  card, and declares `allow_static_expect` because its claim is that the number does not move.
+- ERA-B GREEN: with a qualified Erda, the opponent's destroyed monster is in `p1.banish` and not in
+  `p1.grave`; and a card destroyed on Erda's own side (Sigrun) is in `p0.grave` and not in
+  `p0.banish`. The second half is the guard: the redirect is not a blanket banish.
+- ERA-PROBE GREEN: the hook-time `summon_source` read described above.
+
+Red controls, measured separately, both on the same tree and run line: with the drain disabled
+(`if false and erda_controlled(...)` in `team_bonus`) ERA-A reads `expected p1.atk.0 == 1400.0, got
+2400`; with the redirect disabled in `destroy_zone` ERA-B reads `expected p1.banish.has:81 == true,
+got false` and `expected p1.grave.has:81 == false, got true`. Both RED, `EXIT code=1`, the other
+cells unchanged. Source restored after each.
+
+**"You can only control 1 Valkyrie Erda" is NOT implemented.** It is a summon gate (refuse a
+second copy while one is face-up), not a continuous clause, and the two precedents in this tree
+(2684 Winged Kuriboh LV9) put it in the summon path of the card's own module. Erda has no
+ignition, so nothing is routed for it today and the restriction does nothing. Named here rather
+than guessed at.
+
+Regression after this change: `sechste_cells` 4/4, `sigrun_cells` 2/2, `erste_cells` 2/2 and
+`zz_engine_gap_summon_source_read` 1/1, all `EXIT code=0`.
