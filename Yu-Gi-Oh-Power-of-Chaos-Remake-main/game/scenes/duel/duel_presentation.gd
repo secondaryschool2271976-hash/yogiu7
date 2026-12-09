@@ -1826,10 +1826,21 @@ func _resync_idle_field() -> void:
 	# reaches the pile after another move already took a card out of it (a monster Tribute Summoned and then
 	# revived at once, Gravekeeper's Chief) left the pile showing the card that is now on the field.
 	var pile_bad: Array = []
+	# Aqui el tablero esta quieto: la presentacion no tiene objeto activo ni en cola y no hay objetos en
+	# vuelo (la funcion ya salio antes si algo de eso pasaba). Una entrada de vuelo de pila que siga puesta
+	# en este punto es una fuga, no un vuelo: place() la pone y land() la borra al terminar el movimiento, y
+	# si el objeto que la puso nunca llego a terminar, las dos lectoras de pila la saltan para siempre y la
+	# pila conserva su ultima imagen mientras la memoria y la lista ya la tienen bien.
+	var pile_leaks: Array = []
 	for pp in 2:
 		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
 			if table.inflight[pp].has(pl):
-				continue
+				pile_leaks.append([pp, pl])
+	for leak: Array in pile_leaks:
+		table.inflight[int(leak[0])].erase(int(leak[1]))
+		print("[diag] ctl vis pile inflight leak p", int(leak[0]), " loc", int(leak[1]), " cleared")
+	for pp in 2:
+		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
 			var mem_pile := DuelCardTable.memory_pile(_duel_ref, pp, pl)
 			var tab_pile: Dictionary = table.piles[pp][pl]
 			if int(tab_pile["count"]) != int(mem_pile["count"]) or int(tab_pile["top"]) != int(mem_pile["top"]):
@@ -1842,6 +1853,8 @@ func _resync_idle_field() -> void:
 		return
 	_field_mismatch_ticks = 0
 	var note := ""
+	for leak: Array in pile_leaks:
+		note += " pile inflight leak p%dloc%d" % [int(leak[0]), int(leak[1])]
 	for item: Array in bad:
 		var rp: int = item[0]
 		var rz: int = item[1]
