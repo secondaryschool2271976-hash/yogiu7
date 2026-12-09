@@ -1,0 +1,21 @@
+{"scenarios":[
+ {"name":"3146 Elemental HERO Mudballman is Fusion Summoned from Bubbleman 2556 + Clayman 2558 and lands with its printed 1900/3000",
+  "note":"The card prints no effect ('has no effect besides its Fusion Summon', custom_effects_monsters_2.gd:3), so the only thing to measure is that the recipe in extra_card_effects.gd:36 ([2556,2558]) actually produces it. Real Polymerization (1003) with both materials in hand, in hero3687_c.json's st_native shape; the fusion lands in the first free monster zone (zone 0, both materials came from the hand), and the printed ATK/DEF are the evidence that the right card arrived.",
+  "hand":[[1003,2556,2558],[]],
+  "fusion":[[3146],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "expect":{"p0.field.0":3146,"p0.atk.0":1900,"p0.def.0":3000}
+ },
+ {"name":"CONTROL 3146: Polymerization with two Elemental HEROs that are NOT its recipe (2555 + 2557) must not produce Mudballman",
+  "note":"2555 Avian and 2557 Burstinatrix are a legal pair for 2560/2569, not for 3146, whose materials are named ids. The claim is the positive cell's p0.field.0 == 3146, so it must go RED.",
+  "hand":[[1003,2555,2557],[]],
+  "fusion":[[3146],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "expect":{"p0.field.0":3146},
+  "expect_fail":true
+ }
+]}

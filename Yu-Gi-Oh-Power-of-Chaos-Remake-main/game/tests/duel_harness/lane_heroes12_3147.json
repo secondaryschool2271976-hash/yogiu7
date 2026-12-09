@@ -1,0 +1,18 @@
+{"scenarios":[
+ {"name":"3147 Elemental HERO Mariner may attack directly while its controller has a face-down Spell/Trap",
+  "note":"Printed text: 'While you have a face-down Spell/Trap Card, this card can attack directly.' The arm is CustomEffectsMonsters2.can_direct_attack (custom_effects_monsters_2.gd:4807) and the reader pP.direct.Z is CustomCardEffects.can_direct_attack, the predicate the attack flow calls. The opponent holds a monster (81) on purpose: with the opponent's field empty every monster may attack directly, so an empty side would make the cell read the empty-board rule instead of this clause. The claim is a static property of the board, so it is declared allow_static_expect; the control beside it is the same board without the face-down card.",
+  "field":[[{"card":3147,"zone":0,"c":0},{"card":2521,"zone":5,"c":11}],[{"card":81,"zone":0,"c":0}]],
+  "hand":[[],[]],
+  "act":{"kind":"hold","frames":2},
+  "allow_static_expect":true,
+  "expect":{"p0.direct.0":true}
+ },
+ {"name":"CONTROL 3147: the same board with NO face-down Spell/Trap must refuse the direct attack - the true claim must go RED",
+  "note":"c=11 in an S/T zone is the face-down encoding (README, measured on 2522), so the positive cell's card is genuinely set. Removing it must close the clause.",
+  "field":[[{"card":3147,"zone":0,"c":0}],[{"card":81,"zone":0,"c":0}]],
+  "hand":[[],[]],
+  "act":{"kind":"hold","frames":2},
+  "expect":{"p0.direct.0":true},
+  "expect_fail":true
+ }
+]}
