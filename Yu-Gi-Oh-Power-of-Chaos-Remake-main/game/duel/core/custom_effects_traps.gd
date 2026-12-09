@@ -1277,15 +1277,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.add_counter(duel, int(ck_parts[0]), int(ck_parts[1]), "spell", -int(st["counters"][ck]))
 			return true
 		2985: # The Spell Absorbing Life
+			# c21323861: "gain 400 Life Points for each monster flipped face-up by this effect" - the count is the
+			# monsters THIS card turned over, not the effect monsters on the board. Measured 2026-12-09: the old
+			# count (is_effect_monster over every occupied zone) healed 0 for a flipped Red-Eyes and would over-count
+			# monsters that were already face-up.
 			var eff_count = 0
 			for pl in 2:
 				for zz in 5:
 					var idx = CustomDuelOps.zone_idx(duel, pl, zz)
-					if idx != 0:
-						if not CustomDuelOps.is_face_up(duel, pl, zz):
-							CustomDuelOps.change_position(duel, pl, zz, 1, 1)
-						if CustomDuelOps.is_effect_monster(duel, idx):
-							eff_count += 1
+					if idx != 0 and not CustomDuelOps.is_face_up(duel, pl, zz):
+						CustomDuelOps.change_position(duel, pl, zz, 1, 1)
+						eff_count += 1
 			CustomDuelOps.heal(duel, p, eff_count * 400)
 			return true
 		3006: # Dark Scorpion Combination
