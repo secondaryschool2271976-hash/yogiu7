@@ -13817,6 +13817,30 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		var a: int = int(ans.pop_front()) if had_a else 0
 		if had_a:
 			_decl_consumed_dlg += 1  # a declared answer decided this custom dialog: credit it, do not accuse the engine
+		# REUSE THE LAST ANSWER FOR THE SAME WINDOW, WITH TWO GUARDS. Measured by the spells-1 lane 2026-12-09: 958 Black
+		# Illusion Ritual and 1024 Soul Release ("up to 5") open the same dialog repeatedly, the declared answers list is
+		# consumed once, and the run ends with the window still open at choice_steps=10. Reuse is what a player does; the
+		# guards are that only the SAME msg id is reused (a new id is a new question), and that the reuse stops after ten in
+		# a row with a loud line, because an engine that keeps asking the same window without advancing is a finding about
+		# the effect and must not be swallowed. Designate windows are excluded: their whole point is proving the engine asked.
+		var dmsg_r: int = int(duel.dialog_open.get("msg", -1))
+		if not had_a and _designate_picks.is_empty():
+			var d_prev: int = int(cnt.get("last_msg", -2))
+			var d_reuse: int = int(cnt.get("reuse", 0))
+			if dmsg_r == d_prev and d_reuse < 10:
+				a = int(cnt.get("last_ans", 0))
+				had_a = true
+				cnt["reuse"] = d_reuse + 1
+				_decl_consumed_dlg += 1
+				print("  LIVE_CHOICE reused answer %d for repeated msg %d (%d of 10 consecutive reuses)" % [a, dmsg_r, d_reuse + 1])
+			elif dmsg_r == d_prev and d_reuse >= 10:
+				print("  !! REPEATED WINDOW CAP: msg %d opened %d times in a row and the engine is not advancing; reuse stops here and this window is left open. That is a finding about the effect, not a fixture problem." % [dmsg_r, d_reuse + 1])
+				return
+		if had_a and dmsg_r != int(cnt.get("last_msg", -2)):
+			cnt["reuse"] = 0
+		if had_a:
+			cnt["last_msg"] = dmsg_r
+			cnt["last_ans"] = a
 		if not had_a:
 			_pump_gap(sc, "custom prompt '%s' opened with no declared answer; answered 0 by default" % str(duel.dialog_open.get("literal", "")))
 		cnt["ai"] = ai + 1

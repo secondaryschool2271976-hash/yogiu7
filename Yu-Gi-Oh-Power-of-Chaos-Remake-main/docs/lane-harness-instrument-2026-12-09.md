@@ -412,3 +412,38 @@ alone took the trap. That contradicts the earlier `probe_1004_click.json` run wh
 `designate` only stayed open and the trap survived. The patches between those runs should be inert when no
 accept fires, so one of the two readings is wrong and the next run should settle it before any lane leans
 on "the click alone is enough".
+
+### Deck fixtures: the shape is the pair, and a flat row is refused on purpose
+
+`deck_top`, `deck_only`, `deck_extra`, `hand`, `grave`, `banish`, `fusion`, `summon_post`, `gy_post` and
+`bd_gy` are all **two-row** keys: `[[player0 ids],[player1 ids]]`. A flat row is refused by PF03 -
+`must be [[player0],[player1]]; the loader indexes [0] and [1] and reads a card id where a row belongs` -
+which is what a lane reads as "deck_top aborts at 0.0s". The instrument is right and the cell is the thing
+to fix: `"deck_top": [[1003],[]]` puts the card on top of player 0's deck.
+
+Verified both ways on this tree (`probe_deck_1040.json`): the pair shape is green - 1040 Fusion Sage draws
+the declared top card, log line `deck_top engine p0: card 1003 at deck index 0 (was 0)` - and the flat shape
+is refused at pre-flight with the message above. So there is no deck-seeding gap: there is a shape rule, and
+`pN.deck.has:ID` / `pN.deck.count` are the readers for a deck-search cell.
+
+### Next queue item: the repeated-dialog / multi-select loop
+
+958 Black Illusion Ritual (Level-1 tribute in hand) opens dialog #2 repeatedly and the declared `answers`
+list is consumed once, leaving the window open at `choice_steps=10`; 1024 Soul Release's "up to 5" behaves
+identically. The open decision is the policy, not the code: when the declared answers run out and the SAME
+msg repeats, either reuse the last declared answer (and print that it was reused) or keep refusing. Reuse is
+what a player does; refusing is what a strict fixture wants. That choice should be made before the loop is
+built, because it changes what a cell means.
+
+### Repeating windows: the last answer is reused, with two guards
+
+958 Black Illusion Ritual and 1024 Soul Release ("up to 5") open the same dialog repeatedly; the declared
+`answers` list was consumed once and the run ended with the window open at `choice_steps=10`. The pump now
+reuses the last declared answer when the SAME msg id opens again, and prints
+`LIVE_CHOICE reused answer N for repeated msg M (k of 10 consecutive reuses)` so the log shows how many
+answers were synthesised. Guards: a NEW msg id is a new question and still needs its own declared answer,
+and after ten consecutive reuses the pump stops with
+`!! REPEATED WINDOW CAP: msg M opened 11 times in a row and the engine is not advancing` - an engine that
+keeps asking the same window is a finding about the effect and must not be swallowed by the reuse. Designate
+and accept windows are excluded: they must keep failing loudly, because their point is proving the engine
+asked.
