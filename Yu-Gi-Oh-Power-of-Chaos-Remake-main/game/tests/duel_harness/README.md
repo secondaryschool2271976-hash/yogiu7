@@ -488,6 +488,28 @@ One more, about the numbers. With long frame counts the frame pump plays turns b
 End Phase cell should keep its frames tight and assert `p0.hand.has:<id>` for an id the cell itself declared,
 rather than `p0.hand.count`, which counts the five filler Traps the opening deal puts in every hand.
 
+## The data pack has no dialog strings, no selection frames and no starter deck
+
+Every cell that depends on a dialog string, on a selection candidate list, or on a selection window's frame
+image is running against data that does not contain them. Measured on 2026-12-09, on the trimmed pack this
+harness runs against (`--data=`):
+
+- **`common/db/dlg_eng.json` does not exist**, and neither does any `dlg_<lang>.json`. `autoload/assets.gd:302`
+  reads the dialog texts from that path and falls back to the same missing file, so a dialog opens with a
+  message NUMBER and no text: a real run printed `{ "type": 0, "msg": 91, "subs": [], "buttons": 0,
+  "default": -1 }` with nothing to display and nothing to pick.
+- **The selection window frame images are not in the pack** (the UI lane's note: "every selection window
+  renders without a frame image and takes no input at all").
+- **`yugi/file/starter_deck.json` is missing**, so the real client cannot start a duel at all on this pack: a
+  real run of `tests/ui_driver/ui_walk.tscn` on it printed "The duel can't start: the original yugi deck data
+  is missing." and sat at LP 0/0.
+
+So a window that opens and takes no input, a dialog with an empty message, and a client that will not start a
+duel are properties of the DATA here, not findings about a card or the engine. Before a red is read as a card
+defect, check whether the thing that failed needs one of those three. If it does, the cell is unjudgeable on
+this pack: leave it named as an infrastructure gap rather than a defect, and do not spend a night driving a
+window that cannot work.
+
 ## A fusion with more than one valid pair asks; a fusion with one does not
 
 Measured on 2545 Dark Paladin and 2569 Elemental HERO Thunder Giant:
