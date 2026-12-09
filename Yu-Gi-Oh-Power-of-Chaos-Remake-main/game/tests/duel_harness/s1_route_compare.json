@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 ROUTE A (this lane): set from hand, next_turn n:2, activate z5 with pick_loc 0 / pick_i 0 -> 40@1700",
+   "note": "The pick happens INSIDE the act, so the harness's ST_EQ line prints eq0=1 link0=500 atk0=1700 before the assertion is read. No scenario-level answers are declared.",
+   "hand": [
+    [
+     300
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 300,
+    "steps": [
+     {
+      "op": "set",
+      "card": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700,
+    "p0.def.0": 1500,
+    "p0.field.5": 300
+   }
+  },
+  {
+   "name": "S1 ROUTE B (spells-2): hand_activate with a scenario-level answers [1] -> 40@1700",
+   "note": "No pick is declared on the step; the scenario-level answers [1] is what the harness feeds the designate window. Watch the log for WINDOW ANSWERED AT CELL END: that says the answer was consumed by the end-of-cell pump, not by the act.",
+   "hand": [
+    [
+     300
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 300,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 300,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700,
+    "p0.field.5": 300
+   }
+  },
+  {
+   "name": "S1 ROUTE A CONTROL (must fail): the same cell claiming the un-equipped 1400",
+   "note": "The pick happens INSIDE the act, so the harness's ST_EQ line prints eq0=1 link0=500 atk0=1700 before the assertion is read. No scenario-level answers are declared.",
+   "hand": [
+    [
+     300
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 300,
+    "steps": [
+     {
+      "op": "set",
+      "card": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "expect_fail": true
+  }
+ ]
+}
