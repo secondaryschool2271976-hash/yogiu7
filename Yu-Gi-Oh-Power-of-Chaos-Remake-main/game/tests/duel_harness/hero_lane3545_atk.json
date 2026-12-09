@@ -1,0 +1,138 @@
+{
+ "scenarios": [
+  {
+   "name": "3216 Shining Phoenix Enforcer: +300 ATK for each Elemental HERO card in my GY - an effect-destroyed Elemental HERO 2555 arrives in the GY and the ATK reads 2800 -> 3100",
+   "field": [
+    [
+     {
+      "card": 3216,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 1,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.atk.0": 3100,
+    "p0.grave.has:2555": true
+   },
+   "note": "One Elemental HERO (2556) is in the GY before the act, so the printed 2500 reads 2800; the act puts a second Elemental HERO (2555) there through the engine's own destroy primitive, so the claim is a value the act moved. The counterfactual is the next cell: the same act on a non-HERO 81 leaves the ATK where it was."
+  },
+  {
+   "name": "3216 CONTROL: the same act destroys the non-HERO 81, so the GY gains a card that is not an Elemental HERO and the ATK stays 2800",
+   "field": [
+    [
+     {
+      "card": 3216,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 81,
+    "loc": "field",
+    "z": 1,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.atk.0": 2800,
+    "p0.grave.has:81": true
+   },
+   "allow_static_expect": true,
+   "note": "The other half of the clause: 81 is not in ELEMENTAL_HERO_IDS, so the destroy lands (grave.has:81 true, a value the act moved) and the ATK must not move. The unchanged ATK is the claim, declared allow_static_expect, and its meaning is the pair with the cell above."
+  },
+  {
+   "name": "3220 Shining Neos Wingman: +300 ATK for each monster in my GY - an effect-destroyed monster 81 arrives in the GY and the ATK reads 3100 -> 3400",
+   "field": [
+    [
+     {
+      "card": 3220,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 81,
+    "loc": "field",
+    "z": 1,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.atk.0": 3400,
+    "p0.grave.has:81": true
+   },
+   "note": "The GY is empty before the act, so the printed 3100 stands; 81 is a plain monster, and the clause counts monsters and not HEROs, so the boost must arrive from it. Read off the run's own before: line for the 3100 rather than assumed."
+  },
+  {
+   "name": "3220 CONTROL: the same act destroys a Spell 1003 in my S/T zone, so the GY gains a card that is not a monster and the ATK stays 3100",
+   "field": [
+    [
+     {
+      "card": 3220,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1003,
+    "loc": "field",
+    "z": 5,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.atk.0": 3100,
+    "p0.grave.has:1003": true
+   },
+   "allow_static_expect": true,
+   "note": "'each monster in your GY' - a Spell that reaches the GY must not count. The destroy landing is asserted by grave.has:1003, which the act moves; the ATK staying put is the claim and is declared allow_static_expect."
+  }
+ ]
+}

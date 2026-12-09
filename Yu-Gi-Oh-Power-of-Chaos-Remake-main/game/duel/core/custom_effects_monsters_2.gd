@@ -47,7 +47,7 @@ const IDS: Array[int] = [
 	# 2026-12-07: the Elemental HERO Fusions whose own printed clause is an ignition. Each needs its IDS entry or
 	# handles() returns false and the router skips the card before can_activate/resolve is ever asked (3249 was lost
 	# that way). Their clauses are in can_activate/resolve below, one branch per card.
-	3205, 3210, 3222, 3223, 3224, 3225, 3228, 3265,
+	3205, 3210, 3221, 3222, 3223, 3224, 3225, 3228, 3265,
 	# 2026-12-07 (inert-HERO lane): 3212 Spirit of Neos, 3214 Prisma and 3227 Honest Neos printed an effect and had no
 	# IDS entry, so CustomCardEffects.handles() said false and the router skipped them before can_activate/resolve was
 	# ever asked. Their clauses are below, one branch per card.
@@ -1122,6 +1122,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			and (CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, dg_can, true) >= 0 or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, dg_can, true) >= 0)
 	if cid == 3210 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Glow Neos: Main Phase 1 only, target 1 face-up card the opponent controls
 		return CustomDuelOps.phase(duel) == 2 and CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_cards_of(duel, opp).is_empty()
+	if cid == 3221 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Storm Neos: once per turn, destroy all Spell and Trap Cards on the field
+		# The printed clause has no target, so it is legal with nothing to destroy; the once-per-turn is the only gate.
+		return CustomDuelOps.can_opt(duel, p, cid, z)
 	if cid == 3222 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Aqua Neos: once per turn, discard 1 -> destroy 1 random card in the opponent's hand
 		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
 	if cid == 3223 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Dark Neos: target 1 face-up Effect Monster; its effects are negated while you control this card
@@ -1580,6 +1583,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.change_position(duel, p, z, 1, 1)
 				else:
 					CustomDuelOps.set_zflag_net(duel, p, z, "direct_atk_turn", CustomDuelOps.turn_number(duel)))
+		return
+	if cid == 3221 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Storm Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		# Both sides, S/T zones only (5..9), and the Field Spell zone (10) is NOT a Spell/Trap zone in this engine.
+		for sn_p in 2:
+			for sn_z in range(9, 4, -1):
+				if CustomDuelOps.zone_idx(duel, sn_p, sn_z) != 0:
+					CustomDuelOps.destroy_zone(duel, sn_p, sn_z)
 		return
 	if cid == 3222 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Aqua Neos
 		CustomDuelOps.mark_opt(duel, p, cid, z)
@@ -4769,6 +4780,11 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 				if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, ni)):
 					nw_n += 1
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + nw_n * 300
+		3211: # Elemental HERO Magma Neos: "This card gains 400 ATK for each card on the field" - BOTH players'
+			# field cards count, monsters and S/T alike, itself included (measured 2026-12-09: the clause had no arm at all
+			# and the card read its printed 3000 with two cards on the field, so the 3400 the print promises never appeared).
+			var mg_n: int = CustomDuelOps.total_field_cards(duel, 0) + CustomDuelOps.total_field_cards(duel, 1)
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + mg_n * 400
 		3226: # Elemental HERO Flare Neos: +400 ATK for each Spell/Trap Card on the field
 			var fn_st: int = CustomDuelOps.count_st(duel, 0, true) + CustomDuelOps.count_st(duel, 1, true)
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + fn_st * 400
