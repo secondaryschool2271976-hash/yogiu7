@@ -57,8 +57,8 @@
    }
   },
   {
-   "name": "3138 GY branch: Red-Eyes B. Chick (3136) IS a legal target (current official text has no exclusion)",
-   "note": "One candidate in the grave, so the engine picks it and opens no window - measured on abd60af9: the declared list_picks this cell used to carry was never consumed (PUMP GAP, no list window opened) while the board did exactly what the claim says. The claim is therefore the OUTCOME: 3136 leaves the grave and lands in the deck, which it cannot do if 3136 is not a legal target. The targeting CHOICE is measured by the two row cells above, not here.",
+   "name": "3138 GY branch: 3136 \"Black Dragon's Chick\" is NOT a legal target - it is not on the archetype's member list",
+   "note": "RE-POINTED 2026-12-09. This cell used to assert \"Red-Eyes B. Chick (3136) IS a legal target\" and expected 3136 to leave the grave for the deck. 3138 The Black Stone of Legend filters its target with _stone_pred() -> name_matches(..., \"red-eyes\") -> RED_EYES_IDS, the same list 3142 uses, so the old reading lived in two cells. 3136 is not on the member list at https://yugipedia.com/wiki/List_of_%22Red-Eyes%22_cards (and the archetype page records that it was excluded before its rename because its Japanese name carries no レッドアイズ), so it left RED_EYES_IDS and the GY branch has nothing to pick: the activation itself is refused (custom_effects_monsters_2.gd:1173 returns choose_pile_card(...) >= 0).\nAsserted here: expect_can false - the effect cannot be activated at all with only the Chick in the grave. The control beside it asserts the old claim and must go RED on this tree.",
    "grave": [
     [
      3138,
@@ -72,12 +72,8 @@
     "loc": "grave",
     "kind": "activate"
    },
-   "expect_can": true,
-   "expect": {
-    "p0.hand.has:3138": true,
-    "p0.grave.has:3136": false,
-    "p0.deck.has:3136": true
-   }
+   "expect_can": false,
+   "allow_open_prompt": true
   },
   {
    "name": "3138 GY branch: the effect is once per turn (hopt marked after it resolves)",
@@ -137,8 +133,8 @@
    ]
   },
   {
-   "name": "3142 End Phase: Red-Eyes B. Chick (3136) IS a legal target (current official text has no exclusion)",
-   "note": "The current official text of Red-Eyes Wyvern has no exclusion for Red-Eyes B. Chick, and the engine carried one until 2026-12-09. This cell reds while the exclusion is there: it expects the Wyvern banished and the Chick on the field.",
+   "name": "3142 End Phase: 3136 \"Black Dragon's Chick\" is NOT a legal target - the effect cannot even be activated",
+   "note": "RE-POINTED 2026-12-09. The cell first asserted the opposite (\"Red-Eyes B. Chick (3136) IS a legal target, current official text has no exclusion\"), which was the TCG reading asserted against the pack's own card. With 3136 out of RED_EYES_IDS the End Phase window does not open at all when the Chick is the only monster in the grave: measured RED on the patched tree for that reason (PUMP GAP, can_activate false), so the claim is now the one the engine makes - no legal target, no activation, nothing banished, nothing summoned, the Chick stays in the grave.\nEvidence for the removal: 3136 is absent from https://yugipedia.com/wiki/List_of_%22Red-Eyes%22_cards. The positive arm is the companion cell \"3142 End Phase: a Red-Eyes in the GY is summoned by banishing the Wyvern\" (3141): the same act activates there, so this cell cannot pass by the effect being dead.",
    "grave": [
     [
      3142,
@@ -156,25 +152,25 @@
       "op": "end_phase",
       "p": 0
      }
-    ],
-    "answers": [
-     1
     ]
    },
    "expect": {
-    "p0.banish.has:3142": true,
-    "p0.field.0": 3136
+    "p0.banish.has:3142": false,
+    "p0.field.0": 0,
+    "p0.grave.has:3136": true
    },
    "hand": [
     [
      2521
     ],
     []
-   ]
+   ],
+   "expect_can": false,
+   "allow_open_prompt": true
   },
   {
-   "name": "CONTROL 3138: claiming the Chick is NOT legal must go RED (the exclusion is gone)",
-   "note": "Control for the cell above: same board, the claim the old engine satisfied. It must go RED, otherwise the real cell proves nothing. This control is SUPPOSED to fail: the red is the proof the 3136-is-legal claim beside it is load-bearing, and role=control keeps it out of the file's exit code, which is the corpus convention for a designed red.",
+   "name": "CONTROL 3138: claiming the Chick IS still a legal target must go RED (3136 is not a member)",
+   "note": "Control for the cell above, and the arm that proves that cell can fail: same board, the claim the old engine satisfied. It must go RED on the patched tree, otherwise the real cell proves nothing. role=control keeps it out of the file's exit code, the corpus convention for a designed red. Measured GREEN on the unpatched tree 6f0afb28, which is the other half of the same proof.",
    "grave": [
     [
      3138,
@@ -188,8 +184,7 @@
     "loc": "grave",
     "kind": "activate"
    },
-   "expect_can": false,
-   "allow_open_prompt": true,
+   "expect_can": true,
    "role": "control"
   },
   {
