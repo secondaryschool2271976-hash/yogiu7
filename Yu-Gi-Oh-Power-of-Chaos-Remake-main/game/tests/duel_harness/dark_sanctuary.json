@@ -423,6 +423,48 @@
    },
    "expect": {
     "p0.field.0": 1541
+   },
+   "allow_static_expect": [
+    "p0.field.0"
+   ]
+  },
+  {
+   "name": "ds_native_destroy_takes_letter_without_sanctuary - the same board and the same native destroy with NO Dark Sanctuary on the field: the Spirit Message is not immune, so the destroy must take it. This is the arm that shows the immunity cell can fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 1541,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0
    }
   },
   {
