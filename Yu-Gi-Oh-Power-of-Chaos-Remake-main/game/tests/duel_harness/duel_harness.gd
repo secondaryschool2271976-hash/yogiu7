@@ -93,6 +93,7 @@ const ACT_KINDS := [
 	"engine_standby",
 	"fgate",
 	"fgate2",
+	"field_banish",
 	"field_stats",
 	"flute_probe",
 	"fmenu",
@@ -5285,6 +5286,43 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for a_z in az:
 				print("  ATK again zone %d: can_attack=%s" % [int(a_z), str(CustomCardEffects.can_attack(eng, p, int(a_z)))])
 		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "field_banish":
+		# Field -> banished through CustomDuelOps.banish_zone (custom_duel_ops.gd:2928), the helper the engine's own
+		# banish paths use: it notes the banish, runs the on_left_field hooks, then the primitive f5443a0 notifies
+		# the cards that care (CustomCardEffects.on_banished). f543610 is the lower field-removal call and bypasses
+		# those helpers, so a cell driven through it measures a route no engine path takes.
+		# ADDITIVE 2026-12-09 (Drei row): "turn_after" and "then_destroy" exist so ONE act can express both halves a
+		# turn-scoped grant needs - the destroy that must FAIL this turn and the same destroy that must SUCCEED once
+		# the turn counter moves. Both default off; with neither, this act is only the banish.
+		var bz: int = int(act.get("z", 0))
+		CustomCardEffects.on_continuous_enforce(eng)
+		var b_ok: bool = CustomDuelOps.banish_zone(eng, p, bz, bool(act.get("face_down", false)))
+		_idle(duel, 2000)
+		print("  FBANISH p=%d z=%d ok=%s turn=%d | %s" % [p, bz, str(b_ok), CustomDuelOps.turn_number(eng), _state(eng)])
+		for _fz in 5:
+			print("  FBANISH flags p%d z%d = %s" % [p, _fz, str(CustomDuelOps.zflags(eng, p, _fz))])
+		if act.has("turn_after"):
+			# The turn counter the engine reads (turn_number): Core 0xa133f0, Joey 0xa577f8. The turn-player byte is
+			# printed and NOT written, so a cell that means to change whose turn it is has to say so.
+			var _ta: int = 0xa577f8 if CustomDuelOps.is_joey(eng) else 0xa133f0
+			var _tp: int = JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2
+			eng.m.set_u16(_ta, int(act["turn_after"]))
+			print("  FBANISH turn_after: turn counter -> %d (turn player byte left at %d)" % [int(act["turn_after"]), eng.m.u8(_tp) & 1])
+		if act.has("then_destroy"):
+			# One destroy, or a LIST of them: a claim cell carries a plain Gaia 37 that must die beside the protected
+			# card, and a cell whose every key already held its value before the act is UNMEASURED, not green.
+			var _tdl: Array = act["then_destroy"] if typeof(act["then_destroy"]) == TYPE_ARRAY else [act["then_destroy"]]
+			for _tdv in _tdl:
+				var td: Dictionary = _tdv
+				var tdp: int = int(td.get("p", p))
+				var tdz: int = int(td.get("z", 0))
+				var tdb: bool = bool(td.get("by_battle", false))
+				CustomDuelOps.destroy_zone(eng, tdp, tdz, tdb)
+				_idle(duel, 2000)
+				print("  FBANISH then_destroy p=%d z=%d by_battle=%s -> zone id=%d | %s" % [tdp, tdz, str(tdb), CustomDuelOps.zone_id(eng, tdp, tdz), _state(eng)])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return

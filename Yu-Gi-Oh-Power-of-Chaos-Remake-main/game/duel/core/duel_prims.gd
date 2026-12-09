@@ -508,6 +508,11 @@ func f5443a0(entry_addr: int) -> int:
 		return 0
 	if f401a70(entry & 0xfff) > 0x77f and f401a70(entry & 0xfff) < 2000:
 		return 0
+	# The card is about to be banished: tell the cards that care. This is the one primitive every route ends in,
+	# so the notification covers the engine's field removal (f543610), the banish-on-leave diversion and the
+	# custom pile-move path alike. Notify only - no print, no return, no pile or flag touched here. Owner and id
+	# come out of the entry word: owner is bit 12, the card id is the low 12 bits (effect_card_id resolves it).
+	CustomCardEffects.on_banished(self, owner, effect_card_id(entry & 0xfff) & 0xffff, CustomDuelOps.turn_number(self))
 	m.set_u32(entry_addr, m.u32(entry_addr) & 0xfffbffff)
 	f541cb0(0xa124b8 + n * 4 + owner * PS, entry_addr)
 	m.set_u16(0xa125f8 + (m.u8(count_at) + owner * 0x6aa) * 2, 0)

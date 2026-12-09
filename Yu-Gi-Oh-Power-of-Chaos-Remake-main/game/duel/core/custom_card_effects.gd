@@ -1253,6 +1253,34 @@ static func _equip_destroyed_while_target_stays(duel, p: int, cid: int) -> bool:
 	return false
 
 
+## Fires when a card is actually written to the banish pile, from the one primitive every banish route ends in
+## (duel_prims.gd f5443a0: the engine's field removal f543610, the banish-on-leave diversion, and the custom
+## pile-move path all call it). NOTIFY ONLY: a card with no branch here costs nothing and changes nothing.
+## The asymmetry to know about: CustomDuelOps.note_banished fills state["banished_rec"] from the custom
+## pile-move route ONLY, so was_banished_this_turn carries one route's worth of history. This hook is the
+## route-independent notification; the record is not, and 3090 D.D. Scout Plane reads the record - its own row.
+static func on_banished(duel, p: int, cid: int, turn: int) -> void:
+	# 2533 Cyber Dragon Drei: "If this card is banished: You can target 1 'Cyber Dragon' you control; it cannot be
+	# destroyed by battle or card effects this turn." Optional and targeted, so it asks and then picks. Both halves
+	# of the grant are stamped with the turn number and expire by themselves - indest_battle_holds compares the int
+	# against turn_number, and destroy_zone's unaffected_until_turn check does the same - so no cleanup pass exists
+	# that could leave the grant behind.
+	if cid != 2533:
+		return
+	var dre_run: Callable = func() -> void:
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx) -> bool:
+			# EXACT printed name, not name_matches: that helper answers an ARCHETYPE question ("is this a Cyber
+			# Dragon card", CYBER_DRAGON_IDS 2531-2537 + 2623 + 2668), and this clause says 1 "Cyber Dragon" you
+			# control. Measured 2026-12-09: with name_matches the candidate list offered Cyber Dragon Drei itself
+			# (ATK 1800) beside Cyber Dragon (ATK 2100), so the player could pick a card that was leaving the field.
+			return pl == p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) \
+				and CustomDuelOps.card_name(d, CustomDuelOps.raw_id(d, idx)).to_lower() == "cyber dragon", true, true, func(pick: Dictionary) -> void:
+			var gz: int = int(pick["z"])
+			CustomDuelOps.set_zflag_net(duel, p, gz, "indest_battle", turn)
+			CustomDuelOps.set_zflag_net(duel, p, gz, "unaffected_until_turn", turn))
+	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2533), dre_run)
+
+
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
 	# Ojama Trio (3015): "each time 1 is destroyed, its controller takes 300 damage". A Token destroyed in battle (Core) or by a native effect (Joey) reaches this hook with its
 	# zone already empty (destroy_zone, which charges its own destruction and sets destroying_monster_zone, is not on that path): the Token's flag is still in the zone state
