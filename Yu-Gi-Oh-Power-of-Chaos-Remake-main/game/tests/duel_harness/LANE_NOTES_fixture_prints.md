@@ -135,3 +135,23 @@ Two routes this lane proved are NOT needed for any of the above: no new act key,
   declared row; when the named target is Level 1 a second picker opens over the GY for which card
   to banish, and the file leaves it on the default row 0 while asserting only the COUNT banished.
   Read the cell name before believing it named both.
+
+## 4. Asserting the TEXT of a custom Yes/No prompt: dlgtext, not expect_prompt_options
+
+A custom `ask_optional` prompt is not a list. `expect_prompt_options` compares against
+`extra["declare_options"]` (duel_harness.gd:3626), which is empty for `ask_optional`, so a cell that
+uses it to claim a Yes/No prompt opened asserts nothing and stays green whether the prompt fired or
+not. Measured 2026-12-09 on 15204 lines.
+
+The key that works is a prompt-log text search in `expect`:
+
+    "p0.dlgtext.has:<substring of the prompt>": 1
+
+Custom prompts land in the log as the engine's `literal` with `msg: -1` (harness comment at :204), so
+the substring can be any distinctive part of the question. Two things cost two runs each:
+
+- the value is an **int**, not a bool. `true` fails with `!! expected ... == true, got 1` even when
+  the text matched. Declare `1`.
+- a cell whose board claim is that nothing changed still needs `allow_static_expect`, or it comes
+  back UNMEASURED with "every asserted key already held its expected value before the act". That is
+  the right use of the key: an unchanged board is the claim.
