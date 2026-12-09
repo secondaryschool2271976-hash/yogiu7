@@ -1,0 +1,8 @@
+{"scenarios": [
+ {"name": "PROBE auto_turn: does the engine pass through a real phase transition (End -> next turn Standby)?", "record_only": true, "record_reason": "diagnostic for the phase transition ask from three lanes",
+  "hand": [[], []], "field": [[{"card": 40, "zone": 0, "c": 0}], []], "first": 0,
+  "act": {"kind": "auto_turn", "p": 0, "tp": 1, "turns": 2, "frames": 400}},
+ {"name": "PROBE end_phase_tick: what phase byte does it leave, and does the turn advance?", "record_only": true, "record_reason": "diagnostic for the phase transition ask from three lanes",
+  "hand": [[], []], "field": [[{"card": 40, "zone": 0, "c": 0}], []], "first": 0,
+  "act": {"kind": "end_phase_tick", "p": 0, "turn_p": 0, "frames": 60}}
+]}
