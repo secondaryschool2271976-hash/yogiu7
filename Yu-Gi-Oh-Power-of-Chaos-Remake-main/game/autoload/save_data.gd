@@ -71,10 +71,6 @@ func load_or_create() -> void:
 			_migrate_shared_stats()
 			data["version"] = VERSION
 		var col: Variant = data.get("collection")
-		var added_new_extra := false
-		if col is Dictionary and int((col as Dictionary).get("3128", 0)) > 0 and int((col as Dictionary).get("3129", 0)) == 0:
-			(col as Dictionary)["3129"] = 3
-			added_new_extra = true
 		# Undo the one-time extra-card grant of d281ad0d for a save that carries it: exactly the 3 copies it wrote per
 		# added card come back out. Copies above 3 stay, and a card a deck in this save is using keeps as many copies as
 		# the decks use, so no deck is left holding a card the save does not own.
@@ -90,7 +86,7 @@ func load_or_create() -> void:
 				push_error("La retirada de la concesion no se aplica: no se pudo respaldar la partida, que queda intacta")
 		if loaded["recovered"]:
 			push_warning("Partida recuperada desde %s.bak; archivos danados conservados como .damaged" % path())
-		if (migrated or loaded["recovered"] or added_new_extra or reverted_extra) and not revert_blocked:
+		if (migrated or loaded["recovered"] or reverted_extra) and not revert_blocked:
 			if not save():
 				push_error("La partida no se pudo guardar tras la migracion; se reintentara en el siguiente arranque")
 		return
