@@ -424,7 +424,8 @@ func _open_menu(menu: String) -> void:
 		# submenu, la pantalla de modo y el tablero no pueden desviarse. Sin estrellas.
 		_level_strip.visible = menu == "duel"
 		if menu == "duel":
-			var base_size: Vector2 = (m["base"] as Texture2D).get_size()
+			var base_tex: Texture2D = m["base"] as Texture2D
+			var base_size: Vector2 = base_tex.get_size() if base_tex != null else Vector2.ZERO
 			var first: Rect2 = _row_rect(0)
 			var top: float = m["base_pos"].y + 2.0
 			var h: float = maxf(14.0, first.position.y - top - 3.0)
@@ -442,12 +443,23 @@ func _open_menu(menu: String) -> void:
 func _row_height(m: Dictionary) -> float:
 	if m.has("row_h"):
 		return float(m["row_h"])
-	return m["frames"][0].get_height() / float(m["items"].size())
+	var frames: Array = m.get("frames", [])
+	var items: Array = m.get("items", [])
+	if frames.is_empty() or frames[0] == null or items.is_empty():
+		return 0.0
+	return frames[0].get_height() / float(items.size())
 
 
 func _row_rect(index: int) -> Rect2:
+	if not _menus.has(_menu):
+		return Rect2()
 	var m: Dictionary = _menus[_menu]
-	var w: float = m["frames"][0].get_width()
+	# Un fotograma que no resuelve llega aqui como null (Assets.texture devuelve null cuando el
+	# paquete no trae el recurso), y pedirle get_width a un null tira el menu entero.
+	var frames: Array = m.get("frames", [])
+	if frames.is_empty() or frames[0] == null:
+		return Rect2()
+	var w: float = frames[0].get_width()
 	var h := _row_height(m)
 	var top: float = float(m.get("rows_top", m["glow_pos"].y))
 	return Rect2(Vector2(m["glow_pos"].x, top + h * index), Vector2(w, h))
@@ -470,6 +482,9 @@ func _update_glow() -> void:
 		if game == "joey" and _phase == "choose": frame = ((~_c >> 4) & 1) + 4
 	# Native rectangles divide integers: top=h*row/n; height=h/n (Kaiba h198).
 	var rows: int = m["items"].size()
+	if rows == 0 or frame < 0 or frame >= frames.size() or frames[frame] == null:
+		_glow.visible = false
+		return
 	var top: int = frames[frame].get_height() * _selected / rows
 	var height: int = frames[frame].get_height() / rows
 	var row := Rect2(m["glow_pos"] + Vector2(0, top), Vector2(frames[frame].get_width(), height))
@@ -901,7 +916,12 @@ func _retail_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_pending_action = "main"
 		return
-	if preload("res://core/touch_input.gd").outside(event, Rect2(_panel.position, _panel.texture.get_size()).has_point(_mouse)):
+	# Sin arte de panel (paquete incompleto) el rectangulo cae al viewport: pulsar sigue
+	# funcionando y no se lee como un clic fuera del panel.
+	var panel_rect := Rect2(Vector2.ZERO, get_viewport_rect().size)
+	if _panel != null and _panel.texture != null:
+		panel_rect = Rect2(_panel.position, _panel.texture.get_size())
+	if preload("res://core/touch_input.gd").outside(event, panel_rect.has_point(_mouse)):
 		_pending_action = "main" if _menu == "duel" else "back"
 		return
 	var rows: int = _menus[_menu]["items"].size()
