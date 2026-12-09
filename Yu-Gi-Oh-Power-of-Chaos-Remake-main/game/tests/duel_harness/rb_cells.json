@@ -1,0 +1,113 @@
+{
+ "scenarios": [
+  {
+   "name": "RB-A: Roulette Barrel rolls 5 and 2 with rng_seed 6 and destroys the Level 2 monster, not the Level 4 ones.",
+   "note": "2935 Roulette Barrel: two seeded rolls, then a mandatory pick among face-up monsters whose Level equals either roll. Seed 6 gives 5 and 2. The board is Breaker the Magical Warrior (2524, Level 4) and Yata-Garasu (2703, Level 2), and Roulette Barrel itself is Level 4 and face-up, so a roll of 4 would make the card its own legal target - the trap the todo records. 5 and 2 keep it out: exactly one monster is legal, so the pick order cannot change the outcome.",
+   "rng_seed": 6,
+   "field": [
+    [
+     {
+      "card": 2935,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2524,
+      "zone": 0
+     },
+     {
+      "card": 2703,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2935,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 2935,
+    "p1.field.0": 2524,
+    "p1.grave.has:2703": true,
+    "p1.grave.has:2524": false
+   }
+  },
+  {
+   "name": "RB-A-CONTROL: the same claim with rng_seed 1 (rolls 6 and 6) is false - no monster of that Level exists, so nothing is destroyed.",
+   "note": "Control for RB-A: identical board, act and claim, only the seed changed. Seed 1 rolls 6 and 6 and neither Level exists on the board, so nothing dies and the claim fails. Expected RED: it shows RB-A's green comes from the roll and not from the card destroying a monster whatever the dice.",
+   "rng_seed": 1,
+   "field": [
+    [
+     {
+      "card": 2935,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2524,
+      "zone": 0
+     },
+     {
+      "card": 2703,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2935,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 2935,
+    "p1.field.0": 2524,
+    "p1.grave.has:2703": true,
+    "p1.grave.has:2524": false
+   }
+  },
+  {
+   "name": "RB-B: with rng_seed 1 (6 and 6) Roulette Barrel destroys nothing because no monster has that Level.",
+   "note": "2935's no-legal-target arm: the mandatory pick has nothing to pick, so the board is unchanged. Without this cell a card that destroyed a fixed monster regardless of the roll would still show RB-A green.",
+   "rng_seed": 1,
+   "field": [
+    [
+     {
+      "card": 2935,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2524,
+      "zone": 0
+     },
+     {
+      "card": 2703,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2935,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 2935,
+    "p1.field.0": 2524,
+    "p1.field.1": 2703,
+    "p1.grave.has:2524": false,
+    "p1.grave.has:2703": false
+   }
+  }
+ ]
+}
