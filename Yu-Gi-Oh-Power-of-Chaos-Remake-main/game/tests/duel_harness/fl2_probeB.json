@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "2820 probe A: deck top 2826 -> field gains 2826",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:2826": true
+   },
+   "deck_top": [
+    [],
+    [
+     2826
+    ]
+   ]
+  },
+  {
+   "name": "2820 probe B control: deck top filler -> zone 1 stays empty",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.1": 0
+   },
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ]
+  }
+ ]
+}
