@@ -18,3 +18,5 @@ Wikimedia Commons photos:
 These are the card's own artwork window, not Commons photos. Same treatment as the photos: darkened and fitted to 570x600.
 
 - 3915 The Seal of Orichalcos: the card artwork window, from YGOPRODeck's cropped card image for 48179391 https://images.ygoprodeck.com/images/cards_cropped/48179391.jpg (624x624; artwork (c) Konami). Fitted to 570x600: scaled to 600 high, 570 wide crop taken from the centre, brightness 0.86, mean 103/146/136.
+- 3292 Neo Space: the card artwork window, from YGOPRODeck's cropped card image for 42015635 https://images.ygoprodeck.com/images/cards_cropped/42015635.jpg (624x624; artwork (c) Konami). Fitted to 570x600: scaled to 600 high, 570 wide crop from the centre, no brightness change.
+- 3254 Ojama Country: the card artwork window, from YGOPRODeck's cropped card image for 90011152 https://images.ygoprodeck.com/images/cards_cropped/90011152.jpg (624x624; artwork (c) Konami). Fitted to 570x600: scaled to 600 high, 570 wide crop from the centre, no brightness change.

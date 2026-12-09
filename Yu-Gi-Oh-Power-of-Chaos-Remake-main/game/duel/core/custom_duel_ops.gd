@@ -2045,11 +2045,15 @@ static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 ## Playfield look for custom Field Spells. The drawn field follows the terrain nibble at 0xa133ec; the engine only sets it
 ## for the native field cards (f542ce0), so the extra Field Spells never changed it. terrain ids: 0 normal, 2 wasteland,
 ## 3 mountain, 5 sea, 6 dark, 7 sanctuary, 11 desert, 12 shine, 13 dark (see duel_field_visual.gd NAMES).
-const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6, 3915: 6}
+## 3292 Neo Space -> 6 [yami]: its artwork is a dark starfield and yami is the only dark terrain the Yugi pack has.
+## 3254 Ojama Country -> 4 [sougen]: grassland, which is what the card art shows.
+const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6, 3915: 6, 3292: 6, 3254: 4}
 
 
 ## Index+1 into duel_field_visual CUSTOM_ART_IDS of the face-up custom Field Spell that has its own background, else 0.
-const CUSTOM_ART_IDS := [2846, 2576, 2577, 2645, 2646, 2680, 2697, 2760, 3078, 2619, 3915]
+## APPEND ONLY: the code is positional (find(id) + 1 here, read back as `id >> 4` in duel_field_visual.texture_for),
+## so inserting or reordering a row renumbers the background of every card after it.
+const CUSTOM_ART_IDS := [2846, 2576, 2577, 2645, 2646, 2680, 2697, 2760, 3078, 2619, 3915, 3292, 3254]
 
 
 static func custom_art_code(duel) -> int:

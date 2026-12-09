@@ -218,6 +218,8 @@ Compatible ISO images of all three games have been imported; truncated images ar
 
 Gameplay, AI, presentation and timing are under active comparison with the originals. Passing these checks does not certify every duel or every card interaction. Please report the game, edition, import source and steps needed to reproduce a problem; do not attach original game files to issues.
 
+Field Spell backgrounds follow the game being played. The Yugi pack ships seven terrains (`normal`, `mori`, `kouya`, `yama`, `sougen`, `umi`, `yami`); a Field Spell that selects a terrain above those - Fallen Paradise and Fallen Paradise of the Sacred Beasts at 7, Wedju Temple at 11, Array of Revealing Light at 12, Pandemonium at 13 - falls back to `fie_normal` when its own background image is not present. That fallback is silent by design: a plain field is a valid background, so a missing custom image shows as an ordinary field rather than as an error. If a Field Spell leaves the field looking plain, check `assets/field_art/fie_custom_<id>.jpg` and the terrain row in `CUSTOM_FIELD_TERRAIN` before looking anywhere else.
+
 Supported original MSI/CAB discs are extracted with bundled 7-Zip. Inno Setup media require `innoextract` on `PATH`; other unsupported installers should be installed separately before selecting their installed folder.
 
 ## Languages and voice packs

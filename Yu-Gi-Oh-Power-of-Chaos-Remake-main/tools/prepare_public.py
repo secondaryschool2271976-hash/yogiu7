@@ -249,6 +249,8 @@ OWN_ASSETS |= {
     "game/assets/field_art/fie_custom_2846.jpg",
     "game/assets/field_art/fie_custom_3078.jpg",
     "game/assets/field_art/fie_custom_3915.jpg",
+    "game/assets/field_art/fie_custom_3292.jpg",
+    "game/assets/field_art/fie_custom_3254.jpg",
     "game/assets/audio/response/joey.mp3",
     "game/assets/audio/response/kaiba.mp3",
     "game/assets/audio/response/yugi.mp3",
