@@ -755,3 +755,21 @@ Every cell below is unchanged from the run that produced its first green:
 
 So the S/T-zone accept does commit on this pin for 1004 and 1009, and spells-2's S/T-zone finding (1539, 1158) does
 not reproduce on these two cards. Those five verdicts are final on `5451e4a6`, not provisional.
+
+## Quick-Play and Continuous batch, and 1040 corrected: five more WORKS on 5451e4a6 (23:26-23:27)
+
+- **1040 Fusion Sage: WORKS** (corrected from UNMEASURED on fixture limits). The deck fixture does exist; the shape
+  was mine. `deck_top` is read as a PAIR - `sc.get("deck_top", [[], []])[p]` then `_ids(...)`
+  (`duel_harness.gd:3152`) - so `"deck_top": [[1003], []]` places Polymerization in the acting player's deck and
+  the search commits: `p0.hand.has:1003` true. A flat list or a single-row list makes `[p]` index an int and the
+  handler dies at 0.0s with `ABORTED: the handler died before any return`, which is what the first two attempts hit.
+- **1079 Mystical Space Typhoon: WORKS.** Same back-row designate shape as 1004/1009: 328 leaves p1 zone 5 and
+  lands in p1's grave.
+- **1075 Rush Recklessly: WORKS.** 40 Celtic Guardian's ATK 1400 reads 2100 after the designate.
+- **1076 The Reliable Guardian: WORKS**, with a control that fails as intended. DEF 1200 reads 1900. The first run
+  expected 2100 because I read the card's ATK as its DEF; the run's own `40@1400` state line and the pack's row
+  (atk 1400, def 1200) both say otherwise. Control: the same 1900 claim with the designate removed is rejected.
+- **954 Toon World: WORKS on the cost.** `p0.lp` 7000, the 1000 paid. Nothing else about the card is assertable
+  without a Toon monster in the pool.
+
+**Lane tally at 23:27: 99 of 136 measured WORKS, 3 FAILS, 34 UNMEASURED each with a named cause.**

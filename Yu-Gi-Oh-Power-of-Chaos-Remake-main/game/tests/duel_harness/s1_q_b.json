@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 Q 1076 The Reliable Guardian: one monster gains 700 DEF for the turn",
+   "note": "Printed text: Increase 1 monster's DEF by 700 points during the turn this card is activated. p0 zone 0 is 40 Celtic Guardian, ATK 1400 / DEF 1200, so the DEF must read 1900 after the boost. The first run expected 2100 because I took the printed ATK for its DEF.",
+   "hand": [
+    [
+     1076
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1076,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1076,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.def.0": 1900
+   }
+  },
+  {
+   "name": "S1 CONTROL (must fail) 1076 without the boost the DEF stays at 1200",
+   "note": "The same board and the same 1900 claim, with the designate removed: the DEF must not move, so the claim has to be rejected.",
+   "hand": [
+    [
+     1076
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1076,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1076,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.def.0": 1900
+   },
+   "expect_fail": true
+  }
+ ]
+}

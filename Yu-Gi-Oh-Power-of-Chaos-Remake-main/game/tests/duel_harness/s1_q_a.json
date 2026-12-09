@@ -1,0 +1,213 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 Q 1079 Mystical Space Typhoon destroys a face-up Trap in the opponent's back row",
+   "note": "Printed text: Destroy 1 Spell or Trap Card on the field. p1 zone 5 holds 328 Dragon Capture Jar face-up and the step designates it; the same shape that resolved 1004 and 1009 on 5451e4a6.",
+   "hand": [
+    [
+     1079
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1079,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1079,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:328": true
+   }
+  },
+  {
+   "name": "S1 Q 1075 Rush Recklessly: one monster gains 700 ATK for the turn",
+   "note": "Printed text: Increase 1 monster's ATK by 700 points during the turn this card is activated. p0 zone 0 is 40 with 1400 ATK, so the cell asserts 2100 after the boost.",
+   "hand": [
+    [
+     1075
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1075,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1075,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2100
+   }
+  },
+  {
+   "name": "S1 Q 1076 The Reliable Guardian: one monster gains 700 DEF for the turn",
+   "note": "Printed text: Increase 1 monster's DEF by 700 points during the turn this card is activated. p0 zone 0 is 40 with 1400 DEF, so the cell asserts 2100.",
+   "hand": [
+    [
+     1076
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1076,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1076,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.def.0": 2100
+   }
+  },
+  {
+   "name": "S1 C 954 Toon World: activated by paying 1000 Life Points",
+   "note": "Printed text: This card is activated by paying 1000 of your Life Points. The only measurable half is the cost.",
+   "hand": [
+    [
+     954
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 954,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 954,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1040 Fusion Sage: add 1 Polymerization from the Deck to the hand",
+   "note": "Printed text: Take 1 Polymerization from your Deck and add it to your hand. deck_top is read as a PAIR (sc.get('deck_top')[[p]] then _ids), so the acting player's deck goes in slot 0: [[1003],[]].",
+   "hand": [
+    [
+     1040
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1040,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1040,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  }
+ ]
+}
