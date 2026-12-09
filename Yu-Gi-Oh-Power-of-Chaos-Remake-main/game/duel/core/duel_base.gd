@@ -280,6 +280,13 @@ func set_frame_input(pressed: int, held: int, hover: Dictionary, phase_hover: in
 ## FUN_0042fda0 sobre la ventana de la lista: FUN_00540d80(valor) y, por la vtable +0x28
 ## (0x42d8a0), FUN_00540d80(0). La ventana sigue ocupando la ranura (el motor sigue parado)
 ## durante la animacion de cierre, hasta list_gone().
+## Opt-in, off by default (a test rig sets it through `list_close_capture`): keep the choice the engine itself
+## accepted on the last list close, read from 0xa16178 between the answer call and the closing call that zeroes
+## it. No behaviour change: the two f540d80 calls are exactly the ones that ran before, and only the recorded
+## value is new.
+var capture_list_close: bool = false
+var list_close_choice: int = -1
+
 func list_close(value: int) -> void:
 	if list_open.is_empty() or list_open.get("closing", false):
 		return
@@ -287,6 +294,8 @@ func list_close(value: int) -> void:
 	if list_open.has("custom_pick"):
 		list_open["custom_answer"] = value
 	call("f540d80", value)
+	if capture_list_close and self is Duel:
+		list_close_choice = int((self as Duel).m.u32(0xa16178))
 	if self is Duel:
 		# Native lists (no custom_pick) have no handler print of their own: the effect reads the choice back
 		# from engine memory (duel_cmds.gd:677, FUN_00540d80 -> 0xa16178). Read BETWEEN the two calls - the
