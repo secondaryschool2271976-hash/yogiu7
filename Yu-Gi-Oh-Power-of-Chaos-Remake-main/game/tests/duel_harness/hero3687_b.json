@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "B-3687 Dreadnought Master is Special Summoned from the Extra Deck by Tributing 1 Destiny HERO - Dreadmaster 3916 (its printed method (b)). The engine places it in zone 1, the zone the tribute freed is 0, so the assert names zone 1",
+   "seed_deck40": true,
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "card": 3687,
+    "loc": "fusion",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "frames": 240
+   },
+   "expect": {
+    "p0.field.1": 3687,
+    "p0.grave.has:3916": true
+   }
+  }
+ ]
+}

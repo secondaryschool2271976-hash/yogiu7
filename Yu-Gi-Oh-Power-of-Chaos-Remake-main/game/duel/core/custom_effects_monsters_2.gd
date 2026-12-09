@@ -691,6 +691,16 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 					and CustomDuelOps.monster_level(duel, ks_idx) != 1:
 				return true
 		return false
+	if cid == 3687:
+		# Destiny HERO - Dreadnought Master (b): "Must first be Special Summoned (from your Extra Deck) by Tributing 1
+		# 'Destiny HERO - Dreadmaster'." Extra Deck only, one face-up Dreadmaster 3916 on this side, and once per turn
+		# on THIS route. The summon must never write fusion_check: is_fusion_summon reads that record and every
+		# "If this card is Fusion Summoned" clause depends on it, so (b) calls the plain special-summon path only.
+		if loc != CustomDuelOps.LOC_FUSION:
+			return false
+		if bool(CustomDuelOps.pflags(duel, p).get("dreadnought_way_used", false)):
+			return false
+		return CustomDuelOps.find_zone_of_id(duel, p, 3916, true) >= 0
 	if not CustomDuelOps.ss_route_ok(duel, cid): # 3231 by Yubel, 3234 by Yubel - Terror Incarnate
 		return false
 	if CustomLegendary.handles(cid):
@@ -834,6 +844,15 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 						CustomDuelOps.mark_hopt(duel, p, 3249)
 						var dc_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false))
 			return -1
+		3687:
+			# (b) the printed Extra Deck method: tribute the face-up Dreadmaster 3916, mark the route once per turn,
+			# then the plain special summon. No fusion_check write on this path, on purpose.
+			var dm_z: int = CustomDuelOps.find_zone_of_id(duel, p, 3916, true)
+			if dm_z < 0:
+				return -1
+			CustomDuelOps.tribute_zone(duel, p, dm_z)
+			CustomDuelOps.set_pflag_net(duel, p, "dreadnought_way_used", true)
+			return CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 		2833:
 			var dz = CustomDuelOps.find_zone_of_id(duel, p, 2884, true)
 			CustomDuelOps.tribute_zone(duel, p, dz)
