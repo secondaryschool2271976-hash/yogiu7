@@ -1668,32 +1668,63 @@ func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 		failures += 1
 		print("  !! MUTANT DECLARED BUT NOT AN OBJECT in '%s': nothing was mutated" % sname)
 		return
-	var writes: Variant = (mu as Dictionary).get("mem", [])
-	if typeof(writes) != TYPE_ARRAY or (writes as Array).is_empty():
+	var ops: Array = []
+	var legacy: Variant = (mu as Dictionary).get("mem", [])
+	if typeof(legacy) == TYPE_ARRAY:
+		for w in (legacy as Array):
+			if typeof(w) == TYPE_ARRAY and (w as Array).size() >= 3:
+				ops.append([int(w[0]), int(w[1]), "set", int(w[2])])
+			else:
+				failures += 1
+				print("  !! MUTANT WRITE MALFORMED in '%s': expected [addr, width, value]" % sname)
+	var mops: Variant = (mu as Dictionary).get("mem_ops", [])
+	if typeof(mops) == TYPE_ARRAY:
+		for w in (mops as Array):
+			if typeof(w) == TYPE_ARRAY and (w as Array).size() >= 4:
+				ops.append([int(w[0]), int(w[1]), str(w[2]), int(w[3])])
+			else:
+				failures += 1
+				print("  !! MUTANT OP MALFORMED in '%s': expected [addr, width, op, value]" % sname)
+	if ops.is_empty():
 		failures += 1
 		print("  !! MUTANT WITH NO WRITES in '%s': a mutation that mutates nothing cannot make a cell red" % sname)
 		return
-	for w in (writes as Array):
-		if typeof(w) != TYPE_ARRAY or (w as Array).size() < 3:
-			failures += 1
-			print("  !! MUTANT WRITE MALFORMED in '%s': expected [addr, width, value]" % sname)
-			continue
+	for w in ops:
 		var addr: int = int(w[0])
 		var width: int = int(w[1])
-		var val: int = int(w[2])
+		var op: String = str(w[2])
+		var val: int = int(w[3])
+		if width != 1 and width != 2 and width != 4:
+			failures += 1
+			print("  !! MUTANT WIDTH %d unsupported in '%s': 1, 2 or 4" % [width, sname])
+			continue
+		var old: int = 0
 		match width:
-			1:
-				print("  MUTANT '%s': mem[0x%x] u8 0x%x -> 0x%x" % [sname, addr, duel.m.u8(addr), val])
-				duel.m.set_u8(addr, val)
-			2:
-				print("  MUTANT '%s': mem[0x%x] u16 0x%x -> 0x%x" % [sname, addr, duel.m.u16(addr), val])
-				duel.m.set_u16(addr, val)
-			4:
-				print("  MUTANT '%s': mem[0x%x] u32 0x%x -> 0x%x" % [sname, addr, duel.m.u32(addr), val])
-				duel.m.set_u32(addr, val)
+			1: old = duel.m.u8(addr)
+			2: old = duel.m.u16(addr)
+			4: old = duel.m.u32(addr)
+		var bits: int = (1 << (width * 8)) - 1
+		var nv: int = old
+		match op:
+			"set": nv = val & bits
+			"or": nv = old | (val & bits)
+			"and": nv = old & (val & bits)
+			"clear": nv = old & (~(val & bits) & bits)
 			_:
 				failures += 1
-				print("  !! MUTANT WIDTH %d unsupported in '%s': 1, 2 or 4" % [width, sname])
+				print("  !! MUTANT OP '%s' unknown in '%s': set, or, and, clear" % [op, sname])
+				continue
+		# A MUTATION THAT CHANGES NOTHING IS A FAILURE, not a skip: the read-modify-write form would otherwise be the
+		# next way to write a mutant that mutates nothing, which is the hole the static-expect rule just closed.
+		if nv == old:
+			failures += 1
+			print("  !! MUTANT CHANGED NOTHING in '%s': mem[0x%x] u%d was already 0x%x under op '%s' value 0x%x - a control that cannot move cannot make a cell red" % [sname, addr, width, old, op, val])
+			continue
+		print("  MUTANT '%s': mem[0x%x] u%d %s 0x%x -> 0x%x (was 0x%x)" % [sname, addr, width, op, val, nv, old])
+		match width:
+			1: duel.m.set_u8(addr, nv)
+			2: duel.m.set_u16(addr, nv)
+			4: duel.m.set_u32(addr, nv)
 
 
 ## PF24: every `turn` step in this cell that does NOT carry "tp". A turn step without "tp" writes the turn counter and
