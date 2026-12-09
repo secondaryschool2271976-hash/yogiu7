@@ -75,6 +75,33 @@
    "expect_text": [
     "Summoning this monster requires 2 Tributes"
    ]
+  },
+  {
+   "name": "prompt: three Tributes, plain form (the 2500-2503 count)",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2,
+    "tribs": 3
+   },
+   "expect_text": [
+    "3 تضحيات",
+    "هل تريد استدعاءه؟"
+   ]
+  },
+  {
+   "name": "prompt: five Tributes, marked form (the 2574 count)",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2,
+    "tribs": 5,
+    "keep_marks": true
+   },
+   "expect_text": [
+    "@35 تضحيات@0",
+    "@2استدعاءه@0"
+   ]
   }
  ]
 }

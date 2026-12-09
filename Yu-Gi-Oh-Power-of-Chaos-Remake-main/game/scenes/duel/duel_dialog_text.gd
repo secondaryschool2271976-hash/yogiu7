@@ -108,7 +108,13 @@ static func _with_tribute_count(raw: String, n: int) -> String:
 	for old in ["تضحية واحدة", "تضحيتين", "تضحيات", "تضحية"]:
 		var at_ar := raw.find(old)
 		if at_ar >= 0:
-			return raw.substr(0, at_ar) + arabic_phrase + raw.substr(at_ar + old.length())
+			var head := raw.substr(0, at_ar)
+			# The count rules for 3 and 5 already carry the numeral ("@35 تضحيات"), so a numeral in front of the phrase
+			# is dropped before the phrase is rewritten: otherwise the sentence reads "5 5 تضحيات".
+			var prefix := str(n) + " "
+			if n >= 3 and head.ends_with(prefix):
+				head = head.substr(0, head.length() - prefix.length())
+			return head + arabic_phrase + raw.substr(at_ar + old.length())
 	var arabic_digits := ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"]
 	for from in ["2", "٢"]:
 		var at := raw.find(from)
