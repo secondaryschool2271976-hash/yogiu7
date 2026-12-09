@@ -179,6 +179,14 @@ static func _translate_segment(seg: String) -> String:
 	var s: String = seg
 	# Reemplazos de plantillas frecuentes del motor de duelo (dlg_eng.json)
 	s = _rep_ci(s, "Designate which one of your opponent's monsters that you wish to offer as tribute", "حدد أي وحش من وحوش خصمك تريد تقديمه كتضحية")
+	# The Tribute-requirement question (dlg_eng.json messages 1 and 2: "Summoning this monster requires N Tribute(s).
+	# Do you wish to Summon?"). It had no rule, which is why a player on an Arabic UI read it in English. Written as
+	# whole sentences for each count so no other sentence that contains the word Tribute is touched, and in both the
+	# marked form (keep_marks, what the dialog box draws) and the plain form (format() without marks).
+	s = _rep_ci(s, "Summoning this monster requires @31 Tribute@0. Do you wish to @2Summon@0?", "استدعاء هذا الوحش يتطلب @3تضحية واحدة@0. هل تريد @2استدعاءه@0؟")
+	s = _rep_ci(s, "Summoning this monster requires @32 Tributes@0. Do you wish to @2Summon@0?", "استدعاء هذا الوحش يتطلب @3تضحيتين@0. هل تريد @2استدعاءه@0؟")
+	s = _rep_ci(s, "Summoning this monster requires 1 Tribute. Do you wish to Summon?", "استدعاء هذا الوحش يتطلب تضحية واحدة. هل تريد استدعاءه؟")
+	s = _rep_ci(s, "Summoning this monster requires 2 Tributes. Do you wish to Summon?", "استدعاء هذا الوحش يتطلب تضحيتين. هل تريد استدعاءه؟")
 	s = _rep_ci(s, "Do you wish to @3activate@0 a @2Quick-play Spell@0 or @2Trap@0 card?", "هل تريد @3تفعيل@0 بطاقة @2سحر سريعة@0 أو @2فخ@0؟")
 	s = _rep_ci(s, "A player drew a card.", "سحب لاعب بطاقة.")
 	s = _rep_ci(s, "Activate the effect of a card?", "هل تريد تفعيل تأثير بطاقة؟")
