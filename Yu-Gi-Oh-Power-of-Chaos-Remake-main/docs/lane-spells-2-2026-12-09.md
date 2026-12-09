@@ -237,3 +237,45 @@ GREEN, and `field_2577_limit.json` did not get a run).
    LP/destroy/draw assertion) and the 18 Quick-Play spells.
 2. The native-equip instrument gap blocks the whole original-game Equip category, in every lane, not just this one.
 3. 2577 S1 needs a diagnosis; 2576 needs cells with a real delta.
+
+## Update: same session, after the follow-up (supersedes the rows above)
+
+**Counts now: 32 WORKS, 1 of them a card fixed (2646), 13 UNMEASURED, 90 NO CELL.**
+
+Seven more cards measured green in `sp2_b5.json` (7 cells, EXIT 0):
+
+| id | card | claim that passed |
+|---|---|---|
+| 2598 | Lightning Vortex | discard 2521, the opponent's face-up monster is destroyed |
+| 2748 | Dragon's Gunfire | with a Dragon, the 800-damage option (p1 8000->7200) |
+| 2775 | Stamping Destruction | opponent's S/T destroyed and 500 damage (2 claims) |
+| 2522 | Brain Control | pay 800, the opponent's monster changes side (2 claims) |
+| 2653 | The Breaking Ruin Boss | Obelisk 2500 Special Summoned from the hand |
+| 2597 | Level Limit - Area B | the Level 8 monster is changed to Defense Position |
+| 2698 | The A. Forces | two Warriors -> +400 ATK on the first (1400) |
+
+**2576 Fallen Paradise is WORKS, not unmeasured.** `sp2_f2576.json` replaces the two static-flag cells with a
+mutation pair through the opponent's Dark Hole (335, native activation from p1's hand):
+
+| cell | board | verdict |
+|---|---|---|
+| with 2576 face-up in the field zone | Hamon 2589 survives, the non-named 37 dies | **GREEN** (3 claims) |
+| the same board without 2576 | Hamon dies | **GREEN** (1 claim) |
+
+**2577 is WORKS and both reds were the cell's claim, not the card.** The "Choose the type" window picks Spell,
+so the send-3 takes the 2522s in hand and 2521 stays; `field_2577_send3.json` S1 and S2 both claimed
+`p0.grave.has:2521`. Corrected to `:2522` with a note in each cell, and the file is now 3/3 GREEN (S1 also
+shows Raviel 2624 on the field, so the send-3 and the Special Summon both happened).
+
+**The equip gap is not a pack trim.** The pack these runs used IS the 307 MB README pack, and it contains
+`common/db/dlg_eng.json` (4315 entries); prompt 101 there reads "Designate the monster that you wish to equip."
+The empty literal is the harness: `duel_harness.gd:10206` prints the prompt record's own `text`, and
+`autoload/assets.gd:303` loads dialog text through `read_json("common/db/dlg_%s.json")`, which resolves under
+the project (`res://`) and not under `--data`. The repo has no `data/` dir, so the harness's dialog table is
+empty while the shipped pack has the strings. No card is broken by this; the 12 native Equip Spells stay
+UNMEASURED because the harness cannot name a monster for prompt 101, which is an instrument need (routed to
+main, since this lane does not edit `duel_harness.gd`).
+
+**2752 Magic Reflector** stays UNMEASURED for the reader reason: it places a counter of kind `reflector` and
+`pN.counter.Z` only reads kind `spell`. The instrument need is `pN.counter.Z.<kind>` (or a `reflector` kind);
+the cell would then assert `p0.counter.5.reflector == 1` after targeting the face-up Spell at z6.
