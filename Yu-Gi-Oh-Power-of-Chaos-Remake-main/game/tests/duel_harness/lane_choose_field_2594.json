@@ -1,7 +1,6 @@
 {
  "scenarios": [
   {
-   "name": "2594 Uria quick effect: two face-down Spell/Traps on the opponent's side, the player picks row 1 and the SECOND one is the one destroyed",
    "lang": "e",
    "needs_prompt": true,
    "field": [
@@ -30,23 +29,20 @@
     "p": 0,
     "card": 2594,
     "loc": "field",
-    "z": 0,
-    "answers": [
-     0
-    ],
-    "list_picks": [
-     1
-    ]
+    "z": 0
    },
-   "expect_can": true,
+   "name": "2594 Uria quick effect: two face-down Spell/Traps on the opponent's side, the player picks one and THAT one is destroyed",
+   "prompt_pick": "Bottomless",
+   "prompt_picks": [
+    "Bottomless"
+   ],
    "expect": {
     "p1.field.5": 2521,
     "p1.field.6": 0
    },
-   "note": "Uria prints 'You can target 1 Spell/Trap on the field; destroy it.' Two face-down S/Ts are legal targets, so the row the player taps decides which one leaves. Row 1 is the second candidate."
+   "note": "UNMEASURED: Uria cannot be Normal Summoned and the harness setup placement is undone by the enforce pass, so the act never runs yet. Label shape is the one that measured on 2529 and 2516; the exact substrings must be read from the first successful run's PROMPT options line. No answers:[0] anywhere - a Yes/No dialog reads 1 as Yes and anything else as No."
   },
   {
-   "name": "2594 Uria quick effect: same board, the player picks row 0 and the FIRST one is destroyed",
    "lang": "e",
    "needs_prompt": true,
    "field": [
@@ -75,23 +71,20 @@
     "p": 0,
     "card": 2594,
     "loc": "field",
-    "z": 0,
-    "answers": [
-     0
-    ],
-    "list_picks": [
-     0
-    ]
+    "z": 0
    },
-   "expect_can": true,
+   "name": "2594 Uria quick effect: same board, the player picks the other one and that one is destroyed",
+   "prompt_pick": "Compulsory",
+   "prompt_picks": [
+    "Compulsory"
+   ],
    "expect": {
     "p1.field.5": 0,
     "p1.field.6": 2529
    },
-   "note": "The pair cell: same board and same seed as the row-1 cell, one value different, opposite outcome. Together they say the pick decides, not the code."
+   "note": "Pair cell for the one above; same unmeasured status."
   },
   {
-   "name": "CONTROL 2594: the row-1 cell claiming the automatic (first candidate) board must fail",
    "lang": "e",
    "needs_prompt": true,
    "field": [
@@ -120,21 +113,19 @@
     "p": 0,
     "card": 2594,
     "loc": "field",
-    "z": 0,
-    "answers": [
-     0
-    ],
-    "list_picks": [
-     1
-    ]
+    "z": 0
    },
-   "expect_can": true,
+   "name": "CONTROL 2594: the first-target pick claiming the second-target board must fail",
+   "prompt_pick": "Compulsory",
+   "prompt_picks": [
+    "Compulsory"
+   ],
+   "expect": {
+    "p1.field.5": 2521,
+    "p1.field.6": 0
+   },
    "expect_fail": true,
-   "expect": {
-    "p1.field.5": 0,
-    "p1.field.6": 2529
-   },
-   "note": "The false-expect control: it declares what an automatic first-candidate pick produces while asking for row 1. It must go RED once the pick is honoured, or the pair above is not measuring the pick."
+   "note": "Must-fail control for the pair; same unmeasured status."
   }
  ]
 }

@@ -135,3 +135,9 @@ xvfb-run -a /downloads/godotbin/Godot_v4.7.2-stable_linux.x86_64 --rendering-dri
 Godot `4.7.2.stable.official.ed1daf0bf`; data pack from the README MediaFire link, `common/bin/card_id.bin`
 md5 `00129527721aa4f71e1d8e5e519029f9` (the pack the README pins); harness `md5=3f29005bb0963558b7c32c1699f9b813`,
 15,614 lines. One cell ~10-14 s on this box (1 vCPU), so files run one at a time.
+
+## 4c. Two caveats recorded with any designate-window verdict
+
+- A native card that opens a designate window and gets no declared answer comes back with the window left open and the effect apparently dead; that is the cell, not the card. A scenario-level `answers: [1]` answers it (measured in the spells-2 lane: 300 Legendary Sword on Celtic Guardian 40 reads 40@1700, 1422 Lightning Blade 1400 -> 2200).
+- The harness consumes that answer at cell end (`WINDOW ANSWERED AT CELL END ... consumed by the end-of-cell pump, not by the act`), so the effect is measured but the pick is not attributable inside the act. Label such a verdict that way.
+- On a `hand_activate` cell, `p0.hand.count` is the 5 fillers + declared cards + the act delta, not the declared count.
