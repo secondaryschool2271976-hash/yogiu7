@@ -50,7 +50,12 @@ var offline_player_deck := {"yugi": "", "kaiba": "", "joey": ""}
 var _refresh_clock := 0.0
 
 static func _default_aspect() -> String:
-	# Default display: "stretch" (Arabic label: ممتد). Applies when no choice is saved.
+	# Default display: "balanced" on phones, "stretch" on desktop. A 4:3 canvas stretched to a phone
+	# screen (720x1280) draws every label 2.37x taller than wide, so the phone default is the mode that
+	# fills the screen without distorting it. Applies when no choice is saved; the launcher still offers
+	# the four choices.
+	if OS.has_feature("mobile") or Paths.cmdline_value("platform") == "android":
+		return "balanced"
 	return "stretch"
 
 func _ready() -> void:
