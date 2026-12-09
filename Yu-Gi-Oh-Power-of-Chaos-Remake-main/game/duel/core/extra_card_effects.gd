@@ -83,7 +83,18 @@ const EXTRA_FUSION_RECIPES := {
 	3205: [2570, 2555], # Elemental HERO Wild Wingman: Wildheart + Avian
 	3216: [3148, 2566], # Elemental HERO Shining Phoenix Enforcer: Phoenix Enforcer + Sparkman
 	3235: [2570, 3175], # Elemental HERO Necroid Shaman: Wildheart + Necroshade
+	# 3653 and 3666 print the same pairs 2559 and 2568 already carry, and until now they had no row in any of the four
+	# tables, so a player holding both printed materials with Polymerization was offered no target at all. Measured
+	# 2026-12-09: FR-3653B and FR-3666B opened no list window and left the first material on the field (PUMP GAP).
+	3653: [2555, 2557], # Evil HERO Inferno Wing: "Elemental HERO Avian" + "Elemental HERO Burstinatrix"
+	3666: [2566, 2558], # Evil HERO Lightning Golem: "Elemental HERO Sparkman" + "Elemental HERO Clayman"
 	3213: [SPEC_HERO, SPEC_FIRE], # Elemental HERO Nova Master: "1 \"Elemental HERO\" monster + 1 FIRE monster"
+	# 3200 and 3204 are the DARK and LIGHT members of the same printed shape 3213 (FIRE), 3250 (WIND), 3267 (EARTH)
+	# and 3260 (WATER) already have rows for. Both were unsummonable by any route: no row in EXTRA_FUSION_RECIPES,
+	# EXTRA_FUSION_N, the contact table or the engine's native tables. 3204 needed only the row because SPEC_LIGHT
+	# existed; 3200 needed SPEC_DARK, because SPEC_DARK_EFFECT refuses a Normal DARK monster and the card does not.
+	3200: [SPEC_HERO, SPEC_DARK], # Elemental HERO Escuridao: "1 \"Elemental HERO\" monster + 1 DARK monster"
+	3204: [SPEC_HERO, SPEC_LIGHT], # Elemental HERO The Shining: "1 \"Elemental HERO\" monster + 1 LIGHT monster"
 	3215: [SPEC_HERO_NORMAL, SPEC_HERO_NORMAL], # Elemental HERO Grandmerge: "2 \"HERO\" Normal Monsters"
 	# 3183 Wake Up Your Elemental HERO is deliberately NOT here, and cannot be: it prints "1 \"Elemental HERO\"
 	# Fusion Monster + 1+ Warrior monsters", which asks for a card CLASS (a Fusion Monster, where every token above is a
@@ -152,6 +163,11 @@ const SPEC_DESTINY_HERO_LV5 := 9051
 ## Destiny HERO Fusion and Fiend Fusion tokens in a lane that has not merged here yet.
 const SPEC_FIRE := 9054
 const SPEC_LIGHT := 9055
+## 9057 = any DARK monster: attribute 2 in prop bits 29-31, the same read SPEC_DARK_EFFECT makes WITHOUT its
+## effect-monster flag. Escuridao (3200) prints "1 \"Elemental HERO\" monster + 1 DARK monster", so SPEC_DARK_EFFECT
+## cannot stand in for it: that token refuses a Normal DARK monster, which the card admits. 9052 and 9053 stay free for
+## the Destiny HERO Fusion and Fiend Fusion tokens the comment above reserves them for.
+const SPEC_DARK := 9057
 ## 9056 = any Normal Monster in the "Elemental HERO" name space. 3215 Grandmerge is "2 HERO Normal Monsters", and a
 ## conjunction is already this table's style (SPEC_HERO_DIFF_ATTR is HERO membership AND a differing Attribute), so
 ## this is that shape and not a new one: HERO_IDS membership AND the tree's own normal-monster flag (prop bits 18-19
@@ -235,6 +251,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if ((prop >> 29) & 7) == 4 else 0
 	if spec == SPEC_LIGHT:
 		return 1 if ((prop >> 29) & 7) == 1 else 0
+	if spec == SPEC_DARK:
+		return 1 if ((prop >> 29) & 7) == 2 else 0
 	if spec == SPEC_HERO_NORMAL:
 		return 1 if raw_id in HERO_IDS and ((prop >> 18) & 3) == 0 else 0
 	if spec == SPEC_WARRIOR:

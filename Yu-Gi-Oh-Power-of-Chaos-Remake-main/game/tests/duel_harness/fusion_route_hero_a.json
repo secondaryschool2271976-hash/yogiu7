@@ -1,0 +1,181 @@
+{
+ "scenarios": [
+  {
+   "name": "FR-3653 Evil HERO Inferno Wing fuses from Avian + Burstinatrix in hand",
+   "note": "3653 prints \"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\", the pair 2559 Flame Wingman already carries as [2555, 2557]. Before this row it had no entry in EXTRA_FUSION_RECIPES, EXTRA_FUSION_N, the contact table or the engine's native tables, so Polymerization offered no target: measured 2026-12-09 on harness 8db49fa9, the same cell was RED with PUMP GAP '1 of 1 declared list_picks were never used (no list window opened for them)' and the field read 2555. It is GREEN now, on the same fixture.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3653
+   },
+   "fusion": [
+    [
+     3653
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "FR-3666 Evil HERO Lightning Golem fuses from Sparkman + Clayman in hand",
+   "note": "3666 prints \"Elemental HERO Sparkman\" + \"Elemental HERO Clayman\", the pair 2568 Thunder Giant already carries as [2566, 2558]. Same before-state as FR-3653: no row in any table, RED with the same PUMP GAP, field read 2566. GREEN now.",
+   "hand": [
+    [
+     1003,
+     2566,
+     2558
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3666
+   },
+   "fusion": [
+    [
+     3666
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "FR-3200 Elemental HERO Escuridao fuses from Avian + Necroshade in hand",
+   "note": "3200 prints \"1 Elemental HERO monster + 1 DARK monster\". Avian 2555 is an Elemental HERO (WIND) and Necroshade 3175 is an Elemental HERO and DARK, so this hand satisfies the printed materials exactly. Before the fix there was no row and no DARK token: RED, no list window, field read 2555. GREEN now with [SPEC_HERO, SPEC_DARK]. The board the HERO 35 lane could not build (it tested Avian + Burstinatrix, which are WIND and FIRE and cannot satisfy this card).",
+   "hand": [
+    [
+     1003,
+     2555,
+     3175
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3200
+   },
+   "fusion": [
+    [
+     3200
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  }
+ ]
+}

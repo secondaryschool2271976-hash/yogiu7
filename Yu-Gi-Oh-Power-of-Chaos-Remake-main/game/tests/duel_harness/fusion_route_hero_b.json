@@ -1,0 +1,183 @@
+{
+ "scenarios": [
+  {
+   "name": "FR-3216 Elemental HERO Shining Phoenix Enforcer fuses from Phoenix Enforcer + Sparkman",
+   "note": "Printed materials: \"Elemental HERO Phoenix Enforcer\" 3148 + \"Elemental HERO Sparkman\" 2566. extra_card_effects.gd:84 already carried 3216: [3148, 2566] before this patch, so this cell is the record the HERO 35 lane's second instance was never a defect: with the card's OWN printed pair the target is offered and the fusion arrives (field 0 reads 3216@3100), on a tree where nothing about 3216 changed. The lane's run used Avian + Burstinatrix, which are neither card's printed pair, and its second instance should be closed rather than carried.",
+   "hand": [
+    [
+     1003,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3148,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3216
+   },
+   "fusion": [
+    [
+     3216
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "FR-3204 Elemental HERO The Shining fuses from Avian + Sparkman",
+   "note": "3204 prints \"1 Elemental HERO monster + 1 LIGHT monster\": Avian 2555 is an Elemental HERO (WIND), Sparkman 2566 is LIGHT. The card had no row in any of the four tables before this patch even though SPEC_LIGHT already existed, so the fix was the row alone, the same shape 3213 (FIRE), 3250 (WIND), 3267 (EARTH) and 3260 (WATER) already had.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3204
+   },
+   "fusion": [
+    [
+     3204
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "FR-3200C CONTROL the DARK token discriminates: Escuridao from two non-DARK materials offers nothing",
+   "note": "The counterfactual for FR-3200. Same card, same Polymerization, but the materials are Avian 2555 (WIND) and Sparkman 2566 (LIGHT): the Elemental HERO slot is satisfied and the DARK slot is not. The expected state is that no target is offered and the first material stays on the field (field 0 reads 2555). Without this cell FR-3200 would also pass on a SPEC_DARK that returned 1 for every monster; this is the cell that says the token reads the attribute.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:1003": true
+   },
+   "fusion": [
+    [
+     3200
+    ],
+    []
+   ],
+   "list_close_capture": true
+  }
+ ]
+}
