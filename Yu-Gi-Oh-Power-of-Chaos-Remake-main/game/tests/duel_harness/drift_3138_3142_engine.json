@@ -111,8 +111,8 @@
    ]
   },
   {
-   "name": "3142 End Phase: Red-Eyes B. Chick (3136) is not a legal target",
-   "note": "The current official text has no such exclusion. This cell measures whether the engine still refuses the Chick.",
+   "name": "3142 End Phase: Red-Eyes B. Chick (3136) IS a legal target (current official text has no exclusion)",
+   "note": "The current official text of Red-Eyes Wyvern has no exclusion for Red-Eyes B. Chick, and the engine carried one until 2026-12-09. This cell reds while the exclusion is there: it expects the Wyvern banished and the Chick on the field.",
    "grave": [
     [
      3142,
@@ -130,11 +130,14 @@
       "op": "end_phase",
       "p": 0
      }
+    ],
+    "answers": [
+     1
     ]
    },
    "expect": {
-    "p0.banish.has:3142": false,
-    "p0.field.0": 0
+    "p0.banish.has:3142": true,
+    "p0.field.0": 3136
    },
    "hand": [
     [
