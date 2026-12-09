@@ -1,0 +1,146 @@
+{
+  "scenarios": [
+    {
+      "name": "3025 Cyber Raider with an Equip Card of my own linked: the two-option prompt answered No to destroy and Yes to equip moves Butterfly Dagger onto Cyber Raider (1400 -> 1700) and leaves it on the field",
+      "note": "Text: If this card is Summoned: activate 1 of these effects - target 1 Equip Card equipped to a monster on the field and destroy it, or target 1 Equip Card equipped to a monster you control and equip it to this card. This is the arm the destroy-only cell could not reach: with an own-side Equip Card linked, cr_has and cr_has_own are both true and the card asks two yes/no questions in order (destroy, then equip). answers [0,1] is No to destroy and Yes to equip. The proof is the ATK: Butterfly Dagger - Elma gives +300 and Cyber Raider reads 1400 alone. answers live INSIDE act so the harness leaves auto_answer at -1 and the engine really asks; declared at scenario top level the engine treats the local human as not awaiting a pick and takes its automatic branch.",
+      "field": [
+        [
+          {
+            "card": 3025,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 37,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 3054,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 1
+        }
+      ],
+      "act": {
+        "p": 0,
+        "card": 3025,
+        "loc": "field",
+        "z": 0,
+        "kind": "summon_trigger",
+        "how": "normal",
+        "answers": [
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "p0.atk.0": 1700,
+        "p0.field.5": 3054
+      }
+    },
+    {
+      "name": "CONTROL 3025 two-option: same board and same answers (No to destroy, Yes to equip), a cell claiming Cyber Raider is still 1400 must fail",
+      "note": "Red-before on the same board and drive, only the claim moved: if the equip arm did not run, Cyber Raider is still 1400 and this control cannot fail.",
+      "field": [
+        [
+          {
+            "card": 3025,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 37,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 3054,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 1
+        }
+      ],
+      "act": {
+        "p": 0,
+        "card": 3025,
+        "loc": "field",
+        "z": 0,
+        "kind": "summon_trigger",
+        "how": "normal",
+        "answers": [
+          0,
+          1
+        ]
+      },
+      "expect_fail": true,
+      "expect": {
+        "p0.atk.0": 1400
+      }
+    },
+    {
+      "name": "3025 Cyber Raider two-option, the other arm: Yes to destroy sends Butterfly Dagger to the GY and leaves Cyber Raider at 1400",
+      "note": "The same question answered the other way, so the two arms together show the option list decides and neither arm is the automatic branch. The card asks BOTH questions in order even after one is accepted (optional_one_of's loop does not stop asking), so the arm needs an answer for the second dialog too: answers [1,0] is Yes to destroy and No to the follow-up.",
+      "field": [
+        [
+          {
+            "card": 3025,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 37,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 3054,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 1
+        }
+      ],
+      "act": {
+        "p": 0,
+        "card": 3025,
+        "loc": "field",
+        "z": 0,
+        "kind": "summon_trigger",
+        "how": "normal",
+        "answers": [
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "p0.grave.has:3054": true,
+        "p0.field.5": 0,
+        "p0.atk.0": 1400
+      }
+    }
+  ]
+}
