@@ -8644,8 +8644,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var sq_seen: Array = []
 				var sq_want: int = int(stp.get("stops_after", 2))
 				print("  SEQ engine_standby entry phase=%d turn=%d" % [sq_last, CustomDuelOps.turn_number(eng)])
+				var sq_clicks: int = 0
+				var sq_maxc: int = int(stp.get("max_clicks", 6))
 				for sq_f in int(stp.get("frames", 900)):
 					_idle(duel, 200)
+					if stp.has("click_phase") and sq_f % 50 == 25 and sq_clicks < sq_maxc:
+						# THE ENGINE'S OWN PHASE DRIVER: the same hover+click the flow blocks use. Frames alone never
+						# leave M1 (measured: phases_seen=[] over 900 iterations), because the engine waits for the
+						# player's phase click.
+						duel.ui_phase_hover = int(stp["click_phase"])
+						duel.ui_mouse_click = true
+						sq_clicks += 1
 					duel.frame()
 					var sq_ph: int = (duel.m.u16(0xa133f2) >> 1) & 7
 					if sq_ph != sq_last:
