@@ -1,0 +1,93 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 968 Graceful Charity: draw 3, discard 2, and the Spell itself goes to the GY = 3 in the grave",
+   "note": "Printed text: Draw 3 cards from your Deck, then discard any 2 cards from your hand. The first run read grave.count 3 against my expectation of 2: the two discards PLUS Graceful Charity itself. That was my arithmetic, not the card.",
+   "hand": [
+    [
+     968
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 968,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 968,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ],
+    "discard_pick": [
+     2522,
+     2521
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 3
+   }
+  },
+  {
+   "name": "S1 CONTROL (must fail) 968: two in the grave would mean the discards did not happen",
+   "note": "The same cell with the discards left out of the count. It must be rejected, which is what makes the 3 falsifiable.",
+   "hand": [
+    [
+     968
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 968,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 968,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ],
+    "discard_pick": [
+     2522,
+     2521
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 2
+   },
+   "expect_fail": true
+  }
+ ]
+}

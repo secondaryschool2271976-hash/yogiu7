@@ -1,0 +1,142 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 968 Graceful Charity with answers AND discard_pick so the discard window opens for the cell",
+   "note": "Printed text: Draw 3 cards, then discard any 2. answers makes auto_answer -1 so the type-8 window really opens, and discard_pick names the two cards to drop.",
+   "hand": [
+    [
+     968
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 968,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 968,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ],
+    "discard_pick": [
+     2522,
+     2521
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 2
+   }
+  },
+  {
+   "name": "S1 N 1071 Delinquent Duo pays 1000 LP and makes the opponent discard 2",
+   "note": "Printed text: Pay 1000 Life Points. Randomly select and discard 1 card from your opponent's hand. Your opponent then selects and discards another. Only the LP payment is asserted here; the two random discards need the opponent-hand window.",
+   "hand": [
+    [
+     1071
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1071,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1071,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000
+   }
+  },
+  {
+   "name": "S1 N 1067 Final Destiny: discard 5, destroy every card on the field",
+   "note": "Printed text: Discard 5 cards from your hand to destroy all the cards on the field. discard_pick names five filler cards; both monsters must leave the field.",
+   "hand": [
+    [
+     1067
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1067,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1067,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ],
+    "discard_pick": [
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

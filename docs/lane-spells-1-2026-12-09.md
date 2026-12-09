@@ -16,6 +16,35 @@
    `3f29005b`, then re-checked against `fc1bac94`, `fd54452f`, `4e9a0224` and `b27460d6`; a verdict measured on a pin
    older than the current one is PROVISIONAL until re-run, greens included.
 
+5. **A designate window is resolved by an ACCEPT, not by the click.** This is the one that cost four lanes a night.
+   A step that aims the cursor at a legal target (`designate: [{p,loc,z}]`) and then feeds the click leaves the
+   window open forever, however long the feed runs: the cursor sits on the target and nothing answers the dialog.
+   The window closes when the ACCEPT (`dlg_ans: 1`) is sent. Harness `a1f54102` and later send that accept for you
+   once the cursor has been on the target two frames (`designate_accept`, step or act level, default 1, `-1`
+   disables it), so no cell needs `dlg_ans` for a designate window any more - but a cell written before that pin, or
+   one with `designate_accept: -1`, still needs it. The two act blocks, mine first (red) and the resolved shape second:
+
+```json
+// RED on every harness before a1f54102: the click is aimed and fed, the window never closes
+"act": {"kind": "st_native", "p": 0, "card": 1004, "auto_answer": -1,
+        "steps": [{"op": "activate", "z": 5,
+                   "designate": [{"p": 1, "loc": 5, "z": 0}],
+                   "frames": 320}]}
+```
+
+```json
+// GREEN on a1f54102: identical, plus the accept the feed now sends by itself
+"act": {"kind": "st_native", "p": 0, "card": 1004, "auto_answer": -1,
+        "steps": [{"op": "activate", "z": 5,
+                   "designate": [{"p": 1, "loc": 5, "z": 0}],
+                   "designate_accept": 1,
+                   "frames": 320}]}
+```
+
+   The instrument lane's own green cell carried `"dlg_ans": 1` inside the step instead; both resolve the window,
+   and `designate_accept` is the one that needs no per-card answer value. A designate + `answers: [0]` is the same
+   red as no answer at all: the tail holds the answer and never consumes it.
+
 ## Scope and the exact range
 
 Spell cards enumerated from the card data, not from memory: `common/db/cards.json` inside the data pack
@@ -57,6 +86,9 @@ Tree: `origin/notes/coin-call-hero-audit` tip `cd955421`, branch `lane-spells-1`
 | `s1_n_b.json` | 344,345,346,1007 (burn), 335 Dark Hole, 336 Raigeki + control | 7 GREEN, EXIT 0 |
 | `s1_n_c.json` | 652,659,661,662,1036,1037 (type-wide destruction) + control | 7 GREEN, EXIT 0 |
 | `s1_n_d.json` | 1010,1065 (draw), 671,1061 (S/T destruction) + control | 5 GREEN, EXIT 0 |
+| `s1_n_p.json` (harness `a1f54102`) | 1004 + 1 must-fail control + 1 record-only 1009 probe | 2 GREEN, control failed as intended, EXIT 0 |
+| `s1_n_r.json` (harness `d7ecdff7`) | 968, 1071, 1067 | 3 GREEN; 968's expectation was mine and wrong, re-scored below |
+| `s1_n_s.json` (harness `d7ecdff7`) | 968 corrected + 1 must-fail control | 2 GREEN, control failed as intended, EXIT 0 |
 
 Pile readers are `pN.deck.count` / `pN.hand.count` / `pN.grave.has:ID`, not `pN.deck` - the first version of the
 two draw cells read `p0.deck` and came back RED with `got <null>` while the run's own state line already showed
@@ -556,3 +588,58 @@ So the extra monster on p1 is not the difference, and the frame count is not the
 difference between this cell and the instrument lane's green is the ACT SHAPE: mine is `kind: st_native` with a
 `steps` array holding `{"op":"activate","z":5,...}`, while the harness also has a plain `activate` act kind
 (the default). That is the next thing to try, not another board variation.
+
+**Superseded at 23:13 - the act shape was never the difference.** See the section below: the missing piece was the
+accept, and it is now a harness default.
+
+## 1004 WORKS on harness a1f54102: the window is resolved by the ACCEPT (23:13)
+
+`s1_n_p.json`, unchanged from the file described above - same board, same act, no `dlg_ans` added by this lane -
+run on harness md5 `a1f54102f233f6b4d15e5a8de7a6e937` (release/next `ac4162d9`, the instrument branch verbatim):
+
+```
+ST_NATIVE activate zone=5 id=1004 face_up_before=false
+DESIGNATE accept 1 sent to the open window msg=129 with the cursor on p1 loc5 i0
+DESIGNATE window msg=-1 literal='' -> clicking p1 loc5 i0 (card 328)
+ST_NATIVE f1 ... field={ 0: "40@1400" } gy=[1004] ... field={ 0: "5@1300" } gy=[328]
+DESIGNATE consumed msg=-1 -> p1 zone 0: the window closed after the click
+```
+
+So the accept line the parent asked about is there, the cursor condition is met on this board, and the outcome is the
+one the card's text promises: 328 Dragon Capture Jar off the field and in p1's grave, 1004 itself in p0's grave,
+both monsters untouched. **1004 Remove Trap: WORKS.**
+
+Control, in the same file: the identical board with the `designate` step removed - `expected (CONTROL, must fail)
+p1.field.5 == 0.0, got 328`, `CONTROL OK: false expectation failed as intended`, and a `SCRIPTED_WINDOWS n=1` note
+saying the port answered the window itself. So the destruction is the designate's doing and not something the port
+does on its own, which is what makes the green above falsifiable.
+
+Caveat worth keeping: the cell still prints `AUTO-ANSWERED PROMPT ... msg 129 literal ''` - the msg-129 window is
+answered by the harness's own designate feed, not by a declared `answers` entry, so the harness counts it as an
+engine-answered window. The DESIGNATE lines are what show the accept was this lane's, and the control is what shows
+it mattered. A cell on a later harness that wants the strict reading declares the accept explicitly.
+
+## Normals batch r: 968 re-scored, 1071 and 1067 green (23:11)
+
+`s1_n_r.json` on `d7ecdff7`, then `s1_n_s.json` (the 968 cell with the corrected expectation plus its own must-fail
+control) on the same pin:
+
+- **968 Graceful Charity: WORKS.** First read `p0.grave.count` 3 against my expectation of 2. The 3 is right and my
+  arithmetic was wrong: the two discards plus Graceful Charity itself, which goes to the GY after resolving. Re-run
+  with `expect: {"p0.grave.count": 3}` GREEN, and the control with `2` fails as intended (`expected (CONTROL, must
+  fail) p0.grave.count == 2.0, got 3`, `CONTROL OK`). The discard itself is in the log: `TYPE8 discard p0: card 2522
+  at hand slot 4`, with `discard_pick: [2522, 2521]`.
+- **1071 Delinquent Duo: WORKS** on the LP half only - `p0.lp` 7000, i.e. the 1000 paid. The discard half did not
+  run: `UNUSED DECLARATION ... 1 of 1 declared answers were never used`, so the cell proves the cost and not the
+  hand attack. Named here rather than claimed.
+- **1067 Final Destiny: WORKS.** Both monsters off the field after the 5-card discard (`discard_pick` of five
+  fillers).
+
+The reusable bit: a Spell that sends itself to the GY after resolving adds one to its own grave count, so an
+expectation built from the printed text alone will read one low. 968 is the first card in this lane to show it.
+
+**Lane tally at 23:14: 89 of 136 measured WORKS, 2 FAILS (1068 Snatch Steal caveated, 1011 Gravedigger Ghoul
+removing 1 of 2), 45 UNMEASURED each with a named cause.** No dead cells, and no green without a control wherever a
+control was buildable. 1004 and 1009 were the two back-row designate cards and 1004 is now closed on `a1f54102`;
+1009 De-Spell on a face-up Spell in the back row is still record-only (the probe in `s1_n_p.json` prints what the
+same designate does to a Spell target, and it is not scored).
