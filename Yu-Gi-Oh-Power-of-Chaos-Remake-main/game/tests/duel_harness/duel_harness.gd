@@ -1959,6 +1959,9 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 	_index_names()
+	# FILE START / FILE END: a run that is killed at an aggregate's per-file window leaves a START with no END, so
+	# the sweep has a line to score instead of inventing a red out of silence. One pair per invocation.
+	print("== FILE START path=%s scenarios=%d" % [path, (parsed["scenarios"] as Array).size()])
 	_self_identity()
 	# LOAD-TIME VOCABULARY CHECK. A malformed expect field used to crash inside a prompt hook at run time, and a
 	# hook that dies disables the assertion while the effect under test runs anyway - a false green with extra
@@ -2544,6 +2547,7 @@ func _run() -> void:
 	# (an expect, an undeclared guard, a late check). Read as a scenario count it invented "7 scenarios, 7 failed" out
 	# of six ok cells and one red. Both numbers are printed now, and the old phrase is kept so a grep still matches.
 	print("== CHUNK declared=%d executed=%d failure_events=%d failed_scenarios=%d not_run=%d%s" % [_declared, ran, failures, _sc_failed, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
+	print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d" % [path, _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures])
 	print("== %d scenarios, %d failed (failure_events=%d, failed_scenarios=%d: one cell can raise several events)" % [ran, _sc_failed, failures, _sc_failed])
 	# THE FOUR BUCKETS, counted rather than added up from prose. executed = judged_passed + judged_rejected +
 	# not_judgeable + unasserted, and the last two are listed by cell so a lane never has to diff two runs to find
