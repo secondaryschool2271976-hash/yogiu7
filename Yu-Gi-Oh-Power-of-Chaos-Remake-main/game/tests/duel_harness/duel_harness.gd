@@ -2639,7 +2639,14 @@ func _run() -> void:
 			_cell_verdict = "RED"
 		_verdict_names[_sc_name] = true
 		# controls_broken is counted by _cell_bucket at the verdict below
-		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here])
+		# CLAIM NEVER RAN, on the verdict line itself: a cell whose every failure event was a harness guard measured
+		# nothing - the guard stopped it before its own claim could be judged. Until now that was visible only in the
+		# guard line above, one place away from where the verdict is read.
+		var _own_fail_events: int = (failures - fail_before) - (guard_failures - guard_before)
+		var _claim_field: String = ""
+		if _cell_red and _own_fail_events <= 0 and (guard_failures - guard_before) > 0:
+			_claim_field = " claim=never_ran"
+		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _claim_field])
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
