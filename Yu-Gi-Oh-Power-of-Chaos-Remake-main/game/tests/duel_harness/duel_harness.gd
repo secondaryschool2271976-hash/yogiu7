@@ -9621,7 +9621,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# (the old default) _ask_optional_ui takes its automatic branch and the prompt never opens at all - the
 			# tool silently answers for the player, which is worse than an unanswered prompt: the card looks like it
 			# has no question. Declared answers therefore default to interactive (-1).
-			var sa_declared: bool = stp.has("answers") or stp.has("list_picks")
+			# EVERY PICK KEY COUNTS, not just the two. A cell that names a designate target (or a discard, a declare row,
+			# a pick id, a pile pick) is the most careful kind of cell, and it was getting auto_answer = 0 - so the port
+			# answered the window before the feed could and the lane read it as "the shape does not work". Measured
+			# 2026-12-09 by the spells-1 lane: 1004/1009 printed pending_list=1 with SCRIPTED_WINDOWS n=1 while declaring
+			# designate [{p:1,loc:5,z:0}]. The click keys (pick_loc/pick_i/pick_p) are NOT included on purpose: cells use
+			# them while relying on the port's own answering, and flipping those is a corpus-wide change.
+			var sa_declared: bool = stp.has("answers") or stp.has("list_picks") \
+				or stp.has("designate") or stp.has("discard_pick") or stp.has("declare_picks") \
+				or stp.has("pick_ids") or stp.has("pile_picks")
 			# AN IMPLICIT auto_answer 0 IS A FALSE-GREEN GENERATOR, so it says so. A step that declares only dlg_ans (not
 			# answers/list_picks) gets auto_answer 0, the port then answers its OWN windows, and the cell reads green on a
 			# choice the card made, not the player. Measured by the spells-1 lane 2026-12-09: with only dlg_ans,
