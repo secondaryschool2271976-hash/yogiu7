@@ -2995,6 +2995,12 @@ static func ss_lock_refuses(duel, p: int, cid: int) -> bool:
 		if kind == "machine":
 			var mi: int = card_idx(duel, cid)
 			return mi == 0 or monster_race(duel, mi) != 7
+		if kind == "valkyrie": # Valkyrie's Embrace (3909): "You cannot Special Summon monsters the turn you activate
+			# this card, except 'Valkyrie' monsters." A monster only, and the name test is the substring lookup every
+			# other "Valkyrie" clause in the tree uses. Proven live in both directions by VE-DIV-REG, which drives the
+			# same branch shape through the divine kind with a real producer card.
+			var vi: int = card_idx(duel, cid)
+			return vi == 0 or not is_monster(duel, vi) or not name_matches(duel, vi, "valkyrie")
 		if kind == "heroic" or kind == "hero":
 			var hi: int = card_idx(duel, cid)
 			return hi == 0 or not name_matches(duel, hi, kind)

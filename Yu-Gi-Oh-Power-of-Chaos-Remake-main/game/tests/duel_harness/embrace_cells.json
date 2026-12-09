@@ -233,6 +233,92 @@
    "expect": {
     "p0.field.0": 2556
    }
+  },
+  {
+   "name": "VE-C2: after Valkyrie's Embrace resolves, Fake Hero cannot special summon a non-Valkyrie in the same turn.",
+   "note": "Clause 3 measured with the producer being the card itself: act kind seq runs both activations in one duel. Step 1 activates 3909 from the hand (its resolver sets ss_lock_until_ep and ss_lock_kind='valkyrie'), step 2 activates Fake Hero 3162 with Bubbleman 2556 in hand. The lock must keep Bubbleman out of zone 1. Not a set_pflags cell: that key casts every value with int(), so a string kind can never be set through it (measured, duel_harness.gd:3532).",
+   "hand": [
+    [
+     3909,
+     3162,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "card": 3909,
+      "loc": "hand",
+      "expect_can": true
+     },
+     {
+      "card": 3162,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "VE-C2-CONTROL: the same Fake Hero step without Valkyrie's Embrace lands Bubbleman at zone 1.",
+   "note": "Control for VE-C2: identical board and identical Fake Hero step, only the 3909 step removed, so a refusal in VE-C2 cannot come from Fake Hero.",
+   "hand": [
+    [
+     3162,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "card": 3162,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2556
+   }
   }
  ]
 }

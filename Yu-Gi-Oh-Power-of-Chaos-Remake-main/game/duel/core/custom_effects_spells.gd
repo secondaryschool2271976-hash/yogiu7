@@ -861,9 +861,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.change_position(duel, p, int(mine["z"]), 1, 1)
 				if ve_can_switch:
 					CustomDuelOps.banish_zone(duel, int(theirs["p"]), int(theirs["z"]))
-				# Clause 3 (no Special Summon except "Valkyrie" this turn) is NOT written: the pflag pair was tried
-				# and reverted unmeasured, because the special-summon primitives in this tree land the summon with the
-				# flags set, so nothing showed the lock binding. See the lane report.
+				# Clause 3: "You cannot Special Summon monsters the turn you activate this card, except 'Valkyrie'
+				# monsters." The engine's own special-summon gate reads this pair (ss_lock_refuses), so the lock rides
+				# the summon path rather than a card-side predicate. Measured by VE-C2 with the producer being this card.
+				CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
+				CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "valkyrie")
 				CustomDuelOps.mark_hopt(duel, p, 3909)))
 		return true
 	if cid == CustomDuelOps.ORICHALCOS_ID: # The Seal of Orichalcos
