@@ -770,3 +770,24 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 - **2718 Last Turn → UNMEASURED** بنفس حد بايت الدور بتاع 2952.
 
 **نواقص أداة متسجلة في الطابور:** 2780 و2797 و2799 كلهم `chain_negate` ومحتاجين نافذة chain الهارنس مابيحرّكهاش لسه (فرع traps-2 هيسميهم UNMEASURED بالسبب ده بدل التخمين). وقبلهم: مفتاح `turn_no` مابيحرّكش `0xa133f2 & 1`؛ إدخال ملعب بـ`c=1` بينزل مكشوف في وضع yugi؛ Equip Spell عادي (300) بيرفض كل زونات السحر/الفخ في fixtures الإيكويب تستعمل equip-via-trap زي 3077؛ بوابات الـstandby محتاجة `"phase": 1`؛ وتوكنز Ojama Trio هي **1924** مش 1920.
+
+
+### 11.49 **1004 WORKS على `a1f54102`** + الپروب بتاعي على 1550/1213 (شاهد تاني)
+
+**1004 Remove Trap = MEASURED WORKS** — خلية spells-1 زي ما هي، على `release/next` `ac4162d9` بهارنس **`a1f54102`**: **GREEN بـ2 assertions**، والسطور: `DESIGNATE accept 1 sent to the open window msg=129 with the cursor on p1 loc5 i0` ثم `DESIGNATE consumed -> p1 zone 0: the window closed after the click`. الحالة بعدها: `p0 field {0:"40@1400"} gy=[1004]`، `p1 field {0:"5@1300"} gy=[328]` — الفخ اتدمّر، الوحشان عايشين. والكنترول في نفس الملف (من غير خطوة الـdesignate) بيطلع **CONTROL OK** بفشل مقصود. **تحفّظ مسجّل مش مدفون:** الخلية لسه بتطبع `AUTO-ANSWERED PROMPT ... msg 129 literal ''` لأن الـaccept جاي من الـfeed مش من إجابة معلنة في الخلية؛ اللي عايز القراءة الصارمة يعلن الـaccept بنفسه.
+
+**نفس الدفعة `281734c4`:** **968** Graceful Charity WORKS (المقبرة 3 صح: ترميتين + السحر نفسه؛ كنترول بيتوقع 2 بيفشل زي ما لازم)، **1067** Final Destiny WORKS، **1071** Delinquent Duo **WORKS على التكلفة بس** — الـ1000 LP مثبتة، ونص هجوم اليد ماجراش. حساب الفرع: **89/136 WORKS، 2 FAILS، 45 UNMEASURED** بأسباب مسمّاة.
+
+**الپروب بتاعي `probe_designate_accept_1550_1213.json` على `a1f54102` (4 خلايا):**
+- **1550**: سطر `DESIGNATE accept 1 sent to the open window msg=101 with the cursor on p0 loc0 i0` ظهر، والنافذة قفلت (`DESIGNATE consumed`), وبعد الفعل `ST_EQ eq0=0 link0=500 atk0=1400 base0=1400 gy_n=1` — يعني **الـequip link موجود (500) والـATK لسه 1400** والكارت في المقبرة. `!! expected p0.atk.0 == 1900.0, got 1400` → **RED**.
+- **1213**: سطرين accept (`msg=148` على `p1 loc0 i0` card 81، و`msg=149` على `p0 loc0 i0` card 40)، والنافذتين قفلوا، وبعدها `81` لسه حي → **RED**.
+- **كنترولا `-1`**: النافذة **بتفضل مفتوحة** (`UNMEASURED: the engine asked and nobody answered`)، وده بالضبط اللي بيثبت إن **الـaccept هو اللي بيحل النافذة**.
+- **الحكم:** الـaccept بيشتغل ميكانيكيًا، والتأثير **مابيحصلش** — فده **إرسال لفرع الـinstrument** عن النافذتين دول **وقيمة الزرار اللي المشهد بيبعتها**، **مش حكم كارت** على 1550 ولا 1213.
+
+### 11.50 traps-2 r30-r33 (`7a9bada2`، باتش `/downloads/lane2_r30_r33-e1979a28.patch`) + تصنيف الفجوة مرة واحدة
+
+- **WORKS بكنترول أحمر:** **2852** Nightmare Wheel (بيرتبط بوحش الخصم، `p1.zflag.0.cannot_attack true`؛ كنترول بدون وحش خصم = غير قابل للتفعيل)، **2858** Trap Dustshoot (الوحش يطلع من يد الخصم وديكه يزيده)، **2917** Hidden Spellbook (سحريتين يطلعوا من المقبرة والديك +2).
+- **2887** Rope of Life → **UNMEASURED**: بيتفرّع على `ev "destroyed"` بـ`owner_p` و`destroyed_id` والـctx اللي الخلية بتعلنه مابيوصلش للفرع ده.
+- **تصنيف الفجوة مرة واحدة (مش كارت كارت):** **2887 + 2780 + 2797 + 2799 + 2932 + 2944 + 2971 = 7 كروت ورا فجوة واحدة** — synthesis للأحداث الهارنس مابيعملهاش (chain_negate و destroyed). تتقرا كده ومحدش يعيد يشتقها لكل كارت.
+- **ميكانيكا خلايا بتحمّر كارت شغّال:** `c:1` بيستّر كارت سحر/فخ، و`c:0` على فخ ممكن يبعته المقبرة على طول في الـsetup تحت `FIELD ENTRY LOST AT SETUP`؛ وتفعيل بيفتح Yes/No محتاج `answers [1]` — **2852** رجع true والمحرك جاوب **No** افتراضيًا على `msg 196` فالكارت بان مكسور.
+- **الـpin:** الفرع كله (مش دفعاته الأولى بس) على pin قديم → **داخل طابور إعادة الرن على `d7ecdff7` أو أحدث**. الحساب: **46 WORKS / 63 UNMEASURED / 0 FAILS**.
