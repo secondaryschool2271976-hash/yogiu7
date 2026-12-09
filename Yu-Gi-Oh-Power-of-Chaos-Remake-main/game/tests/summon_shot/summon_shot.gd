@@ -18,7 +18,16 @@ const CASES := ["pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss",
 ## Casos que declaran de antemano que su carta se dibuja como el lienzo 200x290 construido en tiempo
 ## de ejecucion y no como card_texture(id). Un caso que pasa sin que su carta coincida NUNCA con una
 ## textura conocida tiene que decirlo aqui, en el fixture, donde lo lee el siguiente.
-const CANVAS_DECLARED := ["engine_ss", "token", "token_nodefer"]
+## Trampa general de toda celda de invocacion: la celda TIENE que declarar la carta que mide (_expect_cid).
+## Leer el id esperado de la zona de la vista antes del op devuelve zona vacia y cae al fallback 2500 justo
+## en los casos cuyo op es lo que llena la zona. En el rig de joey las 15 celdas leian el fallback (los ops
+## corren en el motor y la vista esta vacia en ese punto): st, trap_monster (81) y token, token_nodefer
+## (1920) median una carta distinta de 2500, asi que su veredicto era falso; las otras 11 coincidian con
+## 2500 por suerte. Misma clase que el centinela 0xffff anotado abajo. flute y gy_revive todavia leen la
+## zona: no declaran _expect_cid y no pueden identificar nada hasta que lo hagan.
+## Hoy ningun caso la usa: token y token_nodefer identifican por textura con _expect_cid, y engine_ss no
+## dibuja nada (su motivo es que emite 0x71 sobre la cola de la vista, no sobre el motor).
+const CANVAS_DECLARED := []
 ## issue() toma operandos crudos y el indice de carta viaja en un sitio distinto segun la op:
 ## 0x66 (duel_port_d:214 f5493e0) lo lee de a | b<<16 y la zona de c; 0xaa (:938 f54b500) de b | c<<16
 ## y la zona de a. Pasar un id donde va un indice NO falla: _d_entry no resuelve y la op coloca el
@@ -66,6 +75,9 @@ var _preview_base: Image
 var _view_base: Image
 var _case := ""
 var _dest_zone := 0
+## El caso declara aqui la carta que mide cuando su op coloca una carta que la vista todavia no tiene en la
+## zona: leerla de la vista antes del op daba 0 y el defecto se comparaba contra la textura de 2500.
+var _expect_cid := 0
 var _no_engine := false
 
 
@@ -424,6 +436,7 @@ func _run_case(name: String) -> void:
 			var tz: int = CustomDuelOps.set_st_from_pile(_t, _pp, CustomDuelOps.LOC_DECK, ti, _pp, false)
 			print("SHOTST %s ti=%d tz=%d" % [name, ti, tz])
 			print("SHOTSTDIAG st_idx_on_target=%d st_id=%d free_mz=%d view_st=[%d,%d]" % [CustomDuelOps.zone_idx(_t, _pp, tz), CustomDuelOps.zone_id(_t, _pp, tz), CustomDuelOps.free_monster_zone(_t, _pp), CustomDuelOps.zone_id(duel, 0, tz), CustomDuelOps.zone_id(duel, 1, tz)])
+			_expect_cid = 81
 			_shot_st_z = tz
 			_drain()
 			await _settle(20)
@@ -440,12 +453,15 @@ func _run_case(name: String) -> void:
 			CustomDuelOps.special_summon_by_id(_t, _pp, 2500)
 		"st":
 			print("SHOTRET st ret=%d" % CustomDuelOps.special_summon_from_st(_t, _pp, _shot_st_z))
+			if OS.get_environment("SHOT_FRAME") == "1": print("SHOTSTAFTER dest=%d evn=%d eng_evn=%d tbl0=%s tbl1=%s" % [_dest_zone, duel.events.size(), _t.events.size(), str(pres.table.field[0].slice(0, 5)), str(pres.table.field[1].slice(0, 5))])
+			if OS.get_environment("SHOT_FRAME") == "1": print("SHOTSTAFTER2 view0=[%d,%d,%d,%d,%d] view1=[%d,%d,%d,%d,%d] eng1=[%d,%d,%d,%d,%d]" % [CustomDuelOps.zone_id(duel, 0, 0), CustomDuelOps.zone_id(duel, 0, 1), CustomDuelOps.zone_id(duel, 0, 2), CustomDuelOps.zone_id(duel, 0, 3), CustomDuelOps.zone_id(duel, 0, 4), CustomDuelOps.zone_id(duel, 1, 0), CustomDuelOps.zone_id(duel, 1, 1), CustomDuelOps.zone_id(duel, 1, 2), CustomDuelOps.zone_id(duel, 1, 3), CustomDuelOps.zone_id(duel, 1, 4), CustomDuelOps.zone_id(_t, 1, 0), CustomDuelOps.zone_id(_t, 1, 1), CustomDuelOps.zone_id(_t, 1, 2), CustomDuelOps.zone_id(_t, 1, 3), CustomDuelOps.zone_id(_t, 1, 4)])
 		"trap_monster":
 			print("SHOTRET trap ret=%d" % CustomDuelOps.activate_trap_as_monster(_t, _pp, _shot_st_z, 1000, 1000, 15, 0, 4, false))
 		"engine_ss":
 			_dest_zone = ZONE_Z
 			var hand_i := 0
 			var hcid: int = duel.cards.id_of(duel.m.u16(DuelMem.pl(0) + DuelMem.P_HAND) & 0xfff)
+			_expect_cid = hcid
 			var a: int = (ZONE_Z << 12) | (hand_i << 4) | CustomDuelOps.LOC_HAND | (1 << 8)
 			var words := []
 			for i in 5: words.append(duel.m.u16(DuelMem.pl(0) + DuelMem.P_HAND + i * 4))
@@ -502,6 +518,7 @@ func _run_case(name: String) -> void:
 			# Same token, but with the presentation's busy query cleared: defer_object false is the branch row 3
 			# fails in, and no existing case reaches it because the presentation always wires the callable.
 			_dest_zone = ZONE_P
+			_expect_cid = 1920
 			duel.card_objects_busy_query = Callable()
 			CustomDuelOps.spawn_token(_t, _pp, 0, false)
 			print("SHOTNODEFER busy_valid=%s" % str(duel.card_objects_busy_query.is_valid()))
@@ -521,12 +538,14 @@ func _run_case(name: String) -> void:
 		"token":
 			# El token aparece en la zona 0 (spawn_token(duel, 0, 0, ...)); medir la zona 2 era medir otro sitio.
 			_dest_zone = ZONE_P
+			_expect_cid = 1920
 			var _tk := CustomDuelOps.spawn_token(_t, _pp, 0, false)
 			print("SHOTTKDIAG ret=%d eng_z0=%d view_z0_p0=%d view_z0_p1=%d" % [_tk, CustomDuelOps.zone_id(_t, _pp, 0), CustomDuelOps.zone_id(duel, 0, 0), CustomDuelOps.zone_id(duel, 1, 0)])
 	var c2: Vector2 = Geometry.zone(0, _dest_zone, game)
 	_crop = Rect2(c2 - Vector2(30, 42), Vector2(60, 84))
 	# Card-identity read: which card should be in this zone, and the textures that mean "this card".
 	var cid_shot := int(CustomDuelOps.zone_id(duel, 0, _dest_zone))
+	if _expect_cid > 0: cid_shot = _expect_cid
 	# 0xffff es el centinela de zona vacia, no un id: un caso cuyo op corre DESPUES de este punto
 	# (el flute encola tres 0xaa) leia 65535 y comparaba las firmas contra una textura nula, con lo
 	# que todo lo dibujado salia UNCLASSIFIED y la celda parecia un fallo del producto.
@@ -545,6 +564,7 @@ func _run_case(name: String) -> void:
 	_sig_face_small = ""
 	_sig_back_small = ""
 	print("SHOTID case=%s cid=%d face_tex=%s back_tex=%s" % [name, cid, str(_face_tex != null), str(_back_tex != null)])
+	print("SHOTTEX expect=%d cid_shot=%d tex=%s size=%s" % [_expect_cid, cid_shot, str(_face_tex != null), str(_face_tex.get_size()) if _face_tex != null else "null"])
 	_baseline = _baselines[_dest_zone]
 	_shot_zone = _dest_zone
 	print("SHOTCROP case=%s zone=%d card=%d" % [name, _dest_zone, CustomDuelOps.zone_id(duel, 0, _dest_zone)])
@@ -615,6 +635,8 @@ func _run_case(name: String) -> void:
 		var drawn_any: bool = card_ink > 0 or unknown_ink > 0
 		if unknown_ink > 0 and card_ink == 0: unclassified_frames.append(f)
 		if card_ink > 0: identified_frames.append(f)
+		if OS.get_environment("SHOT_FRAME") == "1" and f in [1, 20, 69]:
+			print("FRAME %s f=%d tbl0=%s scan=%s ink=%d" % [name, f, str(pres.table.field[0][_dest_zone]), str(scan), ink])
 		if scan.has("row_tex") and _row_size == Vector2i.ZERO:
 			var rt: Texture2D = scan["row_tex"]
 			if rt != null and rt.get_image() != null:
