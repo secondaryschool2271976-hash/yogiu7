@@ -58,7 +58,7 @@ static func _outside_light(face: Image, y: int, left: int, right: int) -> float:
 ## gives long runs too, but they wander in width, so they do not hold one rectangle. The rect is then grown up and
 ## down while the rows are still mostly paper AND the paper stays inside the rect, which puts the scan's own top text
 ## line inside the box instead of above it.
-static func box_rect(face: Image) -> Rect2i:
+static func _box_rect_runs(face: Image) -> Rect2i:
 	var w: int = face.get_width()
 	var h: int = face.get_height()
 	# Rows of the box that carry no text give a long light run with the box's own left/right edges; the rows between
@@ -125,6 +125,78 @@ static func box_rect(face: Image) -> Rect2i:
 		bot += 1
 		grown += 1
 	return Rect2i(left, top, right - left + 1, bot - top + 1)
+
+
+## Fallback for the faces the run detector cannot see: a dense Arabic description fills most of a row, so the box has
+## no long unbroken run left (2500 carries 417 characters and its longest run is 137px). Here the box's rows are the
+## rows that still have paper at the paper's own left and right edges - the ATK/DEF strip under the box has paper only
+## on its right, so it stays out. Only used when the run detector finds nothing, so a card that already draws keeps
+## exactly the box it had.
+static func _box_rect_edges(face: Image) -> Rect2i:
+	var w: int = face.get_width()
+	var h: int = face.get_height()
+	var lg: int = int(w * 0.07)
+	var rg: int = int(w * 0.93)
+	var top := -1
+	var bot := -1
+	for y in range(int(h * 0.5), h):
+		if _row_light(face, y, lg, lg + 16) > 0.5 and _row_light(face, y, rg - 15, rg + 1) > 0.5:
+			if top < 0:
+				top = y
+			bot = y
+	if top < 0 or bot - top < 8:
+		return Rect2i()
+	var left := w
+	var right := 0
+	for y in range(top, bot + 1):
+		for x in w:
+			if _is_light(face.get_pixel(x, y)):
+				left = mini(left, x)
+				right = maxi(right, x)
+	if left >= right or right - left < int(w * 0.4):
+		return Rect2i()
+	left = maxi(left, lg - 8)
+	right = mini(right, rg + 8)
+	# The ATK/DEF strip under the box is separated by a rule: a row whose ink runs across most of the box. The box
+	# stops above it, because flattening that strip would delete the card's numbers - the one thing on the face a
+	# player reads before anything else.
+	var div := -1
+	for y in range(bot, top, -1):
+		var dark_run := 0
+		var cur := 0
+		for x in range(left, right + 1):
+			if _is_light(face.get_pixel(x, y)):
+				cur = 0
+			else:
+				cur += 1
+				dark_run = maxi(dark_run, cur)
+		if float(dark_run) > float(right - left + 1) * 0.55:
+			div = y
+			break
+	if div > top + 12:
+		bot = div - 1
+	var grown := 0
+	while top > 0 and grown < GROW_LIMIT and _row_light(face, top - 1, left, right) > ROW_KEEP \
+			and _row_light(face, top - 1, left, left + 16) > 0.5:
+		top -= 1
+		grown += 1
+	grown = 0
+	while bot < h - 1 and grown < GROW_LIMIT and _row_light(face, bot + 1, left, right) > ROW_KEEP \
+			and _row_light(face, bot + 1, left, left + 16) > 0.5 and (div < 0 or bot + 1 < div):
+		bot += 1
+		grown += 1
+	return Rect2i(left, top, right - left + 1, bot - top + 1)
+
+
+static func _is_light(c: Color) -> bool:
+	return (c.r + c.g + c.b) / 3.0 > LIGHT
+
+
+static func box_rect(face: Image) -> Rect2i:
+	var box: Rect2i = _box_rect_runs(face)
+	if box.size.x > 0:
+		return box
+	return _box_rect_edges(face)
 
 
 ## Erase the scan's text by tiling a text-free strip of the box's own paper over it, so the box keeps the scan's
