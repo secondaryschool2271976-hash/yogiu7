@@ -3006,6 +3006,11 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	if not ss_route_ok(duel, cid):
 		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
+	# CAUSA del Special Summon: el modulo que resuelve en este momento ("spells", "traps", "monsters", ...), o
+	# "unmeasured" cuando la invocacion no viene de una resolucion que un modulo nuestro haya reclamado. Lo lee
+	# Erste (3905): "If this card is Special Summoned from your hand by a Spell effect". "unmeasured" no es un
+	# "no": es "no se midio", y una clausula que lo reciba no puede responder que no.
+	state(duel)["ss_src_cause"] = str(state(duel).get("effect_source_module", "unmeasured"))
 	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from the Extra Deck." The menu gate in
 	# CustomCardEffects.can_special_summon only covers the card's own summon entry; a Polymerization or a Fusion Gate
 	# resolves through this function, so the lock has to be here or the clause does nothing on the real path.
@@ -5376,8 +5381,17 @@ static func auto_declare_deck(duel, p: int) -> int:
 ## Efecto "puedes" sin pila de eleccion: al jugador local se le pregunta Si/No; en los demas
 ## casos (CPU, online, repeticion, headless) se ejecuta solo, como antes.
 static func optional_effect(duel, p: int, cid: int, body: Callable) -> void:
-	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, effect_prompt(duel, cid), body)):
+	# El cuerpo corre DESPUES de la resolucion que lo registro, asi que el estado ambiental ya dice
+	# "unmeasured": el dueno del cid se reinstala mientras corre, y se devuelve como estaba al salir. Sin esto
+	# una invocacion hecha desde una eleccion opcional se registra como si nadie la hubiera causado.
+	var own_mod := CustomCardEffects.module_of(cid)
+	var wrapped := func() -> void:
+		var prev_mod := str(state(duel).get("effect_source_module", "unmeasured"))
+		state(duel)["effect_source_module"] = own_mod
 		body.call()
+		state(duel)["effect_source_module"] = prev_mod
+	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, effect_prompt(duel, cid), wrapped)):
+		wrapped.call()
 
 
 ## Igual, con un texto propio.

@@ -1,0 +1,123 @@
+{
+ "scenarios": [
+  {
+   "name": "CAUSE-A KNOWN GAP, RED BY DESIGN: the record does not cover an ENGINE spell (Monster Reborn), so the summon happens and the key is never written -> MISSING. This is the documented gap, not a broken patch.",
+   "note": "KNOWN GAP, RED on purpose. The revive DOES happen (field 0 = 3905 after the choices) but the key is never written at all, so the record reads MISSING rather than unmeasured: Monster Reborn is an ENGINE spell and never enters our resolver, so no module claims the cid and no ops-path summon runs. MISSING is the record saying 'I never saw this summon', which is the gap this cell exists to show. Two cards in the GY so the revive has a real list; two answers (list + position), because a third declared answer desyncs the pump.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3905,
+     3906
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 200,
+      "answers": [
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3905
+   },
+   "expect_ss_cause": "spells"
+  },
+  {
+   "name": "CAUSE-A-CONTROL same board, claim a monster effect did it: must go RED",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3905,
+     3906
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 200,
+      "answers": [
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect_ss_cause": "monsters",
+   "expect_fail": true
+  }
+ ]
+}

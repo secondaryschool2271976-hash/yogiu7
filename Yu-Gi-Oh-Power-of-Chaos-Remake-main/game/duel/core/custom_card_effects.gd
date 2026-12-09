@@ -460,6 +460,12 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	# QUE carta resuelve: lo lee ss_lock_refuses para las excepciones "excepto por el efecto de esta carta"
 	# (3406 Disciplo de Ra). Se pone y se borra junto al par de arriba, nunca por separado.
 	st_src["effect_source_id"] = cid
+	# QUE modulo resuelve: "spells", "traps", "monsters", "hero_removal" o "horus" segun el handler que
+	# reclama el cid; "unclaimed" si resuelve un efecto que ningun modulo reconoce; "idle" cuando no hay
+	# ninguna resolucion en curso (efecto continuo, condicion estatica, invocacion del motor). "unmeasured"
+	# NO es un "no": dice que no se midio, para que una clausula que pregunta "por un efecto de Magia" no reciba
+	# un no que nadie comprobo. Se borra a "unmeasured" junto al par de arriba.
+	st_src["effect_source_module"] = "unclaimed"
 	# Eslabon de la cadena que se esta resolviendo (indice, -1 si la resolucion no viene de la cadena).
 	# Nada lo consume todavia: lo usara la negacion de tirada de los Archfiend para anular este eslabon.
 	st_src["resolving_entry"] = CustomDuelOps.resolving_chain_entry(duel)
@@ -476,6 +482,7 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	if ds_ev:
 		st_src["in_damage_step"] = true
 	if CustomEffectsHeroRemoval.handles(cid):
+		st_src["effect_source_module"] = "hero_removal"
 		if cid == 3675:
 			st_src["effect_source"] = "trap"
 			st_src["effect_targeted"] = false
@@ -485,6 +492,7 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 		st_src["effect_src_trap"] = []
 		handled = true
 	if CustomEffectsTraps.handles(cid):
+		st_src["effect_source_module"] = "traps"
 		st_src["effect_source"] = "trap"
 		st_src["effect_targeted"] = false
 		st_src["effect_src_trap"] = [p, z, cid]
@@ -492,6 +500,7 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 		st_src["effect_source"] = ""
 		st_src["effect_src_trap"] = []
 	elif CustomEffectsSpells.handles(cid):
+		st_src["effect_source_module"] = "spells"
 		st_src["effect_source"] = "spell"
 		st_src["effect_targeted"] = false
 		# Timidity (2834): su resolucion solo deja la marca que consulta destroy_zone.
@@ -502,12 +511,15 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 		if handled:
 			CustomEffectsMonsters2.on_spell_resolved(duel, p)
 	elif CustomEffectsMonsters1.handles(cid):
+		st_src["effect_source_module"] = "monsters"
 		CustomEffectsMonsters1.resolve(duel, p, cid, loc, z, ctx)
 		handled = true
 	elif CustomEffectsMonsters2.handles(cid):
+		st_src["effect_source_module"] = "monsters"
 		CustomEffectsMonsters2.resolve(duel, p, cid, loc, z, ctx)
 		handled = true
 	elif CustomEffectsHorus.handles(cid):
+		st_src["effect_source_module"] = "horus"
 		handled = CustomEffectsHorus.resolve(duel, p, cid, loc, z, ctx)
 	# Heart of the Blue-Eyes (3408): its GY trigger needs a Duel in which "Millennium Ankh" (2608) was activated.
 	if cid == 2608 and handled:
@@ -520,6 +532,7 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 		st_src["in_damage_step"] = prev_ds
 	st_src["effect_source_p"] = -1
 	st_src["effect_source_id"] = -1
+	st_src["effect_source_module"] = "unmeasured"
 	return handled
 
 
@@ -1903,3 +1916,21 @@ static func _joey_chain_trace(duel, ev: String, target: int, cid: int) -> void:
 	f.seek_end()
 	f.store_string(line)
 	f.close()
+
+
+## QUE modulo es dueno del efecto de esta carta, con el MISMO reparto y el MISMO orden que usa
+## _resolve_chain_link_inner. Existe para el trabajo DIFERIDO (una eleccion opcional, un hook): cuando la
+## respuesta llega, la resolucion que lo registro ya termino y el estado ambiental dice "unmeasured", pero
+## el dueno del cid no cambio. "unmeasured" cuando ningun modulo la reclama.
+static func module_of(cid: int) -> String:
+	if CustomEffectsHeroRemoval.handles(cid):
+		return "hero_removal"
+	if CustomEffectsTraps.handles(cid):
+		return "traps"
+	if CustomEffectsSpells.handles(cid):
+		return "spells"
+	if CustomEffectsMonsters1.handles(cid) or CustomEffectsMonsters2.handles(cid):
+		return "monsters"
+	if CustomEffectsHorus.handles(cid):
+		return "horus"
+	return "unmeasured"
