@@ -116,6 +116,9 @@
 - **حد أداتنا:** `cloud_browser upload-file` بيقرا الملف كله ويترفض لو أكبر من `26214400` بايت. ده **حد الأداة**، مش حد ميديافاير. (قياس: رسالة الأداة الحرفية على APK بحجم 112,586,336.)
 - السرعة المقاسة قبل كده: 67 ميجا خدوا 8 دقايق. **الرفع البطيء مش فشل.**
 - اللعبة **بتفتح اللينك في متصفح الموبايل** (`update_feed.gd:140` → `OS.shell_open`)، مش بتنزل الملف بنفسها. **صفحة ميديا فاير كفاية، مش لازم لينك مباشر.**
+- **خريطة الرفع من الـbundle** (`https://app.mediafire.com/assets/index-Dg0z64Rj.js`، 1,034,911 بايت، مقروء بـcurl+grep): الـbase `${origin}/api/upload` وبيديله fallback `https://ul.mediafireuserupload.com/api/upload`، والمسارات `/simple.php` و`/resumable.php`. الرفع الكبير = resumable، وبياخد `upload_key` + `number_of_units` + `unit_size` + `bitmap` من كائن `resumable_upload` اللي بيرجع من `upload_checks`. ومسارات قديمة موجودة كمان: `/api/1.5/upload/check.php`, `/instant.php`, `/poll_upload.php`, `/add_web_upload.php`, `/get_web_uploads.php`.
+- **سقف `26214400` بايت على أي أداة بترفع ملف من الـworkspace** — مقاس على `cloud_browser upload-file` **و** `google-drive upload` بنفس الرسالة. فدرايف كمصدر CORS مقفول لنفس السبب.
+- **`app.mediafire.com/upload` فيها صفر `input[type=file]`**؛ والمودال في `myfiles` بيعمل 3 inputs مخفية **من غير `ref` في شجرة الـaccessibility**، و`upload-file` محتاجة `ref`. (قياس، خمس محاولات.)
 - `publish_update_feed.py` بيقبل أي host، **بس بيحمّل الرابط ويحسب sha256 ويقارنه بالـrelease**. صفحة HTML هتفشل التحقق. فمع ميديا فاير: `--skip-apk` + التحقق يدوي بعد التنزيل من ميديا فاير.
 
 ## 10. المفتوح دلوقتي
