@@ -1047,3 +1047,33 @@ curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/release
 - **اللي اتلمس فعلًا:** كوميت **`9e4eb1f6`** (2026-12-09 15:53، **جوه `release/next`**) — ملكية الأعلام المستمرة: `spell_immune` بتاع **2592 LV6** كان بيفضل بعد ما Skill Drain يحل، لأن الـpass اللي منحه ماكانش بيسحبه. الإصلاح جه مع Fallen Paradise 2576 وMound 2619. **CODE-READ فقط**: دوكه بيقول «nothing here was run»، ومفيش خلية ليه («no line of its own»). يعني **مش مقيس، ومش في الـchangelog**.
 - **2591 LV4** (التحكم مايتغيّرش) و**2593 LV8** (إلغاء تفعيل سحر مرة في الدور + الرفع LV6→LV8): **محدش لمسهم الليلة**، والـcensus عندهم «no lane verdict» / UNMEASURED.
 - **عشان يتقاسوا:** خلية لكل واحدة بكنترول مش منيع: LV4 (Change of Heart 1027 مايغيّرش التحكم + الرفع LV4→LV6)، LV6 (سحر بيأثر على وحش عادي وبيتوقف عند 2592، **وSkill Drain يحل فيرجع يتأثر** — ده اللي الإصلاح غيّره)، LV8 (إلغاء تفعيل سحر + الرفع LV6→LV8). في الشجرة خلايا للجزء الأول (`probe_horus_lv6_removal.json`، `probe_horus_guard.json`، `probe_horus_immunity_*.json`) بس مكتوبة offline و**UNMEASURED** ومحدش رنّها.
+
+### 11.71 المتفرج والدكة: إيه المتطبّق على السيرفر، وإيه اللي مش متنشر
+
+**الإعدادين اللي موجودين فعلًا** (تاب الإعدادات في `online_hub.gd`): `allow_watch` («خلّي الناس تتفرج عليّا») و`allow_copy` («خلّي الناس تنسخ مجموعتي»). **مفيش تالت.** كلمة اللاعب «الدكة» = مجموعته، والمرجع هنا `allow_copy`.
+
+**1) المتفرج (`allow_watch`) — متطبّق على السيرفر في الكود، بس مش لايف.**
+- الكلاينت: `LauncherSettings.allow_watch` افتراضيه `true` (`launcher_settings.gd:32`)، وبيتبعت `allowWatch` مع `host`/`join` (`lan.gd:990`)، والكلاينت كمان بيمنع نفسه من الإرسال (`public_view_block_reason` → `watch_off`).
+- السيرفر على `release/next`: `refreshWatchable` بيجمع **`hostAllowsWatch && guestAllowsWatch`** وافتراضيهم `true`؛ `watch` بيترفض لو `!room.watchable`؛ `watch_list` بيسرد الـ`watchable` بس؛ الإطار `0xfe10` بيتوزّع من الـhost على المتفرجين **ومش** على اللاعبين؛ المتفرج ممنوع يبعت binary؛ خروجه مابيلمسش الغرفة ولا الماتش. الاختبار `test/spectator_seat.test.js` **4/4**.
+- **النشر: مش لايف (مقاس).** `render.yaml` مالوش `branch` و`autoDeploy: true`، والـdefault branch هو **`main`** (`1e424d7`)، و`main/relay-server/server.js` فيه **صفر** تكرار لـ`watchable`/`observers`. ونداء على السيرفر الحقيقي: `{"type":"watch_list"}` → `{"type":"error","code":"bad_request","message":"Unknown message type"}`. (نسخة `/health` بتقول `2.3.0` على main وrelease/next وbuild-135، فالرقم ده **مش** دليل على الفرع.)
+- **الكلاينت ناقص كمان:** تاب المباشر لسه **stub** (صفوف ثابتة، وزر Watch متعمل بـ`disabled = true`)، ومفيش أي حاجة بتبعت `watch_list`، ومشهد `SpectateView` مش بيتفتح من أي مكان (بيتفتح بـ`--url`/`--code`).
+
+**2) الدكة (`allow_copy`) — كانت في الكلاينت بس، ومش حتى بتوصل للسيرفر.**
+- قبل الإصلاح: `_privacy_get`/`_privacy_set` بيقروا ويكتبوا `user://online_privacy.cfg` **على الجهاز**، ومفيش رسالة بتبعتها للسيرفر؛ السيرفر مكانش يعرف الحقل ولا بيرجّعه، والكلاينت بيقرا `p.get("allow_copy", false)` → **دايماً false** → زر «انسخ مجموعته» دايماً مقفول وبيقول «اللاعب ده قافل نسخ المجموعة» للكل؛ ومفيش endpoint للنسخ أصلًا (الزر مالوش handler).
+- والأهم: `GET /api/players/<id>` كان بيرجّع **مجموعة أي لاعب** لأي حساب مسجّل (`publicPlayerSummary(target, true, status)`). يعني اللي قافل الإعداد كان **مقروء** من أي كلاينت خبيث بنداء واحد، على الريل المنشور وعلى `release/next` قبل الإصلاح.
+
+**اللي اتغيّر (فرع `lane/spectate-bench-audit-2026-12-09-v2`، مبني على `release/next` = `7a657b8`؛ الكوميت الأول اتكتب على `423f4036` واتنقل بـcherry-pick والاختبارات اتعادت على `7a657b8`):**
+- السيرفر: الإعداد بقى **على الحساب** — `ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT TRUE` و`allowCopy: true` في الـJSON store؛ مسار `PATCH /api/me/privacy {allowCopy}` (بياخد boolean بس، ومابيغيّرش حساب حد غير صاحب التوكن)؛ `publicPlayerSummary` بيرجّع `allowCopy`؛ و`collection` **مابيتحطش في الرد** لو `allowCopy === false` وصاحب الحساب مش هو. **الافتراضي `true` زي ما هو**، فمفيش حساب موجود بيفقد حاجة.
+- الكلاينت: `_privacy_get` افتراضيه `true` للاتنين (كان `allow_copy` افتراضيه **false**)، والتبديل بيتبعت للسيرفر (`Online.set_allow_copy` → `PATCH`)، وشاشة الإعدادات بتاخد قيمة الحساب لما تفتح، وزر النسخ بيقرا `allowCopy`، والبروفايل بيقول «قافل» بدل جاليري أصفار.
+- **القياس:** `node --test test/privacy_allow_copy.test.js` → **2/2 خضر**؛ الكنترول الأحمر: شيل شرط `allowCopy` من `publicPlayerSummary` → **1 fail**، رجّعه → **2/2**؛ والمجموعة كلها `npm test` → **32/32 خضر** على `7a657b8`.
+- **مش مقاس:** تعديل الكلاينت (GDScript) **مش اترن** — مفيش Godot في الصندوق. مقروء ومراجَع، مش أخضر.
+
+**سطر النشر المطلوب:** الاتنين **مش لايف**. اللي لازم ينشر: (1) `relay-server` من **`release/next`** (مش main) على خدمة Render `poc-online-relay` (`rootDir: relay-server`)، أو دمج `relay-server` لـ`main` عشان `autoDeploy` ياخده؛ (2) بيلد كلاينت جديد (1.3.10) فيه `allowWatch`/`allowCopy`، **والتاب المباشر مش stub** وبيتصل بـ`watch_list`/`watch` ويفتح `SpectateView`. لغاية ما الاتنين ينشروا: اللاعب اللي بيقفل الإعدادين **مفيش حاجة بتحميه**، وزر النسخ عند الخصم بيقول «قافل» للكل.
+
+**الدكة الجانبية (side deck) — بند منفصل، مفيش ميزة أصلًا:** الـdeck packet بيبعت `main`+`fusion` بس (`lan_connect.gd:_deck_packet`)، والمستقبل بيرجّع `side` فاضي، ومحرر ديك الأونلاين بيصفّر زون الـ`side` (`deck_editor.gd:418-420`)، ومفيش أي شاشة بتوري side deck لاعب تاني. اللي بيخرج بالـ`side` فعلًا هو **كود مشاركة الديك** (`/api/deck-codes/publish` بيكتب main/fusion/side، والـGET مفتوح من غير تسجيل، والكود هو المفتاح) — وده فعل متعمد من صاحب الديك، مش مسار متفرج.
+
+**مفتوح، ومش متصلح هنا:**
+- **إعداد المتفرج بيتقرأ مرة واحدة وقت الـjoin.** `set_watchable` على السيرفر بيغيّر `hostAllowsWatch` بس (host-only)، ومفيش مسار للضيف يغيّر `guestAllowsWatch` بعد الـjoin، والكلاينت **مابيبعتش `set_watchable` خالص**. يعني لو حد قفل السويتش والماتش شغال، الغرفة تفضل `watchable` والمتفرج الجديد ياخد آخر snapshot. مش مسار متاح دلوقتي (التاب stub والسيرفر المنشور مالوش متفرجين)، بس لما التاب يتوصل لازم السويتش يتبعت، والاتنين (host وguest) يقدروا يقفلوا غرفتهم وهما بيلعبوا.
+- **التاب المباشر stub** (`_live_matches_stub`): لازم يتوصل بـ`watch_list`/`watch` ويفتح `SpectateView` قبل ما الميزة تبقى قابلة للاستخدام أصلًا.
+
+**pin:** `release/next` = `7a657b8`. كوميتات الفرع محلية (الصندوق مالوش credentials للـpush)، والباتش مرفوع مع التقرير.
