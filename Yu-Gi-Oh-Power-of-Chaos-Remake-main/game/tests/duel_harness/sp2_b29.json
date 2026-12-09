@@ -1,0 +1,77 @@
+{
+ "scenarios": [
+  {
+   "name": "1540 Cyclon Laser preequipped on Gradius 1339 (1200 ATK): +300 -> 1500",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1540,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  },
+  {
+   "name": "1540 CONTROL: Gradius 1339 with no equip stays at 1200",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1200
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
