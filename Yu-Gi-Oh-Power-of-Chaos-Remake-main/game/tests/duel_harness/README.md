@@ -2214,3 +2214,22 @@ Both of these produce rc=124 with no verdict, and they are not the same failure:
 If a log shows the banner and autoload errors, no harness line will ever print and nothing about the cell can be read
 from it. If it shows the guard and PACK lines, the harness is running and the next line tells you what it decided.
 
+
+## A cache-less worktree can also fail as a script error on Nil, not as an autoload parse error (2026-12-10)
+
+The `.godot` trap above says a fresh tree dies with "Identifier BuildInfo not declared", "Could not find type Layout"
+and then nothing. Measured 2026-12-10 in a fresh `git worktree` (detached at 806a8199, then with the mobile-pointer
+dispatch patch applied) running a scene rather than a harness cell, the same missing cache failed a different way: the
+banner, then twenty-plus repeats of
+
+    SCRIPT ERROR: Invalid access to property or key '_screen_host' on a base object of type 'Nil'.
+
+and no verdict until the timeout, rc=124. The Nil is the `Game` autoload, which had not come up, so the first line that
+reads it (`core/mobile_pointer.gd:899`, `Game._screen_host`) failed on every touch the scene dispatched. Nothing in that
+log names the cache, and the error points at the file under test, which is what makes it expensive: it reads as the patch
+breaking the tree.
+
+Fix, as above: `godot --headless --path . --import` from the directory holding `project.godot` (21 seconds, a 22 MB
+`.godot`), then run. Measured on the same patched tree: cold, 20+ errors and rc=124; warm, 12 PASS and rc=0
+(`tests/tap_intent/tap_intent_test.tscn`). Distinguishing line: the error names a property on a Nil base object instead
+of an identifier, and the tree has not printed a single scene line.
