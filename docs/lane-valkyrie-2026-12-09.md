@@ -101,3 +101,76 @@ NOT FOUND, with the evidence: 3902 Bifrost (99000003), 3912 Nibelung's Treasure 
 
 So those four stay on the placeholder art until an Arabic source exists. The site needs no
 account for a card page or an image; nothing here logged in or paid.
+
+## 3. Harness runs (Godot 4.7.2, pack `00129527721aa4f71e1d8e5e519029f9`, `--game=yugi`, xvfb)
+
+Instrument: harness md5 `3f29005bb0963558b7c32c1699f9b813`, 15,614 lines, display=X11,
+headless_prompt_cells=0. Every run below is one file at a time on the line from NOTES 11.10.
+
+| file | cards | verdict |
+|---|---|---|
+| `brunhilde_cells.json` | 3906 | 4 GREEN + 2 UNMEASURED in the full-file run; after the fix below the 2 are GREEN (filtered run `--only=BH-A`, EXIT 0). 6/6 green, in two runs, not one. |
+| `bifrost_cells.json` | 3902 | 3/3 GREEN, `EXIT code=0`, one run, `unmeasured=0` |
+| `zweite_cells.json` | 3907 | 8/8 GREEN in two filtered runs (`--only=ZW-A` covers A and A-CONTROL, `--only=ZW-B`, `--only=ZW-C`), each `EXIT code=0` |
+| `wotan_cells.json` | 3914 | 2/2 GREEN, `EXIT code=0`, one run |
+
+### What was actually wrong: two cells, no card
+
+**`bifrost_cells.json` read RED 3/3, including its control.** The control is what made this
+readable as a cell bug rather than a card bug: it expected Brunhilde at her printed 1800 with
+nothing banished, and measured 2300. 2300 is 1800 plus her own continuous clause (+500 for
+each monster the opponent controls; P1 had one face-up monster). All three cells had left that
+500 out of the arithmetic. Measured, before the edit:
+
+    BF-A      expected 3300, got 3800   (1800 + 500 + 1500)
+    BF-A-ONE  expected 2300, got 2800   (1800 + 500 + 500)
+    BF-A-CONTROL expected 1800, got 2300 (1800 + 500)
+
+So 3902 clause 1 is doing exactly what it prints, across three banished counts, and the cells
+were asserting a board the card does not produce. Fixed the three expectations to 3800 / 2800
+/ 2300 and put the composition in each name; `bifrost_cells.json` then ran `EXIT code=0`, 3/3.
+
+**Static controls read UNMEASURED, not GREEN.** `BF-A-CONTROL`, `WJ-A-CONTROL` and the
+`BH-A`/`BH-A-CONTROL` pair assert that a number does not move, so every key already held
+before the act and the harness refuses to call that a measurement. Declared
+`allow_static_expect` on those four (each with the reason in its note). This is a declaration
+about the claim, not a change to what is measured: a control for a gain clause can only say
+"no gain".
+
+### Not measured in this pass
+
+- **No resolver-deleted (red) run for 3902.** The green cells say the clause fires; they do
+  not yet show the cell goes red when the resolver is removed. That is the missing half of the
+  proof and it is one code edit plus one run.
+- **3908 `erda_disc_cell.json` was not run.** It is a guard cell, not a clause measurement.
+- **No cell at all for 3901, 3903, 3904, 3905, 3909, 3910, 3911, 3912, 3913.** These have no
+  handler, so a cell would measure the engine's native no-op; the work there is code, not a
+  cell. Writing a cell first would be writing a test for a card that is not implemented.
+- **`zz_immunity_waiting_3906.json` was not run.**
+
+## 4. What blocks the ten paper-only cards
+
+They are not "waiting on the full pack" any more: the pack is here and the rows load. What is
+missing per card is the handler itself, and each one needs engine work of a different shape:
+
+| id | card | what the clause needs |
+|---|---|---|
+| 3901 | Ride of the Valkyries | multi-select Special Summon from hand by name, a battle-damage shield for a turn, an End-Phase shuffle of your own board, and a GY banish to search a named card |
+| 3903 | Valkyrie Sechste | Special Summon trigger + a Main Phase ignition that sends the top 2 of the opponent's Deck to the GY |
+| 3904 | Valkyrie Sigrun | send a face-up S/T you control to the GY as a cost to summon itself from hand, then a Level<=8 Valkyrie summon from hand or GY |
+| 3905 | Valkyrie Erste | "Special Summoned from your hand by a Spell effect" as a summon-source read, plus a GY banish that sets its own ATK to the banished monster's original ATK |
+| 3908 | Valkyrie Erda | a continuous -1000 ATK on every face-up opponent monster gated on how it was summoned, and a destruction-replacement that banishes instead of sending to the opponent's GY |
+| 3909 | Valkyrie's Embrace | two-target activation (your Attack-Position Valkyrie + an opponent monster), position change as a cost, banish, plus a Special Summon lock for the turn |
+| 3910 | Mischief of the Time Goddess | skip to the start of your next Battle Phase from the end of this one, and a "cannot be chained" activation rule |
+| 3911 | Final Light | pay LP in multiples of 1000, one GY target per 1000 paid, then an opponent's optional summon from their GY |
+| 3912 | Nibelung's Treasure | equip directly from the Deck to an opponent's monster, then draw to 3 |
+| 3913 | Nibelung's Ring | an equip that forbids attack/tribute/position change/effect activation and replaces the draw phase |
+
+The cheapest first moves, judged from the existing helpers: 3903 and 3912 are the two whose
+pieces already exist elsewhere in the tree (summon triggers with `can_hopt`, and the
+equip-from-Deck path that union/equip cards use). 3910 is the one that needs a new engine
+primitive (battle-phase skip), so it should not be started as a cell.
+
+Numbers to quote: **4 of 14 have effect code (3902, 3906, 3907, 3914); 10 are paper only.**
+Of the 4 with code, all have cells and all cells are green in this pass, with the two caveats
+above (no red run for 3902, brunhilde green across two runs rather than one).
