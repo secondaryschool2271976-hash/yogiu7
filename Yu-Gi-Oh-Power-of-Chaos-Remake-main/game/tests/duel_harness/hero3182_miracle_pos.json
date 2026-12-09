@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "MIRACLE-3182 Sunrise is Fusion Summoned and its printed Special-Summon clause adds 1 Miracle Fusion 2615 from the Deck to the hand. The Deck is placed with deck_top so 2615 is in the DECK and not in the hand, and the cell asserts it moves to the hand",
+   "seed_deck40": true,
+   "deck_top": [
+    [
+     2615
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3182
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3182,
+    "p0.hand.has:2615": true
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

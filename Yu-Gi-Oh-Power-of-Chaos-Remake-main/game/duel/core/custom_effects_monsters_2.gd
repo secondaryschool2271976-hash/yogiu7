@@ -2085,6 +2085,19 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					if ms_i >= 0:
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ms_i)
 						CustomDuelOps.shuffle_deck(duel, p)))
+	if cid == 3182 and kind == "special" and CustomDuelOps.can_hopt(duel, p, 3182, 1) \
+			and not CustomDuelOps.is_skill_drain_active(duel) and not bool(zf.get("negated", false)):
+		# Elemental HERO Sunrise (3182): "If this card is Special Summoned: You can add 1 "Miracle Fusion" from your
+		# Deck to your hand." Slot 1 of the card's two printed once-per-turn effects (the attack-declared destroy is
+		# slot 0). The trigger is the printed "Special Summoned", so it rides kind == "special" and is not limited to a
+		# Fusion Summon. Deck only, as printed: a copy in the GY is not a legal pick, and with no copy in the Deck the
+		# effect never becomes activatable and the once-per-turn mark is not spent.
+		var mf_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) == 2615
+		var mf_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, mf_pred, true)
+		if mf_di >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3182, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3182, 1)
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mf_di))
 	if cid == 3249 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3249):
 		# Masked HERO Dusk Crow clause 2: "add 1 "Masked HERO" monster from your Deck or GY to your hand, except
 		# "Masked HERO Dusk Crow"". Deck first, then GY, the same shape 3154 Woodsman uses for "Deck or GY"; the
