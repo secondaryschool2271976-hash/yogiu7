@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import struct
 import unittest
@@ -14,11 +15,17 @@ EXTRA_CARDS_JSON = REPO_ROOT / "game/assets/cards/extra_cards.json"
 MAX_INDEX = 0xFFE
 
 # The pool the engine actually ships in the data pack. It is not in the repo, so the base-slot half of the
-# check runs only where it can be found; the duplicate half always runs.
-POOL_CANDIDATES = [
-	pathlib.Path("/tmp/data/common/bin/card_id.bin"),
-	REPO_ROOT / "game/assets/common/bin/card_id.bin",
-]
+# check runs only where it can be found; the duplicate half always runs. Where it is looked for, in order:
+# the data directory named by POC_DATA_DIR (the same directory a duel run takes as --data), a copy
+# committed inside the repo, and the path this test has always used on a machine that keeps the pack there.
+def pool_candidates() -> list[pathlib.Path]:
+	data_dir = os.environ.get("POC_DATA_DIR", "").strip()
+	candidates = []
+	if data_dir:
+		candidates.append(pathlib.Path(data_dir) / "common/bin/card_id.bin")
+	candidates.append(REPO_ROOT / "game/assets/common/bin/card_id.bin")
+	candidates.append(pathlib.Path("/tmp/data/common/bin/card_id.bin"))
+	return candidates
 
 
 def rows() -> list[dict]:
@@ -61,9 +68,17 @@ class ExtraPackIndexUnique(unittest.TestCase):
 		self.assertEqual([], bad, "rows outside 1..%d, which the merge refuses: %s" % (MAX_INDEX, bad))
 
 	def test_no_row_lands_on_an_occupied_pool_slot(self) -> None:
-		pool = next((p for p in POOL_CANDIDATES if p.exists()), None)
+		candidates = pool_candidates()
+		pool = next((p for p in candidates if p.exists()), None)
 		if pool is None:
-			self.skipTest("no card_id.bin on this machine; the duplicate check above still runs")
+			# Fails rather than skips on purpose. A skip shows up as "OK (skipped=1)", which reads as a
+			# pass in any summary, and MEASURED 2026-12-09: this half had never actually executed for
+			# exactly that reason - the pack was not at either path it looked in.
+			self.fail(
+				"no card_id.bin at any of %s, so the base-slot half of this test did not run. Set "
+				"POC_DATA_DIR to the data directory that holds common/bin/card_id.bin (the directory a "
+				"duel run passes as --data)." % ", ".join(str(p) for p in candidates)
+			)
 		raw = pool.read_bytes()
 		slots = len(raw) // 2
 		base = struct.unpack("<%dH" % slots, raw[: slots * 2])
