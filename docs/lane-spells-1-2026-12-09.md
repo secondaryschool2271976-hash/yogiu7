@@ -538,3 +538,21 @@ Control: the same board with no designate is GREEN as a control (the destroyed-T
 this file is waiting for is falsifiable the moment the feed lands.
 
 1009 on a face-up Spell in the back row is record-only here, as the parent asked: such a cell is UNMEASURED, not red.
+
+## The A/B on the canonical harness d7ecdff7: the extra monster is NOT the cause (23:10)
+
+`s1_n_q.json`, run on harness md5 `d7ecdff75a8894b5f5c1d4e9bbea2358` (493a61eb, taken from
+`lane/harness-instrument-2026-12-09` as a file):
+
+- A: p1 zone 0 = 5 Feral Imp **and** p1 zone 5 = 328 Dragon Capture Jar face-up. RED.
+- B: p1 zone 5 = 328 only, zone 0 empty - the instrument lane's own green board. **Also RED.**
+
+Both end the same way: the window opens (`msg 129`, right literal), the feed resolves the right card
+(`entry=0x0000f289 idx=649 id=328 flags=0x02`), the click is now fed for the WHOLE step (`fed 320 frame(s) ...
+the whole step` - the print bug is fixed on this pin), and the window still never closes, `PROMPT LEFT OPEN`,
+the Trap still in zone 5 and no GY entry.
+
+So the extra monster on p1 is not the difference, and the frame count is not the difference. The remaining
+difference between this cell and the instrument lane's green is the ACT SHAPE: mine is `kind: st_native` with a
+`steps` array holding `{"op":"activate","z":5,...}`, while the harness also has a plain `activate` act kind
+(the default). That is the next thing to try, not another board variation.

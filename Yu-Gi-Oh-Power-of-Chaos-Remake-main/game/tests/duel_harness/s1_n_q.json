@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 AB 1004 A: p1 carries the Trap AND a monster in zone 0",
+   "note": "The over-built board: p1 zone 0 = 5 Feral Imp, p1 zone 5 = 328 Dragon Capture Jar face-up. This is the shape that ends PROMPT LEFT OPEN.",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:328": true
+   }
+  },
+  {
+   "name": "S1 AB 1004 B: p1 carries ONLY the Trap (the instrument lane's green board)",
+   "note": "The A/B's other arm: p1 zone 0 empty, p1 zone 5 = 328 Dragon Capture Jar face-up. If this goes green, the extra monster is what breaks the designate targeting.",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:328": true
+   }
+  }
+ ]
+}
