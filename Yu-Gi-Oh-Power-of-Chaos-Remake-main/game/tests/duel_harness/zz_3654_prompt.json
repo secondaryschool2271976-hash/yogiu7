@@ -52,6 +52,20 @@
    ]
   },
   {
+   "name": "prompt: the marked form, three Tributes, the mark and the word read separately",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2,
+    "tribs": 3,
+    "keep_marks": true
+   },
+   "expect_text": [
+    "@2استدعاءه@0",
+    "تضحيات"
+   ]
+  },
+  {
    "name": "prompt control: English stays English",
    "lang": "e",
    "act": {
