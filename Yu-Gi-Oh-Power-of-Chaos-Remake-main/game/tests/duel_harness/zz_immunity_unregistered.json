@@ -164,7 +164,8 @@
    },
    "expect": {
     "p0.field.0": 2657
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "CUSTOM destroy_zone vs 2664 Ra, Sun Boss of Darkness: survives",
@@ -185,7 +186,8 @@
    },
    "expect": {
     "p0.field.0": 2664
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "CUSTOM destroy_zone vs 3220 Shining Neos Wingman: survives",
@@ -206,7 +208,8 @@
    },
    "expect": {
     "p0.field.0": 3220
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "CUSTOM CONTROL destroy_zone vs plain Gaia 37: destroyed, so the custom arm can fail",
