@@ -632,6 +632,128 @@
    },
    "record_only": true,
    "record_reason": "Measured 2026-12-09: with the Seal face-up in the Field Zone this summon still puts Flame Wingman in zone 0. The clause is gated in CustomCardEffects.can_special_summon (the card's own summon entry) and in CustomDuelOps.special_summon_from_pile (the custom arms), but the st_native Polymerization path resolves the fusion through the engine's own op, which calls neither. No expect is declared because the claim would be false: this cell records the gap, and clause 5 is unmeasured until the engine's fusion route is gated."
+  },
+  {
+   "name": "OC6c [M1] clause 5 on the engine's native Extra Deck route: with the Seal face up the Fusion Monster stays in the Extra Deck (2559 never leaves the fusion pile, never lands in zone 0)",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.fusion.has:2559": true,
+    "p0.field.0": 2555
+   },
+   "note": "The st_native drive activates Polymerization regardless of the menu, so with the gate Polymerization resolves with no candidate and the leftover drive picks Normal Summon 2555 into zone 0 (the measured board: field 0 = 2555, GY = [1003]). The claim is only the Extra Deck half: 2559 is still in the fusion pile and not on the field. The menu mask drops from 0x18 to 0x10 with the Seal up (the 'ST_NATIVE hand_activate id=1003 mask=' line), which is the not-offered evidence."
+  },
+  {
+   "name": "OC6d [M1] clause 5 is the controller's OWN Extra Deck: the Seal face up on the OPPONENT's side does not stop my Polymerization, Flame Wingman lands",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559
+   }
   }
  ]
 }

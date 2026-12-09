@@ -1195,6 +1195,13 @@ static func count_st(duel, p: int, include_field := false) -> int:
 	return n
 
 
+## The Seal of Orichalcos (3915), clause 5: "You cannot Special Summon monsters from your Extra Deck." (Arabic: "لا يمكنك
+## استدعاء وحوش بشكل خاص من مجموعتك الإضافية"). It is the controller's OWN Extra Deck (the fusion pile of player p), any monster,
+## any route, so the test is the summoner's side only; the opponent's Seal does not lock p. Skill Drain-style negation turns it off.
+static func extra_deck_locked(duel, p: int) -> bool:
+	return not is_skill_drain_active(duel) and has_faceup_id(duel, p & 1, ORICHALCOS_ID)
+
+
 static func has_faceup_id(duel, p: int, cid: int) -> bool:
 	for z in 11:
 		if zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) and zone_id(duel, p, z) == cid:
@@ -3144,7 +3151,7 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from the Extra Deck." The menu gate in
 	# CustomCardEffects.can_special_summon only covers the card's own summon entry; a Polymerization or a Fusion Gate
 	# resolves through this function, so the lock has to be here or the clause does nothing on the real path.
-	if loc == LOC_FUSION and not is_skill_drain_active(duel) and has_faceup_id(duel, target_p, ORICHALCOS_ID):
+	if loc == LOC_FUSION and extra_deck_locked(duel, target_p):
 		return -1
 	if loc == LOC_FUSION and not bool(state(duel).get("mf_keep", false)):
 		take_fusion_check(duel, target_p, cid)  # invocacion que no es de fusion: no deja materiales

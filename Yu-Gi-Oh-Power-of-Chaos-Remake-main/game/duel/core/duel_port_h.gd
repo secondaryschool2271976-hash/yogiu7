@@ -1008,6 +1008,11 @@ func f552e00(e: int) -> int:
 	var p := m.u8(e + 2) & 1
 	if p == 0:
 		f4437a0(14)  # FUN_004437a0: ayuda del original.
+	# The Seal of Orichalcos (3915), clause 5: "You cannot Special Summon monsters from your Extra Deck." This is the engine's
+	# own "is there a Fusion Monster this player can summon" test (FUN_00552e00): Polymerization, Fusion Gate and the contact-fusion
+	# offer all ask it before anything is paid or taken, so a refusal here touches no pile.
+	if CustomDuelOps.extra_deck_locked(self, p):
+		return 0
 	if f56e660(p) == 0:
 		return 0
 	var tmp := m.local(8)
