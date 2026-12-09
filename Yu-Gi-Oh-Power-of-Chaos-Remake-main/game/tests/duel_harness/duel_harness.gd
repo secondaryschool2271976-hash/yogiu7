@@ -45,6 +45,7 @@ const PHASE_FIELD_NAMES := {0: "DP", 1: "SP", 2: "M1", 3: "BP", 4: "M2", 5: "EP"
 ## Every act kind this harness implements. Keep in step with the dispatcher: a kind missing here fails its cell.
 const ACT_KINDS := [
 	"activate",
+	"dialog_text",
 	"fmenu_zone",
 	"set_phase",
 	"end_phase_tick",
@@ -5740,6 +5741,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
+	if str(act.get("kind", "activate")) == "dialog_text":
+		# Composes one dialog message through the same function the duel dialog box uses (DuelDialogText.format), in the
+		# language the cell pins with "lang", and asserts substrings of the result. It exists because a dialog sentence's
+		# text lives in the data pack (common/db/dlg_<lang>.json) and the Arabic is produced at composition time by
+		# ArabicDialogs, so running the composer is the only way to read what a player actually sees.
+		var dgt: Variant = Assets.dialog_texts()
+		var dgd := {"msg": int(act.get("msg", 2))}
+		if act.has("tribs"):
+			dgd["tribs"] = int(act["tribs"])
+		var dgtxt: String = preload("res://scenes/duel/duel_dialog_text.gd").format(dgt if dgt != null else [], dgd, bool(act.get("keep_marks", false)))
+		_ran_keys["expect_text"] = true
+		print("  DIALOG_TEXT lang=%s msg=%d tribs=%s marks=%s :: %s" % [Assets.lang, int(act.get("msg", 2)), str(act.get("tribs", "-")), str(bool(act.get("keep_marks", false))), dgtxt])
+		for wt in (act.get("expect_text", sc.get("expect_text", [])) as Array):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			if dgtxt.find(str(wt)) < 0:
+				failures += 1
+				print("  !! DIALOG_TEXT does not contain '%s'" % str(wt))
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if str(act.get("kind", "activate")) == "joey_menu":
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
 		var pi3: int = int(ctx["pile_i"])
@@ -9991,6 +10014,17 @@ func _count_declared(sc: Dictionary) -> void:
 		if str(a.get("kind", "")) == "set_phase":
 			_cov_declared += 1
 			_cov_forms.append("act.set_phase.read_back")
+		# dialog_text (2026-12-09): the composed-sentence act asserts on expect_text, a scenario-level list of
+		# substrings, so its claims have to be counted here or the pre-flight refuses the cell as PF27.
+		if str(a.get("kind", "")) == "dialog_text" and sc.has("expect_text"):
+			var _dtv = sc["expect_text"]
+			if typeof(_dtv) == TYPE_ARRAY:
+				for _di in range((_dtv as Array).size()):
+					_cov_declared += 1
+					_cov_forms.append("expect_text[%d]" % _di)
+			else:
+				_cov_declared += 1
+				_cov_forms.append("expect_text")
 		var pr = a.get("pre_resolve", null)
 		if typeof(pr) == TYPE_DICTIONARY:
 			for k2 in ["expect", "expect_can"]:
@@ -10135,6 +10169,7 @@ const NOCLAIM_ACT_SITES := {
 }
 const NOCLAIM_SC_SITES := {
 	"battle_damage": ["expect_text"],
+	"dialog_text": ["expect_text"],
 	"core_net": ["expect_pump", "expect_declare"],
 	"two_client": ["expect_a", "expect_b"],
 	"ids_census": ["expect_ids_dead"],
