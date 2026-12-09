@@ -2233,3 +2233,14 @@ Fix, as above: `godot --headless --path . --import` from the directory holding `
 `.godot`), then run. Measured on the same patched tree: cold, 20+ errors and rc=124; warm, 12 PASS and rc=0
 (`tests/tap_intent/tap_intent_test.tscn`). Distinguishing line: the error names a property on a Nil base object instead
 of an identifier, and the tree has not printed a single scene line.
+
+## Two structural traps on the battle-destroy route (2026-12-10)
+
+From the engine-gaps lane, both measured on the release tree:
+
+- The equip link is present at `_m_battle_destroy`'s entry and gone by the 0x7a handler's step 3, because that
+  function removes the dying monster's equips before the command runs - so a guard at ANY destroy command handler is
+  structurally too late, not merely inconvenient.
+- A flow act that consumes the pending-destruction word unconditionally will destroy the card whether or not the
+  engine recorded it, so assert the board on the act that does not consume the word - `battle_destroy`, not
+  `battle_destroy_flow`. Three instances so far.
