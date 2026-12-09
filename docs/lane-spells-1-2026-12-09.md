@@ -315,3 +315,35 @@ standby drain, an attack restriction, or a control change. Files: `s1_eq_j.json`
 That is 4 more WORKS (316, 656, 962, 1046), 2 UNMEASURED (651, 1047) and 1 FAILS (1068) out of the 7, so the lane
 stands at **73 of 136 measured WORKS**, zero card-level FAILS before 1068, and the remaining queue unchanged:
 36 Normal spells, 5 Continuous, 4 Quick-Play, 15 Ritual, then the 42 corpus-mentioned files.
+
+## Whose choice is 962's ATK/DEF branch: the harness's, not the port's (2026-12-09 22:38)
+
+`SCRIPTED_WINDOWS` is a count of windows the PORT answered because the DRIVER asked it to, not a window the port
+invents. `duel/core/duel_port_b.gd:275` increments it only inside `elif auto_answer != -1`, and
+`duel/core/duel_base.gd:102` defaults `auto_answer` to `-1` (interactive). What made my first cells scripted is the
+harness: `duel_harness.gd:9593` computes `sa_auto = -1 if sa_declared else 0`, where `sa_declared` means the step
+declares `answers` or `list_picks`. A step that declares only `dlg_ans` therefore gets `auto_answer = 0` and the port
+answers the window for the cell.
+
+Measured both ways in `s1_eq_probe5.json`:
+
+- step with only `dlg_ans`: `SCRIPTED_WINDOWS n=2`, both answers produce the identical board (2100/1200).
+- same step with `answers: [0]` declared: `scripted_windows=0` and **two real windows open** - `msg 101` (the
+  designate) and `msg 127` (the ATK/DEF choice). The port raised them for the driver, so a player is asked.
+
+Verdict: **instrument finding, not a game bug.** The port asks; my route answered. The DEF branch stays UNMEASURED
+for one remaining reason: my declared answer was not consumed by the `msg 127` window (`UNUSED DECLARATION ... 1 of 1
+declared answers were never used`, and the engine answered it), so the right answer key for that window still has to
+be found before the DEF branch can be asserted.
+
+## 1046 with a real phase walk (auto_turn), and the merged-harness re-run (22:38)
+
+- `auto_turn` (tp 0, turns 1, 500 frames) walks End -> Draw -> Standby -> Main 1 for real (phase byte 2 -> 5) on the
+  linked 1046 board: ATK is **1100 on entry and 1100 at the end**. So the drain is applied once and not doubled, and
+  the earlier record cell that read 1400 was the `next_turn` + single `standby_probe` route, not the card. 1046
+  stays WORKS, now on a real transition as well as on the standby_tick route.
+- Merged harness taken as a file, not a merge: `git checkout release/next -- .../duel_harness.gd`, md5
+  `fc1bac949bb4447761e96353aec24538`, committed as its own labelled commit `62c6c93d`. On it `pick_loc` is back in
+  `KNOWN_KEYS` and both keys are read (`duel_harness.gd:9612`). The two both-keys cells re-ran clean:
+  `s1_probe_eq.json` 300 -> 1700/1500 and 310 -> 1900, both GREEN, `EXIT code=0`. That closes the two-tree
+  disagreement on the instrument side.
