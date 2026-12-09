@@ -152,7 +152,7 @@ the run, not assumed.
 | 16 | 3275, 3310, 3311 | equip +800 / Rainbow Neos / Reverse of Neos | equip flow, fusion summon, End Phase destruction | queue, hard |
 | 17 | 1121 | both players show their hands | nothing to measure (presentation only) | not a code gap |
 
-Count: 4 measured engine-handled (§2) + 3 measured and fixed (§3, §3b, §3c) + 28 queued/unmeasured/blocked = 35.
+Count: 5 measured engine-handled (§2, §2b) + 3 measured and fixed (§3, §3b, §3c) + 27 queued/unmeasured/blocked = 35.
 
 ## 6. What is NOT claimed
 
