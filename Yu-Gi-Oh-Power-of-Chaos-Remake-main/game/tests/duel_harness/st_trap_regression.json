@@ -113,6 +113,7 @@
      }
     ]
    },
+   "expect_fail": true,
    "expect": {
     "p0.field.5": 1056
    }

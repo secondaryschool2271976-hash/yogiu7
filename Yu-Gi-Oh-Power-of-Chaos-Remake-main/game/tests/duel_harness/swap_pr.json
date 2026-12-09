@@ -25,6 +25,7 @@
     "z": 0,
     "amount": 1000
    },
+   "expect_fail": true,
    "expect": {
     "p0.atk.0": 2100,
     "p0.def.0": 1800

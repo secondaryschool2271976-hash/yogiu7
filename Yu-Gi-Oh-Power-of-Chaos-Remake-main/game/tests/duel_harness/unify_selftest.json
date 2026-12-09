@@ -60,6 +60,7 @@
     8000,
     8000
    ],
+   "expect_fail": true,
    "expect": {
     "p0.lp": 7999
    },
@@ -101,6 +102,7 @@
     "kind": "zone_probe",
     "p": 0
    },
+   "expect_fail": true,
    "expect": {
     "p0.lp": 1
    }

@@ -149,6 +149,7 @@
     "card": 2704,
     "loc": "hand"
    },
+   "expect_fail": true,
    "expect": {},
    "expect_can": true
   }

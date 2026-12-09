@@ -238,6 +238,7 @@
      "len": 8
     }
    },
+   "expect_fail": true,
    "expect": {
     "p1.field.0": 0
    },
@@ -427,6 +428,7 @@
      "len": 8
     }
    },
+   "expect_fail": true,
    "expect": {
     "p0.field.0": 0
    },

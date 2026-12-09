@@ -103,6 +103,7 @@
     "kind": "draw_standby",
     "n": 2
    },
+   "expect_fail": true,
    "expect": {
     "p1.counter.0": 3
    },

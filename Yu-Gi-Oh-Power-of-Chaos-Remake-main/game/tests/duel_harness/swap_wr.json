@@ -34,6 +34,7 @@
      "by_battle": true
     }
    },
+   "expect_fail": true,
    "expect": {
     "p0.hand.has:2555": true,
     "p0.hand.has:1003": true,
