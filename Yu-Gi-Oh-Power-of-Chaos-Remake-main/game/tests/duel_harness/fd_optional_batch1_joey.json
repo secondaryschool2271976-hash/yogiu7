@@ -88,7 +88,7 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2507": false
+    "p0.hand.has:2507": false
    }
   },
   {
@@ -178,7 +178,7 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2507": true
+    "p0.hand.has:2507": true
    },
    "expect_fail": true
   },
@@ -264,9 +264,9 @@
     "p": 0
    },
    "expect": {
-    "p1.grave.has:2561": false,
-    "p1.grave.has:2609": false,
-    "p1.field.0": 0
+    "p0.grave.has:2561": false,
+    "p0.grave.has:2609": false,
+    "p0.field.0": 0
    }
   },
   {
@@ -350,7 +350,7 @@
     "p": 0
    },
    "expect": {
-    "p1.field.0": 3139
+    "p0.field.0": 3139
    },
    "expect_fail": true
   },
@@ -380,8 +380,8 @@
     "p": 0
    },
    "expect": {
-    "p1.field.6": 0,
-    "p1.hand.has:2510": true
+    "p0.field.6": 0,
+    "p0.hand.has:2510": true
    }
   },
   {
@@ -409,7 +409,7 @@
     "p": 0
    },
    "expect": {
-    "p1.field.6": 2510
+    "p0.field.6": 2510
    },
    "expect_fail": true
   },
@@ -510,7 +510,7 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2500": false
+    "p0.hand.has:2500": false
    }
   },
   {
@@ -609,7 +609,7 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2500": true
+    "p0.hand.has:2500": true
    },
    "expect_fail": true
   },
@@ -700,8 +700,8 @@
     ]
    },
    "expect": {
-    "p1.field.5": 0,
-    "p1.field.6": 0
+    "p0.field.5": 0,
+    "p0.field.6": 0
    }
   },
   {
@@ -790,7 +790,7 @@
     ]
    },
    "expect": {
-    "p1.field.5": 2621
+    "p0.field.5": 2621
    },
    "expect_fail": true
   }
