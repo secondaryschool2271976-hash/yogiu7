@@ -2154,8 +2154,45 @@ func _draw() -> void:
 		var tex: Texture2D = b["push"] if (_pressed == name or active) else (b["on"] if _hover == name else null)
 		if tex != null:
 			draw_texture(tex, b["rect"].position)
+	if Assets.lang == "a":
+		_draw_ar_labels(buttons)
 	_draw_top(self)
 	_draw_rect_selection()
+
+
+## Arabic labels over the baked English art of the header controls (رجوع / استيراد / تصدير).
+## The plaque covers the word only: the frame, the arrows and the medallions stay visible.
+## Hit areas are untouched, because this only draws; it adds no control.
+const AR_BTN_LABEL := {"btn_back": "رجوع", "btn_load": "استيراد", "btn_save": "تصدير"}
+const AR_BTN_INNER := {
+	"btn_back": Rect2(0.22, 0.20, 0.56, 0.58),
+	"btn_load": Rect2(0.09, 0.14, 0.82, 0.72),
+	"btn_save": Rect2(0.09, 0.14, 0.82, 0.72),
+}
+
+
+func _draw_ar_labels(buttons: Dictionary) -> void:
+	for name in AR_BTN_INNER:
+		if not buttons.has(name):
+			continue
+		var r: Rect2 = buttons[name]["rect"]
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			continue
+		var f: Rect2 = AR_BTN_INNER[name]
+		var box := Rect2(r.position + Vector2(r.size.x * f.position.x, r.size.y * f.position.y),
+				Vector2(r.size.x * f.size.x, r.size.y * f.size.y))
+		_ar_plaque(box, AR_BTN_LABEL[name], clampi(int(box.size.y * 0.66), 10, 17))
+
+
+func _ar_plaque(r: Rect2, label: String, size: int) -> void:
+	draw_rect(r, Color(0.06, 0.09, 0.16), true)
+	draw_rect(r, Color(0.58, 0.48, 0.24, 0.72), false, 1.5)
+	var font := Assets.ui_font(700)
+	var ty: float = r.position.y + (r.size.y + font.get_ascent(size) - font.get_descent(size)) / 2.0
+	draw_string(font, Vector2(r.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, Color(0, 0, 0, 0.9))
+	draw_string(font, Vector2(r.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, Color(1, 0.96, 0.80))
 
 
 ## Y44ed00/44ed90, Ka450150/4501e0 y Jo476d20/476db0: la flecha refleja
@@ -2181,6 +2218,8 @@ func _draw_swap() -> void:
 	var tex: Texture2D = back["push"] if _pressed == "btn_back" else (back["on"] if _hover == "btn_back" else null)
 	if tex != null:
 		draw_texture(tex, back["rect"].position)
+	if Assets.lang == "a":
+		_draw_ar_labels(buttons)
 	var index := _swap_arrow_index()
 	if game in ["kaiba", "joey"]:
 		_draw_swap_composition(self)
