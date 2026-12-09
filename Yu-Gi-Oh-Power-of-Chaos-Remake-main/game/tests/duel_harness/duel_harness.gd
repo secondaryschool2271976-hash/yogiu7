@@ -1950,7 +1950,7 @@ func _run() -> void:
 		for _p in _paths:
 			var _one: Variant = JSON.parse_string(FileAccess.get_file_as_string(_p))
 			if not (_one is Dictionary) or not ((_one as Dictionary).get("scenarios") is Array):
-				printerr("cannot read scenarios: ", _p)
+				printerr("!! FIXTURE REFUSED: %s has no scenarios array - expected the top-level key \"scenarios\", found %s" % [_p, str((_one as Dictionary).keys()) if _one is Dictionary else str(typeof(_one))])
 				_all_ok = false
 				break
 			var _arr: Array = (_one as Dictionary)["scenarios"]
@@ -1964,6 +1964,15 @@ func _run() -> void:
 		# teardown and its lambda is freed after the allocator does: glibc then aborts with "corrupted size vs.
 		# prev_size in fastbins" (rc=134) or the process hangs with no trailer (rc=124). A run that exits 134/124
 		# is a void run, not a pass, so this line is part of the harness contract - do not drop it in a merge.
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(2)
+		return
+	# A FIXTURE WITH THE WRONG TOP-LEVEL KEY IS REFUSED BY NAME. Before this, a fixture keyed "cases" reached a
+	# later read of parsed["scenarios"], threw a SCRIPT ERROR, and then hung - rc=124, which is indistinguishable
+	# from a real timeout, so a lane could spend an afternoon chasing a slow run that was a typo. Name the key it
+	# wanted and the keys it found: "missing scenarios" is a puzzle, "expected scenarios, found cases" is a fix.
+	if not ((parsed as Dictionary).get("scenarios") is Array):
+		printerr("!! FIXTURE REFUSED (nothing ran): %s has no scenarios array - expected the top-level key \"scenarios\", found %s" % [path, str((parsed as Dictionary).keys())])
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
