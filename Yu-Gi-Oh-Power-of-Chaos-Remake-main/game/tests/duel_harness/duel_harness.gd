@@ -9818,9 +9818,9 @@ func _log_prompt(target, kind: String) -> void:
 	# it, so counting it here would report an answer that was never given.
 	if not _cell_answers_declared and not _sc_allow_open:
 		_auto_answered += 1
-		if not _auto_answered_cells.has(_sc_name):
-			_auto_answered_cells.append(_sc_name)
-		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): this cell declares no answer, so the ENGINE answered it - the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_name, kind])
+		if not _auto_answered_cells.has(_sc_cur):
+			_auto_answered_cells.append(_sc_cur)
+		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): this cell declares no answer, so the ENGINE answered it - the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, kind])
 
 
 ## Route-independent list logging: a list window is logged when it OPENS (rising edge seen on a frame), whichever code
