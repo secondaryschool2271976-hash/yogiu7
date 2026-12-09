@@ -3012,12 +3012,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! deck_top: card %d is not in the deck of engine p%d" % [dt_id, pdt])
 				guard_failures += 1
 				if _strict: failures += 1
+				continue
 			elif di > 0:
 				var a0: int = CustomDuelOps.pile_addr(pile_eng, pdt, CustomDuelOps.LOC_DECK, 0)
 				var ai2: int = CustomDuelOps.pile_addr(pile_eng, pdt, CustomDuelOps.LOC_DECK, di)
 				var e0: int = pile_eng.m.u32(a0)
 				pile_eng.m.set_u32(a0, pile_eng.m.u32(ai2))
 				pile_eng.m.set_u32(ai2, e0)
+			# Only reached when the card was found: a refused deck_top used to print this line too, "(was -1)",
+			# right under the "!!" line, which read as if the card had been placed.
 			print("  deck_top engine p%d: card %d at deck index 0 (was %d)" % [pdt, dt_id, di])
 	for p in 2:
 		var pe: int = 1 - p if pile_joey else p
