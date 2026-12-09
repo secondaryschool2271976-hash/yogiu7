@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "FURNACE-3256 CLAIM: revealing Masked HERO Furnace in the hand adds 1 Mask Change from the Deck, then discards 1 card",
+   "note": "Printed text (internal_id 3256): 'You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand.' This cell measures clause 1's search-and-discard. 3697 Mask Change is on top of p0's deck (the pool has no Polymerization). list_picks and declare_picks both [0] answer the deck pick and the discard pick whichever route the harness pump uses. Net hand: 6 -> add 1 -> discard 1 -> 6, and the added card is named. Code: custom_effects_monsters_2.gd:1342 (resolve) and :1237 (can_activate at loc hand, needs a Mask Change or Polymerization in the deck). The same branch's comment records that the Extra-Deck summon lock and clause 2 are NOT implemented - unmeasured here, named in the lane doc. Control in this file: the same activation with no Mask Change in the deck.",
+   "hand": [
+    [
+     3256
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3697
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "list_picks": [
+     0
+    ],
+    "declare_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3697": true,
+    "p0.hand.count": 6
+   }
+  },
+  {
+   "name": "FURNACE-3256 CONTROL: with no Mask Change in the deck the activation is refused and nothing moves",
+   "note": "One thing changed from the claim cell: p0's deck top is 2555 Elemental HERO Avian instead of 3697 Mask Change, so can_activate at loc hand is false. Nothing is added and the card stays in hand. Static readings, hence allow_static_expect.",
+   "hand": [
+    [
+     3256
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "pre": {
+    "p": 0,
+    "c": 3256,
+    "loc": "hand",
+    "z": 0,
+    "expect_can": false
+   },
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3256,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.hand.has:2555": false,
+    "p0.hand.has:3256": true
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
