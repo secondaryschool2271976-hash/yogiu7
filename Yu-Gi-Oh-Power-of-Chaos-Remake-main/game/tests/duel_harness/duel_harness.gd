@@ -1385,7 +1385,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		# the probe's ask(duel, p, z), documented as "the card in P's Monster Zone Z"; counter -> get_counter(duel, p,
 		# z, "spell"), the one helper here that is NOT wrapped in zone_idx, so its third argument is the zone itself;
 		# equip_link / equip_link_tgt -> they key state["equip_links"] with "p:z".
-		var pf_zone_readers := ["field", "atkpos", "level", "atk", "def", "race", "attr", "isnamed", "up", "hasatk", "usable",
+		var pf_zone_readers := ["field", "atkpos", "level", "atk", "maxatk", "def", "race", "attr", "isnamed", "up", "hasatk", "usable",
 			"zlock", "zb", "zflag", "flag", "canatk", "cantgt", "direct", "spirit", "counter", "equip_link",
 			"equip_link_tgt"]
 		var pf_pile_readers := ["hand", "grave", "deck", "banish", "fusion", "st", "fspell", "delayed"]
@@ -11336,6 +11336,13 @@ func _query(duel, q: String) -> Variant:
 			# zone (default 0). Same reason as cannornormal: the answer existed at :6144 and had no key to be asserted with.
 			return CustomCardEffects.can_special_summon(duel, p, int(parts[2]), int(parts[3]) if parts.size() >= 4 else 11, int(parts[4]) if parts.size() >= 5 else 0)
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
+		"maxatk":
+			# pP.maxatk.Z = how many attacks the card at (P,Z) is allowed this Battle Phase (CustomCardEffects.max_attacks,
+			# the function the engine's own extra-attack accounting calls at custom_card_effects.gd:1144). Added for 2700
+			# Asura Priest: two attacks in one Battle Phase cannot be driven by the attack op, which refuses outside phase 2
+			# or 4 and finds phase 3 after the first attack, so the count itself is the measurable claim - 5 beside two
+			# opponent monsters, 1 for a plain monster on the same board.
+			return CustomCardEffects.max_attacks(duel, p, int(parts[2]), CustomDuelOps.zone_id(duel, p, int(parts[2])))
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
 		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
