@@ -461,7 +461,8 @@ func _ready() -> void:
 ## capability line. This is NOT a cell failure and prints nothing a reader should take for one. (Godot itself may log one
 ## engine-side parse error for the probe file on a tree without the helper; it is that probe failing, not a cell.)
 func _probe_capabilities() -> void:
-	var probes := {"spirit": "res://tests/duel_harness/engine_probe_spirit.gd"}
+	var probes := {"spirit": "res://tests/duel_harness/engine_probe_spirit.gd",
+		"tribreq": "res://tests/duel_harness/engine_probe_tribreq.gd"}
 	for cap in probes:
 		var ok := false
 		var path: String = probes[cap]
@@ -5524,6 +5525,29 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
 		var cmask: int = eng.f570450(p, cpi, cidx)
 		print("  CMENU p=%d idx=%d id=%d lvl=%d skind=%d mask=0x%x normal=%s set=%s ss=%s" % [p, cidx, CustomDuelOps.raw_id(eng, cidx), (eng.f401a20(cidx) >> 25) & 0xf, eng.f541950(cidx), cmask, str((cmask & 1) != 0), str((cmask & 0x10) != 0), str((cmask & 0xc00) != 0)])
+		# expect_mask_has / expect_mask_not on the HAND menu (same keys and counting as the zone menu below). The mask
+		# bit 1 is Normal Summon, 0x10 Set, 0xc00 Special Summon; a cell about "can this card be summoned at all"
+		# needs to assert the bit, because core_hand_action calls f53a400 directly and never reads this mask.
+		for cb2 in act.get("expect_mask_has", []):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			if (cmask & int(cb2)) == 0:
+				failures += 1
+				print("  !! CMENU mask 0x%x is missing bit 0x%x, expected it present" % [cmask, int(cb2)])
+		for cb3 in act.get("expect_mask_not", []):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			if (cmask & int(cb3)) != 0:
+				failures += 1
+				print("  !! CMENU mask 0x%x carries bit 0x%x, expected it absent" % [cmask, int(cb3)])
+		if str(act.get("kind", "activate")) == "core_menu":
+			# core_menu used to print the mask and fall through without checking a declared expect, which the run
+			# reported as NO EXPECTATION REGISTERED (a guard, not a verdict). A menu cell's claim is read here.
+			_check_expect(eng, sc)
+			_sc_ok = true
+			return
 		if str(act.get("kind", "activate")) == "core_hand_action":
 			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (int(act.get("action", 0)) << 2))
 			eng.m.set_u8(0xa1340f, (_ploc << 1) | (p & 1))
@@ -5730,6 +5754,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var a_spec: int = eng.f5aae00(ep, eidx2)
 			print("  MENU ep=%d idx=%d id=%d MODE=0x%x f5a02a0=0x%x f5aab90(normal/set)=0x%x f5aae00(special)=0x%x lvl=%d" % [ep, eidx2, CustomDuelOps.raw_id(eng, eidx2), eng.m.u8(JoeyMem.MODE), a_menu, a_norm, a_spec, eng.f4026c0(eidx2) & 0xffff])
 			print("    custom: handles=%s can_normal(false)=%s can_normal(true)=%s can_ss(hand)=%s" % [str(CustomCardEffects.handles(CustomDuelOps.raw_id(eng, eidx2))), str(CustomCardEffects.can_normal_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), false)), str(CustomCardEffects.can_normal_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), true)), str(CustomCardEffects.can_special_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), 11, pi3))])
+			# expect_mask_has / expect_mask_not on f5aab90 (bit 1 Normal Summon, 0x10 Set), charged on the iteration
+			# that actually holds the declared card: the loop runs the engine player and its mirror, and an assertion
+			# charged twice would hide which side it measured.
+			if CustomDuelOps.raw_id(eng, eidx2) == int(act.get("card", -1)):
+				for jb2 in act.get("expect_mask_has", []):
+					_asserted += 1
+					_asserted_claim += 1
+					_sc_checks += 1
+					if (a_norm & int(jb2)) == 0:
+						failures += 1
+						print("  !! MENU f5aab90=0x%x is missing bit 0x%x, expected it present" % [a_norm, int(jb2)])
+				for jb3 in act.get("expect_mask_not", []):
+					_asserted += 1
+					_asserted_claim += 1
+					_sc_checks += 1
+					if (a_norm & int(jb3)) != 0:
+						failures += 1
+						print("  !! MENU f5aab90=0x%x carries bit 0x%x, expected it absent" % [a_norm, int(jb3)])
 		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -10534,6 +10576,14 @@ func _query(duel, q: String) -> Variant:
 		"netop14": return _net_op15(14)
 		"netreq": return _net_req()
 		"validated": return _validated
+		"tribreq":
+			# pP.tribreq.<card id> = int: the Tribute count the engine demands for a Normal Summon of that card on
+			# this board, asked of CustomCardEffects.normal_tribute_requirement_state - the one question every summon
+			# path is supposed to ask. -1 means "no custom requirement, the Level decides". The call lives in
+			# engine_probe_tribreq.gd (see _probe_capabilities): a missing static function is a parse error.
+			if not bool(_caps.get("tribreq", false)):
+				return null
+			return int((_cap_probe["tribreq"] as GDScript).call("ask", duel, p, int(parts[2])))
 		# pN.dlgmsg.I / pN.dlgtype.I = msg id / type of the I-th (0-based) dialog the harness answered, -1 when there was none.
 		# pN.dlghas.<msg> = 1|0, some answered dialog had that msg id. pN.dlgtext.has:<text> = bool, some answered dialog's
 		# question contains <text> (custom prompts have msg -1, so this is how a cell names one). pN.listloc.I = engine loc

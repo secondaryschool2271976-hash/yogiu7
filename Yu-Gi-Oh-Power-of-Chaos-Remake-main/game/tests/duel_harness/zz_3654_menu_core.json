@@ -1,0 +1,73 @@
+{
+ "scenarios": [
+  {
+   "name": "core menu: 3654 with ONE monster and an opponent monster must offer Normal Summon",
+   "hand": [
+    [
+     3654
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_menu",
+    "expect_mask_has": [
+     1
+    ],
+    "expect_mask_not": [
+     16
+    ]
+   },
+   "expect": {
+    "p0.tribreq.3654": 1
+   }
+  },
+  {
+   "name": "core menu control: 3654 with NO monster of my own must not offer Normal Summon or Set",
+   "hand": [
+    [
+     3654
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_menu",
+    "expect_mask_not": [
+     1,
+     16
+    ]
+   },
+   "expect": {
+    "p0.tribreq.3654": 1
+   }
+  }
+ ]
+}

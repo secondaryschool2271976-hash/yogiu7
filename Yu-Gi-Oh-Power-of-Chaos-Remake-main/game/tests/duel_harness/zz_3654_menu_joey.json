@@ -1,0 +1,18 @@
+{
+ "scenarios": [
+  {
+   "name": "joey menu: 3654 with ONE monster and an opponent monster must offer Normal Summon",
+   "hand": [[], [3654]],
+   "jplace": [{"p": 1, "card": 81, "zone": 0}, {"p": 0, "card": 81, "zone": 0}],
+   "act": {"p": 1, "card": 3654, "loc": "hand", "kind": "joey_menu", "expect_mask_has": [1]},
+   "expect": {"p1.tribreq.3654": 1}
+  },
+  {
+   "name": "joey menu control: 3654 with NO monster must not offer Normal Summon",
+   "hand": [[], [3654]],
+   "jplace": [{"p": 0, "card": 81, "zone": 0}],
+   "act": {"p": 1, "card": 3654, "loc": "hand", "kind": "joey_menu", "expect_mask_not": [1, 16]},
+   "expect": {"p1.tribreq.3654": 2}
+  }
+ ]
+}

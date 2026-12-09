@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "3654 Malicious Edge: opponent has a monster, the text allows 1 Tribute",
+   "hand": [[3654], []],
+   "field": [
+    [{"card": 81, "zone": 0}],
+    [{"card": 81, "zone": 0}]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [{"p": 0, "loc": 0, "z": 0, "at": 20}],
+    "post_frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3654,
+    "p0.grave.count": 1,
+    "p0.hand.has:3654": false,
+    "p0.dlghas.2": 0
+   }
+  },
+  {
+   "name": "3654 control: opponent field empty, two Tributes is correct",
+   "hand": [[3654], []],
+   "field": [
+    [{"card": 81, "zone": 0}, {"card": 81, "zone": 1}],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [{"p": 0, "loc": 0, "z": 0, "at": 20}, {"p": 0, "loc": 0, "z": 1, "at": 60}],
+    "post_frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3654,
+    "p0.grave.count": 2,
+    "p0.hand.has:3654": false,
+    "p0.dlghas.2": 1
+   }
+  }
+ ]
+}
