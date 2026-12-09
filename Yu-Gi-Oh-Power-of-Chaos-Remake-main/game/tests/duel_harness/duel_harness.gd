@@ -3495,7 +3495,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if str(opts[oj]).find(pp_label) >= 0:
 						oi = oj
 						break
-				if oi < 0:
+				if oi < 0 and not sc.has("prompt_pick_any"):
+					# prompt_pick_any IS THE CELL SAYING IT DOES NOT CARE WHICH OPTION. The Core twin reads the key this way
+					# (its label check is `cp_idx < 0 and not sc.has("prompt_pick_any")`); this branch did not, so every Joey
+					# cell written with the corpus idiom `prompt_pick: ""` + `prompt_pick_any: true` - 67 cells in 14 files -
+					# was charged a pump gap for a pick it had explicitly left open. Under --strict a gap is not a pass, so
+					# those cells were reading not-a-pass for a reason that was not the game. Measured on fd_armed_cancel_joey_2508.
 					_pump_gap(sc, "Joey prompt_pick '%s' matched none of %s; option 0 was taken by default" % [pp_label, str(opts)])
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
