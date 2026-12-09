@@ -9025,6 +9025,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomEffectsMonsters2.on_end_phase(eng, spp)
 				_idle(duel, 300)
 				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
+				# SEMANTIC TRAP, named instead of silent: this op calls the four on_end_phase hooks and never
+				# CustomCardEffects.on_phase_tick, which is the only caller of _run_delayed_tasks (custom_card_effects.gd:887).
+				# A card that arms schedule_delayed therefore CANNOT fire through this op - not "did not fire this time",
+				# structurally cannot - and a cell reading "nothing happened" here measures the route, not the card.
+				# Reported by the deadcards lane 2026-12-09. Not charged: cells that only want the hooks use this op.
+				print("  NOTE st_native end_phase: hooks only. CustomCardEffects.on_phase_tick is NOT called here, so a card using schedule_delayed cannot fire on this route - use the end_phase_tick act kind for delayed tasks (it passes duel and runs the tick).")
 				_check_expect(eng, stp)
 				continue
 			elif sop == "core_summon":
