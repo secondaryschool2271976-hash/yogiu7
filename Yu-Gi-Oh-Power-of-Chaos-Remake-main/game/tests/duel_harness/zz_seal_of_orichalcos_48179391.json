@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "OC1 [M1] 3915 clause 1: a card effect that would destroy it does not, the first time in the turn",
+   "name": "OC1 [M1] 3915 clause 2: a card effect that would destroy it does not, the first time in the turn",
    "note": "Act kind native_destroy with custom_destroy+by_battle=false runs CustomDuelOps.destroy_zone(p,z,false), the function every custom effect in this tree destroys through. The Seal is face-up in the Field Zone (10).",
    "field": [
     [
@@ -52,7 +52,7 @@
    "expect_fail": true
   },
   {
-   "name": "OC2 [M1] 3915 clause 1 is once per turn: with the turn's use already spent the same effect takes it",
+   "name": "OC2 [M1] 3915 clause 2 is once per turn: with the turn's use already spent the same effect takes it",
    "note": "hopt_seed pre-sets the engine's own once-per-turn store for (p0, 3915) with the same write mark_hopt makes, so the protection has already saved it this turn.",
    "field": [
     [
@@ -115,7 +115,7 @@
    "expect_fail": true
   },
   {
-   "name": "OC3 [M1] 3915 clause 2: every monster its controller controls gains 500 ATK (Blue-Eyes 3000 -> 3500)",
+   "name": "OC3 [M1] 3915 clause 1: every monster its controller controls gains 500 ATK (Blue-Eyes 3000 -> 3500)",
    "field": [
     [
      {
@@ -575,65 +575,6 @@
    "expect_fail": true
   },
   {
-   "name": "OC6b RECORD-ONLY [M1] clause 5 is NOT enforced on the engine's native Extra Deck path: the same Polymerization summon LANDS with the Seal face up",
-   "hand": [
-    [
-     1003,
-     2555,
-     2557
-    ],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 3915,
-      "zone": 10,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "fusion": [
-    [
-     2559
-    ],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "card": 1003,
-    "loc": "hand",
-    "p": 0,
-    "phase": 2,
-    "auto_answer": -1,
-    "steps": [
-     {
-      "op": "hand_activate",
-      "card": 1003,
-      "list_ans": 0,
-      "dlg_ans": 1,
-      "ui_ans": 0,
-      "frames": 300,
-      "picks": [
-       {
-        "f": 40,
-        "loc": 11,
-        "i": 0
-       },
-       {
-        "f": 60,
-        "loc": 11,
-        "i": 1
-       }
-      ]
-     }
-    ]
-   },
-   "record_only": true,
-   "record_reason": "Measured 2026-12-09: with the Seal face-up in the Field Zone this summon still puts Flame Wingman in zone 0. The clause is gated in CustomCardEffects.can_special_summon (the card's own summon entry) and in CustomDuelOps.special_summon_from_pile (the custom arms), but the st_native Polymerization path resolves the fusion through the engine's own op, which calls neither. No expect is declared because the claim would be false: this cell records the gap, and clause 5 is unmeasured until the engine's fusion route is gated."
-  },
-  {
    "name": "OC6c [M1] clause 5 on the engine's native Extra Deck route: with the Seal face up the Fusion Monster stays in the Extra Deck (2559 never leaves the fusion pile, never lands in zone 0)",
    "hand": [
     [
@@ -693,7 +634,7 @@
     "p0.fusion.has:2559": true,
     "p0.field.0": 2555
    },
-   "note": "The st_native drive activates Polymerization regardless of the menu, so with the gate Polymerization resolves with no candidate and the leftover drive picks Normal Summon 2555 into zone 0 (the measured board: field 0 = 2555, GY = [1003]). The claim is only the Extra Deck half: 2559 is still in the fusion pile and not on the field. The menu mask drops from 0x18 to 0x10 with the Seal up (the 'ST_NATIVE hand_activate id=1003 mask=' line), which is the not-offered evidence."
+   "note": "The st_native drive activates Polymerization regardless of the menu, so with the gate Polymerization resolves with no candidate and the leftover drive picks Normal Summon 2555 into zone 0 (the measured board: field 0 = 2555, GY = [1003]). The claim is only the Extra Deck half: 2559 is still in the fusion pile and not on the field. The menu mask drops from 0x18 to 0x10 with the Seal up (the 'ST_NATIVE hand_activate id=1003 mask=' line), which is the not-offered evidence. History: this cell was RED until commit ace8be55 (3915 Seal of Orichalcos clause 5: refuse the engine's own Fusion offer while the controller's Seal is face up) gated the engine's own fusion offer in duel_port_h.gd; a record-only cell that said the clause was NOT enforced on this route was true then and was deleted here because it is false on this tip. The once-per-Duel half of clause 5 (opd) is a separate claim and is not asserted in this file."
   },
   {
    "name": "OC6d [M1] clause 5 is the controller's OWN Extra Deck: the Seal face up on the OPPONENT's side does not stop my Polymerization, Flame Wingman lands",
