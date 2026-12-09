@@ -225,3 +225,56 @@ compute the number).
 - `game/duel/core/custom_effects_spells.gd`: 2680 asks which Millennium monster (eff7f59, measured)
 - `NOTES.md`: section 11.4 corrected (2626ac9 is already in 1.3.7, with the three line references)
 - this file
+
+
+## 7. Face-up effect audit, the 14 field spells (final pass, 2026-12-09 22:00)
+
+The placement question is settled: all 14 field spells land face-up in zone 10 from hand
+(lane_fz_place_a/b.json, 14/14 GREEN) and zone 10 is the zone the bonus readers read
+(lane_fz_2645_real.json, lane_fz_2680_zone10.json). This section measures the *effect* of each
+one, so the card is not just placed but working. Cells assert the effect itself, each paired with
+a control that removes the Field Spell from the same board and expects the unmodified value.
+
+Method note: the stat cells read `p0.atk.<zone>` inside a `damage_calc` window, because that
+window is the only place the harness reports the effective ATK. A continuous field bonus is
+already applied at fixture time, so these cells carry `allow_static_expect: true`; without it the
+harness correctly calls them UNMEASURED rather than green.
+
+### Measured, GREEN with a paired control
+
+| card | effect asserted | with the field spell | control (no field spell) | cell |
+|---|---|---|---|---|
+| 2645 Skyscraper | +1000 ATK to an Elemental HERO when it battles a monster with more ATK | 2555 reads 2000 in the window; real attack leaves P1 lp 7600 | lp 6600 | lane_fz_2645_real.json |
+| 2680 Wedju Temple | effect resolves while the card sits face-up in zone 10 | Millennium pick lands (field.6 = Millennium monster) | reverting the 2626ac9 resolve gate makes the same cell RED (field.6 = 2601) | lane_fz_2680_zone10.json, lane_fz_2680_pick.json |
+| 2697 A Legendary Ocean | +200 ATK to WATER | Gagagigo 3033 reads 2050 | 1850 | lane_fz_effects_c.json |
+| 2846 Necrovalley | +500 ATK to "Gravekeeper's" | Gravekeeper's Spy 2820 reads 1700 | 1200 | lane_fz_effects_b.json |
+| 3254 Ojama Country | ATK and DEF switch while you control a face-up Ojama | Neos 2561 reads 2000 (its DEF) with Ojama Yellow 3177 face-up | 2500 | lane_fz_effects_b.json |
+| 3292 Neo Space | +500 ATK to "Elemental HERO Neos" | Neos 2561 reads 3000 | 2500 | lane_fz_effects_a.json |
+| 3915 The Seal of Orichalcos | +500 ATK to your monsters | Neos 2561 reads 3000 | 2500 | lane_fz_effects_a.json |
+
+That is 7 of 14 with a measured effect. 3254 and 3078 were reported unmeasured by the spells
+lane; 3254 is measured here, 3078 is not.
+
+### Not measured, and what each one needs
+
+These are unmeasured. None of them is a claim that the card is broken.
+
+| card | its face-up effect | why it has no cell yet |
+|---|---|---|
+| 2576 Fallen Paradise | optional search of a Sacred Beast when another Fallen Paradise id is on the field (custom_effects_spells.gd:1285) | buildable with the existing ops (activate from zone 10 plus `prompt_pick` for the search target) but no cell was built in the time available |
+| 2577 Fallen Paradise of the Sacred Beasts | cost, then a durable `sb2577_immune` zone flag and the enforce loop (:1293-1356) | needs an instrument: a forced-destroy op plus a zone-flag read, so the cell can witness the monster surviving a destruction that would otherwise remove it. Repo has .gd probes (fallen_paradise_2577_cost_faceup_probe.gd) but no harness cell |
+| 2619 Mound of the Bound Creator | level 10+ monsters cannot be targeted or destroyed by card effects (:1507) | needs an instrument: a targeted-destroy op and a print of which targets the engine considers legal, the same shape as the direct-attack target print |
+| 2646 Skyscraper 2 - Hero City | optional revive of an Elemental HERO in the GY that was destroyed by battle, into a free zone (:483, :1545) | buildable in principle: activate from zone 10, a GY HERO killed by battle, a free zone, and a `prompt_pick` for the revive. Not built |
+| 2760 Array of Revealing Light | declare a type; monsters of that type cannot attack (:1851) | needs an instrument: a declare-type pick plus a witness that an attack was refused (today an attack either lands or the op times out; there is no refusal print) |
+| 3078 Pandemonium | Archfiend tribute-cost relief and a search when an Archfiend is destroyed | needs an instrument: a tribute-cost read and a forced-destroy op |
+| 3610 Dark Sanctuary | attack coin toss plus the Destiny Board placement hook (:1291) | needs a coin-control op wired into an attack cell; the branch this lane started from (notes/coin-call-hero-audit) is where that instrument lives |
+
+### Instruments this lane asked for
+
+1. A per-window answer list for custom ask_pick windows. Already present: `prompt_pick` (singular)
+   installs the hook and `prompt_picks[i]` is the per-window label list. No change needed; the
+   claim that it was missing was wrong.
+2. A direct-attack step op (`st_native` attack on the player rather than a monster zone). Not built
+   here: it was handed to a dedicated instrument agent. The finding that made it necessary stands:
+   with `dz = -1` the attack op never clicks a target, so the battle machine waits, and a direct
+   attacker and a vanilla print the same mask.
