@@ -9844,6 +9844,30 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  !! seq bounce: %d did not land in the hand" % scid)
 					failures += 1
 				continue
+			if s_op0 == "destroy" or s_op0 == "send_gy":
+				# A destroy step INSIDE seq: 2739 Twin-Headed Behemoth arms schedule_delayed(PHASE_EP, "revive_behemoth") in
+				# on_destroyed, and the revive is only measurable if the destruction and the later phase tick happen in ONE
+				# duel. seq could summon, bounce and advance a turn but had no way to destroy anything, so that class of card
+				# had no cell shape at all. Same two routes the st_native ops use: destroy_zone (fires the destroyed/sent
+				# triggers) and send_zone_to_gy (the silent move), so a lane can say which one its card is meant to see.
+				var sdz: int = int(stp.get("z", 0))
+				var sdp: int = int(stp.get("p", sp))
+				var sdbefore: int = CustomDuelOps.zone_id(eng, sdp, sdz)
+				print("  SEQ %s p%d z%d holds=%d | %s" % [s_op0, sdp, sdz, sdbefore, _state(eng)])
+				if sdbefore == 0:
+					print("  !! seq %s: p%d zone %d is empty, so nothing is destroyed and every expect below measures a board that never changed" % [s_op0, sdp, sdz])
+					guard_failures += 1
+					failures += 1
+					continue
+				if s_op0 == "destroy":
+					CustomDuelOps.destroy_zone(eng, sdp, sdz)
+				else:
+					CustomDuelOps.send_zone_to_gy(eng, sdp, sdz)
+				_idle(duel, 2000)
+				for _sf in int(stp.get("frames", 20)):
+					duel.frame()
+				print("  SEQ %s after p%d z%d holds=%d | %s" % [s_op0, sdp, sdz, CustomDuelOps.zone_id(eng, sdp, sdz), _state(eng)])
+				continue
 			if str(stp.get("op", "activate")) == "st_menu":
 				# Same native on-field S/T menu mask as st_native's st_menu, usable after a custom ignition in the same duel.
 				var smz: int = int(stp.get("z", -1))
