@@ -250,6 +250,12 @@ static func after_queue(duel, then: Callable) -> void:
 	duel.set_meta("after_queue", pend)
 
 
+## Leak guard for the deferred-grave list: a callback whose card never lands in the GY must not sit in the
+## list forever. 240 calls is 8 s at the duel's 30 Hz tick, longer than any battle resolution this port
+## produces, so the cap only fires on a state no constructible duel reaches.
+const GRAVE_WAIT_MAX_TICKS := 240
+
+
 ## Aplaza `cb` hasta que `cid` este de verdad en el cementerio de `p`. Un tick no basta: el destroy por
 ## batalla ocupa varios ticks del motor (field_detach, lp, cmd7a, zone_move) y el hook cae en el primero.
 static func defer_until_grave(duel, p: int, cid: int, cb: Callable) -> void:
@@ -274,8 +280,12 @@ static func run_grave_wait(duel) -> void:
 			cb.call()
 			continue
 		n += 1
-		if n < 240:
+		if n < GRAVE_WAIT_MAX_TICKS:
 			keep.append([p, cid, cb, n])
+		else:
+			# Ships UNEXERCISED: no constructible duel reaches this branch, so the line is observability for a
+			# state nothing can build, not a behaviour change. The callback is dropped exactly as before.
+			print("  !! GRAVE WAIT DROPPED card=%d p=%d ticks=%d cap=%d: the card never reached the GY, so the deferred callback is dropped" % [cid, p, n, GRAVE_WAIT_MAX_TICKS])
 	duel.set_meta("grave_wait", keep)
 
 
