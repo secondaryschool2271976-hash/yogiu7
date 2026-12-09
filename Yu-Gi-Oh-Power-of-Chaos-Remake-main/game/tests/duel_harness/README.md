@@ -17,10 +17,16 @@ by its own procedure had no shape and no drive. It does now: the card-action act
 `pile_loc` (12) and `pile_card`, which is the same handler the engine uses for a hand summon (duel_port_f.gd:262).
 Measured on 2687, which banishes 2686 and 2690 and lands on the field at 2200.
 
-**The `c` byte on a field entry, measured rather than remembered.** Two notes in circulation disagreed about it,
-so it was read back: the same Trap (2522) declared at p1 S/T zone 5 three times. `c: 0` prints `5: "2522"`, face
-up. `c: 11` and `c: 1` both print `5: "2522(fd)"`, face down. So 0 is face up and a nonzero byte is face down -
-the "1 = face-up defence" note is wrong. The cells are `batch_54_z_cbyte.json`.
+**The `c` byte on a field entry, measured - and it means different things in the two zone classes.** The
+placement command splits on the zone before it reads `c`. In an S/T zone only one face-up bit is written, and it
+is set only at `c == 0`. In a monster zone `c` is (position, face-up bit): `c = 1` is position 1 with the bit set
+(face-up defence), `c = 11` is position 1 with it clear (face-down defence).
+
+Measured, both halves: the same Trap (2522) at p1 zone 5 reads `5: "2522"` at `c: 0` and `5: "2522(fd)"` at
+`c: 11` and at `c: 1` (`batch_54_z_cbyte.json`, evidence for the S/T case only). Monster 2555 at p0 zone 0 reads
+`0: "2555@1000"` at `c: 0` and at `c: 1`, and `0: "2555(fd)@1000"` at `c: 11` (`batch_54_z_cbyte_monster.json`).
+Note the limit of the print: the state line shows the face-up bit but not attack versus defence, so a cell that
+asserts DEFENCE position cannot use this line as its evidence.
 
 **Never assume the zone.** The board is not laid out the way the fixture author pictures it: 2687 lands in zone 2
 after its two materials are banished from zones 0 and 1, and another lane lost an hour to a card that lands in

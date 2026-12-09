@@ -1,0 +1,112 @@
+{
+ "scenarios": [
+  {
+   "name": "MEASURE the c byte on a MONSTER zone: 2555 at p0 zone 0 with c=0",
+   "note": "The S/T half is measured in batch_54_z_cbyte.json. This is the monster half: c=(position, face-up bit), so c=1 should read as face-up defence and c=11 as face-down defence.",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2522,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "mask",
+      "card": 2522,
+      "frames": 10
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "MEASURE the c byte on a MONSTER zone: 2555 at p0 zone 0 with c=1",
+   "note": "The S/T half is measured in batch_54_z_cbyte.json. This is the monster half: c=(position, face-up bit), so c=1 should read as face-up defence and c=11 as face-down defence.",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2522,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "mask",
+      "card": 2522,
+      "frames": 10
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "MEASURE the c byte on a MONSTER zone: 2555 at p0 zone 0 with c=11",
+   "note": "The S/T half is measured in batch_54_z_cbyte.json. This is the monster half: c=(position, face-up bit), so c=1 should read as face-up defence and c=11 as face-down defence.",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2522,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "mask",
+      "card": 2522,
+      "frames": 10
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555
+   }
+  }
+ ]
+}
