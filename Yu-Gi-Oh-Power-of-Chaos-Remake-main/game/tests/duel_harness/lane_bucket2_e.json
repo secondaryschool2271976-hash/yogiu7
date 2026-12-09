@@ -1,0 +1,70 @@
+{
+ "_lane": "bucket 2 group E: the standby pair. 2968 measured here; 2849 has no route to measure (see the doc).",
+ "scenarios": [
+  {
+   "name": "2968 Amazoness Blowpiper: a Standby pass takes 500 off the face-up opponent monster (500 -> 0)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2968,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p1.atk.0": 0
+   },
+   "note": "Printed text: \"Select 1 face-up monster your opponent controls during each of your Standby Phases. It loses 500 ATK until the end of the turn.\" The instrument's scenario setup runs one Standby pass before the cell starts, so the opponent's 2555 is already at 500 in the before line; the standby_tick act adds one more pass (harness:5622) and takes it to 0. The before line and the expect together say the -500 lands once per Standby pass. The chooser is choose_zone with the engine's own preference (prefer_highest), so the cell measures the -500 and the face-up filter, not a player pick."
+  },
+  {
+   "name": "CONTROL 2968: a monster with no such clause leaves the opponent's ATK alone through the same pass",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2841,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p1.atk.0": 1000
+   },
+   "note": "Control for the cell above: 2841 Wandering Mummy in the same zone with the same opponent monster, and the ATK is still 1000 after the extra Standby pass."
+  }
+ ]
+}
