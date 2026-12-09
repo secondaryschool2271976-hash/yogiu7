@@ -156,8 +156,14 @@ static func normal_summon_tribute_count(cid: int) -> int:
 
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	p &= 1
-	# c10000000/c10000010/c10000020: aux.AddNormalSetProcedure(c) -> Obelisk, Ra and Slifer can be Normal Set (3 Tributes).
-	if cid in [2503, 2661, 2662, 2663] and is_set:
+	# The Winged Dragon of Ra - Sphere Mode (2503) is the ONE card here that cannot be Normal Set: its own text says
+	# "Requires 3 Tributes from either side of the field to Normal Summon to that side of the field (cannot be Normal
+	# Set)" - and the same in spa/fra/ger/ita/ara ("kann nicht Normal gesetzt werden", "لا يمكن وضعه محجوبا بشكل عادي").
+	# Obelisk 2500, Ra 2501 and Slifer 2502 say "cannot be Normal Set" too and are refused at the EGYPTIAN_GOD_IDS line
+	# below, so they are not this list's business. The three Wicked cards were on this line until 2026-12-09 and are
+	# NOT: 2661 Avatar, 2662 Dreadroot and 2663 Eraser each print "Must be Normal Summoned/Set by Tributing 3 monsters"
+	# in all seven languages the pack carries, so refusing their Set was the defect this line caused.
+	if cid == 2503 and is_set:
 		return false
 	# Obelisk/Slifer/Ra printed text: "cannot be Set" (arabic-cards.json: لا يمكن وضعه بشكل محجوب).
 	if cid in CustomDuelOps.EGYPTIAN_GOD_IDS and is_set:

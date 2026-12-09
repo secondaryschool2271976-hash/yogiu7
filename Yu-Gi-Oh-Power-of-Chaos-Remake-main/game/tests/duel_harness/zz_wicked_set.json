@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "name": "WICKED 2661: the printed text allows a 3-Tribute Normal SET, so the client must accept it",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     },
+     {
+      "card": 37,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2661
+    ],
+    []
+   ],
+   "act": {
+    "kind": "can_normal",
+    "p": 0,
+    "card": 2661
+   },
+   "expect": {
+    "p0.cannormal.2661.1": true
+   },
+   "note": "cannormal.<id>.1 asks can_normal_summon with is_set true - the exact predicate the Set button consults. All seven printed languages say 'Must be Normal Summoned/Set by Tributing 3 monsters', so this is true on a correct tree and false on the tree as it stands. allow_static_expect is declared because can_normal is a READ-ONLY act: it asks the predicate the Set button consults and changes nothing, so no delta exists to point at. The proof that the cell measures anything is its red arm - on the unfixed tree it reads 'expected p0.cannormal.2661.1 == true, got false' (/tmp/wicked_red.log).",
+   "allow_static_expect": true
+  },
+  {
+   "name": "WICKED 2662 Dreadroot: same clause, same answer expected",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     },
+     {
+      "card": 37,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2662
+    ],
+    []
+   ],
+   "act": {
+    "kind": "can_normal",
+    "p": 0,
+    "card": 2662
+   },
+   "expect": {
+    "p0.cannormal.2662.1": true
+   },
+   "note": "Same clause, second card: the fix must not be written for one id. allow_static_expect is declared because can_normal is a READ-ONLY act: it asks the predicate the Set button consults and changes nothing, so no delta exists to point at. The proof that the cell measures anything is its red arm - on the unfixed tree it reads 'expected p0.cannormal.2661.1 == true, got false' (/tmp/wicked_red.log).",
+   "allow_static_expect": true
+  },
+  {
+   "name": "WICKED 2663 Eraser: same clause, same answer expected",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     },
+     {
+      "card": 37,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2663
+    ],
+    []
+   ],
+   "act": {
+    "kind": "can_normal",
+    "p": 0,
+    "card": 2663
+   },
+   "expect": {
+    "p0.cannormal.2663.1": true
+   },
+   "note": "Third of the three. All three cells move together, because the defect is one line shared by all three. allow_static_expect is declared because can_normal is a READ-ONLY act: it asks the predicate the Set button consults and changes nothing, so no delta exists to point at. The proof that the cell measures anything is its red arm - on the unfixed tree it reads 'expected p0.cannormal.2661.1 == true, got false' (/tmp/wicked_red.log).",
+   "allow_static_expect": true
+  },
+  {
+   "name": "SPHERE MODE 2503 control: its own text says 'cannot be Normal Set', so the same question must stay false",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     },
+     {
+      "card": 37,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2503
+    ],
+    []
+   ],
+   "act": {
+    "kind": "can_normal",
+    "p": 0,
+    "card": 2503
+   },
+   "expect": {
+    "p0.cannormal.2503.1": false
+   },
+   "note": "Control for the fix, not for the defect: 2503 stays on that line after the change, so this cell must read false before and after. If it flips to true the fix went too far. allow_static_expect is declared deliberately: a control asserts that a value did NOT change, so there is no delta to point at. Its red arm is a mutant that takes 2503 off the line as well - then this cell reads true and fails, which is the only way to show it is load-bearing.",
+   "allow_static_expect": true
+  }
+ ]
+}
