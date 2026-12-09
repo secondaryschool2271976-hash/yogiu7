@@ -1,0 +1,1 @@
+{"scenarios": [{"record_only": true, "record_reason": "probe: what does the opening deal leave in the hand when the fixture declares one card and a deck_only", "name": "PROBE hand shape for 3912", "hand": [[3912], []], "field": [[], [{"card": 81, "zone": 0, "c": 0}]], "deck_only": [[3913, 40, 40], []], "phase": 2, "act": {"p": 0, "kind": "hold", "frames": 2}}]}

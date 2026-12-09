@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3901, 3915, 3902, 3909, 3911,
+	3615, 3697, 3698, 3900, 3901, 3915, 3902, 3909, 3911, 3912,
 	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
 ]
 
@@ -327,6 +327,39 @@ static func _ride_valkyries_resolve(duel, p: int) -> void:
 			rv_n += 1
 	if rv_n >= 3:
 		CustomDuelOps.set_pflag_net(duel, p, "no_battle_damage_turn", CustomDuelOps.turn_number(duel))
+
+
+## Nibelung's Treasure (3912): Nibelung's Ring comes out of the DECK and lands in the opponent's S/T zone, linked to
+## their monster, then the activator draws until the hand holds 3. The "no other cards in your hand" gate is the card's
+## own condition and is checked in can_activate.
+static func _free_st_zone(duel, p: int) -> int:
+	for st_z in range(5, 10):
+		if CustomDuelOps.zone_idx(duel, p, st_z) == 0:
+			return st_z
+	return -1
+
+
+static func _nibelung_treasure_resolve(duel, p: int) -> void:
+	var opp: int = 1 - p
+	var nt_st: int = _free_st_zone(duel, opp)
+	if nt_st < 0:
+		return
+	var nt_tgt: int = -1
+	for nt_z in 5:
+		var nt_i: int = CustomDuelOps.zone_idx(duel, opp, nt_z)
+		if nt_i != 0 and CustomDuelOps.is_face_up(duel, opp, nt_z):
+			nt_tgt = nt_z
+			break
+	if nt_tgt < 0:
+		return
+	var nt_di: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3913)
+	if nt_di < 0:
+		return
+	CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, nt_di, opp, true)
+	CustomDuelOps.link_equip(duel, opp, nt_st, opp, nt_tgt)
+	while CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) < 3:
+		if CustomDuelOps.draw(duel, p, 1) <= 0:
+			break
 
 
 static func _bifrost_targets(duel, p: int) -> Array:
@@ -881,6 +914,20 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if CustomDuelOps.free_monster_zone(duel, p) < 0:
 				return false
 			return not _ride_valkyries_ids(duel, p).is_empty()
+		3912: # Nibelung's Treasure: no other cards in the hand, Nibelung's Ring still in the Deck, an opponent's monster to hold it
+			if not CustomDuelOps.can_hopt(duel, p, 3912):
+				return false
+			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) != 1:
+				return false
+			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3913) < 0:
+				return false
+			if _free_st_zone(duel, opp) < 0:
+				return false
+			for nt_z in 5:
+				var nt_i: int = CustomDuelOps.zone_idx(duel, opp, nt_z)
+				if nt_i != 0 and CustomDuelOps.is_face_up(duel, opp, nt_z):
+					return true
+			return false
 		2904, 3018, 3047, 3053, 3083, 3611: # Ritual Spells: needs the Ritual Monster in hand and enough Levels to Tribute
 			return _can_ritual(duel, p, cid)
 		2918: # Double Spell
@@ -974,6 +1021,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		return true
 	if cid == 3901: # Ride of the Valkyries: Special Summon the differently-named "Valkyrie" monsters in the hand
 		_ride_valkyries_resolve(duel, p)
+		return true
+	if cid == 3912: # Nibelung's Treasure: equip Nibelung's Ring from the Deck to an opponent's monster, then draw to 3
+		CustomDuelOps.mark_hopt(duel, p, 3912)
+		_nibelung_treasure_resolve(duel, p)
 		return true
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)

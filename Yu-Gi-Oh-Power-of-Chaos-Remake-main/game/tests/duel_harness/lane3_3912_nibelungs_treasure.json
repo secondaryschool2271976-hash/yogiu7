@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {
+   "name": "3912 Nibelung's Treasure: six cards in hand -> the printed condition 'no other cards in your hand' is not met, so the card must not activate",
+   "hand": [
+    [
+     3912
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3912,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "note": "Printed text: 'If you have no other cards in your hand: Equip 1 \"Nibelung's Ring\" directly from your Deck to 1 monster your opponent controls, then draw until you have 3 cards in your hand.' The opening deal leaves 5 fillers plus the declared card, so no existing cell shape can put this card alone in the hand; the gate is measured here as a refusal, the equip arm is UNMEASURED (see doc)."
+  }
+ ]
+}

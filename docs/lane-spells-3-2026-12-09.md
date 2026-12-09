@@ -198,7 +198,7 @@ NO HANDLER = the id appears in no code path at all.
 | 3909 | Valkyrie's Embrace | normal | no | NO HANDLER: no reference to 3909 anywhere in duel/core |  |
 | 3910 | Mischief of the Time Goddess | quickplay | no | NO HANDLER: no reference to 3910 anywhere in duel/core |  |
 | 3911 | Final Light | normal | no | NO HANDLER: no reference to 3911 anywhere in duel/core |  |
-| 3912 | Nibelung's Treasure | normal | no | NO HANDLER: no reference to 3912 anywhere in duel/core |  |
+| 3912 | Nibelung's Treasure | normal | **yes, added this window** | IMPLEMENTED; the condition clause is MEASURED GREEN (refuses with cards in hand), the equip+draw arm is UNMEASURED - no cell shape leaves one card alone in the hand | `lane3_3912_nibelungs_treasure.json` |
 | 3913 | Nibelung's Ring | equip | no | NO HANDLER: no reference to 3913 anywhere in duel/core |  |
 | 3915 | The Seal of Orichalcos | field | yes | WORKS: zz_orichalcos_once_per_duel.json: clause 4 destroys the Special-Summoned monsters and keeps the Normal Summoned one (GREEN + its red control GREEN) |  |
 
@@ -382,9 +382,35 @@ only, not "the end of the next turn"; the End Phase shuffle of every monster you
 | 3911 Final Light | **implemented, GREEN** (pay 1000 per differently-named Valkyrie in the GY, capped by LP and free zones); opponent's own Special Summon named |
 | 3901 Ride of the Valkyries | **implemented (first clause), GREEN** (summons the differently-named Valkyries from the hand); subset choice, next-turn damage half, End Phase shuffle and GY effect named |
 | 3913 Nibelung's Ring | not implemented. Four restriction clauses plus a Draw Phase replacement; the instrument cannot see a native monster's attack restriction (`pN.canatk` reads the custom predicate only), so the honest cell shape for it is not obvious yet |
-| 3912 Nibelung's Treasure | not implemented. The helpers exist (`set_st_from_pile` + `link_equip` reach an opponent's monster from the Deck), but the gate is "no other cards in your hand" and the opening deal fills the hand, so the cell needs a shape that empties the hand without removing the card - not found in this window |
+| 3912 Nibelung's Treasure | **implemented** (`_nibelung_treasure_resolve`, `_free_st_zone`, can_activate gate). Condition clause MEASURED GREEN; equip+draw arm UNMEASURED (below) |
 | 3311 Reverse of Neos | not implemented. Needs a "when a face-up Neos Fusion you control is destroyed" trigger, which is a destruction hook, not a card branch |
 | 3910 Mischief of the Time Goddess | not implemented, and deliberately last: it skips to the start of the next turn's Battle Phase, and NOTES section 5 records that area as fragile |
 
 Four of the eight are no longer cards that do nothing, each with a green cell and a control. The other four are unmeasured
 rather than guessed at, and each names the specific thing that stops it.
+
+### 3912 Nibelung's Treasure - IMPLEMENTED, condition MEASURED GREEN, equip+draw arm UNMEASURED
+
+Text (pack): "If you have no other cards in your hand: Equip 1 'Nibelung's Ring' directly from your Deck to 1 monster
+your opponent controls, then draw until you have 3 cards in your hand. You cannot Special Summon during the turn you
+activate this card. You can only activate 1 'Nibelung's Treasure' per turn."
+
+Code added in `duel/core/custom_effects_spells.gd`: IDS entry, a `can_activate` arm (HOPT, exactly one card in the
+hand, 3913 still in the Deck, a free opponent S/T zone, a face-up opponent monster) and `_nibelung_treasure_resolve`
+(`set_st_from_pile` from the Deck into the opponent's S/T zone, `link_equip` to the opponent's monster, then `draw`
+until the hand holds 3). The Special Summon lock is not implemented: nothing in this engine's custom layer can refuse
+a later Special Summon, so that clause is a documented gap, not a behaviour I invented.
+
+MEASURED, cell `3912 gate refuses with other cards in hand` - GREEN, and the harness printed the refusal itself:
+
+    can_activate: false
+      .. act REFUSED (can_activate=false): reading the expect against the refused board
+    == CELL '3912 ...' GREEN (failure_events+0 guards+0 asserted+1)
+
+That green covers the printed condition only. The equip-and-draw arm is UNMEASURED, and the reason is a fixture
+limit I probed rather than guessed: the opening deal draws 5 fillers into every hand, and with `deck_only` it draws
+the whole fixture deck (probe `_lane3_probe3912.json`: hand `[3912, 40, 40, 3913]` after declaring one hand card and a
+three-card deck). `clear_hand` empties the hand at act time and takes 3912 with it (duel_harness.gd:3990-3996 discards
+until the pile is empty; the declared `hand` is placed earlier, at 1441). So no existing key leaves exactly one card
+in the hand with 3913 still in the Deck, and the arm stays unmeasured rather than being measured on a board the card
+would refuse.
