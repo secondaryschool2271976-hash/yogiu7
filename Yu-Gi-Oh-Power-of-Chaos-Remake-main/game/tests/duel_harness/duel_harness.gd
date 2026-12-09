@@ -8080,6 +8080,32 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				for _ef in range(int(step.get("frames", 30))):
 					duel.frame()
 				print("  STEP enter_phase DONE from=%d want=%d phase=%d calls=%d | %s" % [ep_from, eph, int(CustomDuelOps.phase(eng)), ep_calls, _state(eng)])
+			elif typ == "end_battle_phase":
+				# Calls the engine facility CustomDuelOps.end_battle_phase (custom_duel_ops.gd), the one place an
+				# effect ends a Battle Phase. ADDITIVE and off by default: nothing runs here unless a cell declares
+				# this step. It prints the phase it read before and after and asserts only what the step declares:
+				# expect_ret (the facility's own answer) and expect_phase (the byte after the command was pumped).
+				var ebp_p: int = int(step.get("p", p))
+				var ebp_from: int = int(CustomDuelOps.phase(eng))
+				var ebp_ret: bool = CustomDuelOps.end_battle_phase(eng, ebp_p)
+				for _ebf in range(int(step.get("frames", 20))):
+					duel.frame()
+				var ebp_to: int = int(CustomDuelOps.phase(eng))
+				print("  STEP end_battle_phase p=%d from=%d ret=%s phase=%d | %s" % [ebp_p, ebp_from, str(ebp_ret), ebp_to, _state(eng)])
+				if step.has("expect_ret"):
+					_asserted += 1
+					_asserted_claim += 1
+					_sc_checks += 1
+					if ebp_ret != bool(step["expect_ret"]):
+						failures += 1
+						print("  !! STEP end_battle_phase ret=%s, expected %s" % [str(ebp_ret), str(bool(step["expect_ret"]))])
+				if step.has("expect_phase"):
+					_asserted += 1
+					_asserted_claim += 1
+					_sc_checks += 1
+					if ebp_to != int(step["expect_phase"]):
+						failures += 1
+						print("  !! STEP end_battle_phase left phase=%d, expected %d" % [ebp_to, int(step["expect_phase"])])
 			elif typ == "trim":
 				# trigger is discard_hand_slot's 4th argument (custom_duel_ops.gd:1686): 0 suppresses the engine's
 				# discard activation for the trigger-sensitive effect ids (0x215, 0x1ce); default keeps that.

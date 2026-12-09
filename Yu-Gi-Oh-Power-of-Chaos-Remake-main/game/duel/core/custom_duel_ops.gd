@@ -2291,6 +2291,27 @@ static func negate_attack(duel, effect_p: int, atk_p: int, atk_z: int) -> bool:
 	return true
 
 
+## END THE BATTLE PHASE from an effect. The engine already had negate_attack (0x35 release the attacker,
+## 0x37 close the battle) and nothing that leaves the phase: after negate_attack the opponent can declare a
+## second attack in the same Battle Phase, which is not what 3914 Wotan's Judgment clause 2 prints ("negate the
+## attack and end the Battle Phase").
+## This is the engine's OWN phase change, not a byte write: Core command 0x50-0x55 -> DuelCmds.f402840
+## (duel/core/duel_cmds.gd:479), Joey command 0x2d-0x32 -> JoeyPortY._c5b9470_31 (duel/joey/joey_port_y.gd:717)
+## -> JoeyPortG.f404920 (duel/joey/joey_port_g.gd:141), which also drops the Battle-Phase object on the way out.
+## THE GUARD IS PART OF THE FACILITY, not defensive noise: a primitive that ends whatever phase it is called in
+## is a different card (a Main-Phase ender) and would silently rewrite every clause that calls it from the wrong
+## step. Called outside the Battle Phase it does nothing and returns false, so a caller can tell the two apart.
+static func end_battle_phase(duel, effect_p: int) -> bool:
+	if phase(duel) != PHASE_BP:
+		return false
+	var bit: int = 0x8000 if (effect_p & 1) != 0 else 0
+	if is_joey(duel):
+		duel.f5b9170(bit | (0x2d + PHASE_M2), 0, 0, 0)
+	else:
+		duel.issue(bit | (0x50 + PHASE_M2), 0, 0, 0)
+	return true
+
+
 ## Battle damage that player recv_p would take from the attack atk_p/atk_z against def_p/def_z
 ## (def_z < 0 = direct attack). Mirrors the engine's own rule: ATK vs ATK, ATK vs DEF only with
 ## piercing. Used to decide whether Nutrient Z can be activated.

@@ -1,0 +1,104 @@
+{
+  "scenarios": [
+    {
+      "name": "EBP-BP (green): from the Battle Phase the facility ends the phase - the byte lands on Main Phase 2 (4) and the facility reports that it acted.",
+      "note": "3914 Wotan's Judgment clause 2 is 'negate the attack and end the Battle Phase'. negate_attack alone issues 0x35/0x37 and leaves the phase running, so a second attack can still be declared. This cell measures the phase the engine reports AFTER the engine's own phase command has been pumped, not the value of the primitive's return alone. The field read is the board the act ran on (declared static); the CLAIMS this cell counts are the step's own expect_ret and expect_phase.",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 7,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "turn_no": 2,
+      "act": {
+        "p": 0,
+        "card": 7,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "enter_phase",
+            "n": 3,
+            "calls": 6,
+            "frames": 20
+          },
+          {
+            "op": "end_battle_phase",
+            "p": 0,
+            "expect_ret": true,
+            "expect_phase": 4,
+            "frames": 20
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.0": 7
+      },
+      "allow_static_expect": true
+    },
+    {
+      "name": "EBP-M1 (green, the refusal arm): the same call from Main Phase 1 does NOT end the phase - it answers false and the byte stays on Main Phase 1 (2).",
+      "note": "This is the arm that stops the facility from being a Main-Phase ender. A primitive that ends whatever phase it is called in would pass the cell above and silently rewrite every clause that calls it from the wrong step; this cell is the one that goes red if the guard is removed. The field read is the board the act ran on (declared static); the CLAIMS this cell counts are the step's own expect_ret and expect_phase.",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 7,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "turn_no": 2,
+      "act": {
+        "p": 0,
+        "card": 7,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "enter_phase",
+            "n": 2,
+            "calls": 6,
+            "frames": 20
+          },
+          {
+            "op": "end_battle_phase",
+            "p": 0,
+            "expect_ret": false,
+            "expect_phase": 2,
+            "frames": 20
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.0": 7
+      },
+      "allow_static_expect": true
+    }
+  ]
+}

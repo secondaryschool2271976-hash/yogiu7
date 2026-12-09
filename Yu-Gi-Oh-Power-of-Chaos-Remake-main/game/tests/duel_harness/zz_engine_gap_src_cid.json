@@ -1,0 +1,39 @@
+{
+  "scenarios": [
+    {
+      "name": "SRCCID-3036 (green): the opponent's Raigeki 336 does not destroy D. D. Dragon 3036, because the resolution names the removing card and 336 is a non-targeting remover; the plain Gaia 37 beside it dies.",
+      "note": "3036 prints 'cannot be destroyed by Spell/Trap effects that do not target it'. The gate reads src_cid; the port names the resolving link's card at duel_port_f.gd invoke_original (state['native_src']['cid'], commit f6cb9d3c). The red arm is deleting that 'cid' field: with it gone src_cid falls back to 0 and 3036 dies here.",
+      "hand": [[], [336]],
+      "field": [[{"card": 3036, "zone": 0}, {"card": 37, "zone": 1}], [{"card": 37, "zone": 0}]],
+      "effon": [{"p": 0, "z": 0}],
+      "act": {
+        "kind": "st_native",
+        "p": 1,
+        "card": 336,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {"op": "hand_activate", "card": 336, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 240,
+           "expect": {"p0.field.0": 3036, "p0.field.1": 0}}
+        ]
+      }
+    },
+    {
+      "name": "SRCCID-CONTROL (green): the same board without 3036 - Raigeki destroys the plain Gaia 37, so the survival above is the card's clause and not an empty resolution.",
+      "note": "Control for SRCCID-3036: it must stay green under the same red arm (deleting the 'cid' field), which is what makes the pair a statement about 3036 rather than about the act.",
+      "hand": [[], [336]],
+      "field": [[{"card": 37, "zone": 1}], [{"card": 37, "zone": 0}]],
+      "act": {
+        "kind": "st_native",
+        "p": 1,
+        "card": 336,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {"op": "hand_activate", "card": 336, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 240,
+           "expect": {"p0.field.1": 0}}
+        ]
+      }
+    }
+  ]
+}
