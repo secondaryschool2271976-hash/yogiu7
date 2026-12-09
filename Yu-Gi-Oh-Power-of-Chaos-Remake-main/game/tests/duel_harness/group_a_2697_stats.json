@@ -32,7 +32,7 @@
    "note": "stat read through pN.atk.Z/pN.def.Z; measured 2026-12-07 on build-100 0b20d822"
   },
   {
-   "name": "CONTROL 2697: non-WATER card 1 keeps 800/2000 while A Legendary Ocean is active (must fail if the boost is not type-gated)",
+   "name": "2697 HOLDS: non-WATER card 1 keeps 800/2000 while A Legendary Ocean is active (fails only if the boost stops being type-gated)",
    "hand": [
     [
      2697

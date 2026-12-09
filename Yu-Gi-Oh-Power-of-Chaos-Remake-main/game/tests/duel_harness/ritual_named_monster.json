@@ -26,7 +26,7 @@
    }
   },
   {
-   "name": "CONTROL ritual 2904 with 363 instead of its named monster: zone 0 stays empty and 363 stays in hand (must fail before the fix)",
+   "name": "ritual 2904 with 363 instead of its named monster: zone 0 stays empty and 363 stays in hand (HOLDS now; it was red before the fix)",
    "hand": [
     [
      2904,
