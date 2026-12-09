@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902, 3909,
+	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3911,
 	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
 ]
 
@@ -258,6 +258,42 @@ static func _valkyrie_embrace_resolve(duel, p: int) -> void:
 	else:
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "valkyrie") and CustomDuelOps.is_atk_pos(d, p, zz), false, false, func(pick) -> void:
 			ve_take_own.call(int(pick["z"])))
+
+
+## Final Light (3911): one "Valkyrie" per 1000 LP, each with a different name, capped by the free monster zones.
+## The opponent's own Special Summon out of their GY is NOT implemented - named as a gap in the lane doc.
+static func _final_light_ids(duel, p: int) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for fl_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var fl_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, fl_i)
+		if fl_idx == 0 or not CustomDuelOps.is_monster(duel, fl_idx):
+			continue
+		if not CustomDuelOps.name_matches(duel, fl_idx, "valkyrie"):
+			continue
+		var fl_id: int = CustomDuelOps.raw_id(duel, fl_idx)
+		var fl_nm: String = CustomDuelOps.display_name(duel, fl_id)
+		if seen.has(fl_nm):
+			continue
+		seen[fl_nm] = true
+		out.append(fl_id)
+	return out
+
+
+static func _final_light_resolve(duel, p: int) -> void:
+	var fl_ids: Array = _final_light_ids(duel, p)
+	var fl_free: int = 0
+	for fl_z in 5:
+		if CustomDuelOps.zone_idx(duel, p, fl_z) == 0:
+			fl_free += 1
+	var fl_n: int = mini(mini(fl_ids.size(), int(CustomDuelOps.get_lp(duel, p) / 1000)), fl_free)
+	if fl_n <= 0:
+		return
+	CustomDuelOps.pay_lp(duel, p, fl_n * 1000)
+	for fl_k in fl_n:
+		var fl_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, int(fl_ids[fl_k]))
+		if fl_gi >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fl_gi, p)
 
 
 static func _bifrost_targets(duel, p: int) -> Array:
@@ -804,6 +840,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 				if vo_i != 0 and CustomDuelOps.is_face_up(duel, opp, vo_z):
 					return true
 			return false
+		3911: # Final Light: pay in multiples of 1000, one differently-named "Valkyrie" from the GY per 1000
+			if not CustomDuelOps.can_hopt(duel, p, 3911) or not CustomDuelOps.can_pay_lp(duel, p, 1000):
+				return false
+			return not _final_light_ids(duel, p).is_empty()
 		2904, 3018, 3047, 3053, 3083, 3611: # Ritual Spells: needs the Ritual Monster in hand and enough Levels to Tribute
 			return _can_ritual(duel, p, cid)
 		2918: # Double Spell
@@ -890,6 +930,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3909: # Valkyrie's Embrace: change 1 Attack Position "Valkyrie" you control to Defense Position, then banish 1 face-up monster the opponent controls
 		CustomDuelOps.mark_hopt(duel, p, 3909)
 		_valkyrie_embrace_resolve(duel, p)
+		return true
+	if cid == 3911: # Final Light: pay 1000 per differently-named "Valkyrie" in the GY and Special Summon them
+		CustomDuelOps.mark_hopt(duel, p, 3911)
+		_final_light_resolve(duel, p)
 		return true
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)

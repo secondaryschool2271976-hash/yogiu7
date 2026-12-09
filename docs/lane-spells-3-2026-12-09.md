@@ -330,3 +330,20 @@ Cell `lane3_3909_valkyries_embrace.json`, 2 cells, `EXIT code=0`:
 
 **Named gap:** the "you cannot Special Summon except Valkyrie monsters this turn" clause is not implemented; there is no
 per-turn summon lock of that shape wired for a spell here, and the card does not pretend to have one.
+
+### 3911 Final Light - IMPLEMENTED AND MEASURED GREEN
+
+Text: *"Pay LP in multiples of 1000, then target 1 'Valkyrie' monster in your GY with a different name for every 1000 LP
+paid; Special Summon them, then your opponent can Special Summon monsters with 2000 or less ATK from their GY, up to the
+number of monsters you Special Summoned by this effect. You can only activate 1 'Final Light' per turn."*
+
+Implemented: id in `IDS`; `can_activate` requires the once-per-turn slot, at least 1000 LP to pay, and one differently-named
+"Valkyrie" in the GY; `resolve` pays 1000 per name, capped by the names available and by the free monster zones, and
+Special Summons them from the GY.
+
+Cell `lane3_3911_final_light.json`, 2 cells, `EXIT code=0`:
+- `GREEN` - Brunhilde (3906) and Sechste (3903) in the GY with 8000 LP: LP reads **6000**, both arrive on the field, and
+  neither is in the GY any more.
+- `GREEN` - the control: same board, no Final Light, the 6000 claim fails.
+
+**Named gap:** the opponent's optional Special Summon out of their own GY is not implemented.
