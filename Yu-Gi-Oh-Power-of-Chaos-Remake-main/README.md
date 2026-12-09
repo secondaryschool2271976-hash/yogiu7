@@ -413,3 +413,12 @@ than a card-by-card hunt.
 
 Do not unify these on sight. Some member of this family is correct code on both sides that happens to disagree for a
 reason, and merging the two owners without the reason breaks a card that currently works.
+
+### A copy behind a gate: the same fact, one owner, a stale copy
+
+The two-owners family has a second mechanism, and the distinction decides how you fix it.
+
+- An EVENT copy: the summon animation draws its own copy of a card and never re-reads it. Fixed by a guard at the draw site (`d5b30c8e`).
+- A TABLE copy: `table.piles[p][loc]["top"]` is a COPY of engine memory, refreshed only by two readers - `_follow_piles` at `duel_presentation.gd:1762-1776` and the idle backstop at `:1828-1857` - and both skip a location while `table.inflight[p]` has it. The backstop's own comment at `:1830-1833` says it: a flight entry that stays set means both pile readers skip it forever, and the pile keeps its last image while memory and the list already have it right. Fixed by unblocking the readers (`529c4f15`), not by a draw-site guard.
+
+The tell for the second kind: memory and the list agree and only the pixels disagree. A lane that can show the table and the engine agreeing while the screen is wrong is looking at a copy behind a gate, and the fix is in the reader, not the renderer.
