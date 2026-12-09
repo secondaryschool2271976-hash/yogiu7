@@ -1,0 +1,229 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1010 Pot of Greed: draws 2, deck 36 -> 34",
+   "note": "Printed text: Draw 2 cards from your Deck.",
+   "hand": [
+    [
+     1010
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1010,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1010,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.deck.count": 34,
+    "p0.grave.has:1010": true
+   }
+  },
+  {
+   "name": "S1 N 1065 Upstart Goblin: draw 1, opponent +1000",
+   "note": "Printed text: Draw 1 card from your Deck. Your opponent gains 1000 Life Points.",
+   "hand": [
+    [
+     1065
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1065,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1065,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.deck.count": 35,
+    "p1.lp": 9000
+   }
+  },
+  {
+   "name": "S1 N 671 Harpie's Feather Duster: the opponent's S/T zone is emptied",
+   "note": "Printed text: Destroys all of your opponent's Spell and Trap Cards on the field.",
+   "hand": [
+    [
+     671
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 671,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 671,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p0.field.0": 40
+   }
+  },
+  {
+   "name": "S1 N 1061 Heavy Storm: both S/T zones are emptied",
+   "note": "Printed text: Destroys all Spell and Trap Cards on the field.",
+   "hand": [
+    [
+     1061
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1061,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1061,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 N 1010 Pot of Greed: draws 2, deck 36 -> 34",
+   "note": "Printed text: Draw 2 cards from your Deck.",
+   "hand": [
+    [
+     1010
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1010,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1010,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.deck.count": 36
+   },
+   "expect_fail": true
+  }
+ ]
+}

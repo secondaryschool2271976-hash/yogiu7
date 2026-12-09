@@ -1,0 +1,312 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 652 Warrior Elimination: {\"p0.field.0\": 0, \"p1.field.0\": 26}",
+   "hand": [
+    [
+     652
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 652,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 652,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 26
+   },
+   "note": "Printed text: Destroys all Warrior-Type monsters on the field."
+  },
+  {
+   "name": "S1 N 659 Stain Storm: {\"p0.field.0\": 0, \"p1.field.0\": 0}",
+   "hand": [
+    [
+     659
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 123,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 123,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 659,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 659,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   },
+   "note": "Printed text: Destroys all Machine-Type monsters on the field."
+  },
+  {
+   "name": "S1 N 661 Eradicating Aerosol: {\"p0.field.0\": 0, \"p1.field.0\": 0}",
+   "hand": [
+    [
+     661
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 48,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 48,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 661,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 661,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   },
+   "note": "Printed text: Destroys all Insect-Type monsters on the field."
+  },
+  {
+   "name": "S1 N 662 Breath of Light: {\"p0.field.0\": 0, \"p1.field.0\": 0}",
+   "hand": [
+    [
+     662
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 662,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 662,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   },
+   "note": "Printed text: Destroys all Rock-Type monsters on the field."
+  },
+  {
+   "name": "S1 N 1036 Last Day of Witch: {\"p0.field.0\": 0, \"p1.field.0\": 0}",
+   "hand": [
+    [
+     1036
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1036,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1036,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   },
+   "note": "Printed text: Destroys all face-up Spellcaster-Type monsters on the field."
+  },
+  {
+   "name": "S1 N 1037 Exile of the Wicked: {\"p0.field.0\": 0, \"p1.field.0\": 0}",
+   "hand": [
+    [
+     1037
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1037,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1037,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   },
+   "note": "Printed text: Destroys all face-up Fiend-Type monsters on the field."
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 N 652 Warrior Elimination: {\"p0.field.0\": 0, \"p1.field.0\": 26}",
+   "hand": [
+    [
+     652
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 652,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 652,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 40
+   },
+   "note": "Printed text: Destroys all Warrior-Type monsters on the field.",
+   "expect_fail": true
+  }
+ ]
+}

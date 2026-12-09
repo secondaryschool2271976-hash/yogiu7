@@ -1,0 +1,243 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 314 Dragon Treasure on 6 (1400/1200) -> 1700/1500, linked to p0 z0",
+   "hand": [
+    [
+     314
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 6,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 314,
+    "steps": [
+     {
+      "op": "set",
+      "card": 314
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700,
+    "p0.def.0": 1500,
+    "p0.field.5": 314
+   },
+   "note": "Printed text: A Dragon-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 315 Electro-Whip on 458 (1200/1300) -> 1500/1600, linked to p0 z0",
+   "hand": [
+    [
+     315
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 458,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 315,
+    "steps": [
+     {
+      "op": "set",
+      "card": 315
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1600,
+    "p0.field.5": 315
+   },
+   "note": "Printed text: A Thunder-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 318 Mystical Moon on 2 (1200/1000) -> 1500/1300, linked to p0 z0",
+   "hand": [
+    [
+     318
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 318,
+    "steps": [
+     {
+      "op": "set",
+      "card": 318
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1300,
+    "p0.field.5": 318
+   },
+   "note": "Printed text: A Beast-Warrior-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 320 Malevolent Nuzzler on 40 (1400/1200) -> 2100/1200, linked to p0 z0",
+   "hand": [
+    [
+     320
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 320,
+    "steps": [
+     {
+      "op": "set",
+      "card": 320
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2100,
+    "p0.def.0": 1200,
+    "p0.field.5": 320
+   },
+   "note": "Printed text: A monster equipped with this card increases its ATK by 700 points. When this card is sent from the field to the Graveyard, you can"
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 EQ 314 Dragon Treasure on 6 (1400/1200) -> 1700/1500, linked to p0 z0",
+   "hand": [
+    [
+     314
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 6,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 314,
+    "steps": [
+     {
+      "op": "set",
+      "card": 314
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "note": "Printed text: A Dragon-Type monster equipped with this card increases its ATK and DEF by 300 points.",
+   "expect_fail": true
+  }
+ ]
+}

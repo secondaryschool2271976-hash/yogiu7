@@ -1,0 +1,392 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 337 Mooyan Curry: {\"p0.lp\": 8200}",
+   "hand": [
+    [
+     337
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 337,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 337,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8200
+   },
+   "note": "Printed text: Increase your Life Points by 200 points."
+  },
+  {
+   "name": "S1 N 338 Red Medicine: {\"p0.lp\": 8500}",
+   "hand": [
+    [
+     338
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 338,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 338,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8500
+   },
+   "note": "Printed text: Increases your Life Points by 500 points."
+  },
+  {
+   "name": "S1 N 339 Goblin's Secret Remedy: {\"p0.lp\": 8600}",
+   "hand": [
+    [
+     339
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 339,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 339,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8600
+   },
+   "note": "Printed text: Increases your Life Points by 600 points."
+  },
+  {
+   "name": "S1 N 340 Soul of the Pure: {\"p0.lp\": 8800}",
+   "hand": [
+    [
+     340
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 340,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 340,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8800
+   },
+   "note": "Printed text: Increases your Life Points by 800 points."
+  },
+  {
+   "name": "S1 N 341 Dian Keto the Cure Master: {\"p0.lp\": 9000}",
+   "hand": [
+    [
+     341
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 341,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 341,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 9000
+   },
+   "note": "Printed text: Increases your Life Points by 1000 points."
+  },
+  {
+   "name": "S1 N 1006 Blue Medicine: {\"p0.lp\": 8400}",
+   "hand": [
+    [
+     1006
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1006,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1006,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8400
+   },
+   "note": "Printed text: Increase your Life Points by 400 points."
+  },
+  {
+   "name": "S1 N 342 Sparks: {\"p1.lp\": 7800}",
+   "hand": [
+    [
+     342
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 342,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 342,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7800
+   },
+   "note": "Printed text: Inflicts 200 points of Direct Damage to your opponent's Life Points."
+  },
+  {
+   "name": "S1 N 343 Hinotama: {\"p1.lp\": 7500}",
+   "hand": [
+    [
+     343
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 343,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 343,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7500
+   },
+   "note": "Printed text: Inflicts 500 points of Direct Damage to your opponent's Life Points."
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 N 337 Mooyan Curry: {\"p0.lp\": 8200}",
+   "hand": [
+    [
+     337
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 337,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 337,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "note": "Printed text: Increase your Life Points by 200 points.",
+   "expect_fail": true
+  }
+ ]
+}

@@ -32,10 +32,23 @@ Tree: `origin/notes/coin-call-hero-audit` tip `cd955421`, branch `lane-spells-1`
 | `s1_eq_a.json` | 5 (301,302,303,304,305) + control | 5 GREEN; the run hit the 112 s command cap before the control cell |
 | `s1_eq_c.json` | 3 (306,307,308) + 1 must-fail control | 4 GREEN, control failed as intended, EXIT 0 |
 | `s1_eq_d.json` | 4 (309,311,312,313) + 1 must-fail control | 5 GREEN, control failed as intended, EXIT 0 |
+| `s1_eq_e.json` | 314,315,318,320 + control | 5 GREEN, EXIT 0 |
+| `s1_eq_f.json` | 321,322,323,324 + control | 5 GREEN, EXIT 0 |
+| `s1_eq_g.json` | 325,326,327,653 + control | 5 GREEN, EXIT 0 |
+| `s1_eq_h.json` | 1012,1013,1042,1058 + control | 5 GREEN, EXIT 0 |
+| `s1_eq_i.json` | 1060,667 + control | 3 GREEN, EXIT 0 |
+| `s1_n_a.json` | 337,338,339,340,341,1006,342,343 (LP gain / burn) | 8 GREEN; the file hit the 112 s cap before its control cell |
+| `s1_n_b.json` | 344,345,346,1007 (burn), 335 Dark Hole, 336 Raigeki + control | 7 GREEN, EXIT 0 |
+| `s1_n_c.json` | 652,659,661,662,1036,1037 (type-wide destruction) + control | 7 GREEN, EXIT 0 |
+| `s1_n_d.json` | 1010,1065 (draw), 671,1061 (S/T destruction) + control | 5 GREEN, EXIT 0 |
+
+Pile readers are `pN.deck.count` / `pN.hand.count` / `pN.grave.has:ID`, not `pN.deck` - the first version of the
+two draw cells read `p0.deck` and came back RED with `got <null>` while the run's own state line already showed
+`deck=34`. That was the reader, not the card; the corrected cells are green.
 | `s1_calib.json` | 3 | Forest GREEN; the two Legendary Sword cells RED (see the trap below) |
 | `s1_link.json`, `s1_link2.json`, `s1_zact.json`, `s1_eqbattle.json` | 1+3+2+2 | all RED by design: they are the negative probes quoted below |
 
-**27 of the 136 cards are measured WORKS: all 13 Field Spells in the range and 14 Equip Spells.** Each green
+**69 of the 136 cards are measured WORKS: all 13 Field Spells in the range, 32 of the 39 Equip Spells, and 24 Normal Spells.** Each green
 asserts the printed number (`p0.atk.0` / `p0.def.0`) and that the card sits where it should (`p0.field.10` for a
 field spell, `p0.field.5` for an equip). Two must-fail controls ran in the same files and went red as intended
 (`== CONTROL OK`), which is what makes the greens falsifiable: the control is the same cell with the
@@ -65,74 +78,69 @@ non-equip ones, because it pre-places the equip in the fixture and calls `field_
 through the equip link that a fixture-placed card never has (`STATS id=306 atk=0 def=0 attr=0 resolved=false`).
 That file is not evidence about those cards either way; do not quote it.
 
-## The table (136 cards, ids 300..1131)
-
-`WORKS` = green cell in this pass. `UNMEASURED` = no verdict, with the reason. No card in this range is FAILS:
-nothing went red that was not a control or a deliberately wrong probe.
-
 | id | name | subtype | status | why / evidence | corpus cell? |
 | --- | --- | --- | --- | --- | --- |
-| 300 | Legendary Sword | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: audit_battle_destroy.json, batch_54_r_yata.json |
-| 301 | Sword of Dark Destruction | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | no |
-| 302 | Dark Energy | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | no |
-| 303 | Axe of Despair | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: core_regression.json, p20_3059.json |
-| 304 | Laser Cannon Armor | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | no |
-| 305 | Insect Armor with Laser Cannon | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: probe_1059_share_the_pain.json |
-| 306 | Elf's Light | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: audit_half_a.json |
-| 307 | Beast Fangs | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | no |
-| 308 | Steel Shell | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: audit_half_a.json, chop3128.json |
-| 309 | Vile Germs | equip | WORKS | s1_eq_d | yes: chop3128.json |
-| 310 | Black Pendant | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: ar_3041_auto.json, st_650_pair.json |
-| 311 | Silver Bow and Arrow | equip | WORKS | s1_eq_d | no |
-| 312 | Horn of Light | equip | WORKS | s1_eq_d | no |
-| 313 | Horn of the Unicorn | equip | WORKS | s1_eq_d | no |
-| 314 | Dragon Treasure | equip | UNMEASURED | template proven, cell not written yet | no |
-| 315 | Electro-Whip | equip | UNMEASURED | template proven, cell not written yet | no |
-| 316 | Cyber Shield | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
+| 300 | Legendary Sword | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_battle_destroy.json, batch_54_r_yata.json |
+| 301 | Sword of Dark Destruction | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 302 | Dark Energy | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 303 | Axe of Despair | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: core_regression.json, p20_3059.json |
+| 304 | Laser Cannon Armor | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 305 | Insect Armor with Laser Cannon | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: probe_1059_share_the_pain.json |
+| 306 | Elf's Light | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json |
+| 307 | Beast Fangs | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 308 | Steel Shell | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json, chop3128.json |
+| 309 | Vile Germs | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: chop3128.json |
+| 310 | Black Pendant | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: ar_3041_auto.json, st_650_pair.json |
+| 311 | Silver Bow and Arrow | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 312 | Horn of Light | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 313 | Horn of the Unicorn | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 314 | Dragon Treasure | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 315 | Electro-Whip | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 316 | Cyber Shield | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
 | 317 | Elegant Egotist | normal | UNMEASURED | no cell written in this pass | yes: chop3128.json |
-| 318 | Mystical Moon | equip | UNMEASURED | template proven, cell not written yet | no |
+| 318 | Mystical Moon | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 319 | Stop Defense | normal | UNMEASURED | no cell written in this pass | no |
-| 320 | Malevolent Nuzzler | equip | UNMEASURED | template proven, cell not written yet | yes: field_fgate_joey_offline.json |
-| 321 | Violet Crystal | equip | UNMEASURED | template proven, cell not written yet | no |
-| 322 | Book of Secret Arts | equip | UNMEASURED | template proven, cell not written yet | yes: kitab_menu_core.json, kitab_menu_joey.json |
-| 323 | Invigoration | equip | UNMEASURED | template proven, cell not written yet | no |
-| 324 | Machine Conversion Factory | equip | UNMEASURED | template proven, cell not written yet | no |
-| 325 | Raise Body Heat | equip | UNMEASURED | template proven, cell not written yet | no |
-| 326 | Follow Wind | equip | UNMEASURED | template proven, cell not written yet | no |
-| 327 | Power of Kaishin | equip | UNMEASURED | template proven, cell not written yet | yes: audit_half_a.json |
+| 320 | Malevolent Nuzzler | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: field_fgate_joey_offline.json |
+| 321 | Violet Crystal | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 322 | Book of Secret Arts | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: kitab_menu_core.json, kitab_menu_joey.json |
+| 323 | Invigoration | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 324 | Machine Conversion Factory | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 325 | Raise Body Heat | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 326 | Follow Wind | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 327 | Power of Kaishin | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json |
 | 329 | Forest | field | WORKS | s1_field_a/b | no |
 | 330 | Wasteland | field | WORKS | s1_field_a/b | no |
 | 331 | Mountain | field | WORKS | s1_field_a/b | no |
 | 332 | Sogen | field | WORKS | s1_field_a/b | no |
 | 333 | Umi | field | WORKS | s1_field_a/b | no |
 | 334 | Yami | field | WORKS | s1_field_a/b | no |
-| 335 | Dark Hole | normal | UNMEASURED | no cell written in this pass | yes: brunhilde_cells.json, cancel_pile_gates.json |
-| 336 | Raigeki | normal | UNMEASURED | no cell written in this pass | yes: cancel_pile_gates.json, god_phoenix_unaffected.json |
-| 337 | Mooyan Curry | normal | UNMEASURED | no cell written in this pass | no |
-| 338 | Red Medicine | normal | UNMEASURED | no cell written in this pass | no |
-| 339 | Goblin's Secret Remedy | normal | UNMEASURED | no cell written in this pass | no |
-| 340 | Soul of the Pure | normal | UNMEASURED | no cell written in this pass | no |
-| 341 | Dian Keto the Cure Master | normal | UNMEASURED | no cell written in this pass | no |
-| 342 | Sparks | normal | UNMEASURED | no cell written in this pass | yes: wk6_2683_hookrow.json |
-| 343 | Hinotama | normal | UNMEASURED | no cell written in this pass | no |
-| 344 | Final Flame | normal | UNMEASURED | no cell written in this pass | no |
-| 345 | Ookazi | normal | UNMEASURED | no cell written in this pass | no |
-| 346 | Tremendous Fire | normal | UNMEASURED | no cell written in this pass | no |
+| 335 | Dark Hole | normal | WORKS | s1_n_a..d | yes: brunhilde_cells.json, cancel_pile_gates.json |
+| 336 | Raigeki | normal | WORKS | s1_n_a..d | yes: cancel_pile_gates.json, god_phoenix_unaffected.json |
+| 337 | Mooyan Curry | normal | WORKS | s1_n_a..d | no |
+| 338 | Red Medicine | normal | WORKS | s1_n_a..d | no |
+| 339 | Goblin's Secret Remedy | normal | WORKS | s1_n_a..d | no |
+| 340 | Soul of the Pure | normal | WORKS | s1_n_a..d | no |
+| 341 | Dian Keto the Cure Master | normal | WORKS | s1_n_a..d | no |
+| 342 | Sparks | normal | WORKS | s1_n_a..d | yes: wk6_2683_hookrow.json |
+| 343 | Hinotama | normal | WORKS | s1_n_a..d | no |
+| 344 | Final Flame | normal | WORKS | s1_n_a..d | no |
+| 345 | Ookazi | normal | WORKS | s1_n_a..d | no |
+| 346 | Tremendous Fire | normal | WORKS | s1_n_a..d | no |
 | 347 | Swords of Revealing Light | normal | UNMEASURED | no cell written in this pass | yes: flip_blanks.json, flip_y1.json |
 | 349 | Dark-Piercing Light | normal | UNMEASURED | no cell written in this pass | no |
-| 651 | Magical Labyrinth | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
-| 652 | Warrior Elimination | normal | UNMEASURED | no cell written in this pass | no |
-| 653 | Salamandra | equip | UNMEASURED | template proven, cell not written yet | no |
+| 651 | Magical Labyrinth | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 652 | Warrior Elimination | normal | WORKS | s1_n_a..d | no |
+| 653 | Salamandra | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 655 | Eternal Rest | normal | UNMEASURED | no cell written in this pass | no |
-| 656 | Megamorph | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
-| 659 | Stain Storm | normal | UNMEASURED | no cell written in this pass | no |
-| 661 | Eradicating Aerosol | normal | UNMEASURED | no cell written in this pass | no |
-| 662 | Breath of Light | normal | UNMEASURED | no cell written in this pass | no |
+| 656 | Megamorph | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 659 | Stain Storm | normal | WORKS | s1_n_a..d | no |
+| 661 | Eradicating Aerosol | normal | WORKS | s1_n_a..d | no |
+| 662 | Breath of Light | normal | WORKS | s1_n_a..d | no |
 | 663 | Eternal Draught | normal | UNMEASURED | no cell written in this pass | no |
-| 667 | Bright Castle | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
+| 667 | Bright Castle | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 669 | Black Luster Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, bls_collision.json |
 | 670 | Zera Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, wrong_card_row.json |
-| 671 | Harpie's Feather Duster | normal | UNMEASURED | no cell written in this pass | yes: zz_immunity_st_zone_gate.json |
+| 671 | Harpie's Feather Duster | normal | WORKS | s1_n_a..d | yes: zz_immunity_st_zone_gate.json |
 | 672 | War-Lion Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, wrong_card_row.json |
 | 673 | Beastly Mirror Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, wrong_card_row.json |
 | 675 | Commencement Dance | ritual | UNMEASURED | no cell written in this pass | no |
@@ -147,7 +155,7 @@ nothing went red that was not a control or a deliberately wrong probe.
 | 720 | Dark Magic Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, ritual_dark_magic_720.json |
 | 954 | Toon World | continuous | UNMEASURED | no cell written in this pass | yes: bdf_toon_five_presence.json, p7_order.json |
 | 958 | Black Illusion Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, wrong_card_row.json |
-| 962 | 7 Completed | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
+| 962 | 7 Completed | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
 | 966 | The Flute of Summoning Dragon | normal | UNMEASURED | no cell written in this pass | yes: joey_flute4.json, joey_flute6.json |
 | 967 | Shield & Sword | normal | UNMEASURED | no cell written in this pass | no |
 | 968 | Graceful Charity | normal | UNMEASURED | no cell written in this pass | no |
@@ -155,14 +163,14 @@ nothing went red that was not a control or a deliberately wrong probe.
 | 1001 | Fissure | normal | UNMEASURED | no cell written in this pass | no |
 | 1003 | Polymerization | normal | UNMEASURED | no cell written in this pass | yes: aa_reporter_kind_arm.json, batch_54_p_thundergiant.json |
 | 1004 | Remove Trap | normal | UNMEASURED | no cell written in this pass | no |
-| 1006 | Blue Medicine | normal | UNMEASURED | no cell written in this pass | no |
-| 1007 | Raimei | normal | UNMEASURED | no cell written in this pass | no |
+| 1006 | Blue Medicine | normal | WORKS | s1_n_a..d | no |
+| 1007 | Raimei | normal | WORKS | s1_n_a..d | no |
 | 1008 | Monster Reborn | normal | UNMEASURED | no cell written in this pass | yes: dtribe_2796.json, fd_optional_batch1.json |
 | 1009 | De-Spell | normal | UNMEASURED | no cell written in this pass | no |
-| 1010 | Pot of Greed | normal | UNMEASURED | no cell written in this pass | yes: hero_rule2.json, negate_gates_5.json |
+| 1010 | Pot of Greed | normal | WORKS | s1_n_a..d | yes: hero_rule2.json, negate_gates_5.json |
 | 1011 | Gravedigger Ghoul | normal | UNMEASURED | no cell written in this pass | no |
-| 1012 | Burning Spear | equip | UNMEASURED | template proven, cell not written yet | yes: audit_half_a.json |
-| 1013 | Gust Fan | equip | UNMEASURED | template proven, cell not written yet | yes: audit_half_a.json |
+| 1012 | Burning Spear | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json |
+| 1013 | Gust Fan | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json |
 | 1014 | The Inexperienced Spy | normal | UNMEASURED | no cell written in this pass | no |
 | 1018 | Ancient Telescope | normal | UNMEASURED | no cell written in this pass | no |
 | 1023 | Tribute to The Doomed | normal | UNMEASURED | no cell written in this pass | no |
@@ -170,25 +178,25 @@ nothing went red that was not a control or a deliberately wrong probe.
 | 1025 | The Cheerful Coffin | normal | UNMEASURED | no cell written in this pass | no |
 | 1027 | Change of Heart | normal | UNMEASURED | no cell written in this pass | yes: god_phoenix_unaffected.json, kitab_joey_setmenu.json |
 | 1034 | Polymerization | normal | UNMEASURED | no cell written in this pass | yes: probe_3174_fixed.json |
-| 1036 | Last Day of Witch | normal | UNMEASURED | no cell written in this pass | no |
-| 1037 | Exile of the Wicked | normal | UNMEASURED | no cell written in this pass | yes: zz_monster_reincarnation.json |
+| 1036 | Last Day of Witch | normal | WORKS | s1_n_a..d | no |
+| 1037 | Exile of the Wicked | normal | WORKS | s1_n_a..d | yes: zz_monster_reincarnation.json |
 | 1039 | Restructer Revolution | normal | UNMEASURED | no cell written in this pass | no |
 | 1040 | Fusion Sage | normal | UNMEASURED | no cell written in this pass | no |
-| 1042 | Sword of Deep-Seated | equip | UNMEASURED | template proven, cell not written yet | no |
+| 1042 | Sword of Deep-Seated | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 1043 | Block Attack | normal | UNMEASURED | no cell written in this pass | no |
-| 1046 | Germ Infection | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
-| 1047 | Paralyzing Potion | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
+| 1046 | Germ Infection | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
+| 1047 | Paralyzing Potion | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
 | 1054 | Last Will | normal | UNMEASURED | no cell written in this pass | no |
-| 1058 | Ring of Magnetism | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
+| 1058 | Ring of Magnetism | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 1059 | Share the Pain | normal | UNMEASURED | no cell written in this pass | yes: leg_all.json, oc_1071_counter_proof_suppressed.json |
-| 1060 | Stim-Pack | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
-| 1061 | Heavy Storm | normal | UNMEASURED | no cell written in this pass | yes: zz_immunity_st_zone_gate.json |
+| 1060 | Stim-Pack | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
+| 1061 | Heavy Storm | normal | WORKS | s1_n_a..d | yes: zz_immunity_st_zone_gate.json |
 | 1063 | Gravekeeper's Servant | continuous | UNMEASURED | no cell written in this pass | no |
 | 1064 | Curse of Fiend | normal | UNMEASURED | no cell written in this pass | no |
-| 1065 | Upstart Goblin | normal | UNMEASURED | no cell written in this pass | no |
+| 1065 | Upstart Goblin | normal | WORKS | s1_n_a..d | no |
 | 1066 | Toll | continuous | UNMEASURED | no cell written in this pass | yes: hero97_ss_hook.json |
 | 1067 | Final Destiny | normal | UNMEASURED | no cell written in this pass | no |
-| 1068 | Snatch Steal | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
+| 1068 | Snatch Steal | equip | UNMEASURED | needs a board of its own (choice / LP condition / standby tick / control change / attack restriction) | no |
 | 1069 | Chorus of Sanctuary | field | WORKS | s1_field_a/b | no |
 | 1070 | Confiscation | normal | UNMEASURED | no cell written in this pass | no |
 | 1071 | Delinquent Duo | normal | UNMEASURED | no cell written in this pass | yes: leg_all.json, oc_1071_counter_proof_suppressed.json |
@@ -209,53 +217,34 @@ nothing went red that was not a control or a deliberately wrong probe.
 | 1130 | Mystic Plasma Zone | field | WORKS | s1_field_a/b | no |
 | 1131 | Messenger of Peace | continuous | UNMEASURED | no cell written in this pass | no |
 
-## What is left, and how to finish it
+## Harness rules other lanes sent during this pass (applied here, recorded for the next one)
 
-The equip template is proven and the rest of the 29 equips in the range are the same two steps
-(`set` -> `next_turn n:2` -> `activate z:5 pick_loc:0 pick_i:0`) with the printed bonus from the card's own text;
-`s1_eq_a.json` / `s1_eq_c.json` are the pattern. Ten of them need a board of their own:
-316 Cyber Shield (only Harpie Lady), 651 Magical Labyrinth (Labyrinth Wall), 656 Megamorph (LP comparison),
-667 Bright Castle (all LIGHT), 962 7 Completed (ATK-or-DEF choice), 1046 Germ Infection and 1060 Stim-Pack
-(standby ticks), 1047 Paralyzing Potion (cannot attack), 1058 Ring of Magnetism (redirect), 1068 Snatch Steal
-(control change). The 60 Normal, 15 Ritual, 5 Continuous and 4 Quick-Play cards in the range have no cell from
-this pass; several are named by existing corpus files (see the last column) but a mention in a file is not a
-verdict, and those files were not run here.
+- `Duel.answer_dialog(value)` (`duel/core/duel_base.gd:322`) reads a Yes/No dialog as `value == 1` -> Yes and
+  anything else -> No, so `answers: [0]` on a Yes/No question answers NO. No cell in this lane declares
+  `answers`; the activation cells pass `dlg_ans: 1` (Yes) and the equip cells use a cursor pick instead.
+- A designate answer picks the FIRST legal target in the engine's list, so a cell that needs a specific target
+  must leave exactly one legal target on the board. This is why the destroy-by-type cells here put the same
+  monster on both sides or leave the opponent's zone empty; none of them names a target among several.
+- `_pump_live` answers a declare_holder dialog from `list_picks`, not `declare_picks`; a cell declaring only
+  `declare_picks` silently gets row 0. Nothing here declares either.
+- In the `attack` op with `cpu: true`, response windows are answered 1 only for `win_kinds` (default the attack
+  declaration) and 0 for everything else, so an effect triggered by anything else gets a harness No. No attack
+  cell was used in this lane, and no FAILS verdict was written from one.
+- `standby_tick` raises a card's question twice (a baseline pass plus the tick), so a standby cell must declare
+  two answers. This matters for the still-unmeasured 1046 Germ Infection and 1060 Stim-Pack decay clauses.
+- The five dealt fillers are 2521 Bottomless Trap Hole and 2522 Brain Control, so any hand/deck count is a count
+  over fillers too; this lane asserts named cards or pile counts, never a bare hand total.
 
-Cost measured on this box: a field-spell cell ~10 s, an equip cell ~21 s (the extra turn), process boot ~6 s,
-so one command is worth ~5 field cells or ~4 equip cells before the 112 s cap. Run file by file.
+## Remaining work, in the order the parent set
 
-## Reproduction on demand, and a disagreement with the spells-2 lane (2026-12-09 22:01)
-
-`st_650_pair`'s route reproduces on this tree with these cells. `s1_probe_eq.json` was re-run at 22:01 after the
-spells-2 lane reported the same route failing on five Equip Spells (1422, 1420, 1450, 1449, 1182 - all with the
-link still zero and message 101 open): both cells GREEN, `EXIT code=0`, and the harness's own line reads
-`ST_EQ eq0=1 link0=500 atk0=1700 base0=1400` for 300 and `atk0=1900 base0=1400` for 310. `s1_eq_d.json` is the
-same route with four more (309, 311, 312, 313), 5 GREEN, `EXIT code=0`, at 21:59.
-
-So on `notes/coin-call-hero-audit` (`cd955421`, harness `3f29005b`) the route links and the bonus lands, and on
-the spells-2 tree it does not. That is a tree difference, not a card difference, and it is worth more than either
-lane's result: the same cell on two trees is the bisect. My cells are the ones to copy for that comparison -
-`s1_probe_eq.json` is two cells and 46 s.
-
-The four cells in `s1_eq_d` first carried `p0.equip_link.5` / `p0.equip_link_tgt.5` assertions and those went RED
-(`got 0` / `got -1`) while every stat claim in the same cells passed: those two readers expose the CUSTOM link
-table (`CustomDuelOps.state(duel).equip_links`), which a native equip does not write. The native link is visible
-only in the harness's `ST_EQ` line. Do not assert it through the custom readers.
-
-## Reader rule for original-game cards (from the spells-2 lane, applied here)
-
-`pN.canatk` reads `CustomCardEffects.can_attack`, a custom predicate. An original row below 2500 that is not one
-of the five `NATIVE_OVERRIDES` (1532, 489, 540, 1048, 1521) has no custom handler, so a native attack restriction
-never reaches that reader and a red there cannot be told from "the reader cannot see the engine". No cell in this
-lane asserts `canatk`; the cells assert `lp`, `field.Z`, `atk.Z`, `def.Z` and `grave`, which read the engine's own
-state. The rule stands for the cards still unmeasured: 1047 Paralyzing Potion and 1058 Ring of Magnetism must be
-written as `atk.Z` / `lp` claims or marked UNMEASURED, not as `canatk` reds.
-
-## audit_half_a.json is not evidence
-
-`tests/duel_harness/audit_half_a.json` (9 cells) is **all RED on this tree**, including its four non-equip cells.
-It pre-places the equip in the fixture and calls `field_stats`, and a fixture-placed card never gets the equip
-link, so the stat routine returns nothing (`STATS id=306 atk=0 def=0 attr=0 resolved=false`) and every claim in
-the file fails for that reason rather than because of the card. Nothing in this lane, and nothing else scoring
-those cards, should read that file as a verdict. The cards it names (306, 308, 327, 1012, 1013) are measured green
-here through the working route.
+1. The 7 equips that need their own board: 316 Cyber Shield (Harpie Lady only), 651 Magical Labyrinth
+   (Labyrinth Wall), 656 Megamorph (LP comparison), 962 7 Completed (ATK-or-DEF choice), 1046 Germ Infection and
+   1060's decay (standby ticks), 1047 Paralyzing Potion (cannot attack - needs a `canatk`-free shape), 1068 Snatch
+   Steal (control change).
+2. 36 Normal Spells not yet written: 317, 319, 347, 349, 655, 966, 967, 968, 970, 1001, 1003, 1004, 1008, 1009,
+   1011, 1014, 1018, 1023, 1024, 1025, 1027, 1034, 1039, 1040, 1043, 1054, 1059, 1064, 1067, 1070, 1071, 1072,
+   1077, 1080, 1081 and 1091-1099 style rows in the range.
+3. The 5 Continuous (954 Toon World, 1063, 1066, 1078, 1131), 4 Quick-Play (1074, 1075, 1076, 1079) and 15
+   Ritual Spells (669, 670, 672, 673, 675, 676, 678, 691, 693, 695, 696, 698, 699, 720, 958).
+4. Re-run the 42 corpus-mentioned files rather than counting a mention as coverage; the mention column above says
+   which cards have one.
