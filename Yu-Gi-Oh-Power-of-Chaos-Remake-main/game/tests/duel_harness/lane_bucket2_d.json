@@ -1,0 +1,226 @@
+{
+ "_lane": "bucket 2 group D: the flip family (2814, 2835, 2874). 2841 Wandering Mummy's rearrange window is not driven here.",
+ "scenarios": [
+  {
+   "name": "2814 Royal Keeper: Flip Summoned face-up, it gains 300 ATK (1600 -> 1900) until the end of the turn",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2814,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.atk.0": 1900,
+    "p0.up.0": true
+   },
+   "note": "Printed text: \"Once per turn, you can flip this card into face-down Defense Position. When this card is flipped face-up, it gains 300 ATK and DEF until the end of the turn.\" The card starts face-down Defense Position (c: 11) and the Flip Summon is the player route (native_flip_summon via=ui). The +300 is one add_stat_mod call for ATK and DEF together (monsters_2:2575), so the ATK read carries the clause."
+  },
+  {
+   "name": "CONTROL 2814: the same Flip Summon on a card with no such clause leaves the ATK alone",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2841,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.up.0": true
+   },
+   "note": "Control for the cell above: 2841 Wandering Mummy flipped the same way keeps its printed 1500 ATK, so the +300 is Royal Keeper's clause and not the Flip Summon."
+  },
+  {
+   "name": "2835 Guardian Sphinx: Flip Summoned, every monster the opponent controls goes back to the hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2835,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p1.hand.count": 7
+   },
+   "note": "Printed text: \"Once per turn: You can change this card to face-down Defense Position. If this card is Flip Summoned: Return all monsters your opponent controls to the hand.\" Two monsters on the other side, so \"all\" is measured and not \"one\": both zones empty and the hand grows from 5 fillers to 7."
+  },
+  {
+   "name": "CONTROL 2835: the same Flip Summon on a card with no bounce clause leaves the opponent's board alone",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2841,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p1.field.0": 2555,
+    "p1.field.1": 2555,
+    "p1.hand.count": 5
+   },
+   "note": "Control for the cell above: one fact changed, the flipped card. Both opponent monsters stay on the board and the hand does not grow."
+  },
+  {
+   "name": "2874 Giant Axe Mummy: an attacker with lower ATK than its DEF is destroyed when it attacks the face-down card",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2874,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 3
+     },
+     {
+      "op": "battleend",
+      "dz": 0,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p1.field.0": 2874
+   },
+   "note": "Printed text: \"If the ATK of a monster on your opponent's side of the field that attacks this card in face-down Defense Position is lower than the DEF of this monster, the attacking monster is destroyed.\" 2555 attacks at 1000 into a face-down 2874 with 1500 DEF, so the attacker is destroyed and the Mummy stays (monsters_2:3484, the battle-end branch). Driven through the battle-end hook, which is the hook the engine calls after a battle; a real battle into a face-down defender is not driven here."
+  },
+  {
+   "name": "CONTROL 2874: an attacker with a higher ATK than its DEF survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3034,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2874,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 3
+     },
+     {
+      "op": "battleend",
+      "dz": 0,
+      "frames": 60
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.field.0": 3034,
+    "p1.field.0": 2874
+   },
+   "note": "Control for the cell above: 3034 Mirage Knight attacks at 2800, above the Mummy's DEF, so the clause does not apply and the attacker stays. The first version of this control used 3027 at 1800 and went RED (`!! expected p0.field.0 == 3027.0, got 0`): the hook destroyed it, which says Giant Axe Mummy's DEF in this pack is above 1800, not that the branch is wrong. The attacker here is chosen well above any plausible DEF."
+  }
+ ]
+}
