@@ -1316,3 +1316,17 @@ once. The case that forced this: a card-by-card scan matched on filenames and ca
 measured by a deferral test. The file that actually drives the clause is `yubel_battle.json`, named after the
 card family, and it holds three cards, two of which the same scan filed elsewhere. The coverage was there the
 whole time and the scan reported it missing.
+
+## A cell that asserts a defect as expected behaviour, with no answers, is green because it expects the bug (2026-12-09)
+
+Same family as shape 3 under "The four shapes of a false result". A cell whose `expect` describes what the game does today,
+and which declares no `answers`, goes green on a board where the game picked for the player. Nothing in the run says so: the
+prompt, if one opens, is answered by the pump's default row 0, and the expect was written from that board.
+
+Measured on Spell Shield Type-8 (2932): `shield8.json` has three cells and no `expect` at all, and the two-Spell cell
+resolves by the default row 0. Two Spells in hand and answers `[0]` versus `[1]` (leg_ss8_cost_choice.json, commit
+1436b20b) is what separates "the player is asked" from "the game picked the first Spell". A cell that cannot be wrong
+under either reading is not a measurement of the choice.
+
+Rule: if a card's text says the player chooses, the cell needs two candidates and two answer values, and its expects must
+differ between them. One answer value and one board cannot tell a choice from a default.
