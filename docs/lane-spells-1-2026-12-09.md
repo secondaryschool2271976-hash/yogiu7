@@ -158,17 +158,17 @@ That file is not evidence about those cards either way; do not quote it.
 | 962 | 7 Completed | equip | WORKS | s1_eq_l | no: ATK branch 1400->2100; the DEF branch is UNMEASURED, the port answers its own choice window |
 | 966 | The Flute of Summoning Dragon | normal | UNMEASURED | no cell written in this pass | yes: joey_flute4.json, joey_flute6.json |
 | 967 | Shield & Sword | normal | WORKS | s1_n_e | no: 1400/1200 reads 1200/1400 |
-| 968 | Graceful Charity | normal | UNMEASURED | no cell written in this pass | no |
+| 968 | Graceful Charity | normal | UNMEASURED | s1_n_h | no: PUMP GAP, the type-8 discard window needs `discard_pick` (in KNOWN_KEYS), not answers/list_picks |
 | 970 | Mesmeric Control | normal | UNMEASURED | no cell written in this pass | no |
 | 1001 | Fissure | normal | WORKS | s1_n_e | no: the 1200 monster dies, the 1300 survives, control red |
 | 1003 | Polymerization | normal | UNMEASURED | no cell written in this pass | yes: aa_reporter_kind_arm.json, batch_54_p_thundergiant.json |
-| 1004 | Remove Trap | normal | UNMEASURED | no cell written in this pass | no |
+| 1004 | Remove Trap | normal | UNMEASURED | s1_n_h | no: the Trap survives; its S/T-zone target window (msg 129) is not reached by the designate pick, same wall as 1009 |
 | 1006 | Blue Medicine | normal | WORKS | s1_n_a..d | no |
 | 1007 | Raimei | normal | WORKS | s1_n_a..d | no |
-| 1008 | Monster Reborn | normal | UNMEASURED | no cell written in this pass | yes: dtribe_2796.json, fd_optional_batch1.json |
+| 1008 | Monster Reborn | normal | WORKS | s1_n_h | no: 40 returns from the Graveyard to P0's field; windows msg 94/247 engine-answered, one card in the grave |
 | 1009 | De-Spell | normal | UNMEASURED | s1_n_g | no: the declared answer is still not consumed and the Spell survives; the S/T-zone target pick is not reaching the window |
 | 1010 | Pot of Greed | normal | WORKS | s1_n_a..d | yes: hero_rule2.json, negate_gates_5.json |
-| 1011 | Gravedigger Ghoul | normal | UNMEASURED | no cell written in this pass | no |
+| 1011 | Gravedigger Ghoul | normal | FAILS | s1_n_h | no: removes ONE of the two selected monsters (banish.count 1, expected 2) - windows msg 37/38 engine-answered, so re-test after the answer key lands |
 | 1012 | Burning Spear | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json |
 | 1013 | Gust Fan | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json |
 | 1014 | The Inexperienced Spy | normal | UNMEASURED | no cell written in this pass | no |
@@ -176,7 +176,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 1023 | Tribute to The Doomed | normal | UNMEASURED | no cell written in this pass | no |
 | 1024 | Soul Release | normal | UNMEASURED | no cell written in this pass | yes: ctl_contact_fusion_pile.json, ctl_contact_fusion_route.json |
 | 1025 | The Cheerful Coffin | normal | UNMEASURED | no cell written in this pass | no |
-| 1027 | Change of Heart | normal | UNMEASURED | no cell written in this pass | yes: god_phoenix_unaffected.json, kitab_joey_setmenu.json |
+| 1027 | Change of Heart | normal | WORKS | s1_n_h | no: control moves to P0 (field.any:5 true, P1 zone 0 empty); window msg 119 engine-answered, single legal target |
 | 1034 | Polymerization | normal | UNMEASURED | no cell written in this pass | yes: probe_3174_fixed.json |
 | 1036 | Last Day of Witch | normal | WORKS | s1_n_a..d | no |
 | 1037 | Exile of the Wicked | normal | WORKS | s1_n_a..d | yes: zz_monster_reincarnation.json |
@@ -388,3 +388,24 @@ that is why the two cards have one legal target each and no second monster on th
 would need the real answer key, which stays a named gap for the instrument lane.
 
 Lane total: **83 of 136 WORKS.**
+
+## Normal spells, third batch, and two keys the queue now needs (2026-12-09 22:44)
+
+`s1_n_h.json`, five cells, all with `answers: [0]` and a designate pick.
+
+- 1027 Change of Heart: control moves to P0 (`p0.field.any:5` true, P1 zone 0 empty). WORKS. Window msg 119 was
+  engine-answered and the board has one legal target.
+- 1008 Monster Reborn: the monster in P0's Graveyard comes back to the field. WORKS. Windows msg 94 and 247 were
+  engine-answered; the grave held exactly one card, so the pick is forced.
+- 1011 Gravedigger Ghoul: **FAILS as measured** - it removes ONE of the two selected monsters (`p1.banish.count`
+  read 1 against an expected 2). Its two selection windows (msg 37, msg 38) were engine-answered, so this goes on
+  the re-test list behind the answer key rather than being called broken today. The measurement itself is solid:
+  after the act, one monster is removed from play and one is still in the Graveyard.
+- 968 Graceful Charity: **UNMEASURED**, and the cause is a named key, not the card: `PUMP GAP ... type-8 discard
+  window opened with no discard_pick declared; the engine picks the card`. `discard_pick` is in `KNOWN_KEYS`; the
+  next cell that discards should use it instead of `answers`/`list_picks`.
+- 1004 Remove Trap: **UNMEASURED**, the Trap survives and its window (msg 129) is not reached - the same
+  S/T-zone-target wall as 1009 De-Spell. Both cards need whatever the instrument lane builds for a Spell/Trap zone
+  designate; the opponent-monster shape does not cover it.
+
+Lane total: **85 of 136 WORKS**, 2 FAILS (1068 Snatch Steal caveated, 1011 Gravedigger Ghoul pending re-test).

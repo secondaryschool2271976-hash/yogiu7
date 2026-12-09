@@ -1,0 +1,246 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1027 Change of Heart takes control of the opponent's monster",
+   "note": "Printed text: Select and control 1 opposing monster until the end of your turn. Single legal target on P1's side.",
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 260,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0
+      ],
+      "pick_p": 1,
+      "pick_loc": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:5": true,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "S1 N 1008 Monster Reborn revives a monster from the Graveyard",
+   "note": "Printed text: Select 1 Monster Card from either Graveyard and place it on the field. P0's grave holds 40 and the list has exactly one card.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1008,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "frames": 260,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0
+      ],
+      "pick_p": 0,
+      "pick_loc": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:40": true
+   },
+   "grave": [
+    [
+     40
+    ],
+    []
+   ]
+  },
+  {
+   "name": "S1 N 1011 Gravedigger Ghoul removes 2 monsters from the opponent's Graveyard from play",
+   "note": "Printed text: Select 2 Monster Cards from your opponent's Graveyard. These cards are removed from play. P1's grave holds exactly two monsters.",
+   "hand": [
+    [
+     1011
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1011,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1011,
+      "frames": 260,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0
+      ],
+      "pick_p": 1,
+      "pick_loc": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.banish.count": 2
+   },
+   "grave": [
+    [],
+    [
+     5,
+     26
+    ]
+   ]
+  },
+  {
+   "name": "S1 N 968 Graceful Charity draws 3 then discards 2",
+   "note": "Printed text: Draw 3 cards from your Deck, then discard any 2 cards from your hand. Asserts the two discards landing in the Graveyard.",
+   "hand": [
+    [
+     968
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 968,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 968,
+      "frames": 260,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 2
+   }
+  },
+  {
+   "name": "S1 N 1004 Remove Trap destroys the face-up Trap Card on the field",
+   "note": "Printed text: Destroys 1 face-up Trap Card on the field. P1 zone 5 holds the only face-up Trap.",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1004,
+      "frames": 260,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0
+      ],
+      "pick_p": 1,
+      "pick_loc": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  }
+ ]
+}
