@@ -1560,3 +1560,21 @@ The card must also be declared in the hand of the same player: `jst` sets from t
 (scenario p0 is engine p1). Without it the run prints "jst card N is not in engine pK's hand" and the cell takes a guard
 and a failure. leg_ss8_cost_choice_joey.json (commit 6f658001) is the working shape: 2932 in the hand, jst {p:0,
 card:2932, ready:true}, no `field` entry (a `field` S/T on Joey is refused: "Joey S/T placement is not translated").
+
+## Where a declared yes/no answer is consumed (2026-12-09)
+
+An optional effect raised during resolution needs its answer declared at the SCENARIO level:
+
+- `"answers": [1]` on the scenario: consumed, the effect runs.
+- the same key inside `act`: NOT consumed. The cell reports `PUMP GAP (declared choice not exercised, NOT a PASS
+  under --strict)` and reads RED even though the effect ran and the board shows it.
+- the same key inside a `steps` entry: same as `act`.
+
+Failure signature to recognise: a PUMP GAP line plus the cell RED, while the state lines show the effect did
+happen (measured on hero3182_miracle_pos.json, 3182 Sunrise's Miracle Fusion search). Move the declaration to the
+scenario level; do not weaken the assert to get past it.
+
+Two related traps from the same run:
+- a custom yes/no answered through the `picks` path sends `_answer(0)`, which is No, whatever the log prints.
+- `deck_top` is the only key that names a position in the Deck. `deck_only` is the deck POOL and the opening deal
+  draws 5 off it, so a card declared there lands in the hand, not the Deck.
