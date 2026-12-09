@@ -537,6 +537,13 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	if cid == 3295: # Neos Fusion: a Neos-material Fusion of exactly 2 in the Extra Deck, both in my hand, Deck or field
 		return not _nf_targets(duel, p).is_empty()
 	if cid == 3185: # Heroic Envoy: a "Heroic" MONSTER in the Deck, once per turn
+		# LOC IS THE RULE HERE, not a detail. The printed GY clause is not implemented (see the helper's NAMED GAP
+		# note), and this branch used to ignore loc, so asking about the Graveyard copy returned true and the Deck
+		# search then ran FROM THE GY: measured 2026-12-09, can_activate true, hand gained the Heroic monster,
+		# deck 35 -> 34. Only the activation menu's silence kept that from happening in play, which is one hook
+		# away from a card activating the wrong effect from the wrong place.
+		if loc != CustomDuelOps.LOC_HAND and loc != CustomDuelOps.LOC_FIELD_ST:
+			return false
 		return CustomDuelOps.can_hopt(duel, p, 3185, 1) and not _he_deck_monsters(duel, p).is_empty()
 	if cid == 3699: # Dark Calling: a Dark-Fusion-only Fusion in the Extra Deck whose materials are in my hand and/or GY
 		return not _dc_targets(duel, p).is_empty()
