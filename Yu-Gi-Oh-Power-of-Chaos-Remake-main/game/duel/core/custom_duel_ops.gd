@@ -3397,6 +3397,14 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 		# (bit 14 of the entry), so f56b9e0 lets it come back from the Graveyard later and a revive does not.
 		var fz: int = DuelMem.zone(target_p, z)
 		duel.m.set_u32(fz, duel.m.u32(fz) | 0x4000)
+		# The same fact as a zone flag and a per-(card, player) tally, so a hook that runs after the zone is cleared
+		# (on_destroyed has no zone argument) can still read it. 3183 Wake Up Your Elemental HERO is the first
+		# reader: its Warrior summon is gated on "if this Fusion Summoned card is destroyed". Written here rather
+		# than in the card, because this block is the one place the tree knows the summon came from the Extra Deck.
+		set_zflag_net(duel, target_p, z, "fusion_summoned", true)
+		var fs_tk: String = "%d:%d" % [cid, target_p & 1]
+		var fs_tally: Dictionary = state(duel).get_or_add("fusion_summoned_tally", {})
+		fs_tally[fs_tk] = int(fs_tally.get(fs_tk, 0)) + 1
 	net_rep_send_move(duel, 1, src_p, loc, i, target_p, 0, false, cid, (1 if def_pos else 0) | ((1 if face_up else 0) << 1), z)
 	if loc == LOC_DECK:
 		shuffle_deck(duel, src_p)

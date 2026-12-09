@@ -145,7 +145,7 @@
    "note": "Delta key: p0.grave.has:3263. The level-10 card stays in the GY, so cell 3's summon is the level filter and not 'any HERO Fusion in the GY'."
   },
   {
-   "name": "3183 Wake Up Your Elemental HERO destroyed: Special Summons a Warrior from the Deck (2566 Sparkman) because the hand holds none",
+   "name": "3183 POST-FIX: a copy placed by the fixture (never Fusion Summoned) is destroyed - the printed condition is \"If this Fusion Summoned card is destroyed\", so nothing is summoned. Until 2026-12-09 this cell asserted the summon (p0.field.any:2566 == true) and passed: it was measuring the defect, not the card.",
    "hand": [
     [],
     []
@@ -178,9 +178,9 @@
    ],
    "expect": {
     "p0.grave.has:3183": true,
-    "p0.field.any:2566": true
+    "p0.field.any:2566": false
    },
-   "note": "Delta keys: 3183 in the GY and a card on the field that was in the Deck. The arm reads the hand first and falls through to the Deck, which is the printed order."
+   "note": "Changed 2026-12-09 with the code fix. The before picture is kept as text here and as a live red control in lane_hero2534_f.json, which was run on the unpatched tree."
   },
   {
    "name": "3183 CONTROL: the same destruction with a non-Warrior (2554, race 14) on top of the Deck summons nothing",
@@ -215,7 +215,7 @@
     "p0.grave.has:3183": true,
     "p0.field.any:2554": false
    },
-   "note": "Delta key: p0.grave.has:3183. Nothing is summoned, so cell 5's Warrior is the race filter."
+   "note": "Kept as the race control of the predicate, but it no longer discriminates: with the Fusion-Summoned gate in place nothing is summoned either way. The discriminating pair for the gate is in lane_hero2534_f.json."
   }
  ]
 }
