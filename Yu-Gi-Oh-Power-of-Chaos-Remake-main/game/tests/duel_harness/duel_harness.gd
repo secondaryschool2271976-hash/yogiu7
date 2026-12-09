@@ -9798,6 +9798,19 @@ func _name_of(id: int) -> String:
 
 
 ## Append the prompt that is open right now on `target` (a Duel or a JoeyPresentationAdapter) to _prompt_log.
+## One place that reports a window the harness logged while the cell declared no answer. Called from BOTH loggers: the
+## rising-edge watcher in _process (the path a real list window takes) and _log_prompt (the fallback for a window that
+## opens and closes inside one frame). It lived only in the fallback for one run, and the level-up cell it was built for
+## printed nothing: the window opened, the engine answered it, and the line never ran.
+func _note_prompt(kind: String) -> void:
+	if _cell_answers_declared or _sc_allow_open:
+		return
+	_auto_answered += 1
+	if not _auto_answered_cells.has(_sc_cur):
+		_auto_answered_cells.append(_sc_cur)
+	print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): this cell declares no answer, so the ENGINE answered it - the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, kind])
+
+
 func _log_prompt(target, kind: String) -> void:
 	if target == null:
 		return
@@ -9813,14 +9826,7 @@ func _log_prompt(target, kind: String) -> void:
 				return   # _process already logged this open window on its rising edge; never log one window twice
 			var l: Dictionary = lv
 			_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1))})
-	# AUTO-ANSWERED: a window the harness logged while this cell declared no answer was answered by the engine. Skipped
-	# when the fixture declares allow_open_prompt - there the window is meant to stay open and the UNMEASURED path owns
-	# it, so counting it here would report an answer that was never given.
-	if not _cell_answers_declared and not _sc_allow_open:
-		_auto_answered += 1
-		if not _auto_answered_cells.has(_sc_cur):
-			_auto_answered_cells.append(_sc_cur)
-		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): this cell declares no answer, so the ENGINE answered it - the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, kind])
+	_note_prompt(kind)
 
 
 ## Route-independent list logging: a list window is logged when it OPENS (rising edge seen on a frame), whichever code
@@ -9838,6 +9844,7 @@ func _process(_dt: float) -> void:
 		_list_edge_logged = true
 		var l: Dictionary = lv
 		_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1))})
+		_note_prompt("list")
 	elif not open_now:
 		_list_edge_logged = false
 
