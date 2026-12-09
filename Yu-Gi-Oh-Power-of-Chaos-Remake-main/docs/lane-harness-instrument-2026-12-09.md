@@ -394,3 +394,21 @@ validator refuses that location, or the click state was gone on the frame the ac
 shape behind "monster-zone targets apply, S/T targets do not" (1213/1181 vs 1539/1158). The probe that
 separates them: print `0xa114a8`, `m.u16(e)`, the `(p, z)` passed and the return of `f54f910(effect, p, z)`
 at the accept, for a monster-target window and an S/T-target window in the same run.
+
+### Only a window the engine is asking a TARGET in is answered
+
+"Any open dialog" was wrong in the other direction: spells-2 measured msg 235 on 5451e4a6 - a DISCARD prompt
+("Discard from your hand.") - and the feed would have answered it as if it were a designation, while the
+loud line invited the next lane to add 235 to `DESIGNATE_MSGS`. The state that says "this is a target
+question" is the engine's own selection mask: `f57a060` ORs the requested mask into
+`ui_target_selection_mask` when a selection routine asks. The feed captures that value when the pick starts
+and only treats an open window as the designate window when the mask has moved since. Otherwise it prints
+`!! DESIGNATE msg=N literal='...' is open but the engine has NOT asked for a target ... do not add this id
+to DESIGNATE_MSGS` and leaves the window alone.
+
+**Open question from the A/B on this build** (`probe_1004_accept_ab.json`): both the normal 1004 cell and
+the same cell with `designate_accept: -1` are green, and neither prints an accept line - i.e. the click
+alone took the trap. That contradicts the earlier `probe_1004_click.json` run where the same board with
+`designate` only stayed open and the trap survived. The patches between those runs should be inert when no
+accept fires, so one of the two readings is wrong and the next run should settle it before any lane leans
+on "the click alone is enough".
