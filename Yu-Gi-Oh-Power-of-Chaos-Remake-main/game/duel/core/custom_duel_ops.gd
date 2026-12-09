@@ -127,7 +127,7 @@ const ZONE_FLAG_KEYS := ["lv_bonus", "unaffected_until_turn"]
 const EYES_RESTRICT_IDS := [730, 1334, 2614]
 const SPHINX_IDS := [2835, 2909, 2910]
 const GADGET_IDS := [1409]
-const MAGNET_IDS := []
+const MAGNET_IDS := [737, 756, 800]
 
 const NATIVE_MONSTER_REBORN := 1008
 const NATIVE_POT_OF_GREED := 1010
