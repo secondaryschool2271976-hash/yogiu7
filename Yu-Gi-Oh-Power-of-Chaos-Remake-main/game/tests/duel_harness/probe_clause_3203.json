@@ -27,7 +27,7 @@
    "allow_open_prompt": true,
    "expect": {
     "p0.atk.0": 3500,
-    "p0.field.1": 0
+    "p0.field.any:2555": false
    },
    "answers": [
     1

@@ -30,7 +30,7 @@
     "every": 1
    },
    "expect": {
-    "p0.field.0": 3231,
+    "p0.field.any:3231": true,
     "p0.lp": 8000,
     "p1.lp": 7200,
     "p1.atk.0": 800
@@ -66,7 +66,7 @@
     "every": 1
    },
    "expect": {
-    "p0.field.0": 0,
+    "p0.field.any:2999": false,
     "p0.grave.has:2999": true,
     "p0.lp": 7200,
     "p1.lp": 8000

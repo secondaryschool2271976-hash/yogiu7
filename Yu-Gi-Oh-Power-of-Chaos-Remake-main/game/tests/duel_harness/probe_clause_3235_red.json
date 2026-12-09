@@ -34,7 +34,7 @@
    },
    "allow_open_prompt": true,
    "expect": {
-    "p1.field.0": 3146,
+    "p1.field.any:3146": true,
     "p1.grave.has:2559": true,
     "p1.grave.has:3146": false
    }

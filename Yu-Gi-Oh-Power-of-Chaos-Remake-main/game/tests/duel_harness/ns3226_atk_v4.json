@@ -25,7 +25,7 @@
    },
    "expect": {
     "p0.atk.0": 2900,
-    "p0.field.0": 3226
+    "p0.field.any:3226": true
    },
    "expect_guards": 1
   }

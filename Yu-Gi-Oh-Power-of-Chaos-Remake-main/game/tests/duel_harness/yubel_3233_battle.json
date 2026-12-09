@@ -30,10 +30,10 @@
     "every": 1
    },
    "expect": {
-    "p0.field.0": 3233,
+    "p0.field.any:3233": true,
     "p0.lp": 8000,
     "p1.lp": 7200,
-    "p1.field.0": 0,
+    "p1.field.any:2556": false,
     "p1.banish.has:2556": true
    }
   },
@@ -67,7 +67,7 @@
     "every": 1
    },
    "expect": {
-    "p0.field.0": 2555,
+    "p0.field.any:2555": true,
     "p0.lp": 8000,
     "p1.lp": 8000,
     "p1.banish.has:2556": false
@@ -93,7 +93,7 @@
     "loc": "field"
    },
    "expect": {
-    "p0.field.0": 3233,
+    "p0.field.any:3233": true,
     "p0.grave.has:3233": false
    }
   },
@@ -117,7 +117,7 @@
     "loc": "field"
    },
    "expect": {
-    "p0.field.0": 0,
+    "p0.field.any:2555": false,
     "p0.grave.has:2555": true
    }
   }

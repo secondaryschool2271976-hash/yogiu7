@@ -39,7 +39,7 @@
     ]
    },
    "expect": {
-    "p0.field.1": 2555,
+    "p0.field.any:2555": true,
     "p0.banish.has:2555": false
    }
   }

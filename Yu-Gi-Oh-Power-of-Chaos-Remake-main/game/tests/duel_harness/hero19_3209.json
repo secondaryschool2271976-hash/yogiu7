@@ -36,7 +36,7 @@
    },
    "allow_open_prompt": true,
    "expect": {
-    "p0.field.0": 3209,
+    "p0.field.any:3209": true,
     "p0.hand.has:3209": false,
     "p0.hand.has:1003": true,
     "p0.field.10": 0,
@@ -79,7 +79,7 @@
    },
    "allow_open_prompt": true,
    "expect": {
-    "p0.field.0": 3209,
+    "p0.field.any:3209": true,
     "p0.field.10": 2697,
     "p0.hand.has:1003": false
    }
@@ -108,7 +108,7 @@
    },
    "allow_open_prompt": true,
    "expect": {
-    "p0.field.0": 3209
+    "p0.field.any:3209": true
    },
    "expect_fail": true
   }

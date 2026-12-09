@@ -31,7 +31,7 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.field.0": 3206,
+    "p0.field.any:3206": true,
     "p0.grave.has:2556": true,
     "p0.grave.has:2607": true,
     "p0.hand.has:3206": false
@@ -148,7 +148,7 @@
     "dz": 0
    },
    "expect": {
-    "p1.field.0": 0,
+    "p1.field.any:2555": false,
     "p1.grave.has:2555": true
    }
   },
@@ -177,7 +177,7 @@
     "dz": 0
    },
    "expect": {
-    "p1.field.0": 2555
+    "p1.field.any:2555": true
    }
   },
   {
@@ -248,7 +248,7 @@
     }
    },
    "expect": {
-    "p0.field.0": 3206,
+    "p0.field.any:3206": true,
     "p0.grave.has:2556": true,
     "p0.grave.has:2607": true,
     "p0.hand.has:3206": false

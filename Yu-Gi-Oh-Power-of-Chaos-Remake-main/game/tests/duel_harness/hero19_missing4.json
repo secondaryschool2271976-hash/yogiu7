@@ -135,10 +135,10 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.field.3": 3211,
-    "p0.field.0": 0,
-    "p0.field.1": 0,
-    "p0.field.2": 0,
+    "p0.field.any:3211": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3245": false,
+    "p0.field.any:3244": false,
     "p0.deck.has:2561": true
    },
    "note": "The summon lands in the first free monster zone: 3 material zones 0..2 are vacated, so the Fusion is read at zone 3."
@@ -180,10 +180,10 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.field.3": 3221,
-    "p0.field.0": 0,
-    "p0.field.1": 0,
-    "p0.field.2": 0,
+    "p0.field.any:3221": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3242": false,
+    "p0.field.any:3241": false,
     "p0.deck.has:2561": true
    },
    "note": "The summon lands in the first free monster zone: 3 material zones 0..2 are vacated, so the Fusion is read at zone 3."

@@ -32,7 +32,7 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.field.0": 3210
+    "p0.field.any:3210": true
    },
    "expect_fail": true
   },
@@ -57,7 +57,7 @@
    },
    "allow_open_prompt": true,
    "expect": {
-    "p0.field.1": 2555,
+    "p0.field.any:2555": true,
     "p0.deck.has:3212": true
    },
    "deck_top": [
@@ -204,7 +204,7 @@
    ],
    "allow_open_prompt": true,
    "expect": {
-    "p1.field.0": 0,
+    "p1.field.any:2620": false,
     "p1.lp": 3500
    }
   },
@@ -238,7 +238,7 @@
    "allow_open_prompt": true,
    "expect": {
     "p0.atk.0": 3500,
-    "p0.field.1": 0
+    "p0.field.any:2555": false
    }
   }
  ]

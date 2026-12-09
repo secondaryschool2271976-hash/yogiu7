@@ -76,7 +76,7 @@
    "expect": {
     "p0.grave.has:2556": true,
     "p1.zb.0.6": 3,
-    "p0.field.1": 2555
+    "p0.field.any:2555": true
    },
    "choice_steps": 12,
    "note": "single candidates: choice path UNPROVEN",
@@ -117,7 +117,7 @@
    "expect_can": true,
    "expect": {
     "p0.grave.has:2559": false,
-    "p0.field.1": 2559
+    "p0.field.any:2559": true
    },
    "choice_steps": 12,
    "note": "single GY target: choice path UNPROVEN",

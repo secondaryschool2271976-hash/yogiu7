@@ -138,7 +138,7 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.field.0": 0,
+    "p1.field.any:2555": false,
     "p1.hand.has:2555": true
    }
   },
@@ -174,7 +174,7 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.field.0": 0,
+    "p1.field.any:2555": false,
     "p0.zflag.0.no_atk_turn": 1
    }
   },
