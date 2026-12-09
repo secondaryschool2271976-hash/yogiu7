@@ -2395,7 +2395,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		3117: # D.D. Designator
 			var dd_cb := func(decl: int) -> void:
 				var hc: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
-				if decl == -2 and hc > 0: # no dialog possible (CPU/headless): keep the old automatic hit
+				# -2 is this effect's own "could not ask" value: the fallback below at
+				# custom_effects_spells.gd:2417 passes it when ask_declare returns false (CPU, network peer,
+				# replay, no screen, headless). It is NOT -1, which ask_declare passes when the player closes
+				# the picker without choosing (custom_duel_ops.gd:5616-5623), so only -2 takes the automatic hit.
+				if decl == -2 and hc > 0:
 					decl = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, 0))
 				var found := -1
 				for hi in hc:

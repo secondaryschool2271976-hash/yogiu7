@@ -991,7 +991,10 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 					"Blaze Cannon: ¿Sacrificar los otros monstruos que no atacaron para subir el ATK de Ra?",
 					"Blaze Cannon: Tribute the other monsters that did not attack to boost Ra's ATK?"), blaze_gain)
 	# King's Sarcophagus (3400): at the start of the Damage Step a "Horus" monster that battles an opponent's monster may
-	# send that monster to the GY. Same window as Blaze Cannon above (the Damage Step itself has no dialog).
+	# send that monster to the GY. Same window as Blaze Cannon above: the question is asked HERE, at attack declare, by
+	# the ask_optional in CustomEffectsHorus.on_battle_start (custom_effects_horus.gd:415). The Damage Step opens no
+	# prompt of its own: on_damage_calc (custom_card_effects.gd:981) and on_battle_damage (custom_card_effects.gd:1041)
+	# contain no ask_optional, which is why the printed "start of the Damage Step" timing lands in this window.
 	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5:
 		CustomEffectsHorus.on_battle_start(duel, atk_p, atk_z, def_p, def_z)
 	# Dark Sanctuary (3610): when an opponent's monster declares an attack, toss a coin; on heads negate the attack and
