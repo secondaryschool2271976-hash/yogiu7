@@ -426,6 +426,11 @@ func _process(_delta: float) -> void:
 		if Lan.peer_surrendered:
 			_finish_online_forfeit_win("surrender")
 			return
+		if Lan.peer_timed_out:
+			# El rival se cerro el turno hasta el umbral y concedio: gano yo, y el cartel dice que se
+			# le acabo el tiempo, no que se rindio.
+			_finish_online_forfeit_win("timeout_peer")
+			return
 		var net_lost := Lan.terminated or (_duel.m.u8(0xa133f2) & 0x10) != 0
 		if net_lost and _duel.winner() == 0:
 			_handle_online_disconnect()
@@ -1748,7 +1753,7 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 		if not _online_timer.may_claim():
 			# Este lado lleva cerrandose solo hasta el umbral: en vez de reclamar, CONCEDE. Reclamar
 			# aqui es lo que hacia ganar al que no juega (defecto reportado, telegram 78234011).
-			Lan.send_surrender()
+			Lan.send_timeout_concede()
 			lost = true
 		else:
 			# La reclamacion lleva mi cuenta de cierres automaticos: es la unica evidencia de quien
@@ -1783,11 +1788,11 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	elif lost:
 		_text = "انتهى وقتك — خسرت المبارزة!" if Assets.lang == "a" else ("Se agotó tu tiempo — perdiste." if Assets.lang == "s" else "You timed out — you lose.")
 	elif Assets.lang == "a":
-		_text = "انتهى وقت الخصم — فزت بالمبارزة!" if reason == "timeout" else "انقطع اتصال الخصم — فزت بالمبارزة!"
+		_text = "انتهى وقت الخصم — فزت بالمبارزة!" if reason in ["timeout", "timeout_peer"] else "انقطع اتصال الخصم — فزت بالمبارزة!"
 	elif Assets.lang == "s":
-		_text = "Se agotó el tiempo del rival — ¡ganaste!" if reason == "timeout" else "El rival se desconectó — ¡ganaste!"
+		_text = "Se agotó el tiempo del rival — ¡ganaste!" if reason in ["timeout", "timeout_peer"] else "El rival se desconectó — ¡ganaste!"
 	else:
-		_text = "Opponent timed out — you win!" if reason == "timeout" else "Opponent disconnected — you win!"
+		_text = "Opponent timed out — you win!" if reason in ["timeout", "timeout_peer"] else "Opponent disconnected — you win!"
 	var banner := _label(Vector2(240, 28), Vector2(540, 32), 16)
 	banner.z_index = 95
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

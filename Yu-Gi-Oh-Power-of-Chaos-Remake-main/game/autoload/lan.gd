@@ -49,6 +49,9 @@ const CLOSE_ACK := 0xfe03
 const FORFEIT_NOTICE := 0xfe04
 ## El rival se rindio: la victoria es nuestra.
 const SURRENDER_NOTICE := 0xfe06
+## El rival concede por tiempo agotado (se cerro su turno hasta el umbral). Se distingue de la
+## rendicion porque el jugador que gana tiene que leer "se le acabo el tiempo", no "se rindio".
+const TIMEOUT_NOTICE := 0xfe07
 ## Chat entre los jugadores del duelo: u16 tipo + UTF-8 del texto, ya saneado y
 ## limitado por el emisor; se vuelve a sanear al recibir. Requiere
 ## PROTOCOL_VERSION 3: una compilacion antigua lo meteria en la cola del motor.
@@ -126,6 +129,8 @@ var peer_forfeited := false
 var peer_auto_ends := -1
 ## true si el rival se rindio (SURRENDER_NOTICE).
 var peer_surrendered := false
+## true si el rival concedio por tiempo agotado (TIMEOUT_NOTICE).
+var peer_timed_out := false
 ## Partidas encontradas al buscar: {name, game, address, port, seen}.
 var sessions: Array[Dictionary] = []
 ## Contador de paquetes en curso de Joey (5bd0f0): +1 al enviar, -1 al recibir los tipos de
@@ -450,6 +455,12 @@ func send_forfeit_claim(auto_ends: int) -> void:
 
 
 ## Rendicion voluntaria: avisa al rival antes de cerrar para que cuente como victoria suya.
+func send_timeout_concede() -> void:
+	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
+	if has_link and _remote_peer != 0 and state == State.CONNECTED:
+		_send_control(TIMEOUT_NOTICE)
+
+
 func send_surrender() -> void:
 	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
 	if has_link and _remote_peer != 0 and state == State.CONNECTED:
@@ -746,6 +757,7 @@ func _reset(player_name: String, game_id: String) -> void:
 	peer_forfeited = false
 	peer_auto_ends = -1
 	peer_surrendered = false
+	peer_timed_out = false
 	_ws_opened = false
 	_ws_role_sent = false
 	_ws_paired = false
@@ -849,6 +861,9 @@ func _handle_game_packet(packet: PackedByteArray) -> void:
 		return
 	if kind == SURRENDER_NOTICE:
 		peer_surrendered = true
+		return
+	if kind == TIMEOUT_NOTICE:
+		peer_timed_out = true
 		return
 	if kind == CLOSE_NOTICE:
 		_remote_close_requested = true
@@ -1147,7 +1162,7 @@ func in_grace() -> bool:
 
 ## Relay reasons that open the window. remote_close (the rival chose to leave), local_* (my own link) and surrender do not.
 func grace_eligible() -> bool:
-	return peer_left_reason in ["disconnected", "error", "timeout"] and not peer_surrendered and not peer_forfeited
+	return peer_left_reason in ["disconnected", "error", "timeout"] and not peer_surrendered and not peer_forfeited and not peer_timed_out
 
 
 ## Window start: the moment the survivor was told the rival is gone (the relay's peer_left). The same clock for every
