@@ -1941,3 +1941,27 @@ The four ways this cost a report in one week, all paid for:
 2. One claim, two owners. A fact relayed from another lane is a claim to check against your own tree; a lane's description of the instrument is a hypothesis until the act kind, the reader and the call site agree.
 3. Instrument the path that runs, not the path you read. The auto-answer line was first placed in the fallback logger, which a real list window never touches, so it was silent on exactly the cells it was built to catch.
 4. A stub is not the implementation (above).
+
+## A proof names the instrument that produced it (2026-12-09)
+
+Every measured claim in a commit message or a report carries the harness md5 and line count of the instrument that produced it, next to the result and not only in the trailer. The reason is not bookkeeping: two proof sets stopped reproducing within one day of being written.
+
+- The setup guard's cited firing case was 2667 Toon Cannon Soldier with no Toon World. On 39ff11ec it printed `field={ } gy=[2667]`; on eb2456d9 the same cell prints `field={ 0: "2667@1400" }` because the Toon family fix changed what the continuous-enforce pass does to it. 2602 and 2706 still fire; 2667 does not.
+- The auto-answer reporter's negative arm was zzl_one, a cell that opened a list window with no declared answer. On the older pin it printed the line; on eb2456d9 the same fixture opens the window and prints nothing.
+
+A proof that quietly stops reproducing is how a guard gets trusted for something it no longer checks. The md5 on the line is what makes the next reader able to tell.
+
+## The setup guard, and the two states it does not cover (2026-12-09)
+
+A cell whose declared `field` entry is not on the board when the act runs now prints `!! FIELD ENTRY LOST AT SETUP '<cell>': player N zone Z declared <id> (<name>), board now holds <id>` and is charged to the guard count, not to the cell's assertions, so a cell cannot stay green by declaring the empty board it ends up with. It resolves a name through `_id()` (`duel_harness.gd:2805`); a name that resolves to nothing gets its own line, `FIELD ENTRY NAME NOT RESOLVED AT SETUP`, and is not counted as a loss, because "could not check" and "was not there" are different facts.
+
+Two states are outside it:
+
+- A card that landed and was then removed. The continuous-enforce pass runs after the field gate and destroys a card that does not satisfy its own requirement: 2667, 2669, 2670, 2671 and 2672 with no face-up Toon World (2668 is exempt by its own text), 2602 Malefic Cyber End with no field spell, 2706 Gradius' Option with no Gradius. On pins before the Toon family fix the guard caught the Toon family too; now it catches 2602 and 2706 and the Toon cards stay. Declare the requirement the card needs (Toon World 954 goes at zone 5, the S/T row) or the cell measures a destruction.
+- A card declared by name whose name resolves but whose id is not what the board holds. The guard compares ids, so a name that resolves to the wrong card is silent.
+
+## Instrument limit: `attack_declare` cannot see a refused declaration (2026-12-09)
+
+`duel_harness.gd:4380` calls `CustomCardEffects.on_attack_declare(...)` as a bare statement and discards its return value, and both shipped ports do the same (`duel_port_m.gd:1488`, `joey_port_t.gd:259`). The refusal is computed and thrown away, so the declaration proceeds.
+
+Measured: 3215 Grandmerge is Level 6 with a printed "cannot attack monsters with an equal or lower Level", the guard exists at `custom_effects_monsters_2.gd:2935-2939` and returns false correctly, and both the direct attack op and the input-declared route let the attack resolve against a Level 4 defender. Until a caller honours that return, `attack_declare` cannot measure any guard in either Monsters layer, and a cell that looks like it tests an attack restriction is testing the engine's own gate rather than the card's.
