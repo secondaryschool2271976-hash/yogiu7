@@ -345,7 +345,10 @@ card that measures what the existing handler actually does.
 | 2761 | Thunder Nyan Nyan | **MEASURED GREEN** via `summon_post`, static (section 11a) |
 | 2782 | Cave Dragon | **MEASURED GREEN** for the Normal Summon clause (section 11c); the attack clause needs the battle driver |
 | 2742 | Possessed Dark Soul | **MEASURED GREEN** - `deadlane_2742_possessed_dark_soul.json` (section 11d) |
-| 2721 | Gray Wing | **MEASURED GREEN** - `deadlane_2721_gray_wing.json` (section 11e); the double attack itself needs the battle driver |
+| 2721 | Gray Wing | **MEASURED GREEN** - `deadlane_2721_gray_wing.json` (section 11e); the double attack itself is unmeasured |
+| 2730 | Fushi No Tori | **MEASURED GREEN** - spirit return via `seq` (section 11g) |
+| 2712 | Airknight Parshath | **MEASURED GREEN** for the battle-damage draw (section 11h); piercing needs a DEF-position defender |
+| 2723 | Spear Dragon | **MEASURED GREEN** for the position change (section 11h); piercing needs a DEF-position defender |
 | 2665, 2723, 2761, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 | rest | queued, ladder-deck order |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
@@ -421,10 +424,11 @@ already set) and the flag it writes is `multi_atk_2`.
 `{"kind":"activate","card":2721,"loc":"field","z":0,"dlg_ans":1}` discards one card (the run's after line moves 2522 to
 the GY) and `p0.zflag.0.multi_atk_2 == 1` (GREEN, asserted=1). `--control`: `controls=1 caught=1 holes=0`.
 
-**`clear_hand` empties the OPPONENT's hand, not the acting player's.** My first control used it to make the activation
-illegal and read CONTROL BROKEN instead: the run's after line shows P1's hand emptied and its five cards in P1's GY
-while P0 still held six. The control that works is the phase: the same board declared with `"phase": 3` is outside Main
-Phase 1, the activation is not legal, and `p0.zflag.0.multi_atk_2` reads false.
+**`clear_hand` takes a player index** (`duel_harness.gd:3993-3998`): `clear_hand: 0` clears P0's hand, `clear_hand: 1`
+clears P1's, and it does take declared cards with it. My first control wrote `"clear_hand": true`, which lands on P1, so
+it emptied the opponent's hand and read CONTROL BROKEN - the key did what it was told and my fixture asked the wrong
+question. The control that works is the phase: the same board declared with `"phase": 3` is outside Main Phase 1, the
+activation is not legal, and `p0.zflag.0.multi_atk_2` reads false.
 
 UNMEASURED: the double attack itself (two legal attacks in the Battle Phase). That is the battle driver again.
 
@@ -442,3 +446,38 @@ UNMEASURED: the double attack itself (two legal attacks in the Battle Phase). Th
 
 So the honest blocker list for this bucket is: a two-act cell (hook or destruction, then a phase tick) for 2701, 2730,
 2739, and the battle driver for the rest.
+
+### 11g. 2730 Fushi No Tori - the `seq` act does the summon and the turn in one cell
+
+`seq` (`duel_harness.gd:9545`) runs several steps in one duel: `normal_summon`, `next_turn`, `end_turn`, and plain
+`activate`. That closes the two-act gap for spirits.
+
+`deadlane_2730_fushi_no_tori.json`: hand 2730, `{"kind":"seq","steps":[{"op":"normal_summon","p":0,"card":2730},
+{"op":"end_turn","p":0,"frames":220}]}`. The run shows `SEQ normal_summon ... id=2730 mask=0x11 normal=true`, the card on
+the field at `field={0: "2730@1200"}`, and after `end_turn` it is back in the hand with the field empty. Claims:
+`p0.hand.has:2730` true and `p0.field.0 == 0`. Control: the same sequence with 2555 Avian (a non-Spirit) leaves it on
+the field, so the same claims fail. `--control`: `controls=2 caught=2 holes=0`.
+
+Two things this taught. A `seq` act takes its before-snapshot after the steps run, so the harness reads the return as an
+unchanged value and the cell needs `allow_static_expect`; the control is what proves the claim is about the card. And
+`seq`'s `normal_summon` step has no Tribute path, so 2701 Great Long Nose (Level 5) cannot be summoned that way: the run
+prints `mask=0x0 normal=false`. 2701 stays queued behind a Tribute-summon step.
+
+### 11h. 2712 Airknight Parshath and 2723 Spear Dragon - real battles, measured
+
+Battle shape (from `bdf_2883_falcos_deck.json`): `st_native` steps `next_turn n:1`, `next_turn n:1`, then
+`attack {p, z, dz, dlg_ans:1, frames:300}`. `deadlane_2712_2723_piercing.json`, four cells, all GREEN, and
+`--control`: `controls=5 caught=5 holes=0`.
+
+| cell | board | claims | verdict |
+| --- | --- | --- | --- |
+| 2712 | 2712 (1900) attacks 2555 (1000 ATK) | `p1.lp == 7100`, `p0.hand.count == 7`, `p1.grave.has:2555` | GREEN, asserted=3 |
+| 2712 control | 37 Gaia (2300) attacks the same | `p0.hand.count == 7` must fail | GREEN as a control |
+| 2723 | 2723 (1900) attacks 2555 | `p0.atkpos.0` false, `p1.grave.has:2555` | GREEN, asserted=2 |
+| 2723 control | 37 Gaia attacks the same | `p0.atkpos.0` false must fail | GREEN as a control |
+
+So Parshath draws on battle damage and Spear Dragon really does change to Defence Position after attacking.
+
+UNMEASURED for both: the piercing clause itself. It needs the defender in Defence Position, and the fixture places
+monsters in Attack Position; a cell that declares a DEF-position defender needs a placement key the harness does not
+have yet (or a card whose own effect puts it in Defence first).
