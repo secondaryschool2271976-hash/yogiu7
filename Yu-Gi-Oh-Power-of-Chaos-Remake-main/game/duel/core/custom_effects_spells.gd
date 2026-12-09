@@ -766,7 +766,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		3117: # D.D. Designator
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
 		3118: # Gryphon's Feather Duster
-			return CustomDuelOps.count_st(duel, p, true) > 1
+			# Al menos 1 Magia/Trampa propia: la regla OCG de la carta analoga cubre el caso vacio
+			# (yugipedia Card_Rulings:Harpie's_Feather_Duster, OCG: "You cannot activate Harpie's Feather Duster
+			# if your opponent controls no Spell/Trap Cards"). El texto impreso no escribe condicion, pero con
+			# cero cartas no hay nada que destruir. "> 1" era mas estricto que la regla: con una sola carta
+			# propia la activacion se rechazaba (medido, celda 1 de gryphons_feather_duster_3118.json).
+			return CustomDuelOps.count_st(duel, p, true) > 0
 		3900: # Monster Reincarnation: a card from the hand is the cost, a monster in the GY is the target
 			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true) >= 0
 	return false
