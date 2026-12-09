@@ -1,0 +1,4 @@
+{"scenarios":[
+ {"name":"2731 Frontier Wiseman negates a Spell that targets a Warrior-Type monster you control and destroys it. Printed: 'Negate any Spell effects that target a Warrior-Type monster you control, and if you do, destroy that card.' Board: 2731 plus 37 Gaia (Warrior); 3016 Gravity Axe targets Gaia.","lang":"e","hand":[[3016],[]],"field":[[{"card":2731,"zone":0,"c":0},{"card":37,"zone":1,"c":0}],[]],"act":{"p":0,"kind":"activate","card":3016,"loc":"hand","dlg_ans":1,"list_picks":[0],"declare_picks":[0]},"expect":{"p0.grave.has:3016":true,"p0.atk.1":2300}},
+ {"name":"CONTROL 2731: without the Wiseman the same Gravity Axe equips Gaia and raises its ATK, so the destroy claim must fail","lang":"e","hand":[[3016],[]],"field":[[{"card":37,"zone":1,"c":0}],[]],"act":{"p":0,"kind":"activate","card":3016,"loc":"hand","dlg_ans":1,"list_picks":[0],"declare_picks":[0]},"expect":{"p0.grave.has:3016":true,"p0.atk.1":2300},"expect_fail":true}
+]}

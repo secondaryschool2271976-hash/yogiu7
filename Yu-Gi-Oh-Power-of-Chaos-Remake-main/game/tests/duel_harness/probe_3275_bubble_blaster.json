@@ -1,0 +1,4 @@
+{"scenarios":[
+ {"name":"3275 Bubble Blaster equipped to 2556 Bubbleman: what ATK does the engine read","lang":"e","field":[[{"card":2556,"zone":0,"c":0},{"card":3275,"zone":5,"c":0}],[]],"preequip":[{"p":0,"eq":5,"tgt":0}],"act":{"p":0,"kind":"standby_tick","turn_p":0},"record_only":true,"record_reason":"records the ATK the engine reads for Bubbleman with Bubble Blaster equipped, and whether the equip link is even created; no expect key is claimed because the question is whether the engine already does this"},
+ {"name":"CONTROL 3275: same card equipped to a different monster","lang":"e","field":[[{"card":37,"zone":0,"c":0},{"card":3275,"zone":5,"c":0}],[]],"preequip":[{"p":0,"eq":5,"tgt":0}],"act":{"p":0,"kind":"standby_tick","turn_p":0},"record_only":true,"record_reason":"records what the engine does when the equip is illegal (Gaia instead of Bubbleman), which is the control for the cell above"}
+]}

@@ -1,0 +1,97 @@
+{
+ "scenarios": [
+  {
+   "name": "2611 Millennium Scorpion gains 300 ATK when it destroys a monster by battle. Printed: 'Each time this card destroys 1 monster on your opponent's side of the field by battle and sends it to the Graveyard, this card gains 300 ATK.' Base 2000, so one destruction reads 2300.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2611,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "CONTROL 2611: 37 Gaia (base 2300) destroys the same monster and gains nothing, so a 2600 claim - what a +300 gain would read - must fail",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2600
+   },
+   "expect_fail": true,
+   "note": "Gaia's own ATK is 2300, so a 2300 control claim passes by coincidence; 2600 is the value only a +300 gain would produce"
+  }
+ ]
+}

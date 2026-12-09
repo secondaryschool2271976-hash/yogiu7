@@ -1,0 +1,189 @@
+{
+ "scenarios": [
+  {
+   "name": "2712 Airknight Parshath: attacks 2555 (1000 ATK) and inflicts battle damage, so it draws 1. Printed: 'If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. If this card inflicts battle damage to your opponent: Draw 1 card.'",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2712,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7100,
+    "p0.hand.count": 7,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "2723 Spear Dragon: after it attacks it is changed to Defense Position. Printed: 'If this card attacks a Defense Position monster, inflict piercing battle damage. If this card attacks, it is changed to Defense Position at the end of the Damage Step.'",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2723,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": false,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "CONTROL 2712: 37 Gaia (2300) attacks the same 2555 and does not draw, so the draw claim must fail",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 7
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "CONTROL 2723: 37 Gaia attacks the same 2555 and stays in Attack Position, so the position claim must fail",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

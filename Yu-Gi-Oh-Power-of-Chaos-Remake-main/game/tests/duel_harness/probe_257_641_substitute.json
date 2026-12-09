@@ -1,0 +1,149 @@
+{
+ "scenarios": [
+  {
+   "name": "SANITY fusion 36 (Gaia 37 + Curse of Dragon 38): the validator must say yes",
+   "lang": "e",
+   "hand": [
+    [
+     37,
+     38
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 37,
+    "loc": "hand",
+    "kind": "fusion_list"
+   },
+   "record_only": true,
+   "record_reason": "records the engine's own fusion validator result (the FL print) for this material set; the harness has no expect key for that result, so nothing here is a claim"
+  },
+  {
+   "name": "257 Beastking of the Swamps in place of Curse of Dragon 38 for fusion 36",
+   "lang": "e",
+   "hand": [
+    [
+     37,
+     257
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 37,
+    "loc": "hand",
+    "kind": "fusion_list"
+   },
+   "record_only": true,
+   "record_reason": "records the engine's own fusion validator result (the FL print) for this material set; the harness has no expect key for that result, so nothing here is a claim"
+  },
+  {
+   "name": "641 Mystical Sheep #1 in place of Masaki 292 for fusion 14 (Flame Swordsman)",
+   "lang": "e",
+   "hand": [
+    [
+     141,
+     641
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     14
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 141,
+    "loc": "hand",
+    "kind": "fusion_list"
+   },
+   "record_only": true,
+   "record_reason": "records the engine's own fusion validator result (the FL print) for this material set; the harness has no expect key for that result, so nothing here is a claim"
+  },
+  {
+   "name": "TWO substitutes in one fusion (257 + 641) for fusion 36 must be refused",
+   "lang": "e",
+   "hand": [
+    [
+     257,
+     641
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 257,
+    "loc": "hand",
+    "kind": "fusion_list"
+   },
+   "record_only": true,
+   "record_reason": "records the engine's own fusion validator result (the FL print) for this material set; the harness has no expect key for that result, so nothing here is a claim"
+  },
+  {
+   "name": "CONTROL: 37 + an unrelated monster 2555 offers no fusion 36",
+   "lang": "e",
+   "hand": [
+    [
+     37,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 37,
+    "loc": "hand",
+    "kind": "fusion_list"
+   },
+   "record_only": true,
+   "record_reason": "records the engine's own fusion validator result (the FL print) for this material set; the harness has no expect key for that result, so nothing here is a claim"
+  }
+ ]
+}
