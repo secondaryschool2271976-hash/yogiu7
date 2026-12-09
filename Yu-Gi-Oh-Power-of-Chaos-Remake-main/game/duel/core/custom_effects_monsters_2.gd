@@ -26,6 +26,7 @@ const IDS: Array[int] = [
 	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
 	3907, # Valkyrie Zweite: summon trigger (destroy 1 face-up opponent monster) + GY Continuous Spell recovery
 	3903, # Valkyrie Sechste: Special-Summon trigger (Special Summon 1 Valkyrie from the Deck) + Main Phase mill of 2
+	3904, # Valkyrie Sigrun: Special-Summon trigger (Level 8 or lower Valkyrie from hand or GY). Clause 1, the hand ignition, is a NAMED GAP.
 	2800, 2803, 2805, 2811, 2812, 2813, 2814, 2816, 2817, 2818,
 	2819, 2820, 2822, 2823, 2826, 2833, 2835, 2836, 2839, 2840,
 	2841, 2842, 2843, 2844, 2847, 2848, 2849, 2850, 2854, 2855,
@@ -2121,6 +2122,27 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		CustomDuelOps.optional_effect(duel, p, 3628, func() -> void:
 			CustomDuelOps.set_pflag_net(duel, p, "disk_cmd_used", true)
 			CustomDuelOps.draw(duel, p, 2))
+	if cid == 3904 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3904, 1):
+		# Valkyrie Sigrun clause 2: "If this card is Normal or Special Summoned: You can Special Summon 1 Level 8 or
+		# lower "Valkyrie" monster from your hand or GY." Slot 1; slot 0 is clause 1, the hand ignition, which is a
+		# NAMED GAP (see the note in docs/lane-valkyrie-2026-12-09.md). "From your hand or GY" is one pool in the
+		# printed text, so the gate asks the hand first and the GY second and the summon happens from the pile the
+		# player picked. Sigrun itself is Level 9, so the level bound already refuses a second copy; the id check is
+		# kept anyway because "1 Valkyrie monster" is the object of the effect and this card is not a legal target.
+		var sig_pred := func(d, idx, _i) -> bool:
+			var sid: int = CustomDuelOps.raw_id(d, idx)
+			return sid != 3904 and sid in VALKYRIE_MONSTER_IDS and CustomDuelOps.monster_level(d, idx) <= 8
+		var sig_loc: int = CustomDuelOps.LOC_HAND
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, sig_pred, true) < 0:
+			sig_loc = CustomDuelOps.LOC_GRAVE
+			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, sig_pred, true) < 0:
+				return
+		var sig_src: int = sig_loc
+		CustomDuelOps.optional_effect(duel, p, 3904, func() -> void:
+			CustomDuelOps.mark_hopt(duel, p, 3904, 1)
+			CustomDuelOps.choose_pile_then(duel, p, sig_src, sig_pred, true, func(sig_i: int) -> void:
+				if sig_i >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, sig_src, sig_i, p)))
 	if cid == 3903 and kind == "special" and CustomDuelOps.can_hopt(duel, p, 3903, 0):
 		# Valkyrie Sechste clause 1: "If this card is Special Summoned: You can Special Summon 1 "Valkyrie" monster
 		# from your Deck, except "Valkyrie Sechste"." Deck only, as printed; the excluded card is this one, so the
