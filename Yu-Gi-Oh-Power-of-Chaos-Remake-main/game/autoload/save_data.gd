@@ -23,6 +23,10 @@ const ONLINE_DECK_KEY := "online_deck"
 ## Se escribe la primera vez que se abre el editor del dike online, haya copiado algo o no, para que
 ## la siembra ocurra una sola vez y no meses despues por sorpresa.
 const ONLINE_DECK_SEEDED_KEY := "online_deck_seeded"
+## Save keys of the one-time extra-card grant (d281ad0d) and of its reversal. The grant itself is gone; both keys stay
+## because saves in the wild carry the first one, and the reversal has to run exactly once per save.
+const EXTRA_GRANTED_KEY := "extra_cards_granted"
+const EXTRA_REVERTED_KEY := "extra_cards_grant_reverted"
 
 
 func _ready() -> void:
@@ -71,9 +75,22 @@ func load_or_create() -> void:
 		if col is Dictionary and int((col as Dictionary).get("3128", 0)) > 0 and int((col as Dictionary).get("3129", 0)) == 0:
 			(col as Dictionary)["3129"] = 3
 			added_new_extra = true
+		# Undo the one-time extra-card grant of d281ad0d for a save that carries it: exactly the 3 copies it wrote per
+		# added card come back out. Copies above 3 stay, and a card a deck in this save is using keeps as many copies as
+		# the decks use, so no deck is left holding a card the save does not own.
+		var reverted_extra := false
+		var revert_blocked := false
+		if (col is Dictionary and bool(data.get(EXTRA_GRANTED_KEY, false))
+				and not bool(data.get(EXTRA_REVERTED_KEY, false))):
+			if _backup_before_migration():
+				_revert_extra_cards(data)
+				reverted_extra = true
+			else:
+				revert_blocked = true
+				push_error("La retirada de la concesion no se aplica: no se pudo respaldar la partida, que queda intacta")
 		if loaded["recovered"]:
 			push_warning("Partida recuperada desde %s.bak; archivos danados conservados como .damaged" % path())
-		if migrated or loaded["recovered"] or added_new_extra:
+		if (migrated or loaded["recovered"] or added_new_extra or reverted_extra) and not revert_blocked:
 			if not save():
 				push_error("La partida no se pudo guardar tras la migracion; se reintentara en el siguiente arranque")
 		return
@@ -124,6 +141,63 @@ func _backup_before_migration() -> bool:
 		push_error("No se pudo respaldar %s en %s: %s" % [source, destination, error_string(err)])
 		return false
 	return true
+
+
+## Copies of every card the decks stored in this save are using, summed over all of them: the three offline decks
+## (data["decks"][game]) and the online deck. Sum and not max, because the three decks coexist in one collection.
+func _deck_usage(target: Dictionary) -> Dictionary:
+	var usage := {}
+	var decks: Variant = target.get("decks", {})
+	if decks is Dictionary:
+		for key: Variant in (decks as Dictionary).keys():
+			_count_deck_cards((decks as Dictionary)[key], usage)
+	_count_deck_cards(target.get(ONLINE_DECK_KEY, null), usage)
+	return usage
+
+
+static func _count_deck_cards(deck: Variant, usage: Dictionary) -> void:
+	if not (deck is Dictionary):
+		return
+	for zone in ["main", "fusion", "side"]:
+		var ids: Variant = (deck as Dictionary).get(zone, [])
+		if not (ids is Array):
+			continue
+		for raw: Variant in (ids as Array):
+			var cid := int(raw)
+			if cid > 0:
+				usage[cid] = int(usage.get(cid, 0)) + 1
+
+
+## Takes back exactly the 3 copies per added card that _grant_extra_cards (d281ad0d) wrote: a card with n copies keeps
+## max(n - 3, the copies its decks use). A card at exactly 3 loses all 3, and that is where this rule is wrong on
+## purpose: the grant wrote max(3, owned), so a player who owned 1 or 2 copies before it also sits at exactly 3, and
+## those 1 or 2 earned copies go with the granted ones. The save keeps no record of what was owned before the grant,
+## so no rule can tell them apart; the timestamped backup taken just before this runs is the only way back.
+## Cards that are not in the added-card pool right now are left alone, and so is anything at 2 copies or less.
+func _revert_extra_cards(target: Dictionary) -> int:
+	var col: Variant = target.get("collection", null)
+	if not (col is Dictionary):
+		return 0
+	var usage := _deck_usage(target)
+	var removed := 0
+	for card: Dictionary in CardDB.extra_cards:
+		var iid := int(card.get("internal_id", 0))
+		if not is_playable_card(iid):
+			continue
+		var key := str(iid)
+		var owned := int((col as Dictionary).get(key, 0))
+		if owned < 3:
+			continue
+		var keep: int = maxi(owned - 3, int(usage.get(iid, 0)))
+		if keep >= owned:
+			continue
+		if keep <= 0:
+			(col as Dictionary).erase(key)
+		else:
+			(col as Dictionary)[key] = keep
+		removed += owned - keep
+	target[EXTRA_REVERTED_KEY] = true
+	return removed
 
 
 ## Cartas ya vistas en la lista: las que se tienen y no se han visto llevan el "NEW".
