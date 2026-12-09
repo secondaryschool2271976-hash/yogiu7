@@ -1928,6 +1928,20 @@ Two related traps from the same run:
 - `deck_top` is the only key that names a position in the Deck. `deck_only` is the deck POOL and the opening deal
   draws 5 off it, so a card declared there lands in the hand, not the Deck.
 
+**ai_battle answers through a different key, and `answers` is inert for its window (2026-12-09).** On `ai_battle` the
+key that answers a battle dialog is `dlg: true` plus `dlg_ans: <value>` INSIDE the act, with 1 = accept and 0 = decline.
+The scenario-level `answers` array is still READ on that path (something that is not the prompt answerer reads it, most
+likely the post-act pass), so a cell can look like it declares an answer while the engine answers the window.
+
+Measured on flip_blanks.json cell `1116 Spear Cretin`, which carries both keys: `answers: [1]` at scenario level and
+`dlg: true, dlg_ans: 1` in the act. Removing `dlg`/`dlg_ans` and keeping `answers: [1]` makes the harness print
+`!! AUTO-ANSWERED PROMPT ... this cell declares no answer, so the ENGINE answers`, and the same cell still reports
+`ANSWERS kind=ai_battle declared=1 consumed=1`. Removing `answers` instead leaves `declared=0`.
+
+So a green on this cell does not say which key answered it, and a lane that copies `answers: [1]` from it copies the
+key that does nothing on this act kind. A "read" is not "used": until a counter fires where the value decides
+something, a declaration that is read and ignored looks exactly like one that was consumed.
+
 ## A declared pick that equals the engine's default proves nothing (2026-12-09)
 
 `choose_pile_then` and its relatives fall back to a scored pick (`prefer_highest`) when nobody answers. A cell whose
@@ -2042,3 +2056,34 @@ Two states are outside it:
 `duel_harness.gd:4380` calls `CustomCardEffects.on_attack_declare(...)` as a bare statement and discards its return value, and both shipped ports do the same (`duel_port_m.gd:1488`, `joey_port_t.gd:259`). The refusal is computed and thrown away, so the declaration proceeds.
 
 Measured: 3215 Grandmerge is Level 6 with a printed "cannot attack monsters with an equal or lower Level", the guard exists at `custom_effects_monsters_2.gd:2935-2939` and returns false correctly, and both the direct attack op and the input-declared route let the attack resolve against a Level 4 defender. Until a caller honours that return, `attack_declare` cannot measure any guard in either Monsters layer, and a cell that looks like it tests an attack restriction is testing the engine's own gate rather than the card's.
+
+## What the corpus cannot reach: the clock and the player (2026-12-09)
+
+One sentence, because it explains every entry below at once: **the corpus drives the engine forward and drives the
+CPU's responses. It does not drive the player, and it does not drive the clock.** Everything that needs a human
+answer or a later turn is unreachable rather than green, and from the outside "untested because unreachable" and
+"tested and green" look the same.
+
+The absences below are measured. Each blocks a class of card, not a card:
+
+- **Advance time.** No act enters a turn or a phase transition. `next_turn` writes the turn counter without passing
+  through a phase; `engine_standby` with `from_phase 1` sat at phase 1 for 240 frames; `auto_turn` on p0 for 300
+  frames left the decktop unchanged and never fired the prompt it charged. Blocks every on-draw trigger, every
+  "during your third Standby Phase", every delayed expiry (615 Hourglass of Courage doubling on a later Standby is
+  one instance). See "Writing the phase byte does not enter a phase".
+- **Activate a native Spell with a target through the engine's own flow.** `p16_steps`' `source` and `spell` ops
+  fire the custom hooks with a synthetic effect source, and `net_spell` runs `CustomEffectsSpells.resolve`, the
+  custom module. A cell built there measures the fixture author's synthesis, not the port. Blocks every
+  native-targeting negation (1201 Big Shield Gardna against 1023 Tribute to The Doomed and 1211 Thousand Knives is
+  one instance).
+- **Drive a human defender's response window.** Measured on the shipped 8db49fa9 by the trap lane: p0 owns the set
+  card, p1 attacks, the declaration lands (`a114c0=0x31`) and the engine parks at the window byte `win=40` for the
+  whole 200 debug frames - the defender's activation prompt exists and nothing answers it. `cpu: true` fails
+  earlier: LP unchanged, no attack. Blocks every player-side trap and every optional answer the human would give.
+- **A fourth class, if one is found.** This list is what has been measured, not what exists. Add here when an act
+  kind turns out to be unable to reach something a card needs, and say which op was tried and how it failed.
+
+Related, and the same failure in the DATA rather than the instrument: base ATK/DEF comes from `card_prop.bin`
+indexed through `card_intid.bin`/`card_id.bin`, which covers only the 1115 rows in `card_id.bin`. Cards 2555 and
+2620 have no row there at all because they live in a different table, so "no atk/def in the data" for an
+extra-deck card describes a lookup that never covered the population, not a missing card.
