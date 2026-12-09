@@ -1600,6 +1600,10 @@ static func battle_damage_blocked(duel, p: int, z: int) -> bool:
 		return false
 	if bool(CustomDuelOps.zflags(duel, p & 1, z).get("no_battle_dmg_to_controller", false)):
 		return true
+	# Destiny HERO - Dreadmaster (3916) clause 2, the damage half: "you take no battle damage from battles
+	# involving them". Same predicate as the destruction half; see CustomDuelOps.dreadmaster_protects.
+	if CustomDuelOps.dreadmaster_protects(duel, p & 1, z):
+		return true
 	# Yubel (3230), Spirit of Yubel (3232), Yubel - The Ultimate Nightmare (3234): "you take no Battle Damage from
 	# battles involving this card".
 	return CustomDuelOps.yubel_battle_protected(duel, p & 1, z)

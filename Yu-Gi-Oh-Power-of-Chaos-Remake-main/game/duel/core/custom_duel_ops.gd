@@ -2531,6 +2531,24 @@ static func wiseman_protected(duel, p: int, z: int) -> bool:
 	return raw_id(duel, zone_idx(duel, p, z)) == 3296 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
 
 
+## Destiny HERO - Dreadmaster (3916) clause 2, the protection half: "After this card is Special Summoned, for the
+## rest of this turn, 'Destiny HERO' monsters you control cannot be destroyed, also you take no battle damage from
+## battles involving them." The flag holds the TURN NUMBER the summon happened on, so it expires by itself: a stale
+## number never matches turn_number(duel) and nothing has to clear it at the end phase. Both halves read this one
+## predicate; the readers are destroy_zone (all destruction), battle_indestructible (the battle ports, which never go
+## through destroy_zone) and CustomCardEffects.battle_damage_blocked (the damage half).
+static func dreadmaster_protects(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5:
+		return false
+	var dm_idx: int = zone_idx(duel, p, z)
+	if dm_idx == 0 or not is_face_up(duel, p, z):
+		return false
+	if int(pflags(duel, p).get("dreadmaster_turn", -1)) != turn_number(duel):
+		return false
+	return raw_id(duel, dm_idx) in ExtraCardEffects.DESTINY_HERO_IDS
+
+
 static func yubel_loving_protected(duel, p: int, z: int) -> bool:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
@@ -2583,6 +2601,8 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 		return false
 	if indest_battle_holds(duel, p, z):
 		return true
+	if dreadmaster_protects(duel, p, z):
+		return true # 3916 Dreadmaster clause 2: this turn, "Destiny HERO" monsters you control cannot be destroyed
 	if yubel_battle_protected(duel, p, z):
 		return true
 	return phoenix_enforcer_protected(duel, p, z)
@@ -2679,6 +2699,11 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# The Seal of Orichalcos (3915): once per turn it cannot be destroyed by a card effect. Sits first because it is
 	# the card's own protection and it spends the turn's use; a battle destruction is not a card effect.
 	if not by_battle and orichalcos_destroy_protect(duel, p, z):
+		return false
+	# Destiny HERO - Dreadmaster (3916) clause 2: this turn, "Destiny HERO" monsters you control cannot be destroyed.
+	# Unconditional (the text does not say "by battle"), and the battle ports get the same rule through
+	# battle_indestructible(), the way the Yubel clause is read on both paths.
+	if dreadmaster_protects(duel, p, z):
 		return false
 	if yubel_loving_protected(duel, p, z):
 		return false

@@ -217,6 +217,108 @@
    "name": "DM1-R RECORD-ONLY 3916 clause 1 is not judged: it triggers only when this card is Special Summoned by \"Clock Tower Prison\", and that card is not in the pool",
    "record_only": true,
    "record_reason": "INTERIM RECORD, NOT A CLAIM, and it expires. Clause 1 is: \"If this card is Special Summoned by 'Clock Tower Prison': destroy all monsters you control, except 'Destiny HERO' monsters, also, after that, you may Special Summon up to 2 'Destiny HERO' monsters from your GY.\" Two things are missing and both are in the tree rather than assumed. (1) Clock Tower Prison is not in the pool: extra_cards.json is 883 rows and the only name matching 'Clock' is 2791 Pyro Clock of Destiny, so no card can Special Summon 3916 by it. (2) The tree records no summon provenance at all - a zone-gain hook sees the card arrive but not the effect that put it there - and the shape proposed for that field is written down at custom_effects_monsters_2.gd:568-575 for Clasp Sword 3238, which has the same hole. WHEN CLOCK TOWER PRISON LANDS this record must be REPLACED by a real cell that drives the summon from that card and asserts the destroy of every non-Destiny-HERO monster plus the two GY summons. If it is still a record cell on that day, it is the OC6b failure again: a record that outlived the fact it recorded."
+  },
+  {
+   "name": "DM2-A ENFORCEMENT 3916 clause 2, destruction half (card-effect path): with the turn flag set, a Destiny HERO monster you control is NOT destroyed by a card effect. The trigger half ('after this card is Special Summoned') is NOT measured here - the flag is set by the fixture, not by a summon; see the note.",
+   "note": "Clause 2 reads: 'After this card is Special Summoned, for the rest of this turn, Destiny HERO monsters you control cannot be destroyed, also you take no battle damage from battles involving them.' The harness cannot Special Summon 3916 (special_summon with card 3916 does not place it: p0.field.2 read 0), so the summon is out of reach and this cell measures the ENFORCEMENT only. set_pflags writes the same player flag the summon hook writes (dreadmaster_turn = the current turn number), so the code under test is CustomDuelOps.dreadmaster_protects plus its reader in destroy_zone, and nothing else. 3622 Destiny HERO - Malicious is the protected monster because it is in DESTINY_HERO_IDS and has no protection of its own. RED ARM measured: with the destroy_zone read disabled, CTX printed destroyed=true last_id=3622 and the cell went RED.",
+   "field": [
+    [
+     {
+      "card": 3622,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "dreadmaster_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "ctx_probe",
+    "tp": 0,
+    "tz": 0,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.0": 3622,
+    "p0.grave.has:3622": false
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "DM2-B ENFORCEMENT 3916 clause 2, both halves on the REAL battle path: the opponent's 2300 ATK monster attacks the 800 ATK Destiny HERO, the Destiny HERO survives and its controller takes no battle damage. Trigger half NOT measured (fixture-set flag).",
+   "note": "ai_battle runs the engine's own battle (duel_port_f battle damage window, duel_port_m:1327 battle_indestructible), so this is the path a real duel takes, not a direct call into destroy_zone. Both halves are isolated by arm: with ONLY the battle_damage_blocked read disabled the monster survives and LP reads 6500 (only the LP claim fails); with ONLY the battle_indestructible read disabled the monster is destroyed and LP stays 8000 (only the field claim fails); with both disabled LP 6500 and the monster in the GY. Malicious 3622 has 800 ATK; card 37 in p1 zone 0 is the 2300 ATK attacker the AI drives.",
+   "field": [
+    [
+     {
+      "card": 3622,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "set_pflags": [
+    {
+     "dreadmaster_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3622,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 3622,
+    "p0.lp": 8000
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "DM2-C SCOPE 3916 clause 2, 'for the rest of this turn': a stamp left from an EARLIER turn protects nothing, so the same Destiny HERO is destroyed by the same card effect. This is the turn scoping, not the protection.",
+   "note": "Same board and act as DM2-A, with dreadmaster_turn stamped 0 while the duel is on turn 1 (the run prints turn=1). The protection must be gone, so the cell expects the monster destroyed. RED ARM measured: make dreadmaster_protects ignore the turn comparison and this cell goes RED (the monster survives) while DM2-A and DM2-B stay GREEN, which is what makes this a measurement of the scoping rather than a guard.",
+   "field": [
+    [
+     {
+      "card": 3622,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "dreadmaster_turn": 0
+    },
+    {}
+   ],
+   "act": {
+    "kind": "ctx_probe",
+    "tp": 0,
+    "tz": 0,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3622": true
+   }
   }
  ]
 }

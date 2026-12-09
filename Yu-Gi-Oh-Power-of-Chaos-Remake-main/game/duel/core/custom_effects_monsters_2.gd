@@ -2050,6 +2050,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3916 and kind == "special":
+		# Destiny HERO - Dreadmaster clause 2: "After this card is Special Summoned, for the rest of this turn,
+		# 'Destiny HERO' monsters you control cannot be destroyed, also you take no battle damage from battles
+		# involving them." ONE player flag holds the turn number, and every read compares it against the current
+		# turn, so nothing has to clear it at the end phase.
+		CustomDuelOps.set_pflag_net(duel, p, "dreadmaster_turn", t)
 	# 3256 Masked HERO Furnace clause 2: "If you Special Summon a non-FIRE 'HERO' Fusion Monster(s) (except during the
 	# Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand
 	# (even if not), but banish it when it leaves the field."
