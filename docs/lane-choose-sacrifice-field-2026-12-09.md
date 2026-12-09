@@ -59,6 +59,14 @@ automatic highest is correct and only the tie-break is missing; 2521 Bottomless 
 
 ## 4. Measured vs not (honest ledger)
 
+- **MEASURED GREEN - the fix that used to auto-pick:** `tests/duel_harness/lane_choose_field_2516.json`, 3 cells,
+  `EXIT code=0`, `judged_passed=3`. 2516 Black Luster Soldier - Envoy of the Evening Twilight is Special Summoned
+  with one LIGHT and one DARK in the GY; the summon asks
+  `Choose what to banish from your GY for the Special Summon. Yes = all LIGHT, No = all DARK`, then the effect
+  prints `PROMPT options: ["Blue-Eyes White Dragon (opponent's)  ATK 3000", "Red-Eyes B. Dragon (opponent's)  ATK 2400"]`.
+  Pick Blue-Eyes and `p1.field.0 == 0`, `p1.field.1 == 81`; pick Red-Eyes and `p1.field.0 == 2000`,
+  `p1.field.1 == 0`; the must-fail control declares the other label's board and goes RED on both claims. Before
+  the fix this handler called `choose_zone` and banished the highest-ATK monster with no window at all.
 - **MEASURED GREEN - the lane's one honest CHOOSES cell for a field target:**
   `tests/duel_harness/lane_choose_field_2529.json`, 3 cells, `EXIT code=0`, `judged_passed=3`, zero
   AUTO-ANSWERED lines. 2529 Compulsory Evacuation Device ("Target 1 monster on the field; return it to the
@@ -85,6 +93,15 @@ automatic highest is correct and only the tie-break is missing; 2521 Bottomless 
   or all DARK) and to 2779 (needs a Spirit monster that was summoned this turn, so `spirit_return_turn` is set).
 - So: **no green cell and no red control exist for the three fixes yet.** They are code changes with the
   engine's own prompt path behind them, and nothing more. Do not read them as measured.
+
+## 4b. Harness note for every lane (measured here)
+
+The `answers` / `list_picks` shape reports `!! AUTO-ANSWERED PROMPT ... the ENGINE answered it` on this picker
+family even when the declared row lands where the player put it - measured on 2529, both rows. The shape that
+measures a field target is **`prompt_pick` (singular, installs the hook) plus `prompt_picks` (the per-window
+label list)**, substring-matched against the `PROMPT options:` line the harness prints. A yes/no gate in front
+of the pick is answered with `answers: [n]` at cell level and `prompt_picks` then carries only the list windows
+(`prompt_picks` is consumed by list prompts; declaring an entry for a dialog leaves it unused).
 
 ## 5. Regression check after the edits (measured)
 
