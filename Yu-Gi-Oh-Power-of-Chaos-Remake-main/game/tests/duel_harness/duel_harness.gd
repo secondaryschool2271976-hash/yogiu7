@@ -9054,6 +9054,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var _deq: Dictionary = CustomDuelOps.state(eng).get("equip_links", {})
 				print("  DIAG_EQUIP after=%df p%d st_zones=%s gy=%s equip_links=%s | %s" % [int(stp.get("frames", 5)), spp, str(_dz), str(_dgy), str(_deq), _state(eng).substr(0, 200)])
 				continue
+			elif sop == "place_after_setup":
+				# A continuous effect that destroys its OWN card during the setup enforce pass (2761 Thunder Nyan Nyan) leaves
+				# no delta to measure: the fixture's field entry is already in the GY on the before: line, and summon_post does
+				# not help because the enforce pass runs after that placement too (measured by the deadcards lane). Place the
+				# card AFTER setup through the engine's own summon route, and print the board on both sides of the placement, so
+				# the destruction is a measured delta and not a declared static claim.
+				var pac: int = _id(stp["card"])
+				var pap: int = int(stp.get("p", spp))
+				print("  PLACE_AFTER_SETUP before card=%d p=%d | %s" % [pac, pap, _state(eng)])
+				var pahi: int = CustomDuelOps.find_pile_index_by_id(eng, pap, CustomDuelOps.LOC_HAND, pac)
+				if pahi < 0:
+					print("  !! PLACE_AFTER_SETUP: card %d is in no hand of p%d, so nothing is placed and every expect below measures an empty board" % [pac, pap])
+					guard_failures += 1
+					failures += 1
+					continue
+				var paret: int = CustomDuelOps.special_summon_from_pile(eng, pap, CustomDuelOps.LOC_HAND, pahi, pap, true, false)
+				_idle(duel, 2000)
+				for _pf in int(stp.get("frames", 10)):
+					duel.frame()
+				print("  PLACE_AFTER_SETUP after ret=%d | %s" % [paret, _state(eng)])
+				_check_expect(eng, stp)
+				continue
 			elif sop == "send_gy" or sop == "destroy":
 				# Remove the card in S/T/monster zone z of player p through the engine route (send_zone_to_gy) or the
 				# destroy route (destroy_zone), then let the frames run so the engine's controller recalculation settles.
@@ -9405,11 +9427,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					duel.frame()
 					if not duel.dialog_open.is_empty():
 						if cpu_atk:
+							# A DECLARED ANSWER IS STILL DECLARED WHEN THE OP TYPES IT. This path answers every dialog
+							# itself, so a cell that declared win_kinds / end_ans had its answer delivered here and was
+							# then accused of letting the engine choose (measured 2026-12-09: 1056 Mirror Force green with
+							# two AUTO-ANSWERED lines, msg 230 end-of-turn and msg 183 battle-declared). Credit ONLY when
+							# the cell declared the key: an answer this op made up from its own default stays accused,
+							# which is the honest half of the same rule.
 							if (eng.m.u16(0xa16092) & 0xc0) != 0:
 								var wk: int = eng.m.u16(0xa1608a) & 0x3f
+								if stp.has("win_kinds"):
+									_decl_consumed_dlg += 1
 								_answer(duel, 1 if wk in win_kinds else 0)
 							else:
 								# end our turn (1 = advance); the CPU turn then runs natively
+								if stp.has("end_ans"):
+									_decl_consumed_dlg += 1
 								_answer(duel, int(stp.get("end_ans", 1)))
 						elif curph != 3:
 							# "to Battle Phase?" -> 0 = Battle
