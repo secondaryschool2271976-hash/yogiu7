@@ -7920,6 +7920,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var eph: int = int(step.get("n", 3))
 				var ep_from: int = int(CustomDuelOps.phase(eng))
 				var ep_calls: int = 0
+				# f402840 only WRITES the phase when step() == 0 (duel_cmds.gd:480-484), and the engine's own command
+				# dispatch zeroes that byte when it issues a command - which a step calling the command directly never
+				# goes through. Measured 2026-12-09: without this, six calls with frames between them returned 0 and left
+				# the phase byte at 2, so no Battle Phase could be entered and the attack op refused. Approved by main.
+				eng.set_step(0)
 				for _ei in range(int(step.get("calls", 6))):
 					var _er: int = int(eng.f402840(eph))
 					ep_calls += 1
