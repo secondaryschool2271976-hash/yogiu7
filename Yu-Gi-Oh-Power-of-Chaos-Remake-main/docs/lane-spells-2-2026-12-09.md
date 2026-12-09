@@ -597,3 +597,22 @@ The ids came from the pack index again: Dark Magician 34, Toon World 954, by the
 **1421 Return of the Doomed** is closer but still blocked: the discard now works (`TYPE8 discard p0: card 40 at hand
 slot 0` with act-level `discard_pick` and the card id), but the return window that follows (msg 235) is answered by the
 ENGINE even with `answers: [1]` and `list_picks: [0]`, so the monster is never chosen and 40 stays in the GY.
+
+## Update 16: why the answer is late for 1550 and 1213 (three shapes tried)
+
+The integrator is right that both windows DO open (msg 101 for 1550, msg 148 for 1213); my earlier "never observable"
+reading came from the designate feed and is void. What follows is what each declaration node actually does, measured:
+
+| shape | log | result |
+|---|---|---|
+| `answers` at scenario level | `WINDOW ANSWERED AT CELL END: 1 answer(s) consumed by the end-of-cell pump, not by the act` | ATK flat / nothing destroyed |
+| `answers` + `list_picks` on the ACT and on the activate step, `auto_answer: 0` (`sp2_b40.json`) | no answer consumed at all, prompt left open | ATK flat / nothing destroyed |
+| `designate: [{"p":0,"z":0}]` on the step | `DESIGNATE fed 30 frame(s) ... never showed as an open dialog record` | ATK flat / nothing destroyed |
+
+So the declaration node is not the difference: 300 Legendary Sword, 1422 Lightning Blade and 1160 Premature Burial all
+resolve green with the FIRST shape, where the pump's answer at cell end is enough. 1550 and 1213 do not. The difference
+is what the card needs after the answer: 1550 has to attach itself to the chosen monster and 1213 has to swap control,
+and for those the answer arrives after the act's frames have run, so there is nothing left to resolve into.
+
+That is the finding to hand to the instrument lane: the end-of-cell pump is too late for a designate card whose
+resolution continues after the pick. Nothing here says either card is broken.
