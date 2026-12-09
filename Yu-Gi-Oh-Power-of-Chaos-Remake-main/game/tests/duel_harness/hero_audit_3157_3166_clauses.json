@@ -1,0 +1,115 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3157 CLAIM (battle damage): Knospe 3157 gains 100 ATK each time it inflicts Battle Damage",
+   "note": "Board: 3157 alone in p0 zone 0. The battle_damage act calls CustomEffectsMonsters2.on_battle_damage with the attacker in that zone and 100 damage inflicted, which is where the Knospe branch lives (custom_effects_monsters_2.gd:3146): it adds +100 ATK / -100 DEF to the attacker, no prompt. Reading: the zone's ATK is 100 higher than it was before the act. Control in this file: the same act on a vanilla 2555 leaves its ATK where it was.",
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "p": 0,
+    "z": 0,
+    "amount": 100
+   },
+   "expect": {
+    "p0.atk.0": 700
+   }
+  },
+  {
+   "name": "HERO-3157 CONTROL: the same battle damage on a vanilla 2555 leaves its ATK at 1000",
+   "note": "One card changed: 2555 Avian in zone 0 instead of 3157. Same act, same damage. STATIC CLAIM: a vanilla gains nothing, so its ATK is the value it already had; the cell declares allow_static_expect and the claim cell beside it is what shows the reader can answer the other way.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "p": 0,
+    "z": 0,
+    "amount": 100
+   },
+   "expect": {
+    "p0.atk.0": 1000
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3166 CLAIM (continuous): Captain Gold 3166 stays on the field while Skyscraper 2645 is face-up",
+   "note": "Board: 2645 Skyscraper face-up in p0's Field Spell zone, 3166 in p0's hand. The core_summon step drives the real Normal Summon, and the continuous pass that runs at the end of the summon hook (on_continuous_enforce) is where the Captain Gold clause lives (custom_effects_monsters_2.gd:4483): it destroys 3166 when no 2645 is face-up in either Field Spell zone. Reading: 3166 lands in zone 0 and is still there afterwards. The counterfactual is the control in this file, which summons the same card with no Skyscraper on the board.",
+   "field": [
+    [
+     {
+      "card": 2645,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+    3166
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "core_summon",
+      "card": 3166,
+      "p": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3166": true,
+    "p0.grave.has:3166": false
+   }
+  },
+  {
+   "name": "HERO-3166 CONTROL (continuous): the same summon with no Skyscraper destroys Captain Gold at once",
+   "note": "One thing changed: there is no 2645 anywhere on the board. Same card, same summon. Reading: 3166 reaches the field and the continuous pass destroys it, so it is in the Graveyard and not on the field. This is what makes the claim above the Skyscraper's doing and not the summon's.",
+   "hand": [
+    [
+    3166
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "core_summon",
+      "card": 3166,
+      "p": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3166": false,
+    "p0.grave.has:3166": true
+   }
+  }
+ ]
+}

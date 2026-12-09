@@ -130,3 +130,26 @@ Two things a later cell should know:
   by default and the run charges PUMP GAP even though the effect ran.
 - The answer is consumed by the cell-end pump, not inside the act, so the claim is read on the board after that
   answer. The run line states this.
+
+## Round 3: the last two clauses, both green
+
+`tests/duel_harness/hero_audit_3157_3166_clauses.json`, four cells:
+- 3157 CLAIM (battle damage): 3157 alone in zone 0, `battle_damage` with amount 100 ->
+  ATK 600 -> 700 (custom_effects_monsters_2.gd:3146, no prompt). GREEN.
+- 3157 CONTROL: the same act on a vanilla 2555 leaves it at 1000. GREEN.
+- 3166 CLAIM (continuous): 2645 Skyscraper face-up in p0's Field Spell zone, 3166 in hand,
+  `core_summon` -> 3166 lands in zone 0 and is still there (`0: "3166@2100", 10: "2645"`). GREEN.
+- 3166 CONTROL: the same summon with no Skyscraper anywhere -> 3166 is destroyed by the continuous pass
+  and sits in the Graveyard. GREEN.
+
+The 3166 setup that failed in round 1 was a setup-order problem, not a card problem: declaring 3166 on the
+field together with the Field Spell loses the monster because the setup's own continuous pass runs before the
+spell is placed. Summoning 3166 from the hand *after* the spell is up measures the clause cleanly, and the
+control (same summon, no spell) is what shows the difference.
+
+## Lane tally: 12 of 12 ids measured green, each with a control in the same file
+
+3148, 3149, 3150, 3152, 3153, 3154, 3157 (direct attack + battle damage), 3158, 3159 (hook + real summon),
+3166 (hand clause + continuous clause), 3175, 3260.
+Nothing in this lane is red, unmeasured, or "fixed" by a code change: every claim above is a cell that runs on
+the unmodified tree, so none of these cards needed a fix.
