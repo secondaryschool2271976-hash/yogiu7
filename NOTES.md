@@ -1,3 +1,43 @@
+## 0. حالة الفرع — تسليم بارد (اقرأ ده الأول)
+
+**آخر تحديث:** 2026-12-09 مساءً. آخر كوميت كود/دمج على `release/next` = `1051294c`، وفوقه كوميتات NOTES (التيب الحقيقي هو `git log -1` على الفرع). **الهارنس الكانوني: `3ea89229c7191a36c5c2b79b4a2b7d50`**.
+
+**الدفعة دي كانت بتحاول تعمل إيه:** تخلّص خلايا Valkyrie، وبعدها تشتغل كمُجمِّع: كل فرع lane يخلّص يدفع شغله، واللي خلاياه خضرا وبدون تعارض يتدمج في `release/next`، وبعد كده بوابة أوسع وشحنة 1.3.10 جاهزة للتاج.
+
+**اللي اتوجد واتصلّح الليلة، وكل سطر واقف على أنهي pin:**
+- **2769 Fatal Abacus و2860 Coffin Seller** — الـ500 والـ300 بيتدفعوا لما الوحش يتبعت من الملعب للمقبرة بدل ما يتدمّر. **مقاس أخضر على `5451e4a6`**: ab2769 AB1 asserted+2، lane_hi_sendgy 3/3، coffin_seller send_gy + كنترول التدمير. الكنترول التالت اتقطع مرة على سقف الـ100 ثانية (كان أخضر على `4e9a0224`) ولسه محتاج رن. على الـpin الحالي اتأكد **AB1 بس** (11.68). (11.61)
+- **نافذة الـdesignate** — العطل كان أداة مش كارت: النافذة بتتحل بـ**accept** مش بالضغط، وبعدها الـfeed اتقفل تاني على «أي نافذة مفتوحة» وده كان هيجاوب `msg 235` وهو discard، فبقى الشرط **حركة `ui_target_selection_mask`**. الـpin اتنقل `5451e4a6` → **`3ea89229`**، وكل حكم designate على `5451e4a6` أو أقدم بقى **PROVISIONAL**. (11.47-11.51، 11.58-11.60، 11.65، 11.68)
+- **2985 The Spell Absorbing Life** — الكود اتطبّق من باتش traps-2 (`3d45a5b4`): العدد هو الوحوش اللي الكارت قلبها، مش الوحوش على البورد. **FIXED/PROVISIONAL، غير مقيس على الـpin الحالي.** (11.53-11.55)
+- **ملكية الأعلام المستمرة** (`9e4eb1f6`): حماية Fallen Paradise 2576 وMound 2619 كانت بتفضل بعد ما الكارت يمشي، و**2592 Horus LV6** كان بيفضل `spell_immune` بعد ما Skill Drain يحل. **قراءة كود بس (CODE-READ)، مفيش خلية، غير مقيس.** (11.70)
+- **درِفت النسخة**: `project.godot` و`export_presets.cfg` كانوا 1.3.9 والعدّاد 6 (يعني 1.3.10). اتصلّحوا بسطرين بـ`version_scheme.py --write`، و`--check` rc=0 و`--selftest` rc=0. (11.69)
+
+**اللي لسه مفتوح ومين صاحبه:**
+- **`eq0`** (إيه اللي بيعدّه) — سؤال عند فرع الـinstrument، ماردّش عليه (خلص ليلته). من غيره **1550 Dragonic Attack** مرشّح عيب ومفيش حكم. (11.56-11.57)
+- **انقسام الـaccept**: بيثبت لزونات الوحوش (1213، 1181) ومابيثبتش لزونات السحر/الفخ (1539 `msg 166`، 1158 `msg 144`). الاتنين **UNMEASURED**. (11.62)
+- **966 The Flute of Summoning Dragon = FAILS** بأدلة `lord_probe` (البوابة مفتوحة والليستة فيها التنينين، ومفيش استدعاء). صاحبه فرع spells-1. (11.63)
+- **1070/1071/1077** فجوة أداة واحدة: مفيش driver ليد الخصم. **1258** مفيش handler (من الأربعة الفاضيين 1250/1251/1257/1258). **1024/1040** واقفين على حدود fixture. (11.63-11.64)
+- **traps-2** مابيقدرش يدفع (ساندبوكسه بلا credentials)؛ سجله في باتشات، وسلسلة الـ18 كوميت مش مُعاد تشغيلها. (11.55)
+- **~85 ملف خلية** من `lane*`/`*_cells` لسه ماترنش خالص — شغل بعد الشحنة، مسجل في 11.38.
+- **قرار التاج** عند صاحب الشغل، مش عندنا. (11.67)
+
+**الفروع والـpin الكانوني:**
+- `release/next` فرع التجميع، و`notes/coin-call-hero-audit` نقطة البداية. **`main` و`master` و`build-135` ممنوعين**، ومفيش force push.
+- **الهارنس الكانوني `3ea89229c7191a36c5c2b79b4a2b7d50`** — أي حكم على md5 أقدم منه **PROVISIONAL** ومايدخلش الـchangelog. سلسلة الـmd5 الليلة في 11.42-11.44 و11.58.
+- تفاصيل كل فرع في ملفه: `docs/lane-spells-1-2026-12-09.md`، `docs/lane-spells-3-2026-12-09.md`، `docs/lane-traps-1-2026-12-09.md`، `docs/lane-flip-2-2026-12-09.md`، `docs/lane-fieldzone-2026-12-09.md`، `docs/lane-deadcards-2026-12-09.md`، `docs/lane-coin2877-2026-12-09.md`، `docs/lane-net-audit-2026-12-09.md`، `docs/lane-valkyrie-2026-12-09.md`، `docs/lane-hero2534-2026-12-09.md`، `docs/lane-hero3545-2026-12-09.md`، `docs/lane-choose-deck-gy-hand-2026-12-09.md`، `docs/lane-choose-sacrifice-field-2026-12-09.md`، وفي `Yu-Gi-Oh-Power-of-Chaos-Remake-main/docs/`: `lane-harness-instrument-2026-12-09.md` (قسم 15: الكروت الفاضية وبوابات الـaccept)، `lane-spells-2-2026-12-09.md`، `lane-traps-2-2026-12-09.md`، `lane-flip-1-2026-12-09.md`، `lane-heroes12-2026-12-09.md`، `lane-hero-cells-13-24-2026-12-09.md`.
+- الـcensus: `docs/coverage-census-2026-12-09.md`.
+
+**قواعد ثابتة:**
+1. مفيش «اتصلّح» لأن الكود موجود. كل صف ليه لافتة: **MEASURED GREEN / MEASURED RED / UNMEASURED / CODE-READ / PROVISIONAL**، و`asserted=0` مش دليل.
+2. **خلية خضرا + كنترول بيفشل زي ما هو متوقع** — مش كنترول مختلف بس، ومش كنترول بيأكد حاجة الكارت ماكانش المفروض يعملها.
+3. اللي اتصلّح بالكود وماتقاسش **مايدخلش الـchangelog**، واللي اتقاس على فرع lane بس بيتكتب جنبه كده.
+4. كل حكم بيتكتب جنبه **md5 الهارنس** اللي انتجه.
+5. ممنوع: `main`، `master`، `build-135`، force push، تاج، نشر، لمس الفيد — من غير كلمة صاحب الشغل.
+
+**الحالة دلوقتي:** شحنة **1.3.10** متوقفة على قرار التاج من صاحب الشغل. **مفيش تاج، مفيش نشر، مفيش دمج على main.** (11.67)
+وفي **مراجعة رؤية للـspectate والـbench** شغالة دلوقتي؛ **حالة النشر بتاعتها غير مؤكدة لحد ما تبلّغ**، فمايتكتبش عنها إنها على السيرفر.
+
+---
+
 ## ميديا فاير — الطريقة اللي بتشتغل (مقاسة 2026-12-09)
 
 **قاعدة ثابتة:** رابط التحديث في اللعبة لازم صفحة ميديا فاير. ممنوع جت هاب.
@@ -940,3 +980,70 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 الفرع كان بيحمّل **1421** على «نافذة return مش موجودة في الشكل ده». **السبب الحقيقي تصميم الخلية**: الكارت بيرجّع وحش اتبعت للمقبرة **بمعركة في نفس الدور**، وخلاياه كانت بترمي كارت كـcost وتستنى **نفس** الكارت يرجع. فـ1421 محتاج **تفعيل + معركة حقيقية بتدمّر وحش**، والخلية بشكل معركة هي القطعة الجاية. الصف **UNMEASURED** بالسبب ده.
 
 **حالة الفرع للـledger:** **65 WORKS**، **1550** مرشّح عيب وحيد مستني `eq0`، **10 UNMEASURED** بأسباب مسمّاة (1539، 1158، 1421، 1230، 1548، 2752 وأربعة غيرهم)، **58 NO CELL**، **1 NO HANDLER (1258)**، tip **`b0e712f6`**، وكله مدفوع. و**1539 و1158 مااتغيّروش على الهارنس بتاع فحص الحالة**، فانقسام «زون وحش مقابل زون سحر/فخ» **لسه سؤال الأداة المفتوح**.
+
+### 11.67 محاولة بيلد 1.3.10 — التيب والعدّاد صح، والباب اللي بيتقفل هو التشغيل
+
+**التيب اللي اتقرا:** `release/next` = **`423f4036`** (`423f403607073c003676b275f2f72d2ef09c28a5`، من `git ls-remote` + clone، 2026-12-09 23:26). مفيش إصدار `v1.3.10` على الريبو؛ آخر منشور **`v1.3.9`** (`2026-12-09T19:04:22Z`). (قياس)
+
+**النسخة من العدّاد:** `game/tools/build_counter.txt` = **6** → `version_scheme.py --numeric` = **1.3.10**، و`--apk-name` = **`PowerOfChaos-v1.3.10.apk`**. (قياس)
+
+**درِفت في نسخة الشجرة — الإصلاح سطرين، ومش مدفوع:** `version_scheme.py --check` **rc=1** و`--selftest` **rc=1**، والسبب نسختين لسه على 1.3.9:
+- `game/project.godot`: `config/version="1.3.9-ʂĦαdow-android"` ≠ `"1.3.10-ʂĦαdow-android"`
+- `game/export_presets.cfg`: `version/name="1.3.9"` ≠ `"1.3.10"`
+
+`python3 game/tools/version_scheme.py --write` بيصلح الاتنين بالظبط (سطرين)، وبعدها `--check` **rc=0**. **مش عيب شحن:** الركن على الشاشة والفيد بيقروا `build_version.txt` و`build_info.json` اللي الـCI بيكتبهم من العدّاد (`core/build_info.gd`، `autoload/update_feed.gd`)، فالمشروع اللي هيتبني هيطبع 1.3.10 في الركن برضه. اللي بيتأثر: كوميت الإصدار ناقص، وأداة النسخة نفسها بتحمر على `--check` و`--selftest`، والـ`--check` كان rc=0 في 1.3.7.
+
+**اللي منع البناء:** الإجراء (11.13) بيبني في `.github/workflows/build-android.yml` على `windows-latest`، وبيتشنطق بواحد من تلاتة بس: push على `main`/`master`، تاج `v*`، أو `workflow_dispatch`. التلاتة بره الحدود اللي اشتغلت عليها الجلسة دي: main والتاج ممنوعين بالنص، والـdispatch بيرد **403** لأن التوكن `contents:write` ومفيهوش `workflow` (مقاس في 11.14). وكمان **نفس الـjob بينشر GitHub Release في آخر خطوة** (`Publish Android APK to GitHub Release`)، فأي تشغيل = نشر إصدار، وده كمان بره الحدود.
+
+**مفيش بناء محلي (اتأكد بقراءة السكربت مش بالافتراض):** مفيش Godot على الجهاز ولا `ANDROID_HOME`، و`tools/build_android.py` ويندوزي بالكامل: `java_home()` بيدوّر على `bin/keytool.exe` جوّه `JAVA_HOME_*_X64`، و`install_engine` بينزّل `Godot_v4.7.2-stable_win64(.exe/_console.exe)` وتيمبليتس الأندرويد من `godot-builds`، و`portable_editor` بيكتب مسارات `APPDATA`. الـJDK الوحيد الموجود هو لينكس، وده مش اللي السكربت بيطلبه.
+
+**بوابات اتشغلت على التيب (اللي السكربت نفسه بينداها في الـCI):**
+- `python3 tools/ship_check.py --root .` → **`SHIP CHECK OK: every statically referenced res:// file ships`** (rc=0).
+- `PYTHONPATH=tools python3 -m unittest discover -s tools/tests -p test_android_toolchain.py` → **8 OK (4 skipped)**.
+- `test_android_builder.py` → **6 errors، كلها `ModuleNotFoundError: soundfile`**: البيئة هنا ماعندهاش `pip install ./tools` (الـCI بيعملها في خطوة قبل البناء). **مش فشل في الشجرة** — الأداة نفسها مسطّبة في الـrunner.
+
+**مفيش قدرة دفع من هنا:** `git push --dry-run` بيرد `could not read Username for 'https://github.com': No such device or address`. التوكن موجود في الـvault (بند `GitHub token - yogiu7 release (contents:write)`) لكن استخدامه من الساندبوكس محتاج موافقة المستخدم، ودفع كوميت NOTES لوحده بيكسر قاعدة «مفيش كوميت على الفرع من غير بيلد».
+
+**القرار المطلوب من صاحب الشغل:** تاج **`v1.3.10`** على `release/next` (الأفضل بعد كوميت سطرين `version_scheme.py --write` عشان الشجرة الموسومة تكون `--check` rc=0)، أو `workflow_dispatch` بتوكن فيه `workflow` — والاتنين بينشروا إصدار، فالموافقة على النشر قراره.
+
+**الأوامر اللي اشتغلت (نصها):**
+```
+git ls-remote https://github.com/secondaryschool2271976-hash/yogiu7 refs/heads/release/next ...
+git clone --depth 1 --branch release/next https://github.com/secondaryschool2271976-hash/yogiu7 yogiu7
+cat Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tools/build_counter.txt
+python3 game/tools/version_scheme.py --numeric --counter 6
+python3 game/tools/version_scheme.py --apk-name
+python3 game/tools/version_scheme.py --check          # rc=1, drift
+python3 game/tools/version_scheme.py --selftest       # rc=1, نفس الدرِفت
+python3 game/tools/version_scheme.py --write          # سطرين، محلي في الكلون فقط
+python3 game/tools/version_scheme.py --check          # rc=0 بعد --write
+python3 tools/ship_check.py --root .                  # OK
+PYTHONPATH=tools python3 -m unittest discover -s tools/tests -p test_android_toolchain.py
+PYTHONPATH=tools python3 -m unittest discover -s tools/tests -p test_android_builder.py
+git push --dry-run origin HEAD:refs/heads/probe-auth-check   # no credentials
+curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/releases?per_page=10
+```
+
+**تحديث بعد ما اتكتب القسم ده:** التيب اتحرك بعد كده (الدمج والدرِفت في 11.68 و11.69)، فالإصلاح بقى **مدفوع** و`--check`/`--selftest` rc=0 على التيب الجديد. باقي القسم زي ما اتكتب، والأرقام اللي فيه مقاسة على `423f4036`.
+
+### 11.68 دمج الليلة: الهارنس الكانوني بقى `3ea89229`، وكل حكم designate على `5451e4a6` بقى PROVISIONAL
+
+- **الدمج `e801b774`** — فرع الـinstrument `c0246665` بالكامل: الهارنس **بالنص** (md5 `3ea89229c7191a36c5c2b79b4a2b7d50`)، دوكه (قسم 15: الكروت الفاضية 1250/1251/1257/1258 والتلات بوابات جوه `f564ef0`)، وخليته `probe_1004_accept_ab.json`. **التغيير:** الـfeed مابقاش يجاوب «أي نافذة مفتوحة»؛ بقى يشترط إن `ui_target_selection_mask` (اللي `f57a060` بيضبطه لما روتين اختيار يسأل) اتحرك من أول الـpick، وإلا يسيب النافذة ويطبع سطر بيقول **ماينضمّش الـid لـ`DESIGNATE_MSGS`**. ده اللي بيمنع `msg 235` (discard) إنه يتجاوب كأنه designation.
+- **دوكس بس `df456151`** — `lane-spells-1 e42614f8` (فجوة يد الخصم كفجوة واحدة ورا 1070/1071/1077، وكل حكم designate على `a1f54102` بقى provisional ورا `5451e4a6`، و1024/1040 على حدود fixture)، و`lane/spells-2 dd801ac9` (سطر إقفال لكل Normal Spell غير مقاس بالمسار اللي محتاجه)، و`coverage-census ba06306a` (قسم 8: سطح الوصول سلم بس، وملاحظة الكروت العربية الفاضية). **خلايا الفروع وملف الهارنس بتاعهم فضلوا بره الشجرة** لحد ما يترنّوا على الـpin الحالي.
+- **اختبار دخان على `3ea89229`** (tip `df456151`، اللوج `/tmp/run_pin3ea_a.log`): `probe_1004_accept_ab` — الخليتين **GREEN asserted+1**، والـclick لوحده ماقفلش النافذة («fed 200 frames … still open»)، و`ANSWERS consumed=2`؛ `ab2769` — **AB1 GREEN asserted+2**، AB2 UNMEASURED (خلية قديمة بتأكد البورد اللي عملته، مش تغيير)، AB3-AB5 RECORD. **TIMING CLEAN**، trailer `failed=0 guards=0 auto_answered=2`، **`EXIT code=4`** (معناه فيه UNMEASURED، مش فشل). يعني الـpin الجديد بيشتغل، والـaccept لسه بيمشي، والـguard الجديد ماقطعش الـdesignate.
+- **اللي بقى PROVISIONAL:** كل حكم designate على `5451e4a6` أو أقدم. من 2769/2860: **AB1 اتأكد على `3ea89229`** في الرن ده، و**lane_hi_sendgy_2769 وcoffin_seller_2860 لسه محتاجين رن على الـpin الجديد** قبل ما يفضلوا في الـchangelog.
+
+### 11.69 درِفت النسخة: سطرين، و`--check`/`--selftest` بقوا rc=0
+
+- العدّاد `game/tools/build_counter.txt` = **6** → `version_scheme.py --numeric` = **1.3.10**، و`--apk-name` = `PowerOfChaos-v1.3.10.apk`. (مقاس)
+- `python3 game/tools/version_scheme.py --write` عدّل **سطرين بس**: `game/project.godot` (`config/version` 1.3.9 → 1.3.10) و`game/export_presets.cfg` (`version/name` 1.3.9 → 1.3.10). مفيش أي حاجة تانية في الكوميت `1051294c`.
+- بعدها `--check` **rc=0** و`--selftest` **rc=0** (15 حالة عدّاد كلها ok، آخرها counter=6 → 1.3.10، وSELFTEST OK).
+- الدرِفت مش عيب شحن (الركن والفيد بيقروا `build_version.txt`/`build_info.json` من الـCI)؛ اللي بيتأثر كوميت الإصدار وأداة النسخة نفسها.
+
+### 11.70 هورس LV4/LV6/LV8 — مين لمسهم الليلة
+
+- **الأيديهات:** 2590 Horus the Black Flame Deity، **2591 LV4**، **2592 LV6**، **2593 LV8**. مجموعة «Horus» التانية في `custom_effects_horus.gd` هي 3400-3408 (King's Sarcophagus + إمستي/حابي/دواموتف/قبح سنوف) — **مش** الـLV.
+- **مفيش فرع من فروع الليلة عمل خلية لهورس، ومفيش صف حكم على 2591/2592/2593 في أي ملف lane.** (قراءة دوكس + grep)
+- **اللي اتلمس فعلًا:** كوميت **`9e4eb1f6`** (2026-12-09 15:53، **جوه `release/next`**) — ملكية الأعلام المستمرة: `spell_immune` بتاع **2592 LV6** كان بيفضل بعد ما Skill Drain يحل، لأن الـpass اللي منحه ماكانش بيسحبه. الإصلاح جه مع Fallen Paradise 2576 وMound 2619. **CODE-READ فقط**: دوكه بيقول «nothing here was run»، ومفيش خلية ليه («no line of its own»). يعني **مش مقيس، ومش في الـchangelog**.
+- **2591 LV4** (التحكم مايتغيّرش) و**2593 LV8** (إلغاء تفعيل سحر مرة في الدور + الرفع LV6→LV8): **محدش لمسهم الليلة**، والـcensus عندهم «no lane verdict» / UNMEASURED.
+- **عشان يتقاسوا:** خلية لكل واحدة بكنترول مش منيع: LV4 (Change of Heart 1027 مايغيّرش التحكم + الرفع LV4→LV6)، LV6 (سحر بيأثر على وحش عادي وبيتوقف عند 2592، **وSkill Drain يحل فيرجع يتأثر** — ده اللي الإصلاح غيّره)، LV8 (إلغاء تفعيل سحر + الرفع LV6→LV8). في الشجرة خلايا للجزء الأول (`probe_horus_lv6_removal.json`، `probe_horus_guard.json`، `probe_horus_immunity_*.json`) بس مكتوبة offline و**UNMEASURED** ومحدش رنّها.
