@@ -356,7 +356,7 @@ card that measures what the existing handler actually does.
 | 2739 | Twin-Headed Behemoth | **MEASURED GREEN** - destroyed, it is scheduled and revives at 1000/1000 on the End Phase tick (section 11l) |
 | 2731 | Frontier Wiseman | **FIXED + MEASURED** - the destruction half is written in `custom_effects_spells.gd` (section 11m) |
 | 2762 | Serpentine Princess | needs a return-from-field-to-Deck step; `seq`'s bounce returns to the hand |
-| 2777 | Twin-Headed Wolf | needs a Flip monster destroyed by battle with it while another Fiend is out |
+| 2777 | Twin-Headed Wolf | **DEAD CARD CONFIRMED BY CELL** - the FLIP resolves with a second Fiend out; needs a guard in the engine's flip dispatch (section 11o) |
 | 2700 | Asura Priest | cells exist in other fixtures; to be verified rather than assumed |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
@@ -619,6 +619,39 @@ Two limits stated plainly:
 - **Shared path.** The arm sits on the shared Spell activation path. Any lane that merges this should re-run the spells
   lanes' equip cells; it can only fire when the target's controller has a face-up 2731 and the target is a Warrior-Type
   monster.
+
+### 11o. 2777 Twin-Headed Wolf - dead card confirmed with a cell, and the hook it needs
+
+Printed: "While you control another Fiend monster, negate the effects of Flip monsters destroyed by battle with this
+card." The card's own comment says it is not implemented (`custom_effects_monsters_1.gd:147`), and the cell now measures
+both halves of that.
+
+`deadlane_2777_twin_headed_wolf.json` (two cells):
+
+| cell | board | result |
+| --- | --- | --- |
+| main | 2777 + La Jinn (a second Fiend) attacks a face-down 461 The Immortal of Thunder | **RED** - `expected p1.lp == 8000.0, got 6000` |
+| control | the same attack with **no** second Fiend, so the clause is off | **GREEN** - `p1.lp == 6000`, the FLIP resolved |
+
+The 6000 is the FLIP doing its work: 8000 + 3000 (the gain) - 5000 (the rider that takes 5000 when the card leaves the
+field). So the control is not only a control, it is the proof that this Flip effect runs at all and that the number the
+main cell wants (8000) is a number only the negation could produce.
+
+The Fiends are measured, not remembered: `p0.race` reads 3 for 2777, 3 for La Jinn (378) and 3 for Summoned Skull (21),
+2 for Dark Assailant (240) and 19 for 461 (`probe_2777_race_and_flip.json`, a probe whose deliberately bogus expects
+print the values).
+
+**Why this is queued and not fixed in this pass.** The negation has to suppress a NATIVE Flip effect. 461's flip is the
+engine's own effect-table row, not a custom handler, so the negation hooks that exist do not reach it:
+`on_destroyed`'s negation branch (`custom_card_effects.gd:1325`, where Ha Des 2744, Ultimate Obedient Fiend 2922 and
+Baou 3052 live) only stops the CUSTOM `on_destroyed` handlers, and it runs after the flip has already resolved - the
++3000 is on the board before the destroy. The flip dispatch itself is in the port: `duel_port_m.gd:1594` calls
+`CustomCardEffects.on_summon_or_flip(..., "flipped")` and the native row runs through the engine's effect table.
+
+So a fix needs three things this lane cannot add in one additive function: a guard at the engine's flip resolution
+point, a "destroyed by battle with 2777" record taken at damage calculation (the condition is not knowable at flip
+time without it), and the "another Fiend" read from the board. That is ported-engine work; the cells are written and
+waiting for it.
 
 ### 11n. 2762 Serpentine Princess - `seq`'s bounce cannot reach it
 
