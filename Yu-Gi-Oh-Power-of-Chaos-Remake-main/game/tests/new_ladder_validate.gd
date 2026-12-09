@@ -1,7 +1,7 @@
 extends Node
 ## Validation of both ladders' decks (dev tool, tests/ is not shipped):
 ##   godot --headless --path game res://tests/new_ladder_validate.tscn -- --data=... --storage=...
-## New progression: eight levels, four or five decks each (36 per duelist), one deck per match.
+## New progression: eight levels, four stages each (32 per duelist), one deck per match.
 ## Original ladder: eight levels per duelist, one authentic pack deck each.
 ## Every id must resolve in CardDB, every deck must be 40 cards with at most three copies,
 ## every card must carry its one-line reason, no deck may repeat, and a win must credit the
@@ -65,7 +65,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var reg: Dictionary = parsed
-	_check(int(reg.get("format", 0)) == 2, "registry format=%s" % str(reg.get("format")))
+	_check(int(reg.get("format", 0)) == 3, "registry format=%s" % str(reg.get("format")))
 
 	# ---- new progression: four or five decks per level, 36 per duelist
 	var chars: Dictionary = reg.get("characters", {})
@@ -99,7 +99,7 @@ func _ready() -> void:
 				var sig := str(sorted_ids)
 				_check(not sigs.has(sig), "DUP %s repeats %s" % [where, str(sigs.get(sig, ""))])
 				sigs[sig] = where
-		_check(total == 40, "NEW %s groups=%d want 40" % [game, total])
+		_check(total == 32, "NEW %s groups=%d want 32" % [game, total])
 
 	# ---- original ladder: eight authentic decks per duelist, no repeats
 	var original: Dictionary = reg.get("original", {})

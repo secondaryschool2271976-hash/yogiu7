@@ -69,6 +69,7 @@ var _menu_root := Node2D.new()
 var _panel := Sprite2D.new()
 var _level_strip: Node2D = null   # nivel del duelista en el menu de duelo
 var _mode_screen: Node2D = null   # pantalla de modo de duelo (una sola / partida completa)
+var _levels_screen: Node2D = null   # شاشة المستويات: eight levels, four stages each
 var _back_row: Node2D = null      # fila "volver" del menu de duelo, debajo del panel
 var _panel_other := Sprite2D.new()   # Yugi, estado 4: el panel que se va
 var _glow := Sprite2D.new()
@@ -782,6 +783,8 @@ func _on_mode_chosen(action: String) -> void:
 		_mode_screen.visible = false
 	_modal = null
 	match action:
+		"levels":
+			_open_levels_screen()
 		"single":
 			if not _duel_deck_ready(): return
 			_acknowledge_joey_level()
@@ -1077,3 +1080,37 @@ func _build_effects() -> void:
 		s.texture = groups[key]["frames"][0]
 		add_child(s)
 		_effects.append({"sprite": s, "frames": groups[key]["frames"]})
+
+
+## شاشة المستويات: opened from the duel-mode screen, eight levels with four stage chips each.
+## The screen only picks a stage; the duel starts through the same path "single" uses.
+func _open_levels_screen() -> void:
+	if _levels_screen == null:
+		_levels_screen = preload("res://scenes/title/levels_screen.gd").new()
+		_levels_screen.chosen.connect(_on_levels_chosen)
+		add_child(_levels_screen)
+	_levels_screen.setup(game)
+	_menu_root.visible = false
+	_phase = "menu"
+	_c = 0
+	_modal = _levels_screen
+
+
+## A stage picked on the levels screen is played on the new progression, so the duel credits it:
+## the progression is set to "new" for this duelist (the setup screen can set it back), the stage
+## is already remembered by NewLadder.pick, and the duel reads it through NewLadder.next_group.
+func _on_levels_chosen(action: String) -> void:
+	if _levels_screen != null:
+		_levels_screen.visible = false
+	_modal = null
+	match action:
+		"duel":
+			if not _duel_deck_ready(): return
+			if is_instance_valid(LauncherSettings):
+				LauncherSettings.set_offline_setup(game, LauncherSettings.PROGRESSION_NEW,
+						LauncherSettings.get_offline_rival_deck(game),
+						LauncherSettings.get_offline_player_deck(game))
+			_acknowledge_joey_level()
+			Game.start_normal_duel(game)
+		"back":
+			_open_mode_screen()

@@ -97,6 +97,15 @@ func _marker() -> String:
 	return "Chosen deck"
 
 
+## Arabic-Indic digits keep a level-and-fraction line inside one right-to-left run. Western digits
+## next to an Arabic label split the line into runs, and the number then lands on the wrong side.
+static func arabic_digits(text: String) -> String:
+	var out := text
+	for i in 10:
+		out = out.replace(str(i), "٠١٢٣٤٥٦٧٨٩"[i])
+	return out
+
+
 ## The level and its progress, with no chosen-deck branch. The board badge prints only this: its
 ## free band is 106 px wide and the chosen-deck line measures 166, so that line stays on the strip.
 func ladder_text() -> String:
@@ -109,12 +118,12 @@ func ladder_text() -> String:
 	# group count, or the level holds a single group, print the level alone.
 	if total <= 1:
 		if Assets.lang == "a":
-			return "المستوى %d" % level
+			return arabic_digits("المستوى %d" % level)
 		if Assets.lang == "s":
 			return "Nivel %d" % level
 		return "Level %d" % level
 	if Assets.lang == "a":
-		return "المستوى %d · %d/%d" % [level, done, total]
+		return arabic_digits("المستوى %d · %d/%d" % [level, done, total])
 	if Assets.lang == "s":
 		return "Nivel %d · %d/%d" % [level, done, total]
 	return "Level %d · %d/%d" % [level, done, total]

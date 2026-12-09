@@ -157,9 +157,12 @@ func _rows_top() -> float:
 ## Where the last row ends. Joey's cut panel has no footer and the rows reach its bottom edge; Yugi's
 ## and Kaiba's art carries a footer band under the last row (33 px and 22 px) and it stays visible.
 func _rows_bottom() -> float:
-	if _frames.is_empty():
-		return _base_rect().position.y + _base_rect().size.y
-	return _glow_pos.y + _frames[0].get_height()
+	var end := _base_rect().position.y + _base_rect().size.y
+	if not _frames.is_empty():
+		end = _glow_pos.y + _frames[0].get_height()
+	# The المستويات and رجوع bands sit in the panel footer. Joey's art has no footer under the last
+	# row, so there the rows stop above the bands instead of running under them.
+	return minf(end, _bands_y() - 4.0)
 
 
 func _row_height() -> float:
@@ -180,7 +183,22 @@ func _base_rect() -> Rect2:
 
 func _back_rect() -> Rect2:
 	var b := _base_rect()
-	return Rect2(b.position.x + (b.size.x - BACK_W) * 0.5, b.position.y + b.size.y + 4.0, BACK_W, BACK_H)
+	return Rect2(b.position.x + b.size.x * 0.5 + 3.0, _bands_y(), BACK_W * 0.5 - 3.0, BACK_H)
+
+
+## The two bands sit in the panel's own footer, not under it: under the panel is the version stamp
+## and the edge of the canvas, and a band there is drawn over the stamp.
+func _bands_y() -> float:
+	var b := _base_rect()
+	return b.position.y + b.size.y - BACK_H - 6.0
+
+
+## المستويات, beside رجوع under the panel: the levels screen is where a stage is picked, so the
+## door to it belongs on the screen the player opens to start a duel.
+func _levels_rect() -> Rect2:
+	var b := _base_rect()
+	return Rect2(b.position.x + _inset() + (b.size.x - _inset() * 2.0 - BACK_W) * 0.5, _bands_y(),
+			BACK_W * 0.5 - 3.0, BACK_H)
 
 
 ## Joey's art has a 14 px wood frame inside the panel edge; the plate stops at it so the frame stays
@@ -201,6 +219,8 @@ func _row_at(pos: Vector2) -> int:
 	for i in _rows.size():
 		if _row_rect(i).has_point(pos):
 			return i
+	if _levels_rect().has_point(pos):
+		return _rows.size() + 1
 	if _back_rect().has_point(pos):
 		return _rows.size()
 	return -1
@@ -260,6 +280,9 @@ func _pointer(event: InputEvent) -> Vector2:
 
 
 func _activate() -> void:
+	if _sel == _rows.size() + 1:
+		chosen.emit("levels")
+		return
 	if _sel >= _rows.size():
 		chosen.emit("back")
 		return
@@ -298,7 +321,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		queue_redraw()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_down"):
-		_sel = mini(_rows.size(), _sel + 1)
+		_sel = mini(_rows.size() + 1, _sel + 1)
 		queue_redraw()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
@@ -355,8 +378,15 @@ func _character_name() -> String:
 
 ## The two lines the header band draws, top line first.
 func header_lines() -> Array:
+	# Each line is one right-to-left run: Arabic-Indic digits, no brackets. A western number beside
+	# an Arabic label, or a bracketed hint, splits the line into runs that reorder and mirror, which
+	# is what made the second line unreadable. The bracketed hint stays in the settings row.
+	var tier := _tier_label()
+	var hint := tier.find(" (")
+	if hint > 0:
+		tier = tier.substr(0, hint)
 	return ["%s · %s" % [_character_name(), level_line()],
-			("الصعوبة · %s" if Assets.lang == "a" else "Difficulty · %s") % _tier_label()]
+			("الصعوبة · %s" if Assets.lang == "a" else "Difficulty · %s") % tier]
 
 
 ## The baselines the header band draws its two lines at, top line first.
@@ -445,18 +475,31 @@ func _draw() -> void:
 	draw_string(font, Vector2(band.position.x + (band.size.x - dw) * 0.5, float(bases[1])),
 			str(lines[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_LINE2, Color(0.90, 0.92, 0.96))
 
-	# 5. رجوع, the band the title menu hangs under its panel.
-	var br := _back_rect()
-	var bsel := _sel == _rows.size()
-	draw_rect(br, Color(0.14, 0.25, 0.44) if bsel else Color(0.06, 0.09, 0.16), true)
-	draw_rect(br, Color(0.98, 0.84, 0.36, 0.96) if bsel else Color(0.58, 0.48, 0.24, 0.72), false, 1.0)
-	var back_label := "رجوع" if ar else ("Volver" if Assets.lang == "s" else "Back")
+	# 5. المستويات and رجوع, the two bands under the panel.
 	var bs := 12
-	var bw := font.get_string_size(back_label, HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x
-	draw_string(font, Vector2(br.position.x + (br.size.x - bw) * 0.5,
-			br.position.y + (br.size.y + font.get_ascent(bs) - font.get_descent(bs)) * 0.5),
-			back_label, HORIZONTAL_ALIGNMENT_LEFT, -1, bs,
-			Color(1, 0.96, 0.80) if bsel else Color(0.90, 0.92, 0.96))
+	var bands := [
+		{"rect": _levels_rect(), "sel": _sel == _rows.size() + 1,
+			"label": "المستويات" if ar else ("Niveles" if Assets.lang == "s" else "Levels")},
+		{"rect": _back_rect(), "sel": _sel == _rows.size(),
+			"label": "رجوع" if ar else ("Volver" if Assets.lang == "s" else "Back")},
+	]
+	# the two bands sit on a solid tray: the panel art under them is wood and a baked footer, and
+	# a label drawn straight onto it is half hidden
+	var tray := _levels_rect().merge(_back_rect())
+	tray = tray.grow(3.0)
+	draw_rect(tray, Color(0.04, 0.06, 0.11, 0.96), true)
+	draw_rect(tray, Color(0.58, 0.48, 0.24, 0.72), false, 1.0)
+	for btn: Dictionary in bands:
+		var br: Rect2 = btn["rect"]
+		var bsel: bool = btn["sel"]
+		draw_rect(br, Color(0.14, 0.25, 0.44) if bsel else Color(0.06, 0.09, 0.16), true)
+		draw_rect(br, Color(0.98, 0.84, 0.36, 0.96) if bsel else Color(0.58, 0.48, 0.24, 0.72), false, 1.0)
+		var label := str(btn["label"])
+		var bw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x
+		draw_string(font, Vector2(br.position.x + (br.size.x - bw) * 0.5,
+				br.position.y + (br.size.y + font.get_ascent(bs) - font.get_descent(bs)) * 0.5),
+				label, HORIZONTAL_ALIGNMENT_LEFT, -1, bs,
+				Color(1, 0.96, 0.80) if bsel else Color(0.90, 0.92, 0.96))
 
 	if _picking:
 		_draw_picker()

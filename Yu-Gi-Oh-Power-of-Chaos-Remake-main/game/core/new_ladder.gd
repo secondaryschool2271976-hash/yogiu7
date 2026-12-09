@@ -4,32 +4,37 @@ extends RefCounted
 ## from the original DuelLevel so nothing about that one changes.
 ##
 ## The setup screen offers two entries, تدرج أصلي and تدرج جديد, and the only difference between
-## them is which cards the decks are built from. Both walk levels 1..8 and both rise by play: a
-## level is cleared when every group of it is beaten. Each progression keeps its own level; this
-## file owns the new one and never touches stats.<game>.level.
+## them is which cards the decks are built from. Both walk levels 1..8 and both rise by play.
 ##
-## The decks are data: assets/decks/new_ladder.json holds 40 groups per duelist, four to six per
-## level, keyed "newladder:<game>:<level>:<index>". One group is one deck and one match; every
-## match inside a level plays a different deck, easiest to hardest. The registry lives in res:// on
-## purpose: the nine new_*.json presets vanished at runtime because the data pack did not carry
-## them, and a ladder whose decks disappear is no ladder.
+## FOUR STAGES A LEVEL. A level is four stages, numbered 0..3 and read to the player as "1 of 4"
+## through "4 of 4". Stage 1 is open from the start of a level, each further stage opens when the
+## one before it is cleared, and the next level opens when all four of this one are cleared. A
+## finished level keeps all four stages open, so a cleared level can be replayed stage by stage.
+##
+## The decks are data: assets/decks/new_ladder.json holds 32 decks per duelist, four per level,
+## keyed "newladder:<game>:<level>:<index>". One stage is one deck and one match. Every stage is one
+## archetype with one boss, and the label names both.
 ##
 ## Saved under its own key, and the old one is never read:
-##   stats.<game>.new_ladder = {"level": N, "beaten": ["NL1G0", ...]}
-## stats.<game>.new_level / new_progress held a level that could be set by tapping an entry in the
-## old flat difficulty list ("level 8 with nothing played"), so the new progression starts at
-## level 1 for everyone instead of inheriting it.
+##   stats.<game>.new_ladder = {"level": N, "stages": {"1": ["NL1G0", ...], ...}}
+## The shape before this one was {"level": N, "beaten": ["NL1G0", ...]}, where the list belonged to
+## the level in "level" and was emptied whenever the level rose. _migrate() reads it once.
 
 const REGISTRY := "res://assets/decks/new_ladder.json"
 const MAX_LEVEL := 8
-## Groups per level, in level order: four to six, 40 groups per duelist.
-const LEVEL_COUNTS := [4, 5, 6, 4, 5, 6, 4, 6]
+## Four stages in every level: stage 4 of level 8 is the last match of the ladder.
+const STAGES := 4
+const LEVEL_COUNTS := [STAGES, STAGES, STAGES, STAGES, STAGES, STAGES, STAGES, STAGES]
+## The counts the previous shape used, needed to read an old save honestly (see _migrate).
+const LEGACY_COUNTS := [4, 5, 6, 4, 5, 6, 4, 6]
 const PATH_PREFIX := "newladder:"
 ## Same spelling as LauncherSettings.PROGRESSION_NEW.
 const PROGRESSION_NEW := "new"
 const SAVE_KEY := "new_ladder"
 
 static var _registry := {}
+## The stage the player picked on the levels screen, waiting for the duel to start.
+static var _picked := {}
 
 
 static func registry() -> Dictionary:
@@ -78,16 +83,16 @@ static func _write_state(game: String, state: Dictionary) -> void:
 
 ## The level being played in the new progression. 1 until play moves it.
 static func current(game: String) -> int:
-	var st := _state(game)
+	var st := _migrate(game)
 	return clampi(int(st.get("level", 1)), 1, MAX_LEVEL)
 
 
-static func group_count(level: int) -> int:
-	return int(LEVEL_COUNTS[clampi(level, 1, MAX_LEVEL) - 1])
+static func group_count(_level: int) -> int:
+	return STAGES
 
 
-static func total_cells(game: String) -> int:
-	return group_count(current(game)) if game != "" else 0
+static func total_cells(_game: String) -> int:
+	return STAGES
 
 
 ## [{key, index, path, engine}] for the level, straight from the registry.
@@ -102,41 +107,123 @@ static func groups_for(game: String, level: int) -> Array:
 	return out
 
 
-static func beaten(game: String) -> Array:
-	var st := _state(game)
-	if st.is_empty() or int(st.get("level", 1)) != current(game):
-		return []
+## The stages of one level the player has cleared, in the order they sit in the registry. Keys that
+## are no longer in the table (an older deck list) are dropped rather than counted.
+static func cleared(game: String, level: int) -> Array:
+	var st := _migrate(game)
+	var stages: Dictionary = st.get("stages", {}) if st.get("stages", {}) is Dictionary else {}
 	var valid := {}
-	for group: Dictionary in groups_for(game, current(game)):
+	for group: Dictionary in groups_for(game, level):
 		valid[str(group["key"])] = true
 	var out: Array = []
-	for key: Variant in st.get("beaten", []):
+	for key: Variant in stages.get(str(level), []):
 		if valid.has(str(key)):
 			out.append(str(key))
 	return out
 
 
+static func cleared_count(game: String, level: int) -> int:
+	return cleared(game, level).size()
+
+
+static func is_cleared(game: String, level: int, index: int) -> bool:
+	var groups := groups_for(game, level)
+	if index < 0 or index >= groups.size():
+		return false
+	return cleared(game, level).has(str(groups[index]["key"]))
+
+
+## A level is open once every stage of the one before it is cleared. Level 1 is always open.
+static func is_level_open(game: String, level: int) -> bool:
+	if level <= 1:
+		return true
+	if level > MAX_LEVEL:
+		return false
+	var prev := level - 1
+	return cleared_count(game, prev) >= groups_for(game, prev).size()
+
+
+static func is_level_complete(game: String, level: int) -> bool:
+	return cleared_count(game, level) >= groups_for(game, level).size()
+
+
+## Stage 1 is open with its level, and each stage after it needs the one before it cleared.
+static func is_stage_open(game: String, level: int, index: int) -> bool:
+	if not is_level_open(game, level):
+		return false
+	if index <= 0:
+		return index == 0
+	return is_cleared(game, level, index - 1)
+
+
+## The stage the player would play next in a level: the first one still cleared, else the first.
+static func next_open_index(game: String, level: int) -> int:
+	var groups := groups_for(game, level)
+	for i in groups.size():
+		if not is_cleared(game, level, i):
+			return i
+	return 0
+
+
+## Remember the stage the player picked on the levels screen. The duel reads it through
+## next_group(), so a replay plays the deck that was picked, not the first uncleared one.
+static func pick(game: String, level: int, index: int) -> bool:
+	if not is_stage_open(game, level, index):
+		return false
+	var groups := groups_for(game, level)
+	if index < 0 or index >= groups.size():
+		return false
+	_picked[game] = str(groups[index]["path"])
+	return true
+
+
+static func picked(game: String) -> String:
+	return str(_picked.get(game, ""))
+
+
+static func clear_pick(game: String) -> void:
+	_picked.erase(game)
+
+
+static func beaten(game: String) -> Array:
+	return cleared(game, current(game))
+
+
 static func beaten_count(game: String) -> int:
-	return beaten(game).size()
+	return cleared_count(game, current(game))
 
 
-## First group of the level still unbeaten. When the level is fully cleared it hands out the level's
-## first group again, so a duel is always playable.
+## First stage of the level still uncleared, the picked stage first. When the level is fully cleared
+## it hands out the level's first stage again, so a duel is always playable.
 static func next_group(game: String) -> Dictionary:
-	var done := beaten(game)
+	var chosen := picked(game)
+	if chosen != "":
+		# a stage picked on the levels screen wins over "the next uncleared one", including a stage
+		# of an old, already cleared level: that is what replaying an old level is
+		var level := level_of(game, chosen)
+		var group := cell_for(game, level, chosen)
+		if not group.is_empty():
+			return group
 	var groups := groups_for(game, current(game))
 	for group: Dictionary in groups:
-		if not done.has(str(group["key"])):
+		if not is_cleared(game, current(game), int(group["index"])):
 			return group
 	return groups[0] if groups.size() > 0 else {}
 
 
 static func cell_for(game: String, level: int, deck_path: String) -> Dictionary:
-	var done := beaten(game)
 	for group: Dictionary in groups_for(game, level):
-		if str(group["path"]) == deck_path and not done.has(str(group["key"])):
+		if str(group["path"]) == deck_path:
 			return group
 	return {}
+
+
+## The level a deck path belongs to, 0 when it belongs to none.
+static func level_of(game: String, deck_path: String) -> int:
+	for level in range(1, MAX_LEVEL + 1):
+		if not cell_for(game, level, deck_path).is_empty():
+			return level
+	return 0
 
 
 ## {"main": [...], "side": [], "fusion": []} for a "newladder:" path, {} if unknown.
@@ -151,24 +238,69 @@ static func deck_dict(path: String) -> Dictionary:
 	return {}
 
 
-## Win (1) or loss (0) in a group of the new progression. The level rises by play, exactly like the
-## original ladder: a win marks the group, and the level only moves when every group is beaten.
-## At level 8 a cleared level stays cleared and the counter reads the full count.
+## A win in a stage of the new progression marks that stage, in the level the stage belongs to, and
+## the level only rises when all four of its stages are cleared. A replay of a cleared stage changes
+## nothing. Clearing an old level again never moves the ladder backwards.
 static func apply_result(game: String, result: int, deck_path: String) -> void:
 	if game == "" or not SaveData.data.has("stats"):
 		return
-	var level := current(game)
+	var level := level_of(game, deck_path)
+	if level == 0:
+		return
 	var group := cell_for(game, level, deck_path)
 	if group.is_empty():
 		return
-	var done: Array = beaten(game)
+	var st := _migrate(game)
+	var stages: Dictionary = st.get("stages", {})
+	var done: Array = stages.get(str(level), [])
 	if result == 1 and not done.has(str(group["key"])):
 		done.append(str(group["key"]))
-	var st: Dictionary = _state(game)
-	if done.size() >= group_count(level) and level < MAX_LEVEL:
+	stages[str(level)] = done
+	st["stages"] = stages
+	var cur := clampi(int(st.get("level", 1)), 1, MAX_LEVEL)
+	if cur == level and done.size() >= groups_for(game, level).size() and level < MAX_LEVEL:
 		st["level"] = level + 1
-		st["beaten"] = []
-	else:
-		st["level"] = level
-		st["beaten"] = done
+		_picked.erase(game)
+	st["level"] = clampi(int(st.get("level", cur)), 1, MAX_LEVEL)
 	_write_state(game, st)
+	if str(_picked.get(game, "")) == deck_path:
+		_picked.erase(game)
+
+
+## Reads an old save once and writes the new shape. What a save earned is kept and what it did not
+## clear is not granted:
+##   - every level below "level" was cleared in full, so all four of its stages are cleared here;
+##   - the level the player is on keeps no stage: its old list indexed decks that no longer exist,
+##     so counting them would open stages (and, through them, the next level) he never played;
+##   - a level that was finished completely (its whole old list beaten, which is what a finished
+##     level 8 looks like) is carried over as four cleared stages.
+## Nothing here moves "level": the ladder he reached is the ladder he keeps.
+static func _migrate(game: String) -> Dictionary:
+	var st := _state(game)
+	if st.has("stages"):
+		return st
+	var level := clampi(int(st.get("level", 1)), 1, MAX_LEVEL)
+	var old_done := 0
+	for key: Variant in st.get("beaten", []):
+		if str(key).begins_with("NL%dG" % level):
+			old_done += 1
+	var out := {"level": level, "stages": {}}
+	for l in range(1, MAX_LEVEL + 1):
+		var keys: Array = []
+		if l < level:
+			keys = _all_keys(game, l)
+		elif l == level:
+			var want := int(LEGACY_COUNTS[clampi(l, 1, MAX_LEVEL) - 1])
+			if old_done > 0 and old_done >= want:
+				keys = _all_keys(game, l)
+		if not keys.is_empty():
+			out["stages"][str(l)] = keys
+	_write_state(game, out)
+	return out
+
+
+static func _all_keys(game: String, level: int) -> Array:
+	var out: Array = []
+	for group: Dictionary in groups_for(game, level):
+		out.append(str(group["key"]))
+	return out
