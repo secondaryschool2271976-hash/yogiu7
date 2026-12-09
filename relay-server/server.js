@@ -112,6 +112,21 @@ function searchCards(query, limit = 12) {
 const PORT = Number.parseInt(process.env.PORT || "10000", 10);
 const MAX_ROOMS = Number.parseInt(process.env.MAX_ROOMS || "2000", 10);
 const MAX_PACKET_BYTES = 64 * 1024;
+// Spectators. The host's public snapshot is the only binary frame the relay inspects, and it has to
+// match the bytes the client actually writes: Godot's encode_u16 is little-endian, so type 0xfe10
+// arrives as 0x10 0xfe (measured against the client, not assumed). Getting this backwards would
+// forward the snapshot to the guest, and an unknown packet type ends a duel client's session.
+const PUBLIC_VIEW_TYPE = 0xfe10;
+const PUBLIC_VIEW_HEAD = Buffer.from([PUBLIC_VIEW_TYPE & 0xff, (PUBLIC_VIEW_TYPE >> 8) & 0xff]);
+// The host's heartbeat: two bytes meaning "I am here and nothing changed". A quiet board and a dead
+// emitter look identical from the outside, so without this the viewer cannot tell a duel that is
+// thinking from one that stopped, and it would either cry stale on every pause or never at all.
+const PUBLIC_VIEW_BEAT_TYPE = 0xfe11;
+const PUBLIC_VIEW_BEAT_HEAD = Buffer.from([PUBLIC_VIEW_BEAT_TYPE & 0xff, (PUBLIC_VIEW_BEAT_TYPE >> 8) & 0xff]);
+// A room's spectator list is capped so a popular match cannot turn into a fan-out amplifier.
+const MAX_OBSERVERS_PER_ROOM = 20;
+// How many live matches a watch_list answer carries.
+const MAX_WATCH_LIST = 50;
 const MAX_JSON_BODY_BYTES = 128 * 1024;
 const WAITING_ROOM_TTL_MS = 15 * 60 * 1000;
 const HEARTBEAT_MS = 15 * 1000;
@@ -681,7 +696,117 @@ function sendWsJson(ws, payload) {
   }
 }
 
+/** True when `data` is the host's spectator heartbeat frame. */
+function isBeatFrame(data) {
+  return (
+    Buffer.isBuffer(data) &&
+    data.length >= PUBLIC_VIEW_BEAT_HEAD.length &&
+    data[0] === PUBLIC_VIEW_BEAT_HEAD[0] &&
+    data[1] === PUBLIC_VIEW_BEAT_HEAD[1]
+  );
+}
+
+/** True when `data` is the host's spectator snapshot frame. */
+function isPublicViewFrame(data) {
+  return (
+    Buffer.isBuffer(data) &&
+    data.length >= PUBLIC_VIEW_HEAD.length &&
+    data[0] === PUBLIC_VIEW_HEAD[0] &&
+    data[1] === PUBLIC_VIEW_HEAD[1]
+  );
+}
+
+function roomObserverCount(room) {
+  return room && room.observers ? room.observers.size : 0;
+}
+
+function roomIsLive(room) {
+  return Boolean(
+    room &&
+      room.host &&
+      room.guest &&
+      room.host.readyState === WebSocket.OPEN &&
+      room.guest.readyState === WebSocket.OPEN
+  );
+}
+
+/**
+ * Tells the host how many spectators are attached. This is the only thing that opens the host's
+ * emitter: a host that never sees watch_attached sends no snapshot at all, so a relay without this
+ * patch and a client with it stay silent together instead of poisoning each other.
+ */
+function notifyWatchCount(room) {
+  if (!room || !room.host || room.host.readyState !== WebSocket.OPEN) return;
+  sendWsJson(room.host, { type: "watch_attached", count: roomObserverCount(room) });
+}
+
+function sendToObservers(room, data) {
+  if (!room || !room.observers) return 0;
+  let sent = 0;
+  for (const observer of room.observers) {
+    if (!observer || observer.readyState !== WebSocket.OPEN) continue;
+    try {
+      observer.send(data, { binary: true });
+      sent += 1;
+    } catch {
+      // Handled on socket close.
+    }
+  }
+  return sent;
+}
+
+/**
+ * Removes one spectator. It never touches the room, the players or the match: an observer leaving
+ * is the one disconnect in this file that must be invisible to everyone but the host's counter.
+ */
+function detachObserver(ws, reason) {
+  const code = ws._roomCode;
+  ws._roomCode = null;
+  ws._role = null;
+  const room = code ? rooms.get(code) : null;
+  if (!room || !room.observers) return;
+  if (room.observers.delete(ws)) {
+    sendWsJson(ws, { type: "watch_ended", reason: reason || "left" });
+    notifyWatchCount(room);
+  }
+}
+
+/**
+ * One place decides whether a room may be watched: both players' own switch, nothing else. Called
+ * from every path that can change it, so the live list, the attach and the host's counter cannot
+ * disagree with each other.
+ */
+function refreshWatchable(room) {
+  if (!room) return;
+  const next = room.hostAllowsWatch !== false && room.guestAllowsWatch !== false;
+  // Only when the decision actually changes: a refresh on a room that was already open must not
+  // send the host a counter message, or the host cannot tell a real change from noise.
+  if (next === room.watchable) return;
+  room.watchable = next;
+  if (!next) endWatching(room, "watch_disabled");
+  notifyWatchCount(room);
+}
+
+/** The match is over or closed to spectators: tell everyone watching and clear their seats. */
+function endWatching(room, reason) {
+  if (!room || !room.observers) return;
+  for (const observer of room.observers) {
+    if (!observer) continue;
+    observer._roomCode = null;
+    observer._role = null;
+    sendWsJson(observer, { type: "watch_ended", reason: reason || "match_ended" });
+  }
+  room.observers.clear();
+  room.lastSnapshot = null;
+}
+
 function leaveRoom(ws, reason) {
+  // A spectator leaving is not a player leaving. Everything below this line deletes the room and
+  // tells the other player their opponent is gone; an observer's disconnect must do neither.
+  if (ws._role === "observer") {
+    detachObserver(ws, reason);
+    return;
+  }
   const code = ws._roomCode;
   if (!code) return;
   ws._roomCode = null;
@@ -692,6 +817,7 @@ function leaveRoom(ws, reason) {
   if (!room) return;
 
   const other = role === "host" ? room.guest : room.host;
+  endWatching(room, "match_ended");
   rooms.delete(code);
 
   if (other && other !== ws) {
@@ -722,7 +848,16 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     guest: null,
     guestName: "",
     createdAt: Date.now(),
-    pairedAt: 0
+    pairedAt: 0,
+    // Spectating is on by default; the host of a match can switch it off for that match.
+    watchable: true,
+    // Each player's own switch, sent with the connect message and defaulting to allowed. A room is
+    // watchable only when both say yes; refreshWatchable() is the only thing that combines them.
+    hostAllowsWatch: true,
+    guestAllowsWatch: true,
+    observers: new Set(),
+    lastSnapshot: null,
+    snapshotAt: 0
   });
   const firstIsHost = crypto.randomInt(0, 2) === 0;
   sendWsJson(a.ws, {
@@ -1702,7 +1837,28 @@ wss.on("connection", (ws) => {
       const code = ws._roomCode;
       if (!code) return;
       const room = rooms.get(code);
-      if (!room || !room.host || !room.guest) return;
+      if (!room) return;
+
+      // A spectator can never send. Not to the players and not to the other spectators: an observer
+      // that could write is a player with no seat, and one frame of its own would end the duel it is
+      // watching (an unknown packet type ends a session in duel_port_f.gd:2112). Dropped and counted.
+      if (ws._role === "observer") return;
+      if (!room.host || !room.guest) return;
+
+      // The host's spectator snapshot goes to the observers and nowhere else. The guest is a player
+      // client that would end its own duel on a type it does not know, so this frame must never
+      // reach it, and the relay is the only place that can promise that.
+      if (ws._role === "host" && (isPublicViewFrame(data) || isBeatFrame(data))) {
+        if (!room.watchable || roomObserverCount(room) === 0) return;
+        // Only a snapshot is worth keeping for a spectator who arrives later; a beat is about now.
+        if (isPublicViewFrame(data)) {
+          room.lastSnapshot = Buffer.from(data);
+          room.snapshotAt = Date.now();
+        }
+        sendToObservers(room, data);
+        return;
+      }
+
       const target = ws._role === "host" ? room.guest : room.host;
       if (target && target.readyState === WebSocket.OPEN) {
         try {
@@ -1970,6 +2126,8 @@ wss.on("connection", (ws) => {
         }
         reservedRoom.host = ws;
         reservedRoom.hostName = name;
+        reservedRoom.hostAllowsWatch = msg.allowWatch !== false;
+        refreshWatchable(reservedRoom);
         ws._playerId = hostPlayerId || null;
         ws._roomCode = claimCode;
         ws._role = "host";
@@ -2006,11 +2164,22 @@ wss.on("connection", (ws) => {
         guest: null,
         guestName: "",
         createdAt: Date.now(),
-        pairedAt: 0
+        pairedAt: 0,
+        watchable: true,
+        hostAllowsWatch: true,
+        guestAllowsWatch: true,
+        observers: new Set(),
+        lastSnapshot: null,
+        snapshotAt: 0
       });
       ws._roomCode = code;
       ws._role = "host";
       ws._playerId = hostPlayerId || null;
+      const newRoom = rooms.get(code);
+      if (newRoom) {
+        newRoom.hostAllowsWatch = msg.allowWatch !== false;
+        refreshWatchable(newRoom);
+      }
       sendWsJson(ws, { type: "hosted", code, game, pool });
       return;
     }
@@ -2027,7 +2196,10 @@ wss.on("connection", (ws) => {
       const room = rooms.get(code);
       const hostReady = Boolean(room && room.host && room.host.readyState === WebSocket.OPEN);
       if (!room || (!room.reserved && !hostReady)) {
-        if (room) rooms.delete(code);
+        if (room) {
+          endWatching(room, "match_ended");
+          rooms.delete(code);
+        }
         sendWsJson(ws, { type: "error", code: "not_found", message: "Room not found" });
         return;
       }
@@ -2053,6 +2225,10 @@ wss.on("connection", (ws) => {
       }
       room.guest = ws;
       room.guestName = name;
+      // The guest's own switch counts too: being watched is about the guest's board as much as the
+      // host's, so one player saying no is enough to close the room to spectators.
+      room.guestAllowsWatch = msg.allowWatch !== false;
+      refreshWatchable(room);
       ws._roomCode = code;
       ws._role = "guest";
       ws._playerId = guestPlayerId || null;
@@ -2062,6 +2238,97 @@ wss.on("connection", (ws) => {
         sendWsJson(room.host, { type: "ready", code, role: "host", pool: roomPool, opponent: room.guestName });
         sendWsJson(room.guest, { type: "ready", code, role: "guest", pool: roomPool, opponent: room.hostName });
       }
+      return;
+    }
+
+    // --- Spectators ---
+    if (msg.type === "watch") {
+      if (ws._role === "host" || ws._role === "guest") {
+        sendWsJson(ws, { type: "error", code: "bad_request", message: "A player cannot watch their own match" });
+        return;
+      }
+      if (ws._roomCode) leaveRoom(ws, "rewatch");
+      const code = normalizeCode(msg.code);
+      const room = code ? rooms.get(code) : null;
+      if (!room) {
+        sendWsJson(ws, { type: "error", code: "not_found", message: "Match not found" });
+        return;
+      }
+      if (!room.watchable) {
+        sendWsJson(ws, { type: "error", code: "watch_disabled", message: "This match is not open to spectators" });
+        return;
+      }
+      if (!room.observers) room.observers = new Set();
+      if (room.observers.size >= MAX_OBSERVERS_PER_ROOM) {
+        sendWsJson(ws, { type: "error", code: "watch_full", message: "Too many spectators on this match" });
+        return;
+      }
+      room.observers.add(ws);
+      ws._roomCode = code;
+      ws._role = "observer";
+      ws._watchName = sanitizeDisplayName(msg.name || "Spectator") || "Spectator";
+      const live = roomIsLive(room);
+      sendWsJson(ws, {
+        type: "watching",
+        code,
+        game: room.game,
+        host: room.hostName,
+        guest: room.guestName,
+        live,
+        count: room.observers.size,
+        // El visor necesita saber si este relevo manda latido: sin el, un silencio no se puede
+        // distinguir de un emisor muerto y toda partida tranquila pareceria congelada.
+        beat: true
+      });
+      // A spectator that arrives mid-match gets the board as it stands rather than an empty screen
+      // until the next card moves.
+      if (live && room.lastSnapshot) {
+        try {
+          ws.send(room.lastSnapshot, { binary: true });
+        } catch {
+          // Handled on socket close.
+        }
+      }
+      notifyWatchCount(room);
+      return;
+    }
+
+    if (msg.type === "unwatch") {
+      if (ws._role === "observer") detachObserver(ws, "left");
+      return;
+    }
+
+    if (msg.type === "watch_list") {
+      const matches = [];
+      for (const room of rooms.values()) {
+        if (!room.watchable || !roomIsLive(room)) continue;
+        matches.push({
+          code: room.code,
+          game: room.game,
+          pool: room.pool,
+          host: room.hostName,
+          guest: room.guestName,
+          watchers: roomObserverCount(room),
+          startedAt: room.pairedAt || room.createdAt
+        });
+      }
+      matches.sort((a, b) => b.startedAt - a.startedAt);
+      sendWsJson(ws, { type: "watch_list", matches: matches.slice(0, MAX_WATCH_LIST) });
+      return;
+    }
+
+    if (msg.type === "set_watchable") {
+      const code = ws._roomCode;
+      const room = code ? rooms.get(code) : null;
+      if (!room || ws._role !== "host") {
+        sendWsJson(ws, { type: "error", code: "bad_request", message: "Only the host of a room can set watchable" });
+        return;
+      }
+      // The settings switch and the in-match toggle are the same decision, so they write the same
+      // field: one path, one enforcement point.
+      room.hostAllowsWatch = Boolean(msg.watchable);
+      refreshWatchable(room);
+      sendWsJson(ws, { type: "watchable", watchable: room.watchable });
       return;
     }
 
@@ -2103,6 +2370,7 @@ const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms.entries()) {
     if ((!room.guest || !room.host) && now - room.createdAt > WAITING_ROOM_TTL_MS) {
+      endWatching(room, "expired");
       rooms.delete(code);
       for (const peer of [room.host, room.guest]) {
         if (!peer) continue;
