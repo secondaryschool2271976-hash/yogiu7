@@ -63,7 +63,7 @@
    "expect": {
     "p0.hand.count": 6
    },
-   "expect_fail": true
+   "role": "control"
   }
  ]
 }
