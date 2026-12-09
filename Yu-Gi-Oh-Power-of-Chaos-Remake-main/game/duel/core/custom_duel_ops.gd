@@ -88,7 +88,6 @@ const HARPIE_IDS := [61, 62, 385, 1174, 1249]
 const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685, 57, 1901, 1921]
 const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009, 3022, 3023, 3035, 3042, 3048, 3057, 3058]
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
-const CYBER_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2602, 2623, 2668, 3025]
 const HORUS_IDS := [2590, 2591, 2592, 2593, 3401, 3402, 3403, 3404]
 
 ## Cartas custom cuyo efecto responde dentro de una cadena ("Quick Effect", "cuando se activa una Magia..."). El
