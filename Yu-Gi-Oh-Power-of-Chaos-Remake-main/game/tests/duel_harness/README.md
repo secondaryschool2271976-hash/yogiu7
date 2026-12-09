@@ -1330,3 +1330,15 @@ under either reading is not a measurement of the choice.
 
 Rule: if a card's text says the player chooses, the cell needs two candidates and two answer values, and its expects must
 differ between them. One answer value and one board cannot tell a choice from a default.
+
+## jst ready=true writes the mask bit by hand and runs no turn start (2026-12-09)
+
+`jst` with `"ready": true` sets bit 0x400 in the S/T flags word directly (duel_harness.gd ~:3129-3134, printed as
+"armed BY HAND", plus a NOTE line). No command 0x01 and no turn start runs. A cell that uses it may claim "the mask bit
+reads 0x400" or "the card can be activated now". It may never claim "a turn passed" or "the same-turn rule was met".
+Use `joey_st_menu` with `arm=true` for a claim about a turn.
+
+The card must also be declared in the hand of the same player: `jst` sets from the hand and writes the ENGINE side
+(scenario p0 is engine p1). Without it the run prints "jst card N is not in engine pK's hand" and the cell takes a guard
+and a failure. leg_ss8_cost_choice_joey.json (commit 6f658001) is the working shape: 2932 in the hand, jst {p:0,
+card:2932, ready:true}, no `field` entry (a `field` S/T on Joey is refused: "Joey S/T placement is not translated").
