@@ -99,7 +99,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 316 | Cyber Shield | equip | WORKS | s1_eq_j | no: Harpie Lady 1300->1800 and Sisters 1950->2450, control red |
 | 317 | Elegant Egotist | normal | UNMEASURED | no cell written in this pass | yes: chop3128.json |
 | 318 | Mystical Moon | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
-| 319 | Stop Defense | normal | UNMEASURED | no cell written in this pass | no |
+| 319 | Stop Defense | normal | UNMEASURED | s1_n_f | no: the target window is auto-answered (pending_list=1, SCRIPTED_WINDOWS n=1) so the switch never ran |
 | 320 | Malevolent Nuzzler | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: field_fgate_joey_offline.json |
 | 321 | Violet Crystal | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 322 | Book of Secret Arts | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: kitab_menu_core.json, kitab_menu_joey.json |
@@ -131,12 +131,12 @@ That file is not evidence about those cards either way; do not quote it.
 | 651 | Magical Labyrinth | equip | UNMEASURED | s1_eq_probe4 | no: equip link lands (eq0=1 on Labyrinth Wall); tribute -> Wall Shadow not driven yet |
 | 652 | Warrior Elimination | normal | WORKS | s1_n_a..d | no |
 | 653 | Salamandra | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
-| 655 | Eternal Rest | normal | UNMEASURED | no cell written in this pass | no |
+| 655 | Eternal Rest | normal | UNMEASURED | s1_n_f | no: the fixture refused to place 305 in p1 zone 5 (FIELD CHECK got=0), so the act never ran |
 | 656 | Megamorph | equip | WORKS | s1_eq_k | no: 1400->2800 with lower LP, ->700 with higher, control red |
 | 659 | Stain Storm | normal | WORKS | s1_n_a..d | no |
 | 661 | Eradicating Aerosol | normal | WORKS | s1_n_a..d | no |
 | 662 | Breath of Light | normal | WORKS | s1_n_a..d | no |
-| 663 | Eternal Draught | normal | UNMEASURED | no cell written in this pass | no |
+| 663 | Eternal Draught | normal | WORKS | s1_n_e | no: both Fish-Type monsters leave the field |
 | 667 | Bright Castle | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 669 | Black Luster Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, bls_collision.json |
 | 670 | Zera Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, wrong_card_row.json |
@@ -157,16 +157,16 @@ That file is not evidence about those cards either way; do not quote it.
 | 958 | Black Illusion Ritual | ritual | UNMEASURED | no cell written in this pass | yes: alias_ritual_deck_search.json, wrong_card_row.json |
 | 962 | 7 Completed | equip | WORKS | s1_eq_l | no: ATK branch 1400->2100; the DEF branch is UNMEASURED, the port answers its own choice window |
 | 966 | The Flute of Summoning Dragon | normal | UNMEASURED | no cell written in this pass | yes: joey_flute4.json, joey_flute6.json |
-| 967 | Shield & Sword | normal | UNMEASURED | no cell written in this pass | no |
+| 967 | Shield & Sword | normal | WORKS | s1_n_e | no: 1400/1200 reads 1200/1400 |
 | 968 | Graceful Charity | normal | UNMEASURED | no cell written in this pass | no |
 | 970 | Mesmeric Control | normal | UNMEASURED | no cell written in this pass | no |
-| 1001 | Fissure | normal | UNMEASURED | no cell written in this pass | no |
+| 1001 | Fissure | normal | WORKS | s1_n_e | no: the 1200 monster dies, the 1300 survives, control red |
 | 1003 | Polymerization | normal | UNMEASURED | no cell written in this pass | yes: aa_reporter_kind_arm.json, batch_54_p_thundergiant.json |
 | 1004 | Remove Trap | normal | UNMEASURED | no cell written in this pass | no |
 | 1006 | Blue Medicine | normal | WORKS | s1_n_a..d | no |
 | 1007 | Raimei | normal | WORKS | s1_n_a..d | no |
 | 1008 | Monster Reborn | normal | UNMEASURED | no cell written in this pass | yes: dtribe_2796.json, fd_optional_batch1.json |
-| 1009 | De-Spell | normal | UNMEASURED | no cell written in this pass | no |
+| 1009 | De-Spell | normal | UNMEASURED | s1_n_f | no: same target-window wall as 319 |
 | 1010 | Pot of Greed | normal | WORKS | s1_n_a..d | yes: hero_rule2.json, negate_gates_5.json |
 | 1011 | Gravedigger Ghoul | normal | UNMEASURED | no cell written in this pass | no |
 | 1012 | Burning Spear | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json |
@@ -180,10 +180,10 @@ That file is not evidence about those cards either way; do not quote it.
 | 1034 | Polymerization | normal | UNMEASURED | no cell written in this pass | yes: probe_3174_fixed.json |
 | 1036 | Last Day of Witch | normal | WORKS | s1_n_a..d | no |
 | 1037 | Exile of the Wicked | normal | WORKS | s1_n_a..d | yes: zz_monster_reincarnation.json |
-| 1039 | Restructer Revolution | normal | UNMEASURED | no cell written in this pass | no |
+| 1039 | Restructer Revolution | normal | WORKS | s1_n_f | no: 1000 damage off a 5-card hand, control red |
 | 1040 | Fusion Sage | normal | UNMEASURED | no cell written in this pass | no |
 | 1042 | Sword of Deep-Seated | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
-| 1043 | Block Attack | normal | UNMEASURED | no cell written in this pass | no |
+| 1043 | Block Attack | normal | UNMEASURED | s1_n_f | no: same target-window wall as 319 |
 | 1046 | Germ Infection | equip | WORKS | s1_eq_m / s1_eq_m2 | no: fixture link + standby pass 1400->1100, control red; Machine exclusion UNMEASURED |
 | 1047 | Paralyzing Potion | equip | UNMEASURED | s1_eq_probe4 | no: equip links; the attack restriction needs a Battle Phase the route did not reach |
 | 1054 | Last Will | normal | UNMEASURED | no cell written in this pass | no |
@@ -192,7 +192,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 1060 | Stim-Pack | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 1061 | Heavy Storm | normal | WORKS | s1_n_a..d | yes: zz_immunity_st_zone_gate.json |
 | 1063 | Gravekeeper's Servant | continuous | UNMEASURED | no cell written in this pass | no |
-| 1064 | Curse of Fiend | normal | UNMEASURED | no cell written in this pass | no |
+| 1064 | Curse of Fiend | normal | WORKS | s1_n_e | no: the attacker turns to Defense Position |
 | 1065 | Upstart Goblin | normal | WORKS | s1_n_a..d | no |
 | 1066 | Toll | continuous | UNMEASURED | no cell written in this pass | yes: hero97_ss_hook.json |
 | 1067 | Final Destiny | normal | UNMEASURED | no cell written in this pass | no |
@@ -207,7 +207,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 1077 | The Forceful Sentry | normal | UNMEASURED | no cell written in this pass | no |
 | 1078 | Chain Energy | continuous | UNMEASURED | no cell written in this pass | no |
 | 1079 | Mystical Space Typhoon | quickplay | UNMEASURED | no cell written in this pass | yes: qp_draw_window.json, trap_six_joey_chain.json |
-| 1080 | Giant Trunade | normal | UNMEASURED | no cell written in this pass | no |
+| 1080 | Giant Trunade | normal | WORKS | s1_n_e | no: the face-down S/T returns to the hand |
 | 1081 | Painful Choice | normal | UNMEASURED | no cell written in this pass | yes: leg_all.json, oc_1071_counter_proof_suppressed.json |
 | 1125 | Gaia Power | field | WORKS | s1_field_a/b | no |
 | 1126 | Umiiruka | field | WORKS | s1_field_a/b | no |
@@ -347,3 +347,23 @@ be found before the DEF branch can be asserted.
   `KNOWN_KEYS` and both keys are read (`duel_harness.gd:9612`). The two both-keys cells re-ran clean:
   `s1_probe_eq.json` 300 -> 1700/1500 and 310 -> 1900, both GREEN, `EXIT code=0`. That closes the two-tree
   disagreement on the instrument side.
+
+## Normal spells, first two batches (2026-12-09 22:39-22:42)
+
+`s1_n_e.json` (6 cells) and `s1_n_f.json` (6 cells), one card per cell, engine-observable outcome only.
+
+**WORKS, six more:** 663 Eternal Draught (both Fish-Type monsters leave the field), 1001 Fissure (the 1200-ATK
+monster dies, the 1300 survives, control rejects the survivor claim), 967 Shield & Sword (1400/1200 reads
+1200/1400), 1064 Curse of Fiend (the attacker turns to Defense Position), 1080 Giant Trunade (a face-down S/T
+returns to the hand), 1039 Restructer Revolution (1000 damage off a five-card hand, control rejects full LP).
+
+**UNMEASURED, and the cause is the instrument, not the card.** 319 Stop Defense, 1043 Block Attack and 1009
+De-Spell all print `pending_list=1` after `hand_activate` and then `SCRIPTED_WINDOWS n=1`: the target window was
+answered by the port because the step declared no `answers`, so the effect never resolved and the board is
+unchanged. These are the cells the parent warned about: a card that asks something needs `answers` or
+`list_picks` declared, or its red is the harness talking to itself. They go back in the queue with the designate
+route, not into FAILS. 655 Eternal Rest never ran: the fixture refused to place 305 in p1 zone 5
+(`FIELD CHECK p1 z5 declared=305 got=0`), the third time a fixture S/T placement has failed to land - worth a
+separate look at `field` placement for p1 S/T zones before more cells depend on it.
+
+Lane total after these two files: **79 of 136 WORKS**.
