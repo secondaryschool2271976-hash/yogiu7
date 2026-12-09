@@ -1,0 +1,116 @@
+{
+ "scenarios": [
+  {
+   "name": "2728 flip summon (ui route): take control of 1 opponent Fiend until the End Phase",
+   "field": [
+    [
+     {
+      "card": 135,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2728,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:135": true
+   }
+  },
+  {
+   "name": "2754 flip summon (ui route): take control of 1 face-up Dragon on the opponent's side",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2754,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:81": true
+   }
+  },
+  {
+   "name": "2770 flip summon (ui route): Fiber Jar: shuffle all hands, fields and GYs into the Decks",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2770,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "2805 flip summon (ui route): Jowls of Dark Demise: take control of 1 opponent monster",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:37": true
+   }
+  }
+ ]
+}

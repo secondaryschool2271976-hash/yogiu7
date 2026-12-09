@@ -1,0 +1,122 @@
+{
+ "scenarios": [
+  {
+   "name": "2820 flip summon (ui route): Gravekeeper's Spy: SS 1 Gravekeeper with <=1500 ATK from the Deck",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:2823": true
+   },
+   "deck_top": [
+    [],
+    [
+     2823
+    ]
+   ]
+  },
+  {
+   "name": "2826 flip summon (ui route): Gravekeeper's Guard: return 1 opponent monster to the hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2826,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "2842 flip summon (ui route): Poison Mummy: 500 damage to the opponent",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2842,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.lp": 7500
+   }
+  },
+  {
+   "name": "2882 flip summon (ui route): Cobra Jar: SS 1 Poisonous Snake Token",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2882,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.zflag.1.poisonous_snake_token": true
+   }
+  }
+ ]
+}
