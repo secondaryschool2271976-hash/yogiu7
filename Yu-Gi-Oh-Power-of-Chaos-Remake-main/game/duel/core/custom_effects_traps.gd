@@ -853,12 +853,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							CustomDuelOps.destroy_zone(duel, pl, zz))
 			return true
 		2774: # Fiend Comedian
-			var coin = CustomDuelOps.coin_toss(duel, p)
-			if coin == 1:
-				while CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) > 0:
-					CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, 0)
-			else:
-				CustomDuelOps.mill(duel, p, CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE), 1)
+			# Second Coin Toss (2726) can only offer its re-roll if the consequence waits for the answer, so both
+			# branches run inside coin_toss_then with whichever coin counts. The tails branch reads the opponent's GY
+			# count where it runs, not before the toss, so a re-roll to heads cannot mill by the number it replaced.
+			var fc_branch := func(coin: int) -> void:
+				if coin == 1:
+					while CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) > 0:
+						CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, 0)
+				else:
+					CustomDuelOps.mill(duel, p, CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE), 1)
+			CustomDuelOps.coin_toss_then(duel, p, fc_branch)
 			return true
 		2779: # Spirit's Invitation
 			return true
