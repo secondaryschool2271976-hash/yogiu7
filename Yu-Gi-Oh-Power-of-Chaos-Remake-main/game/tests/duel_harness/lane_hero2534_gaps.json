@@ -1,0 +1,43 @@
+{
+ "_lane": "hero 25-34, lane file F: the two printed clauses of my range that the tree does NOT implement, written as declared reds so the absence is evidence and not a code-read claim. This file is EXPECTED to exit 1. Only the 3204 cell is in this file: the 3264 SS-lock cell needed four material picks and ended PROMPT LEFT OPEN, which is a cell defect and not evidence - that gap is recorded as a code read in docs/lane-hero2534-2026-12-09.md instead.",
+ "scenarios": [
+  {
+   "name": "GAP 3204 The Shining: 'when this card is sent from the field to the Graveyard: you can target up to 2 of your banished Elemental HERO monsters; add them to your hand' - 2555 is banished and the card is destroyed, so the printed clause would put 2555 in the hand. Expected RED: no handler for this clause exists (grep 3204 in duel/core finds only the continuous +300 arm at monsters_2:4752).",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3204,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3204,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:3204": true,
+    "p0.hand.has:2555": true
+   },
+   "note": "Documented red. The delta key (the card reaching the GY) is real, so the cell is measured; the failing key is the printed recovery. If this ever goes GREEN the clause was implemented and the lane note is stale."
+  }
+ ]
+}

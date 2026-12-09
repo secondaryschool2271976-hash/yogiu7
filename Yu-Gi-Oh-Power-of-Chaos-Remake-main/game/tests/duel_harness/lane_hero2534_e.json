@@ -1,0 +1,44 @@
+{
+ "_lane": "hero 25-34, lane file E: the two contact-fusion End Phase clauses - 3264 Cosmo Neos (shuffle itself into the Extra Deck, then destroy all cards the opponent controls) and 3268 Nebula Neos (shuffle itself back, then banish all cards on the field face-down).",
+ "_route": "end_phase_tick calls CustomCardEffects.on_phase_tick once with PHASE_EP - it is a handler-tick claim, not proof that a phase happened (README 'act kind end_phase_tick').",
+ "scenarios": [
+  {
+   "name": "3264 Cosmo Neos at the End Phase tick: returns to the Extra Deck and destroys every card the opponent controls (81 and the set Trap Hole), while my own 2554 stays",
+   "hand": [[], []],
+   "field": [[{"card": 3264, "zone": 0, "c": 0}, {"card": 2554, "zone": 1, "c": 0}], [{"card": 81, "zone": 0, "c": 0}, {"card": 1002, "zone": 5, "c": 1}]],
+   "phase": 4,
+   "act": {"p": 0, "kind": "end_phase_tick", "turn_p": 0},
+   "expect": {"p0.field.any:3264": false, "p0.fusion.has:3264": true, "p1.field.0": 0, "p1.field.5": 0, "p0.field.any:2554": true},
+   "note": "Delta keys: the fusion leaves the field for the Extra Deck and both opponent zones empty. p0.field.any:2554 is the scope read - the wipe is 'cards your opponent controls', not the whole field."
+  },
+  {
+   "name": "3264 RED CONTROL: the same tick on the same board, claiming the opponent's monster survived - must fail",
+   "hand": [[], []],
+   "field": [[{"card": 3264, "zone": 0, "c": 0}, {"card": 2554, "zone": 1, "c": 0}], [{"card": 81, "zone": 0, "c": 0}, {"card": 1002, "zone": 5, "c": 1}]],
+   "phase": 4,
+   "act": {"p": 0, "kind": "end_phase_tick", "turn_p": 0},
+   "expect_fail": true,
+   "expect": {"p1.field.0": 81},
+   "note": "The control for cell 1: a no-op tick would pass this cell, so its red is what makes the empty zone a measurement."
+  },
+  {
+   "name": "3268 Nebula Neos at the End Phase tick: returns to the Extra Deck and banishes every card on the field face-down - both sides, 81 and the Trap Hole and my own 2554",
+   "hand": [[], []],
+   "field": [[{"card": 3268, "zone": 0, "c": 0}, {"card": 2554, "zone": 1, "c": 0}], [{"card": 81, "zone": 0, "c": 0}, {"card": 1002, "zone": 5, "c": 1}]],
+   "phase": 4,
+   "act": {"p": 0, "kind": "end_phase_tick", "turn_p": 0},
+   "expect": {"p0.field.any:3268": false, "p0.fusion.has:3268": true, "p1.banish.has:81": true, "p1.banish.has:1002": true, "p0.banish.has:2554": true},
+   "note": "Delta keys: three cards move from the field to a banished pile and the fusion goes to the Extra Deck. The own-side 2554 is the difference from Cosmo Neos: this clause prints 'all cards on the field', so it takes its controller's cards too."
+  },
+  {
+   "name": "3268 RED CONTROL: the same tick on the same board, claiming the opponent's monster stayed on the field - must fail",
+   "hand": [[], []],
+   "field": [[{"card": 3268, "zone": 0, "c": 0}, {"card": 2554, "zone": 1, "c": 0}], [{"card": 81, "zone": 0, "c": 0}, {"card": 1002, "zone": 5, "c": 1}]],
+   "phase": 4,
+   "act": {"p": 0, "kind": "end_phase_tick", "turn_p": 0},
+   "expect_fail": true,
+   "expect": {"p1.field.0": 81},
+   "note": "The control for cell 3."
+  }
+ ]
+}
