@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "2868 Pyramid Energy, ATK mode: +200 to my face-up monsters, and it must NOT reach Horus LV6 2592 (unaffected by Spell effects)",
+   "hand": [
+    [
+     2868
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "list_picks": [
+    0
+   ],
+   "declare_picks": [
+    0
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2868,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 2300,
+    "p0.atk.1": 1200
+   },
+   "note": "Printed text: choose one of two modes, +200 ATK to all face-up monsters you control until the End Phase, or +500 DEF. Row 0 is the ATK mode, declared through list_picks and declare_picks so the mode pick is the player's. 2592 Horus LV6 is unaffected by Spell effects and must stay at 2300; 2555 is the non-immune control and must move 1000 -> 1200."
+  },
+  {
+   "name": "CONTROL 2868 absent: the same board must keep 2555 at 1000 (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.1": 1200
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control: same board, no Pyramid Energy, the same claim about 2555."
+  }
+ ]
+}

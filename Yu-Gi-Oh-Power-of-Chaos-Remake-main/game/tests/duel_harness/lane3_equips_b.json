@@ -1,0 +1,304 @@
+{
+ "scenarios": [
+  {
+   "name": "3081 PARAM DEF on 1: Rod of Silence - Kay'est: the equipped monster gains 500 DEF (1 Mystical Elf, 800/2000)",
+   "hand": [
+    [
+     3081
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3081,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.def.0": 2500
+   },
+   "note": "Parameterised equip cell. Printed text: Rod of Silence - Kay'est: the equipped monster gains 500 DEF (1 Mystical Elf, 800/2000). Base DEF 2000, expected 2500. One legal target on the board."
+  },
+  {
+   "name": "CONTROL 3081 absent: the same board must keep 1 at 2000 DEF (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.def.0": 2500
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  },
+  {
+   "name": "3096 PARAM ATK on 468: Fuhma Shuriken: equip only to a Ninja, +700 ATK (468 Armed Ninja, 300)",
+   "hand": [
+    [
+     3096
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 468,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3096,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 1000
+   },
+   "note": "Parameterised equip cell. Printed text: Fuhma Shuriken: equip only to a Ninja, +700 ATK (468 Armed Ninja, 300). Base ATK 300, expected 1000. One legal target on the board."
+  },
+  {
+   "name": "CONTROL 3096 absent: the same board must keep 468 at 300 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 468,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1000
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  },
+  {
+   "name": "3275 PARAM ATK on 2556: Bubble Blaster: only Elemental HERO Bubbleman, +800 ATK (2556, 800)",
+   "hand": [
+    [
+     3275
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3275,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "note": "Parameterised equip cell. Printed text: Bubble Blaster: only Elemental HERO Bubbleman, +800 ATK (2556, 800). Base ATK 800, expected 1600. One legal target on the board."
+  },
+  {
+   "name": "CONTROL 3275 absent: the same board must keep 2556 at 800 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  },
+  {
+   "name": "3279 PARAM ATK on 2570: Cyclone Boomerang: only Elemental HERO Wildheart, +500 ATK (2570, 1500)",
+   "hand": [
+    [
+     3279
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2570,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3279,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2000
+   },
+   "note": "Parameterised equip cell. Printed text: Cyclone Boomerang: only Elemental HERO Wildheart, +500 ATK (2570, 1500). Base ATK 1500, expected 2000. One legal target on the board."
+  },
+  {
+   "name": "CONTROL 3279 absent: the same board must keep 2570 at 1500 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2570,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2000
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  },
+  {
+   "name": "3294 PARAM ATK on 2561: Neos Force: only Elemental HERO Neos, +800 ATK (2561, 2500)",
+   "hand": [
+    [
+     3294
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3294,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 3300
+   },
+   "note": "Parameterised equip cell. Printed text: Neos Force: only Elemental HERO Neos, +800 ATK (2561, 2500). Base ATK 2500, expected 3300. One legal target on the board."
+  },
+  {
+   "name": "CONTROL 3294 absent: the same board must keep 2561 at 2500 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 3300
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  }
+ ]
+}

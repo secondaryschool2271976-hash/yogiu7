@@ -198,7 +198,7 @@ NO HANDLER = the id appears in no code path at all.
 | 3909 | Valkyrie's Embrace | normal | no | NO HANDLER: no reference to 3909 anywhere in duel/core |  |
 | 3910 | Mischief of the Time Goddess | quickplay | no | NO HANDLER: no reference to 3910 anywhere in duel/core |  |
 | 3911 | Final Light | normal | no | NO HANDLER: no reference to 3911 anywhere in duel/core |  |
-| 3912 | Nibelung's Treasure | normal | no | NO HANDLER: no reference to 3912 anywhere in duel/core |  |
+| 3912 | Nibelung's Treasure | normal | **yes, added this window** | IMPLEMENTED; the condition clause is MEASURED GREEN (refuses with cards in hand), the equip+draw arm is UNMEASURED - no cell shape leaves one card alone in the hand | `lane3_3912_nibelungs_treasure.json` |
 | 3913 | Nibelung's Ring | equip | no | NO HANDLER: no reference to 3913 anywhere in duel/core |  |
 | 3915 | The Seal of Orichalcos | field | yes | WORKS: zz_orichalcos_once_per_duel.json: clause 4 destroys the Special-Summoned monsters and keeps the Normal Summoned one (GREEN + its red control GREEN) |  |
 
@@ -310,3 +310,327 @@ ST_EQ eq0=0 link0=0 atk0=800 base0=800 gy_n=0        <- the control, same Set an
 custom code, so the custom layer writes the link itself and the hand shape happens to measure it; a native equip goes
 through the engine's own designate window, which is the thing that cannot be answered, so the hand shape is a
 non-measurement there. Same cell shape, different verdict, and the difference is the card's provenance, not the fixture.
+
+### 3909 Valkyrie's Embrace - IMPLEMENTED AND MEASURED GREEN
+
+Text: *"If all monsters you control are 'Valkyrie' monsters: Target 1 Attack Position 'Valkyrie' monster you control and 1
+face-up monster your opponent controls; change your monster to Defense Position, and if you do, banish that opponent's
+monster. You cannot Special Summon monsters the turn you activate this card, except 'Valkyrie' monsters. You can only
+activate 1 'Valkyrie's Embrace' per turn."*
+
+Implemented: id in `IDS`; `can_activate` case requiring every monster you control to be named "Valkyrie", at least one of
+them face-up in Attack Position, a face-up monster on the opponent's side, and the once-per-turn slot
+(`can_hopt`); `resolve` marks the slot and runs `_valkyrie_embrace_resolve`, which changes the position first and queues the
+banish after it, so a refused position change cannot banish anything. One legal target on a side is applied, two or more ask.
+
+Cell `lane3_3909_valkyries_embrace.json`, 2 cells, `EXIT code=0`:
+- `GREEN` - Brunhilde (3906, Attack Position) turns to Defense (`p0.atkpos.0` false), the opponent's 81 leaves the field
+  (`p1.banish.has:81` true), and 3906 stays on the field.
+- `GREEN` - the control: same board, no Valkyrie's Embrace, the same claim - it fails.
+
+**Named gap:** the "you cannot Special Summon except Valkyrie monsters this turn" clause is not implemented; there is no
+per-turn summon lock of that shape wired for a spell here, and the card does not pretend to have one.
+
+### 3911 Final Light - IMPLEMENTED AND MEASURED GREEN
+
+Text: *"Pay LP in multiples of 1000, then target 1 'Valkyrie' monster in your GY with a different name for every 1000 LP
+paid; Special Summon them, then your opponent can Special Summon monsters with 2000 or less ATK from their GY, up to the
+number of monsters you Special Summoned by this effect. You can only activate 1 'Final Light' per turn."*
+
+Implemented: id in `IDS`; `can_activate` requires the once-per-turn slot, at least 1000 LP to pay, and one differently-named
+"Valkyrie" in the GY; `resolve` pays 1000 per name, capped by the names available and by the free monster zones, and
+Special Summons them from the GY.
+
+Cell `lane3_3911_final_light.json`, 2 cells, `EXIT code=0`:
+- `GREEN` - Brunhilde (3906) and Sechste (3903) in the GY with 8000 LP: LP reads **6000**, both arrive on the field, and
+  neither is in the GY any more.
+- `GREEN` - the control: same board, no Final Light, the 6000 claim fails.
+
+**Named gap:** the opponent's optional Special Summon out of their own GY is not implemented.
+
+### 3901 Ride of the Valkyries - IMPLEMENTED (first clause) AND MEASURED GREEN
+
+Text: *"Special Summon any number of 'Valkyrie' monsters with different names from your hand. If you Special Summoned 3 or
+more monsters with this effect, you take no battle damage until the end of the next turn. During the End Phase of the turn
+you activated this card, shuffle all monsters you control into the Deck. You can banish this card from your GY; add 1
+'Mischief of the Time Goddess' from your Deck to your hand."*
+
+Implemented: id in `IDS`; `can_activate` needs a differently-named "Valkyrie" in the hand and a free monster zone; `resolve`
+Special Summons every differently-named one from the hand, and when three or more arrive it sets
+`no_battle_damage_turn` for the current turn.
+
+Cell `lane3_3901_ride_of_the_valkyries.json`, 2 cells, `EXIT code=0`:
+- `GREEN` - three names in hand (Brunhilde 3906, Sechste 3903, Erste 3905): all three leave the hand and land at zones
+  0/1/2 with the run's own values (`3906@1800`, `3903@0`, `3905@1600`).
+- `GREEN` - the control: same hand, no Ride of the Valkyries, the card stays in hand.
+
+Two things the first attempt taught, kept because they are cell errors and not card findings: the act was refused pre-flight
+because **3901 itself was not declared in the hand** (an act on a card that is not in the pile stops before it does
+anything), and my `p0.grave.count == 0` claim was wrong - the activated card does reach the GY, so the claim was dropped
+rather than explained away.
+
+**Named gaps:** the text says "any number", and this offers no subset choice; the no-battle-damage clause covers this turn
+only, not "the end of the next turn"; the End Phase shuffle of every monster you control and the GY effect that adds
+"Mischief of the Time Goddess" are not implemented.
+
+## Where the eight stand (end of this window)
+
+| card | state |
+|---|---|
+| 3275 Bubble Blaster | **implemented, GREEN on both routes** (+800 to Bubbleman only); battle-destruction and 0-damage clauses named as gaps |
+| 3909 Valkyrie's Embrace | **implemented, GREEN** (all-Valkyrie + Attack Position gate, position change then banish, once per turn); summon-lock clause named |
+| 3911 Final Light | **implemented, GREEN** (pay 1000 per differently-named Valkyrie in the GY, capped by LP and free zones); opponent's own Special Summon named |
+| 3901 Ride of the Valkyries | **implemented (first clause), GREEN** (summons the differently-named Valkyries from the hand); subset choice, next-turn damage half, End Phase shuffle and GY effect named |
+| 3913 Nibelung's Ring | not implemented. Four restriction clauses plus a Draw Phase replacement; the instrument cannot see a native monster's attack restriction (`pN.canatk` reads the custom predicate only), so the honest cell shape for it is not obvious yet |
+| 3912 Nibelung's Treasure | **implemented** (`_nibelung_treasure_resolve`, `_free_st_zone`, can_activate gate). Condition clause MEASURED GREEN; equip+draw arm UNMEASURED (below) |
+| 3311 Reverse of Neos | not implemented. Needs a "when a face-up Neos Fusion you control is destroyed" trigger, which is a destruction hook, not a card branch |
+| 3910 Mischief of the Time Goddess | not implemented, and deliberately last: it skips to the start of the next turn's Battle Phase, and NOTES section 5 records that area as fragile |
+
+Four of the eight are no longer cards that do nothing, each with a green cell and a control. The other four are unmeasured
+rather than guessed at, and each names the specific thing that stops it.
+
+### 3912 Nibelung's Treasure - IMPLEMENTED, condition MEASURED GREEN, equip+draw arm UNMEASURED
+
+Text (pack): "If you have no other cards in your hand: Equip 1 'Nibelung's Ring' directly from your Deck to 1 monster
+your opponent controls, then draw until you have 3 cards in your hand. You cannot Special Summon during the turn you
+activate this card. You can only activate 1 'Nibelung's Treasure' per turn."
+
+Code added in `duel/core/custom_effects_spells.gd`: IDS entry, a `can_activate` arm (HOPT, exactly one card in the
+hand, 3913 still in the Deck, a free opponent S/T zone, a face-up opponent monster) and `_nibelung_treasure_resolve`
+(`set_st_from_pile` from the Deck into the opponent's S/T zone, `link_equip` to the opponent's monster, then `draw`
+until the hand holds 3). The Special Summon lock is not implemented: nothing in this engine's custom layer can refuse
+a later Special Summon, so that clause is a documented gap, not a behaviour I invented.
+
+MEASURED, cell `3912 gate refuses with other cards in hand` - GREEN, and the harness printed the refusal itself:
+
+    can_activate: false
+      .. act REFUSED (can_activate=false): reading the expect against the refused board
+    == CELL '3912 ...' GREEN (failure_events+0 guards+0 asserted+1)
+
+That green covers the printed condition only. The equip-and-draw arm is UNMEASURED, and the reason is a fixture
+limit I probed rather than guessed: the opening deal draws 5 fillers into every hand, and with `deck_only` it draws
+the whole fixture deck (probe `_lane3_probe3912.json`: hand `[3912, 40, 40, 3913]` after declaring one hand card and a
+three-card deck). `clear_hand` empties the hand at act time and takes 3912 with it (duel_harness.gd:3990-3996 discards
+until the pile is empty; the declared `hand` is placed earlier, at 1441). So no existing key leaves exactly one card
+in the hand with 3913 still in the Deck, and the arm stays unmeasured rather than being measured on a board the card
+would refuse.
+
+### 3913 Nibelung's Ring - IMPLEMENTED, equip measured GREEN, attack clause UNMEASURED
+
+Text (pack): "The equipped monster cannot attack, be Tributed, change its battle position, or activate its effect(s).
+During your Draw Phase, draw 2 cards instead of conducting your normal draw. If a Monster Card(s) is drawn by this
+effect, you must discard 1 of them."
+
+Code: 3913 joins the custom IDS list and the equip can_activate/resolve switch, and `_equip_target_pred` now reverses
+the side rule for it (the Ring equips a monster the OPPONENT controls, where every other custom equip takes the
+controller's side). `apply_equip_flags` sets `cannot_attack`, `cannot_pos` and `cannot_tribute` on the equipped
+monster's zone, and the attack legality port already consults `CustomCardEffects.can_attack` (duel_port_e.gd:794), so
+the flags are read by the engine's own gate rather than by a custom predicate alone.
+
+MEASURED, cell `3913 activated from hand` - GREEN, with its control GREEN (the control's claim fails as intended):
+
+    expect p0.field.5 == 3913, p1.field.0 == 81   -> both hold
+    CONTROL (no Ring): the same claim fails as intended
+
+Not measured, and named rather than implied:
+- The attack restriction, and this is the difference between a measured restriction and a claim: the three flags are
+  read by the ENGINE'S OWN attack legality gate (duel_port_e.gd:794 calls `CustomCardEffects.can_attack` before the
+  engine answers "may this monster attack"), not by a custom predicate the harness merely reports. So the refusal is
+  real when it is driven; what is missing is the drive, not the mechanism. Why it waits: the equip link in this cell is
+  made by code across the two sides, `preequip` can only link an equip to a monster on the SAME side (harness 3612:
+  `link_equip(eng, pep, pe_eq, pep, tgt)`), and a cell gets one act, so no cell can both make the link and declare the
+  attack. The instrument agent has been asked for a `preequip` that takes a target player; traps-1 needs the same
+  shape. This cell stays labelled with that reason until it lands.
+- The draw-phase clause (draw 2 cards instead of the normal draw, then discard 1 of the drawn monsters) is a
+  DOCUMENTED GAP, with the reason: the custom layer has no Draw Phase hook to replace the normal draw with a draw-2
+  and a conditional discard, so the clause is not implemented rather than approximated by something the text does not
+  name.
+
+## Harness defect fixed on this branch: `opd_seed` was read but not declared (the 3915 arm's UNKNOWN SCENARIO KEY)
+
+The 3915 arm died with `UNKNOWN SCENARIO KEY 'opd_seed'`. The key is not missing from the harness: `duel_harness.gd`
+reads it at 4026-4033, and `zz_orichalcos_once_per_duel.json` uses it. What was missing is the word in the
+`KNOWN_KEYS` allowlist, so the unknown-key guard rejected a key the file below it implements. One-word fix in
+`KNOWN_KEYS` (`"hopt_seed", "opd_seed",`), and the same fixture that carries the key now runs with no unknown-key
+line at all - its remaining UNMEASURED cell is that fixture's own business, not a refusal of the key.
+
+That is a class worth naming: a fixture can be red because the allowlist and the reader disagree, and the error text
+("UNKNOWN SCENARIO KEY") points at the cell rather than at the allowlist.
+
+### 3311 Reverse of Neos - IMPLEMENTED AND MEASURED GREEN (fifth of the eight)
+
+Text (pack): "Activate only when a face-up 'Neos' Fusion Monster you control is destroyed. Special Summon 1 'Elemental
+Hero Neos' from your Deck in Attack Position. It gains 1000 ATK and is destroyed during the End Phase of this turn."
+
+Code: `CustomCardEffects.on_destroyed` now hands the destruction event to the Spell layer
+(`CustomEffectsSpells.on_monster_destroyed`), which fires only when the destroyed card is a Fusion Monster whose name
+carries "Neos", sends 3311 from the hand to the Graveyard as the cost of its own activation, and Special Summons
+Elemental HERO Neos (2561) from the Deck with `base_atk + 1000`. No new instrument was needed: the harness `destroy`
+step op fires the destroyed/sent-to-GY triggers, and `send_gy` stays silent, which is exactly the pair the cell needs.
+
+MEASURED, cell `lane3_3311_reverse_of_neos.json`, both cells GREEN:
+
+    ST_NATIVE destroy z=0 -> P0 ... field={ 1: "2561@3500" } gy=[3311, 3221] ...
+    CELL '3311 ... Neos is Special Summoned ... 3500' GREEN (asserted+3: p0.field.1 == 2561, p0.atk.1 == 3500, p0.grave.has:3311)
+    CELL 'CONTROL 3311: the destroyed monster is NOT a Neos Fusion Monster' GREEN (its claim fails as intended)
+
+The Summon landed in zone 1, not zone 0, so the zone in the claim comes from the run's own board line and not from the
+declaration. Still open on this card: "is destroyed during the End Phase of this turn" is not implemented - the custom
+layer has no End Phase hook for it - so it is a documented gap.
+
+### 3910 Mischief of the Time Goddess - NOT IMPLEMENTED, documented limitation (the phase machine cannot hold it)
+
+Text (pack): "Neither player can activate cards or effects in response to this card's activation. Cannot be activated as
+Chain Link 2 or higher. At the end of your Battle Phase, if all monsters you control are 'Valkyrie' monsters (min. 1):
+Send this card to the GY, also, immediately after this effect resolves, skip to the start of the Battle Phase of your
+next turn. If you do, you cannot activate 'Mischief of the Time Goddess' until the end of that turn."
+
+The whole card is the jump. What the engine offers, read rather than assumed:
+- Per-phase skips exist as per-player flags keyed by turn number: `skip_dp_turn` / `skip_draw_phases` (consumed in
+  `_prepare_draw_phase`, custom_card_effects.gd:1455-1461, with `_reconcile_skipped_draw` undoing the engine's own
+  draw), `skip_bp_turn` (duel_port_m.gd:197) and `skip_mp1_turn` (joey_port_s.gd:189).
+- There is no Standby Phase skip flag anywhere in duel/core, and nothing in the custom layer can make a turn START at a
+  later phase: the flags skip a phase the machine was going to run, they do not move the machine's entry point.
+
+So "skip to the start of the Battle Phase of your next turn" cannot be expressed: with the flags available a next turn
+would still run its Standby Phase, and there is no route to enter it at the Battle Phase. I did not implement a
+half-version (skip DP + MP1 only) because a card that silently does most of its text is the failure mode this lane
+exists to find. Left unimplemented and named, per the instruction to document rather than force it.
+
+Not measured, therefore: any cell. The card has no handler and no cell, and it stays in the NO HANDLER column.
+
+## 2918 Double Spell - the red split into cell defects and one card-side question
+
+The census red was `expected p0.hand.count == 7.0, got 6`. Split, and the split went mostly the cell's way:
+
+1. CELL DEFECT, arithmetic. 7 ignored the card's own cost. The hand is 5 dealt fillers + 2 declared (2918, 2901) - 1
+   discarded as the cost + 2 drawn by the copied Spell, so the number the old cell wanted could never be right.
+2. CELL DEFECT, the cost pick was never the player's. The activation opens "Choose the Spell to discard" and the cell
+   declared no answer, so the ENGINE picked. Declaring `list_picks` and `declare_picks` with the same row (per the
+   traps-2 note) makes the choice the player's, and the cell that claims the discarded card is 2901 - not Double Spell
+   itself - is now GREEN.
+3. CELL DEFECT, a claim the card's own resolution contradicts. The old cell asserted `p0.grave.has:2918 == false`.
+   Double Spell resolves and then goes to the Graveyard like any Normal Spell, so that claim was wrong by construction.
+   Replaced with `p0.grave.has:2901 == true`.
+
+Three of the four cells in `p18_2918.json` are GREEN now: the cost is the player's pick, the picked card is the one in
+the GY, and with no Spell in the opponent's GY the card refuses to activate.
+
+One cell stays RED and it is NOT the cell's arithmetic any more: the copied Field Spell does not draw. Fallen Paradise
+(2576) is custom-handled (custom_effects_spells.gd:1478) and its draw 2 is optional (`can_opt` / `mark_opt`), and the
+harness reports my declared Yes as UNUSED - the optional draw is never asked, so the copied effect is not reaching
+2576's handler on this route. Fallen Paradise's own condition is met (2624 is Raviel, one of its four names), so this is
+not a board problem. Attributed to the copy route in 2918's handler (`handles(g_cid)` then `resolve(...)` from the
+field), not yet to a line of code - so the card stays FAILS with that cause named, not "fixed".
+
+Unmeasured: whether a copied Spell that is NOT custom-handled does anything at all, since the copy path only calls
+`resolve` when `handles(g_cid)`.
+
+## 2868 Pyramid Energy - the red was a CELL defect, the card is GREEN with a control
+
+The census red was `expected p0.atk.1 == 1200.0, got 1000`, and the cause is the mode prompt. Pyramid Energy's text
+offers a choice ("increase ATK by 200" or "increase DEF by 500"), and the cell that produced the red declared no answer,
+so the choice was never the player's and no buff landed. With an answer declared the card does exactly what its text
+says, including the immunity direction that cell was built to test:
+
+    CELL '2868 Pyramid Energy, ATK mode ...' GREEN (asserted+2: p0.atk.0 == 2300, p0.atk.1 == 1200)
+    CELL 'CONTROL 2868 absent: the same board must keep 2555 at 1000' GREEN (claim fails as intended)
+
+2592 Horus LV6, unaffected by Spell effects, stays at 2300 while the non-immune 2555 goes 1000 -> 1200, so the guard is
+per-monster and not a blanket refusal. Caveat worth keeping: the harness reports `list_picks` and `declare_picks` as
+UNUSED for this cell (no list window opened), so the ATK mode came from the card's own default and the mode CHOICE is
+not measured here - the numbers are.
+
+## The copy route in 2918, as its own finding
+
+`custom_effects_spells.gd`, the 2918 resolve block (the `ds_use` closure around 2296-2314): the copied Spell is put on
+your field with `set_st_from_pile`, then its effect runs only
+
+    if handles(g_cid):
+        resolve(duel, p, g_cid, CustomDuelOps.LOC_FIELD_ST, rz, ctx)
+
+so a copied Spell the custom layer does not handle (`handles(cid)` is false) is placed on the field and then does
+nothing: no effect, then the card is sent to the Graveyard. That is a silent "the card took nothing" for exactly the
+class this lane exists to find.
+
+Measured: 2918 with Fallen Paradise (2576, handled) does not fire its optional draw - my declared Yes is reported UNUSED,
+so the copy never reaches 2576's handler on this route. Two candidate causes and neither is proven yet: the copy passes
+`ctx` from Double Spell's own activation (so a copied effect that reads its own `ctx` sees the wrong card), or the
+optional-effect store (`can_opt`/`mark_opt`) is keyed on the copied card's field zone and refuses. Not fixed tonight:
+the rule is not to change card code until the red is attributed, and this one needs one more measurement.
+
+Pool enumeration: I can only name 2918 as measured. A text search of the two card sources I can read
+(`common/db/cards.json`, `assets/cards/extra_cards.json`) does not even return 2918's own text, so a "copy" search over
+them cannot be trusted to be complete, and the honest statement is that the affected copy cards beyond 2918 are
+UNMEASURED rather than that 2918 is the only one.
+
+## The parameterised equip file: 10 equips, 20 cells, all green with their controls
+
+The lane range holds 23 Equip Spells (`subtype == equip` in the census, not the 21 the brief expected). Ten of them have
+a stat change that is unambiguous on activation, so they get one parameterised green cell and one red control each, in
+`lane3_equips_a.json` and `lane3_equips_b.json`. Every cell GREEN, every control GREEN (its claim fails as intended):
+
+| card | target | printed effect | measured |
+| --- | --- | --- | --- |
+| 2950 Big Bang Shot | 37 Gaia 2300 | +400 ATK | 2300 -> 2700 |
+| 3011 Cestus of Dagla | 794 Dunames (Fairy) 1800 | equip only to a Fairy, +500 ATK | 1800 -> 2300 |
+| 3016 Gravity Axe - Grarl | 37 Gaia 2300 | +500 ATK | 2300 -> 2800 |
+| 3054 Butterfly Dagger - Elma | 37 Gaia 2300 | +300 ATK | 2300 -> 2600 |
+| 3081 Rod of Silence - Kay'est | 1 Mystical Elf 2000 DEF | +500 DEF | 2000 -> 2500 |
+| 3082 Shooting Star Bow - Ceal | 37 Gaia 2300 | -1000 ATK | 2300 -> 1300 |
+| 3096 Fuhma Shuriken | 468 Armed Ninja 300 | equip only to a Ninja, +700 ATK | 300 -> 1000 |
+| 3275 Bubble Blaster | 2556 Bubbleman 800 | only Bubbleman, +800 ATK | 800 -> 1600 |
+| 3279 Cyclone Boomerang | 2570 Wildheart 1500 | only Wildheart, +500 ATK | 1500 -> 2000 |
+| 3294 Neos Force | 2561 Neos 2500 | only Neos, +800 ATK | 2500 -> 3300 |
+
+Each cell declares one monster on the board, so the activation's target pick is not a choice and the designate-first
+trap cannot bite. 3008 Tryce was already measured in `sw2_equips.json` and is not repeated.
+
+The other thirteen equips are NOT in this file, with the reason each needs a different shape:
+- 3008 Tryce (already covered in sw2_equips), 3052 Flamberge: a discard as the cost, so the cell needs the pick declared.
+- 2879 Buster Rancher: its +2500 only exists during damage calculation against an Attack Position monster.
+- 2897 Raregold Armor, 2924 Metalsilver Armor: they restrict what the OPPONENT may do, so they need an opponent-side
+  drive (the same cross-side instrument gap as 3913's attack clause).
+- 2963 Autonomous Action Unit: Summons from the opponent's GY and equips the Summoned monster.
+- 2964 Demotion: changes Level by 2, not a stat.
+- 3017 Falling Down: takes control of the opponent's monster.
+- 3079 Rod of the Mind's Eye: changes battle damage to a fixed 1000, so it needs a battle.
+- 3217 Favorite Hero: conditional on a Field Zone card, and it grants ATK equal to original DEF.
+- 3287 Instant Neo Space: no stat change (it removes the End Phase shuffle).
+- 3312 Spark Blaster: a position change, not a stat.
+- 3913 Nibelung's Ring: measured separately above (equip green, attack clause waiting on the cross-side fixture).
+
+## 3254 Ojama Country and 3078 Pandemonium (the last two on the list)
+
+3254 Ojama Country - MEASURED GREEN, with a control. Cell `lane3_3254_3078_fields.json`: Ojama Yellow 3177 (0/1000) and
+Mystical Elf 1 (800/2000) on my field, the card activated from the hand.
+
+    expect p0.atk.1 == 2000, p0.def.1 == 800, p0.atk.0 == 1000, p0.def.0 == 0  -> all hold (asserted+4)
+    CONTROL (no Ojama Country): p0.atk.1 stays 800, so the swap claim fails as intended
+
+The swap is unmistakable in both directions because the two monsters have their stats the opposite way round. The
+card's other clause (send an Ojama card to the GY to Summon an Ojama from the GY) is a once-per-turn activated effect
+that needs its own cell; not measured here.
+
+3078 Pandemonium - trigger CONFIRMED, add-to-hand UNMEASURED (fixture limit), control scored. With Pandemonium face-up
+in the Field Zone and Skull Archfiend of Lightning 3048 destroyed by a card effect, the card fires and asks its own
+question:
+
+    { "literal": "Activate the effect of Pandemonium?", "buttons": 2 }
+
+so the trigger path is live. But the harness consumes that answer at cell end ("WINDOW ANSWERED AT CELL END ... consumed
+by the end-of-cell pump, not by the act"), so `p0.hand.has:3035` cannot be asserted inside the act with this fixture.
+The cell is `record_only` with that reason quoted, never a pass. The absence direction IS scored: with no Pandemonium on
+the field the same destruction adds nothing, and that control is GREEN.
+
+Two notes from the same runs: Pandemonium's first clause held in passing (with it face-up the Archfiend's Standby
+payment did not happen, LP stayed 8000, where the same board without it went to 7500), which is a second clause worth
+its own cell; and declaring a Field Spell with `"c": 1` puts it on the field FACE-DOWN (`10: "3078(fd)"`), which silently
+disables every trigger that needs it face-up. Declare it with no `c` flag.
+
+## RULE (fixture, will silently cost a verdict): in an S/T or Field zone, the face-up bit is set only at `c == 0`
+
+A card declared in a Spell/Trap or Field zone with `"c": 1` is placed FACE-DOWN. The run prints it as `10: "3078(fd)"`
+and every trigger that needs the card face-up is dead, with no error and no warning: the cell then reads as "the card
+did nothing". Declare such a card with no `c` flag (or `c: 0`). This lane lost a 3078 attempt to it; the instrument
+lane reports the same fact from the other side, so it is worth assuming it has cost other lanes verdicts they never saw.

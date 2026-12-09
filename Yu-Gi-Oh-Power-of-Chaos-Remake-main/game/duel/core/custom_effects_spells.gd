@@ -19,8 +19,8 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902,
+	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659, 3913, 3311,
+	3615, 3697, 3698, 3900, 3901, 3915, 3902, 3909, 3911, 3912,
 	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
 ]
 
@@ -226,6 +226,142 @@ static func _heroic_zone(duel, p: int) -> int:
 
 
 ## Rainbow Bridge Bifrost (3902, printed password 99000003, anime text): the face-up "Valkyrie" monsters this player may point at.
+## Valkyrie's Embrace (3909): the position change comes first and the banish only follows it ("and if you do"), so
+## a change the engine refuses must not banish anything.
+static func _valkyrie_embrace_resolve(duel, p: int) -> void:
+	var opp: int = 1 - p
+	var ve_own: Array = []
+	for vez in 5:
+		var vei: int = CustomDuelOps.zone_idx(duel, p, vez)
+		if vei != 0 and CustomDuelOps.is_face_up(duel, p, vez) and CustomDuelOps.name_matches(duel, vei, "valkyrie") and CustomDuelOps.is_atk_pos(duel, p, vez):
+			ve_own.append(vez)
+	if ve_own.is_empty():
+		return
+	var ve_foe: Array = []
+	for voz in 5:
+		var voi: int = CustomDuelOps.zone_idx(duel, opp, voz)
+		if voi != 0 and CustomDuelOps.is_face_up(duel, opp, voz):
+			ve_foe.append(voz)
+	if ve_foe.is_empty():
+		return
+	var ve_banish = func() -> void:
+		if ve_foe.size() == 1:
+			CustomDuelOps.banish_zone(duel, opp, int(ve_foe[0]))
+		else:
+			CustomDuelOps.choose_zone_then(duel, opp, func(d, pl, zz, idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), false, false, func(pick2) -> void:
+				CustomDuelOps.banish_zone(duel, opp, int(pick2["z"])))
+	var ve_take_own = func(ve_z: int) -> void:
+		CustomDuelOps.change_position(duel, p, ve_z, 1, 1)
+		CustomDuelOps.after_queue(duel, ve_banish)
+	if ve_own.size() == 1:
+		ve_take_own.call(int(ve_own[0]))
+	else:
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "valkyrie") and CustomDuelOps.is_atk_pos(d, p, zz), false, false, func(pick) -> void:
+			ve_take_own.call(int(pick["z"])))
+
+
+## Final Light (3911): one "Valkyrie" per 1000 LP, each with a different name, capped by the free monster zones.
+## The opponent's own Special Summon out of their GY is NOT implemented - named as a gap in the lane doc.
+static func _final_light_ids(duel, p: int) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for fl_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var fl_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, fl_i)
+		if fl_idx == 0 or not CustomDuelOps.is_monster(duel, fl_idx):
+			continue
+		if not CustomDuelOps.name_matches(duel, fl_idx, "valkyrie"):
+			continue
+		var fl_id: int = CustomDuelOps.raw_id(duel, fl_idx)
+		var fl_nm: String = CustomDuelOps.display_name(duel, fl_id)
+		if seen.has(fl_nm):
+			continue
+		seen[fl_nm] = true
+		out.append(fl_id)
+	return out
+
+
+static func _final_light_resolve(duel, p: int) -> void:
+	var fl_ids: Array = _final_light_ids(duel, p)
+	var fl_free: int = 0
+	for fl_z in 5:
+		if CustomDuelOps.zone_idx(duel, p, fl_z) == 0:
+			fl_free += 1
+	var fl_n: int = mini(mini(fl_ids.size(), int(CustomDuelOps.get_lp(duel, p) / 1000)), fl_free)
+	if fl_n <= 0:
+		return
+	CustomDuelOps.pay_lp(duel, p, fl_n * 1000)
+	for fl_k in fl_n:
+		var fl_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, int(fl_ids[fl_k]))
+		if fl_gi >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fl_gi, p)
+
+
+## Ride of the Valkyries (3901): the differently-named "Valkyrie" monsters in the hand, each name once.
+## GAPS, named in the lane doc: the text says "any number", so a subset is a choice this does not offer; the
+## "3 or more -> no battle damage until the end of the next turn" clause is set for THIS turn only; the End Phase
+## shuffle of every monster you control and the GY effect that adds "Mischief of the Time Goddess" are not implemented.
+static func _ride_valkyries_ids(duel, p: int) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for rv_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		var rv_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, rv_i)
+		if rv_idx == 0 or not CustomDuelOps.is_monster(duel, rv_idx):
+			continue
+		if not CustomDuelOps.name_matches(duel, rv_idx, "valkyrie"):
+			continue
+		var rv_id: int = CustomDuelOps.raw_id(duel, rv_idx)
+		var rv_nm: String = CustomDuelOps.display_name(duel, rv_id)
+		if seen.has(rv_nm):
+			continue
+		seen[rv_nm] = true
+		out.append(rv_id)
+	return out
+
+
+static func _ride_valkyries_resolve(duel, p: int) -> void:
+	var rv_ids: Array = _ride_valkyries_ids(duel, p)
+	var rv_n: int = 0
+	for rv_k in rv_ids.size():
+		var rv_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, int(rv_ids[rv_k]))
+		if rv_hi >= 0 and CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, rv_hi, p) >= 0:
+			rv_n += 1
+	if rv_n >= 3:
+		CustomDuelOps.set_pflag_net(duel, p, "no_battle_damage_turn", CustomDuelOps.turn_number(duel))
+
+
+## Nibelung's Treasure (3912): Nibelung's Ring comes out of the DECK and lands in the opponent's S/T zone, linked to
+## their monster, then the activator draws until the hand holds 3. The "no other cards in your hand" gate is the card's
+## own condition and is checked in can_activate.
+static func _free_st_zone(duel, p: int) -> int:
+	for st_z in range(5, 10):
+		if CustomDuelOps.zone_idx(duel, p, st_z) == 0:
+			return st_z
+	return -1
+
+
+static func _nibelung_treasure_resolve(duel, p: int) -> void:
+	var opp: int = 1 - p
+	var nt_st: int = _free_st_zone(duel, opp)
+	if nt_st < 0:
+		return
+	var nt_tgt: int = -1
+	for nt_z in 5:
+		var nt_i: int = CustomDuelOps.zone_idx(duel, opp, nt_z)
+		if nt_i != 0 and CustomDuelOps.is_face_up(duel, opp, nt_z):
+			nt_tgt = nt_z
+			break
+	if nt_tgt < 0:
+		return
+	var nt_di: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3913)
+	if nt_di < 0:
+		return
+	CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, nt_di, opp, true)
+	CustomDuelOps.link_equip(duel, opp, nt_st, opp, nt_tgt)
+	while CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) < 3:
+		if CustomDuelOps.draw(duel, p, 1) <= 0:
+			break
+
+
 static func _bifrost_targets(duel, p: int) -> Array:
 	var out: Array = []
 	for bf_z in 5:
@@ -696,7 +832,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 and CustomDuelOps.monster_level(d, idx) <= 4) >= 0
 		2727: # Fengsheng Mirror
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
-		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217, 3275, 3279, 3287, 3294, 3312:
+		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217, 3275, 3279, 3287, 3294, 3312, 3913:
 			# Una carta ya activada boca arriba en la zona de magias/trampas no se
 			# puede volver a activar (evita reutilizar equipos como 3054 o 3081).
 			if loc == CustomDuelOps.LOC_FIELD_ST and z >= 5 and z <= 10 and CustomDuelOps.is_face_up(duel, p, z):
@@ -755,6 +891,48 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return true
 		2902: # Combination Attack
 			return CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _combo_attack_candidates(duel, p).is_empty()
+		3909: # Valkyrie's Embrace: every monster you control is a "Valkyrie", one of them is in Attack Position, and the opponent controls a face-up monster
+			if not CustomDuelOps.can_hopt(duel, p, 3909):
+				return false
+			var ve_all: bool = true
+			var ve_atk: bool = false
+			for ve_z in 5:
+				var ve_i: int = CustomDuelOps.zone_idx(duel, p, ve_z)
+				if ve_i == 0:
+					continue
+				if not CustomDuelOps.name_matches(duel, ve_i, "valkyrie"):
+					ve_all = false
+				elif CustomDuelOps.is_face_up(duel, p, ve_z) and CustomDuelOps.is_atk_pos(duel, p, ve_z):
+					ve_atk = true
+			if not ve_all or not ve_atk:
+				return false
+			for vo_z in 5:
+				var vo_i: int = CustomDuelOps.zone_idx(duel, opp, vo_z)
+				if vo_i != 0 and CustomDuelOps.is_face_up(duel, opp, vo_z):
+					return true
+			return false
+		3911: # Final Light: pay in multiples of 1000, one differently-named "Valkyrie" from the GY per 1000
+			if not CustomDuelOps.can_hopt(duel, p, 3911) or not CustomDuelOps.can_pay_lp(duel, p, 1000):
+				return false
+			return not _final_light_ids(duel, p).is_empty()
+		3901: # Ride of the Valkyries: a differently-named "Valkyrie" in the hand and a free monster zone
+			if CustomDuelOps.free_monster_zone(duel, p) < 0:
+				return false
+			return not _ride_valkyries_ids(duel, p).is_empty()
+		3912: # Nibelung's Treasure: no other cards in the hand, Nibelung's Ring still in the Deck, an opponent's monster to hold it
+			if not CustomDuelOps.can_hopt(duel, p, 3912):
+				return false
+			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) != 1:
+				return false
+			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3913) < 0:
+				return false
+			if _free_st_zone(duel, opp) < 0:
+				return false
+			for nt_z in 5:
+				var nt_i: int = CustomDuelOps.zone_idx(duel, opp, nt_z)
+				if nt_i != 0 and CustomDuelOps.is_face_up(duel, opp, nt_z):
+					return true
+			return false
 		2904, 3018, 3047, 3053, 3083, 3611: # Ritual Spells: needs the Ritual Monster in hand and enough Levels to Tribute
 			return _can_ritual(duel, p, cid)
 		2918: # Double Spell
@@ -838,6 +1016,21 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3909: # Valkyrie's Embrace: change 1 Attack Position "Valkyrie" you control to Defense Position, then banish 1 face-up monster the opponent controls
+		CustomDuelOps.mark_hopt(duel, p, 3909)
+		_valkyrie_embrace_resolve(duel, p)
+		return true
+	if cid == 3911: # Final Light: pay 1000 per differently-named "Valkyrie" in the GY and Special Summon them
+		CustomDuelOps.mark_hopt(duel, p, 3911)
+		_final_light_resolve(duel, p)
+		return true
+	if cid == 3901: # Ride of the Valkyries: Special Summon the differently-named "Valkyrie" monsters in the hand
+		_ride_valkyries_resolve(duel, p)
+		return true
+	if cid == 3912: # Nibelung's Treasure: equip Nibelung's Ring from the Deck to an opponent's monster, then draw to 3
+		CustomDuelOps.mark_hopt(duel, p, 3912)
+		_nibelung_treasure_resolve(duel, p)
+		return true
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)
 		return true
@@ -1767,7 +1960,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.SPIRIT_IDS, true, func(si: int) -> void:
 				CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
 			return true
-		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217, 3275, 3279, 3287, 3294, 3312:
+		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217, 3275, 3279, 3287, 3294, 3312, 3913:
 			if cid == 2755 and bool(ctx.get("sent_to_gy_destroyed", false)):
 				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_HAND, func(_d, _idx, _s): return true, true, func(si: int) -> void:
 					CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
@@ -2998,12 +3191,35 @@ static func _can_fang_of_critias(duel, p: int) -> int:
 	return -1
 
 
+## Reverse of Neos (3311): "Activate only when a face-up 'Neos' Fusion Monster you control is destroyed. Special Summon
+## 1 'Elemental Hero Neos' from your Deck in Attack Position. It gains 1000 ATK and is destroyed during the End Phase of
+## this turn." The trigger activates it out of the hand, so it is sent to the Graveyard as the cost of its own
+## activation and the Summon happens from the Deck.
+static func on_monster_destroyed(duel, p: int, cid: int) -> void:
+	var ro_idx: int = CustomDuelOps.card_idx(duel, cid)
+	if cid <= 0 or ro_idx <= 0 or not CustomDuelOps.is_extra_deck_monster(duel, ro_idx):
+		return
+	if not ("neos" in CustomDuelOps.display_name(duel, cid).to_lower()):
+		return
+	var ro_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3311)
+	if ro_hi < 0:
+		return
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2561) < 0:
+		return
+	CustomDuelOps.discard_hand_slot(duel, p, ro_hi, 0)
+	var ro_atk: int = CustomDuelOps.base_atk(duel, CustomDuelOps.card_idx(duel, 2561)) + 1000
+	CustomDuelOps.special_summon_by_id(duel, p, 2561, ro_atk, -1, true, false, -1, true)
+
+
 static func _equip_target_pred(p: int, cid: int) -> Callable:
 	return func(d, pl, zz, idx):
 		if zz >= 5 or not CustomDuelOps.is_face_up(d, pl, zz):
 			return false
 		# Official text: these equips take ANY face-up monster on either side; only the typed ones are limited to the controller.
 		if pl != p and cid in [2729, 2879, 3011, 3096]:
+			return false
+		# Nibelung's Ring (3913) equips a monster the OPPONENT controls, so the sides are reversed for it.
+		if pl == p and cid == 3913:
 			return false
 		match cid:
 			2729: return CustomDuelOps.monster_race(d, idx) == 15
