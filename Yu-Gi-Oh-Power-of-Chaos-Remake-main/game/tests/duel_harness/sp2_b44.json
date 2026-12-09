@@ -1,0 +1,104 @@
+{
+ "scenarios": [
+  {
+   "name": "1550 activate z5, designate click fed for the whole step, target DARK 34: 2500 -> 2900",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1550,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1550,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "designate_frames": 420,
+      "frames": 450
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2900
+   }
+  },
+  {
+   "name": "1213 activate z5, designate click fed for the whole step, pick p1's 81: 81 destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1213,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1213,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 0
+       }
+      ],
+      "designate_frames": 420,
+      "frames": 450
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:81": true
+   }
+  }
+ ]
+}

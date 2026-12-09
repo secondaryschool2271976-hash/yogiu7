@@ -115,7 +115,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1205 | Normal | Exchange | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1211 | Normal | Thousand Knives | native engine | **WORKS** | sp2_b38.json | With Dark Magician 34 on the field, p1's only monster 81 is destroyed (p1 grave=[81]). Opponent-side designate shape from the spells-1 lane: `answers: [0]` plus a pick on the opponent's side (`pick_p: 1, pick_loc: 0, pick_i: 0`) on the activate step, with exactly ONE legal target on the board so the engine's pick and a player's pick cannot differ. |
 | 1212 | Normal | Dark Magic Curtain | native engine | **WORKS** | sp2_b37.json | Pays half the LP (8000 -> 4000) and Special Summons Dark Magician 34 from the deck: 2 claims, p0.field.0 reads 34. |
-| 1213 | Normal | Mystic Box | native engine | **UNMEASURED** | **NO CELL** | designate window needs a scenario-level `answers` entry; the earlier red was a cell with no declared answer, not a card fault (Update 4). Not yet re-run. |
+| 1213 | Normal | Mystic Box | native engine | **UNMEASURED** | sp2_b6.json,sp2_b41.json,sp2_b42.json,sp2_b43.json,sp2_b44.json | The window opens (msg 148 "Designate the opponent's monster that you wish to destroy") and nothing closes it: the designate click resolves the real card (81) but the feed logs 'never showed as an open dialog record (the port closes it inside one frame)', and at scenario end `dialog_open` still holds msg 148 with `subs: [] buttons: 0 default: -1`. `answers`, `list_picks`, a 400-frame answer tail and a 420-frame designate feed all leave it open (Update 17). Route gap, not a card verdict. |
 | 1220 | Normal | Soul Exchange | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1221 | Normal | Card Destruction | native engine | **WORKS** | sp2_b6.json | The hand is discarded and 2521 reaches the GY. |
 | 1230 | Normal | Nightmare's Steelcage | native engine | **UNMEASURED** | **NO CELL** | `pN.canatk` reads the custom predicate and there is no reference to 1230 in `duel/core/*.gd`, so the cell cannot tell 'the engine does not restrict this' from 'the reader cannot see it'. |
@@ -157,11 +157,11 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1546 | Quick-Play | De-Fusion | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1547 | Field | Fusion Gate | native engine | **WORKS** | ctl_contact_fusion_pile.json,ctl_contact_fusion_route.json,fgate_menu.json | sp2 probe cell: native hand_activate lands it in the field zone (GREEN) |
 | 1548 |Equip|Ekibyo Drakmord|native engine| **UNMEASURED** | sp2_b30.json,sp2_b31.json,sp2_b32.json | CANDIDATE DEFECT: preequipped face-up on p0's own 40 and given 8 turns (4 round trips, so the end of p0's 2nd turn is well past), the monster is still on the field at 1400 and the card is still in its zone - the end-of-turn destroy does not happen. One caveat keeps it from being a FAILS: `preequip` links the card without activating it, so a counter that starts on activation may never have started. The settling experiment is to activate the card first (the `answers: [1]` route that works for 300/1422/1160) and then run the same 8 turns. |
-| 1549 | Normal | Miracle Dig | native engine | **WORKS** | sp2_b6.json | Three monsters return from the banished pile; the grave count is 4 because the Spell itself goes there (my first claim said 3). |
-| 1550 |Equip|Dragonic Attack|native engine| **UNMEASURED** | sp2_b19.json,sp2_b20.json,sp2_b21.json | Not a defect after all, and not measurable yet either: 1550 opens TWO dialogs on one activation. The first is msg 101; the second opens with no declared answer available and the pump auto-answers it 0, so the equip is declined and the card goes to the GY with the ATK flat at 1400. `sp2_b20.json` (one candidate on the field) and `sp2_b21.json` (two declared answers, list_picks and declare_picks) both end with 'dialog #1 opened with no declared answer; answered 0 by default' and '2 of 2 declared answers were never used'. Needs the harness to answer a second consecutive window inside one activation - the same gap 1213 Mystic Box has. |
+| 1549 | Normal | Miracle Dig | native engine | **WORKS** | sp2_b46.json | Re-measured on the set+activate shape: 3 of the 5 banished monsters return to the GY (grave count 4 because the Spell itself goes there, banished 5 -> 2). The b6 cell expected grave 3 and its red on the new harness was my expectation being wrong, not the card (Update 17). The three picks are consumed by the cell-end pump, not by the act, so the row chosen was the engine's row 0 - with five copies of the same banished monster (id 7) that changes nothing here. |
+| 1550 |Equip|Dragonic Attack|native engine| **UNMEASURED** | sp2_b19.json,sp2_b20.json,sp2_b21.json,sp2_b41.json,sp2_b42.json,sp2_b43.json,sp2_b44.json | Not a defect and not measurable yet. msg 101 opens and stays open: `answer_tail_frames: 400` on the step runs its whole tail and the step still holds 1 answer + 1 pick, so the cell-end pump takes it; a designate click fed for 420 frames resolves the real target (34) but the feed logs 'never showed as an open dialog record (the port closes it inside one frame)' and `dialog_open` still holds msg 101 with `subs: []` at scenario end (Update 17). ATK stays 2500 with Dark Magician 34, 1400 with Celtic Guardian 40. None of these cells uses `hand_activate`: the act is set -> next_turn n:2 -> activate z5, the same shape 1160 goes green on. |
 | 1551 | Normal | Spirit Elimination | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1552 | Continuous | Vengeful Bog Spirit | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
-| 1902 | Quick-Play | Scapegoat | native engine | **WORKS** | sp2_b6.json | Four Sheep Tokens, id 1922 (my first claim said 1921). |
+| 1902 | Quick-Play | Scapegoat | native engine | **WORKS** | sp2_b46.json | Re-measured on the set+activate shape: four Sheep Tokens on the field, ids **1922** (the b6 cell expected 1921 and was green on the older harness; today's port puts 1922 there, so 1922 is the measured id). |
 | 2507 | Normal | Ancient Chant | custom (IDS) | **WORKS** | sp2_b8.json | Ra 2501 from the deck to the hand. |
 | 2517 | Quick-Play | Blaze Cannon | custom (IDS) | **NO CELL** | lv9.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2520 | Quick-Play | Book of Moon | custom (IDS) | **WORKS** | batch_54_p_thundergiant.json,fiend_skull.json,kitab.json | sp2_b3: target flipped face-down, p0.up.0 false (GREEN) |
@@ -616,3 +616,36 @@ and for those the answer arrives after the act's frames have run, so there is no
 
 That is the finding to hand to the instrument lane: the end-of-cell pump is too late for a designate card whose
 resolution continues after the pick. Nothing here says either card is broken.
+
+## Update 17: harness 7723aa8b taken, the answer tail does not move 1550/1213, and the hand_activate trap
+
+**Harness.** `ca25711a` takes `release/next` 7723aa8b whole-file (instrument 19ad00d6 verbatim), md5 `b27460d6685de28a700295a2ba138aef`. Regression on it: 1160 Premature Burial green (pay 800, monster 40 out and equipped).
+
+**The answer tail.** `sp2_b41.json` puts `answers`/`list_picks` and `answer_tail_frames: 400` on the activate step itself. The tail runs its whole length and gives up:
+
+```
+ANSWER TAIL: at frame 300 the step still holds 1 answer(s), 1 pick(s), 0 designate(s): extending the act so the window is answered inside it, not at cell end
+ANSWER TAIL: 400 extra frame(s) and the step still holds 1 answer(s), 1 pick(s), 0 designate(s): the end-of-cell pump will take them
+WINDOW ANSWERED AT CELL END
+```
+
+700 frames of act and the window is still not open while the act runs. 1550 ATK 1400 (not 1900) and 1213's 81 not destroyed.
+
+**The designate feed on the new instrument.** Three more shapes, all with the card already set in zone 5 (`field` entry `c: 11`) and a single `activate` step, so no `hand_activate` and no second turn is involved:
+
+| cell | shape | log |
+|---|---|---|
+| `sp2_b42.json` | designate `[{p:0,z:0}]`, 30-frame feed | click resolves card 40, `never showed as an open dialog record`; msg 101 left open |
+| `sp2_b43.json` | designate on DARK 34 for 1550, single pick `{p:1,z:0}` for 1213 | click resolves 34 / 81 (the old 65535 artefact is gone), window still open at cell end |
+| `sp2_b44.json` | `designate_frames: 420` so the click runs for the whole step | `DESIGNATE fed 420 frame(s) ... never showed as an open dialog record (the port closes it inside one frame)` |
+
+At scenario end the harness reports `PROMPT LEFT OPEN ... { "type": 0, "msg": 101, "subs": [], "buttons": 0, "default": -1 }` (msg 148 for 1213). So the port opens the designate window and closes it inside one frame from the instrument's view, then leaves a fresh one open that nothing answers: the field click, the declared answers, the declared picks and the tail all miss it. That is an instrument/route finding for the instrument lane. **1550 and 1213 stay UNMEASURED. Neither is a card verdict.**
+
+**The `hand_activate` trap.** Checked every cell named in the 23:05 note. `sp2_b19`, `sp2_b20`, `sp2_b21` and `sp2_b41` contain no `hand_activate`: their act is `set` -> `next_turn n:2` -> `activate z:5`, the same shape 1160 goes green on, so the 1550 reds are not the face-down artefact. The `sp2_b6` cells are a different story: all nine used `hand_activate` and each printed `ST_NATIVE hand_activate id=<card> mask=0x18 set=true`. 1319 and 1451 were already re-measured green on the set+activate shape (`sp2_b16`, `sp2_b17`), so their b6 reds were cells measuring nothing. 1549 and 1902 are re-measured today:
+
+* **1549 Miracle Dig** (`sp2_b46.json`) GREEN: 3 of 5 banished monsters return (grave 4 with the Spell, banished 5 -> 2). The b6 expectation of grave 3 was wrong, not the card. Recorded as an expectation error.
+* **1902 Scapegoat** (`sp2_b46.json`) GREEN: four Sheep Tokens, ids 1922 on this harness.
+
+1549's three picks are taken by the cell-end pump rather than by the act (the harness prints `WINDOW ANSWERED AT CELL END` and still credits the cell), so the row picked was the engine's row 0; with five copies of the same banished card that changes the outcome nothing. Noted rather than hidden.
+
+Table counts are unchanged: 60 WORKS, 13 UNMEASURED, 62 NO CELL of 135.
