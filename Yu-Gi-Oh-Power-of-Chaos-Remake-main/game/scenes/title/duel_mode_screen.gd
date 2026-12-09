@@ -385,8 +385,12 @@ func header_lines() -> Array:
 	var hint := tier.find(" (")
 	if hint > 0:
 		tier = tier.substr(0, hint)
-	return ["%s · %s" % [_character_name(), level_line()],
-			("الصعوبة · %s" if Assets.lang == "a" else "Difficulty · %s") % tier]
+	var tier_word := "Difficulty"
+	if Assets.lang == "a":
+		tier_word = "الصعوبة"
+	elif Assets.lang == "s":
+		tier_word = "Dificultad"
+	return ["%s · %s" % [_character_name(), level_line()], "%s · %s" % [tier_word, tier]]
 
 
 ## The baselines the header band draws its two lines at, top line first.
