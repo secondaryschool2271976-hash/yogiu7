@@ -214,6 +214,29 @@ A card effect that lets the player choose one card used to be untestable offline
 - Limits: only the Core engine. Joey has its own `custom_prompt` path (`prompt_pick` also drives it) and the real
   phone UI list window is not exercised.
 
+## Answering prompts: four facts that each cost a run (2026-12-09)
+
+Read this before writing any cell that answers a question. Every one of these reads as a broken card and is a broken fixture.
+
+1. `answers` GOES INSIDE `act`, NOT AT SCENARIO TOP LEVEL. A top-level `answers` leaves the harness at `auto_answer` 0; the
+   engine then treats the local human as not awaiting a pick, `ask_or_queue` refuses to queue, and `choose_zone_then` takes
+   its FIRST-ROW FALLBACK instead of opening the window. The card looks like it never asks. Inside `act` the harness sets
+   `auto_answer = -1`, the window opens, and the declared answer is consumed. Symptom: the effect resolves on the wrong
+   target, and the trailer reports the declared answer as never used.
+2. A DECLARE DIALOG IS ANSWERED WITH `declare_picks`, an array of OPTION INDICES: `declare_picks: [1]` is the second
+   candidate. `prompt_pick`/`prompt_picks` name a card and do not feed a declare dialog; using them there produces
+   "declared but the engine never opened a picker window" on a window that did open.
+3. `optional_one_of` KEEPS ASKING AFTER ONE OPTION IS ACCEPTED. A two-option card opens two dialogs even when the first is
+   answered Yes, so it needs an answer for every dialog: `answers: [1, 0]`, not `[1]`. A missing answer is reported as
+   "dialog #2 opened with no declared answer; answered 0 by default" and the cell goes red on the fixture, not the card.
+4. THE CHAIN-NEGATE GATE IS DRIVEN BY A DECLARED `ctx`, NOT BY A DRIVER. `{"event": "chain_negate", "is_spell": true,
+   "chain_p": <opponent>}` plus `chain_entry: {"p": 1, "z": 0}` in the act measures a card whose can_activate arm reads
+   `ev == "chain_negate"`; 2926 Jar Robber is the reference cell and 2546 Dark Paladin is the same shape on a monster.
+   `chain_p` is what separates "the opponent's Spell" from your own, and it is the whole content of the control.
+
+Before reporting a card as not asking, not picking, or picking the wrong thing, check all four. Each of them has already
+been written up as a card defect once.
+
 ## heal_pending_events (presenter self-heal vs uncollected events)
 
 `heal_pending_events.tscn` (run like choice_run: `-- --data=/tmp/gd2 --only="2870 Pyramid Turtle: destroyed"`). Runs the Pyramid Turtle
