@@ -137,7 +137,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1417 | Continuous | Mask of Dispel | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1419 |Equip|Mask of the Accursed|native engine| **WORKS** | sp2_b32.json | Preequipped face-up on p0's own 40 and given a FULL round trip with auto_turn (6 turns, real End -> Draw -> Standby -> Main 1 transitions), the controller pays its 500: p0.lp 8000 -> 7500. The two shorter runs (2 turns) read 8000, which is why this needed the round trip rather than another shape. |
 | 1420 |Equip|Mask of Brutality|native engine| **WORKS** | sp2_b14.json | +1000 on 40 (1400 -> 2400). Bonus measured, designate pick made by the end-of-cell pump. |
-| 1421 | Normal | Return of the Doomed | native engine | **UNMEASURED** | sp2_b38.json,sp2_b39.json | The discard now works (`TYPE8 discard p0: card 40 at hand slot 0`, act-level `discard_pick` with the card id), but the return window that follows (msg 235) is answered by the ENGINE even with `answers: [1]` and `list_picks: [0]` declared, so the returned monster is never chosen and 40 stays in the GY. Same class as the designate window. |
+| 1421 | Normal | Return of the Doomed | native engine | **UNMEASURED** | sp2_b38.json,sp2_b39.json,sp2_b54.json | The discard cost works (`TYPE8 discard p0: card 40 at hand slot 0` with act-level `discard_pick`), and msg 235 is the DISCARD window (literal "Discard from your hand."), not a return window - the accept path names it in Update 20. My cells then expected the same discarded card to come back, which this card never promises: it returns a monster sent to the GY by BATTLE during this turn, so the cell needs a real battle after the activation. Cell-design error on my side, not a card finding. |
 | 1422 |Equip|Lightning Blade|native engine| **WORKS** | sp2_b14.json,sp2_b15.json,sp2_b18.json | Both halves of the card. Warrior 40 Celtic Guardian (EARTH): 1400 -> 2200, so +800 applies and the WATER clause does not. WATER 261 Little Swordsman of Aile (base 800): -> 1100, which is +800 and the -500 the card text puts on every WATER monster on the field. The +300 net a WATER monster shows is not a shortfall. Control on the non-Warrior 7 stays at 800, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
 | 1426 | Continuous | Jam Breeding Machine | native engine | **NO CELL** | jam.json | no cell exercises this card yet |
 | 1427 | Continuous | Infinite Cards | native engine | **NO CELL** | - | no cell exercises this card yet |
@@ -701,3 +701,26 @@ and then the card is still in the zone, p1's hand count unchanged, p1's banished
 **1550 stays as written** with the uncertainty named: the link is registered (0x500), the equipped state is not (eq0=0), ATK stays at base 1400, and the card sits in the GY. Whether eq0 counts equipped monsters or equip links decides whether that is a defect or only "ATK never moved"; that answer is with the instrument lane.
 
 **Counts now: 65 WORKS, 1 named defect candidate (1550, verdict held), 10 UNMEASURED, 58 NO CELL, 1 NO HANDLER of 135.**
+
+## Update 20: the state check names msg 235, and 1421's real problem is the card's own trigger
+
+Harness `5451e4a6` (release/next 67b6e838), taken whole-file in `c6b81c30`. 1157 and 1211 stay green on it.
+
+**The naming line works.** With a designate declared on the activate step, the feed answers the window it does not know and says so:
+
+```
+!! DESIGNATE window msg=235 is NOT in DESIGNATE_MSGS and its literal is 'Discard from your hand.': the feed answers it anyway, and this line is the one to add it from
+```
+
+**Correction: msg 235 is the discard window, not the return window.** Its literal is "Discard from your hand.", and the run shows exactly one window on the whole activation:
+
+```
+TYPE8 discard p0: card 40 at hand slot 0 of [40, 2521, 2521, 2522, 2521, 2522]
+```
+
+after which nothing else opens and 40 stays in the GY. So the accept closing 235 with a board-zone click is the wrong tool for that window (`discard_pick` is the right key and it does send 40 to the GY), and the window I have been calling "the return window" does not exist in this shape at all.
+
+**Why: 1421 only returns a monster sent to the GY by battle during this turn.** My cells discard 40 as the cost and then expect the same card to come back, which the card never promises. The return is a lingering effect that fires on a battle destruction after activation, so the cell needs the activation and then a real battle that destroys one of p0's monsters. That is a cell-design error of mine, recorded here as one, not a card finding. `sp2_b38`'s 1421 cell and `sp2_b54`'s are both superseded by that reading; 1421 goes back to UNMEASURED with the correct reason and a battle-shaped cell is the next thing to write for it.
+
+**1539 on the state-check harness: unchanged.** The accept closes msg 166 on p1's face-up S/T (`flags=0x02`) and the card still does not return to the hand, so the Spell/Trap-zone target split from Update 19 stands.
+
