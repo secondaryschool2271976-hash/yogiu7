@@ -193,3 +193,35 @@ Two facts that cost a run each and are worth keeping:
   at all; a host in zone 0 would read 0 and be indistinguishable from "no link".
 - Card 2000 is Blue-Eyes White Dragon (ATK 3000) and card 81 is Red-Eyes B. Dragon (ATK 2400) in this card set - the
   opposite of what the ids suggest by size. The 2529 and 2516 cells were already right because they assert zones.
+
+## 6d. 2779 Spirit's Invitation: still code-fixed-unmeasured, and what blocks it
+
+The fix is in `custom_effects_traps.gd` (`_spirit_invite_step` asks through `choose_zone_then`). Nothing in this lane
+has measured it, so per the parent's rule it stays out of the changelog. Five runs tried three routes; this section is
+the record so the next attempt starts where this one stopped.
+
+The trigger needs three things at once: 2779 FACE-UP in a Spell/Trap zone, a Spirit whose `spirit_return_turn` equals
+the current turn (set only by a normal/tribute/flip summon or a flip, `custom_effects_monsters_1.gd:1689`), and the
+End Phase tick that runs `on_end_phase`.
+
+1. `seq` (`normal_summon` then `end_turn`). The Normal Summon works (`SEQ normal_summon mask=0x11 normal=true`, 2735
+   Maharaghi lands in zone 0), but the End Phase never arrives: the harness states at `duel_harness.gd:4272-4274` that
+   the engine never advances from M2 into the End Phase under the frame pump, so `end_turn` clicks the plate and the
+   phase stays at 2. No EP, no return, no pick.
+2. `p16_steps` (`activate` 2779 from the S/T zone, `summon_trigger how=normal`, `phase` 5). This is the closest: the
+   Spirit DOES return at the tick (zone 0 empties, the card lands in hand), so the trigger and `on_spirit_returned`
+   run. The pick does not: what opens is an engine dialog (`msg 199`, keys `type/msg/subs/buttons/default/response_prompt`)
+   with no `declare_holder`, so no declared row can answer it, and a Yes with an empty holder re-queues the question
+   instead of taking a row. With `prompt_pick` set the net hook does not fire on this route at all (no `PROMPT` line),
+   and rows 0 and 1 produce the SAME board - no opponent monster returns either way.
+3. `end_phase_tick` (the one act kind that calls `on_phase_tick` with `duel`, the object that carries the network
+   `game_mode`, so the label hook does fire there). It needs the card already face-up: a fixture `field` entry in a
+   Spell/Trap zone is placed face-down, and placing 2779 in the field zone (10) is refused by preflight.
+
+What would unblock it, for whoever owns the harness: an End Phase tick op inside `seq`/`p16_steps` that calls
+`CustomCardEffects.on_phase_tick` with `duel` rather than `eng`; or `_ask_optional_ui` carrying
+`declare_holder`/`declare_options` into `dialog_open` so `list_picks` can answer a pick raised through the UI route; or
+a fixture key that places a Spell/Trap face-up.
+
+Until one of those exists, 2779 is code-fixed-unmeasured: the four AUTO-PICKS this lane found are all fixed in code, and
+three of the four (2516, 2529, 2919) are measured green with a red control.
