@@ -1425,6 +1425,12 @@ func _trigger_cancel() -> void:
 			if dt in [8, 9] and d.has_method("abort_ritual_selection") and d.abort_ritual_selection():
 				_update_cancel_button()
 				return
+			# Ventana de respuesta ("Chain another card?" Si -> elegir carta): el clic derecho sin
+			# carta bajo el cursor solo vuelve a la misma pregunta Si/No, asi que Cancelar contesta
+			# No y la cadena se resuelve (lo mismo que ya hacia el boton No del cuadro).
+			if d.has_method("decline_response") and d.decline_response():
+				_update_cancel_button()
+				return
 	var bounds := get_viewport().get_visible_rect()
 	_dispatch_click.call_deferred(MOUSE_BUTTON_RIGHT, bounds.position + Vector2(4, 4))
 

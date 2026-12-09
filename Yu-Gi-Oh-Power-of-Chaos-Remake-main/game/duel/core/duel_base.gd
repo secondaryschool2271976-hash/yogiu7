@@ -365,6 +365,24 @@ func dialog_gone() -> void:
 	_drain_optional_prompts()
 
 
+## Cierra la ventana de cadena ("X is activated. Chain another card?" Si -> elegir carta) como si
+## el jugador hubiera contestado No a la pregunta que la abrio: el motor resuelve la cadena sin
+## respuesta. La ventana es la decision de respuesta f53bd50 y su paso vive en 0xa16090: 1 pregunta,
+## 2 contestada, 10 elegir carta. Se deja el paso en 2 con la respuesta 0, que es exactamente lo que
+## deja el boton No (f540d80(0) + paso contestada), para que el motor siga su propio camino.
+## Sin esto, Cancelar manda un clic derecho sin carta bajo el cursor, que solo vuelve a la misma
+## pregunta (paso 10 -> 1) y la carta nunca se resuelve.
+## Devuelve false si no hay ninguna ventana de cadena eligiendo carta.
+func decline_response() -> bool:
+	if not dialog_open.is_empty() or not list_open.is_empty():
+		return false
+	if m.u8(0xa16090) != 10:
+		return false
+	call("f540d80", 0)
+	m.set_u8(0xa16090, 2)
+	return true
+
+
 ## Abre la siguiente pregunta opcional en cola cuando ya no queda cuadro ni lista abiertos:
 ## una pregunta que no cabia en pantalla espera aqui en vez de resolverse sola.
 func _drain_optional_prompts() -> void:
