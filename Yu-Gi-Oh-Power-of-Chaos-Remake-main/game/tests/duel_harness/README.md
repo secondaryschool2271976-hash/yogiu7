@@ -122,7 +122,11 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
 
 `--data` is the folder that holds `common/bin/card_id.bin`, `card_intid.bin`, `card_prop.bin`,
 `card_pack.bin` and `common/duel/yugi_image.bin` (in the bundled pack these live under `res://data/`).
-Exit code is 1 if any `expect` check fails.
+Exit codes, and each means exactly one thing: `0` every cell that ran was measured and passed; `1` at least one
+judged claim failed (or a declared cell never ran, or a cell was refused, or a record-only cell raised events - the
+`EXIT NONZERO FROM ...` line names which); `3` the run refused to start because another Godot was alive (below);
+`4` no failures, and at least one cell was UNMEASURED. The last line prints the number and its meaning, so the tail
+of a log is readable without this table. A run that exits 0 has no unmeasured cells.
 
 ### HARD RULE: every run line names the pack and its `card_id.bin` md5
 
@@ -145,7 +149,9 @@ same tree, changing only `--data`:
 So: write the pack path and that md5 into the run line every time. A run line without them cannot be compared with
 another run, and a wrong-pack run sends a lane chasing a card that is fine.
 
-Exit code 3 means the run refused to start: another Godot process was alive when it launched. The log then
+Exit code 3 means the run refused to start: another Godot process was alive when it launched. 3 no longer covers a cell that was not
+measured: that is 4 (see the exit-code table above), so a script that special-cases 3 is reading the process guard
+and nothing else. The log then
 holds the process table and no `SPEED`/`elapsed`/`TRAILER` line, so there is nothing in it to quote as a pass,
 a failure or a cost. Kill the other Godot and run again. A run that ends with a Godot it did not start still
 prints its verdict, but its timing numbers are stamped `CONTENDED` (`== TIMING CONTENDED`, `SPEED TOTAL ...
@@ -1081,17 +1087,20 @@ THE RUN STILL CANNOT READ AS CLEAN. With refusals and no failures the exit line 
 prompt_cells_not_record_only=2` and exits 1. That is deliberate: cells that were never judged must not disappear behind
 a green-looking summary.
 
-## The exit code: 0 measured, 1 failed, 3 not measured
+## The exit code: 0 measured, 1 failed, 3 refused to start, 4 not measured
 
-Three codes, and each means exactly one thing:
+Four codes, and each means exactly one thing:
 
 - `0` every cell that ran was measured and passed.
 - `1` at least one cell failed, or a declared cell never ran, or a cell was refused, or a record-only cell raised events. The `EXIT NONZERO FROM ...` line names which.
-- `3` no failures, and at least one cell was UNMEASURED.
+- `3` the run refused to start: another Godot was alive. That is the process guard and it has meant that since it landed.
+- `4` no failures, and at least one cell was UNMEASURED.
 
-A run that exits 0 has no unmeasured cells. If you see 3 there is nothing to fix in the card, something to fix in the cell: the reason is on the cell's own `== UNMEASURED` line, and it is one of four - the engine asked and nobody answered, the instrument's own guard, the pack hash, or no delta.
+A run that exits 0 has no unmeasured cells. If you see 4 there is nothing to fix in the card, something to fix in the cell: the reason is on the cell's own `== UNMEASURED` line, and it is one of four - the engine asked and nobody answered, the instrument's own guard, the pack hash, or no delta.
 
-3 is its own code rather than another non-zero for one reason: every lane greps for red. If UNMEASURED returned 1, a lane would see a red that is not a card finding and learn to ignore the exit code, and the code would stop carrying information. `EXIT 3 NOT MEASURED` prints the count and the cell names in the same shape as the census.
+4 is its own code rather than another non-zero for one reason: every lane greps for red. If UNMEASURED returned 1, a lane would see a red that is not a card finding and learn to ignore the exit code, and the code would stop carrying information.
+
+THE LAST LINE PRINTS THE NUMBER AND ITS MEANING, so nobody has to consult this table to read the tail of a log: `== EXIT code=4 (no failures, and at least one cell was UNMEASURED)`. A run that ends in `EXIT 4 NOT MEASURED` also names the count and the cells in the same shape as the census.
 
 NOT PORTED ONTO THIS BRANCH: the other lane's refusal for a cell that opens an optional window and declares no answer at
 scenario or step level (`_answer_declaration()` and its key list). Until that lands, such a cell reads PROMPT LEFT OPEN,
