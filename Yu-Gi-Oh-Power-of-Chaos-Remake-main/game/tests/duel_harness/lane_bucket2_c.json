@@ -1,0 +1,356 @@
+{
+ "_lane": "bucket 2 group C: the piercing cards (2857, 3027) and the battle-damage one (2836), all on the real battle drive.",
+ "scenarios": [
+  {
+   "name": "2857 Gravekeeper's Spear Soldier: attacks a Defense Position monster, the difference is dealt as battle damage",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2857,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 7500
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p1.field.0": 0,
+    "p0.field.0": 2857
+   },
+   "note": "Printed text: \"If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent.\" 1500 ATK into a 1000 DEF monster: the defender is destroyed and the 500 difference comes off the opponent's Life Points. Real battle on the st_native drive (two turn advances, the attack, then the claim on the turn advance after it)."
+  },
+  {
+   "name": "CONTROL 2857: the same board and the same 1500 ATK, but a card with no piercing clause, deals no damage",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2841,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 8000
+      }
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.0": 0
+   },
+   "note": "Control for the cell above: 2841 Wandering Mummy has the same 1500 ATK and no piercing clause (it is not in the has_pierce list, custom_effects_monsters_2.gd:4895). The defender still dies, and the opponent's Life Points do not move, so the 500 in the cell above is the piercing clause and not the battle."
+  },
+  {
+   "name": "3027 Mefist the Infernal General: piercing damage on a Defense Position monster, and the opponent discards 1 random card",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3027,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 7200,
+       "p1.hand.count": 4
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p1.field.0": 0,
+    "p1.hand.count": 4
+   },
+   "note": "Printed text: \"If this card attacks a Defense Position monster, inflict piercing battle damage. If this card inflicts battle damage to your opponent: Make your opponent discard 1 random card.\" 1800 ATK into 1000 DEF: 800 to the Life Points and one card out of a 5-card hand (discard_random, custom_effects_monsters_2.gd:3189)."
+  },
+  {
+   "name": "3027 Mefist: battle damage without piercing (the defender is in Attack Position) still discards 1 random card",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3027,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 7200,
+       "p1.hand.count": 4
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p1.field.0": 0,
+    "p1.hand.count": 4
+   },
+   "note": "Same card, one fact changed: the defender stands in Attack Position, so the 800 is ordinary battle damage and not piercing. The discard still happens, which is what the second printed clause says (it triggers on battle damage, not on piercing)."
+  },
+  {
+   "name": "2836 Dark Scorpion Burglars: a direct attack that deals battle damage sends 1 Spell from the opponent's Deck to the Graveyard",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2836,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 7000,
+       "p1.grave.has:1003": true
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p1.grave.has:1003": true
+   },
+   "note": "Printed text: \"When this card inflicts Battle Damage to your opponent's Life Points, your opponent selects 1 Spell Card from their Deck and sends it to the Graveyard.\" 1000 ATK directly (no monsters on the other side) deals 1000. 1003 Polymerization is declared on top of the opponent's Deck so the card the effect takes is a named Spell and not a filler: the read is a real card leaving the Deck for the Graveyard. The chooser is the CPU opponent, so the cell measures the Spell-only filter and the move, not a player pick.",
+   "deck_top": [
+    [],
+    [
+     1003
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 2836: a direct attack with a card that has no such clause sends no Spell to the Graveyard",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     1003
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 7000,
+       "p1.grave.has:1003": false
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p1.grave.has:1003": false
+   },
+   "note": "Control for the cell above: 2555 deals the same 1000 battle damage directly and has no clause, so the Spell stays on top of the opponent's Deck. Same board, same damage, one fact changed (the attacker). allow_static_expect is declared because the claim is that the Spell is still on the Deck.",
+   "allow_static_expect": true
+  }
+ ]
+}
