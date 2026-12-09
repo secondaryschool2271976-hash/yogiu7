@@ -44,6 +44,9 @@
    The instrument lane's own green cell carried `"dlg_ans": 1` inside the step instead; both resolve the window,
    and `designate_accept` is the one that needs no per-card answer value. A designate + `answers: [0]` is the same
    red as no answer at all: the tail holds the answer and never consumes it.
+6. **`pN.grave.has:ID` returns `true`/`false`, not a count.** Writing `expect: {"p1.grave.has:305": 1}` fails with
+   `expected ... == 1.0, got true` on a cell whose state line already shows the card in that grave. Expect `true`.
+   (A count of the grave is `pN.grave.count`, and it includes the Spell that resolved itself - see 968 below.)
 
 ## Scope and the exact range
 
@@ -643,3 +646,33 @@ removing 1 of 2), 45 UNMEASURED each with a named cause.** No dead cells, and no
 control was buildable. 1004 and 1009 were the two back-row designate cards and 1004 is now closed on `a1f54102`;
 1009 De-Spell on a face-up Spell in the back row is still record-only (the probe in `s1_n_p.json` prints what the
 same designate does to a Spell target, and it is not scored).
+
+## Normals batch t-v: 1009 is unblocked by the accept, 1023 and 1059 green, 1070 cost-only (23:15-23:18)
+
+All four on harness `a1f54102f233f6b4d15e5a8de7a6e937`.
+
+- **1009 De-Spell: WORKS.** This is the card the designate defect held all night, and it is the cleanest proof the
+  accept was the whole problem: p1 zone 5 holds 305 Laser Cannon Armor face-up, the step designates `p1 loc5 z0`,
+  and the run goes `DESIGNATE accept 1 sent to the open window msg=107 ... DESIGNATE consumed msg=-1 -> p1 zone 0`,
+  after which `P1 field={0:"5@1300"} gy=[305]` and `P0 gy=[1009]`. The Spell is destroyed and the card itself goes
+  to the grave. The first attempt read RED on nothing but my reader (`grave.has` returns `true`, not `1`).
+  Control: the same board and card with the designate aimed at p1's monster instead of the back row - the cursor
+  lands on card 5 (`entry=0x0000f101 idx=257 id=5`), the window closes, and `expected (CONTROL, must fail)
+  p1.field.5 == 0.0, got 305`: the Spell survives when the aim is wrong, which is what makes the green falsifiable.
+  (An earlier control that dropped the designate entirely failed on an open window instead, which proves the cell
+  can fail but not that the designate is what destroyed the card; the aimed control is the better one.)
+- **1023 Tribute to The Doomed: WORKS.** `discard_pick: [2521]` plus `designate: [{p:1,loc:0,z:0}]`:
+  `p1.field.0` 0 and `p0.hand.count` 4 (five fillers after the card left the hand, one discarded).
+- **1059 Share the Pain: WORKS.** The first attempt resolved nothing at all (card set, no window answered, both
+  fields untouched). The fix is a designate on the tribute: `designate: [{p:0,loc:0,z:0}]` with
+  `answers: [0]` / `dlg_ans: 0`, and then `P0 gy=[40, 1059]`, `P1 gy=[5]`, both fields empty - the opponent's
+  tribute is forced once the first monster is offered.
+- **1070 Confiscation: UNMEASURED, cost measured.** The 1000 LP is paid exactly (`p0.lp` 7000, asserted green),
+  but the take-a-card half never opens a window for the harness: `UNUSED DECLARATION ... 1 of 1 declared list_picks
+  were never used (no list window opened for them)`, and the opponent's hand stays at 5 with an empty grave. So the
+  port pays the cost and then does nothing the harness can see or answer. That is the same family as 1071
+  Delinquent Duo's missing discard, and until the instrument lane shows whether an opponent-hand window can be
+  driven at all, this is a named gap rather than a card verdict - I cannot yet tell "the card does nothing" from
+  "the window is not drivable".
+
+**Lane tally at 23:18: 92 of 136 measured WORKS, 2 FAILS, 42 UNMEASURED each with a named cause.**

@@ -1,0 +1,213 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1009 De-Spell destroys a face-up Spell in the opponent's back row",
+   "note": "Printed text: Destroys 1 Spell Card on the field. Same board as the earlier record-only probe, now scored: p1 zone 5 holds 305 Laser Cannon Armor (an Equip Spell) face-up, p0 zone 5 holds 1009 face-up, and the step designates p1 loc5 z0. The card is declared in hand as well only for the PF16 pre-flight check.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1009,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:305": 1
+   }
+  },
+  {
+   "name": "S1 N 1023 Tribute to The Doomed: discard 1, destroy 1 monster on the field",
+   "note": "Printed text: Discard 1 card from your hand to the Graveyard to destroy 1 Monster Card on the field (regardless of its position). discard_pick drops one filler, designate aims the destruction at p1's only monster.",
+   "hand": [
+    [
+     1023
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1023,
+    "auto_answer": -1,
+    "discard_pick": [
+     2521
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1023,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.hand.count": 4
+   }
+  },
+  {
+   "name": "S1 N 1059 Share the Pain: both players tribute 1 monster",
+   "note": "Printed text: Offer 1 monster on your side of the field as a Tribute. Your opponent must select 1 monster on his/her side of the field and offer it as a Tribute. One monster each side, so the selection is forced.",
+   "hand": [
+    [
+     1059
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1059,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1059,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "S1 N 1070 Confiscation pays 1000 LP and takes 1 card from the opponent's hand",
+   "note": "Printed text: Pay 1000 Life Points to look at your opponent's hand. Select 1 card and discard it to the Graveyard. Asserts the cost and the opponent's hand shrinking by one.",
+   "hand": [
+    [
+     1070
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1070,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1070,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.hand.count": 4
+   }
+  }
+ ]
+}

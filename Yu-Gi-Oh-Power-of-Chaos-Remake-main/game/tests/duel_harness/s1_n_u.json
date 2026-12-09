@@ -1,0 +1,219 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1009 De-Spell destroys a face-up Spell in the opponent's back row",
+   "note": "Printed text: Destroys 1 Spell Card on the field. p1 zone 5 holds 305 Laser Cannon Armor face-up and the step designates it; p0 zone 5 holds 1009 face-up. First run went RED only on the reader: grave.has returns true, not 1.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1009,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:305": true
+   }
+  },
+  {
+   "name": "S1 CONTROL (must fail) 1009 without the designate leaves the Spell in place",
+   "note": "The same board with the designate removed. If the Spell still leaves the field, the green above is not the designate's doing.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1009,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "S1 N 1059 Share the Pain: both players tribute 1 monster",
+   "note": "Printed text: Offer 1 monster on your side of the field as a Tribute. Your opponent must select 1 monster on his/her side of the field and offer it as a Tribute. First run resolved nothing: the card was set and no window was answered. This run designates p0's own monster for the tribute.",
+   "hand": [
+    [
+     1059
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1059,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1059,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "S1 N 1070 Confiscation: the cost is paid and the taken card leaves the opponent's hand",
+   "note": "Printed text: Pay 1000 Life Points to look at your opponent's hand. Select 1 card and discard it to the Graveyard. The first run paid the 1000 and then left the opponent's hand at five (unused declaration). This run declares list_picks [0] for the hand window.",
+   "hand": [
+    [
+     1070
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1070,
+    "auto_answer": -1,
+    "list_picks": [
+     0
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1070,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.hand.count": 4
+   }
+  }
+ ]
+}

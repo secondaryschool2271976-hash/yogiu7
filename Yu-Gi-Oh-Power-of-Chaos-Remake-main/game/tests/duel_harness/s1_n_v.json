@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 CONTROL (must fail) 1009 aimed at the monster instead of the Spell leaves the Spell in place",
+   "note": "The same board and the same card, with the designate pointed at p1's monster (loc0) rather than the back row. De-Spell can only destroy a Spell, so the assertion that the back-row Spell is gone must be rejected. This replaces the earlier control that removed the designate entirely, which failed on an open window (a guard) rather than on the claim.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1009,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 0,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}
