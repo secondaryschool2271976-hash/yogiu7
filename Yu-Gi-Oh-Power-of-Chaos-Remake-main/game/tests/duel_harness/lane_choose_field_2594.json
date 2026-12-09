@@ -1,0 +1,140 @@
+{
+ "scenarios": [
+  {
+   "name": "2594 Uria quick effect: two face-down Spell/Traps on the opponent's side, the player picks row 1 and the SECOND one is the one destroyed",
+   "lang": "e",
+   "needs_prompt": true,
+   "field": [
+    [
+     {
+      "card": 2594,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2529,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2594,
+    "loc": "field",
+    "z": 0,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.5": 2521,
+    "p1.field.6": 0
+   },
+   "note": "Uria prints 'You can target 1 Spell/Trap on the field; destroy it.' Two face-down S/Ts are legal targets, so the row the player taps decides which one leaves. Row 1 is the second candidate."
+  },
+  {
+   "name": "2594 Uria quick effect: same board, the player picks row 0 and the FIRST one is destroyed",
+   "lang": "e",
+   "needs_prompt": true,
+   "field": [
+    [
+     {
+      "card": 2594,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2529,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2594,
+    "loc": "field",
+    "z": 0,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.5": 0,
+    "p1.field.6": 2529
+   },
+   "note": "The pair cell: same board and same seed as the row-1 cell, one value different, opposite outcome. Together they say the pick decides, not the code."
+  },
+  {
+   "name": "CONTROL 2594: the row-1 cell claiming the automatic (first candidate) board must fail",
+   "lang": "e",
+   "needs_prompt": true,
+   "field": [
+    [
+     {
+      "card": 2594,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2529,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2594,
+    "loc": "field",
+    "z": 0,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect_fail": true,
+   "expect": {
+    "p1.field.5": 0,
+    "p1.field.6": 2529
+   },
+   "note": "The false-expect control: it declares what an automatic first-candidate pick produces while asking for row 1. It must go RED once the pick is honoured, or the pair above is not measuring the pick."
+  }
+ ]
+}
