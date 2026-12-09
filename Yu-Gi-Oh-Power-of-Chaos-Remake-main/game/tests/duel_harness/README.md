@@ -1306,3 +1306,13 @@ any other cell, reporting two claims while exercising one is the same shape as e
    makes has to print how many rows the window actually opened with and assert it equals the number of picks
    it claims. The single-declaration-two-windows case and how the pump has to be driven are described above;
    a cell that answers only the first window leaves the effect unwritten and reads as a card failure.
+
+## A fixture's filename is not its coverage
+
+A coverage claim names the file and the cell, and the cell is read to confirm it drives the event. A file
+named after a card may not test that card's clause, and a file named after a family may test three cards at
+once. The case that forced this: a card-by-card scan matched on filenames and card ids, took
+`busy_3230_defer.json` as the cell for 3230 because the file names the card, and concluded the clause was
+measured by a deferral test. The file that actually drives the clause is `yubel_battle.json`, named after the
+card family, and it holds three cards, two of which the same scan filed elsewhere. The coverage was there the
+whole time and the scan reported it missing.
