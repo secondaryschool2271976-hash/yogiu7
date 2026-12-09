@@ -73,6 +73,29 @@ the existing pattern (2785, 2790, 2794, 2795 are native ids in the same list); `
 The control arm is what makes the green mean something: it proves the gate is counting the difference rather than
 answering true for any board.
 
+### 3b. 1518 The Rock Spirit (same pattern, measured)
+
+Printed: "This monster can only be Special Summoned by removing 1 EARTH monster in your Graveyard from play. Increase
+the ATK of this monster by 300 points during your opponent's Battle Phase." EARTH is attribute 5
+(`custom_effects_traps.gd:1741` records the pool-wide order 1 LIGHT, 2 DARK, 3 WATER, 4 FIRE, 5 EARTH, 6 WIND,
+7 DIVINE).
+
+`duel/core/custom_effects_monsters_1.gd`: `1518` in `IDS`, a `can_special_summon` arm that requires the hand and an
+EARTH monster in the GY, and a `special_summon` arm that pays the cost through the existing
+`_pay_gy_attr_banish` helper before the card lands.
+
+`game/tests/duel_harness/deadlane_1518_rock_spirit.json`, 2 cells:
+
+| tree | cell 1 (EARTH 37 in GY) | control (LIGHT 2000 in GY) |
+| --- | --- | --- |
+| unpatched | **RED**, 4 claims failed (`can_special_summon=false`, zone empty, 37 still in the GY, nothing banished) | GREEN (refused, as printed) |
+| patched | **GREEN** — `1518@1700` on the field, `banish=[37]`, `gy=[]` | GREEN (refused, as printed) |
+
+`EXIT code=0`, `asserted=5`; with `--control`: `controls=5 caught=5 holes=0`.
+
+**The second sentence is NOT implemented and is NOT claimed:** the +300 ATK during the opponent's Battle Phase needs a
+phase the custom layer does not read for this card, and no cell measured it.
+
 ## 4. Two instrument facts this lane paid for
 
 1. **`can_attack_probe` cannot measure a position or Tribute rule.** It prints
@@ -92,7 +115,7 @@ answering true for any board.
 | # | ids | effect type | what a cell needs | status |
 | --- | --- | --- | --- | --- |
 | 1 | 1350 | Special Summon condition (difference) | `special_summon` + `expect_can` | **DONE, measured** |
-| 2 | 1518 | Special Summon, cost = banish 1 EARTH from GY (+300 ATK in the opponent's BP) | `special_summon` + a GY pile pick; the +300 needs a phase | queue, simplest next |
+| 2 | 1518 | Special Summon, cost = banish 1 EARTH from GY (+300 ATK in the opponent's BP) | `special_summon` + a GY pile pick; the +300 needs a phase | **DONE for the summon + cost, measured**; the +300 in the opponent's Battle Phase is UNMEASURED |
 | 3 | 373 | Special Summon by Tributing Sanga + Kazejin + Suijin on the field | `special_summon` + `tribute_zone` (helpers exist) | queue, cheap |
 | 4 | 391 | Special Summon from the Deck by Tributing Zoa equipped with Metalmorph | equip link + `special_summon` | queue, medium |
 | 5 | 1113 | Standby Phase: the only card you control goes to Defence | `standby_tick` exists | queue, cheap to try |
@@ -109,7 +132,7 @@ answering true for any board.
 | 16 | 3275, 3310, 3311 | equip +800 / Rainbow Neos / Reverse of Neos | equip flow, fusion summon, End Phase destruction | queue, hard |
 | 17 | 1121 | both players show their hands | nothing to measure (presentation only) | not a code gap |
 
-Count: 4 measured engine-handled (§2) + 1 measured and fixed (§3) + 30 queued/unmeasured/blocked = 35.
+Count: 4 measured engine-handled (§2) + 2 measured and fixed (§3, §3b) + 29 queued/unmeasured/blocked = 35.
 
 ## 6. What is NOT claimed
 

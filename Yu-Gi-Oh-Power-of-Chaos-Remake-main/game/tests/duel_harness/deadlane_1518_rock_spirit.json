@@ -1,0 +1,25 @@
+{
+ "scenarios": [
+  {
+   "name": "1518 The Rock Spirit with an EARTH monster (37) in its own Graveyard: printed 'only be Special Summoned by removing 1 EARTH monster in your Graveyard from play', so the gate answers true, the EARTH is banished and the card lands",
+   "lang": "e",
+   "field": [[], []],
+   "grave": [[37], []],
+   "hand": [[1518, 2000, 2000], []],
+   "act": {"p": 0, "card": 1518, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 1518, "p0.banish.has:37": true, "p0.grave.has:37": false},
+   "note": "37 is EARTH (attribute 5, read off card_prop.bin and confirmed by custom_effects_traps.gd:1741's order). The three claims are the summon, the cost and that the cost came from the Graveyard."
+  },
+  {
+   "name": "CONTROL 1518: the Graveyard holds only a LIGHT monster (2000), so the cost cannot be paid and the summon is refused",
+   "lang": "e",
+   "field": [[], []],
+   "grave": [[2000], []],
+   "hand": [[1518, 2000, 2000], []],
+   "act": {"p": 0, "card": 1518, "loc": "hand", "kind": "special_summon"},
+   "expect_can": false,
+   "note": "Same board with the pile changed to a LIGHT monster. If this answers true the gate is not reading the attribute."
+  }
+ ]
+}
