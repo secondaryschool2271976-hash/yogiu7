@@ -3978,10 +3978,12 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 			# NAMED GAP: "but banish it when it leaves the field" is NOT implemented. The flag this copy carries
 			# (drawhand_banish, set by the revive) is read here, but there is nothing to do with it: the engine's
 			# destroy route puts the card in the Graveyard AFTER this hook runs (measured: grave_count=0 and
-			# find_pile_index_by_id -1 at hook time, and the same again from after_queue), and the engine has no
-			# replace-the-destination mechanism to hook. Implementing it means a zone flag consulted by
-			# destroy_zone/send_zone_to_gy so the copy goes to banish instead of the GY, which is a change to the
-			# engine's removal path and not to this card. Left as a gap rather than a banish that fires on the
+			# find_pile_index_by_id -1 at hook time, and the same again from after_queue), and no
+			# destination-redirect hook exists. The replacement entry point at custom_duel_ops.gd:2646
+			# (destruction_replacement_picks / replace_destruction) covers the other shape: a destruction
+			# PREVENTED by banishing from the Graveyard, not a destroyed card sent somewhere other than the GY.
+			# Implementing this means a zone flag consulted by destroy_zone/send_zone_to_gy so the copy goes to
+			# banish instead of the GY, which is a change to the engine's removal path and not to this card. Left as a gap rather than a banish that fires on the
 			# wrong card or a cell that asserts the wrong behaviour.
 			# The schedule is the card's own turn only (schedule_delayed_on_turn_of), because "the next Standby Phase"
 			# is the controller's, and a plain turn counter cannot tell whose Standby it is.
