@@ -188,6 +188,16 @@ var _ans_declared: int = 0
 var _ans_consumed: int = 0
 # COUNT ONLY: cells that declared an answer or a pick and whose run consumed none of it.
 var _unconsumed_decl_cells: Array = []
+# A DECLARED CHOICE NO WINDOW TOOK IS AN OUTCOME, NOT A FAILURE (2026-12-09). guard_failures made it a red,
+# so three cells today that proved their point read as broken in three different lanes. It is counted here,
+# named on its own line, and charged to the cell only under --strict.
+var _decl_unused_cells: Array = []
+var _decl_unused_total: int = 0
+# A WINDOW THE END-OF-CELL PUMP ANSWERED: the prompt opened during the act and nothing in the act answered it,
+# so _check_expect's pump closed it and the act measured the cell's aftermath rather than the decision. Label
+# only - the verdict does not move - but a reader must be able to tell this from a window the act answered.
+var _pump_at_end_cells: Array = []
+var _pump_at_end_total: int = 0
 var _auto_answered_cells: Array[String] = []
 ## Windows the cell logged, in order, with the identity of each, plus how many of each kind a DECLARED answer actually
 ## decided. The accusation is resolved at cell end from these two facts: a window counts as the engine's choice only if
@@ -252,6 +262,7 @@ var characterized := 0
 var _cards_by_name := {}
 # Unified live-expect bookkeeping (see _check_expect). All additive, test-only.
 var _control := false        # --control: flip every expect and require the check to fail
+var _strict_decl := false   # OFF by default: an unused declared choice is its OWN outcome (decl_unused=), not a red. --strict-decl charges it again.
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
@@ -2123,6 +2134,7 @@ func _run() -> void:
 		failures += _pf_n
 	_control = OS.get_cmdline_user_args().has("--control")
 	_strict = not OS.get_cmdline_user_args().has("--lenient")
+	_strict_decl = OS.get_cmdline_user_args().has("--strict-decl")
 	# A chunk has to say what it ran: without these lines a run that dies on a timeout leaves no trace of
 	# which scenarios never happened, and two runs of the same file cannot be diffed.
 	var _declared_names: Array[String] = []
@@ -2348,7 +2360,7 @@ func _run() -> void:
 		if _block_decl and not _block_held:
 			_pump_gap(sc, "block_screen declared and no dialog or list window was ever open in front of the answer pass, so nothing was held: the cell's 'screen blocked' claim was not observed")
 		if not _declare_picks.is_empty():
-			_pump_gap(sc, "%d declared declare_picks were never used (no declare dialog took one)" % _declare_picks.size())
+			_pump_gap(sc, "%d declared declare_picks were never used (no declare dialog took one)" % _declare_picks.size(), "decl_unused")
 		# NO-EXPECTATION GUARD: an act that declares an expect and returns without registering one cannot go red, so
 		# it must not pass. This is the flip_then_turn defect (it printed its state and returned): a cell whose right
 		# numbers appear in the log with nothing asserting them reads green. The act kind is named so the fixture is
@@ -2841,7 +2853,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
@@ -12114,7 +12126,7 @@ func _hold_screen(ui, sc: Dictionary, was_dialog: bool) -> bool:
 	return true
 
 
-func _pump_gap(sc: Dictionary, why: String) -> void:
+func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void:
 	# The name comes from the scenario, but _pump_choices is also called with a STEP dict, which carries no name:
 	# those gaps printed as "?: ..." and a lane could not tell which cell they belonged to. _sc_cur is the cell.
 	var _nm := str(sc.get("name", ""))
@@ -12128,6 +12140,17 @@ func _pump_gap(sc: Dictionary, why: String) -> void:
 		print("  !! PUMP GAP (repeat, not counted again) ", msg)
 		return
 	_pump_gap_seen[msg] = true
+	if kind == "decl_unused":
+		# THE DECLARATION WAS NOT EXERCISED, and that is not the same claim as "the harness could not prove this".
+		# Its own line, its own trailer field, no guard charge: a cell whose assertions all pass keeps its verdict.
+		print("  !! UNUSED DECLARATION ", msg)
+		_decl_unused_total += 1
+		if not _decl_unused_cells.has(_sc_cur):
+			_decl_unused_cells.append(_sc_cur)
+		_pump_gaps.append(msg)
+		if _strict_decl:
+			failures += 1
+		return
 	print("  !! PUMP GAP ", msg)
 	guard_failures += 1
 	_pump_gap_guards += 1
@@ -12298,12 +12321,12 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 		if not ui.dialog_open.is_empty() or not ui.list_open.is_empty():
 			_pump_gap(sc, "a dialog/list window is still open after choice_steps=%d" % int(sc.get("choice_steps", 10)))
 	if ai < ans.size():
-		_pump_gap(sc, "%d of %d declared answers were never used" % [ans.size() - ai, ans.size()])
+		_pump_gap(sc, "%d of %d declared answers were never used" % [ans.size() - ai, ans.size()], "decl_unused")
 	# _list_row_used counts the rows _answer_open_picker consumed (a declare dialog or a list window answered
 	# from inside an act kind, which does not go through this pump's own `li`). Without it a cell that DID
 	# exercise its row was reported as never using it, which is the same false gap in the other direction.
 	if li + _list_row_used < picks.size():
-		_pump_gap(sc, "%d of %d declared list_picks were never used (no list window opened for them)" % [picks.size() - li - _list_row_used, picks.size()])
+		_pump_gap(sc, "%d of %d declared list_picks were never used (no list window opened for them)" % [picks.size() - li - _list_row_used, picks.size()], "decl_unused")
 	# `declare_picks` is NOT judged here: this pump may run before the declare dialog opens. Its verdict is taken
 	# once per scenario in _run, after _scenario() has returned.
 
@@ -12408,11 +12431,18 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		print("  SKIP EXPECT: the cell is over its time budget, so its board is a stalled engine and not the card's result. The CELL BUDGET line above is this cell's verdict.")
 		return
 	if not _pile_decl.is_empty() and _pile_i < _pile_decl.size():
-		_pump_gap(sc, "%d of %d declared pile_picks were never used" % [_pile_decl.size() - _pile_i, _pile_decl.size()])
+		_pump_gap(sc, "%d of %d declared pile_picks were never used" % [_pile_decl.size() - _pile_i, _pile_decl.size()], "decl_unused")
 	if duel.get("invoke_log") != null and not duel.invoke_log.is_empty():
 		print("  INVOKE_LOG ", ",".join(duel.invoke_log.map(func(a): return "%x" % a)))
 		duel.invoke_log = []
+	var _ae_ans: int = _ans_used
+	var _ae_pick: int = _pick_used
 	_pump_choices(duel, sc)
+	if _ans_used != _ae_ans or _pick_used != _ae_pick:
+		_pump_at_end_total += 1
+		if not _pump_at_end_cells.has(_sc_cur):
+			_pump_at_end_cells.append(_sc_cur)
+		print("  !! WINDOW ANSWERED AT CELL END in '%s': %d answer(s) and %d pick(s) were consumed by the end-of-cell pump, not by the act, so the act measured this cell's aftermath" % [_sc_cur, _ans_used - _ae_ans, _pick_used - _ae_pick])
 	# Lo que las respuestas movieron: sin esto el "after:" impreso es el estado ANTES de contestar y no
 	# se ve si la eleccion hizo algo.
 	if not _choices_seen.is_empty():
@@ -12617,7 +12647,7 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 		# and reading sc["prompt_pick"] there would abort the handler instead of reporting the gap.
 		var _what: String = ("prompt_pick '%s'" % _pp_label) if _pp_label != "" else ("prompt_picks (%d entries, and no prompt_pick to install the hook)" % _ppseq.size())
 		if _prompt_fired:
-			_pump_gap(sc, "%s was never consumed by a real picker window (a prompt opened, but not as a list or pile picker): the pick was not exercised, so nothing about the choice was measured" % _what)
+			_pump_gap(sc, "%s was never consumed by a real picker window (a prompt opened, but not as a list or pile picker): the pick was not exercised, so nothing about the choice was measured" % _what, "decl_unused")
 		else:
 			_pump_gap(sc, "%s declared but the engine never opened a picker window, so the pick and the option checks were not exercised" % _what)
 	# A DECLARED OPTION CHECK THAT NEVER RAN IS NOT A PASS (parent ruling 2026-12-06, after 2588/2619): the credit in
@@ -12645,9 +12675,9 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 	# Only when a picker DID open: with none open the pick gap above already says it, and two gaps for one defect
 	# would be two failure events for the same missing window.
 	if _list_prompt_fired and _ppseq.size() > _pick_seq_i:
-		_pump_gap(sc, "%d of %d declared prompt_picks were never used (only %d list prompt(s) opened)" % [_ppseq.size() - _pick_seq_i, _ppseq.size(), _pick_seq_i])
+		_pump_gap(sc, "%d of %d declared prompt_picks were never used (only %d list prompt(s) opened)" % [_ppseq.size() - _pick_seq_i, _ppseq.size(), _pick_seq_i], "decl_unused")
 	if sc.has("confirm_answers") and _confirm_i == 0:
-		_pump_gap(sc, "confirm_answers declared (%d entries) but no confirm prompt opened, so the declared gate answers were never used" % (sc["confirm_answers"] as Array).size())
+		_pump_gap(sc, "confirm_answers declared (%d entries) but no confirm prompt opened, so the declared gate answers were never used" % (sc["confirm_answers"] as Array).size(), "decl_unused")
 	var has_ex: bool = not sc.get("expect", {}).is_empty()
 	if has_ex and _sc_checks == 0 and not _sc_wrong_dialect:
 		if _act_refused:
