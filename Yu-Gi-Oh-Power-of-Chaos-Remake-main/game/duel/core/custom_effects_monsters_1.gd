@@ -201,7 +201,10 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		2531: # Cyber Dragon: only opp controls monster
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.count_monsters(duel, opp, false) > 0
 		2535: # Cyber Dragon Nachster: discard 1 other monster
-			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) >= 2 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, s): return s != _slot and CustomDuelOps.is_monster(d, idx), false) >= 0
+			# "You can only use each effect of 'Cyber Dragon Nachster' once per turn": two effects, two keys. This is the
+			# discard effect and it takes slot 1; the GY revive at the 2535 branch of on_summon_or_flip keeps slot 0. With
+			# one shared key the discard would close the revive for the turn, which the printed text does not say.
+			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.can_hopt(duel, p, 2535, 1) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) >= 2 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, s): return s != _slot and CustomDuelOps.is_monster(d, idx), false) >= 0
 		2543: # DMG Magician's Apprentice: discard 1 card
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.can_hopt(duel, p, 2543) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) >= 2
 		2554: # Egyptian God Slime (Extra Deck): Tribute 1 Lv10 Aqua with 0 ATK
@@ -406,11 +409,16 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, n_pred, false)
 			if di < 0:
 				return -1
+			# The effect is used the moment the cost is paid, so the mark goes right after the discard. It cannot go
+			# before the callback: the callback re-reads can_special_summon, and a mark placed there would make the
+			# card refuse its own summon. The summon below happens inside a void callback, and that is why this body
+			# returns -1 on every path.
 			var n_done := func(pick: int) -> void:
 				if pick < 0 or not can_special_summon(duel, p, cid, loc, slot):
 					return
 				var new_slot: int = slot - 1 if pick < slot else slot
 				CustomDuelOps.discard_hand_slot(duel, p, pick, 1)
+				CustomDuelOps.mark_hopt(duel, p, 2535, 1)
 				var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, new_slot, p, true, false)
 			if CustomDuelOps.ask_hand_pick(duel, p, CustomDuelOps.lang_text("اختر الوحش الذي ستتخلص منه", "Elige el monstruo que descartar", "Choose the monster to discard"), n_pred, n_done):
 				return -1

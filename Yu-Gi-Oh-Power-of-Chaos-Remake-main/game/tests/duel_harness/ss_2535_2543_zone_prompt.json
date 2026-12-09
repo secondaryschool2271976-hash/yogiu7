@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {
+   "name": "RUN UNDER xvfb - 2535 Nachster question path (needs_prompt): the discard prompt opens and the card waits for the answer",
+   "note": "needs_prompt keeps this arm out of a headless run: in headless ask_hand_pick answers itself and this behaviour does not exist. Run it under xvfb. Here the body's -1 is honest - nothing has resolved yet - and the board must show the card still in hand, which is what separates the two meanings of -1 in these bodies.",
+   "hand": [
+    [
+     2535,
+     2535,
+     3035
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "needs_prompt": true,
+   "allow_open_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 2535,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

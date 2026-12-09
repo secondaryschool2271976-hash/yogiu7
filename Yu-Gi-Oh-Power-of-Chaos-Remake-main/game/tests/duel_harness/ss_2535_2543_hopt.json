@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "RUN HEADLESS - 2535 Nachster discard HOPT arm 1: an unused effect pays the cost, summons, and closes its own key",
+   "note": "Headless only. With no local player ask_hand_pick answers itself, the cost is paid and the card lands. 2535's two effects are keyed apart: the discard effect is slot 1, the GY revive is slot 0. So after this summon p0.canhopt.2535.1 must be false (this effect used) while p0.canhopt.2535 stays true (the revive still open). Without the fix both of those read true and the card is activated twice in a turn.",
+   "hand": [[2535, 2535, 3035], []],
+   "field": [[], []],
+   "act": {"p": 0, "card": 2535, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 2535, "p0.canhopt.2535.1": false, "p0.canhopt.2535": true}
+  },
+  {
+   "name": "RUN HEADLESS - 2535 Nachster discard HOPT arm 2: with the discard effect already used this turn the summon is refused",
+   "note": "The arm that carries the defect. hopt_seed writes the same slot-1 entry mark_hopt writes, so this makes the clause REFUSE rather than asserting it afterwards. On build-135 before the fix this reads can_special_summon=true and the card lands: that is the red arm, run against the base tree.",
+   "hand": [[2535, 2535, 3035], []],
+   "field": [[], []],
+   "hopt_seed": [[0, 2535, 1]],
+   "act": {"p": 0, "card": 2535, "loc": "hand", "kind": "special_summon"},
+   "expect_can": false,
+   "expect": {"p0.field.0": 0}
+  },
+  {
+   "name": "RUN HEADLESS - 2535 Nachster arm 3: the GY revive being used does not close the discard effect",
+   "note": "The independence control for the slot split. Seeding slot 0 is the revive's key; the discard effect must still be available, so this reads can_special_summon=true and the card lands. If someone ever collapses the two effects back onto one key, this arm goes RED.",
+   "hand": [[2535, 2535, 3035], []],
+   "field": [[], []],
+   "hopt_seed": [[0, 2535]],
+   "act": {"p": 0, "card": 2535, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 2535, "p0.canhopt.2535.1": false}
+  },
+  {
+   "name": "RUN HEADLESS - 2543 DMG Apprentice HOPT control: with its effect already used this turn the summon is refused",
+   "note": "The control for the pair above: 2543 already gated on can_hopt before tonight, so this arm is GREEN on the base tree too. If 2535's arm 2 is RED while this is GREEN, the defect is 2535's and not the seed.",
+   "hand": [[2543, 3035, 3074], []],
+   "field": [[], []],
+   "hopt_seed": [[0, 2543]],
+   "act": {"p": 0, "card": 2543, "loc": "hand", "kind": "special_summon"},
+   "expect_can": false,
+   "expect": {"p0.field.0": 0}
+  },
+  {
+   "name": "RUN HEADLESS - 2543 DMG Apprentice synchronous path: the cost is paid and the card lands",
+   "note": "Same shape as 2535's arm 1 on the card that already had the gate, so a later red on 2535's arm 1 can be told apart from a broken discard-summon path shared by both. canhopt.2543 reads false afterwards because 2543 marks slot 0 and its on-summon add effect checks that same slot 0: that shared key is a second defect, measured here, not fixed by this patch.",
+   "hand": [[2543, 3035, 3074], []],
+   "field": [[], []],
+   "act": {"p": 0, "card": 2543, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 2543, "p0.canhopt.2543": false}
+  }
+ ]
+}
