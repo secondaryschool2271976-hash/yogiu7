@@ -173,8 +173,26 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 						break
 				if not has_def:
 					return false
-			if cid == 3108 and (CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 0 or CustomDuelOps.free_monster_zone(duel, p) < 0):
-				return false
+			if cid == 3108:
+				# A Hero Emerges. The gate has to give the same answer the resolve does (the 3108 branch below:
+				# summon only when the random card is a monster AND a Monster Zone is free, otherwise send it to
+				# the GY), and Konami's OCG card database says the card cannot be activated when the hand holds no
+				# Monster Card at all. So the gate asks that question with the resolve's own primitives instead of
+				# a bare pile count: a hand of only Spells and Traps used to pass this gate and then resolve into
+				# "send it to the GY", which the rulings do not allow.
+				# The free-zone clause is the same clause the resolve uses and is already implied by it (with no
+				# free zone the resolve summons nothing), kept explicit because a reader looking for the zone
+				# condition should find it here rather than infer it from the resolve.
+				if CustomDuelOps.free_monster_zone(duel, p) < 0:
+					return false
+				var ae_any_monster := false
+				var ae_hand_n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+				for ae_i in ae_hand_n:
+					if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, ae_i)):
+						ae_any_monster = true
+						break
+				if not ae_any_monster:
+					return false
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp
 		2605: # Mayakashi Metamorphosis
 			return CustomDuelOps.can_hopt(duel, p, 2605) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel) and _mayakashi_target(duel, p) >= 0
