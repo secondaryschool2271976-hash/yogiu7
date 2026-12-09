@@ -1,0 +1,27 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ-BATTLE 300 Legendary Sword: Celtic Guardian 1400 + 300 beats a 1500-DEF defender (destroy + 200 damage)",
+   "note": "Printed text: Warrior-Type monster gains ATK and DEF 300. Discriminator is the LP: 1700 vs 1500 defense = 200 damage and the defender dies. Without the bonus 1400 < 1500 and the ATTACKER dies instead, which is the control cell below.",
+   "hand": [[300], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], [{"card": 26, "zone": 0, "c": 1}]],
+   "act": {"kind": "st_native", "p": 0, "steps": [
+     {"op": "hand_activate", "card": 300, "frames": 200, "dlg_ans": 1, "list_ans": 1},
+     {"op": "next_turn", "n": 1},
+     {"op": "attack", "p": 0, "z": 0, "dz": 0, "dlg_ans": 1, "frames": 300}
+   ]},
+   "expect": {"p1.field.0": 0, "p1.lp": 7800, "p0.field.0": 40}
+  },
+  {
+   "name": "S1 EQ-BATTLE 300 CONTROL: the same attack without the equip kills the attacker and costs p0 100",
+   "note": "Same board, no equip: 1400 against 1500 defense. If this reads 7800 the cell above proves nothing.",
+   "hand": [[], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], [{"card": 26, "zone": 0, "c": 1}]],
+   "act": {"kind": "st_native", "p": 0, "steps": [
+     {"op": "next_turn", "n": 1},
+     {"op": "attack", "p": 0, "z": 0, "dz": 0, "dlg_ans": 1, "frames": 300}
+   ]},
+   "expect": {"p0.field.0": 0, "p0.lp": 7900, "p1.field.0": 26}
+  }
+ ]
+}
