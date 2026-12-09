@@ -1703,7 +1703,10 @@ func f53ca00() -> int:
 			# resolution sees it. Separate from effect_source/effect_source_p, which the custom resolve path owns.
 			var nat_st: Dictionary = CustomDuelOps.state(self)
 			var nat_prev: Variant = nat_st.get("native_src", null)
-			nat_st["native_src"] = {"p": m.u16(entry + 2) & 1, "type": ctype(m.u16(entry) & 0xfff)}
+			# The card of the link being resolved, from the same index the type is read at, so it can never name a
+			# different link than the one being typed. native_chain_ids is cleared when the engine moves the pending
+			# links into the resolution block, so the destroy gate cannot recover this from there.
+			nat_st["native_src"] = {"p": m.u16(entry + 2) & 1, "type": ctype(m.u16(entry) & 0xfff), "cid": CustomDuelOps.raw_id(self, m.u16(entry) & 0xfff)}
 			# A Spell-stat refusal (custom_duel_ops.native_spell_stat_refuse) belongs to one resolution only.
 			nat_st.erase("native_spell_refused_entry")
 			nat_st.erase("native_spell_refused_amount")

@@ -1,0 +1,105 @@
+{
+ "_note": "King's Sarcophagus (3400): 'a face-up Horus monster cannot be destroyed by a card effect that does not target it'. Cell 1 is the claim: Imsety 3401 face-up beside KS in the S/T row, opponent's Raigeki 336 (a non-targeting Spell), with plain Gaia 37 dying beside it so the Spell is shown to have resolved. Cell 2 is the control: the same board without King's Sarcophagus, where Imsety must die - that is what makes any survival in cell 1 the Sarcophagus's doing and not the card's own text. Both monsters are declared by numeric id. The custom destroy_zone path is NOT measured here: ks_protects (custom_effects_horus.gd:390) returns false at its own first guard when the state carries no effect source, and a bare native_destroy act sets none, so a probe through that act cannot answer the question. It needs a custom card effect that destroys through destroy_zone.",
+ "scenarios": [
+  {
+   "name": "KS 3400 face-up + Horus 3401 vs OPPONENT Raigeki 336: Imsety survives (non-targeting effect), Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3401,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     },
+     {
+      "card": 3400,
+      "zone": 5
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 3401,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "CONTROL no King's Sarcophagus: Horus 3401 dies to the same Raigeki 336, Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3401,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

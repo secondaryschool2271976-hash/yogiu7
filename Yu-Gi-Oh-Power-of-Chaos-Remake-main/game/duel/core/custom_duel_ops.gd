@@ -2469,6 +2469,12 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
 	# Whether the removing card targets comes from its own printed text (CustomEffectsHorus.NATIVE_*_REMOVERS), not
 	# from the resolver. src_cid is 0 when the port cannot name the removing card: then the protection stays off.
+	# The link the port is resolving names its own card (duel_port_f.gd invoke_original). Read before the
+	# depth-1 fallback, which looks in native_chain_ids - a map the engine has already cleared by the time a
+	# destroy runs, so it names nothing and the fallback is kept only for paths that never went through the port.
+	var ns_cid_src: Variant = state(duel).get("native_src", null)
+	if src_cid <= 0 and ns_cid_src is Dictionary:
+		src_cid = int(ns_cid_src.get("cid", 0))
 	if src_cid <= 0 and chain_depth(duel) == 1:
 		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
 	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
