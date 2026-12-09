@@ -55,10 +55,7 @@
             "expect_can": true,
             "expect": {
                 "p0.field.0": 81
-            },
-            "list_picks": [
-                0
-            ]
+            }
         },
         {
             "name": "Insight: Red-Eyes in hand, Red-Eyes S/T in deck",
@@ -84,10 +81,7 @@
             "expect": {
                 "p0.grave.has:81": true,
                 "p0.hand.has:3131": true
-            },
-            "list_picks": [
-                0
-            ]
+            }
         },
         {
             "name": "Insight: no Red-Eyes monster (should not activate)",
