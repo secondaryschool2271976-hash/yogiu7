@@ -1327,7 +1327,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 								out.append({"k": "f", "i": zz, "idx": fidx})
 						return out
 					var sb_summon := func() -> void:
-						var sb_pred := func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in [2677, 2589, 2624]
+						# "Sacred Beast" monster: the three originals plus the three whose own text is "Must be Special
+						# Summoned with the effect of a 'Sacred Beast' card" - 2525 Calamity of the Sacred Beasts - Hamon,
+						# 2594 Inferno of the Sacred Beasts - Uria, 2595 Infinity of the Sacred Beasts - Raviel. This card is
+						# "Fallen Paradise of the Sacred Beasts", so it is the card those three point at. All six are in
+						# SACRED_BEAST_IDS (custom_duel_ops.gd:59), which is also what the draw clause below reads at :2571,
+						# so the same card cannot be a Sacred Beast for one clause of this card and not for the other.
+						# 2513 Armityle the Chaos Phantasm stays OUT on purpose: "Must first be Special Summoned (from your
+						# Extra Deck) by banishing the above cards you control", so no effect can Special Summon it from
+						# hand, Deck, GY or banishment, and it is Level 12 so the level-10 draw test excludes it anyway.
+						var sb_pred := func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in [2677, 2589, 2624, 2525, 2594, 2595]
 						for sloc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_BANISH]:
 							var sbi: int = CustomDuelOps.choose_pile_card(duel, p, sloc, sb_pred, false)
 							if sbi >= 0:
