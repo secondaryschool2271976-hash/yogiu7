@@ -1166,7 +1166,11 @@ func f57a490(p: int, idx: int) -> int:
 			f4437a0(11)  # FUN_004437a0: ayuda del original.
 		return 0
 	var tributes := f544280(p, 0xffffffff)
-	if tributes > (4 if CustomCardEffects.normal_tribute_requirement_state(self, p, raw_id) == 5 else 0 if (CustomCardEffects.normal_tribute_requirement_state(self, p, raw_id) == 3 and CustomCardEffects.has_god_slime(self, p)) else 2 if CustomCardEffects.normal_tribute_requirement_state(self, p, raw_id) == 3 else 0 if level <= 6 else 1):
+	# The Tribute requirement is a fact about the card AND the board (Evil HERO Malicious Edge asks one Tribute while
+	# the opponent controls a monster), so the "enough Tributes" threshold asks the requirement instead of reading the
+	# Level. A requirement of 1 needs one Tribute, exactly like a Level 5-6 monster.
+	var req_ns: int = CustomCardEffects.normal_tribute_requirement_state(self, p, raw_id)
+	if tributes > (4 if req_ns == 5 else 0 if (req_ns == 3 and CustomCardEffects.has_god_slime(self, p)) else 2 if req_ns == 3 else 0 if (level <= 6 or req_ns == 1) else 1):
 		return 1
 	if p == 0:
 		f4437a0(0)  # FUN_004437a0: ayuda del original.

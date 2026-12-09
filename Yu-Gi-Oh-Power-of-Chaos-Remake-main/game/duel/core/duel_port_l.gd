@@ -252,6 +252,13 @@ func f570450(p: int, hand: int, index: int) -> int:
 				if f5421c0(index) == 0:
 					if (m.u8(DuelMem.pl(p & 1) + 8) & 0x10) == 0:
 						mask = 0x11
+						# A card whose Tribute requirement is lower for a face-up Summon (Evil HERO Malicious Edge: one
+						# Tribute while the opponent controls a monster) cannot be Set with that many: the clause is for a
+						# Tribute Summon face-up. The gate that got us here answers "enough for the cheapest legal way", so
+						# the Set bit is cleared when the Level's own count is not met.
+						var raw_set := cards.id_of(index) & 0xffff
+						if CustomCardEffects.normal_tribute_requirement_state(self, p, raw_set) >= 0 and ((f401a20(index) >> 25) & 15) >= 7 and f544280(p, 0xffffffff) < 2:
+							mask &= ~0x10
 					else:
 						# Ya invoco este turno: ayuda 2 (help03).
 						f4437a0(2)
