@@ -76,6 +76,14 @@ const EXTRA_FUSION_RECIPES := {
 	3205: [2570, 2555], # Elemental HERO Wild Wingman: Wildheart + Avian
 	3216: [3148, 2566], # Elemental HERO Shining Phoenix Enforcer: Phoenix Enforcer + Sparkman
 	3235: [2570, 3175], # Elemental HERO Necroid Shaman: Wildheart + Necroshade
+	3213: [SPEC_HERO, SPEC_FIRE], # Elemental HERO Nova Master: "1 \"Elemental HERO\" monster + 1 FIRE monster"
+	3215: [SPEC_HERO_NORMAL, SPEC_HERO_NORMAL], # Elemental HERO Grandmerge: "2 \"HERO\" Normal Monsters"
+	# 3183 Wake Up Your Elemental HERO is deliberately NOT here, and cannot be: it prints "1 \"Elemental HERO\"
+	# Fusion Monster + 1+ Warrior monsters", which asks for a card CLASS (a Fusion Monster, where every token above is a
+	# predicate over one card's name, race, attribute, level or effect flag) and a VARIABLE material count (1 or more
+	# Warriors, where every row here is a fixed-length list and EXTRA_FUSION_N is fixed at 4 or 5). So no row can express
+	# it and the card stays unsummonable on purpose. If a second card ever needs the same shape, the mechanism to build is
+	# a per-card recipe function; it is not built for one card.
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
@@ -129,6 +137,20 @@ const SPEC_MASKED_HERO := 9050
 ## 'Destiny HERO' monsters", so the plain SPEC_DESTINY_HERO arm cannot stand in for it: that arm would let a
 ## Level 1 Disk Commander be a material. Level is prop bits 25-28, the same read SPEC_LV4_EFFECT uses.
 const SPEC_DESTINY_HERO_LV5 := 9051
+
+## 9054 = any FIRE monster; 9055 = any LIGHT monster. Attribute is prop bits 29-31, the same read SPEC_WATER (3),
+## SPEC_EARTH (5) and SPEC_WIND (6) use; those three plus these two are the six attributes the tree reports.
+## 3213 Nova Master is "1 Elemental HERO monster + 1 FIRE monster", and before these two the enumeration stopped
+## at three of six, so the FIRE slot had no token to name it with. 9052 and 9053 are left free: they belong to the
+## Destiny HERO Fusion and Fiend Fusion tokens in a lane that has not merged here yet.
+const SPEC_FIRE := 9054
+const SPEC_LIGHT := 9055
+## 9056 = any Normal Monster in the "Elemental HERO" name space. 3215 Grandmerge is "2 HERO Normal Monsters", and a
+## conjunction is already this table's style (SPEC_HERO_DIFF_ATTR is HERO membership AND a differing Attribute), so
+## this is that shape and not a new one: HERO_IDS membership AND the tree's own normal-monster flag (prop bits 18-19
+## == 0, the same read CustomDuelOps.is_normal_monster makes, which cannot be called here because it takes a field
+## index and this predicate sees a raw id and its prop).
+const SPEC_HERO_NORMAL := 9056
 ## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"),
 ## all fifteen rows and nothing else: 3209 Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious,
 ## 3626 Captain Tenacious, 3627 Departed, 3628 Disk Commander, 3633 Fear Monger, 3641 Celestial, 3643 Dunker,
@@ -189,6 +211,12 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in CustomDuelOps.MASKED_HERO_IDS else 0
 	if spec == SPEC_DARK_EFFECT:
 		return 1 if ((prop >> 29) & 7) == 2 and ((prop >> 18) & 3) == 1 else 0
+	if spec == SPEC_FIRE:
+		return 1 if ((prop >> 29) & 7) == 4 else 0
+	if spec == SPEC_LIGHT:
+		return 1 if ((prop >> 29) & 7) == 1 else 0
+	if spec == SPEC_HERO_NORMAL:
+		return 1 if raw_id in HERO_IDS and ((prop >> 18) & 3) == 0 else 0
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
