@@ -740,3 +740,65 @@ to activate.
 Lesson for the lane, worth more than the card: a hand-count claim is only trustworthy when it is checked against the
 DECK as well, because the deck is the pile the draws come out of and no filler can fake it. Two of my three wrong
 numbers would have been caught by reading `deck=` in the same line.
+
+# FINAL TALLY for this window
+
+Range: 136 Spell cards, `internal_id` 2853-3915, enumerated from card data (406 spells in the pack, the last third
+counted in ascending id). Every claim below is either a green cell produced in this environment plus a red control, or
+labelled as a code read / named gap.
+
+## The eight NO HANDLER cards (the headline)
+
+| card | state |
+| --- | --- |
+| 3275 Bubble Blaster | implemented, MEASURED GREEN on two routes (hand activation and the st_650_pair trusted route) with controls |
+| 3909 Valkyrie's Embrace | implemented, MEASURED GREEN with control |
+| 3911 Final Light | implemented, MEASURED GREEN with control |
+| 3901 Ride of the Valkyries | implemented (first clause), MEASURED GREEN with control |
+| 3311 Reverse of Neos | implemented via the on_destroyed hook, MEASURED GREEN with control (Neos Summoned at 3500, 3311 to the GY) |
+| 3912 Nibelung's Treasure | implemented; condition clause MEASURED GREEN (refuses with cards in hand); equip+draw arm UNMEASURED on the one-card-hand fixture limit; Special Summon lock a documented gap |
+| 3913 Nibelung's Ring | implemented (opponent-side equip, attack/position/tribute flags behind the engine's own legality gate); equip MEASURED GREEN with control; attack clause UNMEASURED pending a preequip with a target player |
+| 3910 Mischief of the Time Goddess | NOT implemented, documented limitation: the phase machine has per-phase skip flags but no Standby skip and no way to make a turn start at a Battle Phase |
+
+Five green with controls, two implemented with their measurable half green and the rest named, one documented limitation.
+
+## The two census FAILS
+
+Both were CELL defects, and both cards measure green once the cell is right.
+- 2918 Double Spell: four cells green (the copy draws - hand 6, deck 37 -> 35; the player's pick is the discarded card;
+  the picked card is the one in the GY; no Spell in the opponent's GY refuses activation). My own arithmetic was wrong
+  three times; the correction section above has the numbers.
+- 2868 Pyramid Energy: green with a control, including the immunity direction (Horus LV6 stays at 2300, the non-immune
+  monster goes 1000 -> 1200). The red was an unanswered mode prompt.
+
+## Equips
+
+23 Equip Spells in the range (not 21). MEASURED GREEN with controls: 2950, 2964, 3011, 3016, 3052, 3054, 3079, 3081,
+3082, 3096, 3217, 3275, 3279, 3294 (14 cards, 28 cells counting their controls). 3008 is measured in `sw2_equips.json`
+by another lane and was not repeated. NAMED GAPS with the shape each needs: 2879 (damage calculation), 2897 and 2924
+(they restrict the opponent - cross-side drive), 2963 and 3017 (outside the custom equip switch, so their activation
+goes to the engine's designate window; preequip cannot link across sides), 3287 (no stat change), 3312 (a second act).
+
+## Field spells
+
+3254 Ojama Country: MEASURED GREEN with a control (the ATK/DEF swap both ways). 3078 Pandemonium: the Standby LP clause
+MEASURED GREEN with a control (8000 vs 7500); the add-from-Deck clause recorded, not scored, because the harness consumes
+that answer at cell end.
+
+## Cell defects found and fixed in this lane
+
+- hand-count claims that ignored the activation and the cost (2918, twice mine, plus the original census cell).
+- an unanswered mode prompt read as "the card did nothing" (2868).
+- an unanswered cost pick, so the engine chose the discarded card (2918).
+- a claim that contradicted the card's own resolution (2918's "not in the GY").
+- `attack_declare` with no Battle Phase reachable, read as "the attack did nothing" (3079, first attempt).
+- a Field Spell declared with `"c": 1`, which places it FACE-DOWN and silently kills its triggers (3078, first attempt).
+
+## Harness facts this lane contributed
+
+- `opd_seed` was read by the harness but missing from `KNOWN_KEYS`, so the guard rejected a key the file implements
+  (fixed, one word).
+- In an S/T or Field zone the face-up bit is set only at `c == 0`; `c: 1` places the card face-down.
+- Hand activation of an Equip Spell resolves if and only if the card is in the custom equip switch; a native equip's
+  designate window cannot be answered.
+- A hand-count claim is only trustworthy when checked against the deck, because the deck is where the draws come from.
