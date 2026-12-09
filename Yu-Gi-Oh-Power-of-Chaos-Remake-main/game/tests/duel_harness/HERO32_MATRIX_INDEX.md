@@ -6,15 +6,15 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 
 | item | value |
 |---|---|
-| tree | 4e09d54f for most rows; 7a197161 for the rows re-run on the current tip |
-| harness | 8db49fa9 (15,250 lines) / cb68656c (15,306 lines) |
+| tree | 4e09d54f, 7a197161, and 54da0fa1 for the rows re-run on the current tip |
+| harness | 8db49fa9 (15,250 lines) / cb68656c (15,306) / a8caddc1 (15,546) |
 | rig | xvfb, no --headless |
 | pack | extra_cards.json rows=883 sha256=58e8669ab7f64ea7 |
 | source rows | /downloads/hero32_measure_cells.tsv (pin column kept per row) |
 
 ## Counts
 
-68 cells in 17 files: **45 GREEN, 6 RED, 17 UNMEASURED**, xvfb no --headless, harness 8db49fa9 (15,250 lines) at tree 4e09d54f, with the rows marked 7a197161 / cb68656c re-run on the current tip.
+69 cells in 19 files: **48 GREEN, 6 RED, 15 UNMEASURED**, xvfb no --headless, harness 8db49fa9 (15,250 lines) at tree 4e09d54f for the first sweep, with rows marked 7a197161 / cb68656c and 54da0fa1 / a8caddc1 re-run or newly measured on later tips. Counts are per-run: this table is the state at the newest run of each cell, and the pin column says which.
 
 ## Card rows
 
@@ -29,14 +29,14 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 | 3204 | 3204 The Shining: two of my Elemental HERO monsters banished -> 2600 + 600 = 3200 (static ATK clause, route: field read) | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.atk.0, p0.field.any:3204) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3205 | 3205 ALREADY-WORKING: no Spell/Trap on the field, activation not offered | GREEN | 7a197161 / cb68656c |  |
 | 3205 | 3205 Wild Wingman: discard 1, destroy the set Spell | GREEN | 7a197161 / cb68656c |  |
-| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card, not the name ruling) | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card, not the name ruling) | GREEN | 7a197161 / cb68656c |  |
 | 3206 | 3206 Neo Bubbleman: Special Summon from the hand by sending a face-up Elemental HERO Bubbleman you control and Metamorphosis from your hand to the GY | GREEN | 4e09d54f / 8db49fa9 |  |
+| 3206 | 3206 Neo Bubbleman: Special Summoned by its own procedure (cost: Bubbleman 2556 on the field + 2607 from hand), it ARRIVES and the game's name lookup reads it as Elemental HERO Bubbleman | GREEN | 7a197161 / cb68656c |  |
 | 3206 | 3206 Neo Bubbleman: at the end of the Damage Step it destroys the opponent's monster it battled | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3206 | 3206 Neo Bubbleman ALREADY-WORKING: Metamorphosis in hand but no Bubbleman on the field -> cannot Special Summon | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.field.0, p0.grave.has:2607) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
-| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.isnamed.0.elemental_hero_bubbleman) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
+| 3206 | 3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman | UNMEASURED | 7a197161 / cb68656c | every asserted key already held its expected value before the act (1 of 1: p0.isnamed.0.elemental_hero_bubbleman) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3206 | 3206 Neo Bubbleman ALREADY-WORKING: no Metamorphosis in hand -> cannot Special Summon | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.field.0, p0.grave.has:2556) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3206 | 3206 Neo Bubbleman ALREADY-WORKING: the same battle hook with Neos 2561 as the attacker destroys nothing | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p1.field.any:2555) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
-| 3206 | 3206 Neo Bubbleman: while face-up its name is treated as Elemental HERO Bubbleman | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.isnamed.0.elemental_hero_bubbleman) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3209 | 3209 DECLINED: same board, the player says NO to the destroy window (answers [0]) -> Field Spell 2697 stays and no Polymerization is added (route: hand ignition, optional effect declined) | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3209 | 3209 Destiny HERO - Dreadnought Servant: face-up Field Spell 2697 on my side, Special Summon 3209 from the hand, then CONFIRM the destroy window (answers [1]) -> 2697 is destroyed and Polymerization 1003 comes from the Deck (route: hand ignition, can_activate + resolve) | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3209 | 3209 RED-BEFORE (expect_fail): same hand and deck but no Destiny HERO and no Field Spell on my side, so the ignition must not be offered and 3209 must stay in the hand | GREEN | 4e09d54f / 8db49fa9 |  |
@@ -70,7 +70,8 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 | 3229 | 3229 pierce: Assault Halberd (ATK 1800) attacks Avian 2555 in Defense Position (DEF 1000) and the piercing battle damage is 800 to P1 | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3230 | 3230 Yubel ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller, 800 reflected to the attacker's controller | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3231 | T1 3231 Yubel - Terror Incarnate ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller, 800 reflected to the attacker controller. | GREEN | 4e09d54f / 8db49fa9 |  |
-| 3232 | 3232 Spirit of Yubel ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (3 of 3: p0.field.any:3232, p0.lp, p1.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
+| 3232 | 3232 Spirit of Yubel ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller | GREEN | 54da0fa1 / a8caddc1 |  |
+| 3232 | 3232 WITNESS (paired cell): the same battle with a plain 0-ATK monster, Ojama Green 2999, in p0's zone 0 - the attack lands, the monster is destroyed and p0 takes the 800 | GREEN | 54da0fa1 / a8caddc1 |  |
 | 3233 | E1 3233 Yubel - The Loving Defender Forever (ATK 0) is attacked by Bubbleman 2556 (800): not destroyed by battle, no battle damage to either controller, and at the end of the Damage Step 800 is inflicted and 2556 is banished. | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3233 | E4 ALREADY-WORKING a plain monster (Avian 2555) destroyed by the same card effect: it goes to the GY, so the survival in E3 is 3233's own protection. | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3233 | E2 ALREADY-WORKING a plain monster (Avian 2555) in the same battle: nothing is banished and the opponent takes no damage, so the banish and the 800 belong to 3233's own clause. | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (4 of 4: p0.field.any:2555, p0.lp, p1.lp, p1.banish.has:2556) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
