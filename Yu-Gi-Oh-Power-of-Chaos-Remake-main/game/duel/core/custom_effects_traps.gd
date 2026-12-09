@@ -1072,20 +1072,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					return
 				var un_cid: int = CustomDuelOps.zone_id(duel, p, un_z)
 				var host_ids: Array = CustomEffectsMonsters2.UNION_PAIR_IDS.get(un_cid, [])
-				var host = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != un_z and CustomDuelOps.is_face_up(_d, pl, zz) and (host_ids.is_empty() or CustomDuelOps.zone_id(_d, pl, zz) in host_ids), true, false)
 				var eq_slot = CustomDuelOps.free_st_zone(duel, p)
-				if host.is_empty() or eq_slot < 0:
+				if eq_slot < 0:
 					return
-				var tmp: int = duel.m.local(4)
-				duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, un_z))
-				if CustomDuelOps.is_joey(duel):
-					duel.f570790(p, un_z, 0)
-					duel.f5686e0(p, eq_slot, tmp, 1)
-				else:
-					duel.f542c40(p, un_z)
-					duel.f5423a0(p, eq_slot - 5, tmp, 1)
-				CustomDuelOps.net_rep_send_zone_move(duel, p, un_z, p, eq_slot, un_cid, true, false)
-				CustomDuelOps.link_equip(duel, p, eq_slot, host["p"], host["z"])
+				# "equip a Union monster to an appropriate monster": the host is the player's to pick, and the
+				# automatic highest-ATK host was the automatic pick this lane is auditing.
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != un_z and CustomDuelOps.is_face_up(_d, pl, zz) and (host_ids.is_empty() or CustomDuelOps.zone_id(_d, pl, zz) in host_ids), true, false, func(fu_host: Dictionary) -> void:
+					var tmp: int = duel.m.local(4)
+					duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, un_z))
+					if CustomDuelOps.is_joey(duel):
+						duel.f570790(p, un_z, 0)
+						duel.f5686e0(p, eq_slot, tmp, 1)
+					else:
+						duel.f542c40(p, un_z)
+						duel.f5423a0(p, eq_slot - 5, tmp, 1)
+					CustomDuelOps.net_rep_send_zone_move(duel, p, un_z, p, eq_slot, un_cid, true, false)
+					CustomDuelOps.link_equip(duel, p, eq_slot, int(fu_host["p"]), int(fu_host["z"])))
 			var fu_can_ss: bool = fu_ss_z >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0
 			var fu_can_eq: bool = fu_eq_z >= 0 and CustomDuelOps.free_st_zone(duel, p) >= 0
 			if fu_can_ss and fu_can_eq:
