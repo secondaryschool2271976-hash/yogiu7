@@ -21,7 +21,7 @@ const IDS: Array[int] = [
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
 	3615, 3697, 3698, 3900, 3915, 3902,
-	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185
+	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699
 ]
 
 
@@ -538,6 +538,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return not _nf_targets(duel, p).is_empty()
 	if cid == 3185: # Heroic Envoy: a "Heroic" MONSTER in the Deck, once per turn
 		return CustomDuelOps.can_hopt(duel, p, 3185, 1) and not _he_deck_monsters(duel, p).is_empty()
+	if cid == 3699: # Dark Calling: a Dark-Fusion-only Fusion in the Extra Deck whose materials are in my hand and/or GY
+		return not _dc_targets(duel, p).is_empty()
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -1058,6 +1060,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3282: # Feather Shot: the target's attack count, and every other monster of mine locked out of attacking
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) == 2555, true, false, func(pick) -> void:
 			_fs_grant(duel, p, int(pick["z"])))
+		return true
+	if cid == 3699: # Dark Calling: banish the materials from the hand and/or the GY, then Fusion Summon with "Dark Fusion"
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _dc_sources(d, p, CustomDuelOps.raw_id(d, idx)).size() == 2, true, func(fi: int) -> void:
+			_dc_fuse(duel, p, fi))
 		return true
 	if cid == 3185: # Heroic Envoy: the Deck search. The GY clause has no hook: named gap, see the helper's comment.
 		CustomDuelOps.mark_hopt(duel, p, 3185, 1)
@@ -3588,3 +3594,92 @@ static func _he_deck_monsters(duel, p: int) -> Array:
 		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.name_matches(duel, idx, "heroic"):
 			out.append(idx)
 	return out
+
+
+## Dark Calling (3699) and Dark Fusion (3700) name the same target set: the Extra Deck Fusions whose printed text says
+## "Must be Special Summoned with "Dark Fusion"". Two rows in this pool carry that line, 3653 Evil HERO Inferno Wing
+## (Elemental HERO Avian 2555 + Elemental HERO Burstinatrix 2557) and 3666 Evil HERO Lightning Golem (Elemental HERO
+## Sparkman 2566 + Elemental HERO Clayman 2558). The pool's EXTRA_FUSION_RECIPES does not carry either, so the recipe
+## lives here next to the two cards that read it, and Dark Fusion (3700) reads the same table rather than a second copy.
+const DARK_FUSION_RECIPES := {
+	3653: [2555, 2557],
+	3666: [2566, 2558],
+}
+
+
+## Dark Calling (3699): "Fusion Summon 1 Fusion Monster from your Extra Deck, that must be Special Summoned with "Dark
+## Fusion", by banishing the Fusion Materials mentioned on it from your hand and/or GY." One entry per material:
+## [loc, index, card_idx] with loc 1 = a hand index and 2 = a Graveyard index. The field is NOT a source here, which is
+## what the negative cell checks: that is the clause that separates this card from Dark Fusion (3700).
+static func _dc_sources(duel, p: int, fid: int) -> Array:
+	var recipe: Array = DARK_FUSION_RECIPES.get(fid, [])
+	if recipe.is_empty():
+		return []
+	var out: Array = []
+	var used: Array = []
+	var first_idx: int = 0
+	for spec: int in recipe:
+		var found: Array = []
+		for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+			var hx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
+			if not (("h:%d" % hi) in used) and _miracle_match(duel, hx, spec, false, first_idx):
+				found = [1, hi, hx]
+				used.append("h:%d" % hi)
+				break
+		if found.is_empty():
+			for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+				var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+				if not (("g:%d" % gi) in used) and _miracle_match(duel, gx, spec, false, first_idx):
+					found = [2, gi, gx]
+					used.append("g:%d" % gi)
+					break
+		if found.is_empty():
+			return []
+		if first_idx == 0:
+			first_idx = int(found[2])
+		out.append(found)
+	return out
+
+
+static func _dc_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		if _dc_sources(duel, p, fid).size() == 2:
+			out.append(fid)
+	return out
+
+
+## "(This is treated as a Fusion Summon with "Dark Fusion".)": the check is recorded and kept through the summon, the
+## same pair of steps Parallel World Fusion uses, so the monster counts as properly Fusion Summoned afterwards.
+static func _dc_fuse(duel, p: int, fi: int) -> void:
+	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+	var srcs: Array = _dc_sources(duel, p, fid)
+	if srcs.size() != 2:
+		return
+	var hand_ids: Array = []
+	var gy_ids: Array = []
+	var mat_idxs: Array = []
+	for src: Array in srcs:
+		mat_idxs.append(int(src[2]))
+		if int(src[0]) == 1:
+			hand_ids.append(int(CustomDuelOps.raw_id(duel, int(src[2]))))
+		else:
+			gy_ids.append(int(CustomDuelOps.raw_id(duel, int(src[2]))))
+	# "by banishing ... from your hand and/or GY": banished, not sent to the Graveyard, and the indices shift as the
+	# cards leave, so each card is found again by id.
+	for hid: int in hand_ids:
+		var hbi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, hid)
+		if hbi >= 0:
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_HAND, hbi)
+	for gid: int in gy_ids:
+		var gbi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, gid)
+		if gbi >= 0:
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gbi)
+	var sfi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+	if sfi < 0:
+		return
+	CustomDuelOps.record_fusion_check(duel, p, fid, mat_idxs)
+	CustomDuelOps.state(duel)["mf_keep"] = true
+	CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p)
+	CustomDuelOps.state(duel)["mf_keep"] = false
