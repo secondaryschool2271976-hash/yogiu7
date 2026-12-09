@@ -124,10 +124,12 @@ sha that moved while the harness did not (`f41af2a5` carries the same harness as
 the one a reader can see in the corner of every screenshot, so a frame that disagrees with it is self-evidently
 stale.
 
-Take the number from the pin announcement rather than from this file: at the time of writing the shipped harness is
-`9ac3369addf75fcd8eb81c91fc9f6c1d` at 15,204 lines, and the FILE START/END series moves it to
-`905a7c79733a3e57c03b5787d20a9716` at 15,208. A md5 written into prose goes stale the moment a harness patch lands,
-so the announcement is the source and this paragraph is the example.
+Take the number from the pin announcement rather than from this file. As of 2026-12-09 the shipped harness was
+`9ac3369addf75fcd8eb81c91fc9f6c1d` at 15,204 lines, and the FILE START/END and per-kind reporter series moved it to
+`fe56277d0c1107e8f4d3795e99b393a7` at 15,231. Those two are dated illustrations of what the rule looked like when it
+was written, not a claim about now: the announcement is the source. A md5 written into prose goes stale the moment a
+harness patch lands, and a number with a date on it cannot be wrong while the same number without one reads as a
+claim about today.
 
 
 One census md5 is current: `a81aaa88`, on top of the shipped harness at `5d37d639` (`4eeab60f`, 12877 lines), which carries the setup clear. The census builds below it are named so a second census md5 cannot appear without a reason next to it. The census differs from the shipped harness in the CENSUS only; the duel path is the same code.
@@ -760,6 +762,13 @@ about the handler, stated as such in the cell note.
 One more, about the numbers. With long frame counts the frame pump plays turns by itself and the hand grows, so an
 End Phase cell should keep its frames tight and assert `p0.hand.has:<id>` for an id the cell itself declared,
 rather than `p0.hand.count`, which counts the five filler Traps the opening deal puts in every hand.
+
+## Message-id prompts are unmeasurable in the harness: the dialog table is not in the pack
+
+`common/db/dlg_<lang>.json` is not in the pack, not in the shipped APK, and not recoverable without the original
+import source. A cell that needs the prompt text of a given message id therefore cannot measure it here, and no
+amount of harness work changes that. Cells should assert what the prompt DID (the zone, the LP, the card that
+moved), not what it said.
 
 ## The TRIMMED pack has no dialog strings, no selection frames and no starter deck
 
