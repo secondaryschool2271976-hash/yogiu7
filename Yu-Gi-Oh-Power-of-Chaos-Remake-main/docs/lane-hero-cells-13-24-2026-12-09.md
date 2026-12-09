@@ -153,3 +153,30 @@ control (same summon, no spell) is what shows the difference.
 3166 (hand clause + continuous clause), 3175, 3260.
 Nothing in this lane is red, unmeasured, or "fixed" by a code change: every claim above is a cell that runs on
 the unmodified tree, so none of these cards needed a fix.
+
+## Round 4: the double Standby question, settled
+
+Question: the standby cells open "Activate the effect of Elemental HERO Woodsman?" twice for one card. Is that the
+product asking a player twice, or the harness?
+
+Method: a temporary `print` in `CustomDuelOps._open_optional_prompt` counted every custom Yes/No the game opens
+(reverted before the commit, the tree is unmodified). Two cells per card: the harness's own `standby_tick`, and
+`engine_standby` with `from_phase: 1`, `frames: 60`, `dlg_ans: 1`, which forces the phase register and then pumps
+the ENGINE's frames, so nothing in the harness calls the standby hook.
+
+Measured (`engine_standby`, 3154 Woodsman, 1003 on top of the Deck):
+- the prompt opens once between `ENGP f0 phase=1` and `ENGP f2 phase=2`, and `ENGP phases_seen=[1, 2]
+  sp_entries=1` says the engine entered the Standby Phase exactly once. The card's effect resolves on that one
+  answer (1003 to hand, deck 36 -> 35).
+- the other prompt opens BEFORE the act: the log line sits above `deck_top engine p0: card 1003 ...` and above the
+  `ENGP f0` line, at `turn=1 phase=1`. That is the duel's own turn-1 Standby pass, which runs while the fixture is
+  being built and is left unanswered. The once-per-turn mark (`mark_opt`) is only written when the question is
+  ANSWERED, so the unanswered first ask does not suppress the second.
+
+Verdict: not a product defect. One ask per Standby Phase the engine enters; the second ask is the harness setup's
+own Standby pass, an artifact of the fixture, not of the game.
+
+HARNESS NOTE for the next lane writing a standby cell: expect two prompts for one card (the setup pass, then the
+act's pass) and declare two answers, `[1, 0]`. With only `[1]` the second window is auto-answered and the run
+charges PUMP GAP even though the effect ran. Same for a cell that counts prompts: subtract the setup pass, or the
+count is one too high.
