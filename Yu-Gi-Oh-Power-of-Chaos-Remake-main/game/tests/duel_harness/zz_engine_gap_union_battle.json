@@ -46,6 +46,52 @@
         "p0.grave.has:2914": true
       },
       "allow_st_zone_monster": true
+    },
+    {
+      "name": "UNION-EFFECT-PARITY (green after the fix): the same board destroyed by the engine's own effect destroy ends exactly as the battle arm ends - the Union card dies instead of the host.",
+      "note": "Parity, not a second fix. This is the battle arm with only the act changed: native_destroy runs the engine's own primitive f54e250, the route a native Spell/Trap effect takes, and that route reaches the Graveyard write without ever passing CustomDuelOps.destroy_zone. On the tree before the f54de00 guard the host dies and the Union dies with it (zone 0 empty, 2937 and 2914 both in the GY), while the battle arm on the same board keeps the host - that difference is the defect this pair measures. Read the two cells together: one arm green and the other red is the finding, both green is the requirement.",
+      "field": [
+        [
+          {
+            "card": 2937,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2914,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 1,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "native_destroy",
+        "p": 0,
+        "card": 2937,
+        "loc": "field",
+        "z": 0
+      },
+      "expect": {
+        "p0.field.0": 2937,
+        "p0.field.5": 0,
+        "p0.grave.has:2914": true
+      },
+      "allow_st_zone_monster": true
     }
   ]
 }

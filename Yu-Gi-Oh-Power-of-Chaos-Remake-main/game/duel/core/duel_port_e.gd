@@ -68,6 +68,15 @@ func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 	var fl := m.u16(zone + 0x90)
 	if (fl & 4) != 0:
 		return 0
+	# UNION SUBSTITUTION, the same call the battle route makes at _m_battle_destroy (duel_port_m.gd:1337) and the
+	# custom route makes in destroy_zone's equip block, with the same unconditional outcome - this route had neither.
+	# It belongs here because f54de00 is the one site the native effect route reaches (f54e250 -> here -> 0x79) and
+	# that route never passes destroy_zone. Before the zone is marked dead, so the monster is never recorded as
+	# destroyed at all. Measured 2026-12-10 on one board (2937 with 2914 Union-equipped), two acts: the battle arm
+	# kept the host and sent 2914 to the GY, the native_destroy arm killed the host ("expected p0.field.0 == 2937.0,
+	# got 0"). Both arms are green with this call in place.
+	if z < 5 and CustomDuelOps.union_substitute(self, p, z):
+		return 0
 	var was_set_facedown: bool = z >= 5 and (m.u8(zone + 6) & 2) == 0
 	# UNION SUBSTITUTION IS NOT CONSULTED HERE, and this is the destruction route that still lacks it: native effect
 	# destruction (f54e250 -> this function -> 0x79) never passes CustomDuelOps.destroy_zone, so a Union-equipped host
