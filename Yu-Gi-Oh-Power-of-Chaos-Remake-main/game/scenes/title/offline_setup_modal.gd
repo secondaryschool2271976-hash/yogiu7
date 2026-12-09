@@ -284,9 +284,10 @@ func _refresh_trigger_label() -> void:
 		return
 	var custom_active := false
 	if is_instance_valid(LauncherSettings):
+		# The player preset deck is gone from offline duels (d4c669b1), so a stored path must not
+		# light the star: it would say "custom settings active" for a setting that does nothing.
 		custom_active = LauncherSettings.get_offline_progression(_game) != "orig" \
-			or LauncherSettings.get_offline_rival_deck(_game) != "" \
-			or LauncherSettings.get_offline_player_deck(_game) != ""
+			or LauncherSettings.get_offline_rival_deck(_game) != ""
 	var prefix := "★ " if custom_active else "⚙ "
 	_trigger_btn.text = prefix + _tr("الصعوبة والمجموعات", "Dificultad y Mazos", "Difficulty & Decks")
 
