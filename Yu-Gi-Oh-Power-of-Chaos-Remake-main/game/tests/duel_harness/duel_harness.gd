@@ -3925,11 +3925,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# it is the switch that lets the engine answer, not a declaration of what to answer.
 	_cell_answers_declared = false
 	_sc_allow_open = bool(sc.get("allow_open_prompt", false))
-	for _ak in ["answer", "answers", "list_picks", "declare_picks", "block_screen", "prompt_pick", "prompt_picks", "pile_picks", "confirm_answers"]:
+	var _akeys := ["answer", "answers", "list_picks", "declare_picks", "block_screen", "prompt_pick", "prompt_picks", "pile_picks", "confirm_answers", "dlg_ans", "dlg_answer", "list_ans", "net_picks", "pick_ids"]
+	for _ak in _akeys:
 		for _src in [sc, act]:
 			if _src.has(_ak):
 				var _av: Variant = _src[_ak]
 				if _av != null and not (_av is String and str(_av) == "") and not (_av is Array and (_av as Array).is_empty()):
+					_cell_answers_declared = true
+	for _st in act.get("steps", []):
+		if typeof(_st) != TYPE_DICTIONARY:
+			continue
+		for _ak in _akeys:
+			if (_st as Dictionary).has(_ak):
+				var _sv: Variant = (_st as Dictionary)[_ak]
+				if _sv != null and not (_sv is String and str(_sv) == "") and not (_sv is Array and (_sv as Array).is_empty()):
 					_cell_answers_declared = true
 	_pre_expect.clear()
 	_no_delta_keys.clear()
