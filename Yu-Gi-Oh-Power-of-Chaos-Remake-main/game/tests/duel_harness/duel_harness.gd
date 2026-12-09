@@ -3645,6 +3645,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var hs_slot: int = int(hs_e[2]) if (hs_e as Array).size() > 2 else 0
 				CustomDuelOps.mark_hopt(duel, hs_p, hs_cid, hs_slot)
 				print("  HOPT_SEED p%d (engine p%d) card %d slot %d -> canhopt now %s" % [int(hs_e[0]), hs_p, hs_cid, hs_slot, str(CustomDuelOps.can_hopt(duel, hs_p, hs_cid, hs_slot))])
+	if sc.has("opd_seed"):
+		# OPD_SEED: pre-set the once-per-DUEL store so a cell can make a "you can only activate this once per Duel"
+		# clause REFUSE instead of only asserting it afterwards. Entries are [p, cid] in the SCENARIO player space and
+		# go through _rp with the reader's key name; the write is the one mark_opd makes (state(duel)["opd"]["<p>:<cid>"]).
+		# It exists because that store lives in the duel state and no fixture key could reach it: the only way to spend
+		# the once-per-Duel use was to activate the card twice, and a second Field Spell activation also leaves one card
+		# in hand, so such a cell could not tell "refused" from "the first one was replaced".
+		var os_v: Variant = sc.get("opd_seed")
+		if typeof(os_v) != TYPE_ARRAY:
+			print("  !! OPD_SEED must be an array of [p, cid]; got %s. Nothing was seeded, so the clause cannot refuse." % str(typeof(os_v)))
+			failures += 1
+		else:
+			for os_e in os_v:
+				if typeof(os_e) != TYPE_ARRAY or (os_e as Array).size() < 2:
+					print("  !! OPD_SEED entry %s is not [p, cid]; skipped." % str(os_e))
+					failures += 1
+					continue
+				var os_p: int = _rp(duel, int(os_e[0]), "canopd")
+				var os_cid: int = int(os_e[1])
+				CustomDuelOps.mark_opd(duel, os_p, os_cid)
+				print("  OPD_SEED p%d (engine p%d) card %d -> canopd now %s" % [int(os_e[0]), os_p, os_cid, str(CustomDuelOps.can_opd(duel, os_p, os_cid))])
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	_sp["pre_act"] = Time.get_ticks_msec()
@@ -10743,6 +10764,31 @@ func _query(duel, q: String) -> Variant:
 				return 0
 			return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0))
 		"terrain": return duel.m.u8(0xa133ec) & 15
+		# "pN.field_art": the custom Field Spell art code the duel visual picks (CustomDuelOps.custom_art_code, the
+		# 1-based index into CustomDuelOps.CUSTOM_ART_IDS, 0 = the default field). The terrain nibble above is only
+		# the low half of the visual's key: DuelFieldVisual.terrain composes (nibble | art_code << 4), so before this
+		# reader a cell could prove the terrain but never which background was chosen. OFF BY DEFAULT: a reader is
+		# evaluated only when a cell names the key, so no existing cell's expectations or md5 contribution move.
+		"field_art": return CustomDuelOps.custom_art_code(duel)
+		# "pN.field_art_size": "WxH" of the texture the GAME's own reader loads for that art code, or "" when there
+		# is none. DuelFieldVisual.custom_art_texture is the function the duel scene calls, so this asks whether the
+		# art file loads and at what size, not whether a path exists on disk.
+		"field_art_size":
+			var fa_id := 0
+			for fa_p in [0, 1]:
+				var fa_i: int = CustomDuelOps.zone_idx(duel, fa_p, 10)
+				if fa_i != 0 and CustomDuelOps.CUSTOM_ART_IDS.has(CustomDuelOps.raw_id(duel, fa_i)):
+					fa_id = CustomDuelOps.raw_id(duel, fa_i)
+					break
+			if fa_id == 0:
+				return ""
+			var fa_script = load("res://scenes/duel/duel_field_visual.gd")
+			var fa_tex: Texture2D = fa_script.custom_art_texture(fa_id)
+			if fa_tex == null:
+				return ""
+			return "%dx%d" % [fa_tex.get_width(), fa_tex.get_height()]
+		# "pN.canopd.<cid>": the once-per-Duel activation store, the reader the OPD_SEED key pairs with.
+		"canopd": return CustomDuelOps.can_opd(duel, p, int(parts[2]))
 		"chainneg": return _chain_negated(duel, int(parts[2]))
 		"chaindepth": return CustomDuelOps.chain_depth(duel)
 		"delayed":
