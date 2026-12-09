@@ -87,6 +87,11 @@ The rule:
 - `idle_calls` in the hundreds with no red and no CELL line is an idle-out. Same treatment: a timeout, not a
   finding.
 
+A fixture with the wrong top-level key is refused by name, not by hanging: "!! FIXTURE REFUSED (nothing ran): <path> has
+no scenarios array - expected the top-level key "scenarios", found ["cases"]", rc=2. Before that check existed a fixture
+keyed `cases` reached a later read, threw a SCRIPT ERROR and then hung, which read as rc=124 - indistinguishable from a
+real timeout. **rc=124 with a SCRIPT ERROR line in the log is a fixture defect, not a timeout.**
+
 This is the same failure as a prompt count that disagrees with the lines above it: the instrument produced a
 number that meant something other than what it looked like, and the number was read at face value. A green that
 cannot be shown red is not a green; a red that was never measured is not a red.
