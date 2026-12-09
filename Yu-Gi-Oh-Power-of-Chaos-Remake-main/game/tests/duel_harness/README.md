@@ -214,6 +214,15 @@ A card effect that lets the player choose one card used to be untestable offline
 - Limits: only the Core engine. Joey has its own `custom_prompt` path (`prompt_pick` also drives it) and the real
   phone UI list window is not exercised.
 
+## Instrument trap: the `battle_damage` act kind never consults the damage calculation
+
+`"kind": "battle_damage"` looks like the obvious tool for any clause about battle damage. It is not: it calls
+`CustomEffectsMonsters2.on_battle_damage` directly with an amount the fixture invents, so it never reaches
+`CustomDuelOps.battle_damage_to`, which is where every real battle's damage is computed and where a card's damage rule
+belongs. A cell built on it goes green while the rule under test is never consulted. Use it only for the on-battle-damage
+triggered effects it was written for; a rule that changes the damage itself needs a real attack (`op: "attack"` with a
+`next_turn` step first, since there is no Battle Phase on turn 0).
+
 ## Routing is not reachability: WAITING_ON_A_CARD.md
 
 `probe_router_reach` answers "does code run for this id", not "can the card reach the state its text describes". A
