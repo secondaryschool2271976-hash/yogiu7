@@ -398,6 +398,75 @@
    "expect": {
     "p0.hand.has:3912": true
    }
+  },
+  {
+   "name": "FL-A: Final Light pays 1000 (the harness answers the amount list's first row), revives one Valkyrie, and lets the opponent revive one small monster.",
+   "note": "3911 resolution chain, measured at the 1000 payment because the harness answers the amount list with its first row: declared list_picks [[1]] did not change it (measured 05:17, LP still 7000), so the AMOUNT SELECTION IS NOT WHAT THIS CELL CLAIMS. What it does claim: the LP is actually paid (8000 -> 7000), one differently-named Valkyrie comes back (3906, the first name in the GY), the second name stays in the GY, and the opponent's 800 ATK Bubbleman arrives on their side under 'up to the number of monsters you Special Summoned'. The 2000 arm and the picker's own labels are open until a cell can answer that list by row.",
+   "hand": [
+    [
+     3911
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3906,
+     3908,
+     3906
+    ],
+    [
+     2556
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3911,
+    "loc": "hand",
+    "p": 0
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p0.field.0": 3906,
+    "p0.grave.has:3908": true,
+    "p1.field.0": 2556
+   }
+  },
+  {
+   "name": "FL-A-CONTROL: with no Valkyrie in the GY the same card is not offered.",
+   "note": "Control for FL-A through expect_can: there is no 'Valkyrie' in the GY to target, so can_activate must be false while the LP condition and the once-per-turn slot both hold.",
+   "hand": [
+    [
+     3911
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2556
+    ],
+    [
+     2556
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3911,
+    "loc": "hand",
+    "p": 0
+   },
+   "skip_resolve": true,
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3911": true
+   }
   }
  ]
 }

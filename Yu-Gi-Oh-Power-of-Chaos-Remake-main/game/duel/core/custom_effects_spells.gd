@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3912
+	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3912, 3911
 ]
 
 
@@ -418,6 +418,25 @@ static func _bs_zones(duel, pl: int, own: bool) -> Array:
 	return out
 
 
+## Final Light (3911): the "Valkyrie" monsters in this player's GY, one per printed name, because the card targets
+## "1 'Valkyrie' monster in your GY with a different name for every 1000 LP paid". First copy of each name wins.
+static func _fl_gy_by_name(duel, p: int) -> Array:
+	var out: Array = []
+	var seen: Array = []
+	for fl_i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_GRAVE):
+		var fl_idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_GRAVE, fl_i)
+		if fl_idx == 0 or not CustomDuelOps.is_monster(duel, fl_idx):
+			continue
+		if not CustomDuelOps.name_matches(duel, fl_idx, "valkyrie"):
+			continue
+		var fl_nm: String = str(CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, fl_idx))).to_lower()
+		if fl_nm == "" or seen.has(fl_nm):
+			continue
+		seen.append(fl_nm)
+		out.append([CustomDuelOps.raw_id(duel, fl_idx), fl_nm])
+	return out
+
+
 ## Nibelung's Treasure (3912): the monsters "Nibelung's Ring" may be equipped to - any face-up monster the opponent
 ## controls, which is the only target the card names.
 static func _nt_targets(duel, opp: int) -> Array:
@@ -568,6 +587,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.count_faceup_id(duel, p, 2561) > 0
 	if cid == 3902: # Rainbow Bridge Bifrost: needs a face-up "Valkyrie" you control to point at
 		return not _bifrost_targets(duel, p).is_empty()
+	if cid == 3911: # Final Light: a multiple of 1000 payable, a "Valkyrie" in the GY to bring back, once per turn
+		return CustomDuelOps.can_hopt(duel, p, 3911) and CustomDuelOps.get_lp(duel, p) >= 1000 \
+				and not _fl_gy_by_name(duel, p).is_empty()
 	if cid == 3912: # Nibelung's Treasure: this card must be the only card in hand, the Ring must be in the Deck, and
 		# there must be a monster of theirs to equip it to
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 1 \
@@ -857,6 +879,58 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var t = CustomDuelOps.turn_number(duel)
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)
+		return true
+	if cid == 3911: # Final Light: pay a multiple of 1000, revive that many differently-named "Valkyrie" monsters, then
+		# the opponent may revive up to that many monsters of 2000 ATK or less from their own GY. The amount is the
+		# player's choice through ask_pick, the shape Bark of Dark Ruler 2737 uses for "pay LP in multiples of 100";
+		# without a prompt (CPU, headless) the tree's own fallback applies, min(max, 2000).
+		var fl_names: Array = _fl_gy_by_name(duel, p)
+		if fl_names.is_empty():
+			return true
+		var fl_max: int = int(CustomDuelOps.get_lp(duel, p) / 1000) * 1000
+		if fl_max > 1000 * fl_names.size():
+			fl_max = 1000 * fl_names.size()
+		var fl_run := func(amount) -> void:
+			var fl_pay: int = int(amount)
+			if fl_pay < 1000 or fl_pay % 1000 != 0 or fl_pay > int(CustomDuelOps.get_lp(duel, p)):
+				return
+			if not CustomDuelOps.pay_lp(duel, p, fl_pay):
+				return
+			var fl_n: int = fl_pay / 1000
+			var fl_got: int = 0
+			# Snapshot the names BEFORE summoning: the list is rebuilt from the GY and shrinks as each copy leaves it, so
+			# indexing into a fresh list every step skipped the second name (measured: FL-A summoned only 3906).
+			var fl_list: Array = _fl_gy_by_name(duel, p)
+			for fl_k in mini(fl_n, fl_list.size()):
+				var fl_cid: int = int(fl_list[fl_k][0])
+				var fl_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, fl_cid)
+				if fl_gi < 0:
+					continue
+				if CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fl_gi, p, true, false) >= 0:
+					fl_got += 1
+			# "then your opponent can Special Summon ... up to the number of monsters you Special Summoned by this effect"
+			var fl_take: int = fl_got
+			for fl_o in CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE):
+				if fl_take <= 0:
+					break
+				var fl_oi: int = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, fl_o)
+				if fl_oi == 0 or not CustomDuelOps.is_monster(duel, fl_oi):
+					continue
+				if CustomDuelOps.base_atk(duel, fl_oi) > 2000:
+					continue
+				if CustomDuelOps.special_summon_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, fl_o, opp, true, false) >= 0:
+					fl_take -= 1
+			CustomDuelOps.mark_hopt(duel, p, 3911)
+		var fl_labels: Array = []
+		var fl_tokens: Array = []
+		var fl_a: int = 1000
+		while fl_a <= fl_max:
+			fl_labels.append(str(fl_a))
+			fl_tokens.append(fl_a)
+			fl_a += 1000
+		var fl_title: String = CustomDuelOps.lang_text("اختر نقاط الحياة التي ستدفعها", "Elige los LP que pagar", "Choose the LP to pay")
+		if fl_labels.is_empty() or not CustomDuelOps.ask_pick(duel, p, fl_title, fl_labels, fl_tokens, fl_run):
+			fl_run.call(mini(fl_max, 2000))
 		return true
 	if cid == 3912: # Nibelung's Treasure: equip "Nibelung's Ring" from the Deck to their monster, draw to 3, and no
 		# Special Summon this turn. The Ring is put on my side of the field first (set_st_from_pile) and then linked to
