@@ -294,3 +294,80 @@ The feed now sends the accept itself once the cursor has been on the target for 
 `DESIGNATE accept 1 sent to the open window msg=129 with the cursor on p1 loc5 i0`, then
 `DESIGNATE consumed msg=... -> p1 zone 5: the window closed after the click`. `designate_accept` (step or
 act level, default 1, `-1` disables) picks the value. No cell needs `dlg_ans` for a designate window.
+
+## 13. Cell mechanics that red a working card (measured 2026-12-09)
+
+* **`c` in a field entry.** `0` face-up attack, `1` face-up defense for a monster and face-down for an S/T
+  card, **`11` face-down defense**. A card that gates on a face-down monster needs `c: 11`; `c: 1` lands
+  face-up and the gate never opens. Verified: p1 z0 card 5 with `c: 11` prints
+  `FIELD CHECK p1 z0 declared=5 got=5 up=false (c=11)` (`probe_fd_monster.json`).
+* **A turn-gated card needs the `next_turn` OP, not the `turn_no` key.** `next_turn` flips
+  `0xa133f2 & 1`, bumps the turn counter and issues the engine's turn-start command (0x01); `turn_no` moves
+  the counter only, so a card gating on `turn_player == opponent` stays shut. Use
+  `{"op": "next_turn", "n": 1}` in a step.
+* **An activation that asks a Yes/No question needs `answers: [1]`.** With nothing declared the engine
+  answers No by default (msg 196, `PUMP GAP`) and the card does nothing, which reads as a card failure.
+* **Two readers, two shapes:** `pP.zflag.Z.NAME` returns a bool, `pP.pflag.NAME` returns 1. A cell that
+  declares the wrong literal reds a working card.
+* **A designate window needs no `dlg_ans`.** The feed sends the accept itself (section 12); a cell that
+  declares `dlg_ans` gets `AUTO-ANSWERED PROMPT` on its verdict line even when the card resolved.
+
+### More readers that red a working card
+
+* `grave.has:ID` returns a **bool** (true), not 1. A numeric expectation reds a card that worked.
+* `pP.atkpos.Z` is a bool like `zflag`; `pP.pflag.NAME` returns 1. Three shapes now: bool, bool, 1.
+* **Card names come from the run, not from memory.** Every log prints `cards: ["<id>=<name>"]` for the
+  cards a cell deals; a row written from an assumed name can measure a different card than it claims
+  (id 1550 is Dragonic Attack in this pack, not Premature Burial).
+* **ST_EQ's `atk0` is live.** It calls `eff_atk` -> the engine's `f546470(p, z, out)` recompute
+  (`custom_duel_ops.gd:1136`), so an equip link that grants ATK shows in the same line
+  (`eq0=1 link0=500 atk0=1100 base0=800` on the 1422 cell). No cache to refresh, no recompute op.
+
+### The control shape for a designate card
+
+Aim the SAME board's designate at a different legal target, and the cell must fail because the effect did
+not happen - not because the window was left open. A control that only drops `designate` proves the cell
+can fail, not that the target mattered.
+
+## 14. Named gaps measured, not inferred (2026-12-09)
+
+* **No opponent-hand selection window.** `probe_1070_hand.json` (1070 Confiscation, `list_picks: [0]`
+  declared): the cost lands (`P0 lp=7000`) and no list ever opens - `PUMP GAP`, `UNUSED DECLARATION ... 1 of
+  1 declared list_picks were never used`, `credited_list=0`. The harness's list handling reads only
+  `mode`, `loc`, `closing` and `custom_pick`, and nothing opens a hand view, so this is a missing route
+  (the same class as the chain window), not a missing key.
+* **Activate-then-real-turns has no act.** `auto_turn` does run real phase transitions
+  (`AT fN state= turn= turn_p= phase=`), but it is an act kind, not a step op, so a cell cannot activate a
+  card and then run N real turns in one act. The `next_turn` step flips the turn player and issues the
+  turn-start command without the phase walk. 1230 Nightmare's Steelcage and 1548 sit on this.
+* **1258 is a real card with blank text in the pack.** `cards.json` internal_id 1258, password 22610082,
+  category spell, `names.eng` and `descriptions.eng` both empty. The password is The Mask of Remnants
+  (Normal Spell: shuffle itself into the Deck, or take control of the monster it equips when put into play
+  by Masked Beast Des Gardius). So the slot is not a deliberate hole - the entry exists and its text was
+  never filled - and activating it is a no-op by the card's own text.
+
+### monster_attr witness table (measured 2026-12-09, `probe_attr_and_2887.json`)
+
+Read with `pP.attr.Z` (`CustomDuelOps.monster_attr`, custom_duel_ops.gd:997) on a plain board, values
+printed by a deliberate 99 expectation:
+
+| card | id | attribute read |
+| --- | --- | --- |
+| Dark Magician | 34 | 2 |
+| (monster 81) | 81 | 2 |
+| Celtic Guardian | 40 | 5 |
+| Feral Imp | 5 | 2 |
+
+So 34 and 81 are **not** attribute 1, which is why two copies of either left 3067 Ray of Hope's gate shut
+while the grave count read 2. A fixture for an attribute-1 card needs a monster that actually reads 1; the
+ids above are the witnesses for 2 and 5, and any other attribute must be measured the same way rather than
+assumed.
+
+### The designate feed answers any open dialog, and says so when the window is new
+
+`_designate_window_open` keys on `DESIGNATE_MSGS` plus a literal prefix, so a window outside that list
+(1421's return window, msg 235, whose literal loads empty) never got the accept and the engine answered it.
+While a designate pick is outstanding, any open dialog is now treated as the window and answered, and a
+window outside the list prints
+`!! DESIGNATE window msg=N is NOT in DESIGNATE_MSGS and its literal is '...': the feed answers it anyway`.
+That line is how the list gets extended from evidence instead of from the windows someone happened to see.

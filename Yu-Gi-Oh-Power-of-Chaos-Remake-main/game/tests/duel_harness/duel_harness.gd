@@ -9694,7 +9694,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					spk = {"p": dsp, "loc": dsl, "i": dsi, "card": dcard}
 					spress = 0x200
 					_designate_fed += 1
+					# ANY OPEN DIALOG COUNTS, NOT JUST THE IDS WE HAVE SEEN. _designate_window_open keys on DESIGNATE_MSGS plus a
+					# literal prefix, so a window outside that list (1421's return window, msg 235, whose literal loads empty)
+					# never got the accept and the engine answered it instead - the same class of bug as the 30-frame print:
+					# a fix that silently does nothing for the cases nobody had seen yet. A designate pick is outstanding
+					# here, so any dialog that is open at this point is the window we are being asked to answer; if its id is
+					# outside the list, say so out loud rather than skipping it.
 					var dwin: bool = _designate_window_open(duel, eng)
+					if not dwin and not duel.dialog_open.is_empty():
+						dwin = true
+						var dmsg_x: int = int(duel.dialog_open.get("msg", -1))
+						if not DESIGNATE_MSGS.has(dmsg_x):
+							print("  !! DESIGNATE window msg=%d is NOT in DESIGNATE_MSGS and its literal is '%s': the feed answers it anyway, and this line is the one to add it from" % [dmsg_x, _dlg_pack_text(dmsg_x)])
 					# THE CLICK PLACES THE CURSOR; THE DIALOG'S ACCEPT RESOLVES THE PICK. Measured 2026-12-09 on 1004 (msg 129
 					# "Select 1 face-up Trap card for destruction"): the hover sat on the right card (id=328, flags=0x02) for
 					# 320 frames and the window never closed, while the same board with dlg_ans 1 destroyed the trap. The

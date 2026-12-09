@@ -1,0 +1,117 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE monster_attr for known cards: p0 z0=34 Dark Magician, z1=81, z2=40 Celtic Guardian, z3=5 Feral Imp - the deliberate 99 expectation makes each line print the value actually read",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 5,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "end_phase",
+      "frames": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.attr.0": 99,
+    "p0.attr.1": 99,
+    "p0.attr.2": 99,
+    "p0.attr.3": 99
+   }
+  },
+  {
+   "name": "PROBE 2887 Rope of Life with act.ctx declaring the destroyed event (PF16: the card must also be in hand even though the step activates it from the zone)",
+   "hand": [
+    [
+     2887
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2887,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2887,
+    "ctx": {
+     "event": "destroyed",
+     "owner_p": 0,
+     "destroyed_id": 40
+    },
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand": 0
+   }
+  }
+ ]
+}
