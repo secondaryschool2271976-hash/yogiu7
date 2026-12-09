@@ -160,12 +160,12 @@ func _t(key_a: String, key_s: String, key_e: String) -> String:
 ## What the header says: the duelist, the ladder, and the level he is on.
 func header_lines() -> Array:
 	var level := NewLadder.current(game)
-	var done := NewLadder.cleared_count(game, level)
-	var total := NewLadder.group_count(level)
+	# The level alone. The card underneath already carries الحالي and the stage count, and two
+	# numerals side by side here let a reader take the level number for a numerator.
 	return [_t("المستويات", "Niveles", "Levels"),
-			"%s · %s %s · %s/%s" % [_character_name(),
+			"%s · %s %s" % [_character_name(),
 					_t("المستوى الحالي", "Nivel actual", "Current level"),
-					_num(level), _num(done), _num(total)]]
+					_num(level)]]
 
 
 func level_line(level: int) -> String:
