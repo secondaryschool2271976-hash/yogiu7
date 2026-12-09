@@ -49,6 +49,27 @@ presence scan is a map and not a verdict.
 The cells carry `allow_static_expect` because an unchanged value IS the claim here: the harness otherwise reports
 `NO DELTA` and calls the cell UNMEASURED, which is correct for a cell that meant to measure a change.
 
+### 2b. Measured: 1113 Dark Zebra is ENGINE-HANDLED too - the arm was written, measured, and reverted
+
+Printed: "If this is the only card in your control during your Standby Phase, it is automatically placed in Defense
+Position. You cannot change the position of this card during the same turn." Nothing in `game/duel/` names 1113.
+
+I wrote the arm first (count the controller's occupied zones at the top of `CustomEffectsMonsters1.on_standby_tick`, and
+when 1113 is the only one, `change_position(..., 1, 1)` plus `set_zflag_net(..., "cannot_pos_turn", turn)`), then
+measured it against the unpatched tree with the arm stashed and `grep 1113` reading 0:
+
+| tree | 1113 alone on P0's field, Standby tick | 1113 beside a second monster |
+| --- | --- | --- |
+| unpatched (arm absent) | Defence Position | Attack Position |
+| patched | Defence Position | Attack Position |
+
+The fixture setup already runs one real Standby pass, and the engine applies the clause during it. The arm changed
+nothing observable, so by this lane's rule it does not ship: it is reverted. `probe_1113_engine_handled.json` stays as
+the evidence file and greens on both trees on purpose - it witnesses the engine, it is not a fix.
+
+UNMEASURED, still: the second sentence. The harness has no act that attempts a same-turn position change and reads the
+refusal (ask #3, section 10).
+
 ## 3. Measured: 1350 The Fiend Megacyber was genuinely dead, and is implemented
 
 **Printed text:** "If your opponent has 2 or more monsters than you have on the field, you can summon this card
@@ -138,7 +159,7 @@ the run, not assumed.
 | 2 | 1518 | Special Summon, cost = banish 1 EARTH from GY (+300 ATK in the opponent's BP) | `special_summon` + a GY pile pick; the +300 needs a phase | **DONE for the summon + cost, measured**; the +300 in the opponent's Battle Phase is UNMEASURED |
 | 3 | 373 | Special Summon by Tributing Sanga + Kazejin + Suijin on the field | `special_summon` + `tribute_zone` (helpers exist) | **DONE, measured** |
 | 4 | 391 | Special Summon from the Deck by Tributing Zoa equipped with Metalmorph | equip link + `special_summon` | queue, medium |
-| 5 | 1113 | Standby Phase: the only card you control goes to Defence | `standby_tick` exists | queue, cheap to try |
+| 5 | 1113 | Standby Phase: the only card you control goes to Defence | `standby_tick` exists | **engine-handled, measured** (section 2b); the position-lock sentence is UNMEASURED |
 | 6 | 257, 641 | Fusion substitute (one material, no other substitutions) | fusion material path | queue, medium |
 | 7 | 396, 397, 421, 634 | may attack the player directly | a battle driver that DECLARES the attack | **unmeasured** (4 cards, one line of code each) |
 | 8 | 744, 796 | Tribute to attack / attack while in Defence | a real attack from Defence Position | **unmeasured** |
