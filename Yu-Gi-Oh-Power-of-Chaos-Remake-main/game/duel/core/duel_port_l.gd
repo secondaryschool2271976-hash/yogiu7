@@ -1148,7 +1148,10 @@ func f569c30() -> int:
 					# answer for them and returns 0 - which this scan read as "do not activate", so a legal custom
 					# trap owned by the CPU was never activated in a response window. valid != 0 is already the
 					# custom layer's own can_activate answer with the window's ctx, so it carries the decision.
-					if _ai == 0 and CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+					# f57f090 refuses a trap (ctype 0x15) while bit 0x40 of 0xa133ec is set (raised by Jinzo 751 and
+					# Royal Decree 1033 in f56a9e0); that guard is not applied here for custom ids, so mirror it.
+					if _ai == 0 and CustomCardEffects.handles(cards.id_of(index) & 0xffff) \
+							and not ((m.u8(0xa133ec) & 0x40) != 0 and ctype(index) == 0x15):
 						_ai = 1
 				if speed > 1 and valid != 0 and _ai != 0:
 					m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (z & 0xf))
