@@ -64,6 +64,33 @@ Two shapes that look like a claim and are not, both measured on 2026-12-09:
 - `expect_text` is read ONLY by the `battle_damage` branch. Declared on any other act it produces a guard, not a measurement: "expect_text declared but the branch that reads it never ran, so the claim was never evaluated (a declared claim that never runs is not a pass)". The guard is doing its job; the declaration is silently inapplicable outside that one branch, so "I declared the text and it went green" would be wrong.
 - The fix for an inapplicable assertion is to give the cell something that can actually change, not to declare a key that satisfies the instrument. The same lane moved its delta into the board so the claim became a card arriving or not arriving, and let the act's print ride along as the record: "SSPRIM pile 2555.0 ret=0" then "SSPRIM pile 3231.0 ret=-1" in the same cell, which proves the primitive runs before the refusal is measured.
 
+## A TIMEOUT IS NOT A RED, AND A MISSING VERDICT IS NOT A FAILURE (2026-12-09)
+
+A per-file timeout is the absence of an ending, not a verdict. The harness already says so: a cell that blows
+its budget fails by name with its last state (1912, 12035), an unfinished chunk prints what it ran so the death
+leaves a trace (2044), and the code distinguishes a chunk that died at a timeout from one that hangs (10210).
+`AUTO_TIMEOUT` is its own line (9824), and since 9829 it is not a plain print, so a cell cannot read green on an
+answer it never used. A timeout never becomes a bucket: it is not a cell state (2773).
+
+What goes wrong is one level up. An aggregate run gives each file a window; a file still running when the window
+closes produces no CELL line and no DONE line, and a sweep that scores that silence has invented a state the
+instrument never produced. Measured on a 199-file sweep, 2026-12-09: three files came back with four reds each,
+and re-run at a longer window one was 2 GREEN and 1 UNMEASURED with no red at all, while another was 1
+UNMEASURED with idle_calls=305. It had idled out, not failed. The census then carried rows naming defects that
+were timeouts.
+
+The rule:
+
+- An aggregate may only score a row from a `CELL` or `DONE` line. A row with neither is TIMEOUT, never red.
+- A TIMEOUT row is re-run at a longer window before it is written as anything, and the row records the window it
+  ran under.
+- `idle_calls` in the hundreds with no red and no CELL line is an idle-out. Same treatment: a timeout, not a
+  finding.
+
+This is the same failure as a prompt count that disagrees with the lines above it: the instrument produced a
+number that meant something other than what it looked like, and the number was read at face value. A green that
+cannot be shown red is not a green; a red that was never measured is not a red.
+
 ## act.p and expect.p flip the same way, so a mismatched pair prints one player and asserts another
 
 Both are written in the adapter space and both are turned into the engine player by the same flip. That means
