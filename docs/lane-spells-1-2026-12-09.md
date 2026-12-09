@@ -1,5 +1,21 @@
 # Lane: spells, first third (2026-12-09)
 
+## Instrument facts every lane needs (read this first)
+
+1. **PF16 - `act.card` must be declared in hand even when the step activates it from a zone.** The current harness
+   rejects the cell at pre-flight ("the card is not declared in hand, so the act stops on '!! card N is not in that
+   pile' before it does anything") and nothing runs. Cells that activate a card already SET on the field declare it
+   in `hand` as well; the step still activates it from the zone. This cost one run in this lane and will cost the
+   next lane the same.
+2. **`hand_activate` on a Normal Spell prints `mask=0x10 set=true` and SETS the card face-down** instead of
+   activating it, so no window opens and the cell measures nothing. A card that must be activated face-up needs
+   either a real set-then-activate route or `{"op":"activate","z":<zone>}` on a card already in the zone.
+3. **A cell must match the window to the card that opened it, not to a literal.** An open, unanswered window makes
+   the cell UNMEASURED, never red.
+4. **Every verdict carries the harness md5 it was measured on.** This lane's table below was measured on
+   `3f29005b`, then re-checked against `fc1bac94`, `fd54452f`, `4e9a0224` and `b27460d6`; a verdict measured on a pin
+   older than the current one is PROVISIONAL until re-run, greens included.
+
 ## Scope and the exact range
 
 Spell cards enumerated from the card data, not from memory: `common/db/cards.json` inside the data pack
