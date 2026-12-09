@@ -1265,6 +1265,13 @@ static func on_banished(duel, p: int, cid: int, turn: int) -> void:
 	# of the grant are stamped with the turn number and expire by themselves - indest_battle_holds compares the int
 	# against turn_number, and destroy_zone's unaffected_until_turn check does the same - so no cleanup pass exists
 	# that could leave the grant behind.
+	# ROUTE-INDEPENDENT RECORD: CustomDuelOps.note_banished is called by CustomDuelOps.banish_zone (the custom route)
+	# and by move_pile_card, but NOT by the engine's own field removal (f54e340 -> f5443a0), so a card banished off the
+	# field by an engine effect was never recorded as banished this turn. 3090 D.D. Scout Plane's End Phase hook reads
+	# exactly that record (custom_effects_monsters_2.gd:4363), so it never returned. Measured 2026-12-09: engine route
+	# red, custom route green, same board. Guarded so the custom route is not recorded twice for one banish.
+	if not CustomDuelOps.was_banished_this_turn(duel, p, cid):
+		CustomDuelOps.note_banished(duel, p, cid)
 	if cid != 2533:
 		return
 	var dre_run: Callable = func() -> void:

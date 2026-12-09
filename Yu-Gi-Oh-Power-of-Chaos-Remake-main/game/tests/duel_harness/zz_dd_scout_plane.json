@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "SCOUT PLANE 3090: banished off the field by the ENGINE route, it returns in the End Phase",
+   "field": [
+    [
+     {
+      "card": 3090,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "route": "engine",
+    "then_end_phase": 0
+   },
+   "expect": {
+    "p0.field.2": 3090,
+    "p0.banish.has:3090": false
+   },
+   "note": "The engine route (f54e340 -> f5443a0) does none of banish_zone's bookkeeping, so this is the route that can leave note_banished empty and the End Phase hook blind. It starts in zone 2 and must come back to zone 0, so the cell asserts a board that CHANGED (a card that never left its zone would leave field.0 empty and the cell red), not the board it set up. allow_static_expect is declared deliberately: the card returns to the zone it left, so the end state equals the setup state by construction and no delta exists to assert. The proof that the cell measures anything is its RED arm - before the fix the same file reads 'expected p0.banish.has:3090 == false, got true' and 'expected p0.field.any:3090 == true, got false' (/tmp/sp_red.log).",
+   "allow_static_expect": true
+  },
+  {
+   "name": "SCOUT PLANE 3090 control: the same board through the CUSTOM route returns too",
+   "field": [
+    [
+     {
+      "card": 3090,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "route": "custom",
+    "then_end_phase": 0
+   },
+   "expect": {
+    "p0.field.2": 3090,
+    "p0.banish.has:3090": false
+   },
+   "note": "Control for the fixture, not for the fix: banish_zone already calls note_banished, so this cell is green before any change. If it were red, the cell shape would be wrong and the engine-route red would mean nothing. It starts in zone 2 and must come back to zone 0, so the cell asserts a board that CHANGED (a card that never left its zone would leave field.0 empty and the cell red), not the board it set up. allow_static_expect is declared deliberately: the card returns to the zone it left, so the end state equals the setup state by construction and no delta exists to assert. The proof that the cell measures anything is its RED arm - before the fix the same file reads 'expected p0.banish.has:3090 == false, got true' and 'expected p0.field.any:3090 == true, got false' (/tmp/sp_red.log).",
+   "allow_static_expect": true
+  }
+ ]
+}

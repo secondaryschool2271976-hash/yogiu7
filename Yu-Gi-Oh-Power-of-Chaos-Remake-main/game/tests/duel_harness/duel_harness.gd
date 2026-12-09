@@ -5304,9 +5304,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# ADDITIVE 2026-12-09 (Drei row): "turn_after" and "then_destroy" exist so ONE act can express both halves a
 		# turn-scoped grant needs - the destroy that must FAIL this turn and the same destroy that must SUCCEED once
 		# the turn counter moves. Both default off; with neither, this act is only the banish.
+		# ROUTE matters for this act: "custom" (default) is CustomDuelOps.banish_zone, which does the custom bookkeeping
+		# (note_banished, clear_zone_state, on_left_field hooks); "engine" is the engine's own field removal f54e340,
+		# which reaches f5443a0 with none of it. A cell that only ever drives the custom route cannot see a card whose
+		# trigger reads a record only the custom route fills - measured 2026-12-09 on 3090 D.D. Scout Plane.
 		var bz: int = int(act.get("z", 0))
 		CustomCardEffects.on_continuous_enforce(eng)
-		var b_ok: bool = CustomDuelOps.banish_zone(eng, p, bz, bool(act.get("face_down", false)))
+		var b_route: String = str(act.get("route", "custom"))
+		var b_ok: bool = true
+		if b_route == "engine":
+			eng.f54e340(p, bz, bool(act.get("face_down", false)))
+		else:
+			b_ok = CustomDuelOps.banish_zone(eng, p, bz, bool(act.get("face_down", false)))
 		_idle(duel, 2000)
 		print("  FBANISH p=%d z=%d ok=%s turn=%d | %s" % [p, bz, str(b_ok), CustomDuelOps.turn_number(eng), _state(eng)])
 		for _fz in 5:
@@ -5330,6 +5339,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomDuelOps.destroy_zone(eng, tdp, tdz, tdb)
 				_idle(duel, 2000)
 				print("  FBANISH then_destroy p=%d z=%d by_battle=%s -> zone id=%d | %s" % [tdp, tdz, str(tdb), CustomDuelOps.zone_id(eng, tdp, tdz), _state(eng)])
+		if act.has("then_end_phase"):
+			# The End Phase hook by name: CustomCardEffects.on_end_phase(duel, turn_p). Cards that return from banish
+			# (3090 D.D. Scout Plane) live there, and no step op reaches it.
+			var te_tp: int = int(act.get("then_end_phase", p))
+			CustomEffectsMonsters2.on_end_phase(eng, te_tp)
+			_idle(duel, 2000)
+			print("  FBANISH then_end_phase turn_p=%d | %s" % [te_tp, _state(eng)])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
