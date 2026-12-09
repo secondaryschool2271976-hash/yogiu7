@@ -2,7 +2,8 @@
 """Assert that every row in extra_cards.json can reach the duel engine.
 
 The engine keeps a card INDEX in 12 bits and CardTables.MAX_INDEX (duel/core/card_tables.gd,
-0x7fe = 2046) is the last slot it accepts. A row above that cap is dropped by
+read from that file by regex so this number cannot go stale; 0xffe = 4094 since the 2026-12-09
+widening, 0x7fe = 2046 before it) is the last slot it accepts. A row above that cap is dropped by
 CardTables._merge_extra_cards() while CardDB still lists it, so the collection screen shows a card
 the duel resolves as UNKNOWN CARD and plays as a filler Trap. Nothing validated that before this
 script: the loader skipped such a row silently and the card-list gate only asked index >= 1.

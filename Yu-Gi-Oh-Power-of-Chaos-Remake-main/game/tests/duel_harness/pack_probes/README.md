@@ -4,6 +4,9 @@ A cell in this folder proves something about the ENGINE'S OWN PATH that a table-
 Normal Summon a real card. That card cannot ship: an index above 2046 is a real slot in the pool, and a probe row
 in `extra_cards.json` would be a card in the game.
 
+They are the proof of record for the 2026-12-09 ceiling, not a regression net: no corpus pass runs them,
+so do not count them as coverage.
+
 So the cells here run against a temporary pack. They are deliberately OUTSIDE the corpus: the harness preflight
 reads this directory's parent with a non-recursive listing, so nothing here is validated or counted in a census
 run, and no existing cell's behaviour changes.

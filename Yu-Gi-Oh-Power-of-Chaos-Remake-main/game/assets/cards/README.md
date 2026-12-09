@@ -37,14 +37,31 @@ says which files are which, and why.
   Check a batch with `game/tests/verify_art.py` first: it compares the file against its own
   passcode's art and rejects rather than guessing.
 
-## Adding a card has a budget: 76 slots left
+## Adding a card has a budget: run the counter, do not count by hand
 
 `index` in `extra_cards.json` is a slot in the duel's card table, not a position in this file
-(`duel/core/card_tables.gd`: `ids[index] = internal_id`, `MAX_INDEX` 0x7fe = 2046, base
-`card_id.bin` table 1115 slots). The eight rows landed on 2026-12-08 took 1897-1904, which leaves
-**76 free slots** between 1115 and 2046. When those are gone, adding a card means raising the
-ceiling in code, not adding a row.
+(`duel/core/card_tables.gd`: `ids[index] = internal_id`). The cap is `CardTables.MAX_INDEX`
+(0xffe = 4094 since 2026-12-09, when the ceiling was widened from 0x7fe = 2046), and `prop()` reads
+the index through `PROP_INDEX_MASK` (0xfff). The base `card_id.bin` table fills 1..1114; extra rows
+live at 1115 and above.
 
-A row whose slot is above the ceiling or already taken is REFUSED by `row_index_refusal()` and
-the card does not load at all. That refusal is the safe path and must stay the only one: two rows
-on one index overwrite each other, and the card that was there disappears with no error.
+Before you assign an index, ask the tree:
+
+    python3 game/tests/check_pool_indices.py
+
+It reads MAX_INDEX out of `card_tables.gd` instead of copying it here, so its number cannot go
+stale, and it prints the counts and the gaps themselves:
+
+    check_pool_indices: OK rows=883 index=1115..2046 internal_id=1924..3916 cap=4094
+                        free_addable=2097 free_slots_incl_reserved=3211 reserved=1..1114
+    check_pool_indices: free slots under the cap, inside 1115..4094: 1940-1941, 1943, ...
+
+Use `free_addable`: cap minus the reserved 1..1114 range minus the rows present, which is how many
+rows a lane can still add. `free_slots_incl_reserved` counts the reserved range too and overstates
+it. The gap list answers "which index do I take", and reading it is cheaper than recomputing it.
+
+A row whose slot is above the cap or already taken is REFUSED by `row_index_refusal()` and the card
+does not load at all. That refusal is the safe path and must stay the only one: two rows on one index
+overwrite each other, and the card that was there disappears with no error. A repeated `internal_id`
+is the same trap one step quieter: CardDB keeps the first row, so the row you added is not the card
+the engine plays (measured 2026-12-09: id 3901 is already in the pack at index 1925).
