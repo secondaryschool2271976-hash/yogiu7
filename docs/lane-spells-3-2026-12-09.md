@@ -696,3 +696,20 @@ and not the phase route; a cell built on `engine_standby` would be the stronger 
 cannot answer (same class as 303). Its effect Summons from the OPPONENT's Graveyard and then equips the Summoned monster,
 which is a cross-side link, and `preequip` can only link a card to a monster on the same side (harness 3612). No route on
 this tree, so it stays unmeasured with the reason named rather than with a red that blames the card.
+
+### The copy route: it is the ROUTE, not the handler (measured, one step left)
+
+Probe `lane3_probe2576_direct.json`: Fallen Paradise (2576) activated DIRECTLY from the hand with Raviel on my field draws
+its 2 cards - hand goes 6 -> 7 and the card sits in the Field Zone (`10: "2576"`), GREEN. So the 2576 handler and its
+guards work when the card activates itself.
+
+What that rules out, by code read: `handles(2576)` is TRUE (2576 is in `IDS`, 206 entries), and the handler's first
+guard accepts `LOC_FIELD_ST` as well as `LOC_FIELD_SPELL`, so the copy does reach `resolve(duel, p, 2576, LOC_FIELD_ST,
+rz, ctx)`.
+
+What is left, and it is a property of what the copy passes rather than of the copied card: `ds_use` puts the copied Spell
+on the field with `set_st_from_pile(duel, opp, LOC_GRAVE, gi, p, true)`, which returns a normal Spell/Trap zone (5-9),
+where a Field Spell's own activation puts it in zone 10; and it passes Double Spell's own `ctx`. One cell decides which:
+copy a Field Spell whose handler reads its zone, and read the zone the copy lands in from the board line.
+
+So: copy route, not the card. Named cause, one measurement short, not touched in the tree.
