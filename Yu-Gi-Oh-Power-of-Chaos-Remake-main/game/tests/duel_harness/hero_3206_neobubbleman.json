@@ -102,25 +102,41 @@
    }
   },
   {
-   "name": "3206 Neo Bubbleman: while face-up its name is treated as Elemental HERO Bubbleman",
-   "note": "The name clause leaves the board unchanged, so no board read can see it: this cell asks the game's own name lookup (name_matches) whether the face-up card counts as \"Elemental HERO Bubbleman\" (2556). It reads false on a build without the clause even though 3206 is on the field.",
+   "name": "3206 Neo Bubbleman: Special Summoned by its own procedure (cost: Bubbleman 2556 on the field + 2607 from hand), it ARRIVES and the game's name lookup reads it as Elemental HERO Bubbleman",
+   "note": "Shape copied from cell [7] in this same file, which drives the summon with a real Bubbleman cost. The act moves the arrival (p0.field.any:3206), the cost cards into the GY, so the cell cannot pass on a board where nothing happened; the name read is asked of the game's own lookup on the card that just arrived.",
    "field": [
     [
      {
-      "card": 3206,
-      "zone": 0,
+      "card": 2556,
+      "zone": 3,
       "c": 0
      }
     ],
     []
    ],
    "act": {
-    "kind": "hold",
-    "p": 0
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
    },
    "expect": {
-    "p0.isnamed.0.elemental_hero_bubbleman": true
-   }
+    "p0.field.any:3206": true,
+    "p0.isnamed.0.elemental_hero_bubbleman": true,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:2607": true
+   },
+   "hand": [
+    [
+     3206,
+     2607
+    ],
+    []
+   ]
   },
   {
    "name": "3206 Neo Bubbleman: at the end of the Damage Step it destroys the opponent's monster it battled",

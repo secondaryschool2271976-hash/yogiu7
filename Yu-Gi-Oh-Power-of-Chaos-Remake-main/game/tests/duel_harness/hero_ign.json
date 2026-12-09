@@ -74,7 +74,9 @@
    "expect_can": false,
    "expect": {
     "p0.hand.has:2555": true
-   }
+   },
+   "note": "STATIC CLAIM (allow_static_expect): with no Spell/Trap on the field the activation is not offered, so the act changes nothing. COUNTERFACTUAL, named and in this file: cell [0] runs the SAME act on a board where the activation is legal and asserts p0.hand.has:2555 false and p1.field.5 0 - the keys this cell claims unchanged are exactly the keys that move when the same act reaches the clause. The pair discriminates; an unchanged value on its own would not.",
+   "allow_static_expect": true
   },
   {
    "name": "3228 Marine Neos: destroy 1 random card in the opponent's hand (one card leaves the hand for the GY, which one is random)",
