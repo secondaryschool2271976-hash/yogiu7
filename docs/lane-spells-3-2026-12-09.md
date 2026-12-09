@@ -289,3 +289,24 @@ Cell `lane3_3275_bubble_blaster.json`, 2 cells, `EXIT code=0`:
 
 Still open on this card: the two clauses above, and the restriction arm has no green form (a refused activation is
 UNMEASURED by this instrument, the same wall the negative-control file hit).
+
+### 3275 re-measured on the trusted route (the one spells-1 trusts)
+
+The hand-activation cell above leaves the target window unanswered, so the same card was run again on the route
+`st_650_pair.json` uses: **Set from the hand, `next_turn n:2`, then activate on zone 5 with the cursor pick
+(`pick_loc 0`, `pick_i 0`)**. Cell file `lane3_3275_setroute.json`, 2 cells, `EXIT code=0`. The harness's own lines:
+
+```
+ST_EQ eq0=0 link0=0 atk0=800 base0=800 gy_n=0        <- before the activation
+ST_EQ eq0=1 link0=500 atk0=1600 base0=800 gy_n=0     <- after it: the equip is linked and the +800 is applied
+ST_EQ eq0=0 link0=0 atk0=800 base0=800 gy_n=0        <- the control, same Set and same turn, no activation
+```
+
+- `GREEN` - Bubbleman 2556 reads **1600** with `eq0=1`, base still 800, and the equip sits in zone 5.
+- `GREEN` - the control: the card is Set and the turn passes exactly as above, but the activation never happens, so the
+  equip never links and the 1600 claim fails as it must (`eq0=0`, ATK 800).
+
+**Both routes agree for this card, and the distinction is worth keeping:** 3275 is an extra-pool card whose equip arm is
+custom code, so the custom layer writes the link itself and the hand shape happens to measure it; a native equip goes
+through the engine's own designate window, which is the thing that cannot be answered, so the hand shape is a
+non-measurement there. Same cell shape, different verdict, and the difference is the card's provenance, not the fixture.
