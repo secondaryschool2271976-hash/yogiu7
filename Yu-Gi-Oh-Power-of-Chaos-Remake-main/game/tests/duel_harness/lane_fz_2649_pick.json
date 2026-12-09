@@ -1,0 +1,125 @@
+{
+ "scenarios": [
+  {
+   "name": "2649 Soul Crossing: the player picks the three Tributes - own Avian first, then both of the opponent's monsters",
+   "lang": "e",
+   "prompt_pick": "Elemental HERO Avian (yours)",
+   "prompt_picks": [
+    "Elemental HERO Avian (yours)",
+    "Red-Eyes B. Dragon (opponent's)",
+    "Blue-Eyes White Dragon (opponent's)"
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2559,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2649,
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2649,
+      "frames": 240,
+      "expect": {
+       "p0.grave.has:2555": true,
+       "p0.grave.has:2559": false,
+       "p1.grave.count": 2,
+       "p0.field.2": 2501
+      }
+     }
+    ]
+   },
+   "note": "The window labels were read off a run, not guessed: 'Choose a monster to Tribute (n/3)' with '<name> (yours|opponent's)  ATK <n>'. The first pick is the player's own Avian, so 2555 is the own monster in the GY and 2559 survives; both opponent monsters go. Without a hook the fallback order tributes the opponent's first and then the first two own zones, which is a different GY."
+  },
+  {
+   "name": "CONTROL same board, the player picks the OTHER own monster first: 2559 goes and 2555 survives",
+   "lang": "e",
+   "prompt_pick": "Elemental HERO Flame Wingman (yours)",
+   "prompt_picks": [
+    "Elemental HERO Flame Wingman (yours)",
+    "Red-Eyes B. Dragon (opponent's)",
+    "Blue-Eyes White Dragon (opponent's)"
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2559,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2649,
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2649,
+      "frames": 240,
+      "expect": {
+       "p0.grave.has:2559": true,
+       "p0.grave.has:2555": false,
+       "p1.grave.count": 2
+      }
+     }
+    ]
+   },
+   "note": "The pair for the cell above: same board, same card, only the first answer differs. Green here means the window's answer decides which own monster is tributed, not the zone order."
+  }
+ ]
+}

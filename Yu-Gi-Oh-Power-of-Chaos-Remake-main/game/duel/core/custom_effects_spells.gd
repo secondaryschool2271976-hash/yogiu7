@@ -1719,9 +1719,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(hi: int) -> void:
 					if CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true) >= 0:
 						CustomDuelOps.mark_hopt(duel, p, 2680)
-						var mi: int = _find_millennium_monster_in_deck(duel, p)
-						if mi >= 0:
-							CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, mi, p, true), true)
+						# eff7f59: the player picks WHICH Millennium monster comes out of the deck; the old
+						# _find_millennium_monster_in_deck took the scoring pick (highest ATK) and never asked.
+						# The predicate is the helper's own (a MILLENNIUM_IDS card that is a main-deck monster):
+						# MILLENNIUM_IDS also holds 2680 and 2608, which are Spells and must not be Set this way.
+						CustomDuelOps.pick_pile_then(duel, p, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS and CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx), true, func(mi: int) -> void:
+							CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, mi, p, true)), true)
 			return true
 		2695: # Ookazi
 			CustomDuelOps.damage(duel, opp, 800)

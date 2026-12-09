@@ -8963,8 +8963,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u8(0xa1340d, 0)
 			elif sop == "activate":
 				var az: int = int(stp["z"])
-				if az < 5 or az > 9:
-					print("  !! ST_NATIVE activate needs z in 5..9")
+				# z 10 is the Field Zone: the engine itself addresses it as loc 5 with index 5 (f5710d0 ->
+				# f570e50(owner, 5, index), which reads DuelMem.zone(p, 5+5)), and the handler derives
+				# LOC_FIELD_SPELL from z+5 == 10 (duel_port_m.gd:1182). The old 5..9 guard made a Field Spell's
+				# face-up effect impossible to measure from the zone the card really sits in.
+				if az < 5 or az > 10:
+					print("  !! ST_NATIVE activate needs z in 5..10 (10 = Field Zone)")
 					guard_failures += 1
 					failures += 1
 					continue

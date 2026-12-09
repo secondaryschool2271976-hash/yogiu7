@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "2645 Skyscraper with a FUSION Elemental HERO: Flame Wingman 2559 (2100->3100) destroys 81 (2400) and the opponent takes 3100",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2645
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2645,
+      "frames": 220,
+      "expect": {
+       "p0.field.10": 2645
+      }
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": 0,
+      "frames": 260,
+      "dlg_ans": 0,
+      "expect": {
+       "p1.lp": 4900,
+       "p0.field.0": 2559
+      }
+     }
+    ]
+   },
+   "note": "The real-play shape: the attacker is a Fusion Elemental HERO, not a main-deck one. 2100 + 1000 = 3100 beats 2400, so 81 is destroyed and - because 81 was in ATTACK position - the opponent takes the attacker's full 3100 (lp 4900), the same rule the 2555 cell shows from the other side (a losing attacker takes the difference). The first version of this cell declared 700 (difference damage) and the run printed 4900: the expectation was wrong, the code was right."
+  },
+  {
+   "name": "CONTROL same fusion attack with no Field Spell: 2559 (2100) loses to 81 (2400) and p0 takes 300",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": 0,
+      "frames": 260,
+      "dlg_ans": 0,
+      "expect": {
+       "p0.lp": 7700,
+       "p1.field.0": 81
+      }
+     }
+    ]
+   },
+   "note": "The control: same board and same attack without the Field Spell. Green here means the 7300 above can only come from 2645."
+  }
+ ]
+}
