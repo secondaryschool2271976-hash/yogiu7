@@ -3411,8 +3411,11 @@ static func _sky_scorch(duel, p: int, z: int) -> void:
 			atks.append(CustomDuelOps.base_atk(duel, idx))
 	if zones.is_empty():
 		return
-	var sky_idx: int = CustomDuelOps.zone_idx(duel, p, CustomDuelOps.LOC_FIELD_SPELL)
-	var sky: bool = sky_idx != 0 and CustomDuelOps.raw_id(duel, sky_idx) == 2645
+	# The field zone reads 8 or 0 on some routes (PROJECT_RECORD section 3: the zone-10 defect is open on this
+	# tree, its fix lives only on side trees 2626ac9/eff7f59), so a zone-10-only read misses a Skyscraper that is
+	# face-up in the S/T row. has_faceup_id scans zones 0-10 and is the same test
+	# custom_card_effects.on_damage_calc uses for 2645, so both Skyscraper sites now agree.
+	var sky: bool = CustomDuelOps.has_faceup_id(duel, p, 2645)
 	var burn: int = 0
 	for a: int in atks:
 		burn = (burn + a) if sky else maxi(burn, a)
