@@ -179,6 +179,11 @@ var _auto_answered: int = 0
 ## Run-level total. _auto_answered is reset per cell (2212), so printing it in the trailer reported whatever the
 ## LAST cell happened to count: measured 2026-12-09, three AUTO-ANSWERED lines above "prompts=1".
 var _auto_answered_total: int = 0
+## ANSWERS declared vs consumed: a cell can declare answers that no branch on its act kind ever reads, and
+## until this flag existed the only way to notice was a lane that happened to look (flip_blanks, ai_battle).
+var _sc_kind: String = ""
+var _ans_declared: int = 0
+var _ans_consumed: int = 0
 var _auto_answered_cells: Array[String] = []
 var _cell_answers_declared: bool = false
 ## STAGE 1, per window kind: a declaration answers a dialog or a list, and the reporter fires per kind. The single
@@ -1976,6 +1981,45 @@ func _run() -> void:
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
+	# A HEADLESS RUN CANNOT CERTIFY A CELL THAT NEEDS A PLAYER'S ANSWER. A custom ask_optional returns false with no
+	# display (duel/core/custom_duel_ops.gd:4321), so a cell that declares answers/list_picks/declare_picks/prompt_pick
+	# either takes the engine's automatic answer or charges a guard - and the trailer lists those cells under HEADLESS
+	# PROMPT CELLS while the exit code at the end of the run ignores them. Detects, prints, does not act: the run
+	# certifies a cell it has just called uncertifiable. Refuse the file by name instead - rc=2, nothing ran, and the
+	# cells are in the refusal - so a headless sweep cannot produce a verdict for a cell it could not answer.
+	if DisplayServer.get_name() == "headless":
+		var _hl: Array = []
+		for _s in (parsed["scenarios"] as Array):
+			if not (_s is Dictionary):
+				continue
+			var _d: Dictionary = _s
+			# --only-aware: with an explicit selection, refuse for the cells that were ASKED for, not for the rest of
+			# the file. Without this a lane that names one answer-free cell is refused because of a neighbour it never
+			# asked about, and a refusal people route around is worse than a warning they read. No --only still refuses
+			# the whole file: a batch must never silently drop the cells it cannot run.
+			if only != "" and str(_d.get("name", "")).find(only) < 0 and str(_d.get("card", "")).find(only) < 0:
+				continue
+			var _why: String = ""
+			var _da: Variant = _d.get("act", null)
+			if _d.has("answers"):
+				_why = "answers"
+			elif _d.has("list_picks"):
+				_why = "list_picks"
+			elif _d.has("declare_picks"):
+				_why = "declare_picks"
+			elif _d.has("prompt_pick"):
+				_why = "prompt_pick"
+			elif _da is Dictionary and ((_da as Dictionary).has("answers") or (_da as Dictionary).has("prompt_pick")):
+				_why = "answers/prompt_pick inside act"
+			if _why != "":
+				_hl.append("%s [%s]" % [str(_d.get("name", "?")), _why])
+		if not _hl.is_empty():
+			for _h in _hl:
+				printerr("!! HEADLESS PROMPT CELL (file refused, nothing ran): ", _h)
+			printerr("!! FIXTURE REFUSED (nothing ran): %s declares %d cell(s) that need a player answer and this run has no display (DisplayServer=%s). Run under xvfb, or drop those cells from the batch." % [path, _hl.size(), DisplayServer.get_name()])
+			CustomDuelOps.net_test_hook = Callable()
+			get_tree().quit(2)
+			return
 	_index_names()
 	# FILE START / FILE END: a run that is killed at an aggregate's per-file window leaves a START with no END, so
 	# the sweep has a line to score instead of inventing a red out of silence. One pair per invocation.
@@ -2242,6 +2286,8 @@ func _run() -> void:
 		_sc_unmeasured = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
+		_ans_declared = 0
+		_ans_consumed = 0
 		_cell_answers_declared = false
 		_sc_allow_open = false
 		_pre_expect.clear()
@@ -2477,7 +2523,9 @@ func _run() -> void:
 				_sc_unmeasured_count += 1
 				_unmeasured_cells.append(_sc_name)
 				print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
-		# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
+		if _ans_declared > 0 or _ans_consumed > 0:
+			print("  ANSWERS kind=%s declared=%d consumed=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+	# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
 		_charge_budget_red()
@@ -3330,6 +3378,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				guard_failures += 1
 				failures += 1
 	var act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	_sc_kind = str(act.get("kind", "activate"))
 	# A key in the act or in a step that nothing in this file reads is a gate nobody set (see _check_dict_keys).
 	if not act.is_empty():
 		_check_dict_keys(act, "ACT", name)
@@ -3579,6 +3628,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# The same keys are read from the scenario AND from its act (act.answers is the commonest form), so both are checked.
 	var _sup_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	var _sup_a: Array = sc.get("answers", _sup_act.get("answers", []))
+	_ans_declared = _sup_a.size()
 	var _sup_lp: Array = sc.get("list_picks", _sup_act.get("list_picks", []))
 	var _sup_dp: Array = sc.get("declare_picks", _sup_act.get("declare_picks", []))
 	var _sup_dlg: String = str(sc.get("dlg_ans", _sup_act.get("dlg_ans", "-")))
@@ -4557,6 +4607,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# candidate list), so it is a loud failure instead of a silent row 0.
 		var _nd_ans: int = int(act.get("answer", -1))
 		var _nd_arr: Variant = act.get("answers", null)
+		_ans_consumed += 1
 		if _nd_ans < 0 and typeof(_nd_arr) == TYPE_ARRAY and not (_nd_arr as Array).is_empty():
 			_nd_ans = int((_nd_arr as Array)[0])
 		var _nd_ids: Array = act.get("pick_ids", sc.get("pick_ids", []))
@@ -4651,6 +4702,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# the act does not reuse an entry). Before, this loop answered EVERY dialog with the scalar `answer`
 				# and the array was then reported unused. Without `answers` the scalar behaves exactly as before.
 				var ca_decl: Array = sc.get("answers", act.get("answers", []))
+				_ans_consumed += 1
 				var ca_val: int = int(act.get("answer", 1))
 				if typeof(ca_decl) == TYPE_ARRAY and not ca_decl.is_empty():
 					if _ans_used < ca_decl.size():
@@ -4787,6 +4839,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  jplay f57edd0 retry -> %d" % jret3)
 		_idle(duel, 4000)
 		var jan: Array = (act.get("answers", []) as Array).duplicate()
+		_ans_consumed += 1
 		for _jg in int(act.get("frames", 60)):
 			duel.frame()
 			if not duel.dialog_open.is_empty():
@@ -4869,6 +4922,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 				if not duel.dialog_open.is_empty():
 					var nf_decl: Array = sc.get("answers", act.get("answers", []))
+					_ans_consumed += 1
 					var nf_val: int = int(act.get("answer", 1))
 					if typeof(nf_decl) == TYPE_ARRAY and not nf_decl.is_empty():
 						if _ans_used < nf_decl.size():
@@ -7914,6 +7968,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# the cell ended on PROMPT LEFT OPEN with its declared answers never consumed. Keys: answers, list_picks.
 				var psc: Dictionary = sc.duplicate(true)
 				psc["answers"] = step.get("answers", sc.get("answers", []))
+				_ans_consumed += 1
 				psc["list_picks"] = step.get("list_picks", sc.get("list_picks", []))
 				# The step before this one only QUEUES its prompt (resolve_chain_link); the window appears when the
 				# engine advances. Without this settle the pump looks at an empty window, answers nothing, and the
@@ -11840,6 +11895,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 	# Las respuestas pueden venir en el escenario o dentro de act (las dos formas se usan ya).
 	var sc_act_c: Dictionary = sc.get("act", {})
 	var ans: Array = sc.get("answers", sc_act_c.get("answers", []))
+	_ans_consumed += 1
 	var picks: Array = sc.get("list_picks", sc_act_c.get("list_picks", []))
 	# A pump cannot know which windows are still to come, so it does not judge `declare_picks` here. A cell whose
 	# declare dialog opens after this pump (Legend of Heart's once-per-turn, 5 Dec) was reported unused before the
