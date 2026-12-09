@@ -55,7 +55,7 @@
    "expect_can": false
   },
   {
-   "name": "joey CONTROL (must be red): LV8 + LV4 expects can_activate true",
+   "name": "joey: Level Up! is offered with Silent Magician LV8 face-up and LV4 in hand (LV8's own text names LV4, so the sent monster has a target)",
    "hand": [
     [
      3130,
