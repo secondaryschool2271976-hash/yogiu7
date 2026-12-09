@@ -31,10 +31,11 @@ Tree: `origin/notes/coin-call-hero-audit` tip `cd955421`, branch `lane-spells-1`
 | `s1_probe_eq.json` | 2 (300, 310) | 2 GREEN, EXIT 0 |
 | `s1_eq_a.json` | 5 (301,302,303,304,305) + control | 5 GREEN; the run hit the 112 s command cap before the control cell |
 | `s1_eq_c.json` | 3 (306,307,308) + 1 must-fail control | 4 GREEN, control failed as intended, EXIT 0 |
+| `s1_eq_d.json` | 4 (309,311,312,313) + 1 must-fail control | 5 GREEN, control failed as intended, EXIT 0 |
 | `s1_calib.json` | 3 | Forest GREEN; the two Legendary Sword cells RED (see the trap below) |
 | `s1_link.json`, `s1_link2.json`, `s1_zact.json`, `s1_eqbattle.json` | 1+3+2+2 | all RED by design: they are the negative probes quoted below |
 
-**23 of the 136 cards are measured WORKS: all 13 Field Spells in the range and 10 Equip Spells.** Each green
+**27 of the 136 cards are measured WORKS: all 13 Field Spells in the range and 14 Equip Spells.** Each green
 asserts the printed number (`p0.atk.0` / `p0.def.0`) and that the card sits where it should (`p0.field.10` for a
 field spell, `p0.field.5` for an equip). Two must-fail controls ran in the same files and went red as intended
 (`== CONTROL OK`), which is what makes the greens falsifiable: the control is the same cell with the
@@ -80,11 +81,11 @@ nothing went red that was not a control or a deliberately wrong probe.
 | 306 | Elf's Light | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: audit_half_a.json |
 | 307 | Beast Fangs | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | no |
 | 308 | Steel Shell | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: audit_half_a.json, chop3128.json |
-| 309 | Vile Germs | equip | UNMEASURED | template proven, cell not written yet | yes: chop3128.json |
+| 309 | Vile Germs | equip | WORKS | s1_eq_d | yes: chop3128.json |
 | 310 | Black Pendant | equip | WORKS | s1_probe_eq / s1_eq_a / s1_eq_c | yes: ar_3041_auto.json, st_650_pair.json |
-| 311 | Silver Bow and Arrow | equip | UNMEASURED | template proven, cell not written yet | no |
-| 312 | Horn of Light | equip | UNMEASURED | template proven, cell not written yet | no |
-| 313 | Horn of the Unicorn | equip | UNMEASURED | template proven, cell not written yet | no |
+| 311 | Silver Bow and Arrow | equip | WORKS | s1_eq_d | no |
+| 312 | Horn of Light | equip | WORKS | s1_eq_d | no |
+| 313 | Horn of the Unicorn | equip | WORKS | s1_eq_d | no |
 | 314 | Dragon Treasure | equip | UNMEASURED | template proven, cell not written yet | no |
 | 315 | Electro-Whip | equip | UNMEASURED | template proven, cell not written yet | no |
 | 316 | Cyber Shield | equip | UNMEASURED | needs a board of its own (choice, LP condition, standby tick, control change) | no |
@@ -222,3 +223,39 @@ verdict, and those files were not run here.
 
 Cost measured on this box: a field-spell cell ~10 s, an equip cell ~21 s (the extra turn), process boot ~6 s,
 so one command is worth ~5 field cells or ~4 equip cells before the 112 s cap. Run file by file.
+
+## Reproduction on demand, and a disagreement with the spells-2 lane (2026-12-09 22:01)
+
+`st_650_pair`'s route reproduces on this tree with these cells. `s1_probe_eq.json` was re-run at 22:01 after the
+spells-2 lane reported the same route failing on five Equip Spells (1422, 1420, 1450, 1449, 1182 - all with the
+link still zero and message 101 open): both cells GREEN, `EXIT code=0`, and the harness's own line reads
+`ST_EQ eq0=1 link0=500 atk0=1700 base0=1400` for 300 and `atk0=1900 base0=1400` for 310. `s1_eq_d.json` is the
+same route with four more (309, 311, 312, 313), 5 GREEN, `EXIT code=0`, at 21:59.
+
+So on `notes/coin-call-hero-audit` (`cd955421`, harness `3f29005b`) the route links and the bonus lands, and on
+the spells-2 tree it does not. That is a tree difference, not a card difference, and it is worth more than either
+lane's result: the same cell on two trees is the bisect. My cells are the ones to copy for that comparison -
+`s1_probe_eq.json` is two cells and 46 s.
+
+The four cells in `s1_eq_d` first carried `p0.equip_link.5` / `p0.equip_link_tgt.5` assertions and those went RED
+(`got 0` / `got -1`) while every stat claim in the same cells passed: those two readers expose the CUSTOM link
+table (`CustomDuelOps.state(duel).equip_links`), which a native equip does not write. The native link is visible
+only in the harness's `ST_EQ` line. Do not assert it through the custom readers.
+
+## Reader rule for original-game cards (from the spells-2 lane, applied here)
+
+`pN.canatk` reads `CustomCardEffects.can_attack`, a custom predicate. An original row below 2500 that is not one
+of the five `NATIVE_OVERRIDES` (1532, 489, 540, 1048, 1521) has no custom handler, so a native attack restriction
+never reaches that reader and a red there cannot be told from "the reader cannot see the engine". No cell in this
+lane asserts `canatk`; the cells assert `lp`, `field.Z`, `atk.Z`, `def.Z` and `grave`, which read the engine's own
+state. The rule stands for the cards still unmeasured: 1047 Paralyzing Potion and 1058 Ring of Magnetism must be
+written as `atk.Z` / `lp` claims or marked UNMEASURED, not as `canatk` reds.
+
+## audit_half_a.json is not evidence
+
+`tests/duel_harness/audit_half_a.json` (9 cells) is **all RED on this tree**, including its four non-equip cells.
+It pre-places the equip in the fixture and calls `field_stats`, and a fixture-placed card never gets the equip
+link, so the stat routine returns nothing (`STATS id=306 atk=0 def=0 attr=0 resolved=false`) and every claim in
+the file fails for that reason rather than because of the card. Nothing in this lane, and nothing else scoring
+those cards, should read that file as a verdict. The cards it names (306, 308, 327, 1012, 1013) are measured green
+here through the working route.
