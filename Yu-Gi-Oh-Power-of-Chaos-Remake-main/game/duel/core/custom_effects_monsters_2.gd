@@ -3765,10 +3765,14 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 			var pd_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) < pd_lv
 			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, pd_pred, true) >= 0:
 				CustomDuelOps.optional_effect(duel, p, 3078, func() -> void:
-					var pd_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, pd_pred, true)
-					if pd_di >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
-						CustomDuelOps.shuffle_deck(duel, p))
+					# "add 1 Archfiend monster with a lower Level than the destroyed card from your Deck to your hand" is the
+					# player's choice of WHICH Archfiend. This body used to score the Deck and add the winner with no list
+					# window; choose_pile_then opens the engine's list and keeps the scored pick only when there is nobody to
+					# ask (CPU, net, replay). Cell: lane_pick_3078.json.
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, pd_pred, true, func(pd_di: int) -> void:
+						if pd_di >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
+							CustomDuelOps.shuffle_deck(duel, p)))
 	match cid:
 		3230: # Yubel: "When this face-up card is destroyed and sent to the GY, except by its own effect: You can
 			# Special Summon 1 'Yubel - Terror Incarnate' from your hand, Deck, or GY." Its own End Phase

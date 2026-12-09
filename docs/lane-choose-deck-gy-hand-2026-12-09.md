@@ -63,9 +63,28 @@ the standby pass are answered `[1, 0]`: the setup pass says yes and takes the ro
 Log evidence (patched): `PICKLINE handler marks=0 keep=[0, 1] -> idx=0` and `marks=1 ... -> idx=1`.
 Both runs `EXIT code=0`.
 
-### The two code changes
 
-`custom_effects_monsters_2.gd` only. Both replace a bare `choose_pile_card` + move with `choose_pile_then`,
+### 3078 Pandemonium — Deck search on a destroyed Archfiend
+
+Printed: *"When an Archfiend monster is destroyed and sent to the GY, except by battle: its owner can add 1
+Archfiend monster with a lower Level than the destroyed card from their Deck to their hand."* The body inside
+`optional_effect` scored the Deck (`choose_pile_card`) and added the winner.
+
+`tests/duel_harness/lane_pick_3078.json`: Pandemonium 3078 in the Field Zone, Lesser Fiend 2710 (Level 5) in
+zone 0 destroyed by `native_destroy`, Shadow Tamer 2728 and Desrook Archfiend 3057 (both Level 3) on top of the
+Deck.
+
+| tree | row 0 cell | row 1 cell |
+| --- | --- | --- |
+| unpatched | GREEN by coincidence (the scorer took 3057) | **RED** - `expected p0.hand.has:2728 == true, got false`, `no list window opened for them` |
+| patched | **GREEN**, hand 3057 | **GREEN**, hand 2728 |
+
+Log evidence (patched): `PICKLINE handler marks=0 keep=[0, 2] -> idx=0` and `marks=1 ... -> idx=2`.
+Both runs `EXIT code=0` patched, `EXIT code=1` unpatched.
+
+### The three code changes
+
+`custom_effects_monsters_2.gd` only. All three replace a bare `choose_pile_card` + move with `choose_pile_then`,
 which opens the engine's list and falls back to the scored pick only when there is nobody to ask (CPU, net,
 replay, headless) — the same shape `2766 Soul Demolition` already uses.
 
@@ -92,7 +111,6 @@ it with `choose_pile_card` (score) or with the first legal copy:
 | 2577 Fallen Paradise of the Sacred Beasts | `custom_effects_spells.gd:1348` | hand → Deck → GY → banish | `choose_pile_card` per pile, first pile that has a match wins; no window |
 | 3232 (Yubel line) "add 1 ... from your Deck to your hand, or Set it" | `custom_effects_monsters_2.gd:3586` | Deck | `choose_pile_card`, then `set_st_from_pile` / `add_from_pile_to_hand` |
 | 3230 / 3231 Yubel revive | `custom_effects_monsters_2.gd:3619`, `:3652` | hand / Deck / GY | `choose_pile_card` "first legal copy" (the comment says the location is the player's choice) |
-| 3078 Archfiend search | `custom_effects_monsters_2.gd:3763` | Deck | `choose_pile_card` inside `optional_effect` |
 | 3142 Red-Eyes line | `custom_effects_monsters_2.gd:4361`, `:4367` | GY | `choose_pile_card` (twice: the gate and the body) |
 | 2836 Dark Scorpion Burglars | `custom_effects_monsters_2.gd:3150` | opponent's Deck | `choose_pile_card` — the opponent's choice, so this only bites when the opponent is the local player |
 
@@ -123,7 +141,7 @@ These are not failures. A lane that "fixes" them would be changing the card.
 ## What this lane did not do
 
 - No gate, no build, nothing published. `release/feed` is another lane's.
-- 92 card blocks in the four effect files touch a pile pick; 2 are fixed and measured here, 6 are listed above
+- 92 card blocks in the four effect files touch a pile pick; 3 are fixed and measured here, 5 are listed above
   as FAILS by code reading, and the rest are the correct-asks / correct-randoms / no-choice rows.
 - The `declare_picks` key is not needed for these two cards (their windows are list windows answered by
   `list_picks`, `credited_list=1`); a cell that declares `declare_picks` alone gets row 0 silently.

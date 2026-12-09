@@ -1,0 +1,118 @@
+{
+ "scenarios": [
+  {
+   "name": "3078 Pandemonium Deck search: the player's declared row 0 is the lower-Level Archfiend that reaches the hand",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2728,
+     3057
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2710,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 2710,
+    "loc": "field",
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:3057": true,
+    "p0.hand.has:2728": false
+   }
+  },
+  {
+   "name": "3078 Pandemonium Deck search PAIR: same board, declared row 1, so the OTHER Archfiend reaches the hand",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2728,
+     3057
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2710,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 2710,
+    "loc": "field",
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    1
+   ],
+   "expect": {
+    "p0.hand.has:2728": true,
+    "p0.hand.has:3057": false
+   }
+  }
+ ]
+}
