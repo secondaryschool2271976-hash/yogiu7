@@ -1,0 +1,46 @@
+{
+ "scenarios": [
+  {
+   "name": "2932 Spell Shield Type-8 BUSY-SCREEN: another dialog is open when it resolves, two Spells in hand (335, 336), player answers row 1 (336). Expected: the player is still asked and 336 is sent. RED-BEFORE if the game auto-picks 335 instead",
+   "hand": [
+    [
+     335,
+     336
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:336": true,
+    "p0.grave.has:335": false,
+    "p0.hand.has:335": true
+   },
+   "note": "SYNTHETIC dialog_open (harness state injection, not an engine-opened prompt). Measures ask_pile_card returning false on a busy screen and choose_pile_then queueing only LOC_FUSION..LOC_BANISH, so a LOC_HAND pick takes the automatic pick. Designed red arm: the failure is the player's chosen card not being sent. Measured: cell goes RED; the auto-pick sent 335 (row 0) and no list opened. NOT a green control: a control with a custom_yes injected dialog was tried, the hand pick queued (hand intact, nothing sent) but the injected dialog never closes, so it cannot resolve.",
+   "inject_dialog": {}
+  }
+ ]
+}
