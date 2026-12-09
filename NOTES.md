@@ -1129,3 +1129,39 @@ curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/release
 **LV8 2593 — GREEN:** إلغاء تفعيل سحر بـchain link حقيقي (`act.chain_entry`) و`chainneg.0` بيتقلب 0→1، و`destroy_neg` true فالبطاقة بتتدمر. **الكنترول:** نفس اللينك متعرّف كتفعيل فخ (`is_spell: false`) → مش بيتلغي.
 **اللي لسه مش مقيس على LV8:** شرط «لازم تتحكم فيه وشّه لفوق للتفعيل والحل» (مفيش خلية)، وسلوك Joey (`native_resolving_entry` بيرجع -1 هناك).
 **`probe_horus_immunity_auras.json`:** اترنّت، و3/3 طلعوا **UNMEASURED-as-written** — كل خلية فيهم static بطبعها (الكنترول المفروض يقرا 2600/1200 قبل وبعد)، فمحتاجة `allow_static_expect` قبل ما تبقى حكم. `probe_horus_immunity_routes.json` لسه محتاج رن.
+
+### 11.75 نشر 1.3.10: التاج، الـAPK، جو فايل، والفيد
+
+**الطلب من صاحب الشغل (رسالة صوتية على تليجرام، 23:30):** انشره على جيت هاب، وارفعه على جو فايل، وحط لينك جو فايل في قائمة التحديثات جوه اللعبة عشان الناس تقدر تحدّث.
+
+**التاج والبيلد**
+- تاج annotated **`v1.3.10`** → كوميت **`2b759fc8`** على `release/next`. التاج فيه دمج الهارنس `a7edc2d6` (md5 `a878c9c8`، سياسة إعادة استخدام نفس النافذة بسقف عشرة) و`version_scheme --write` (`1051294c`، فـ`project.godot` و`export_presets.cfg` بقوا 1.3.10 من العدّاد 6).
+- التشغيل: **Build Android APK run `48411215520`**، نجح، https://github.com/secondaryschool2271976-hash/yogiu7/actions/runs/48411215520
+- الريليز: https://github.com/secondaryschool2271976-hash/yogiu7/releases/tag/v1.3.10 (prerelease زي كل تاج، منشور `2026-12-09T21:39:35Z`)
+- `main` ماتلمسش، ومفيش force push.
+
+**الـAPK والتحقق منه (مش بالاسم بس)**
+- الأصلات على الريليز: `PowerOfChaos-Android.apk` 114,066,239 بايت، `PowerOfChaos-v1.3.10.apk` 114,066,239 بايت، `PowerOfChaos-Android.apk.sha256`، `ANDROID_RELEASE.json`.
+- نزّلت `PowerOfChaos-v1.3.10.apk` وحسبته: **sha256 `9d63bf1447cc6fe2a86d690ae4eddef4941bda097e3a2fa26716b60f02aebf6c`**، وهو نفسه اللي في `.sha256` ونفسه اللي في `ANDROID_RELEASE.json`، والحجم مطابق للأصل.
+- اللي **جوه** الـAPK (مش الاسم): `assets/build_info.json` = `{"version": "v1.3.10-ʂĦαdow-android", "android_version_code": 96852285, "android_package": "com.powerofchaos.arabic.edition", "android_signing_sha256": "5e1946af...ee60"}`، و`assets/build_version.txt` = `1.3.10-ʂĦαdow-android`. يعني ده بيلد 1.3.10 فعلاً، مش 1.3.9 متسمّي غلط.
+- `version_code` **96852285** (1.3.9 كان 96842961، فالترقية هتظهر لكل اللي على 1.3.9 أو أقدم)، وشهادة التوقيع هي نفسها المثبّتة في الوركفلو، فالتحديث بتركّب فوق اللي عنده.
+
+**جو فايل (لينك التحميل اللي في الفيد)**
+- الصفحة: **https://gofile.io/d/wQakALB7** (اسم الملف على جو فايل `PowerOfChaos-v1.3.10.apk`، 114,066,239 بايت).
+- جو فايل رجّع `md5 901b74637d7c5ae12b828654f2b588c3` وهو نفس md5 الملف اللي اتحقق منه فوق، يعني البايتات اللي عنده هي الـAPK ده.
+- **الاحتفاظ (من FAQ بتاع جو فايل نفسه، مش تخمين):** الحسابات المجانية/الضيف بتحتفظ بالمحتوى **10 أيام من غير نشاط**، ويفضل أطول طول ما الناس بتنزّله، وبعد كده ممكن ينتقل لـcold storage اللي مش بيتحمّل غير باستيراد Premium. يعني لينك جو فايل **مش عنوان دائم**. النسخة الدائمة هي أصل الريليز على جيت هاب: https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/v1.3.10/PowerOfChaos-v1.3.10.apk
+- توكن حساب الضيف اللي رفع الملف متخزّن في الڤولت باسم «Gofile guest - PowerOfChaos 1.3.10 APK» (باسم مستخدم = كود الصفحة)، لأنه الطريقة الوحيدة لإدارة/حذف الملف بعدين.
+
+**الفيد (`android_update.json` على `update-feed`)**
+- الكوميت النهائي: **`c4f48d93`**. الفايل بقى: `version` = `1.3.10-ʂĦαdow-android`، `version_code` = `96852285`، `url` = `https://gofile.io/d/wQakALB7`، ونفس `_edit` زي ما هو، والشكل والحقول زي ما كانت بالحرف.
+- الـ`notes` اللي اللاعب هيقراها: «١.٣.١٠: إصلاحات في الدويل: Fatal Abacus وCoffin Seller بقوا يدفعوا لما الوحش يتبعت من الملعب للجراف بدل ما يتدمر، وSpirit's Invitation وFormation Union بقى الاختيار بتاعهم بإيدك مش أوتوماتيك، وWedju Temple بقى يسألك تختار وحش Millennium.»
+  - كل بند فيها **مقاس أخضر** (2769/2860 ab2769 AB1 + lane_hi_sendgy، 2779 و2919 pair green بكنترول أحمر، 2680 green بكنترول). **2985 The Spell Absorbing Life اتشال من النوتس** لأنه FIXED/PROVISIONAL مش مقيس على الـpin الحالي، وده نفس قاعدة 11.x رقم 3. وكذلك اتشال كل كارت طلع «مقاس أخضر» في الأصل يعني كان شغال (Asura Priest 2700، Twin-Headed Behemoth 2739) فمكانهوش إصلاحات.
+- **الانحراف عن `tools/publish_update_feed.py`:** السكربت الرسمي بيعمل url من أصل الريليز وينزّل الـAPK من اللينك ده ويقارن sha256. الفيد هنا بيشاور على **صفحة جو فايل** (اللي صاحب الشغل طلبها)، وصفحة جو فايل بترجّع HTML فيه JS مش بايتات الـAPK، فالسكربت الرسمي هيفشل عند الفحص رقم 3 لأسباب مش حقيقية. اللي عملته بدله (سكربت في الصندوق، مش في الشجرة): نفس الشكل ونفس الفحوص، والتحقق من البايتات اتعمل على الملف المحلي اللي اترفع بالظبط (sha256 = الريليز، وحجمه = حجم اللي جو فايل استلمه، وmd5 مطابق) + إن صفحة جو فايل بترد 200. الفحص رقم 1 و2 (الـraw بيخدم الـJSON الجديد، والـversion_code مطابق للريليز ولـ`assets/build_info.json`) اتعملوا زي ما هما.
+- **الكلاينت بيتعامل مع اللينك ده إزاي:** `game/autoload/update_feed.gd` بيستخدم `OS.shell_open(url)`، يعني بيفتح اللينك في المتصفح. عشان كده لينك **الصفحة** هو الصح؛ لينك `store-*.gofile.io/download/...` المباشر بيرجّع صفحة HTML كمان مش الملف، فمكانش هيبقى أفضل. الفيدين القديمين بتاع 1.3.5 كانوا على نفس الشكل (`https://gofile.io/d/...`).
+
+**التحقق النهائي (المسار اللي اللاعب بيمشيه)**
+- `https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/android_update.json` بيرجّع `version_code` 96852285 و`url` = لينك جو فايل (اتأكد بالـAPI، وبعد ما الـCDN خلّص الـ`max-age=300` اتأكد من الـraw نفسه).
+- لينك جو فايل بيرد HTTP 200.
+- لسه: **مفيش تأكيد إن حد نزّل وثبّت من جو فايل على موبايل حقيقي**؛ اللي اتأكد هو إن البايتات اللي جو فايل استلمها هي الـAPK المتحقق منه، وإن الصفحة شغالة.
+
+**ملاحظة جانبية مش في إيدي:** الـjob `48411216042` (Launcher Windows على نفس التاج) فشل في خطوة «Comprobar fuentes publicables» — مسجّل في 11.74، ومش بيوقف الأندرويد ولا النشر.
