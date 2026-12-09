@@ -2806,7 +2806,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		duel.m.set_u16(info + 2, p)
 		duel.f577880(info, p, z)
 	else:
-		duel.f54de00(p, z, 1, 1)
+		duel.f54de00(p, z, 1, 1, by_battle)
 	state(duel)["destroying_monster_zone"] = []
 	clear_zone_state(duel, p, z)
 	state(duel)["destroyed_this_turn"][p].append(cid)

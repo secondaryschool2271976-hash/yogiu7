@@ -53,7 +53,13 @@ func f54dcf0(p: int, z: int) -> int:
 ## FUN_0054de00: destruye la carta de la zona z: emite 0x79 (o 0x7b si hay una 0x453 boca
 ## arriba en el campo), efectos al destruirse y vaciado de la zona (FUN_0054ca50).
 ## a3 viaja en el comando; a4 != 0 activa los efectos "al ir al cementerio".
-func f54de00(p: int, z: int, a3: int, a4: int) -> int:
+## by_battle: how this destruction happened, threaded to the "destroyed" hook. It defaults to false so every
+## existing caller is unchanged; the one caller that knows the answer is CustomDuelOps.destroy_zone, which
+## already takes a by_battle parameter (custom_duel_ops.gd:2656) and used to lose it right here: the hook was
+## dispatched with a hardcoded false while the same destruction was recorded as a battle destruction
+## (note_battle_destroyed, custom_duel_ops.gd:2804-2806). Cards gating on the hook's by_battle never fired for
+## an "as if by battle" destruction, and cards gating on "not by_battle" fired when they should not.
+func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 	var q := (p & 1) * PS
 	var zone := 0xa1195c + z * 0x94 + q
 	var ix := m.u16(zone) & 0xfff
@@ -134,7 +140,7 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 	# destroy_zone records the same key for the custom route; record it here for the native one.
 	if z < 5:
 		CustomDuelOps.state(self).get_or_add("destroyed_levels", {})[str((p & 1) * 10000 + raw_destroyed)] = CustomDuelOps.monster_level(self, ix)
-	CustomCardEffects.on_destroyed(self, p, raw_destroyed, false, true)
+	CustomCardEffects.on_destroyed(self, p, raw_destroyed, by_battle, true)
 	CustomCardEffects.on_sent_to_gy(self, p, raw_destroyed, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 	# sent_gy_this_turn must also see native field->GY sends (2988, 3139); the custom move routes append on their own.
 	CustomDuelOps.state(self)["sent_gy_this_turn"][p].append(raw_destroyed)
