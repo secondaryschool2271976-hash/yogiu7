@@ -1,0 +1,304 @@
+{
+ "scenarios": [
+  {
+   "name": "2950 PARAM ATK on 37 Gaia The Fierce Knight: Big Bang Shot: the equipped monster gains 400 ATK",
+   "hand": [
+    [
+     2950
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2950,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2700
+   },
+   "note": "Parameterised equip cell. Printed text: Big Bang Shot: the equipped monster gains 400 ATK. Base ATK 2300, expected 2700. One legal target on the board, so the activation's own pick is not a choice."
+  },
+  {
+   "name": "CONTROL 2950 absent: the same board must keep Gaia The Fierce Knight at 2300 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2700
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  },
+  {
+   "name": "3011 PARAM ATK on 794 Dunames Dark Witch: Cestus of Dagla: equip only to a Fairy; it gains 500 ATK (794 Dunames Dark Witch is a Fairy)",
+   "hand": [
+    [
+     3011
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 794,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3011,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "note": "Parameterised equip cell. Printed text: Cestus of Dagla: equip only to a Fairy; it gains 500 ATK (794 Dunames Dark Witch is a Fairy). Base ATK 1800, expected 2300. One legal target on the board, so the activation's own pick is not a choice."
+  },
+  {
+   "name": "CONTROL 3011 absent: the same board must keep Dunames Dark Witch at 1800 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 794,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  },
+  {
+   "name": "3016 PARAM ATK on 37 Gaia The Fierce Knight: Gravity Axe - Grarl: the equipped monster gains 500 ATK",
+   "hand": [
+    [
+     3016
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3016,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "note": "Parameterised equip cell. Printed text: Gravity Axe - Grarl: the equipped monster gains 500 ATK. Base ATK 2300, expected 2800. One legal target on the board, so the activation's own pick is not a choice."
+  },
+  {
+   "name": "CONTROL 3016 absent: the same board must keep Gaia The Fierce Knight at 2300 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  },
+  {
+   "name": "3054 PARAM ATK on 37 Gaia The Fierce Knight: Butterfly Dagger - Elma: the equipped monster gains 300 ATK",
+   "hand": [
+    [
+     3054
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3054,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2600
+   },
+   "note": "Parameterised equip cell. Printed text: Butterfly Dagger - Elma: the equipped monster gains 300 ATK. Base ATK 2300, expected 2600. One legal target on the board, so the activation's own pick is not a choice."
+  },
+  {
+   "name": "CONTROL 3054 absent: the same board must keep Gaia The Fierce Knight at 2300 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2600
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  },
+  {
+   "name": "3082 PARAM ATK on 37 Gaia The Fierce Knight: Shooting Star Bow - Ceal: the equipped monster loses 1000 ATK",
+   "hand": [
+    [
+     3082
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3082,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "note": "Parameterised equip cell. Printed text: Shooting Star Bow - Ceal: the equipped monster loses 1000 ATK. Base ATK 2300, expected 1300. One legal target on the board, so the activation's own pick is not a choice."
+  },
+  {
+   "name": "CONTROL 3082 absent: the same board must keep Gaia The Fierce Knight at 2300 ATK (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control for the cell above: same board, no equip, the same claim."
+  }
+ ]
+}

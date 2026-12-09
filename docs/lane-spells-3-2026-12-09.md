@@ -563,3 +563,39 @@ Pool enumeration: I can only name 2918 as measured. A text search of the two car
 (`common/db/cards.json`, `assets/cards/extra_cards.json`) does not even return 2918's own text, so a "copy" search over
 them cannot be trusted to be complete, and the honest statement is that the affected copy cards beyond 2918 are
 UNMEASURED rather than that 2918 is the only one.
+
+## The parameterised equip file: 10 equips, 20 cells, all green with their controls
+
+The lane range holds 23 Equip Spells (`subtype == equip` in the census, not the 21 the brief expected). Ten of them have
+a stat change that is unambiguous on activation, so they get one parameterised green cell and one red control each, in
+`lane3_equips_a.json` and `lane3_equips_b.json`. Every cell GREEN, every control GREEN (its claim fails as intended):
+
+| card | target | printed effect | measured |
+| --- | --- | --- | --- |
+| 2950 Big Bang Shot | 37 Gaia 2300 | +400 ATK | 2300 -> 2700 |
+| 3011 Cestus of Dagla | 794 Dunames (Fairy) 1800 | equip only to a Fairy, +500 ATK | 1800 -> 2300 |
+| 3016 Gravity Axe - Grarl | 37 Gaia 2300 | +500 ATK | 2300 -> 2800 |
+| 3054 Butterfly Dagger - Elma | 37 Gaia 2300 | +300 ATK | 2300 -> 2600 |
+| 3081 Rod of Silence - Kay'est | 1 Mystical Elf 2000 DEF | +500 DEF | 2000 -> 2500 |
+| 3082 Shooting Star Bow - Ceal | 37 Gaia 2300 | -1000 ATK | 2300 -> 1300 |
+| 3096 Fuhma Shuriken | 468 Armed Ninja 300 | equip only to a Ninja, +700 ATK | 300 -> 1000 |
+| 3275 Bubble Blaster | 2556 Bubbleman 800 | only Bubbleman, +800 ATK | 800 -> 1600 |
+| 3279 Cyclone Boomerang | 2570 Wildheart 1500 | only Wildheart, +500 ATK | 1500 -> 2000 |
+| 3294 Neos Force | 2561 Neos 2500 | only Neos, +800 ATK | 2500 -> 3300 |
+
+Each cell declares one monster on the board, so the activation's target pick is not a choice and the designate-first
+trap cannot bite. 3008 Tryce was already measured in `sw2_equips.json` and is not repeated.
+
+The other thirteen equips are NOT in this file, with the reason each needs a different shape:
+- 3008 Tryce (already covered in sw2_equips), 3052 Flamberge: a discard as the cost, so the cell needs the pick declared.
+- 2879 Buster Rancher: its +2500 only exists during damage calculation against an Attack Position monster.
+- 2897 Raregold Armor, 2924 Metalsilver Armor: they restrict what the OPPONENT may do, so they need an opponent-side
+  drive (the same cross-side instrument gap as 3913's attack clause).
+- 2963 Autonomous Action Unit: Summons from the opponent's GY and equips the Summoned monster.
+- 2964 Demotion: changes Level by 2, not a stat.
+- 3017 Falling Down: takes control of the opponent's monster.
+- 3079 Rod of the Mind's Eye: changes battle damage to a fixed 1000, so it needs a battle.
+- 3217 Favorite Hero: conditional on a Field Zone card, and it grants ATK equal to original DEF.
+- 3287 Instant Neo Space: no stat change (it removes the End Phase shuffle).
+- 3312 Spark Blaster: a position change, not a stat.
+- 3913 Nibelung's Ring: measured separately above (equip green, attack clause waiting on the cross-side fixture).
