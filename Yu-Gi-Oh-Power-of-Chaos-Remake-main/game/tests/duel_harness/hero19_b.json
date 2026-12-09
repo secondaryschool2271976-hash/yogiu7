@@ -170,7 +170,7 @@
    }
   },
   {
-   "name": "3236 Skydive Scorcher: with Nova Master 3213 (2600) on my field it destroys the 4500 ATK Blue-Eyes 2620 and burns for 4500",
+   "name": "3236 Skydive Scorcher: with Nova Master 3213 (2600) on my field it destroys the 4500 ATK Blue-Eyes 2620 and burns for 4500 (no answers: the single Fusion target is picked by the engine)",
    "hand": [
     [
      3236
@@ -199,13 +199,46 @@
     "loc": "hand",
     "kind": "activate"
    },
-   "answers": [
-    1
-   ],
    "allow_open_prompt": true,
    "expect": {
     "p1.field.any:2620": false,
     "p1.lp": 3500
+   }
+  },
+  {
+   "name": "3236 CONTROL: the opponent monster is Avian 2555 (ATK 1000, below my 2600), so it is not destroyed and no burn",
+   "hand": [
+    [
+     3236
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3236,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.any:2555": true,
+    "p1.lp": 8000
    }
   },
   {
