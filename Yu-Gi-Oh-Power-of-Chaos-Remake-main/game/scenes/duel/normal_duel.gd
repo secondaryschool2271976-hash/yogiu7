@@ -1434,6 +1434,13 @@ func _step_online_timer(delta: float, presenting: bool) -> void:
 	_refresh_online_timer_hud()
 	# El reloj del rival se cuenta tambien aqui: si su turno pasa del limite con su gracia, o si
 	# mi reloj lleva demasiado tiempo pausado esperandole sin que llegue nada, no se le espera mas.
+	if _online_timer.must_concede() and not _forfeit_handled:
+		# Mi reloj llego a cero y mi cierre automatico no consigue cerrar el turno (un cuadro que no
+		# se puede contestar solo). La partida esta perdida por tiempo: se concede AQUI, antes de que
+		# la sesion se caiga, para que el jugador vea el motivo en vez de una desconexion sin cartel.
+		Lan.send_timeout_concede()
+		_finish_online_forfeit_win("timeout", true)
+		return
 	if _online_timer.opponent_stalled:
 		_finish_online_forfeit_win("timeout")
 

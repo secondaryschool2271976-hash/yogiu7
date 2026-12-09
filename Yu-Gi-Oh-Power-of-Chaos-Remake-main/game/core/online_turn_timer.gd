@@ -44,6 +44,9 @@ var auto_ends := 0
 ## reclamacion trae esta evidencia; sin ella no hay derrota.
 var opponent_auto_ends := 0
 var local_conceded := false
+## Cierres automaticos que NO consiguieron cerrar el turno (el motor no acepta la respuesta: un
+## cuadro que no se puede contestar solo). Es la unica senal de que el reloj a cero ya es derrota.
+var auto_fail := 0
 var opponent_conceded := false
 var draw := false
 
@@ -60,6 +63,14 @@ func note_opponent_auto_ends(count: int) -> void:
 	opponent_auto_ends = maxi(opponent_auto_ends, count)
 	opponent_conceded = opponent_auto_ends >= auto_end_threshold()
 	_update_draw()
+
+
+## Reloj a cero y el cierre automatico no consigue cerrar el turno: la partida esta perdida por
+## tiempo. Se concede en vez de dejar que la sesion se caiga, que es lo que dejaba al jugador sin
+## cartel (defecto reportado: "por que pierdo yo"). No se contesta el cuadro por el jugador: se
+## abandona el cuadro y se acaba el duelo.
+func must_concede() -> bool:
+	return auto_fail >= 1
 
 
 ## Un lado que lleva cierres automaticos seguidos hasta el umbral no puede reclamar la victoria:
@@ -100,6 +111,7 @@ func reset_turn(owner: int) -> void:
 	wait_stuck = 0.0
 	stall_elapsed = 0.0
 	opponent_stalled = false
+	auto_fail = 0
 
 
 ## `progressed`: llego un paquete del rival o el motor avanzo desde el paso anterior. Reinicia
@@ -149,6 +161,8 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 			elif not net_waiting:
 				auto_elapsed += delta
 				if auto_elapsed >= AUTO_RETRY_SEC:
+					# El cierre automatico no cerro el turno: se reintenta, y se anota.
+					auto_fail += 1
 					# Nunca dejar al jugador sin salida si un subestado raro impide cerrar el turno.
 					auto_ending = false
 					auto_elapsed = 0.0

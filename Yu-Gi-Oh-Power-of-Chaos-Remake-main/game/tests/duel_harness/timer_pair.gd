@@ -12,6 +12,7 @@ var _last := ""
 var _frozen := false
 var _unfrozen := false
 var _claimed := false
+var _shot := false
 
 
 func _arg(name: String, fallback := "") -> String:
@@ -92,6 +93,20 @@ func _run() -> void:
 			_frozen = true
 			scene.set_process(false)
 			_log("FROZEN at t=%.0f %s" % [el, _state()])
+		var shot := _arg("png", "")
+		if shot != "" and not _shot and scene != null and bool(scene.get("_forfeit_handled")):
+			# --shot: one screenshot of the result screen this client is showing. Needs a real renderer
+			# (xvfb-run, not --headless), because a headless viewport has nothing to read.
+			_shot = true
+			# El aviso de puntos del modo ranked se pinta encima del cartel durante 5 s y lo tapa:
+			# se espera a que se retire para fotografiar la pantalla tal como la ve el jugador.
+			await get_tree().create_timer(6.5).timeout
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var img: Image = get_viewport().get_texture().get_image()
+			img.save_png(shot)
+			_log("SHOT %s %dx%d text='%s' handled=%s" % [shot, img.get_width(), img.get_height(),
+				str(scene.get("_text")).substr(0, 60), str(scene.get("_forfeit_handled"))])
 		var claim_at := float(_arg("claim_at", "-1"))
 		if claim_at > 0.0 and not _claimed and el >= claim_at:
 			# --claim_at: this client runs the timer's own claim entry point, which is the single path the

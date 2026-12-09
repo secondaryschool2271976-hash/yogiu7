@@ -106,6 +106,7 @@ func _run() -> void:
 		_autoeend()
 
 	_claim_rule()
+	_stuck_autoeend()
 
 	if failures.is_empty():
 		print("reloj online: todas las comprobaciones pasan")
@@ -124,6 +125,23 @@ func _run() -> void:
 ## 9. La reclamacion por tiempo tal como la lee cada lado en normal_duel.gd. Las dos direcciones:
 ##    el que lleva sin jugar no puede reclamar, y una reclamacion con su cuenta al umbral es una
 ##    concesion suya (gana el que esperaba).
+## 10. Cierre automatico que no consigue cerrar el turno: reloj a cero con un cuadro abierto. Es el
+##     estado que dejaba al jugador sin cartel, asi que la concesion tiene que salir de aqui.
+func _stuck_autoeend() -> void:
+	var k := OnlineTurnTimer.new()
+	_advance(k, 119.0, 0)
+	_check("reloj a cero sin cerrar el turno todavia no concede", not k.must_concede(),
+		"must_concede=true con turn_left=%f" % k.turn_left)
+	_advance(k, 2.0, 0)
+	_check("el cierre automatico arranca al llegar a cero", k.auto_ending, "auto_ending=false")
+	_check("el primer intento todavia no concede", not k.must_concede(), "must_concede=true")
+	_advance(k, OnlineTurnTimer.AUTO_RETRY_SEC + 0.5, 0)
+	_check("un cierre automatico que no cierra el turno concede por tiempo", k.must_concede(),
+		"auto_fail=%d" % k.auto_fail)
+	_advance(k, 1.0, 1)
+	_check("un turno que si se cierra borra la concesion", not k.must_concede(), "auto_fail=%d" % k.auto_fail)
+
+
 func _claim_rule() -> void:
 	var r := OnlineTurnTimer.new()
 	_check("reclamacion con 2 cierres automaticos = concesion suya: gano yo",
