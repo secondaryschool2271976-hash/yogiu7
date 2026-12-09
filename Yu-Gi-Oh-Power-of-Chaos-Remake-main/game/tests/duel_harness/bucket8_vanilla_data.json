@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "VANILLA-DATA 2566 Elemental HERO Sparkman: the card DB row matches the printed 1600/1400 Level 4",
+   "note": "Printed text (assets/cards/extra_cards.json internal_id 2566): 'An Elemental HERO and a warrior of light who proficiently wields many kinds of armaments. His Static Shockwave cuts off the path of villainy.' A Normal monster with no effect, so no effect cell is owed - but a wrong stat row is as player-visible as a broken effect, and nothing has checked the vanilla class. This cell asserts the board the engine builds against the printed card: ATK 1600, DEF 1400, Level 4. Static readings, hence allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2566,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 1600,
+    "p0.def.0": 1400,
+    "p0.level.0": 4
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "VANILLA-DATA 81 Red-Eyes B. Dragon: the card DB row matches the printed 2400/2000 Level 7",
+   "note": "81 Red-Eyes B. Dragon is a BASE id: its printed numbers are NOT in this tree's card DB (the base pack is not here), so the reference for this cell is the printed card as carried in game/translations/arabic-cards.json, not common/db/cards.json. Printed ATK 2400, DEF 2000, Level 7. A mismatch here means the tree's own data disagrees with the printed card, which is exactly the bug worth catching. Static readings, hence allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 81,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 2400,
+    "p0.def.0": 2000,
+    "p0.level.0": 7
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

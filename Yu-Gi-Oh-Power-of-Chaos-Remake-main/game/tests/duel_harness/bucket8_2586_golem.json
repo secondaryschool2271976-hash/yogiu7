@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "GOLEM-2586 CLAIM: from the hand, Golem that Guards the Millennium Treasures places itself in the Spell/Trap zone as a face-up Continuous Spell",
+   "note": "Printed text (assets/cards/extra_cards.json internal_id 2586): 'The activation of your \"Millennium Ankh\" cannot be negated. You can only use each of the following effects of \"Golem that Guards the Millennium Treasures\" once per turn. If this card is in your hand: You can place it in your Spell & Trap Zone as a face-up Continuous Spell. While this card is a Continuous Spell...' This cell measures the hand-to-Spell/Trap placement only. Code: custom_effects_monsters_1.gd:831 (can_activate at loc hand). Expectation: the card leaves the hand and zone 5 of the Spell/Trap row holds 2586 (the pN.st.count reader returned 0 for the same board, so this cell reads the zone directly). Control in this file: a monster with no such clause (2555 Avian) in the same position is refused.",
+   "hand": [
+    [
+     2586
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2586,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.hand.has:2586": false,
+    "p0.field.5": 2586
+   }
+  },
+  {
+   "name": "GOLEM-2586 CONTROL: 2555 Avian in the hand has no such clause and the activation is refused",
+   "note": "One card changed from the claim cell: 2555 Elemental HERO Avian instead of 2586. Avian has no hand-to-Spell/Trap clause, so can_activate at loc hand must be false and nothing moves. Static readings, hence allow_static_expect. This is the red control for the claim: it shows the placement in the claim cell is 2586's own clause and not a route that moves any monster out of the hand.",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "pre": {
+    "p": 0,
+    "c": 2555,
+    "loc": "hand",
+    "z": 0,
+    "expect_can": false
+   },
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2555,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.field.5": 0
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
