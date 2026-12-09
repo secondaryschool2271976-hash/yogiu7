@@ -174,3 +174,204 @@ primitive (battle-phase skip), so it should not be started as a cell.
 Numbers to quote: **4 of 14 have effect code (3902, 3906, 3907, 3914); 10 are paper only.**
 Of the 4 with code, all have cells and all cells are green in this pass, with the two caveats
 above (no red run for 3902, brunhilde green across two runs rather than one).
+
+## 5. The 3902 red control (the half that was missing)
+
+One line, one run: `_bifrost_resolve(duel, p)` replaced by a comment inside the 3902 branch of
+`custom_effects_spells.gd:resolve`, nothing else touched, then the same file re-run on the same
+pack and harness. Result:
+
+    BF-A       expected 3800, got 2300  -> RED
+    BF-A-ONE   expected 2800, got 2300  -> RED
+    BF-A-CONTROL expected 2300, got 2300 -> GREEN (correct: it claims no gain)
+    FILE END declared=3 executed=3 failed_scenarios=2 unmeasured=0
+    EXIT code=1
+
+So the two green arms go red when the resolver is removed and the control does not, which is
+the discrimination the cells were missing. Source restored afterwards (`git status` clean,
+`_bifrost_resolve(duel, p)` back in place) and the green run of section 3 stands as the
+measured state.
+
+**3902 status: green cells plus a red control. The clause fires through the engine's own S/T
+path, tracks the banished count across 0/1/3, and the cells are shown to be able to fail.**
+
+Note on the readers used here: every key in `bifrost_cells.json` is `p0.atk.0`, which reads the
+engine's own ATK value, not `pN.canatk` (a custom-only predicate). No RED in this lane comes
+from a custom-predicate read on a native card.
+
+## 6. Card work, in the order main set (3904 first)
+
+### 3903 Valkyrie Sechste - implemented, measured, red control
+
+`custom_effects_monsters_2.gd`: IDS entry, `VALKYRIE_MONSTER_IDS` (3903-3908, membership by id,
+not by the word in the name), clause 1 in `on_summon_or_flip` (Special Summoned -> Special Summon
+1 Valkyrie from the Deck except itself, hopt slot 0), clause 2 in `can_activate`/`resolve` (Main
+Phase -> send the top 2 of the opponent's Deck to the GY, hopt slot 1).
+
+`sechste_cells.json`, one run, `EXIT code=0`, 4/4:
+
+    SEC-A           Monster Reborn returns Sechste; trigger summons 3906 from the Deck  GREEN
+    SEC-A-CONTROL   same board, answer NO -> nothing is summoned                        GREEN
+    SEC-B           field ignition mills 2 (p1.grave.count 0 -> 2)                      GREEN
+    SEC-B-CONTROL   hopt_seed spends slot 1 -> nothing is milled                        GREEN
+
+Red control: with the clause-1 trigger disabled the same file reads
+`!! expected p0.field.1 == 3906.0, got 0`, SEC-A RED, `EXIT code=1`. Source restored.
+
+### 3904 Valkyrie Sigrun - clause 2 implemented and measured, clause 1 is a NAMED GAP
+
+Clause 2 (Normal or Special Summoned -> Special Summon 1 Level 8 or lower Valkyrie from your
+hand or GY, hopt slot 1) is in `on_summon_or_flip`. The hand is asked first and the GY second,
+and the summon happens from the pile the player picked. `sigrun_cells.json`:
+SGR-A (Monster Reborn returns Sigrun, trigger summons 3906 from the hand) GREEN,
+SGR-A-CONTROL (same board, answer NO, the hand copy stays in hand) GREEN,
+`EXIT code=0`, 2/2 in one run. Red control: trigger disabled -> `expected p0.field.1 == 3906.0,
+got 0`, RED, `EXIT code=1`; source restored.
+
+**Clause 1 is not implemented.** "If this card is in your hand: You can target 1 face-up
+Spell/Trap you control; send it to the GY, and if you do, Special Summon this card" is a hand
+ignition with a player-chosen target. The two hand-summon precedents in this module (3206 Neo
+Bubbleman, 3296 Neos Wiseman) both work only because the card's text fixes the cost and no
+picker opens inside the engine's hand-summon path; I did not want to guess that a picker is
+safe there without a run to prove it, so this half is marked at the IDS line and left out.
+That is the half that still does nothing on the ladder decks.
+
+### Harness rules learned the hard way here (each cost at least one run)
+
+- A monster's field ignition is driven as `{kind: "activate", loc: "field", z: N, settle: true}`,
+  the shape `hero97_infernal_gainer.json` uses. `card_action` with `action: 1` is the flip/menu
+  entry: the card resolved nothing, the cell read RED, and two runs went into that.
+- `Duel.answer_dialog` reads `1` as Yes and anything else as No. A cell that declares
+  `answers: [0]` against an "Activate the effect of ...?" dialog is measuring the decline.
+  SEC-B read RED for exactly this until it declared `answers: [1]`.
+- A control whose claim is "the number does not move" is UNMEASURED unless the cell declares
+  `allow_static_expect`.
+- Designate answers pick the first legal target in the engine's list, so a cell that needs a
+  named target must leave it as the only legal one. SGR-A does: the hand holds one legal
+  Valkyrie and the GY holds only Sigrun, which is Level 9 and out of the bound.
+
+### 3905 Valkyrie Erste - clause 2 implemented and measured, clause 1 is a NAMED GAP
+
+Clause 2 ("If you control a Valkyrie monster other than Valkyrie Erste: You can banish 1 monster
+from your opponent's GY, then this card's ATK becomes the banished monster's original ATK, until
+the end of this turn") is in `can_activate`/`resolve` on the field-ignition branch, hopt slot 1.
+`can_activate` holds the printed condition (another face-up Valkyrie under this player's control)
+and "there is a monster in the opponent's GY", so the effect cannot open with nothing to resolve.
+The original ATK is read **before** the banish: `banish_from_pile` shifts the pile, so the index
+the pick returned stops naming the same card afterwards. It is `orig_stat`, not `eff_atk`, so a
+monster that was boosted while it was on the field still contributes its printed number.
+
+`erste_cells.json`, both cells in one run, `EXIT code=0`:
+- ERS-A GREEN: Erste (1600) plus 3906 face-up, one monster in the opponent's GY (81, original
+  ATK 2400) -> `p0.atk.0` reads 2400 and `p1.banish.has:81` is true. Two claims, so a green
+  cannot come from the ATK alone. The GY holds one legal monster, so the designate has one legal
+  target and the cell is not reading whichever row the engine listed first.
+- ERS-A-CONTROL GREEN: the same board and the same GY with Erste alone. `can_activate` reads
+  false and the act is refused; ATK stays 1600 and nothing is banished. It declares
+  `allow_static_expect` because its claim is that the number does not move.
+
+Red control: with the resolver branch disabled (`if false and cid == 3905`) the same run reads
+`expected p0.atk.0 == 2400.0, got 1600` and `expected p1.banish.has:81 == true, got false`, ERS-A
+RED, `EXIT code=1`; the control cell stayed green; source restored, no other diff.
+
+**Clause 1 is not implemented, and it is not just unimplemented - it has no reachable path.**
+"If this card is Special Summoned from your hand by a Spell effect: You can target 1
+'Mischief of the Time Goddess' in your GY; add it to your hand." Two reads would carry it, and both exist:
+`ss_src_loc` (set in `special_summon_from_pile`, custom_duel_ops.gd:3372, read inside the summon
+hook by monsters_1.gd:2038 for the hand case) says the summon came from the hand, and
+`summon_source` (custom_duel_ops.gd:2415) names the summoner. But every `special_summon_from_pile`
+call with `LOC_HAND` in `custom_effects_spells.gd` is card-specific - Elemental HEROes (3162 Fake
+Hero, 3171 HERO's Bond, 3274 Rose Bud), Red-Eyes, Level 7s, unions, rituals - and **no Spell in
+the pool special summons a Valkyrie from the hand**. The trigger therefore cannot fire on any
+real card, so a handler for it could never be measured green and its red control could never be
+shown. Building it would be exactly the half-written handler that reads as done. Left at the IDS
+line as a named gap.
+
+One thing worth recording for whoever picks this up: `summoned_by` (the zone record
+`summon_source` reads first) is written only from `state["native_intent"]` in `f5422b0`
+(duel_prims.gd:606), so the **custom** Spell path writes no record at all. A custom-Spell
+hand summon would have to be read from `state["resolving_card"]` inside the hook, which is the
+second branch of `summon_source`, not the record.
+
+### 3908 Valkyrie Erda - both continuous clauses implemented and measured
+
+The printed text is three things: "You can only control 1 Valkyrie Erda", the -1000 ATK on the
+opponent's face-up monsters while Erda was Special Summoned by the effect of a "Valkyrie" card,
+and the replacement that banishes a card destroyed by battle or card effect that would be sent
+to the opponent's GY.
+
+**The gate.** Both working clauses hang on the same condition, so it is one reader
+(`erda_qualifies` / `erda_controlled`) over a zone flag `erda_valk_src`. The flag is written by
+`note_valkyrie_summon` from the Valkyrie card's own summon route (Sigrun's clause 2 and Sechste's
+clause 1 both call it with the zone the summon landed in), **not** from `summon_source` at the
+summon hook. That was measured, not assumed: in the chain Monster Reborn revives Sigrun and
+Sigrun's trigger summons Erda, the hook-time read answers `state=id cid=1008` - the OUTER
+resolving card - for both placements, so a gate read there would name Monster Reborn instead of
+the Valkyrie card. `ERA-PROBE` in `erda_cells.json` asserts that read, so if `summon_source` ever
+starts naming the inner card the cell says so instead of silently changing what the gate means.
+
+**The drain** is in `team_bonus`, not `modify_continuous`, for the same reason Sunrise (3182) is:
+`modify_continuous` is only consulted for a card `handles()` accepts, and the monsters this
+debuff lands on are the OPPONENT's, usually in no IDS list.
+
+**The replacement** is a destination redirect in `destroy_zone`, placed after every protection
+and after the engine's own destroy primitive, so the card is still destroyed and its destroyed
+hooks still fire; it then leaves the GY for the banish pile through the shared
+`banish_destroyed_from_gy` retry, which exists because the Core engine lands a battle-destroyed
+card in the GY after its destroyed hooks. It is gated on the OPPONENT's qualifying Erda, so a
+card destroyed on Erda's own side still reaches its owner's GY. It is not applied on the
+send-to-GY route (`send_zone_to_gy`), because the print says "destroyed".
+
+`erda_cells.json`, 4/4 in one run, `EXIT code=0`:
+- ERA-A GREEN: Monster Reborn revives Sigrun (3904) from the GY, Sigrun's trigger Special Summons
+  Erda (3908, Level 8) from the hand, and the opponent's 81 reads 2400 - 1000 = **1400**. The cell
+  also asserts `p0.zflag.1.erda_valk_src` = 1, so a green cannot come from the drain happening to
+  read 0.
+- ERA-A-CONTROL GREEN: Erda on the same board, revived by Monster Reborn instead of summoned by a
+  Valkyrie card -> the opponent's monster stays at 2400. It removes the summon SOURCE, not the
+  card, and declares `allow_static_expect` because its claim is that the number does not move.
+- ERA-B GREEN: with a qualified Erda, the opponent's destroyed monster is in `p1.banish` and not in
+  `p1.grave`; and a card destroyed on Erda's own side (Sigrun) is in `p0.grave` and not in
+  `p0.banish`. The second half is the guard: the redirect is not a blanket banish.
+- ERA-PROBE GREEN: the hook-time `summon_source` read described above.
+
+Red controls, measured separately, both on the same tree and run line: with the drain disabled
+(`if false and erda_controlled(...)` in `team_bonus`) ERA-A reads `expected p1.atk.0 == 1400.0, got
+2400`; with the redirect disabled in `destroy_zone` ERA-B reads `expected p1.banish.has:81 == true,
+got false` and `expected p1.grave.has:81 == false, got true`. Both RED, `EXIT code=1`, the other
+cells unchanged. Source restored after each.
+
+**"You can only control 1 Valkyrie Erda" is NOT implemented.** It is a summon gate (refuse a
+second copy while one is face-up), not a continuous clause, and the two precedents in this tree
+(2684 Winged Kuriboh LV9) put it in the summon path of the card's own module. Erda has no
+ignition, so nothing is routed for it today and the restriction does nothing. Named here rather
+than guessed at.
+
+Regression after this change: `sechste_cells` 4/4, `sigrun_cells` 2/2, `erste_cells` 2/2 and
+`zz_engine_gap_summon_source_read` 1/1, all `EXIT code=0`.
+
+### 3904 clause 1 - the hand-ignition attempt, not implemented, and what it measured
+
+I implemented the route main specified (custom-layer hand ignition: `can_activate` at `loc == LOC_HAND`
+with the face-up Spell/Trap predicate, `resolve` picks the target, sends it to the GY, then
+`special_summon_from_pile` from the hand) and **reverted it**: I could not get it measured in the
+time left, and an unmeasured handler in the tree is worse than none. What the attempt did
+establish, both measured, is where the next person should start:
+
+1. **The engine's hand menu cannot reach a monster's hand ignition.** Driven through the engine's
+   own hand action (`st_native hand_activate`), Sigrun in the hand with a face-up Spell/Trap on the
+   field reads `mask=0xc11` - bit 8, the activate bit that a hand Spell carries (Monster Reborn
+   reads `mask=0x18`), is **not set** for a monster. So the "activate effect" action is never
+   offered for this card and a cell cannot drive it that way. That is exactly why this has to be a
+   custom-layer ignition rather than the engine's hand-summon path.
+2. **Driving the custom layer directly at `loc=hand`** (`{"kind": "activate", "loc": "hand",
+   "card": 3904}` - the harness calls `CustomCardEffects.can_activate(eng, p, cid, loc, z, ctx)`
+   itself) read `can_activate: false` with the Spell/Trap in zone 5 and no target otherwise. So the
+   arm is either not being reached or its target predicate refuses that board. The next step is a
+   two-cell probe: the same board with the S/T declared and one with the predicate relaxed, to
+   separate "the arm is not reached" from "`is_face_up` on a Spell/Trap zone refuses the fixture's
+   card" - the fixture places the S/T with `{"card": N, "zone": 5, "c": 0}`, and whether that lands
+   face-up on this engine is the open question, not a fact I measured.
+
+Nothing of the handler is in the tree: `git diff` on the module is empty for this clause, and the
+probe cells were deleted with it.
