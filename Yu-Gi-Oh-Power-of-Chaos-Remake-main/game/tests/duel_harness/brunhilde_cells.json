@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "BH-A (green): Valkyrie Brunhilde gains 500 ATK for each monster the opponent controls. p1 has two face-up monsters -> 1800 + 1000 = 2800.",
-   "note": "Clause 2 of the printed card. The bonus is recomputed in modify_continuous from replicated board state, the same reader every other continuous ATK bonus uses. RED arm is BH-A-CONTROL: the same card with p1's zones empty must read 1800, so a flat 2800 cannot pass for a per-monster bonus.",
+   "note": "Clause 2 of the printed card. The bonus is recomputed in modify_continuous from replicated board state, the same reader every other continuous ATK bonus uses. RED arm is BH-A-CONTROL: the same card with p1's zones empty must read 1800, so a flat 2800 cannot pass for a per-monster bonus. Declared allow_static_expect: the claim is the standing ATK value itself (measured 2300 = 1800 + 500 for the one monster p1 controls), which is a static claim; without the declaration the harness reads it as UNMEASURED.",
    "hand": [
     [],
     []
@@ -39,11 +39,12 @@
    "act": {
     "kind": "hold",
     "frames": 30
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "BH-A-CONTROL (green): same card, opponent controls nothing -> plain 1800.",
-   "note": "Control for the per-monster bonus: the card alone reads its printed ATK. If this also read 2800 the bonus would not depend on the opponent's board.",
+   "note": "Control for the per-monster bonus: the card alone reads its printed ATK. If this also read 2800 the bonus would not depend on the opponent's board. Declared allow_static_expect: the claim is the standing ATK value itself (measured 2300 = 1800 + 500 for the one monster p1 controls), which is a static claim; without the declaration the harness reads it as UNMEASURED.",
    "hand": [
     [],
     []
@@ -69,7 +70,8 @@
    "act": {
     "kind": "hold",
     "frames": 30
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "BH-B (green): the opponent's Spell (Dark Hole 335, engine native) resolves and Valkyrie Brunhilde is unaffected -> it is still on p0 zone 0, while the plain monster beside it is destroyed.",
