@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "3078 Pandemonium: with it face-up, the Archfiend's Standby Phase LP payment does not happen (LP stays 8000)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3048,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3078,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "frames": 160,
+      "expect": {
+       "p0.lp": 8000
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "note": "Printed text: neither player has to pay LP during the Standby Phase for Archfiend monsters. 3048 Skull Archfiend of Lightning is the Archfiend and 3078 is face-up in the Field Zone (no c flag, so it is face-up)."
+  },
+  {
+   "name": "CONTROL 3078 absent: the same Archfiend pays in the Standby Phase (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3048,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control: same Archfiend, no Pandemonium, the same LP claim - the payment must take it to 7500."
+  }
+ ]
+}

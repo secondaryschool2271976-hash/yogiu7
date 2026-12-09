@@ -677,3 +677,22 @@ cross-side drive), 2963 Autonomous Action Unit and 3017 Falling Down (outside th
 activation goes to the engine's designate window; preequip cannot start a link across sides), 3287 Instant Neo Space
 (no stat change; the clause is about the End Phase shuffle), 3312 Spark Blaster (its effect changes a battle position
 during a Main Phase, which is a second act the cell cannot take).
+
+## 3078 Pandemonium, second clause: the Standby LP payment - MEASURED GREEN with a control
+
+`lane3_3078_pandemonium_lp.json`, both cells GREEN:
+
+    with Pandemonium face-up in the Field Zone:  p0.lp stays 8000   (asserted+2)
+    CONTROL without it:                          p0.lp goes to 7500  (the claim fails as intended)
+
+So the printed "neither player has to pay LP during the Standby Phase for Archfiend monsters" holds, proved by the pair.
+Caveat the harness printed itself: the `next_turn` step lands after the M1 phase byte without passing a real phase
+transition ("use engine_standby when a per-phase effect must actually run"), so the pair proves the PAYMENT difference
+and not the phase route; a cell built on `engine_standby` would be the stronger form.
+
+## 2963 Autonomous Action Unit - UNMEASURED, one line
+
+2963 is outside the custom equip switch, so its activation goes to the engine's own designate window, which a cell
+cannot answer (same class as 303). Its effect Summons from the OPPONENT's Graveyard and then equips the Summoned monster,
+which is a cross-side link, and `preequip` can only link a card to a monster on the same side (harness 3612). No route on
+this tree, so it stays unmeasured with the reason named rather than with a red that blames the card.
