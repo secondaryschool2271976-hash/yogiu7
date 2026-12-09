@@ -2392,8 +2392,6 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		return true # Dark Sanctuary: a Spirit Message monster is unaffected by native card effects too
 	if dh_turn_protected(duel, p, z):
 		return true
-	if dh_turn_protected(duel, p, z):
-		return true
 	if yubel_loving_protected(duel, p, z):
 		return true # Yubel - The Loving Defender Forever (3233): cannot be destroyed by card effects
 	if wiseman_protected(duel, p, z):
@@ -2609,6 +2607,8 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# The Seal of Orichalcos (3915): once per turn it cannot be destroyed by a card effect. Sits first because it is
 	# the card's own protection and it spends the turn's use; a battle destruction is not a card effect.
 	if not by_battle and orichalcos_destroy_protect(duel, p, z):
+		return false
+	if dh_turn_protected(duel, p, z):
 		return false
 	if yubel_loving_protected(duel, p, z):
 		return false

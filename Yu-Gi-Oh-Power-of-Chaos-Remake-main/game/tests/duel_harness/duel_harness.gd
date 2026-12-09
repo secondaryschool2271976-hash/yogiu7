@@ -8125,6 +8125,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var _deq: Dictionary = CustomDuelOps.state(eng).get("equip_links", {})
 				print("  DIAG_EQUIP after=%df p%d st_zones=%s gy=%s equip_links=%s | %s" % [int(stp.get("frames", 5)), spp, str(_dz), str(_dgy), str(_deq), _state(eng).substr(0, 200)])
 				continue
+			elif sop == "summon_hook":
+				# A second act for a clause that needs a summon and then something else on the SAME board (3916 clause 2
+				# is the first: Special Summon it, then destroy another monster and read whether it survived). It runs the
+				# dispatch the engine itself runs on a summon, so the cell does not have to fake the hook. Off by default:
+				# only a step that names this op runs it, no existing cell names it, and so no existing cell changes
+				# behaviour or its md5 contribution.
+				var sh_cid: int = _id(stp["card"])
+				var sh_p: int = int(stp.get("p", spp)) & 1
+				var sh_z: int = int(stp["z"])
+				var sh_how: String = str(stp.get("how", "special"))
+				CustomCardEffects.on_summon_or_flip(eng, sh_p, sh_z, sh_cid, sh_how)
+				_idle(duel, 2000)
+				for _hf in int(stp.get("frames", 60)):
+					duel.frame()
+				print("  ST_NATIVE summon_hook id=", sh_cid, " p=", sh_p, " z=", sh_z, " how=", sh_how, " -> ", _state(eng))
+				_check_expect(eng, stp)
+				continue
 			elif sop == "send_gy" or sop == "destroy":
 				# Remove the card in S/T/monster zone z of player p through the engine route (send_zone_to_gy) or the
 				# destroy route (destroy_zone), then let the frames run so the engine's controller recalculation settles.

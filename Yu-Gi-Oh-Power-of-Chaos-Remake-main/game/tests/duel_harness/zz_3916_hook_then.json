@@ -1,0 +1,94 @@
+{
+ "scenarios": [
+  {
+   "name": "zz_3916_hook_protects_a_destiny_hero_from_effect_destruction",
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3622,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3916,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_hook",
+      "card": 3916,
+      "p": 0,
+      "z": 0,
+      "how": "special"
+     },
+     {
+      "op": "destroy",
+      "card": 3622,
+      "p": 0,
+      "z": 1,
+      "expect": {
+       "p0.field.1": 3622
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3622
+   }
+  },
+  {
+   "name": "zz_3916_hook_control_normal_summon_does_not_protect",
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3622,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3916,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_hook",
+      "card": 3916,
+      "p": 0,
+      "z": 0,
+      "how": "normal"
+     },
+     {
+      "op": "destroy",
+      "card": 3622,
+      "p": 0,
+      "z": 1,
+      "expect": {
+       "p0.field.1": 0
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  }
+ ]
+}
