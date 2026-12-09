@@ -471,3 +471,7 @@ here now. Re-running the two cells on it (`sp2_b22.json`):
 
 Both stay UNMEASURED with "designate queue fires but does not close the window (harness fc1bac94)". The cells are
 committed and ready to re-run when that is fixed.
+
+**Regression on the new harness.** Two cells re-run on `fc1bac94` (`sp2_b23.json`) stay green: 300 Legendary Sword on
+40 still reads 40@1700, and 1160 Premature Burial still pays 800 LP and summons 40. So the harness move did not move
+any verdict this lane had already measured.
