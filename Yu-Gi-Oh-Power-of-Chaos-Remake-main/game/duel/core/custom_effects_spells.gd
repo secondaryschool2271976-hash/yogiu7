@@ -480,7 +480,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) >= 2 and _count_extra_in_gy(duel, p) >= 2
 	if cid == 3170: # Fifth Hope
 		return _fh_gy_count(duel, p) >= 5
-	if cid == 2646: # Skyscraper 2 - Hero City: needs a free monster zone and an "Elemental HERO" in the GY that was destroyed by battle (same predicate as the resolver)
+	# Skyscraper 2 - Hero City: needs a free monster zone and an "Elemental HERO" in the GY that was destroyed by
+	# battle (same predicate as the resolver). MEASURED 2026-12-09: this predicate is the card's FACE-UP ignition
+	# effect, and it was applied to the hand activation too, so a Field Spell that must always be playable from the
+	# hand answered can_activate=false with an empty GY and could not be played at all (cell sp2_field.json, red on
+	# the unpatched tree, green with the loc guard).
+	if cid == 2646 and loc != CustomDuelOps.LOC_HAND:
 		return CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.was_battle_destroyed(d, p, CustomDuelOps.raw_id(d, idx))) >= 0
 	if cid == 3171: # HERO's Bond
 		var hb_up: bool = false

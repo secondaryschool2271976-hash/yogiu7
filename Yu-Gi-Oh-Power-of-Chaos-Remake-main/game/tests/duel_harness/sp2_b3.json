@@ -1,0 +1,271 @@
+{
+ "scenarios": [
+  {
+   "name": "2808 Hieroglyph Lithograph: pay 1000 LP",
+   "hand": [
+    [
+     2808
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2808,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 7000
+   }
+  },
+  {
+   "name": "2810 Card Shuffle: pay 300 LP",
+   "hand": [
+    [
+     2810
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2810,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 7700
+   }
+  },
+  {
+   "name": "2743 Emergency Provisions: send own S/T (2521) to GY, +1000 LP",
+   "hand": [
+    [
+     2743
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2743,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 9000,
+    "p0.grave.has:2521": true
+   }
+  },
+  {
+   "name": "2520 Book of Moon: target face-up 7 -> face-down",
+   "hand": [
+    [
+     2520
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.up.0": false
+   }
+  },
+  {
+   "name": "2647 Smashing Ground: opponent's only monster is destroyed",
+   "hand": [
+    [
+     2647
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2647,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "2786 The Warrior Returning Alive: Warrior 2555 in GY -> hand",
+   "hand": [
+    [
+     2786
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2786,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.grave.has:2555": false
+   }
+  },
+  {
+   "name": "2725 Reinforcement of the Army: lvl4 Warrior 2555 from deck -> hand",
+   "hand": [
+    [
+     2725
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2725,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.has:2555": true
+   }
+  },
+  {
+   "name": "2752 Magic Reflector: a counter on the face-up Spell at z5",
+   "hand": [
+    [
+     2752
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2752,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.counter.5": 1
+   }
+  },
+  {
+   "name": "2547 Dimension Fusion: pay 2000, the banished monster comes back",
+   "hand": [
+    [
+     2547
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2547,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 6000
+   },
+   "banish": [
+    [
+     7
+    ],
+    []
+   ]
+  },
+  {
+   "name": "2722 Creature Swap: control of the two monsters swaps",
+   "hand": [
+    [
+     2722
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2722,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.0": 2000,
+    "p1.field.0": 7
+   }
+  }
+ ]
+}

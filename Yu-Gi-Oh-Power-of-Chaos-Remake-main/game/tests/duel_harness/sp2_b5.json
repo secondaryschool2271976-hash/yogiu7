@@ -1,0 +1,247 @@
+{
+ "scenarios": [
+  {
+   "name": "2598 Lightning Vortex: discard 1, destroy the opponent's face-up monster",
+   "hand": [
+    [
+     2598,
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2598,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2748 Dragon's Gunfire: with a Dragon, take the 800-damage option",
+   "hand": [
+    [
+     2748
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2748,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.lp": 7200
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2775 Stamping Destruction: Dragon + opponent's S/T -> destroyed and 500 damage",
+   "hand": [
+    [
+     2775
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2775,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.lp": 7500
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2522 Brain Control: pay 800, take the opponent's monster",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2522,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 7200,
+    "p0.field.any:7": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2653 The Breaking Ruin Boss: Special Summon Obelisk 2500 from the hand",
+   "hand": [
+    [
+     2653,
+     2500
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2653,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.any:2500": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2597 Level Limit - Area B: the Level 8 monster is changed to Defense Position",
+   "hand": [
+    [
+     2597
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2597,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atkpos.0": false
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2698 The A. Forces: two Warriors you control -> +400 ATK",
+   "hand": [
+    [
+     2698
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2698,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

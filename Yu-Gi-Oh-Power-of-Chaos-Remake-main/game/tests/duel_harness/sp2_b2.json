@@ -1,0 +1,281 @@
+{
+ "scenarios": [
+  {
+   "name": "1422 Lightning Blade: native equip to 7 -> ATK 1600",
+   "phase": 2,
+   "hand": [
+    [
+     1422
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1422,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1422,
+      "frames": 140,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.atk.0": 1600
+   }
+  },
+  {
+   "name": "1420 Mask of Brutality: native equip to 7 -> ATK 1800 DEF -200",
+   "phase": 2,
+   "hand": [
+    [
+     1420
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1420,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1420,
+      "frames": 140,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.atk.0": 1800
+   }
+  },
+  {
+   "name": "1450 Mage Power: native equip to 7, one own S/T -> ATK 1300",
+   "phase": 2,
+   "hand": [
+    [
+     1450
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1450,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1450,
+      "frames": 140,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.atk.0": 1300
+   }
+  },
+  {
+   "name": "1449 United We Stand: native equip to 7 with 2 monsters -> ATK 2400",
+   "phase": 2,
+   "hand": [
+    [
+     1449
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1449,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1449,
+      "frames": 140,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.atk.0": 2400
+   }
+  },
+  {
+   "name": "2697 A Legendary Ocean: activate, WATER monster 1700 -> 1900",
+   "hand": [
+    [
+     2697
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2851,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2697,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.10": 2697,
+    "p0.atk.0": 1900
+   }
+  },
+  {
+   "name": "2646 Skyscraper 2 - Hero City: activate from hand lands in the field zone",
+   "hand": [
+    [
+     2646
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.10": 2646
+   }
+  },
+  {
+   "name": "2680 Wedju Temple: activate from hand lands in the field zone",
+   "hand": [
+    [
+     2680
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2680,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.10": 2680
+   }
+  },
+  {
+   "name": "2760 Array of Revealing Light: activate, declare a Type (list pick 0) and land in the field zone",
+   "hand": [
+    [
+     2760
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2760,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.10": 2760
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}
