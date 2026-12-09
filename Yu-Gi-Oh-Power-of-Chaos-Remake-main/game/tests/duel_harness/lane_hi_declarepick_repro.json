@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "2737 declare_picks [0]: the cell declares row 0 (pay 100), the payment and the ATK drop track that row",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 57,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "declare_picks": [
+     0
+    ],
+    "ctx": {
+     "event": "damage_step",
+     "my_z": 0,
+     "opp_z": 0
+    }
+   },
+   "expect": {
+    "p0.lp": 7900,
+    "p1.atk.0": 2200
+   }
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "scenarios": [
+  {
+   "name": "396 Leghul (300 ATK, 'may attack your opponent's Life Points directly') attacks the PLAYER while P1 controls 2000 Blue-Eyes in face-up Defence: 300 to P1, Blue-Eyes untouched",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 396,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 200,
+      "expect_legal": true,
+      "expect_route": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7700,
+    "p1.field.0": 2000,
+    "p0.direct.0": true
+   }
+  },
+  {
+   "name": "CONTROL same board with 2555 Elemental HERO Avian (1000 ATK, no direct-attack clause): the engine's own predicate says no, nothing is declared on the player, no LP moves",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 60,
+      "expect_legal": false,
+      "expect_route": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.direct.0": false
+   }
+  },
+  {
+   "name": "CONTROL (must fail): the same Leghul board declared as NOT a direct attacker - the predicate assertion is the thing that bites",
+   "expect_fail": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 396,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 200,
+      "expect_legal": false,
+      "expect_route": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7700
+   }
+  }
+ ]
+}

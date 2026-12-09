@@ -22,7 +22,7 @@ placement command splits on the zone before it reads `c`. In an S/T zone only on
 is set only at `c == 0`. In a monster zone `c` is (position, face-up bit): `c = 1` is position 1 with the bit set
 (face-up defence), `c = 11` is position 1 with it clear (face-down defence).
 
-Measured, both halves: the same Trap (2522) at p1 zone 5 reads `5: "2522"` at `c: 0` and `5: "2522(fd)"` at
+Measured, both halves: the same card (2522 Brain Control, a NORMAL SPELL, not a Trap) at p1 zone 5 reads `5: "2522"` at `c: 0` and `5: "2522(fd)"` at
 `c: 11` and at `c: 1` (`batch_54_z_cbyte.json`, evidence for the S/T case only). Monster 2555 at p0 zone 0 reads
 `0: "2555@1000"` at `c: 0` and at `c: 1`, and `0: "2555(fd)@1000"` at `c: 11` (`batch_54_z_cbyte_monster.json`).
 Note the limit of the print: the state line shows the face-up bit but not attack versus defence, so a cell that
@@ -1977,6 +1977,18 @@ Measured on flip_blanks.json cell `1116 Spear Cretin`, which carries both keys: 
 So a green on this cell does not say which key answered it, and a lane that copies `answers: [1]` from it copies the
 key that does nothing on this act kind. A "read" is not "used": until a counter fires where the value decides
 something, a declaration that is read and ignored looks exactly like one that was consumed.
+
+## A cell that declares a pick and measures a value that tracks its row owns that window (2026-12-09)
+
+`AUTO-ANSWERED PROMPT` and `UNCONSUMED DECLARATION` are instrument lines, not evidence about a card. When a cell
+declares a pick (`declare_picks` / `pick_ids` / `list_picks`) and its measured value tracks the row it declared, the
+choice is the cell's, and the flag alone does not prove the engine chose. The counter that decides it is
+`_decl_consumed_dlg`, credited where the declaration is written; the declare-picker route credited it AFTER popping the
+row, so a cell that declared exactly one row credited nothing and read `credited_dlg=0` with an `AUTO-ANSWERED`
+accusation. Measured 2026-12-09 on 2737 with `declare_picks: [0]`: `PUMP ANSWERS declare=row0->0`, `p0.lp 7300` and
+`p1.atk.0 1600` both tracking the row, and the accusation printed anyway. Fixed 2026-12-09. If a cell prints the
+accusation while its value tracks its declared row, read the `ANSWERS ... consumed=` line first and report the
+counter; do not rewrite the cell to satisfy the flag.
 
 ## A declared pick that equals the engine's default proves nothing (2026-12-09)
 

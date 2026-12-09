@@ -1,0 +1,14 @@
+{"scenarios": [
+ {"name": "2769 Fatal Abacus face-up: a monster DESTROYED from p1's field sends its controller 500 - the engine's own destroy route fires the sent-to-GY trigger",
+  "hand": [[], []], "field": [[{"card": 2769, "zone": 5, "c": 0}], [{"card": 2000, "zone": 0, "c": 0}]], "first": 0,
+  "act": {"kind": "st_native", "p": 0, "steps": [{"op": "destroy", "p": 1, "z": 0, "frames": 60}]},
+  "expect": {"p1.field.0": 0, "p1.grave.has:2000": true, "p1.lp": 7500}},
+ {"name": "CONTROL same board, the same monster SENT to the GY with the send_gy route instead: the trigger is the same event family, so the 500 must land here too",
+  "hand": [[], []], "field": [[{"card": 2769, "zone": 5, "c": 0}], [{"card": 2000, "zone": 0, "c": 0}]], "first": 0,
+  "act": {"kind": "st_native", "p": 0, "steps": [{"op": "send_gy", "p": 1, "z": 0, "frames": 60}]},
+  "expect": {"p1.field.0": 0, "p1.grave.has:2000": true, "p1.lp": 7500}},
+ {"name": "CONTROL (no 2769 on the board): the same destroy moves the monster and moves no LP, so the 500 above is the card's",
+  "hand": [[], []], "field": [[], [{"card": 2000, "zone": 0, "c": 0}]], "first": 0,
+  "act": {"kind": "st_native", "p": 0, "steps": [{"op": "destroy", "p": 1, "z": 0, "frames": 60}]},
+  "expect": {"p1.field.0": 0, "p1.grave.has:2000": true, "p1.lp": 8000}}
+]}
