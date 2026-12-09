@@ -250,3 +250,20 @@ fixed**, because none was established as a card defect; "fixing" one of the two 
 
 No card is called fixed or broken without a green (or red) cell produced in this environment, and a green without a control
 is reported as a green, not as proof. Everything in the handler census is labelled a code read.
+
+## Attempt to measure the eight NO HANDLER cards, and why it could not be scored
+
+I wrote `_lane3_nohandler.json` (not committed: it produces no scorable verdict): eight cells, one per no-handler card,
+`act {kind: activate, loc: hand}` with `expect_can: false` and the card still in hand, plus positive controls on the same
+board shape.
+
+Measured: the **2984 Spellbook Organization control is GREEN** (`can_activate: true`, the card leaves the hand), so the board
+shape is valid and the hand slot is not the problem. The eight cells came back **UNMEASURED**, not GREEN: this harness will
+not score an act it refused, so "the card cannot be activated" has no green form in the `activate` act. A first control
+(2863 Terraforming) was RED for a different reason - `can_activate: false` on that board - which is the trap the rule about
+controls exists for: without it the eight UNMEASURED cells would have read as proof.
+
+So the eight stay a **code read**: no reference to the id in `duel/core/*.gd`. Turning that into a measurement needs either
+an act that reports `can_activate` without attempting the activation, or `ids_census` extended to the extra-card router.
+The second is cheaper: `ids_census` already reads the four effect files and their `IDS` arrays, and the eight ids are absent
+from both, which is a code read it can print as a count.
