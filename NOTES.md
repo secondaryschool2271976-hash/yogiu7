@@ -724,3 +724,16 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 **القرار:** الأربعة **UNMEASURED** لحد ما فرع الـinstrument يقفل النقص. مافيش حكم كارت منهم، ومافيش سطر changelog.
 
 **عن الـpin:** `493a61eb` **مدموج ومدفوع فعلًا** على `release/next` من ناحيتي (`081adb96`)، وtip دلوقتي `f54ae3c9` بهارنس **`d7ecdff7`**. اللي بيسحب لازم يجيب `lane/harness-instrument-2026-12-09` (أو `release/next`)، مش الـsha لوحده.
+
+
+### 11.46 صفوف traps-2 الجديدة — **كلها PROVISIONAL** (الفرع على `3f29005b`)
+
+**12 صف** من `lane/traps-2-2026-12-09` tip **1e75118b**، الباتش محفوظ عند main في `/downloads/lane2_r21_r27-6e11d0d1.patch`. كل صف **أخضر بكنترول رجع أحمر فعلًا** — ده المعيار.
+
+**WORKS:** 2715 Disappear، 2734 Bad Reaction to Simochi (الـ500 كسب بتبقى 500 ضرر: 7500 مقابل كنترول 8500)، 2787 Blast with Chain، 2792 Dark Coffin، 2798 Trap of Board Eraser، 2869 Non Aggression Area، 3007 Altar for Tribute، 3012 Really Eternal Rest، 3015 Ojama Trio، 3024 Interdimensional Matter Transporter.
+
+**UNMEASURED بأسباب في الـfixture (مش أحكام كروت):** 2952 Physical Double محتاج دور الخصم والهارنس مابيحرّكش البايت ده لسه؛ 2985 The Spell Absorbing Life محتاج وحش مستور وإدخال `c=1` في الملعب بينزل مكشوف في وضع yugi؛ 2856 Pharaoh's Treasure نفس حد الوجه-المستور.
+
+**حساب الفرع:** 41 WORKS، 68 UNMEASURED، **0 FAILS**، ومفيش صف NO HANDLER في 2631..3914.
+
+**الـpin:** كل أرقام الفرع على **`3f29005b`** → **PROVISIONAL**، وداخلة طابور إعادة الرن على **`d7ecdff7`** مع أي حاجة تانية على pin قديم. **الـchangelog مايتّكيش عليها لحد ساعتها.**
