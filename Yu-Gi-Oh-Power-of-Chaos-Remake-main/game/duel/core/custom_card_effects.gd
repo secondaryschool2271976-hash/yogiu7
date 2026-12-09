@@ -699,6 +699,11 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	# still dispatches by hand would otherwise do. A double fire is silent and worse than a dead trigger.
 	if str(CustomDuelOps.state(duel).get("sof_done", "")) == CustomDuelOps.sof_key(p, z, cid, kind):
 		return
+	# Claim this landing for the CURRENT summon event. Any other call site that dispatches the same
+	# (player, zone, card, kind) inside the same event is dropped by the guard above; the event boundary is
+	# the clear at the top of duel_port_n.f57c440 and the pile route's own clear, so a genuine second summon
+	# (bounce to hand, summon again) is a new event and still fires.
+	CustomDuelOps.state(duel)["sof_done"] = CustomDuelOps.sof_key(p, z, cid, kind)
 	# Los disparados por Invocacion/Volteo tambien son efectos que resuelven: marcan el origen
 	# para que Mirror Force Dragon (2616) vea los objetivos elegidos por el rival.
 	var st_sof = CustomDuelOps.state(duel)
