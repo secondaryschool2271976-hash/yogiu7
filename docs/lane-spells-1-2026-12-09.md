@@ -497,3 +497,28 @@ with the same machinery, so the two rows use different addressing and only the m
 
 Both cards stay UNMEASURED. The clean negative for the instrument lane: the window opens (so the answers
 declaration is not the blocker any more), the click is aimed, and it lands on 65535.
+
+## 1004 with the instrument lane's own shape, on harness b27460d6 (23:05)
+
+Adopted their shape exactly (`s1_n_p.json`): 1004 already SET in p0 zone 5, step `{"op":"activate","z":5,
+"designate":[{"p":1,"loc":5,"z":0}]}`, act-level `auto_answer: -1`, p1 zone 5 = 328 Dragon Capture Jar face-up.
+The card is also declared in hand only because the pre-flight PF16 check requires `act.card` to be in hand.
+
+What the run shows on release/next's harness (md5 `b27460d6`, the instrument branch verbatim at 19ad00d6):
+
+```
+DESIGNATE window msg=129 literal='Select 1 face-up Trap card for destruction.' -> clicking p1 loc5 i0 (card 328)
+DESIGNATE click frame (timeout): slot p1 loc5 i0 entry=0x0000f289 idx=649 id=328 flags=0x02
+DESIGNATE fed 30 frame(s) of click to p1 loc5 i0 (card 328): the window never showed as an open dialog record
+!! PROMPT LEFT OPEN ... msg 129
+```
+
+So the back row is now addressed CORRECTLY - the feed resolves id=328, the very card the FIELD CHECK put there -
+and the click is still fed only 30 frames, after which it times out and the window stays open. The Trap survives
+(`p1.field.5` 328, no GY entry). Their green was on `d64ce3b2`, which is newer than the harness on release/next, so
+the missing piece is the whole-step feed, not the addressing and not the card.
+
+Control: the same board with no designate is GREEN as a control (the destroyed-Trap claim is rejected), so the green
+this file is waiting for is falsifiable the moment the feed lands.
+
+1009 on a face-up Spell in the back row is record-only here, as the parent asked: such a cell is UNMEASURED, not red.

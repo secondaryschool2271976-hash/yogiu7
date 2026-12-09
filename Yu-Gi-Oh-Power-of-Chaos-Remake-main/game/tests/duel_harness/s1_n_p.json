@@ -1,0 +1,177 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1004 Remove Trap destroys the face-up Trap (set then activate, designate the back row)",
+   "note": "Printed text: Destroys 1 face-up Trap Card on the field. Shape adopted from the instrument lane's green lane_hi_remove_trap_1004: 1004 already SET in p0 zone 5 and activated with op activate z 5 (hand_activate sets a normal Spell instead of activating it), designate p1 loc5 z0 feeds the back-row click. The card is also declared in hand only to satisfy the pre-flight PF16 check (act.card must be in hand); the step activates it from the field.",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:328": true
+   }
+  },
+  {
+   "name": "S1 CONTROL (must fail) 1004 without the back-row click leaves the Trap in place",
+   "note": "Same board and act with NO designate: the window opens and nothing answers it, so the Trap must still be there. The destroyed-Trap claim must be REJECTED here. The card is also declared in hand only to satisfy the pre-flight PF16 check (act.card must be in hand); the step activates it from the field.",
+   "hand": [
+    [
+     1004
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "PROBE 1009 De-Spell on a face-up SPELL in the back row (record only)",
+   "note": "Same shape with 305 Laser Cannon Armor face-up in p1 zone 5. The instrument lane reports this leaves the window open and the spell untouched, which makes such a cell UNMEASURED rather than red. The card is also declared in hand only to satisfy the pre-flight PF16 check (act.card must be in hand); the step activates it from the field.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1009,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ],
+    "auto_answer": -1
+   },
+   "record_only": true,
+   "record_reason": "probe: what the same back-row designate does to a face-up Spell target"
+  }
+ ]
+}
