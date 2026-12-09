@@ -1,7 +1,7 @@
 {
 "scenarios": [
 {
-"name": "SWEEP S/T 2755 set-then-activate",
+"name": "SWEEP S/T 2755 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2755
@@ -89,7 +89,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2756 set-then-activate",
+"name": "SWEEP S/T 2756 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2756
@@ -177,7 +177,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2759 set-then-activate",
+"name": "SWEEP S/T 2759 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2759
@@ -265,7 +265,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2760 set-then-activate",
+"name": "SWEEP S/T 2760 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2760
@@ -353,7 +353,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2766 set-then-activate",
+"name": "SWEEP S/T 2766 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2766
@@ -441,7 +441,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2769 set-then-activate",
+"name": "SWEEP S/T 2769 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2769
@@ -529,7 +529,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2773 set-then-activate",
+"name": "SWEEP S/T 2773 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2773
@@ -617,7 +617,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2774 set-then-activate",
+"name": "SWEEP S/T 2774 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2774
@@ -705,7 +705,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2775 set-then-activate",
+"name": "SWEEP S/T 2775 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2775
@@ -793,7 +793,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2779 set-then-activate",
+"name": "SWEEP S/T 2779 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2779
@@ -881,7 +881,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2780 set-then-activate",
+"name": "SWEEP S/T 2780 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2780
@@ -969,7 +969,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2781 set-then-activate",
+"name": "SWEEP S/T 2781 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2781
@@ -1057,7 +1057,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2784 set-then-activate",
+"name": "SWEEP S/T 2784 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2784
@@ -1145,7 +1145,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2786 set-then-activate",
+"name": "SWEEP S/T 2786 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2786
@@ -1233,7 +1233,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2787 set-then-activate",
+"name": "SWEEP S/T 2787 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2787
@@ -1321,7 +1321,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2788 set-then-activate",
+"name": "SWEEP S/T 2788 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2788
@@ -1409,7 +1409,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2789 set-then-activate",
+"name": "SWEEP S/T 2789 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2789
@@ -1497,7 +1497,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2791 set-then-activate",
+"name": "SWEEP S/T 2791 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2791
@@ -1585,7 +1585,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2792 set-then-activate",
+"name": "SWEEP S/T 2792 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2792
@@ -1673,7 +1673,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2793 set-then-activate",
+"name": "SWEEP S/T 2793 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2793
@@ -1761,7 +1761,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2796 set-then-activate",
+"name": "SWEEP S/T 2796 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2796
@@ -1849,7 +1849,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2797 set-then-activate",
+"name": "SWEEP S/T 2797 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2797
@@ -1937,7 +1937,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2798 set-then-activate",
+"name": "SWEEP S/T 2798 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2798
@@ -2025,7 +2025,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2799 set-then-activate",
+"name": "SWEEP S/T 2799 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2799
@@ -2113,7 +2113,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2802 set-then-activate",
+"name": "SWEEP S/T 2802 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2802
@@ -2201,7 +2201,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2804 set-then-activate",
+"name": "SWEEP S/T 2804 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2804
@@ -2289,7 +2289,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2806 set-then-activate",
+"name": "SWEEP S/T 2806 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2806
@@ -2377,7 +2377,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2807 set-then-activate",
+"name": "SWEEP S/T 2807 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2807
@@ -2465,7 +2465,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2808 set-then-activate",
+"name": "SWEEP S/T 2808 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2808
@@ -2553,7 +2553,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2809 set-then-activate",
+"name": "SWEEP S/T 2809 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2809
@@ -2641,7 +2641,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2810 set-then-activate",
+"name": "SWEEP S/T 2810 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2810
@@ -2729,7 +2729,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2824 set-then-activate",
+"name": "SWEEP S/T 2824 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2824
@@ -2817,7 +2817,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2827 set-then-activate",
+"name": "SWEEP S/T 2827 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2827
@@ -2905,7 +2905,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2828 set-then-activate",
+"name": "SWEEP S/T 2828 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2828
@@ -2993,7 +2993,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2829 set-then-activate",
+"name": "SWEEP S/T 2829 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2829
@@ -3081,7 +3081,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2830 set-then-activate",
+"name": "SWEEP S/T 2830 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2830
@@ -3169,7 +3169,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2831 set-then-activate",
+"name": "SWEEP S/T 2831 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2831
@@ -3257,7 +3257,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2832 set-then-activate",
+"name": "SWEEP S/T 2832 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2832
@@ -3345,7 +3345,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2834 set-then-activate",
+"name": "SWEEP S/T 2834 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2834
@@ -3433,7 +3433,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2837 set-then-activate",
+"name": "SWEEP S/T 2837 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2837
@@ -3521,7 +3521,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2838 set-then-activate",
+"name": "SWEEP S/T 2838 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2838
@@ -3609,7 +3609,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2845 set-then-activate",
+"name": "SWEEP S/T 2845 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2845
@@ -3697,7 +3697,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2846 set-then-activate",
+"name": "SWEEP S/T 2846 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2846
@@ -3785,7 +3785,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2852 set-then-activate",
+"name": "SWEEP S/T 2852 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2852
@@ -3873,7 +3873,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2853 set-then-activate",
+"name": "SWEEP S/T 2853 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2853
@@ -3961,7 +3961,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2856 set-then-activate",
+"name": "SWEEP S/T 2856 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2856
@@ -4049,7 +4049,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2858 set-then-activate",
+"name": "SWEEP S/T 2858 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2858
@@ -4137,7 +4137,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2859 set-then-activate",
+"name": "SWEEP S/T 2859 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2859
@@ -4225,7 +4225,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2860 set-then-activate",
+"name": "SWEEP S/T 2860 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2860
@@ -4313,7 +4313,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2862 set-then-activate",
+"name": "SWEEP S/T 2862 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2862
@@ -4401,7 +4401,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2863 set-then-activate",
+"name": "SWEEP S/T 2863 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2863
@@ -4489,7 +4489,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2867 set-then-activate",
+"name": "SWEEP S/T 2867 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2867
@@ -4577,7 +4577,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2868 set-then-activate",
+"name": "SWEEP S/T 2868 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2868
@@ -4665,7 +4665,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2869 set-then-activate",
+"name": "SWEEP S/T 2869 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2869
@@ -4753,7 +4753,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2871 set-then-activate",
+"name": "SWEEP S/T 2871 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2871
@@ -4841,7 +4841,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2872 set-then-activate",
+"name": "SWEEP S/T 2872 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2872
@@ -4929,7 +4929,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2873 set-then-activate",
+"name": "SWEEP S/T 2873 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2873
@@ -5017,7 +5017,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2875 set-then-activate",
+"name": "SWEEP S/T 2875 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2875
@@ -5105,7 +5105,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2879 set-then-activate",
+"name": "SWEEP S/T 2879 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2879
@@ -5193,7 +5193,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2880 set-then-activate",
+"name": "SWEEP S/T 2880 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2880
@@ -5281,7 +5281,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2887 set-then-activate",
+"name": "SWEEP S/T 2887 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2887
@@ -5369,7 +5369,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2892 set-then-activate",
+"name": "SWEEP S/T 2892 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2892
@@ -5457,7 +5457,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2893 set-then-activate",
+"name": "SWEEP S/T 2893 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2893
@@ -5545,7 +5545,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2896 set-then-activate",
+"name": "SWEEP S/T 2896 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2896
@@ -5633,7 +5633,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2897 set-then-activate",
+"name": "SWEEP S/T 2897 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2897
@@ -5721,7 +5721,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2901 set-then-activate",
+"name": "SWEEP S/T 2901 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2901
@@ -5809,7 +5809,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2902 set-then-activate",
+"name": "SWEEP S/T 2902 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2902
@@ -5897,7 +5897,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2904 set-then-activate",
+"name": "SWEEP S/T 2904 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2904
@@ -5985,7 +5985,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2916 set-then-activate",
+"name": "SWEEP S/T 2916 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2916
@@ -6073,7 +6073,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2917 set-then-activate",
+"name": "SWEEP S/T 2917 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2917
@@ -6161,7 +6161,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2918 set-then-activate",
+"name": "SWEEP S/T 2918 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2918
@@ -6249,7 +6249,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2919 set-then-activate",
+"name": "SWEEP S/T 2919 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2919
@@ -6337,7 +6337,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2920 set-then-activate",
+"name": "SWEEP S/T 2920 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2920
@@ -6425,7 +6425,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2921 set-then-activate",
+"name": "SWEEP S/T 2921 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2921
@@ -6513,7 +6513,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2924 set-then-activate",
+"name": "SWEEP S/T 2924 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2924
@@ -6601,7 +6601,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2926 set-then-activate",
+"name": "SWEEP S/T 2926 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2926
@@ -6689,7 +6689,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2927 set-then-activate",
+"name": "SWEEP S/T 2927 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2927
@@ -6777,7 +6777,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2928 set-then-activate",
+"name": "SWEEP S/T 2928 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2928
@@ -6865,7 +6865,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2929 set-then-activate",
+"name": "SWEEP S/T 2929 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2929
@@ -6953,7 +6953,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2930 set-then-activate",
+"name": "SWEEP S/T 2930 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2930
@@ -7041,7 +7041,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2932 set-then-activate",
+"name": "SWEEP S/T 2932 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2932
@@ -7129,7 +7129,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2934 set-then-activate",
+"name": "SWEEP S/T 2934 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2934
@@ -7217,7 +7217,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2944 set-then-activate",
+"name": "SWEEP S/T 2944 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2944
@@ -7305,7 +7305,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2948 set-then-activate",
+"name": "SWEEP S/T 2948 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2948
@@ -7393,7 +7393,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2949 set-then-activate",
+"name": "SWEEP S/T 2949 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2949
@@ -7481,7 +7481,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2950 set-then-activate",
+"name": "SWEEP S/T 2950 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2950
@@ -7569,7 +7569,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2951 set-then-activate",
+"name": "SWEEP S/T 2951 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2951
@@ -7657,7 +7657,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2952 set-then-activate",
+"name": "SWEEP S/T 2952 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2952
@@ -7745,7 +7745,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2953 set-then-activate",
+"name": "SWEEP S/T 2953 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2953
@@ -7833,7 +7833,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2954 set-then-activate",
+"name": "SWEEP S/T 2954 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2954
@@ -7921,7 +7921,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2955 set-then-activate",
+"name": "SWEEP S/T 2955 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2955
@@ -8009,7 +8009,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2956 set-then-activate",
+"name": "SWEEP S/T 2956 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2956
@@ -8097,7 +8097,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2957 set-then-activate",
+"name": "SWEEP S/T 2957 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2957
@@ -8185,7 +8185,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2958 set-then-activate",
+"name": "SWEEP S/T 2958 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2958
@@ -8273,7 +8273,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2961 set-then-activate",
+"name": "SWEEP S/T 2961 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2961
@@ -8361,7 +8361,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2963 set-then-activate",
+"name": "SWEEP S/T 2963 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2963
@@ -8449,7 +8449,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2964 set-then-activate",
+"name": "SWEEP S/T 2964 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2964
@@ -8537,7 +8537,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2971 set-then-activate",
+"name": "SWEEP S/T 2971 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2971
@@ -8625,7 +8625,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2972 set-then-activate",
+"name": "SWEEP S/T 2972 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2972
@@ -8713,7 +8713,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2977 set-then-activate",
+"name": "SWEEP S/T 2977 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2977
@@ -8801,7 +8801,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2978 set-then-activate",
+"name": "SWEEP S/T 2978 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2978
@@ -8889,7 +8889,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2979 set-then-activate",
+"name": "SWEEP S/T 2979 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2979
@@ -8977,7 +8977,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2980 set-then-activate",
+"name": "SWEEP S/T 2980 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2980
@@ -9065,7 +9065,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2982 set-then-activate",
+"name": "SWEEP S/T 2982 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2982
@@ -9153,7 +9153,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2984 set-then-activate",
+"name": "SWEEP S/T 2984 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2984
@@ -9241,7 +9241,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2985 set-then-activate",
+"name": "SWEEP S/T 2985 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2985
@@ -9329,7 +9329,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 2988 set-then-activate",
+"name": "SWEEP S/T 2988 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 2988
@@ -9417,7 +9417,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3003 set-then-activate",
+"name": "SWEEP S/T 3003 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3003
@@ -9505,7 +9505,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3004 set-then-activate",
+"name": "SWEEP S/T 3004 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3004
@@ -9593,7 +9593,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3005 set-then-activate",
+"name": "SWEEP S/T 3005 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3005
@@ -9681,7 +9681,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3006 set-then-activate",
+"name": "SWEEP S/T 3006 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3006
@@ -9769,7 +9769,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3007 set-then-activate",
+"name": "SWEEP S/T 3007 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3007
@@ -9857,7 +9857,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3008 set-then-activate",
+"name": "SWEEP S/T 3008 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3008
@@ -9945,7 +9945,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3009 set-then-activate",
+"name": "SWEEP S/T 3009 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3009
@@ -10033,7 +10033,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3010 set-then-activate",
+"name": "SWEEP S/T 3010 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3010
@@ -10121,7 +10121,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3011 set-then-activate",
+"name": "SWEEP S/T 3011 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3011
@@ -10209,7 +10209,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3012 set-then-activate",
+"name": "SWEEP S/T 3012 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3012
@@ -10297,7 +10297,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3013 set-then-activate",
+"name": "SWEEP S/T 3013 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3013
@@ -10385,7 +10385,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3014 set-then-activate",
+"name": "SWEEP S/T 3014 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3014
@@ -10473,7 +10473,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3015 set-then-activate",
+"name": "SWEEP S/T 3015 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3015
@@ -10561,7 +10561,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3016 set-then-activate",
+"name": "SWEEP S/T 3016 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3016
@@ -10649,7 +10649,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3017 set-then-activate",
+"name": "SWEEP S/T 3017 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3017
@@ -10737,7 +10737,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3018 set-then-activate",
+"name": "SWEEP S/T 3018 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3018
@@ -10825,7 +10825,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3024 set-then-activate",
+"name": "SWEEP S/T 3024 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3024
@@ -10913,7 +10913,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3037 set-then-activate",
+"name": "SWEEP S/T 3037 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3037
@@ -11001,7 +11001,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3040 set-then-activate",
+"name": "SWEEP S/T 3040 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3040
@@ -11089,7 +11089,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3041 set-then-activate",
+"name": "SWEEP S/T 3041 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3041
@@ -11177,7 +11177,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3042 set-then-activate",
+"name": "SWEEP S/T 3042 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3042
@@ -11265,7 +11265,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3043 set-then-activate",
+"name": "SWEEP S/T 3043 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3043
@@ -11353,7 +11353,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3044 set-then-activate",
+"name": "SWEEP S/T 3044 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3044
@@ -11441,7 +11441,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3045 set-then-activate",
+"name": "SWEEP S/T 3045 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3045
@@ -11529,7 +11529,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3047 set-then-activate",
+"name": "SWEEP S/T 3047 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3047
@@ -11617,7 +11617,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3050 set-then-activate",
+"name": "SWEEP S/T 3050 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3050
@@ -11705,7 +11705,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3051 set-then-activate",
+"name": "SWEEP S/T 3051 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3051
@@ -11793,7 +11793,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3052 set-then-activate",
+"name": "SWEEP S/T 3052 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3052
@@ -11881,7 +11881,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3053 set-then-activate",
+"name": "SWEEP S/T 3053 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3053
@@ -11969,7 +11969,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3054 set-then-activate",
+"name": "SWEEP S/T 3054 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3054
@@ -12057,7 +12057,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3055 set-then-activate",
+"name": "SWEEP S/T 3055 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3055
@@ -12145,7 +12145,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3067 set-then-activate",
+"name": "SWEEP S/T 3067 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3067
@@ -12233,7 +12233,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3068 set-then-activate",
+"name": "SWEEP S/T 3068 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3068
@@ -12321,7 +12321,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3073 set-then-activate",
+"name": "SWEEP S/T 3073 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3073
@@ -12409,7 +12409,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3075 set-then-activate",
+"name": "SWEEP S/T 3075 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3075
@@ -12497,7 +12497,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3076 set-then-activate",
+"name": "SWEEP S/T 3076 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3076
@@ -12585,7 +12585,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3077 set-then-activate",
+"name": "SWEEP S/T 3077 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3077
@@ -12673,7 +12673,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3078 set-then-activate",
+"name": "SWEEP S/T 3078 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3078
@@ -12761,7 +12761,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3079 set-then-activate",
+"name": "SWEEP S/T 3079 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3079
@@ -12849,7 +12849,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3080 set-then-activate",
+"name": "SWEEP S/T 3080 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3080
@@ -12937,7 +12937,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3081 set-then-activate",
+"name": "SWEEP S/T 3081 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3081
@@ -13025,7 +13025,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3082 set-then-activate",
+"name": "SWEEP S/T 3082 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3082
@@ -13113,7 +13113,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3083 set-then-activate",
+"name": "SWEEP S/T 3083 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3083
@@ -13201,7 +13201,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3091 set-then-activate",
+"name": "SWEEP S/T 3091 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3091
@@ -13289,7 +13289,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3095 set-then-activate",
+"name": "SWEEP S/T 3095 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3095
@@ -13377,7 +13377,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3096 set-then-activate",
+"name": "SWEEP S/T 3096 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3096
@@ -13465,7 +13465,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3102 set-then-activate",
+"name": "SWEEP S/T 3102 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3102
@@ -13553,7 +13553,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3103 set-then-activate",
+"name": "SWEEP S/T 3103 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3103
@@ -13641,7 +13641,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3104 set-then-activate",
+"name": "SWEEP S/T 3104 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3104
@@ -13729,7 +13729,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3105 set-then-activate",
+"name": "SWEEP S/T 3105 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3105
@@ -13817,7 +13817,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3106 set-then-activate",
+"name": "SWEEP S/T 3106 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3106
@@ -13905,7 +13905,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3107 set-then-activate",
+"name": "SWEEP S/T 3107 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3107
@@ -13993,7 +13993,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3108 set-then-activate",
+"name": "SWEEP S/T 3108 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3108
@@ -14081,7 +14081,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3110 set-then-activate",
+"name": "SWEEP S/T 3110 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3110
@@ -14169,7 +14169,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3111 set-then-activate",
+"name": "SWEEP S/T 3111 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3111
@@ -14257,7 +14257,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3112 set-then-activate",
+"name": "SWEEP S/T 3112 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3112
@@ -14345,7 +14345,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3114 set-then-activate",
+"name": "SWEEP S/T 3114 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3114
@@ -14433,7 +14433,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3117 set-then-activate",
+"name": "SWEEP S/T 3117 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3117
@@ -14521,7 +14521,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3118 set-then-activate",
+"name": "SWEEP S/T 3118 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3118
@@ -14609,7 +14609,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3119 set-then-activate",
+"name": "SWEEP S/T 3119 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3119
@@ -14697,7 +14697,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3120 set-then-activate",
+"name": "SWEEP S/T 3120 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3120
@@ -14785,7 +14785,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3130 set-then-activate",
+"name": "SWEEP S/T 3130 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3130
@@ -14873,7 +14873,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3131 set-then-activate",
+"name": "SWEEP S/T 3131 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3131
@@ -14961,7 +14961,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3132 set-then-activate",
+"name": "SWEEP S/T 3132 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3132
@@ -15049,7 +15049,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3134 set-then-activate",
+"name": "SWEEP S/T 3134 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3134
@@ -15137,7 +15137,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3135 set-then-activate",
+"name": "SWEEP S/T 3135 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3135
@@ -15225,7 +15225,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3137 set-then-activate",
+"name": "SWEEP S/T 3137 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3137
@@ -15313,7 +15313,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3143 set-then-activate",
+"name": "SWEEP S/T 3143 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3143
@@ -15401,7 +15401,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3144 set-then-activate",
+"name": "SWEEP S/T 3144 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3144
@@ -15489,7 +15489,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3155 set-then-activate",
+"name": "SWEEP S/T 3155 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3155
@@ -15577,7 +15577,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3156 set-then-activate",
+"name": "SWEEP S/T 3156 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3156
@@ -15665,7 +15665,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3160 set-then-activate",
+"name": "SWEEP S/T 3160 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3160
@@ -15753,7 +15753,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3161 set-then-activate",
+"name": "SWEEP S/T 3161 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3161
@@ -15841,7 +15841,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3162 set-then-activate",
+"name": "SWEEP S/T 3162 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3162
@@ -15929,7 +15929,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3163 set-then-activate",
+"name": "SWEEP S/T 3163 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3163
@@ -16017,7 +16017,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3164 set-then-activate",
+"name": "SWEEP S/T 3164 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3164
@@ -16105,7 +16105,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3165 set-then-activate",
+"name": "SWEEP S/T 3165 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3165
@@ -16193,7 +16193,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3167 set-then-activate",
+"name": "SWEEP S/T 3167 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3167
@@ -16281,7 +16281,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3168 set-then-activate",
+"name": "SWEEP S/T 3168 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3168
@@ -16369,7 +16369,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3169 set-then-activate",
+"name": "SWEEP S/T 3169 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3169
@@ -16457,7 +16457,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3170 set-then-activate",
+"name": "SWEEP S/T 3170 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3170
@@ -16545,7 +16545,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3171 set-then-activate",
+"name": "SWEEP S/T 3171 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3171
@@ -16633,7 +16633,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3172 set-then-activate",
+"name": "SWEEP S/T 3172 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3172
@@ -16721,7 +16721,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3173 set-then-activate",
+"name": "SWEEP S/T 3173 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3173
@@ -16809,7 +16809,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3176 set-then-activate",
+"name": "SWEEP S/T 3176 set-then-activate", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
 "hand": [
 [
 3176
