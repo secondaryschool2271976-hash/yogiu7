@@ -1485,7 +1485,13 @@ func f5736f0(p: int) -> int:
 					var a := DuelMem.zone(ref & 1, (ref >> 8) & 0xff)
 					if (m.u8(a + 0x8f) & 4) == 0 and effect_card_id(m.u16(a) & 0xfff) == 0x291:
 						f54eed0(ref & 0xff, m.u16(a) & 0xfff, ref >> 8)
-			CustomCardEffects.on_attack_declare(self, attacker, source, defender, -1 if (flags & 4) != 0 else target)
+			# The declaration hooks can REFUSE the attack (Grandmerge 3215 cannot attack an equal or lower Level,
+			# Knospe 3157 cannot be targeted, Toon Dark Magician Girl 2669 and Mirror Force Dragon 2616 have their own
+			# refusals). This return was discarded and the state advanced to 1, so the attack resolved regardless.
+			# A refusal now stops the dispatch at the declaration and the state does not advance. The call keeps the
+			# position it had: moving it before the packets opened a prompt the declaration path does not answer.
+			if not CustomCardEffects.on_attack_declare(self, attacker, source, defender, -1 if (flags & 4) != 0 else target):
+				return 0
 			m.set_u8(0xa133f4, 1)
 			return 0
 		1:

@@ -256,7 +256,11 @@ func f5a1f30(p: int) -> int:
 			if CustomDuelOps.mfd_attack_gate(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def()):
 				return 0
 			f5a0e30()
-			CustomCardEffects.on_attack_declare(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def())
+			# Same refusal as duel_port_m.gd: the declaration hooks can refuse the attack (3215, 2669, 3157, 2616)
+			# and this return was discarded, so the Joey step advanced and the attack resolved anyway. NOT MEASURED:
+			# Joey cells are stopped by instruction, so this branch carries no cell of its own.
+			if not CustomCardEffects.on_attack_declare(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def()):
+				return 0
 		1:
 			if f5699c0(0x602) != 0:
 				f579790(p, f402460(0x602), (JoeyMem.ident(m.u32(JoeyMem.zone(p, _jt_atk()))) & 0xff) << 8 | 3)
