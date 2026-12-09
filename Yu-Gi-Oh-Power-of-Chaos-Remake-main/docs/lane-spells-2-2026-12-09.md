@@ -101,7 +101,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | id | type | name | handler | verdict | existing cells (mentions) | why |
 |---|---|---|---|---|---|---|
 | 1131 | Continuous | Messenger of Peace | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
-| 1157 | Normal | Nobleman of Crossout | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1157 | Normal | Nobleman of Crossout | native engine | **UNMEASURED** | sp2_b35.json | Needs a designate on the OPPONENT's face-down monster (p:1), and the designate click does not land on this harness, so nothing is banished. The claim was on p1.banish.has:7. |
 | 1158 | Normal | Nobleman of Extermination | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1159 | Normal | The Shallow Grave | native engine | **WORKS** | sp2_b6.json | Each player Special Summons from their own GY. |
 | 1160 |Equip|Premature Burial|native engine| **WORKS** | sp2_b19.json | Pay 800 LP (8000 -> 7200), the monster 40 is Special Summoned from the GY in Attack Position and equipped with this card (field 0: 40@1400, 1160 in z5). 2 claims. |
@@ -126,7 +126,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1312 | Normal | Cold Wave | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1313 |Equip|Fairy Meteor Crush|native engine| **WORKS** | sp2_b24.json,sp2_b25.json | Mutation pair on a real battle (recipe from the hero 25-34 lane, preequip for the link since the designate window still does not close): 40 (1400 ATK) attacks a face-up DEF monster (7, DEF 600). CONTROL without the card: p1.lp stays 8000. With 1313 preequipped: p1.lp 8000 -> 7200, exactly the 800 the attack exceeds the DEF by. Both cells green. |
 | 1314 | Quick-Play | Limiter Removal | native engine | **NO CELL** | nm_limiter.json | no cell exercises this card yet |
-| 1315 | Normal | Rain of Mercy | native engine | **NO CELL** | probe_sp2.json | no cell exercises this card yet |
+| 1315 | Normal | Rain of Mercy | native engine | **WORKS** | sp2_b34.json | Both players gain 1000: p0.lp and p1.lp both 8000 -> 9000, 2 claims. |
 | 1316 | Quick-Play | Monster Recovery | native engine | **WORKS** | sp2_b17.json | The designated monster returns to the hand and the whole hand is then shuffled into the deck and redrawn, so 40 ends in the deck (deck 36 -> 37). My first claim (hand.has:40) was wrong. |
 | 1318 | Normal | Insect Imitation | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1319 | Normal | Dimensionhole | native engine | **WORKS** | sp2_b16.json | Designate own monster 40 -> removed from play (banish=[40]), the card goes to the GY. The designate window closed with `answers: [1]`. |
@@ -137,7 +137,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1417 | Continuous | Mask of Dispel | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1419 |Equip|Mask of the Accursed|native engine| **WORKS** | sp2_b32.json | Preequipped face-up on p0's own 40 and given a FULL round trip with auto_turn (6 turns, real End -> Draw -> Standby -> Main 1 transitions), the controller pays its 500: p0.lp 8000 -> 7500. The two shorter runs (2 turns) read 8000, which is why this needed the round trip rather than another shape. |
 | 1420 |Equip|Mask of Brutality|native engine| **WORKS** | sp2_b14.json | +1000 on 40 (1400 -> 2400). Bonus measured, designate pick made by the end-of-cell pump. |
-| 1421 | Normal | Return of the Doomed | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1421 | Normal | Return of the Doomed | native engine | **UNMEASURED** | sp2_b34.json,sp2_b35.json | Needs its discard window answered: `discard_pick` declared at scenario level AND on the step was still reported as 'no discard_pick declared; the engine picks the card', so the cell cannot own the discard and the return never happens. |
 | 1422 |Equip|Lightning Blade|native engine| **WORKS** | sp2_b14.json,sp2_b15.json,sp2_b18.json | Both halves of the card. Warrior 40 Celtic Guardian (EARTH): 1400 -> 2200, so +800 applies and the WATER clause does not. WATER 261 Little Swordsman of Aile (base 800): -> 1100, which is +800 and the -500 the card text puts on every WATER monster on the field. The +300 net a WATER monster shows is not a shortfall. Control on the non-Warrior 7 stays at 800, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
 | 1426 | Continuous | Jam Breeding Machine | native engine | **NO CELL** | jam.json | no cell exercises this card yet |
 | 1427 | Continuous | Infinite Cards | native engine | **NO CELL** | - | no cell exercises this card yet |
@@ -229,7 +229,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 2808 | Normal | Hieroglyph Lithograph | custom (IDS) | **WORKS** | sp2_b3.json,sweep_2754.json,sweep_resume.json | sp2_b3: LP 8000->7000 (GREEN) |
 | 2809 | Normal | Different Dimension Capsule | custom (IDS) | **WORKS** | sp2_b8.json | A card leaves the deck into the face-down banished pile. |
 | 2810 | Continuous | Card Shuffle | custom (IDS) | **WORKS** | sp2_b3.json,sp2_b4.json,sweep_2754.json | sp2_b4: LP 8000->7700 with both shuffle prompts answered (GREEN) |
-| 2830 | Normal | Book of Taiyou | custom (IDS) | **NO CELL** | bdf_toon_five_presence.json,kitab.json,kitab_cases.json | no cell exercises this card yet |
+| 2830 | Normal | Book of Taiyou | custom (IDS) | **WORKS** | sp2_b34.json,sp2_b35.json | A face-down monster (field entry c:11) is flipped to face-up Attack Position: p0.up.0 reads true. The clean cell declares no answer at all. |
 | 2831 | Normal | Question | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
 | 2834 | Normal | Timidity | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
 | 2838 | Continuous | Mirage of Nightmare | custom (IDS) | **NO CELL** | continuous_spells_5.json,sweep_2754.json,sweep_resume.json | no cell exercises this card yet |
@@ -557,3 +557,22 @@ runs real turns. That is exactly the experiment 1548 needs, and it does not exis
 So 1548 stays a candidate defect with its caveat intact: with the card face-up (preequip) and 8 real turns it does not
 destroy its monster, but the counter may start on activation and preequip never activates. The instrument need is one
 line: an act that can activate a card and then run `auto_turn`, or a `seq` step that activates.
+
+## Update 14: the Normal spells begin - two cheap greens, two named route gaps
+
+**Counts now: 56 WORKS, 14 UNMEASURED, 65 NO CELL of 135.**
+
+Green in `sp2_b34.json` / `sp2_b35.json`, both with no designate window to fight:
+
+| card | claim that passed |
+|---|---|
+| 1315 Rain of Mercy | both players gain 1000 (p0 and p1 8000 -> 9000) |
+| 2830 Book of Taiyou | a face-down monster (c:11) flips to face-up Attack Position (`p0.up.0` true) |
+
+Two more Normals are route-blocked and named rather than forced:
+
+- **1421 Return of the Doomed** needs its discard window answered. `discard_pick` declared at scenario level AND on the
+  step still produced `type-8 discard window opened with no discard_pick declared; the engine picks the card, not the
+  cell`, so the discard is the engine's and the return never happens.
+- **1157 Nobleman of Crossout** needs a designate on the OPPONENT's face-down monster, and the designate click does not
+  land on this harness, so nothing is banished.

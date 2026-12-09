@@ -1,0 +1,152 @@
+{
+ "scenarios": [
+  {
+   "name": "2830 Book of Taiyou (clean, no declared answer): the face-down monster flips up",
+   "hand": [
+    [
+     2830
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2830,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2830
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "designate_frames": 120,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.up.0": true
+   }
+  },
+  {
+   "name": "1421 Return of the Doomed: discard 40 (discard_pick on the step), a GY monster returns to the hand",
+   "hand": [
+    [
+     1421,
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "grave": [
+    [
+     7
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1421,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1421,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "discard_pick": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:7": true
+   }
+  },
+  {
+   "name": "1157 Nobleman of Crossout: destroy p1's face-down monster 7 and remove it from play",
+   "hand": [
+    [
+     1157
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1157,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1157
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 0
+       }
+      ],
+      "designate_frames": 120,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.banish.has:7": true
+   }
+  }
+ ]
+}
