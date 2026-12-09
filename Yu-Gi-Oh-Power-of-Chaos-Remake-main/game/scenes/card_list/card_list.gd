@@ -76,6 +76,10 @@ var _detail_card := 0                # +0x10 del panel: indice (0 = reverso)
 var _shown_card := -1                # +0x14
 
 var _mouse := Vector2(-1, -1)
+# True when the last mouse event came from the mobile pointer (synthetic touch), not from a
+# real mouse. A finger resting on a card is not a hover: without this, a drag that pauses for
+# four ticks opened the card under the finger.
+var _mouse_is_touch := false
 var _released := false
 var _keys := {}
 var _clock := 0.0
@@ -334,7 +338,7 @@ func _hover_step() -> void:
 	var p := Vector2i(PointerGlide.hover(_mouse))
 	if p == _last:
 		_rest += 1
-		if _rest == 4 and _hover >= 0 and _hover < PER_PAGE:
+		if _rest == 4 and not _mouse_is_touch and _hover >= 0 and _hover < PER_PAGE:
 			var shown := _shown_at(_page * PER_PAGE + _hover)
 			if shown >= 0:
 				_detail_card = shown
@@ -1917,6 +1921,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouse:
 		_mouse = get_global_transform_with_canvas().affine_inverse() * event.position
+		_mouse_is_touch = bool(event.get_meta("platform_touch", false))
 		_left_down = PlatformInput.mouse_pressed(MOUSE_BUTTON_LEFT)
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			_left_down = event.pressed
