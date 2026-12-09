@@ -3925,8 +3925,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u32(0xa161a8, 11)
 			if hi >= 0:
 				eng.m.set_u32(0xa161ac, hi)
-			eng.ui_hover_object = true
-			eng.ui_hover_card = 0xa11fb8 + pq + maxi(hi, 0) * 4
+			_hover_flag(eng, true)
+			_hover_card(eng, 0xa11fb8 + pq + maxi(hi, 0) * 4)
 			eng.m.set_u32(0xa114a8, 1)
 			var r: int = eng.f5596c0(e)
 			eng.m.set_u32(0xa114a8, 0)
@@ -3988,8 +3988,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u32(0xa161a8, 11)
 			if hi7 >= 0:
 				eng.m.set_u32(0xa161ac, hi7)
-			eng.ui_hover_object = true
-			eng.ui_hover_card = 0xa11fb8 + pq7 + maxi(hi7, 0) * 4
+			_hover_flag(eng, true)
+			_hover_card(eng, 0xa11fb8 + pq7 + maxi(hi7, 0) * 4)
 			eng.m.set_u32(0xa114a8, 1)
 			var r7: int = eng.f5596c0(e7)
 			eng.m.set_u32(0xa114a8, 0)
@@ -4757,7 +4757,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						eng.m.set_u32(0xa161a8, 0); eng.m.set_u32(0xa161ac, zz); found = true; break
 			print("  FG2 TAP card %d found=%s" % [int(tap), str(found)])
 			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
-			eng.ui_hover_object = true
+			_hover_flag(eng, true)
 			print("  FG2 conds: f5407e0=%d f579630=%d f579890=%d a161a4=%d a114a8=0x%x" % [eng.f5407e0(), eng.f579630(eng.m.u32(0xa161a4), eng.m.u32(0xa161a8), eng.m.u32(0xa161ac), 0xf1), eng.f579890(), eng.m.u32(0xa161a4), eng.m.u32(0xa114a8)])
 			var rt: int = eng.f5703c0()
 			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
@@ -5567,8 +5567,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						eng.m.set_u32(0xa161a4, int(pk.get("p", 0)))
 						eng.m.set_u32(0xa161a8, int(pk.get("loc", 0)))
 						eng.m.set_u32(0xa161ac, int(pk.get("z", 0)))
-						eng.ui_hover_object = true
-						eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(pk.get("p", 0)), int(pk.get("z", 0)))
+						_hover_flag(eng, true)
+						_hover_card(eng, CustomDuelOps.zone_idx(eng, int(pk.get("p", 0)), int(pk.get("z", 0))))
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
 						var st0: int = eng.m.u8(0xa1340d)
 						eng.f53a400()
@@ -5649,8 +5649,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.set_frame_input(0, 0, {"p": zp, "loc": 0, "i": zz2, "card": eng.f541a90(zp, 0, zz2)}, -1)
 			duel.frame()
 		else:
-			eng.ui_hover_object = true
-			eng.ui_hover_card = zidx2
+			_hover_flag(eng, true)
+			_hover_card(eng, zidx2)
 			eng.m.set_u32(0xa161a4, zp & 1)
 			eng.m.set_u32(0xa161a8, 0)
 			eng.m.set_u32(0xa161ac, zz2)
@@ -6885,24 +6885,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var w_start: int = int(w2.get("start", 0))
 					var w_click: int = w_start + int(w2.get("click_at", 3))
 					var w_hold: int = int(w2.get("hold", 2))
-					eng.ui_hover_object = true
+					_hover_flag(eng, true)
 					eng.m.set_u32(0xa161a4, int(w2.get("p", 0)))
 					eng.m.set_u32(0xa161a8, int(w2.get("loc", 0)))
 					eng.m.set_u32(0xa161ac, int(w2.get("idx", 0)))
 					eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~2)
 					if bool(w2.get("natural", true)):
-						eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(w2.get("p", 0)), int(w2.get("hz", 0)))
+						_hover_card(eng, CustomDuelOps.zone_idx(eng, int(w2.get("p", 0)), int(w2.get("hz", 0))))
 					if fr >= w_click and fr <= w_click + w_hold:
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
 					else:
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
 			if act.has("pick") and fr >= 1 and fr <= int(act["pick"].get("click_at", 3)) + int(act["pick"].get("len", 1)):
 				var pk: Dictionary = act["pick"]
-				eng.ui_hover_object = true
+				_hover_flag(eng, true)
 				eng.m.set_u32(0xa161a4, int(pk.get("p", 0))); eng.m.set_u32(0xa161a8, int(pk.get("loc", 5))); eng.m.set_u32(0xa161ac, int(pk.get("idx", 0)))
 				eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~2)
 				if pk.get("natural", false):
-					eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(pk.get("p", 0)), int(pk["hz"])) if pk.has("hz") else int(pk.get("hover", 1))
+					_hover_card(eng, CustomDuelOps.zone_idx(eng, int(pk.get("p", 0)), int(pk["hz"])) if pk.has("hz") else int(pk.get("hover", 1)))
 					if fr >= int(pk.get("click_at", 3)):
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
 				elif fr >= int(pk.get("click_at", 3)):
@@ -6914,17 +6914,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for p2 in (act.get("extra", []) + ([act["pick2"]] if act.has("pick2") else [])):
 				if fr < int(p2.get("start", 10)) or fr > int(p2.get("start", 10)) + int(p2.get("len", 6)):
 					continue
-				eng.ui_hover_object = true
+				_hover_flag(eng, true)
 				eng.m.set_u32(0xa161a4, int(p2.get("p", 1))); eng.m.set_u32(0xa161a8, int(p2.get("loc", 0))); eng.m.set_u32(0xa161ac, int(p2.get("idx", 0)))
 				eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~2)
-				eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(p2.get("p", 1)), int(p2.get("hz", 0)))
+				_hover_card(eng, CustomDuelOps.zone_idx(eng, int(p2.get("p", 1)), int(p2.get("hz", 0))))
 				if fr >= int(p2.get("start", 10)) + 2 and fr <= int(p2.get("start", 10)) + 2 + int(p2.get("hold", 2)):
 					eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
 				else:
 					eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
 			if act.has("pick") and not act["pick"].get("natural", false) and fr == int(act["pick"].get("click_at", 3)) + 2:
 				eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) & ~3)
-				eng.ui_hover_object = false
+				_hover_flag(eng, false)
 			if fr % int(act.get("every", 30)) == 0:
 				var stn: String = _state(eng)
 				if act.get("raw", false):
@@ -9303,12 +9303,12 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 			_note_dlg_use(answered, dlg_ans, expect_dlg)
 			return
 		if pick != null and i >= int(pick.get("click_at", 3)) and i <= int(pick.get("click_at", 3)) + int(pick.get("len", 8)):
-			eng.ui_hover_object = true
+			_hover_flag(eng, true)
 			eng.m.set_u32(0xa161a4, int(pick.get("p", 0)))
 			eng.m.set_u32(0xa161a8, int(pick.get("loc", 0)))
 			eng.m.set_u32(0xa161ac, int(pick.get("idx", 0)))
 			if pick.get("natural", true):
-				eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(pick.get("p", 0)), int(pick.get("hz", 0)))
+				_hover_card(eng, CustomDuelOps.zone_idx(eng, int(pick.get("p", 0)), int(pick.get("hz", 0))))
 				eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
 			else:
 				eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
@@ -9316,7 +9316,7 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 				eng.m.set_u8(0xa13410, int(pick.get("idx", 0)))
 		elif pick != null and i > int(pick.get("click_at", 3)) + int(pick.get("len", 8)):
 			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
-			eng.ui_hover_object = false
+			_hover_flag(eng, false)
 		if _rclick_prev:
 			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x100)
 			_rclick_prev = false
@@ -14510,3 +14510,29 @@ func _tc_end(da, db, sc: Dictionary, base_a: Dictionary, base_b: Dictionary, pk0
 	print("  !! TC FAIL: %s" % " | ".join(bad))
 	failures += 1
 	return false
+
+
+## ADDITIVE 2026-12-09: the Joey engine is a NativeSessionEngine, which has no ui_hover_object or ui_hover_card
+## property, so `eng.ui_hover_object = true` inside the ai_battle and pick paths aborted the act with a GDScript
+## error and the cell reported NO EXPECTATION REGISTERED instead of a verdict (measured on 3213, joey). The flag
+## is a display/derived value, not the input: the register writes the same blocks make (0xa161a4/a8/ac, 0xa114a8
+## bit 0x201) still run on every engine. Probed once per engine instance, and printed, so a skipped flag is
+## visible rather than silent.
+var _hover_prop_cache := {}
+func _hover_prop(eng) -> bool:
+	var k: int = eng.get_instance_id()
+	if not _hover_prop_cache.has(k):
+		var has := false
+		for pr in eng.get_property_list():
+			if String(pr.get("name", "")) == "ui_hover_object":
+				has = true
+				break
+		_hover_prop_cache[k] = has
+		print("  HOVER FLAG on this engine: ", "set" if has else "absent (skipped; the register writes still run)")
+	return bool(_hover_prop_cache[k])
+func _hover_flag(eng, v: bool) -> void:
+	if _hover_prop(eng):
+		eng.ui_hover_object = v
+func _hover_card(eng, v: int) -> void:
+	if _hover_prop(eng):
+		eng.ui_hover_card = v
