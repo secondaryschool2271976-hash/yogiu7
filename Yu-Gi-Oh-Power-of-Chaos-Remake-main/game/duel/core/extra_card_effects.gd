@@ -75,6 +75,10 @@ const EXTRA_FUSION_RECIPES := {
 	3184: [2566, 3175], # Elemental HERO Darkbright: Sparkman + Necroshade
 	3188: [2558, 2557], # Elemental HERO Rampart Blaster: Clayman + Burstinatrix
 	3202: [3152, 3153], # Elemental HERO Inferno: Heat + Lady Heat
+	3251: [SPEC_HERO, SPEC_WARRIOR], # Elemental HERO Clay Guardian: "1 \"Elemental HERO\" monster + 1 Warrior monster"
+	# 9001 is the repo's existing token for the Elemental HERO slot (3250 and 3267 use it the same way) and 9002 is
+	# any Warrior, so the pair is the printed line; 9001 is looser than "Elemental HERO" and that looseness is the
+	# table's existing reading, not a new one introduced here.
 	3203: [3158, 3154], # Elemental HERO Terra Firma: Ocean + Woodsman
 	3205: [2570, 2555], # Elemental HERO Wild Wingman: Wildheart + Avian
 	3216: [3148, 2566], # Elemental HERO Shining Phoenix Enforcer: Phoenix Enforcer + Sparkman
