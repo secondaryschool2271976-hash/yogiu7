@@ -349,3 +349,29 @@ than guessed at.
 
 Regression after this change: `sechste_cells` 4/4, `sigrun_cells` 2/2, `erste_cells` 2/2 and
 `zz_engine_gap_summon_source_read` 1/1, all `EXIT code=0`.
+
+### 3904 clause 1 - the hand-ignition attempt, not implemented, and what it measured
+
+I implemented the route main specified (custom-layer hand ignition: `can_activate` at `loc == LOC_HAND`
+with the face-up Spell/Trap predicate, `resolve` picks the target, sends it to the GY, then
+`special_summon_from_pile` from the hand) and **reverted it**: I could not get it measured in the
+time left, and an unmeasured handler in the tree is worse than none. What the attempt did
+establish, both measured, is where the next person should start:
+
+1. **The engine's hand menu cannot reach a monster's hand ignition.** Driven through the engine's
+   own hand action (`st_native hand_activate`), Sigrun in the hand with a face-up Spell/Trap on the
+   field reads `mask=0xc11` - bit 8, the activate bit that a hand Spell carries (Monster Reborn
+   reads `mask=0x18`), is **not set** for a monster. So the "activate effect" action is never
+   offered for this card and a cell cannot drive it that way. That is exactly why this has to be a
+   custom-layer ignition rather than the engine's hand-summon path.
+2. **Driving the custom layer directly at `loc=hand`** (`{"kind": "activate", "loc": "hand",
+   "card": 3904}` - the harness calls `CustomCardEffects.can_activate(eng, p, cid, loc, z, ctx)`
+   itself) read `can_activate: false` with the Spell/Trap in zone 5 and no target otherwise. So the
+   arm is either not being reached or its target predicate refuses that board. The next step is a
+   two-cell probe: the same board with the S/T declared and one with the predicate relaxed, to
+   separate "the arm is not reached" from "`is_face_up` on a Spell/Trap zone refuses the fixture's
+   card" - the fixture places the S/T with `{"card": N, "zone": 5, "c": 0}`, and whether that lands
+   face-up on this engine is the open question, not a fact I measured.
+
+Nothing of the handler is in the tree: `git diff` on the module is empty for this clause, and the
+probe cells were deleted with it.
