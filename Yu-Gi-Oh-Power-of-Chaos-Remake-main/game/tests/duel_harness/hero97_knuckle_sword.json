@@ -22,7 +22,10 @@
     "p": 0,
     "card": 3703,
     "loc": "hand",
-    "kind": "special_summon"
+    "kind": "special_summon",
+    "answers": [
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
