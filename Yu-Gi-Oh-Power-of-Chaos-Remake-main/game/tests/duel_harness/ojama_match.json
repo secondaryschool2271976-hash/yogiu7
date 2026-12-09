@@ -272,7 +272,7 @@
 "expect": {
 "p0.deck.has:3179": true
 },
-"expect_fail": true
+"role": "control"
 }
 ]
 }
