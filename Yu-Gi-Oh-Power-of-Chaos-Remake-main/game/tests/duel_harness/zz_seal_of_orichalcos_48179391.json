@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "OC1 [M1] 3915 clause 2: a card effect that would destroy it does not, the first time in the turn",
-   "note": "Act kind native_destroy with custom_destroy+by_battle=false runs CustomDuelOps.destroy_zone(p,z,false), the function every custom effect in this tree destroys through. The Seal is face-up in the Field Zone (10).",
+   "note": "Act kind native_destroy with custom_destroy+by_battle=false runs CustomDuelOps.destroy_zone(p,z,false), the function every custom effect in this tree destroys through. The Seal is face-up in the Field Zone (10). STATIC CLAIM (allow_static_expect): the destruction is refused, so nothing changes during the act. COUNTERFACTUAL, named: the same board and the same act with the turn's protection already spent, where destroy_zone takes the card. That is OC2's board and act, GREEN on the same run, and OC1-CONTROL asserts the flipped claim here and is caught.",
    "field": [
     [
      {
@@ -24,7 +24,8 @@
    "expect": {
     "p0.field.10": 3915,
     "p0.grave.has:3915": false
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "OC1-CONTROL same board and act, claim the destroy went through: must go RED",
@@ -141,7 +142,9 @@
     "p": 0,
     "z": 0,
     "kind": "field_stats"
-   }
+   },
+   "note": "STATIC CLAIM (allow_static_expect): the +500 is continuous, so it is applied before the act and the act changes nothing. COUNTERFACTUAL, named: the same monster with no Seal in play reads 3000 - OC3b measures that read for the opponent's Seal on the same run, and OC3-CONTROL asserts 3000 on this board and is caught.",
+   "allow_static_expect": true
   },
   {
    "name": "OC3-CONTROL same board, claim the printed 3000: must go RED",
@@ -200,7 +203,9 @@
     "p": 0,
     "z": 0,
     "kind": "field_stats"
-   }
+   },
+   "note": "STATIC CLAIM (allow_static_expect): nothing changes during the act. COUNTERFACTUAL, named: the same monster with the Seal on p0's own side reads 3500, which is OC3's board on the same run, and OC3b-CONTROL asserts that 3500 here and is caught.",
+   "allow_static_expect": true
   },
   {
    "name": "OC3b-CONTROL same board, claim the bonus crossed the field: must go RED",
@@ -234,7 +239,7 @@
   },
   {
    "name": "OC4 [M1] 3915 clause 3: with two face-up Attack Position monsters the opponent cannot attack the lowest-ATK one, and can attack the other",
-   "note": "p0 has Blue-Eyes (3000+500=3500) in zone 0 and Earthbound Spirit (500+500=1000) in zone 1, so the lowest is zone 1. p1's attacker is Blue-Eyes. cantgt reads CustomCardEffects.can_attack_target, the engine's own attack-target predicate.",
+   "note": "p0 has Blue-Eyes (3000+500=3500) in zone 0 and Earthbound Spirit (500+500=1000) in zone 1, so the lowest is zone 1. p1's attacker is Blue-Eyes. cantgt reads CustomCardEffects.can_attack_target, the engine's own attack-target predicate. STATIC CLAIM (allow_static_expect): can_attack_target already answers this before the act. COUNTERFACTUAL, named: the same board with only ONE face-up Attack Position monster, where the restriction is off and the lowest is attackable - OC4b, GREEN on the same run - and OC4-CONTROL asserts that attackable read here and is caught.",
    "field": [
     [
      {
@@ -273,7 +278,8 @@
     "p": 0,
     "z": 0,
     "kind": "field_stats"
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "OC4-CONTROL same board, claim the lowest is attackable: must go RED",
@@ -348,7 +354,9 @@
     "p": 0,
     "z": 1,
     "kind": "field_stats"
-   }
+   },
+   "note": "STATIC CLAIM (allow_static_expect): nothing changes during the act. COUNTERFACTUAL, named: the same board with a second face-up Attack Position monster, where the lowest becomes untargetable - OC4, GREEN on the same run - and OC4b-CONTROL asserts the restriction here and is caught.",
+   "allow_static_expect": true
   },
   {
    "name": "OC4b-CONTROL same board, claim the restriction holds with one monster: must go RED",
