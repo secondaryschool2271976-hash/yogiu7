@@ -8223,6 +8223,40 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
 				_check_expect(eng, stp)
 				continue
+			elif sop == "core_summon":
+				# A REAL Normal Summon / Set through the player path (core card action handler f53a400, action 0 = Normal
+				# Summon, 4 = Set), so a cell can summon and then enter a phase with a later step. Before this op there was
+				# no such route: the core_hand_action ACT performs the real summon but ignores act.steps, and next_turn does
+				# not pass through any phase, so "summon, then End Phase" could not be written at all.
+				# LIMITS, stated so a green here is read for what it is: this op does not answer the Tribute dialog (a
+				# Tribute Summon still needs the core_hand_action act with picks), and the end_phase step that usually
+				# follows it runs the CUSTOM End Phase hooks, not the engine's own EP transition.
+				var cscid: int = _id(stp.get("card", act.get("card", 0)))
+				var csp: int = int(stp.get("p", spp))
+				var cshi: int = CustomDuelOps.find_pile_index_by_id(eng, csp, 11, cscid)
+				if cshi < 0:
+					print("  !! CORE_SUMMON card %d is not in p%d hand, so the step summoned nothing" % [cscid, csp])
+					guard_failures += 1
+					failures += 1
+					continue
+				var csxi: int = CustomDuelOps.pile_idx(eng, csp, 11, cshi)
+				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(stp.get("phase", 2)) << 1))
+				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (int(stp.get("action", 0)) << 2))
+				eng.m.set_u8(0xa1340f, (11 << 1) | (csp & 1))
+				eng.m.set_u8(0xa13410, cshi)
+				eng.m.set_u16(0xa13404, csxi)
+				eng.m.set_u8(0xa1340d, 0)
+				var csret: int = eng.f53a400()
+				print("  CORE_SUMMON p=%d id=%d action=%d ret=%d ui_pending=%s" % [csp, cscid, int(stp.get("action", 0)), csret, str(duel.ui_pending).substr(0, 120)])
+				_idle(duel, 3000)
+				if duel.dialog_open != null and not duel.dialog_open.is_empty():
+					print("  !! CORE_SUMMON left a dialog open (", str(duel.dialog_open).substr(0, 120), "): this op answers no dialog, so a Tribute Summon needs the core_hand_action act with picks and this step measured nothing past the summon")
+					guard_failures += 1
+					failures += 1
+					continue
+				print("  CORE_SUMMON -> ", _state(eng))
+				_check_expect(eng, stp)
+				continue
 			elif sop == "diag_equip":
 				# DIAGNOSTIC (print only, no verdict): where the activated card is and whether an equip link exists.
 				# "the equip never linked" and "the activated card goes to the GY after resolving" look identical in a

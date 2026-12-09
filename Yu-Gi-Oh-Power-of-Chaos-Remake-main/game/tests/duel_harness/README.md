@@ -458,6 +458,36 @@ Measured on the HERO census lane, not here: 3153 Lady Heat burns 8000 -> 7600 wi
 `start_phase`/`start_turn`) sets a STARTING state and is the same trap: it puts the panel and the engine in
 the Battle Phase on turn 2 for a rendered run, and it does not exercise phase entry.
 
+## A real summon, then a real End Phase: op "core_summon" then op "end_phase"
+
+Three symptoms, in the order a cell writer meets them, and the fact behind each:
+
+- **The cell says the card did not return in the End Phase, and `next_turn` was the step meant to get there.**
+  `next_turn` does not pass through any phase. It bumps the turn counter, flips the turn player and issues the
+  engine's turn-start command, and its own line prints "this did NOT pass through any phase transition (use
+  engine_standby when a per-phase effect must actually run)". A cell that ends with `next_turn` has never entered
+  an End Phase, so a red there is the cell's.
+- **`{"op": "end_phase"}` inside an act of kind `core_hand_action` changes nothing.** `end_phase` is a step of act
+  kind `st_native` only; the `core_hand_action` act reads its own `action`/`picks` keys and runs no step list.
+- **`{"op": "native_flip_summon"}` inside `st_native` prints "unknown op".** `native_flip_summon` is an act kind,
+  not a step op.
+
+The route that works is act kind `st_native` with steps. `{"op": "core_summon", "card": <id>, "p": 0}` performs a
+real Normal Summon (action 0) or Set (action 4) through the core card action handler `f53a400`, the same handler
+the `core_hand_action` act drives; a following `{"op": "end_phase", "p": 0}` runs the custom End Phase hooks.
+`batch_54_r_yata.json` measures 2703 and 2735 that way, with a non-Spirit control.
+
+Two limits, so a green is read for what it is. `core_summon` answers no dialog: a Tribute Summon still needs the
+`core_hand_action` act with `picks`, and a dialog left open by the summon is reported as a guard failure instead
+of being measured past. And the `end_phase` step runs the CUSTOM End Phase hooks (`CustomEffectsTraps`,
+`CustomEffectsSpells`, `CustomEffectsMonsters1`, `CustomEffectsMonsters2`, each `.on_end_phase`), which is where
+this tree implements Spirit return and the other EP clauses, not the engine's own EP transition: the claim is
+about the handler, stated as such in the cell note.
+
+One more, about the numbers. With long frame counts the frame pump plays turns by itself and the hand grows, so an
+End Phase cell should keep its frames tight and assert `p0.hand.has:<id>` for an id the cell itself declared,
+rather than `p0.hand.count`, which counts the five filler Traps the opening deal puts in every hand.
+
 ## act kind "end_phase_tick": every EP claim here is a handler-tick claim
 
 The engine never advances from M2 into the End Phase under the frame pump, so no cell in this harness can prove an
