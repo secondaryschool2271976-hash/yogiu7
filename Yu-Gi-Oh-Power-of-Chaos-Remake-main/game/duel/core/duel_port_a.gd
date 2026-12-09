@@ -917,6 +917,12 @@ func f407580(p: int, loc: int, a3: int, a4: int) -> int:
 			for i in m.u16(0xa11924):
 				f541cb0(0xa11624 + i * 4, src + i * 4)
 				m.set_u16(0xa11824 + i * 2, kind)
+	if loc == -1 and m.u16(0xa11924) == 0:
+		# Convencion del propio motor (duel_port_h.gd:1301-1305, estado 0x80): con cero entradas la lista no
+		# se abre y el consumidor sigue por su camino sin entrada. Sin esto la ventana sale vacia, sin nada
+		# que elegir y con el cancelar sin efecto: el jugador queda atrapado. Solo para loc == -1: las listas
+		# de mazo/cementerio/excluidas (loc 0xc-0xf) contestan por 0xa16178 y no estan medidas aqui.
+		return 0
 	var mode := 0
 	if loc == -1:
 		mode = 3 if a3 == 0xaa else 2 if a3 == 0x439 else 1
