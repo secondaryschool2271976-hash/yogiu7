@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 R 958 Black Illusion Ritual: offer a monster and Ritual Summon Relinquished",
+   "note": "Printed text: This card is used to Ritual Summon Relinquished. You must also offer monsters whose total Level Stars equal 1 or more as a Tribute from the field or your hand. The hand holds 958, 730 Relinquished and 23 Skull Servant (Level 1) as the tribute; p0 zone 0 keeps Celtic Guardian so the summoned monster has a free zone to land in.",
+   "hand": [
+    [
+     958,
+     730,
+     23
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 958,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 958,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 730,
+    "p0.grave.has:23": true,
+    "p0.grave.has:958": true
+   }
+  }
+ ]
+}

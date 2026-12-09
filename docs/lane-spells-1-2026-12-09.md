@@ -773,3 +773,19 @@ not reproduce on these two cards. Those five verdicts are final on `5451e4a6`, n
   without a Toon monster in the pool.
 
 **Lane tally at 23:27: 99 of 136 measured WORKS, 3 FAILS, 34 UNMEASURED each with a named cause.**
+
+## The Ritual family's shape, first probe: 958 Black Illusion Ritual is a repeated dialog loop (23:28)
+
+`s1_r_a.json` on `5451e4a6`: hand 958 + 730 Relinquished + 23 Skull Servant (Level 1), Celtic Guardian in zone 0 so
+the summoned monster has a free zone. The card leaves the hand and then the ritual asks again and again:
+
+```
+PUMP GAP ... dialog #2 opened with no declared answer; answered 0 by default   (repeated)
+PUMP GAP ... a dialog/list window is still open after choice_steps=10
+```
+
+So the tribute selection is a **repeated dialog loop**, not one list window, and a single-entry `answers` list is
+consumed once while the card keeps asking. 958 stays UNMEASURED with that cause. The next attempt for any of the 15
+Ritual cards in the range needs either a repeated `answers` list long enough for the loop or the harness's
+`choice_steps` route, and that is worth settling once for the whole family rather than per card. The same shape
+probably covers 1024 Soul Release's "up to 5" loop, which showed the identical one-then-stop behaviour.
