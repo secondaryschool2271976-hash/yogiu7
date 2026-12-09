@@ -1,0 +1,99 @@
+{
+ "scenarios": [
+  {
+   "name": "3132 Red-Eyes Insight: the player picks WHICH Red-Eyes monster the cost sends. Hand holds Red-Eyes Baby Dragon (3141) and Red-Eyes Wyvern (3142). The cost window lists the hand in pile order, so row 0 is 3141 and row 1 is 3142. GREEN only if 3142 is the card that goes to the GY, 3141 stays in hand and the deck search still happens. The auto pick this card used to make takes the LOWEST (prefer_highest=false) and sends 3141.",
+   "hand": [
+    [3132, 3141, 3142],
+    []
+   ],
+   "deck_top": [
+    [3131, 3176],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3132,
+    "loc": "hand",
+    "kind": "activate",
+    "block_screen": true,
+    "list_picks": [1, 0]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3142": true,
+    "p0.hand.has:3141": true,
+    "p0.listcount": 1
+   },
+   "note": "card 3132, custom_effects_spells.gd. Two windows are owed with two or more candidates on each side: the cost pick (2 in hand) and the search (2 in the Deck). The control for this arm is the same board with list_picks [0, 0]: 3141 must go instead of 3142."
+  },
+  {
+   "name": "3132 control: exactly ONE Red-Eyes monster for the cost (3141) - no cost window is owed, so the only window in this cell is the Deck search (loc 13), which has two candidates and does ask",
+   "hand": [
+    [3132, 3141],
+    []
+   ],
+   "deck_top": [
+    [3131, 3176],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3132,
+    "loc": "hand",
+    "kind": "activate",
+    "block_screen": true,
+    "list_picks": [0]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3141": true,
+    "p0.hand.has:3141": false,
+    "p0.hand.has:3132": false,
+    "p0.listcount": 1,
+    "p0.listloc.0": 13
+   },
+   "note": "the single-candidate cost arm: p0.listcount 1 with p0.listloc.0 13 is the assertion that the one window this cell opens is the Deck search and NOT a cost window. Must be green before and after the patch."
+  },
+  {
+   "name": "3132 control: no Red-Eyes monster in hand or Deck - the card cannot be activated and the cost is not paid",
+   "hand": [
+    [3132, 2555],
+    []
+   ],
+   "deck_top": [
+    [3131],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3132,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.count": 0,
+    "p0.hand.has:3131": false,
+    "p0.listcount": 0
+   },
+   "note": "zero legal candidates -> the effect does not run (can_activate false) and nothing leaves the hand."
+  }
+ ]
+}

@@ -1111,15 +1111,48 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		3132: # Red-Eyes Insight
 			CustomDuelOps.mark_hopt(duel, p, 3132)
-			var ri_cost: Vector2i = _red_eyes_insight_cost(duel, p)
-			if ri_cost == Vector2i(-1, -1):
+			# "Send 1 "Red-Eyes" monster from your hand or Deck to the Graveyard": WHICH monster is the player's
+			# choice, so it is asked. The three cardinalities are decided here rather than by the primitive:
+			# no candidate -> the effect does not run and the cost is not paid; one candidate -> it is taken with
+			# no window; two or more -> one window listing every candidate from the hand and the Deck together.
+			var ri_pred := func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes")
+			var ri_cands: Array = []
+			for ri_hi in CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, ri_pred):
+				ri_cands.append({"loc": CustomDuelOps.LOC_HAND, "i": int(ri_hi)})
+			for ri_di in CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_DECK, ri_pred):
+				ri_cands.append({"loc": CustomDuelOps.LOC_DECK, "i": int(ri_di)})
+			if ri_cands.is_empty():
 				return true
-			if ri_cost.x == CustomDuelOps.LOC_HAND:
-				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, ri_cost.y, p, CustomDuelOps.LOC_GRAVE)
-			else:
-				CustomDuelOps.send_from_deck_to_gy(duel, p, ri_cost.y)
-			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return (CustomDuelOps.is_spell(d, idx) or CustomDuelOps.is_trap(d, idx)) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.raw_id(d, idx) != 3132, true, func(ri_i: int) -> void:
-				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri_i))
+			var ri_sflt := func(d, idx, _i): return (CustomDuelOps.is_spell(d, idx) or CustomDuelOps.is_trap(d, idx)) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.raw_id(d, idx) != 3132
+			var ri_pay := func(c: Dictionary) -> void:
+				if int(c["loc"]) == CustomDuelOps.LOC_HAND:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, int(c["i"]), p, CustomDuelOps.LOC_GRAVE)
+				else:
+					CustomDuelOps.send_from_deck_to_gy(duel, p, int(c["i"]))
+				# "add 1 "Red-Eyes" Spell/Trap from your Deck to your hand": the same three cardinalities.
+				var ri_si: Array = CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_DECK, ri_sflt)
+				if ri_si.is_empty():
+					return
+				if ri_si.size() == 1:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, int(ri_si[0]))
+					return
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, ri_sflt, true, func(ri_i: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri_i))
+			if ri_cands.size() == 1:
+				ri_pay.call(ri_cands[0])
+				return true
+			var ri_labels: Array = []
+			for c in ri_cands:
+				var ri_lc: int = int(c["loc"])
+				var ri_where: String = CustomDuelOps.lang_text("من اليد", "de la mano", "from your hand") if ri_lc == CustomDuelOps.LOC_HAND else CustomDuelOps.lang_text("من الدك", "del Deck", "from your Deck")
+				ri_labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, ri_lc, int(c["i"])))), ri_where])
+			var ri_title: String = CustomDuelOps.lang_text("ريد آيز إنسايت: اختر وحش ريد آيز الذي ترسله إلى المقبرة", "Red-Eyes Insight: elige el monstruo Red-Eyes que envias al Cementerio", "Red-Eyes Insight: choose the Red-Eyes monster you send to the Graveyard")
+			if not CustomDuelOps.ask_pick(duel, p, ri_title, ri_labels, ri_cands, ri_pay):
+				# CPU, net, replay, headless or a busy screen: the scoring pick of before, unchanged.
+				var ri_auto: Vector2i = _red_eyes_insight_cost(duel, p)
+				if ri_auto == Vector2i(-1, -1):
+					return true
+				ri_pay.call({"loc": ri_auto.x, "i": ri_auto.y})
 			return true
 		3130: # Level Up!
 			# "Send 1 face-up LV monster you control": the player names which one when more than one qualifies.
