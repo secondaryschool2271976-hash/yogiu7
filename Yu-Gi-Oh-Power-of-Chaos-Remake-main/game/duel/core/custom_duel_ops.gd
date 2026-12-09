@@ -1721,6 +1721,40 @@ static func coin_toss(duel, p := 0) -> int:
 	return r
 
 
+## A coin toss that can WAIT for the player. Second Coin Toss (2726) is "يمكنك اختيار إعادة رمي العملة" - the player
+## may re-roll - so when the first toss is tails and 2726 is face-up with its once-per-turn still free, the re-roll is
+## OFFERED and only taken inside the yes callback. on_result gets the coin that counts (1 heads, 0 tails): it runs at
+## once when nothing is asked, and later, when the answer arrives, when something is. So a caller whose consequence
+## cannot wait for an answer must keep using coin_toss, which never re-rolls (see the note there).
+static func coin_toss_then(duel, p := 0, on_result := Callable()) -> void:
+	p &= 1
+	var r := 0
+	if duel.rng != null:
+		r = custom_rand(duel) & 1
+	else:
+		r = randi() & 1
+	var done := func(v: int) -> void:
+		state(duel)["last_coin"] = v # 1 = Heads, 0 = Tails
+		if on_result.is_valid():
+			on_result.call(v)
+	state(duel)["last_coin"] = r
+	if r == 0 and has_faceup_id(duel, p, 2726) and can_opt(duel, p, 2726, 0):
+		var reroll := func() -> void:
+			mark_opt(duel, p, 2726, 0)
+			var r2 := 0
+			if duel.rng != null:
+				r2 = custom_rand(duel) & 1
+			else:
+				r2 = randi() & 1
+			done.call(r2)
+		var keep := func() -> void:
+			done.call(r)
+		if ask_optional(duel, p, lang_text("رمية العملة الثانية: هل تريد إعادة رمي العملة؟",
+				"Segunda Tirada de Moneda: ¿repetir el lanzamiento?", "Second Coin Toss: re-roll the coin?"), reroll, keep):
+			return
+	done.call(r)
+
+
 static func dice_roll(duel, p := 0) -> int:
 	var r = 1
 	if duel.rng != null:

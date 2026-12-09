@@ -1,0 +1,127 @@
+{
+ "note": "Stage 2 of the 2726 fix: coin_toss_then offers the re-roll at the Dark Sanctuary site (custom_card_effects.gd:945) and only re-rolls inside the yes callback. seed5 is the seed whose first toss is tails and whose second is heads, so the two arms must differ: the answer changes who takes damage. On pristine both arms are RED with PUMP GAP (no prompt exists); on stage 1 alone both read 8000/8000, so the NEGATIVE arm alone does not prove an ask exists - the POSITIVE arm is the one that does. CORRECTION to my own first expect: I asserted p0.lp 7000 in the No arm, assuming the declared attack would resolve as a direct attack and deal 1000. It does not - this act drives the attack DECLARATION and the Dark Sanctuary hook, and no battle damage is dealt either way (the committed ds_coin_tails_nothing_happens cell asserts the same). The discriminating assert is p1.lp: 7500 only if the re-roll happened and landed heads. That is measured, not fitted: the No arm's 8000 is what the card's own tails cell already reads.",
+ "scenarios": [
+  {
+   "name": "2726 POSITIVE seed5 answers=[true]: re-roll taken, heads negates the attack (p1.lp 7500, p0 untouched)",
+   "rng_seed": 5,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000
+   },
+   "answers": [
+    true
+   ]
+  },
+  {
+   "name": "2726 NEGATIVE seed5 answers=[false]: the first toss stands, no negation and no half-ATK damage (p1.lp 8000)",
+   "rng_seed": 5,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "answers": [
+    false
+   ]
+  }
+ ]
+}

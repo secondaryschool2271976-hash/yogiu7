@@ -941,10 +941,14 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	# inflict damage to that opponent equal to half the current ATK of the attacking monster.
 	if atk_z >= 0 and atk_z < 5 and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0 and CustomDuelOps.sanct_active(duel, 1 - (atk_p & 1)):
 		var ds_q: int = 1 - (atk_p & 1)
+		var ds_ap: int = atk_p & 1
 		var ds_half: int = CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z) / 2
-		if CustomDuelOps.coin_toss(duel, ds_q) == 1:
-			if CustomDuelOps.negate_attack(duel, ds_q, atk_p & 1, atk_z):
-				CustomDuelOps.damage(duel, atk_p & 1, ds_half, false)
+		# coin_toss_then, not coin_toss: Second Coin Toss (2726) may offer a re-roll, and the toss that counts is the one
+		# the player's answer leaves behind, so the negation below happens inside the callback.
+		CustomDuelOps.coin_toss_then(duel, ds_q, func(ds_coin: int) -> void:
+			if ds_coin == 1:
+				if CustomDuelOps.negate_attack(duel, ds_q, ds_ap, atk_z):
+					CustomDuelOps.damage(duel, ds_ap, ds_half, false))
 	# Also check opponent attack-trigger traps automatically if needed
 	return true
 
