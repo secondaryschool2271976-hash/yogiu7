@@ -1,0 +1,230 @@
+{
+ "scenarios": [
+  {
+   "name": "2965 Chaos Command Magician: a monster effect that targets a single monster is negated",
+   "note": "Printed: Negate any monster effects that target this 1 card. The act declares a REAL chain link (act.chain_entry: P1 monster in zone 0) and the ctx the engine's own build_core_ctx builds for such an entry: a monster effect (is_monster) whose entry records one target (targets_single_monster). Delta: the entry's negate bit 0x04 (query chainneg.0) is 0 before the act and 1 after. Handler: custom_effects_monsters_2.gd:1220 gate, :1911 body.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2965,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_monster": true,
+     "targets_single_monster": true,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "chainneg.0": true
+   }
+  },
+  {
+   "name": "CONTROL 2965: the same chain link declared as a SPELL effect is not negated",
+   "note": "Named control for the cell above: the only change is is_monster false, so the entry is a Spell effect that targets one monster. The printed clause is about monster effects only, so the negate bit must stay 0. Nothing changes here by design, which is what allow_static_expect declares.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2965,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_monster": false,
+     "targets_single_monster": true,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "chainneg.0": false
+   }
+  },
+  {
+   "name": "CONTROL 2965: a monster effect that records no single target is not negated",
+   "note": "Second named control: is_monster true but targets_single_monster false, a monster effect whose entry records no single target. The card gate is both flags, so the negate bit must stay 0. Static by design.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2965,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_monster": true,
+     "targets_single_monster": false,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "chainneg.0": false
+   }
+  },
+  {
+   "name": "2855 Gravekeeper's Chief: Tribute Summon revives a Gravekeeper's monster from the GY",
+   "note": "Printed: You can only control 1 face-up Gravekeeper's Chief. Your GY is unaffected by Necrovalley. When this card is Tribute Summoned: You can target 1 Gravekeeper's monster in your GY; Special Summon that target. This cell measures the Tribute-Summon clause: the GY holds Gravekeeper's Spy (2820) and the summon trigger fires with how=tribute, so 2820 must leave the GY and appear in a free monster zone. Handler: custom_effects_monsters_2.gd:2642. The optional prompt the arm opens first (\"Activate the effect of Gravekeeper's Chief?\") is answered yes with act.answers [true]; without it the resolution stops at the prompt and the cell measures the prompt, not the revival (first run: PROMPT LEFT OPEN, nothing revived).",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2855,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2820
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2855,
+      "z": 0,
+      "how": "tribute"
+     }
+    ],
+    "answers": [
+     true
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2820,
+    "p0.grave.has:2820": false,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "CONTROL 2855: a monster that is not a Gravekeeper's in the GY is not revived",
+   "note": "Named control: the same Tribute Summon with Avian (2555) in the GY instead of a Gravekeeper's monster. The printed clause names a Gravekeeper's monster, so nothing may be revived and the GY keeps its card. Nothing changes by design, which is what allow_static_expect declares.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2855,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2855,
+      "z": 0,
+      "how": "tribute"
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.field.1": 0,
+    "p0.grave.has:2555": true,
+    "p0.grave.count": 1
+   }
+  }
+ ]
+}

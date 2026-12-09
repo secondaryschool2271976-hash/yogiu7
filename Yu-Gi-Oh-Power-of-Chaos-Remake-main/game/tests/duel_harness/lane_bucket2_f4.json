@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "3025 Cyber Raider DIAGNOSTIC: print inside the arm (cr_has, the branch, the callback pick)",
+   "note": "Print-only probe, no verdict, run with three temporary TMP3025 prints in monsters_2:2758 that are removed from the tree in the same session. The fixture stages an Equip Spell (2729) in P1 zone 5 linked to P1's monster in zone 0 (the DIAG_EQUIP line in lane_bucket2_f3.json already proves that dictionary is populated) and fires Cyber Raider's summon trigger. The prints say which of the two choose_zone calls comes back empty.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3025,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 1,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "record_only": true,
+   "record_reason": "diagnostic run of the 3025 arm with temporary prints; declares no expect, so it asserts nothing and is not evidence for the card",
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3025,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   }
+  }
+ ]
+}
