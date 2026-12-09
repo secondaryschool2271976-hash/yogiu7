@@ -1298,7 +1298,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				# Sacred Beast monster from your hand, Deck, GY, or banishment, and if you do, it is unaffected by your
 				# opponent's activated Spell/Trap effects."
 				# Both choices are the player's: first the type, then each of the three cards, each pick taken from a list
-				# of that type's legal cards (hand slots and face-up field zones). When the list cannot be shown (CPU,
+				# of that type's legal cards - hand slots, face-up monsters in zones 0-4, face-up cards in the
+				# Spell/Trap zones 5-10. When the list cannot be shown (CPU,
 				# replay, headless) or holds a single candidate, ask_pick declines and the first candidate is taken, which
 				# is the same order the rule used before: type Monster then Spell then Trap, hand before field. The summoned
 				# monster stays the first Sacred Beast in hand, Deck, GY, then banishment.
@@ -1318,8 +1319,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							var ht: int = 0 if CustomDuelOps.is_monster(duel, hidx) else (1 if CustomDuelOps.is_spell(duel, hidx) else 2)
 							if ht == tp:
 								out.append({"k": "h", "i": int(hi), "idx": hidx})
-						for zz in range(5, 11):
+						# "from your hand and/or face-up field": zones 0-4 are the Monster Zones and 5-10 the Spell/Trap
+						# Zones. A face-down card is not face-up, so it is not a candidate. A card send_zone_to_gy would
+						# refuse is not offered either (it refuses one immune to the effect, custom_duel_ops.gd:2277), so the
+						# list cannot promise a send the picker then cannot make.
+						for zz in range(0, 11):
 							if zz == z or CustomDuelOps.zone_idx(duel, p, zz) == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
+								continue
+							if CustomDuelOps.wildheart_trap_immune(duel, p, zz) or CustomDuelOps.spell_immune_at(duel, p, zz) or CustomDuelOps.trap_immune_at(duel, p, zz):
 								continue
 							var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
 							var ft: int = 0 if CustomDuelOps.is_monster(duel, fidx) else (1 if CustomDuelOps.is_spell(duel, fidx) else 2)
@@ -1366,10 +1373,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							labels.append(CustomDuelOps.card_name(duel, int(c["idx"])))
 							toks.append(c)
 						var on_card := func(tok: Dictionary) -> void:
+							# The count follows the card, not the click: a send the helper refused increments nothing and the
+							# effect stops there instead of summoning for a cost that was not paid (the shape of the Necrovalley
+							# cost abort in c0dae802).
+							var moved: int = 0
 							if str(tok["k"]) == "h":
-								CustomDuelOps.discard_hand_slot(duel, p, int(tok["i"]))
-							else:
-								CustomDuelOps.send_zone_to_gy(duel, p, int(tok["i"]))
+								moved = 1 if CustomDuelOps.discard_hand_slot(duel, p, int(tok["i"])) != 0 else 0
+							elif CustomDuelOps.send_zone_to_gy(duel, p, int(tok["i"])):
+								moved = 1
+							if moved == 0:
+								return
 							sb_sent[0] = int(sb_sent[0]) + 1
 							sb_step[0].call(tp)
 						if not CustomDuelOps.ask_pick(duel, p, sb_title, labels, toks, on_card):
@@ -2563,14 +2576,18 @@ static func _count_forbidden_available(duel, p: int) -> int:
 ## Fallen Paradise of the Sacred Beasts: "If you control a Sacred Beast monster whose original Level is 10".
 ## Fallen Paradise of the Sacred Beasts (2577), effect 1: "send 3 other cards of the same type (Monster, Spell, or
 ## Trap) from your hand and/or face-up field to the GY". True when some type has at least three legal cards, which is
-## the same count the resolver uses to pick its type. The card itself (zone z) is never counted.
+## the same count the resolver uses to pick its type. Candidates are the hand, face-up monsters in zones 0-4
+## and face-up cards in the Spell/Trap zones 5-10, so a face-up monster pays for the Monster type; a face-down
+## card does not, and neither does a card send_zone_to_gy would refuse. The card itself (zone z) is never counted.
 static func send3_available(duel, p: int, z: int) -> bool:
 	var n: Array = [0, 0, 0]
 	for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
 		var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
 		n[0 if CustomDuelOps.is_monster(duel, hidx) else (1 if CustomDuelOps.is_spell(duel, hidx) else 2)] += 1
-	for zz in range(5, 11):
+	for zz in range(0, 11):
 		if zz == z or CustomDuelOps.zone_idx(duel, p, zz) == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
+			continue
+		if CustomDuelOps.wildheart_trap_immune(duel, p, zz) or CustomDuelOps.spell_immune_at(duel, p, zz) or CustomDuelOps.trap_immune_at(duel, p, zz):
 			continue
 		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
 		n[0 if CustomDuelOps.is_monster(duel, fidx) else (1 if CustomDuelOps.is_spell(duel, fidx) else 2)] += 1
