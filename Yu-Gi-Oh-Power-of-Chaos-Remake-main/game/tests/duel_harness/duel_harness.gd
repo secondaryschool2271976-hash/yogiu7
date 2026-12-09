@@ -13054,6 +13054,10 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			drow = int(picks.pop_front())
 		elif not ans.is_empty():
 			drow = int(ans.pop_front())
+		# Credit a declared row the way the answer pass does: this route consumes the declaration too, and without
+		# the credit _resolve_accusations accuses the engine for a window the cell had already answered.
+		if not picks.is_empty() or not ans.is_empty():
+			_decl_consumed_dlg += 1
 		# declare_options are the option LABELS ("Dragon", "Zombie", ...) and the picker's buttons carry the
 		# id: for a type/name declare that is row+1 (RACE_IDS starts at 1, Dragon=1). int("Zombie") is 0, which
 		# is why a naive int() here declares nothing.
@@ -13081,6 +13085,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 				_answer(duel, 1)
 				return
 			picks.pop_front()
+			_decl_consumed_dlg += 1  # the declared row decided this cycling picker: credit it
 			cnt["dstep"] = 0
 			print("  LIVE_CHOICE declare Yes for row %d of '%s'" % [want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
 			_live_seen.append("dialog#%d=Yes(row %d)" % [ai + 1, want_row])
@@ -13091,6 +13096,8 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# already used must not still look unused (that produced false PUMP GAPs on cells the pump had answered).
 		var had_a: bool = not ans.is_empty()
 		var a: int = int(ans.pop_front()) if had_a else 0
+		if had_a:
+			_decl_consumed_dlg += 1  # a declared answer decided this custom dialog: credit it, do not accuse the engine
 		if not had_a:
 			_pump_gap(sc, "custom prompt '%s' opened with no declared answer; answered 0 by default" % str(duel.dialog_open.get("literal", "")))
 		cnt["ai"] = ai + 1
@@ -13102,6 +13109,8 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		var li: int = int(cnt.get("li", 0))
 		var had_p: bool = not picks.is_empty()
 		var row: int = int(picks.pop_front()) if had_p else int(stp.get("list_ans", 0))
+		if had_p:
+			_decl_consumed_list += 1  # same credit on the list side, at the route that answers a live window
 		if not had_p and not stp.has("list_ans"):
 			_pump_gap(sc, "pile list opened with no declared list_picks entry; row 0 picked by default")
 		cnt["li"] = li + 1
