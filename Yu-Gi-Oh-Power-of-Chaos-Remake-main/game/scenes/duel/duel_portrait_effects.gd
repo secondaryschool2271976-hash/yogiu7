@@ -787,10 +787,12 @@ static func _render_blueeyes(owner: Node2D, event: Dictionary, frame: int) -> vo
 			var index: int = [0, 5, 6, 5][mouth]
 			_sprite(owner, "kaiba", layout.resource(index), Vector2(layout.position(index)))
 	if counter >= 96 and counter < 160:
-		var mask_texture := Assets.texture("kaiba/bust_up/" + layout.resource(11))
+		# Sizes only: the eye-shine material is skipped when either frame is absent, never set with 0.
+		var mask_size := Assets.texture_size("kaiba/bust_up/" + layout.resource(11))
+		var shine_size := Assets.texture_size("kaiba/bust_up/" + layout.resource(12))
 		var shine_texture := Assets.texture("kaiba/bust_up/" + layout.resource(12))
 		var shine := _sprite(owner, "kaiba", layout.resource(11), Vector2(layout.position(11)))
-		if shine != null:
+		if shine != null and mask_size.x > 0 and shine_size.x > 0:
 			if _eye_shine_shader == null:
 				_eye_shine_shader = Shader.new()
 				_eye_shine_shader.code = """shader_type canvas_item;
@@ -809,9 +811,9 @@ void fragment() {
 			var material := ShaderMaterial.new()
 			material.shader = _eye_shine_shader
 			material.set_shader_parameter("shine", shine_texture)
-			material.set_shader_parameter("mask_size", mask_texture.get_size())
-			material.set_shader_parameter("shine_size", shine_texture.get_size())
-			material.set_shader_parameter("shift_x", mask_texture.get_width() - (mask_texture.get_width() + shine_texture.get_width()) * (counter * 4 - 384) / 256)
+			material.set_shader_parameter("mask_size", mask_size)
+			material.set_shader_parameter("shine_size", shine_size)
+			material.set_shader_parameter("shift_x", mask_size.x - (mask_size.x + shine_size.x) * (counter * 4 - 384) / 256)
 			shine.material = material
 	elif counter >= 160 and counter < 192:
 		var star := _sprite(owner, "kaiba", layout.resource(14), Vector2.ZERO)

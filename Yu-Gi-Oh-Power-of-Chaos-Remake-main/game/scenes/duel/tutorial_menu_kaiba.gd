@@ -34,7 +34,7 @@ func _help(id: int) -> void:
 
 func button_rect(index: int) -> Rect2:
 	var item := index + 4
-	return Rect2(Vector2(_layout.position(item)), Assets.texture(DIR + _layout.resource(item)).get_size())
+	return Rect2(Vector2(_layout.position(item)), Assets.texture_size(DIR + _layout.resource(item)))
 
 func _hit(pos: Vector2) -> int:
 	for i in 7:
@@ -95,12 +95,14 @@ func _draw() -> void:
 		_image(10, Vector2(_layout.position(10)))
 		if (_intro_c & 16) != 0: _image(2, Vector2(_layout.position(2)))
 		if _intro_c > 64:
-			var from := Rect2(Vector2(_layout.position(2)), Assets.texture(DIR + _layout.resource(2)).get_size())
-			var to := Rect2(Vector2(_layout.position(1)), Assets.texture(DIR + _layout.resource(1)).get_size())
-			var t: float = _blend.at("outline", _intro_c * 4 - 256)
-			_outline(from, to, t)
-			if t > 32: _outline(from, to, t - 32)
-			if t > 64: _outline(from, to, t - 64)
+			# Sizes only: an absent frame gives a zero rect and the outline is skipped, never drawn at 0,0.
+			var from := Rect2(Vector2(_layout.position(2)), Assets.texture_size(DIR + _layout.resource(2)))
+			var to := Rect2(Vector2(_layout.position(1)), Assets.texture_size(DIR + _layout.resource(1)))
+			if from.size.x > 0 and to.size.x > 0:
+				var t: float = _blend.at("outline", _intro_c * 4 - 256)
+				_outline(from, to, t)
+				if t > 32: _outline(from, to, t - 32)
+				if t > 64: _outline(from, to, t - 64)
 		if _intro_c == 128: _image(1, Vector2(_layout.position(1)))
 		return
 	_image(1, Vector2(_layout.position(1)))

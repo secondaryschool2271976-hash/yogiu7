@@ -16,7 +16,9 @@ func _ready() -> void:
 	for side in 2:
 		var text := RichTextLabel.new()
 		text.bbcode_enabled = true
-		text.size.x = Assets.texture(DIR + _layout.resource(0)).get_width() - 64
+		var bubble_w := Assets.texture_size(DIR + _layout.resource(0)).x
+		if bubble_w > 0:
+			text.size.x = bubble_w - 64
 		text.fit_content = true
 		text.scroll_active = false
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -43,9 +45,10 @@ func show_message(side: int, message_id: int, player_name: String) -> void:
 func _layout_message(side: int) -> void:
 	var height := _labels[side].get_content_height()
 	_bubble[side] = int(height > int(_layout.value(0))) + int(height > int(_layout.value(1)))
-	var tex := Assets.texture(DIR + _layout.resource(_bubble[side]))
+	# Measure only: _draw skips a side whose frames are absent.
+	var bubble_size := Assets.texture_size(DIR + _layout.resource(_bubble[side]))
 	var center := 500 if side == 0 else 100
-	_top[side] = center - tex.get_height() / 2.0
+	_top[side] = center - bubble_size.y / 2.0
 	_labels[side].position = Vector2(292, center - height / 2.0)
 	queue_redraw()
 func advance_tick() -> void:
@@ -68,6 +71,7 @@ func _draw() -> void:
 		if timers[side] == 0: continue
 		var tex := Assets.texture(DIR + _layout.resource(_bubble[side]))
 		var tail := Assets.texture(DIR + _layout.resource(9 if side == 0 else 8))
+		if tex == null or tail == null: continue
 		draw_texture(tex, Vector2(260, _top[side]))
 		draw_texture(tail, Vector2(260 + (tex.get_width() - tail.get_width()) / 2.0,
 			_top[side] + (tex.get_height() - 2 if side == 0 else 2 - tail.get_height())))

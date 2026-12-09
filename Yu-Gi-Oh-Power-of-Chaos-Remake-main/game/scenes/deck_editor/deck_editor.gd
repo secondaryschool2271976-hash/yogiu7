@@ -2273,6 +2273,7 @@ func _draw_swap() -> void:
 				continue
 			if layer.get("kind", "") == "number":
 				var strip := _tex(_script("font").resource(layer.index))
+				if strip == null: continue
 				var pitch := 23 if layer.index == 12 else 21
 				draw_texture_rect_region(strip, Rect2(layer.position, Vector2(pitch, strip.get_height())), Rect2((layer.value - 1) * pitch, 0, pitch, strip.get_height()))
 				continue
@@ -2293,6 +2294,7 @@ func _draw_swap_composition(canvas: CanvasItem) -> void:
 		var tint := Color(1, 1, 1, float(command.alpha)/255.0)
 		if command.kind == "number":
 			var strip := _tex(_script("font").resource(12))
+			if strip == null: continue
 			var pitch := int(command.pitch)
 			canvas.draw_texture_rect_region(strip, Rect2(at, Vector2(pitch, strip.get_height())),
 				Rect2((int(command.value)-1)*pitch, 0, pitch, strip.get_height()), tint)
@@ -2307,7 +2309,9 @@ func _draw_swap_composition(canvas: CanvasItem) -> void:
 					# El original compone cifra y fondo ANTES de aplicar el alfa de superficie.
 					var image := texture.get_image()
 					image.convert(Image.FORMAT_RGBA8)
-					var strip := _tex(_script("font").resource(12)).get_image()
+					var strip_tex := _tex(_script("font").resource(12))
+					if strip_tex == null: continue
+					var strip := strip_tex.get_image()
 					strip.convert(Image.FORMAT_RGBA8)
 					image.blend_rect(strip, Rect2i((int(number.value)-1)*24, 0, 24, strip.get_height()), Vector2i(number.position-command.position))
 					_swap_surface_cache[cache_key] = ImageTexture.create_from_image(image)

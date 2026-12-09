@@ -1108,6 +1108,14 @@ func texture(rel_path: String) -> Texture2D:
 	return _textures[path]
 
 
+## Size of the frame, or Vector2.ZERO when the frame is absent. Measure-only call sites use this
+## instead of texture(...).get_size(): a missing frame then means "skip the element", never a
+## method call on null.
+func texture_size(rel_path: String) -> Vector2:
+	var tex := texture(rel_path)
+	return Vector2.ZERO if tex == null else tex.get_size()
+
+
 func layout(rel_txt_path: String) -> Layout:
 	var rel := rel_txt_path.trim_suffix(".txt") + ".layout.json"
 	var path := resolve(rel)
