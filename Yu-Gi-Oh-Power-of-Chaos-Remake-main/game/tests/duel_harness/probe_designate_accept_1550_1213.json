@@ -1,0 +1,252 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 1550 Dragonic Attack, designate + designate_accept 1 (no declared answers): the equipped Warrior 40 must read 1900",
+   "hand": [
+    [
+     1550
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1550,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1550
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "designate_accept": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900
+   }
+  },
+  {
+   "name": "CONTROL 1550 the same step with designate_accept -1: the accept is disabled, so the window stays open and the ATK must not move",
+   "hand": [
+    [
+     1550
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1550,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1550
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "designate_accept": -1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   }
+  },
+  {
+   "name": "PROBE 1213 Mystic Box, designate + designate_accept 1 (no declared answers): p1's 81 must be destroyed",
+   "hand": [
+    [
+     1213
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1213,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1213
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       },
+       {
+        "p": 1,
+        "z": 0
+       }
+      ],
+      "designate_accept": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:81": true
+   }
+  },
+  {
+   "name": "CONTROL 1213 the same step with designate_accept -1: the accept is disabled, so 81 must survive",
+   "hand": [
+    [
+     1213
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1213,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1213
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       },
+       {
+        "p": 1,
+        "z": 0
+       }
+      ],
+      "designate_accept": -1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:81": false
+   }
+  }
+ ]
+}
