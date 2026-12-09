@@ -1,0 +1,70 @@
+{
+ "scenarios": [
+  {
+   "name": "LANE1 1099 Mirror Wall: CPU 81 attacks -> attacker halved to 1200, 400 damage (7600)",
+   "hand": [[1099], [2521]],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 1099, "steps": [
+     {"op": "set", "card": 1099},
+     {"op": "expect_fd", "z": 5, "card": 1099},
+     {"op": "attack", "p": 1, "cpu": true, "frames": 600, "dlg_ans": 1, "list_ans": 0,
+      "expect": {"p0.lp": 7600, "p0.field.0": 0}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 685 Widespread Ruin: CPU 81 attacks -> the attack-position attacker is destroyed, no LP change",
+   "hand": [[685], [2521]],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 685, "steps": [
+     {"op": "set", "card": 685},
+     {"op": "expect_fd", "z": 5, "card": 685},
+     {"op": "attack", "p": 1, "cpu": true, "frames": 600, "dlg_ans": 1, "list_ans": 0,
+      "expect": {"p1.field.0": 0, "p0.lp": 8000}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1323 Gravity Bind: face-up -> p1 Level 7 Red-Eyes may not attack",
+   "hand": [[1323], []],
+   "field": [[], [{"card": 81, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 1323, "steps": [
+     {"op": "hand_activate", "card": 1323, "dlg_ans": 1, "ui_ans": 0, "frames": 240,
+      "expect": {"p0.up.5": true, "p1.canatk.0": false, "p1.field.0": 81}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 348 Spellbinding Circle: selects p1 Red-Eyes -> that monster may not attack",
+   "hand": [[348], []],
+   "field": [[], [{"card": 81, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 348, "steps": [
+     {"op": "hand_activate", "card": 348, "dlg_ans": 1, "ui_ans": 0, "list_ans": 0, "frames": 240,
+      "expect": {"p0.up.5": true, "p1.canatk.0": false}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 328 Dragon Capture Jar: face-up -> p1's Dragon (Red-Eyes) is switched to Defence",
+   "hand": [[328], []],
+   "field": [[], [{"card": 81, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 328, "steps": [
+     {"op": "hand_activate", "card": 328, "dlg_ans": 1, "ui_ans": 0, "frames": 240,
+      "expect": {"p0.up.5": true, "p1.atkpos.0": false}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1244 Shadow Spell: selects p1 Red-Eyes -> ATK 2400 - 700 = 1700",
+   "hand": [[1244], []],
+   "field": [[], [{"card": 81, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 1244, "steps": [
+     {"op": "hand_activate", "card": 1244, "dlg_ans": 1, "ui_ans": 0, "list_ans": 0, "frames": 240,
+      "expect": {"p0.up.5": true, "p1.atk.0": 1700}}
+   ]},
+   "expect": {}
+  }
+ ]
+}
