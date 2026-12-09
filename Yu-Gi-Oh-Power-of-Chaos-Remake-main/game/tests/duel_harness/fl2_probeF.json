@@ -1,0 +1,115 @@
+{
+ "scenarios": [
+  {
+   "name": "2820 pick 0: which row holds the deck target 2826",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:2826": true
+   },
+   "deck_top": [
+    [],
+    [
+     2826
+    ]
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2820 pick 1: which row holds the deck target 2826",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:2826": true
+   },
+   "deck_top": [
+    [],
+    [
+     2826
+    ]
+   ],
+   "list_picks": [
+    1
+   ]
+  },
+  {
+   "name": "2820 pick 2: which row holds the deck target 2826",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:2826": true
+   },
+   "deck_top": [
+    [],
+    [
+     2826
+    ]
+   ],
+   "list_picks": [
+    2
+   ]
+  }
+ ]
+}
