@@ -21,7 +21,7 @@ Exit 1 on any failure, 0 otherwise. Warnings never fail.
 Usage: python3 ship_check.py --root <repo root containing tools/ and game/>
 """
 from __future__ import annotations
-import argparse, posixpath, re, sys
+import argparse, posixpath, re, subprocess, sys
 from pathlib import Path
 
 FILE_SUFFIXES = {".json", ".png", ".jpg", ".jpeg", ".ttf", ".otf", ".zip", ".pck", ".bin",
@@ -35,6 +35,41 @@ PATTERNS = [
     ("res_literal", re.compile(r'"res://([^"\s]+)"')),
 ]
 DYNAMIC = [re.compile(r'"res://"\s*\+'), re.compile(r'res://%s'), re.compile(r'"res://[^"]*"\s*\.format\(')]
+
+
+CARD_SLOT_FLOOR = 10
+
+
+def card_index_gate(root: Path) -> bool:
+    """Fail when a card row cannot reach the engine, or when the free index slots run out.
+
+    A row above CardTables.MAX_INDEX is dropped by the merge and then looks exactly like a row that
+    was never added: the card is missing from the pool, nothing logs where a lane reads, and the next
+    person measures a card that does not exist rather than a row that was refused. The floor exists
+    so the card-addition lanes hear about the ceiling before a release runs out of slots, not after.
+    The count is printed on every build so it is in the log the lane already reads.
+    """
+    script = root / "game" / "tests" / "check_pool_indices.py"
+    if not script.exists():
+        print("== FAIL card index check is missing: %s" % script)
+        return False
+    proc = subprocess.run([sys.executable, str(script)], cwd=str(root),
+                          capture_output=True, text=True)
+    for line in (proc.stdout or "").splitlines() + (proc.stderr or "").splitlines():
+        print("   " + line)
+    if proc.returncode != 0:
+        print("== FAIL card index: a row in extra_cards.json cannot reach the engine (rc=%d)" % proc.returncode)
+        return False
+    found = re.search(r"free_addable=(\d+)", proc.stdout or "")
+    if not found:
+        print("== FAIL card index: no free_addable count in the output, so this gate cannot judge it")
+        return False
+    free = int(found.group(1))
+    if free < CARD_SLOT_FLOOR:
+        print("== FAIL free card index slots: %d left, the floor is %d" % (free, CARD_SLOT_FLOOR))
+        return False
+    print("== CARD INDEX OK: %d free slot(s) left, floor %d" % (free, CARD_SLOT_FLOOR))
+    return True
 
 
 def norm(res_path: str) -> str:
@@ -135,7 +170,8 @@ def main() -> int:
         print("== WARN shipped assets nothing references statically: %d" % len(unreferenced))
         for s in unreferenced[: args.show_warnings]:
             print("   %s" % s)
-    if not not_allowed and not missing_asset:
+    cards_ok = card_index_gate(root)
+    if not not_allowed and not missing_asset and cards_ok:
         print("== SHIP CHECK OK: every statically referenced res:// file ships")
         return 0
     return 1
