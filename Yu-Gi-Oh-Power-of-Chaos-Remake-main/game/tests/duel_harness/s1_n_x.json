@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 317 Elegant Egotist: with a Harpie Lady on the field, special summon another from the hand",
+   "note": "Printed text: When there are 1 or more Harpie Lady cards on the field, you can Special Summon 1 Harpie Lady or Harpie Lady Sisters card from your hand or your Deck. p0 zone 0 holds 61 Harpie Lady and the hand holds a second copy, so the summon should land in the next free monster zone, zone 1.",
+   "hand": [
+    [
+     317,
+     61
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 317,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 317,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 61
+   }
+  },
+  {
+   "name": "S1 N 966 The Flute of Summoning Dragon: with Lord of D. face-up, special summon 2 Dragons from the hand",
+   "note": "Printed text: Playing this card when you have a Lord of D. card face-up on the field allows you to play up to 2 Dragon-Type cards from your hand as a Special Summon. p0 zone 0 holds 740 Lord of D.; the hand holds 3 Baby Dragon and 2000 Blue-Eyes White Dragon (id 0 is refused by the fixture guard, so the pack's other copy is used).",
+   "hand": [
+    [
+     966,
+     3,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 740,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 966,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 966,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3,
+    "p0.field.2": 2000
+   }
+  }
+ ]
+}

@@ -1,0 +1,194 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 317 Elegant Egotist: with a Harpie Lady on the field, special summon another from the hand",
+   "note": "Printed text: When there are 1 or more Harpie Lady cards on the field, you can Special Summon 1 Harpie Lady or Harpie Lady Sisters card from your hand or your Deck. p0 zone 0 holds 61 Harpie Lady, the hand holds a second copy.",
+   "hand": [
+    [
+     317,
+     61
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 317,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 317,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.count": 2
+   }
+  },
+  {
+   "name": "S1 N 966 The Flute of Summoning Dragon: with Lord of D. face-up, special summon up to 2 Dragons from the hand",
+   "note": "Printed text: Playing this card when you have a Lord of D. card face-up on the field allows you to play up to 2 Dragon-Type cards from your hand as a Special Summon. p0 zone 0 holds 740 Lord of D., the hand holds 3 Baby Dragon and 0 Blue-Eyes White Dragon.",
+   "hand": [
+    [
+     966,
+     3,
+     0
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 740,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 966,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 966,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.count": 3
+   }
+  },
+  {
+   "name": "S1 N 1072 Darkness Approaches: discard 2 and flip a face-up monster face-down",
+   "note": "Printed text: Discard 2 cards from your hand. Select 1 face-up monster and flip it face-down, but do not change its battle position. The monster stays in zone 0 and in ATK position; only the face-up byte changes, which is what p1.up.0 reads.",
+   "hand": [
+    [
+     1072
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1072,
+    "auto_answer": -1,
+    "discard_pick": [
+     2521,
+     2522
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1072,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 5,
+    "p1.up.0": false,
+    "p1.atkpos.0": true
+   }
+  },
+  {
+   "name": "S1 N 1077 The Forceful Sentry: 1 card from the opponent's hand goes back to their Deck",
+   "note": "Printed text: Look at your opponent's hand, then select 1 card and return it to his/her Deck. The Deck is then shuffled. The opponent opens with the five fillers, so the hand should drop to four and the Deck rise by one.",
+   "hand": [
+    [
+     1077
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1077,
+    "auto_answer": -1,
+    "list_picks": [
+     0
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1077,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.count": 4,
+    "p1.deck.count": 38
+   }
+  }
+ ]
+}

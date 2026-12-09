@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 317 Elegant Egotist: with a Harpie Lady on the field, special summon another from the hand",
+   "note": "Printed text: When there are 1 or more Harpie Lady cards on the field, you can Special Summon 1 Harpie Lady or Harpie Lady Sisters card from your hand or your Deck. p0 zone 0 holds 61 Harpie Lady and the hand holds a second copy. Third shape: the list pick is declared inside the step, which is where the pump reads it.",
+   "hand": [
+    [
+     317,
+     61
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 317,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 317,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 61
+   }
+  },
+  {
+   "name": "PROBE 966 Flute of Summoning Dragon: what the port's own selectable list holds for this board (record only)",
+   "note": "Read-only probe using the harness's lord_probe act kind: prints the Flute activation gate f552bb0, per-zone target eligibility, and the selectable list f56ba50(966) on a board with Lord of D. face-up and two Dragons in hand.",
+   "hand": [
+    [
+     966,
+     3,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 740,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "lord_probe",
+    "p": 0,
+    "card": 966
+   },
+   "record_only": true,
+   "record_reason": "probe: the port's own target list for card 966, never a card verdict"
+  }
+ ]
+}

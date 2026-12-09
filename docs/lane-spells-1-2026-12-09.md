@@ -676,3 +676,36 @@ All four on harness `a1f54102f233f6b4d15e5a8de7a6e937`.
   "the window is not drivable".
 
 **Lane tally at 23:18: 92 of 136 measured WORKS, 2 FAILS, 42 UNMEASURED each with a named cause.**
+
+## Normals batch w-aa: 1072 and 317 green, 966 fails with the port's own list as evidence, 1077 unmeasured (23:19-23:21)
+
+- **1072 Darkness Approaches: WORKS.** `discard_pick: [2521,2522]` plus `designate: [{p:1,loc:0,z:0}]`: the monster
+  stays in zone 0 (`p1.field.0` 5), goes face-down (`p1.up.0` false) and keeps its battle position (`p1.atkpos.0`
+  true). Three assertions on the flip byte, which is the only thing this card changes.
+- **317 Elegant Egotist: WORKS.** p0 zone 0 = 61 Harpie Lady, a second copy in hand, and the summon lands in zone 1
+  (`p0.field.1` 61) with 317 in the grave.
+- **966 The Flute of Summoning Dragon: FAILS, and the port's own probe is the evidence.** On a board with 740 Lord
+  of D. face-up and two Dragons in hand the card resolves to the grave and summons nothing, opening no window at
+  all. The harness's `lord_probe` act kind on the same board shows the engine can do both halves:
+  `LP gate f552bb0(p=0)=1`, `LP zone p=0 z=0 id=740 up=true efftype=18 targetable=1`,
+  `LP f56ba50(966) n=2 count=2 list=[3, 2000]`. So the activation gate is open and the selectable list holds
+  exactly the two dragons in the hand, and the effect path still does not summon them. That is not a fixture
+  problem and not an answering problem: nothing asked.
+- **1077 The Forceful Sentry: UNMEASURED, same cause as 1070/1071.** The card resolves, the opponent's hand stays
+  at five and the Deck does not rise: `UNUSED DECLARATION ... 1 of 1 declared list_picks were never used (no list
+  window opened for them)`. An opponent-hand selection window does not open for the harness on this pin.
+
+Two harness facts this batch settled, both worth more than the cards:
+
+1. **`pN.field.count` does not exist (PF22).** `field` is a zone reader: `has:`/`count` are only for the pile
+   readers (hand, grave, deck, banish, fusion, st, fspell, delayed). Write `pN.field.<zone>`. A cell that asks for
+   `p0.field.count` is refused before it runs, and a second expect in the same cell is then rejected as "card 2 is
+   in no declaration" (PF20), so one bad reader costs the whole cell.
+2. **A list window's pick goes inside the STEP, not at act level.** 317 with `list_picks` at act level still printed
+   `PUMP GAP ... list window #1 opened with no declared list_picks entry` and the pick was consumed by the
+   end-of-cell pump (`WINDOW ANSWERED AT CELL END`), which makes the cell UNMEASURED. The same cell with
+   `list_picks: [0]` inside the step is green. `discard_pick` is the opposite (act level). Also: id 0 is refused by
+   the fixture guard, so Blue-Eyes White Dragon is declared as 2000, the pack's other copy.
+
+**Lane tally at 23:21: 94 of 136 measured WORKS, 3 FAILS (966 Flute of Summoning Dragon, 1068 Snatch Steal caveated,
+1011 Gravedigger Ghoul removing 1 of 2), 39 UNMEASURED each with a named cause.**
