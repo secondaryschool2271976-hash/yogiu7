@@ -267,7 +267,7 @@ var _strict_decl := false   # OFF by default: an unused declared choice is its O
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -284,6 +284,9 @@ var _expect_fail_ran := 0     # expect_fail scenarios that RAN (renamed from _co
                               # it as controls_fail=, which reads as "controls that failed" and counts executions)
 var _broken := 0              # expect_fail controls that unexpectedly passed: a RED of their own
 var _in_control := false      # inside an expect_fail scenario, so a printed failure is the expected one
+## STATIC-EXPECT WITNESS: cell name -> did its declared mutation make its own checks fail. A cell with
+## allow_static_expect is only a measurement when the twin it names went RED here first. See _apply_mutant.
+var _cell_mutant_red := {}
 var _controls := 0           # flipped keys evaluated
 var _control_caught := 0     # flipped keys that the check correctly rejected
 var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
@@ -1656,6 +1659,43 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		print("  !! WRONG PLAYER (warning, not a refusal): '%s' asserts %s but this cell's own declarations gave card %d to player(s) %s - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it" % [sname, str(a[0]), id2, str(drove)])
 
 
+## Applies a cell's declared mutation to the duel's emulated memory: `mutant: {"mem": [[addr, width, value], ...]}`.
+## width is 1, 2 or 4. A malformed or empty mutation is a FAILURE, not a skip: a control that mutates nothing cannot
+## make a cell red, and a control that cannot go red is the exact thing the static-expect rule exists to stop.
+func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
+	var mu: Variant = sc.get("mutant")
+	if typeof(mu) != TYPE_DICTIONARY:
+		failures += 1
+		print("  !! MUTANT DECLARED BUT NOT AN OBJECT in '%s': nothing was mutated" % sname)
+		return
+	var writes: Variant = (mu as Dictionary).get("mem", [])
+	if typeof(writes) != TYPE_ARRAY or (writes as Array).is_empty():
+		failures += 1
+		print("  !! MUTANT WITH NO WRITES in '%s': a mutation that mutates nothing cannot make a cell red" % sname)
+		return
+	for w in (writes as Array):
+		if typeof(w) != TYPE_ARRAY or (w as Array).size() < 3:
+			failures += 1
+			print("  !! MUTANT WRITE MALFORMED in '%s': expected [addr, width, value]" % sname)
+			continue
+		var addr: int = int(w[0])
+		var width: int = int(w[1])
+		var val: int = int(w[2])
+		match width:
+			1:
+				print("  MUTANT '%s': mem[0x%x] u8 0x%x -> 0x%x" % [sname, addr, duel.m.u8(addr), val])
+				duel.m.set_u8(addr, val)
+			2:
+				print("  MUTANT '%s': mem[0x%x] u16 0x%x -> 0x%x" % [sname, addr, duel.m.u16(addr), val])
+				duel.m.set_u16(addr, val)
+			4:
+				print("  MUTANT '%s': mem[0x%x] u32 0x%x -> 0x%x" % [sname, addr, duel.m.u32(addr), val])
+				duel.m.set_u32(addr, val)
+			_:
+				failures += 1
+				print("  !! MUTANT WIDTH %d unsupported in '%s': 1, 2 or 4" % [width, sname])
+
+
 ## PF24: every `turn` step in this cell that does NOT carry "tp". A turn step without "tp" writes the turn counter and
 ## leaves the turn-player byte alone, so a cell that reads "the opponent's Standby" has not made it the opponent's turn.
 ## Counted per step and per cell, named in the header, printed here; not a refusal, because a cell that only advances
@@ -2465,6 +2505,8 @@ func _run() -> void:
 			var got_fail := failures - fail_before
 			var got_guard := guard_failures - guard_before
 			var got_check := maxi(0, got_fail - got_guard)
+			if sc.has("mutant"):
+				_cell_mutant_red[_sc_name] = got_check > 0
 			# A control passes only on a failure of its OWN checks. Harness guards (mode mismatch,
 			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
 			# broken harness could satisfy the control and the cell would read green.
@@ -2560,8 +2602,20 @@ func _run() -> void:
 				for _dk in _no_delta_keys:
 					if not ((_static_decl as Array).has(_dk)):
 						_covered = false
-			if _covered:
-				print("  .. NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s)" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)])
+			var _mut_twin := str(sc.get("static_expect_mutant", ""))
+			var _mut_ok: bool = _mut_twin != "" and bool(_cell_mutant_red.get(_mut_twin, false))
+			if _covered and not _mut_ok:
+				# NO MUTANT, NO GREEN. The declaration alone is not evidence: the twin it names has to have run in
+				# this file, earlier, and its own checks have to have FAILED under the mutation. Missing twin, twin
+				# that never ran, twin that passed (a mutation that changed nothing) - all three land here.
+				_covered = false
+				_sc_unmeasured = "allow_static_expect with no mutation control that went RED before it in this file (%s) - a static expectation is only a measurement when a mutation on the same board turns it red: no mutant, no green" % ("no static_expect_mutant named" if _mut_twin == "" else "twin '%s' did not run red earlier in this file" % _mut_twin)
+				_sc_unmeasured_nodelta = true
+				_sc_unmeasured_count += 1
+				_unmeasured_cells.append(_sc_name)
+				print("  == STATIC EXPECT UNWITNESSED '%s': %s." % [_sc_name, _sc_unmeasured])
+			elif _covered:
+				print("  .. NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s); witnessed by mutation control '%s', which went RED on the same board" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys), _mut_twin])
 			else:
 				_sc_unmeasured = "every asserted key already held its expected value before the act (%d of %d: %s) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
 				_sc_unmeasured_nodelta = true
@@ -4139,6 +4193,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if guard_failures != _gf0:
 			continue
 		_pre_expect[str(_pk)] = _pv
+	# MUTATION CONTROL (2026-12-09). allow_static_expect switches off the NO-DELTA guard, so a green on an unchanged
+	# value is only a measurement when a mutation on the SAME board turns it red. A cell that declares `mutant` is that
+	# mutation: the harness applies it here, after the before-snapshot and before the act, so the board is identical
+	# except for the one thing under test. The cell declares expect_fail so its own red is absorbed, and the red is
+	# recorded per cell for the static cells that name it. No mutant, no green.
+	if sc.has("mutant"):
+		_apply_mutant(duel, sc, _sc_cur)
 	var act_kind: String = str(act.get("kind", "activate"))
 	# AN ACT KIND THIS INSTRUMENT DOES NOT IMPLEMENT IS A FAILURE, NOT A GUARD. Unknown kinds used to fall through to
 	# the generic path, so the cell ran no act and then checked its expects against the SETUP board - a setup assertion
