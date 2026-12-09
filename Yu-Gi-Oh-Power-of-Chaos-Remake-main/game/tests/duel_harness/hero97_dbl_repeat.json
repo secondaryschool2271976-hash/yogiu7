@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL 2848 Normal Summon, Double Summon, bounce, Normal Summon again: 500 twice",
+   "note": "DISCRIMINATING CONTROL for the summon-trigger dedupe (state['sof_done'], e3137f40). A same-turn repeat is not a legal play - the engine sells one Normal Summon per turn, measured: after a same-turn bounce the hand menu reads mask=0x0 - and a later turn cannot be driven either, because the once-per-turn flag (DuelMem.pl(p)+8 bit 0x10) has no turn-start clear in the ported engine (its only clear is CustomDuelOps.clear_normal_summon_used, called by Double Summon). So the second summon is made legal the way the game makes it legal: Double Summon (3144) grants it, its resolve clears the engine's flag through CustomCardEffects.double_summon_refresh, and the seq ops then drive a real second Normal Summon of the SAME card in the SAME zone as a new summon event. Expect p1.lp 7000: 500 on the first summon, 500 again on the second. If the dedupe key is not reset at the new event the second pays nothing and this reads 7500.",
+   "hand": [
+    [
+     3144,
+     2848
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 3144,
+      "loc": "hand"
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2848
+     },
+     {
+      "op": "bounce",
+      "p": 0,
+      "card": 2848,
+      "z": 0
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2848
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2848,
+    "p1.lp": 7000
+   }
+  }
+ ]
+}

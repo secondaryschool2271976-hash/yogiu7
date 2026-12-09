@@ -8630,7 +8630,108 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Core: several activate steps in one duel; per-step expect_can optional.
 		for stp in act.get("steps", []):
 			var sp: int = int(stp.get("p", 0))
-			var scid: int = _id(stp["card"])
+			# A step that carries no card (next_turn) must not be a hard error here: the ops that need a card say so
+			# in their own guard, and one that does not is scid 0 by construction.
+			var scid: int = _id(stp["card"]) if stp.has("card") else 0
+			var s_op0: String = str(stp.get("op", "activate"))
+			if s_op0 == "normal_summon":
+				# The engine's own Normal Summon: the core_hand_action action 0 body (same writes as the single-act
+				# kind at 5474), inside the seq step loop so ONE duel can Normal Summon a card, bounce it, and Normal
+				# Summon it again in the same turn. That sequence is the legitimate-repeat control for the
+				# summon-trigger dedupe (state["sof_done"]): a guard that failed to reset at the summon-event
+				# boundary would pay the second summon nothing, and no single-act scenario can express it.
+				# Deliberately no Tribute/pick path: a step that needs picks belongs in its own scenario, and
+				# silently ignoring a pick is the silent no-op this harness keeps getting caught by.
+				var hpi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid)
+				if hpi < 0:
+					print("  !! seq normal_summon: card %d is not in hand" % scid)
+					guard_failures += 1
+					failures += 1
+					continue
+				var hci: int = CustomDuelOps.pile_idx(eng, sp, 11, hpi)
+				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(stp.get("phase", 2)) << 1))
+				var nmask: int = eng.f570450(sp, hpi, hci)
+				print("  SEQ normal_summon p%d idx=%d id=%d mask=0x%x normal=%s" % [sp, hci, scid, nmask, str((nmask & 1) != 0)])
+				if (nmask & 1) == 0:
+					print("  !! seq normal_summon: the hand menu offers no Normal Summon for %d (mask 0x%x)" % [scid, nmask])
+					failures += 1
+					continue
+				eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) & ~0x3c)
+				eng.m.set_u8(0xa1340f, (11 << 1) | (sp & 1))
+				eng.m.set_u8(0xa13410, hpi)
+				eng.m.set_u16(0xa13404, hci)
+				eng.m.set_u8(0xa1340d, 0)
+				var nret: int = eng.f53a400()
+				_idle(duel, 3000)
+				print("  SEQ normal_summon ret=%d | %s" % [nret, _state(eng)])
+				continue
+			if s_op0 == "end_turn":
+				# Let the ENGINE run its own turn transition: write the End Phase byte and pump frames, answering any
+				# prompt, so the phase machine advances through EP into the opponent's turn and back to ours. This is
+				# the difference between a turn-start COMMAND and a real loop: the once-per-turn Normal Summon flag
+				# (DuelMem.pl(p)+8 bit 0x10) may be cleared by a routine only the loop reaches, and a probe that only
+				# issues the command cannot see that. Prints the bit and the phase on every phase change.
+				var et_last: int = -1
+				var et_frames: int = int(stp.get("frames", 200))
+				# Click the scene's End Phase plate for one engine frame, the same input a player gives and the same
+				# call turn_run makes (duel_harness.gd:7710). Writing the phase byte is NOT advancing the machine;
+				# this is the click the engine actually consumes.
+				duel.set_frame_input(0x200, 0, {}, 5)
+				duel.frame()
+				duel.set_frame_input(0, 0, {}, 0)
+				for _fr in et_frames:
+					_idle(duel, 4)
+					duel.frame()
+					var et_ph: int = (eng.m.u16(0xa133f2) >> 1) & 7
+					if et_ph != et_last:
+						et_last = et_ph
+						print("  SEQ end_turn f%d phase=%d turn=%d tp=%d pl8&0x10=%d" % [_fr, et_ph, CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, eng.m.u8(DuelMem.pl(0) + 8) & 0x10])
+					if bool(stp.get("dlg", true)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+						_answer(duel, int(stp.get("dlg_ans", 1)))
+				print("  SEQ end_turn -> phase=%d turn=%d tp=%d pl8&0x10=%d | %s" % [(eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, eng.m.u8(DuelMem.pl(0) + 8) & 0x10, _state(eng)])
+				continue
+			if s_op0 == "next_turn":
+				# The engine's own turn start, the same three writes the p16_steps op makes (8207): bump the counter,
+				# flip the turn player, issue command 0x01 so f54bab0 runs and the per-turn flags reset. A seq cell
+				# needs it because the engine sells ONE Normal Summon per turn (f543330 counts the free zones), so the
+				# only legitimate second summon event that reuses the same dedupe key is the same card summoned on a
+				# LATER turn. n=2 comes back to the starting player.
+				var tnp: int = 0
+				var ns0: int = eng.m.u8(DuelMem.pl(0) + 8) & 0x10
+				for _tn in int(stp.get("n", 2)):
+					tnp = 1 - (eng.m.u8(0xa133f2) & 1)
+					eng.m.set_u16(0xa133f0, eng.m.u16(0xa133f0) + 1)
+					eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | tnp | (int(stp.get("phase", 2)) << 1))
+					eng.issue((tnp << 15) | 0x01, 0, 0, 0)
+					_idle(duel, 500)
+					# The turn-start command is not the whole turn start: the once-per-turn Normal Summon flag
+					# (DuelMem.pl(p)+8 bit 0x10, read by f570450 as "Ya invoco este turno") is cleared by the engine
+					# while it processes the turn, so the frames below are what let IT clear it. Poking the byte by
+					# hand would make any cell built on this pass whether or not the engine ever clears it.
+					for _fr in int(stp.get("frames", 240)):
+						_idle(duel, 200)
+						duel.frame()
+						if bool(stp.get("dlg", true)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+							_answer(duel, int(stp.get("dlg_ans", 1)))
+				print("  SEQ next_turn -> turn=%d turn_player=%d pl8&0x10: %d -> %d (0 means the engine cleared the summon budget) | %s" % [CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, ns0, eng.m.u8(DuelMem.pl(0) + 8) & 0x10, _state(eng)])
+				continue
+			if s_op0 == "bounce":
+				# CustomDuelOps.bounce_zone, the same call the single-act bounce kind makes (5234): the card returns
+				# to its owner's hand, which is what makes the next Normal Summon a NEW summon event. The step names
+				# the card it expects in that zone, so a bounce of the wrong zone is a red line, not a silent pass.
+				var sbz: int = int(stp.get("z", 0))
+				var sid_here: int = CustomDuelOps.zone_id(eng, sp, sbz)
+				var sbr: bool = CustomDuelOps.bounce_zone(eng, sp, sbz)
+				_idle(duel, 2000)
+				print("  SEQ bounce p%d z%d holds=%d want=%d -> %s | %s" % [sp, sbz, sid_here, scid, str(sbr), _state(eng)])
+				if sid_here != scid or not sbr:
+					print("  !! seq bounce: expected %d in p%d z%d, found %d, bounce=%s" % [scid, sp, sbz, sid_here, str(sbr)])
+					failures += 1
+					continue
+				if CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid) < 0:
+					print("  !! seq bounce: %d did not land in the hand" % scid)
+					failures += 1
+				continue
 			if str(stp.get("op", "activate")) == "st_menu":
 				# Same native on-field S/T menu mask as st_native's st_menu, usable after a custom ignition in the same duel.
 				var smz: int = int(stp.get("z", -1))

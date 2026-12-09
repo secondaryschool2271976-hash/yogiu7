@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL 2714 Lizard Soldier (vanilla) summoned twice in one turn: nothing changes",
+   "note": "CONTROL for the summon-trigger dedupe serial (duel_port_n.gd descriptor-aware clear), Main's condition 3: a card with NO on-summon effect, summoned twice in one turn via Double Summon (3144). The serial must not disturb the board or either player's LP: both copies on the field, p1.lp untouched at 8000. 2714 Lizard Soldier is a level 3 vanilla (1100/800), so any LP change or missing zone would be the serial reaching where it should not.",
+   "hand": [
+    [
+     3144,
+     2714,
+     2714
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 3144,
+      "loc": "hand"
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2714
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2714
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2714,
+    "p0.field.1": 2714,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
