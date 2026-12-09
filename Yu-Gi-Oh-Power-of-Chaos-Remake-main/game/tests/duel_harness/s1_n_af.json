@@ -1,0 +1,159 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1023 Tribute to The Doomed: discard 1, destroy 1 monster on the field",
+   "note": "Printed text: Discard 1 card from your hand to the Graveyard to destroy 1 Monster Card on the field (regardless of its position). discard_pick drops one filler, designate aims the destruction at p1's only monster.",
+   "hand": [
+    [
+     1023
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1023,
+    "auto_answer": -1,
+    "discard_pick": [
+     2521
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1023,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.hand.count": 4
+   }
+  },
+  {
+   "name": "S1 N 1059 Share the Pain: both players tribute 1 monster",
+   "note": "Printed text: Offer 1 monster on your side of the field as a Tribute. Your opponent must select 1 monster on his/her side of the field and offer it as a Tribute. First run resolved nothing: the card was set and no window was answered. This run designates p0's own monster for the tribute.",
+   "hand": [
+    [
+     1059
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1059,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1059,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "S1 N 317 Elegant Egotist: with a Harpie Lady on the field, special summon another from the hand",
+   "note": "Printed text: When there are 1 or more Harpie Lady cards on the field, you can Special Summon 1 Harpie Lady or Harpie Lady Sisters card from your hand or your Deck. p0 zone 0 holds 61 Harpie Lady, the hand holds a second copy.",
+   "hand": [
+    [
+     317,
+     61
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 317,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 317,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.count": 2
+   }
+  }
+ ]
+}

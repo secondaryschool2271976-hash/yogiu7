@@ -736,3 +736,22 @@ them is called final.
   reach its own check. Both are fixture limits, and neither says anything about the card.
 
 **Lane tally at 23:22: 94 of 136 measured WORKS, 3 FAILS, 39 UNMEASURED each with a named cause.**
+
+## All five designate verdicts re-confirmed on 5451e4a6 (23:24-23:25)
+
+Harness taken as a file from release/next `67b6e838` (the instrument branch verbatim at 4b699c53), md5
+`5451e4a61073d1db9cb9d790d82feff5`, which fires the accept on the open-dialog state instead of a window-id list.
+Every cell below is unchanged from the run that produced its first green:
+
+| cell | file | on 5451e4a6 |
+| --- | --- | --- |
+| 1004 Remove Trap (back-row Trap) | `s1_n_p.json` | GREEN, 2 assertions |
+| 1004 control (no designate) | `s1_n_p.json` | failed as intended (`p1.field.5` stays 328) |
+| 1009 De-Spell (back-row Spell) | `s1_n_u.json` | GREEN, 2 assertions |
+| 1009 control (aimed at the monster) | `s1_n_v.json` | failed as intended (`p1.field.5` stays 305) |
+| 1023 Tribute to The Doomed | `s1_n_t.json` | GREEN, 2 assertions |
+| 1059 Share the Pain | `s1_n_u.json` | GREEN, 2 assertions |
+| 1072 Darkness Approaches | `s1_n_w.json` | GREEN, 3 assertions |
+
+So the S/T-zone accept does commit on this pin for 1004 and 1009, and spells-2's S/T-zone finding (1539, 1158) does
+not reproduce on these two cards. Those five verdicts are final on `5451e4a6`, not provisional.

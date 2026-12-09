@@ -1,0 +1,64 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 1072 Darkness Approaches: discard 2 and flip a face-up monster face-down",
+   "note": "Printed text: Discard 2 cards from your hand. Select 1 face-up monster and flip it face-down, but do not change its battle position. The monster stays in zone 0 and in ATK position; only the face-up byte changes, which is what p1.up.0 reads.",
+   "hand": [
+    [
+     1072
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1072,
+    "auto_answer": -1,
+    "discard_pick": [
+     2521,
+     2522
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1072,
+      "frames": 320,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 5,
+    "p1.up.0": false,
+    "p1.atkpos.0": true
+   }
+  }
+ ]
+}
