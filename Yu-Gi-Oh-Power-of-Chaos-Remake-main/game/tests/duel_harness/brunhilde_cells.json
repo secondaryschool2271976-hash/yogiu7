@@ -179,7 +179,7 @@
   },
   {
    "name": "BH-C (green): p1's 2500-ATK monster attacks Brunhilde (2300 ATK while p1 controls one monster) and the player answers YES -> the 1000 DEF is paid (2000 -> 1000) and Brunhilde survives the battle.",
-   "note": "Clause 3, single defender so the AI's target is not a guess. This is also the menu cell: the prompt is opened by optional_effect with the card's own text, so a green means the player was offered the choice and taking it did what the card prints. Without the protection the 2300 loses to 2500 and the zone empties, which is what BH-C-CONTROL measures. LIMITATION, recorded as it is: the behaviour is measured (YES pays and lives, NO does not pay and dies), the prompt TEXT is not. The harness reports scripted_windows=0 on these cells, so it does not record a yes/no window at all and no current route reads that label. Do not read this cell as 'the label was checked'.",
+   "note": "Clause 3, single defender so the AI's target is not a guess. The claim is the behaviour: YES pays the 1000 DEF (2000 -> 1000) and survives, and BH-C-CONTROL answers NO on the same board and the card is destroyed. EVIDENCE, NOT AN ASSERTION: the run's log prints the prompt line 'PROMPT opt Activate the effect of Valkyrie Brunhilde? mode=' - the player was asked. This cell cannot assert that line: prompt_pick asks for a picker window and a yes/no prompt has none, so declaring prompt_pick makes the guard fire. The line is quoted here as what it is.",
    "hand": [
     [],
     []
