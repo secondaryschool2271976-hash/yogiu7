@@ -8372,6 +8372,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var at_atk_done: bool = false
 		var at_atk_t: int = 0
 		var at_base: int = CustomDuelOps.eff_atk(eng, at_wp, at_wz)
+		var at_turn0: int = eng.m.u16(0xa133f0)
+		var at_stop_reason: String = "frames"
 		print("  AT entry turn_p=%d turn=%d phase=%d state=%d atk=%d a133f2=0x%x" % [eng.m.u16(0xa133f2) & 1, eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u8(0xa16180), at_base, eng.m.u16(0xa133f2)])
 		_check_num("auto_turn.baseline_atk", sc.get("expect_baseline_atk", null), at_base)
 		for at_f in int(act.get("frames", 1200)):
@@ -8379,6 +8381,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var at_tp: int = eng.m.u16(0xa133f2) & 1
 			var at_tn: int = eng.m.u16(0xa133f0)
 			var at_st: int = eng.m.u8(0xa16180)
+			# STOP CONDITION A: `turns` ends the loop when the engine's turn counter has advanced that many
+			# times. `frames` stays as the safety net, and the AT STOP line says which one ended the run - a
+			# run that stopped on frames is a timeout in the README's sense, not a policy result.
+			if act.has("turns") and at_tn - at_turn0 >= int(act["turns"]):
+				at_stop_reason = "turns"
+				break
 			var at_click: int = 0
 			var at_hover: int = -1
 			var at_dlg: bool = duel.get("dialog_open") != null and not duel.dialog_open.is_empty()
@@ -8506,8 +8514,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						if not at_phases.has(int(_sp)):
 							at_all = false
 					if at_all:
+						at_stop_reason = "phases"
 						print("  AT STOP phases %s all seen at frame %d" % [str(act["stop_when_phases"]), at_f])
 						break
+		print("  AT STOP reason=%s turns_seen=%d" % [at_stop_reason, eng.m.u16(0xa133f0) - at_turn0])
 		print("  AT seen=%s" % str(at_seen))
 		print("  AT phases_seen=%s" % str(at_phases))
 		print("  AT end turn_p=%d turn=%d phase=%d atk=%d" % [eng.m.u16(0xa133f2) & 1, eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.eff_atk(eng, at_wp, at_wz)])
