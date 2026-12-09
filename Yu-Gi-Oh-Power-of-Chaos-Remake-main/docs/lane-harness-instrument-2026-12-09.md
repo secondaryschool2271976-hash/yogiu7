@@ -1,0 +1,155 @@
+# Harness instrument, 2026-12-09 (lane: harness-instrument)
+
+Branch `lane/harness-instrument-2026-12-09`, **cut from `notes/coin-call-hero-audit` at `cd955421`**.
+`lane/fieldzone-audit` (`bd461cac`) was **not** taken: its only harness change is the 8-line activate-op
+zone 5..10 guard, which no cell in this lane needs. Nothing here touches `main`, `master` or `build-135`, and
+no card code, card-effect table or other lane's doc was changed. Release publishing is not this lane's.
+
+Harness md5 before this lane's changes: `3f29005bb0963558b7c32c1699f9b813`, 15,614 lines.
+
+## 1. `st_native` step op `direct_attack` - declare an attack on the PLAYER
+
+An attack declared at the player is not a `attack` with a different zone: the engine routes it through
+`_m_battle_direct` (0xa114c0 |= 0x2804) and asks its own Yes/No (msg 0xdf) before the damage. The `attack`
+op could already land one, but only because the port answered msg 0xdf itself, so a cell was green on an
+answer nobody had declared. `direct_attack` declares the attack at the player, answers 0xdf as the cell's
+credited declaration, and prints the route.
+
+```json
+{"op": "direct_attack", "p": 0, "z": 0, "frames": 60,
+ "dlg_ans": 1, "bp_ans": 1, "designate_frames": 30,
+ "expect_legal": true, "expect_route": 0x2836, "mask_has": 4}
+```
+
+Keys: `p` (attacker's player), `z` (attacker's zone), `frames`, `bp_ans` (battle-phase prompt answer),
+`dlg_ans` (the msg 0xdf answer, default Yes), `designate_frames`, `expect_legal` (assert the engine's own
+predicate `f571600(p,z)`), `expect_route` (assert `0xa114c0`), `mask_has` (assert a bit of the attacker's
+action mask `f570cb0` - the 0x4 attack bit exists only IN phase 3, so do not assert it before the phase entry).
+
+Prints: `ST_NATIVE direct_attack legal=... f571600=... opp_monsters=... atk_mask=...` and
+`ST_NATIVE direct_attack route a114c0=... direct_bit=... msg_df_seen=...`.
+
+Worked example, cell `lane_hi_direct_attack_396.json` (3 cells, all green): 396 Leghul (300 ATK) attacks the
+player while P1 holds 2000 Blue-Eyes in face-up Defence.
+- measured: `p1.lp 7700`, `p1.field.0 2000` (the defender is untouched), `route a114c0=0x2836 direct_bit=4 msg_df_seen=true`.
+- msg 0xdf literal read from the pack: "This monster can attack to your opponent's LP directly. Would you like to do so?"
+- control 2555 Elemental HERO Avian: `legal=false f571600=0 direct_bit=0`, LP unchanged (GREEN, 4 asserted).
+- control `expect_legal:false` on the Leghul board: the predicate assertion is the thing that bites (GREEN, 3 asserted).
+
+The reader `pN.direct.Z` was reading `CustomCardEffects.can_direct_attack` alone, which knows only the custom
+layer and reads false for a native direct attacker (Leghul 0x18c). It now reads the engine's own `f571600`
+and falls back to the custom call only if the method is absent (line 9211).
+
+## 2. The equip designate window (msg 101) and the dlg_ table from `--data`
+
+Two separate gaps, both closed.
+
+**(a) Answering the window.** `declare`/`designate` on the step names the target; the harness writes the row
+into the engine's declare holder and answers Yes, and credits that answer as the cell's.
+
+```json
+{"op": "hand_activate", "card": 1422, "frames": 60, "dlg_ans": 1,
+ "designate": [{"p": 0, "z": 0}]}
+```
+
+The window is **never observable as an open dialog record**: the port closes it inside one frame, so a click
+feed gated on "is the window open" clicks nothing (measured, six probes). The feed therefore clicks on every
+frame while a pick is outstanding and retires the pick either when an observed window closes or after
+`designate_frames` (default 30), printing `DESIGNATE fed N frame(s) ...`. That line is the evidence, not a
+held window. A leftover pick is a guard, never a silent success.
+
+**(b) Literals from the pack.** Dialog text now comes from `--data` (`<data>/common/db/dlg_<lang>.json`, falling
+back to `eng`), read by `_dlg_pack_text(msg)` (line 10079); `autoload/assets.gd` is untouched.
+Msg 0xdf and msg 101 both print their real pack text now.
+
+Worked example, `lane_hi_designate_1422.json` (4 cells, all green):
+- 1422 Lightning Blade on 261 Little Swordsman of Aile: `ST_EQ eq0=1 link0=500 atk0=1100 base0=800`.
+- 1422 on 40 Celtic Guardian: `atk0=2200 base0=1400`.
+- no-designate control on the same board: `eq0=0 atk0=800` (GREEN, 2 asserted).
+- 179 Arlownay (not a Warrior): the engine refuses the link, and the cell's claim that it linked is the red control (GREEN).
+
+**The +300 is not a defect.** 1422's loaded text says "+800 to the equipped monster and -500 to all WATER
+monsters on the field", and the engine table agrees (`duel_port_c.gd`, `0x58e`: `da = 800` when
+`type_id & 0x1f == 0xf`). 261 is WATER, so 800-500 = the 300 measured; 1600 was never reachable on that board.
+The 40 cell is the same card on an EARTH Warrior and reads the full +800.
+
+## 3. Counter reader for a kind other than `spell`
+
+`pN.counter.Z` was spell-kind only. `pN.counter.Z.<kind>` reads any kind in `CustomDuelOps.COUNTER_KINDS`
+(`spell`, `reflector`, `balloon`); an unknown kind is a named guard plus an instrument guard, and the read is
+null rather than 0.
+
+```json
+{"p0.counter.5.reflector": 1, "p0.counter.5": 0}
+```
+
+Worked example, `lane_hi_counter_2752.json` (2 cells, green): 2752 Magic Reflector's counter reads
+`COUNTER p0 z5 kind=reflector -> 1` while the spell-kind reader reads 0, both asserted in one cell; the red
+control claiming 0 on the reflector kind bites.
+
+## 4. `pN.eq.Z` - was the equip linked
+
+`duel.m.u16(DuelMem.zone(p,z) + 0x88)` is the engine's equip link count, the word `f546470` walks when it
+applies equip bonuses. It is the reader for "the equip is LINKED", as opposed to "the card is on the field".
+
+## 5. The AUTO-ANSWERED false positive on `declare_picks` (fixed 2026-12-09)
+
+`_answer()` is the choke point that writes a declared row into `dialog_open["declare_holder"]`. It popped the
+row and **did not credit `_decl_consumed_dlg`**, so a cell that declared exactly one row credited nothing:
+`credited_dlg=0`, an `AUTO-ANSWERED PROMPT` accusation from `_resolve_accusations`, and an
+`UNCONSUMED DECLARATION` line - on cells whose measured value tracked the row they declared. Reproduced on
+2737 with `declare_picks: [0]` (lp 8000->7900, attacker 2400->2300, both following row 0). Now credited at the
+write site for `declare_picks` (line 10164) and `pick_ids` (line 10147),
+and the declare-picker route asks whether a row was declared **before** popping it (line 13506).
+Repro cell `lane_hi_declarepick_repro.json`: `credited_dlg=1`, no accusation, GREEN on `p0.lp 7900` /
+`p1.atk.0 2200`.
+
+Rule, also in the harness README: a cell that declares a pick and measures a value that tracks its row owns
+that window, and the flag alone does not prove the engine chose.
+
+## 6. `destroy` vs `send_gy` - measured, for the lanes blocked on "sent to the GY"
+
+Both are `st_native` step ops (`z`, `p`, `frames`); `destroy` goes through `CustomDuelOps.destroy_zone` and
+`send_gy` through `send_zone_to_gy`. They are not interchangeable: with 2769 Fatal Abacus face-up,
+`destroy` on p1's monster fires the sent-to-GY trigger (p1.lp 7500, grave=[2000]) and `send_gy` moves the same
+card and fires nothing (p1.lp 8000). Cell `lane_hi_sendgy_2769.json` carries both plus a no-2769 control.
+
+## 7. Comment and README corrections
+
+- The filler deck is 2521 Bottomless Trap Hole (a Trap) and 2522 Brain Control (a **Normal Spell**) alternating;
+  it is not "40 stand-in Traps". Fixed in the PF24 comment (line 1425), the SETUP print comment
+  (line 3380) and the harness README's `c`-byte line.
+- README gained the "declares a pick and measures a value that tracks its row" rule.
+
+## 8. Regression over other lanes' cells
+
+Cells taken from the branches that wrote them and run on this tree (`--game=yugi`, pack md5 checked per cell):
+
+| cell | from | result |
+| --- | --- | --- |
+| `lane_fz_2645_real.json` (3) | 939276df | 3 GREEN |
+| `coin_call_2877_kryuel.json` (3) | 0bfcc903 | 2 GREEN, 1 control "CONTROL BROKEN" (its own expect_fail control passed, which the harness reports as a broken control, not as a card verdict) |
+| `hero_lane3545_atk.json` (4) | ff42728d | 3 GREEN before the run hit this lane's 112s wall |
+| `lane_t1_validate.json` (4) | 78015818 | not run yet |
+| `deadlane_1350_megacyber.json` (2) | 388ea17a | not run yet |
+
+No cell that ran changed verdict because of this lane's changes: every one of them measured the same board it
+was written to measure. The two unrun files are listed here rather than implied green.
+
+## 9. Line numbers changed (duel_harness.gd, 15,614 -> 15,863 lines)
+
+- `_counter_read()` + `pN.counter.Z.<kind>`: line 11450 (bad-kind guard 11456)
+- `pN.eq.Z` reader: line 3598
+- `direct_attack` op: line 9206; `pN.direct.Z` reads `f571600`: 9211
+- designate: `const DESIGNATE_MSGS` 10066, `_designate_window_open` 10106,
+  `_dlg_pack_text` 10079
+- declare_picks / pick_ids credit: 10164 / 10147; `had_row` 13506
+- comment corrections: 1425 (PF24), 3380 (SETUP print)
+
+Run line (from `game/`):
+
+```
+xvfb-run -a <godot 4.7.2> --rendering-driver opengl3 --audio-driver Dummy --path . \
+  res://tests/duel_harness/duel_harness.tscn -- \
+  --data=<pack> --scenarios=res://tests/duel_harness/<file>.json --game=yugi
+```
