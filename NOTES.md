@@ -668,3 +668,18 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 **تدقيق على الخلايا اللي عدّت مني (50 خلية فيها `hand_activate` في اللوجات):** 46 منهم `mask=0x18` (فعّلوا فعلًا)، و**4 بس** بـ`mask=0x10` — كلهم **فخاخ** (1323 Gravity Bind ×2، 348 Spellbinding Circle، 328 Dragon Capture Jar) في `run_t1.log`، وكلهم **RED أو غير محسوم**، مش GREEN. **فمافيش GREEN كذّاب في اللي قاس عندي.** الـ144 ملف في الشجرة اللي بيستعملوا `hand_activate` محتاجين جولة كاملة بالشكل الجديد — **معلّقة** (الرنات موقوفة، وبعدها مجموعة designate بس).
 
 **لقطة الحالة بعد كل ده:** `release/next` tip = الكوميت ده، الهارنس **`b27460d6`** (فرع الـinstrument حرفيًا).
+
+
+### 11.42 سجل الـpins: كل حكم في NOTES لازم يبقى جنبه md5 الهارنس، وأي حكم على pin أقدم = **PROVISIONAL**
+
+**الـpin الحالي:** `b27460d6` (فرع الـinstrument حرفيًا، 19ad00d6). اللي قبله الليلة: `4e9a0224`، `ffdbf3bf`، `fd54452f`، وقبلهم سلسلة 3f29005b → a80dfc29 → 6ad4048f → b1c3375c → fc1bac94. **تغييرات الـpump بتلمس مسارات الخلايا**، فأي حكم على pin أقدم **PROVISIONAL** — **الأخضر كمان مش بس الأحمر** — ومش بيتعامل ككارت مقفول، ومش بيدخل الـchangelog قبل إعادة الرن على الـpin الحالي.
+
+**حالة الأحكام الليلة (كل واحد بـpin):**
+- **على `b27460d6` (الحالي، مؤكد):** `sp2_b19` 1160 GREEN / 1550 RED، `sp2_b20` و`sp2_b21` 1550 RED، `sp2_b6` 1159 GREEN، 1221 GREEN، 2571 GREEN، وRED: 1319، 1451، 1549، 1902، 1213، 1230.
+- **على `4e9a0224` → PROVISIONAL:** `coffin_seller_2860` 3/3 GREEN، `lane_hi_maxatk_2700` + كنتروله GREEN، `lane_bucket2_i` 2965 GREEN ×2، `lane_bucket2_h` 2939 GREEN ×4، `lane_bucket2_j` 2841 GREEN ×2، `ab2769 AB1` GREEN، `lane_hi_sendgy_2769` 3/3 GREEN. **دول بيتعادوا على `b27460d6` في الويك الجاي** (2860 و2769 أهمهم، لأنهم أساس سطر الـchangelog).
+- **على `ffdbf3bf` و`fd54452f` → PROVISIONAL:** كل الباس اللي قبلهم (برونهيلد، بيفروست/ووتان، تسفايته/إردا، 2516، 3275، العملة 2877/3610/2645، deadlane 1350/1518/373، hero_lane3545_atk، 3211/2646، fz 2680، sp2_field، pick_3078/3159/3158، lane3_3254، lane2_r4/r5، 2919، 2731، 2779، lane_hi_direct_attack_396 + counter_2752 + mirrorforce_1056). **كلهم PROVISIONAL لحد إعادة الرن** — ومكتوب كده هنا بدل ما يتقالوا كأحكام نهائية.
+- **استثناء:** الأحكام اللي مصدرها خلية الفرع نفسه ومقاسة على pin الفرع (`1422` 4/4، `direct_attack 396` 3/3، `lane_hi_remove_trap_1004`) تتحسب على pin الفرع وتتسمى كده.
+
+**تضييق تدقيق الـfalse-green:** `mask=0x10 set=true` **مش** علامة عطل على الفخاخ — فخ بيتفعّل من الـS/T zone بـ`act.loc st` وctx بيطبع نفس الشكل وبيحل فعلًا (traps-1 وtraps-2 أكدوا ده بالـafter-state). العلامة المكسورة **بس** على **Normal Spell** في `hand_activate`: بتيستّر ومابتفتحش نافذة. فالتدقيق محصور في خلايا الـNormal Spell بس.
+
+**2832 Ordeal of a Traveler:** متصلح ومقاس — الدليل `lane2_r16.json`، والتناقض في doc فرع traps-2 (كان موصوف «غير مقاس/ميت» في تلات مواضع وجدوله بيقول WORKS) اتصحح في `eb8aec85`.
