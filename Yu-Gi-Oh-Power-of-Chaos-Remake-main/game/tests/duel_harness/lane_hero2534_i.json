@@ -1,0 +1,94 @@
+{
+ "_lane": "hero 25-34, lane file I: 3183 Wake Up's burn half, the last clause this lane left unmeasured. Printed text is in each note.",
+ "scenarios": [
+  {
+   "name": "3183 Wake Up: after damage calculation, the monster it battled is destroyed and its controller takes damage equal to its ORIGINAL ATK (1000, so 8000 -> 7000)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3183,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 3
+     },
+     {
+      "op": "battleend",
+      "dz": 0,
+      "frames": 60,
+      "def_destroyed": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2555": true,
+    "p1.lp": 7000
+   },
+   "note": "Printed text: \"After damage calculation, if this card battled a monster: Destroy that monster, and if you do, inflict damage to your opponent equal to its original ATK.\" Measured: the opponent goes 8000 -> 7000, which is 2555's original ATK, and 2555 leaves the field (the hook's own destroy, def_destroyed false). Before the fix this cell read 8000: monsters_2:3407 passed a card ID to base_atk, which reads a card record by index, so the burn was 0. That red line is quoted in the doc as the before picture, and the control cell below stays green as the attribution. The battle itself is fired through the battle-end hook the engine calls after a battle (the p16 battleend op), not by a real attack, which the attack op did not resolve on this board."
+  },
+  {
+   "name": "3183 CONTROL: the same battle-end hook on the same board with 3263 (2700) as the attacker destroys nothing and burns nothing, so the destroy and the 1000 are 3183's own",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3263,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 3
+     },
+     {
+      "op": "battleend",
+      "dz": 0,
+      "frames": 60,
+      "def_destroyed": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2555": true,
+    "p1.lp": 8000
+   },
+   "note": "Control for the cell above: one card changed, the attacker. 3263 has no after-damage-calculation clause, so the opponent keeps 8000 LP. allow_static_expect is declared because the claim IS that nothing changed (the harness refuses an unchanged value otherwise, and that refusal is right: without it the cell would assert its own setup).",
+   "allow_static_expect": true
+  }
+ ]
+}

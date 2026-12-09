@@ -3404,7 +3404,17 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	# monster, and if you do, inflict damage to your opponent equal to its original ATK." The defender may already
 	# be gone from the battle itself, so its id comes from dcid_rec and the burn is read from the card table.
 	if acid == 3183 and def_z >= 0 and dcid_rec != 0 and not CustomDuelOps.is_skill_drain_active(duel):
-		var wu_burn: int = CustomDuelOps.base_atk(duel, dcid_rec)
+		# The burn amount is the battled monster's ORIGINAL ATK, which base_atk reads from a card RECORD INDEX.
+		# dcid_rec above is a card ID (zone_id/raw_id), so passing it here read an unrelated record and the burn came
+		# out 0: measured 2026-12-09 (lane hero 25-34, lane_hero2534_i.json) with the opponent staying at 8000 on both
+		# boards, def_destroyed false and true. The index comes from the zone while the monster is still there, and from
+		# battle_rec when the battle already cleared it, the same recovery the Kelbek branch above uses.
+		var wu_idx: int = 0
+		if def_z >= 0 and def_z < 5:
+			wu_idx = CustomDuelOps.zone_idx(duel, def_p & 1, def_z)
+		if wu_idx == 0:
+			wu_idx = int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0))
+		var wu_burn: int = CustomDuelOps.base_atk(duel, wu_idx) if wu_idx != 0 else 0
 		var wu_destroyed: bool = def_destroyed
 		if not def_destroyed and CustomDuelOps.zone_idx(duel, def_p, def_z) != 0:
 			wu_destroyed = CustomDuelOps.destroy_zone(duel, def_p, def_z)
