@@ -532,13 +532,16 @@ monsters that you wish to use as Fusion material", **93** "Select 3 monsters tha
 material". So the engine asks the player to choose the materials, two or three of them, after the monster.
 
 **Why a multi-pair fusion cell still cannot pass.** The list row tap registers correctly (`LIST PICK row=0
-row_card=2545`) and `list_close` does hand the row to the engine (`engine.f5bfcc0(value)`), but the value that
-comes back is `-1`, the msg-91 dialog stays open to the end of the cell, and the activation is cancelled: the
-spell returns to the deck (`deck 37` before, `deck 38` after, `gy` empty) instead of resolving (`deck 37` with
-1003 in the `gy`). The harness says why at the list-close site: the return value for `f540d80` is an engine
-change and it is parked, and until it lands `closed` stays -1. So every fusion that needs a choice - more than
-one valid pair, or a three-material fusion - is unmeasured on this instrument, and the red is the instrument's.
-Cancelled before resolution is not "materials not found": the deck and graveyard counts tell them apart.
+row_card=2545`) and the engine does accept the row: with `list_close_capture` on, the pick line prints `closed=0`,
+the value the engine itself put in `0xa16178` for that pick. What was written here before - that the close
+returns `-1` - was never a measurement: `closed` was read from `duel.get("answer")`, a field that does not exist
+on the duel, so the line printed the absence of a field on every pick, including the ones that resolve. The
+engine accepts the pick and the fusion still does not complete: the msg-91 dialog stays open, the spell returns
+to the deck (`deck 37` before, `deck 38` after, `gy` empty) instead of resolving (`deck 37` with 1003 in the
+`gy`), so the fault is in what the fusion effect reads after the close, not in the list machinery. Every fusion
+that needs a choice - more than one valid pair, or a three-material fusion - is still unmeasured, and the red is
+the instrument's. Cancelled before resolution is not "materials not found": the deck and graveyard counts tell
+them apart.
 
 **The trap that makes a lane go and fix a card that was never broken.** A fusion cell whose hand holds more than
 one valid pair and which declares no `list_picks` and no dialog answer gets row 0 and answer 0 by default: the
