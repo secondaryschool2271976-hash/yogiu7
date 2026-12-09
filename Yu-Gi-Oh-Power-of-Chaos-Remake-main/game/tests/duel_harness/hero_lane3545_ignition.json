@@ -138,6 +138,42 @@
    },
    "allow_static_expect": true,
    "note": "No HERO in hand, so can_activate must be false and the ATK must stay at the printed 2500."
+  },
+  {
+   "name": "3222 Aqua Neos: the discard cost is paid and 1 random card leaves the opponent's hand - both GYs go from empty to one card",
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521,
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3222,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.grave.count": 1,
+    "p1.grave.count": 1
+   },
+   "note": "Replaces the claim in hero19_riders.json, whose two hand counts are stale (it expects p0.hand.count 1 and p1.hand.count 5 on a board that starts with 6 and 5). Measured there on cd955421: p0 hand 6 -> 5 and gy=[2522], p1 hand 5 -> 4 and gy=[2522] - the clause works and the counts were the defect. This cell asserts the two GYs, both empty before the act, so the discard and the destroy are each a delta and neither depends on how many filler cards the opening deal put in a hand."
   }
  ]
 }
