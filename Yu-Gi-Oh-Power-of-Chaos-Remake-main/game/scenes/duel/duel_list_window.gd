@@ -395,6 +395,16 @@ func _list_input() -> void:
 	if _right or _key(0xc):
 		if mode == 0:
 			_close(0)
+		elif mode == 1:
+			# Cancelar una ventana de cadena (loc == -1). El motor no tiene centinela para "sin entrada":
+			# f407580 pone 0xa11622 a 0 al abrir (duel_port_a.gd:889), asi que 0 es la PRIMERA entrada, no
+			# "ninguna". Se apunta una posicion por detras de la ultima: ahi el byte de tipo es 0, el
+			# consumidor (duel_port_h.gd:1292, duel_port_i.gd:1089) lee tipo 0 y sigue su propio camino sin
+			# entrada (duel_port_i.gd:1086, estado 0x7c -> return 100) sin aplicar nada. El original no tiene este camino
+			# portado: esto es una emulacion que encaja con la forma del consumidor, no una conducta
+			# recuperada del binario.
+			duel.f4073a0(duel.f4073e0())
+			_close(0)
 		elif native_selection:
 			if allow_early_close and marks > 0: _close(marks)
 		elif mode >= 2 and mode <= 3 and marks != 0:
