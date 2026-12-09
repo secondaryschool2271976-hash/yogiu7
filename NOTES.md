@@ -1104,7 +1104,7 @@ curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/release
 
 > **ملاحظة ترقيم:** الفرع كتب القسم ده برقم 11.71، والرقم ده محجوز لقسم المتفرج/الدكة فوق، فاتسجل هنا **11.75** من غير ما يتغير أي محتوى.
 > **ملاحظة pin:** كل الرن اللي تحت على الهارنس **`3ea89229`** و`release/next` = `7a657b81`. الـpin الكانوني دلوقتي **`a878c9c8`**، والرن اللي بعده في 11.76.
-### 11.75 هورس LV4/LV6/LV8 — مقاسين على `7a657b81`، وLV4 طلع فيه عيب حقيقي واتصلح
+### 11.75أ هورس LV4/LV6/LV8 — مقاسين على `7a657b81`، وLV4 طلع فيه عيب حقيقي واتصلح
 
 **الـpin:** `release/next` = **`7a657b81`**، الهارنس **`3ea89229c7191a36c5c2b79b4a2b7d50`** (16,127 سطر)، وباك البيانات من لينك الـREADME (`card_id.bin` md5 **`00129527721aa4f71e1d8e5e519029f9`**، `common/duel/yugi_image.bin` md5 **`e7c4a51257d1382cf6342e4c1aae3e8d`**). كل خلية تحت اتشغلت بوصفة 11.10 (`xvfb-run -a`, `--rendering-driver opengl3 --audio-driver Dummy`, `--game=yugi`, `--data=/tmp/data`).
 
@@ -1165,3 +1165,14 @@ curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/release
 - لسه: **مفيش تأكيد إن حد نزّل وثبّت من جو فايل على موبايل حقيقي**؛ اللي اتأكد هو إن البايتات اللي جو فايل استلمها هي الـAPK المتحقق منه، وإن الصفحة شغالة.
 
 **ملاحظة جانبية مش في إيدي:** الـjob `48411216042` (Launcher Windows على نفس التاج) فشل في خطوة «Comprobar fuentes publicables» — مسجّل في 11.74، ومش بيوقف الأندرويد ولا النشر.
+
+### 11.76 هورس LV4/LV6/LV8 اتدمج بعد التاج (`e470cc85`) — والرن اللي عليه
+
+> **ترقيم:** الفرع كتب قسم هورس **11.75**، وقسم نشر 1.3.10 في `3bc85894` خد نفس الرقم، فبقى في الملف اتنين 11.75. قسم هورس بقى **11.75أ** (العنوان بس اتغيّر، المحتوى زي ما هو) والقسم ده **11.76**.
+
+- **الدمج:** الباتش نزل بـ`git am --3way` ككوميت **`e470cc85`** على `release/next`. 3 ملفات كود (`custom_effects_monsters_1.gd`، `custom_duel_ops.gd`، `duel_port_i.gd`)، خليتين جداد (`probe_horus_lv4_lv8.json`، `probe_horus_lv6_skilldrain.json`)، إصلاحات `probe_horus_lv6_removal.json`، وقسم NOTES.
+- **التاج مااتلمسش:** `v1.3.10` واقف على `2b759fc8`، فده **بعد الشحنة** ومش في 1.3.10. ومش انحدار: 2591 LV4 «التحكم مايتغيّرش» **مكانش متطبّق في أي حاجة** أصلًا.
+- **الهارنس على التيب:** `a878c9c8` (الباتش مالمسش الهارنس).
+- **مقاس على `e470cc85`:** `probe_horus_lv4_lv8` **6/6 GREEN** (LV4-A والكنترول، LV4-B والكنترول، LV8-A والكنترول)؛ `probe_horus_lv6_skilldrain` **4 من 5 GREEN** (SD-A، SD-A CONTROL، SD-B، LV6-C)؛ `probe_horus_lv6_removal` **1 من 4 GREEN** (ذراع DH335). **الباقي اتقطع على سقف الـ80/95 ثانية بتاعي (exit 124) — مش أحمر.**
+- **الـsmoke على نفس التيب:** `lane_hi_sendgy_2769` + `coffin_seller_2860` → **6/6 GREEN asserted+18، `EXIT code=0`، TIMING CLEAN**. (`probe_1004_accept_ab` + `ab2769` آخر رن ليهم على `2b759fc8` بنفس الهارنس `a878c9c8`، كلهم خضرا ما عدا AB2 اللي UNMEASURED بطبع الخلية.)
+- **مستني رن:** خلية skilldrain الخامسة + تلات خلايا `probe_horus_lv6_removal` الباقيين، و`probe_horus_immunity_routes.json` (لسه ماترنّش)، و`probe_horus_immunity_auras.json` (3/3 UNMEASURED-as-written ومحتاجة `allow_static_expect`).
