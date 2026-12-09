@@ -1,0 +1,172 @@
+# Lane: the Field Zone (zone 10) — placement, reads, and the 2645 report (2026-12-09)
+
+Lane owner: task agent `agent-01M9E51W4X1K882RV1PG5T5ZW7`.
+Branch: `lane/fieldzone-audit`, cut from `notes/coin-call-hero-audit` (`cd955421`).
+Nothing here was pushed to `main`, `master` or `build-135`.
+
+Question this lane had to answer: **the player says Skyscraper (2645) "went back to not working" and
+that field spells generally do nothing. The +1000 measures green in the harness, but that cell
+places 2645 with a fixture. Can the real play path place a Field Spell where the bonus reads it,
+and does every Field Spell card have the same placement/read problem?**
+
+Short answer: **yes, it can, and it does — measured, on the build the player has (`1.3.7`) and on
+this branch tip.** The Field Zone is not the cause of the report. The two commits this lane was
+sent to find are on `origin/harness/spell-targets`: `2626ac9` (Wedju Temple usable from zone 10)
+and `eff7f59` (2649/2680 player picks + `spell_pick_cost.json`). **`2626ac9` is already in `1.3.7`;
+`eff7f59` is not in any shipping tree.**
+
+## Environment (this is what every number below was produced on)
+
+- Godot `4.7.2.stable.official.ed1daf0bf`, `--rendering-driver opengl3 --audio-driver Dummy`, `xvfb-run -a`.
+- Data pack `YU_GI_OH_DATA.pck`, 307,552,788 bytes, unpacked to `/tmp/data` (8336 files).
+  `common/bin/card_id.bin` md5 `00129527721aa4f71e1d8e5e519029f9`, `common/duel/yugi_image.bin`
+  md5 `e7c4a51257d1382cf6342e4c1aae3e8d`. `--game=yugi`. `--data=/tmp/data`.
+- Trees measured: `39d6b742` = **1.3.7** (harness `f1460590…`, 15,183 lines) and `cd955421` = branch tip
+  (harness `3f29005b…`, 15,614 lines, plus the one instrument change described at the end).
+- One cell ≈ 7–11 s; files were run one at a time.
+
+## 1. The real play path places the Field Spell where the bonus reads it — MEASURED GREEN
+
+New cell file `tests/duel_harness/lane_fz_2645_real.json`, three scenarios, no fixture placement of
+2645 anywhere: it starts in the **hand** and is played through `f53a400` action 3 with `loc = 11`
+(`st_native` op `hand_activate`), the same handler the UI menu calls. Then a real turn, then a real
+attack through the engine's battle sub-state machine.
+
+| cell | what it asserts | 1.3.7 (`39d6b742`) | tip (`cd955421`) |
+| --- | --- | --- | --- |
+| DIAG: 2645 played from hand | `p0.field.10 == 2645`, `p0.up.10 == true` | **GREEN** (asserted+2) | **GREEN** (asserted+2) |
+| REAL: play it, `next_turn 2`, attack 2555 → 81 | `p0.lp == 7600` | **GREEN** (asserted+3) | **GREEN** (asserted+3) |
+| CONTROL: same attack, no Field Spell | `p0.lp == 6600` | **GREEN** (asserted+1) | **GREEN** (asserted+1) |
+
+The decisive lines from the tip run (`/tmp/run1b.log`):
+
+```
+ST_NATIVE hand_activate id=2645 mask=0x18 set=true
+ST_NATIVE after hand_activate: ... field={ 0: "2555@1000", 10: "2645" }
+ST_NATIVE af30 ... field={ 0: "2555@2000", 10: "2645" }     <- the +1000 is in the battle window
+ST_NATIVE af47 ... lp=7600 ...                                <- 400 damage, not 1400
+ST_NATIVE attack result lp0=7600 lp1=8000
+```
+
+and the control: `attack result lp0=6600` with `field={ }`.
+
+So the +1000 is not a fixture artifact: an Elemental HERO played-and-attacked in the real order gets
+it, and the same attack without the Field Spell takes 1400 instead of 400. `2555` is 1000 ATK and the
+defender `81` reads 2400 in the run's own `before:` line (not assumed from the id).
+
+Print-only warning on the control cell, recorded so nobody reads it as a verdict: the harness prints
+`!! AUTO-ANSWERED PROMPT … (dlg): msg 229` — the "to Battle Phase?" dialog is answered by the engine
+on that path even with `dlg_ans: 0` on the attack step. It does not move the verdict; the asserted
+number is the engine's own battle result, not a choice.
+
+## 2. Every Field Spell card, played from the hand — MEASURED GREEN (14/14)
+
+`lane_fz_place_a.json` (7 cells) + `lane_fz_place_b.json` (7 cells): each card starts in the hand,
+is played through the engine handler, and the cell asserts `p0.field.10 == <id>` and `p0.up.10 == true`.
+
+| id | card | placement | read the effect layer uses |
+| --- | --- | --- | --- |
+| 2576 | Fallen Paradise | GREEN | `has_faceup_id` (zones 0..10) |
+| 2577 | Fallen Paradise of the Sacred Beasts | GREEN | cost/reader via `send3_available` on the zone it was handed |
+| 2619 | Mound of the Bound Creator | GREEN | `has_faceup_id` |
+| 2645 | Skyscraper | GREEN | `has_faceup_id` (bonus) |
+| 2646 | Skyscraper 2 - Hero City | GREEN | explicit zone 10 |
+| 2680 | Wedju Temple | GREEN | `LOC_FIELD_ST` **or** `LOC_FIELD_SPELL` (2626ac9) |
+| 2697 | A Legendary Ocean | GREEN | `has_faceup_id` + `_core_count_active_st_raw_id` (5..10) |
+| 2760 | Array of Revealing Light | GREEN | explicit zone 10 scan (`range(5, 11)`) |
+| 2846 | Necrovalley | GREEN | `has_faceup_id` / `_core_count_active_st_raw_id` |
+| 3078 | Pandemonium | GREEN | `has_faceup_id` + explicit zone 10 |
+| 3254 | Ojama Country | GREEN | `orig_stat` path, `has_faceup_id`-style |
+| 3292 | Neo Space | GREEN | `_core_count_active_st_raw_id` (5..10) |
+| 3610 | Dark Sanctuary | GREEN | `DSANCT_ID` hooks over the field zone |
+| 3915 | The Seal of Orichalcos | GREEN | `_core_count_active_st_raw_id` (5..10) |
+
+`14 scenarios, 0 failed` in both files, `EXIT code=0`.
+
+**Read audit (code, not measured):** none of the fourteen has a reader that scans only zones 5..9.
+The dangerous shapes would be `range(5, 10)`, `zz <= 9`, or a bare `zone 10`-only read used for a
+card that can also sit in 5..9. `has_faceup_id` is `for z in 11` (`custom_duel_ops.gd:1259`), i.e.
+0..10, and `_core_count_active_st_raw_id` is `range(5, 11)` (`extra_card_effects.gd:830`) — both
+include the Field Zone. `set_st_from_pile` (`custom_duel_ops.gd:3600`) sends a Field Spell
+(`ctype == 0x16`, `csub == 2`) to `tz = 10` and destroys the previous one, so the effect-placed route
+agrees with the engine's own placement.
+
+**Gate audit (code):** all fourteen ids are in the pass-through list at
+`custom_effects_spells.gd:605`, which returns `true` for any `loc` — so playing them from the hand and
+activating them from the Field Zone are both offered.
+
+## 3. `2626ac9` is already in 1.3.7 — NOTES 11.4 is stale on this point
+
+All three content hunks of `2626ac9` are present at `39d6b742`:
+
+- `custom_duel_ops.gd` `_has_wedju_temple`: `for z in range(5, 11)` (39d6b742 line 471);
+- `custom_effects_spells.gd` `can_activate` 2680: `loc == LOC_FIELD_ST or loc == LOC_FIELD_SPELL` (line 618);
+- `custom_effects_spells.gd` `resolve` 2680: same pair (line 1691).
+
+The only later change in the range `39d6b742..cd955421` that touches `duel/core` is `2593eb67`
+(3236 Skydive Scorcher reads Skyscraper with `has_faceup_id`) and the coin fix `8920513d`.
+
+## 4. The instrument could not measure a Field Spell's face-up effect from its own zone
+
+`st_native`'s `activate` op refused `z > 9` (`ST_NATIVE activate needs z in 5..9`), so **no cell could
+ever activate an effect from zone 10** — the exact hole that lets "field spells generally" break
+without a red cell. The engine itself addresses the Field Zone as `loc 5` with index 5
+(`f5710d0` → `f570e50(owner, 5, index)` → `DuelMem.zone(p, 5+5)`), and the handler derives
+`LOC_FIELD_SPELL` from `z + 5 == 10` (`duel_port_m.gd:1182`), so the op's own addressing already
+matched; only the guard was wrong.
+
+Change (one guard, `duel_harness.gd`): `if az < 5 or az > 9` → `if az < 5 or az > 10`, with the reason
+in a comment. Nothing else in the op changed.
+
+New cell `tests/duel_harness/lane_fz_2680_zone10.json`, two scenarios: 2680 face-up in zone 10, one
+monster in hand, one Millennium monster on top of the deck; the step activates **from zone 10** and
+asserts `p0.field.5 == 2555` and `p0.field.6 == 2578`. The control is the same activation with an
+empty hand, declaring the set that cannot happen (`expect_fail`).
+
+| tree | cell | control | verdict |
+| --- | --- | --- | --- |
+| tip `cd955421` | **GREEN** (asserted+2) | GREEN (must-fail honoured) | `EXIT code=0` |
+| tip with **one line reverted** — the 2626ac9 resolve gate back to `loc == LOC_FIELD_ST` | **RED** (`p0.field.5` 0, `p0.field.6` 0) | GREEN | `EXIT code=1` |
+
+The revert is one line in `custom_effects_spells.gd:1713` and it is the only difference between the
+two runs (the harness file is identical). So: Wedju Temple's effect from the Field Zone is
+**MEASURED GREEN**, and the pre-2626ac9 gate is **MEASURED RED** on the same cell.
+
+## 5. `eff7f59` is NOT ported — patch ready, UNMEASURED
+
+Not in the tip, not in `39d6b742`:
+
+- `_soul_crossing_step` does not exist, so 2649 Soul Crossing still tributes opponent-first, then own,
+  in engine order instead of letting the player pick each Tribute;
+- 2680's second half still calls `_find_millennium_monster_in_deck` (first match) instead of
+  `pick_pile_then`, so the player is not asked which Millennium monster to bring;
+- `tests/duel_harness/spell_pick_cost.json` is absent from every branch.
+
+`pick_pile_then` itself **is** present at the tip (`custom_duel_ops.gd:6200`), so the patch applies.
+It is not ported here because no cell measures either pick yet, and this lane's rule is that nothing
+is called fixed without a green cell and a red control. The two hunks are in `eff7f59` verbatim and
+are a clean port whenever a cell exists (2649 needs a Divine monster in hand, three tributes across
+both fields, and a `list_picks` + `answers` declaration; 2680 needs the zone-10 activation this lane
+just made possible).
+
+## 6. What this lane does NOT establish
+
+- **It does not reproduce the player's report.** On both trees the Field Zone placement and the
+  +1000 read are green. Whatever the player saw, it is not the field-zone route — the next suspect is
+  the HERO side (NOTES 11.2: the summon-trigger chain `12b4cdb0`/`ae907933`/`e3137f40`/`f6d2cfb0`,
+  never measured in a match), which other lanes own.
+- The 2645 cell's attacker is a main-deck HERO (2555). Fusion HEROes were not measured.
+- 13 of the 14 field spells have no cell for their *face-up effect* (only their placement and 2680's
+  activation were measured). The reads were audited by code, which per NOTES section 5 is not a
+  measurement.
+- Joey engine not driven (Core only, `--game=yugi`).
+- `ELEMENTAL_HERO_IDS` holds 121 ids and contains the spell `2646` (Skyscraper 2). Harmless for the
+  bonus (`dc_atk_id` is a monster), but it is a spell id in a monster list.
+
+## Files added by this lane
+
+- `game/tests/duel_harness/lane_fz_2645_real.json` (3 cells: real placement, real bonus, control)
+- `game/tests/duel_harness/lane_fz_place_a.json`, `lane_fz_place_b.json` (14 placement cells)
+- `game/tests/duel_harness/lane_fz_2680_zone10.json` (effect from zone 10 + must-fail control)
+- `game/tests/duel_harness/duel_harness.gd`: the `activate` op accepts `z = 10` (Field Zone)
+- this file
