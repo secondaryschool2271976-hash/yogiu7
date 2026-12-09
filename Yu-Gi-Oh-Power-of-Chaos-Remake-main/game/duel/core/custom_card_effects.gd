@@ -626,6 +626,17 @@ static func normal_tribute_requirement_state(duel, p: int, cid: int) -> int:
 		return 1
 	return normal_tribute_requirement(cid)
 
+## Cards whose own printed Tribute-Summon rule lets the controller Tribute monsters from either side of the
+## field. This list is the only thing that stops an ordinary Tribute Summon from reaching across: the menu's
+## hand mask (duel_port_n.gd f57a490) and the Tribute selection mask (duel_port_l.gd _l_tribute_mask) both
+## ask it, and a card that is not listed keeps the summoning player's own monsters.
+const TRIBUTE_ANY_SIDE_IDS: Array[int] = [
+	2503, # The Winged Dragon of Ra - Sphere Mode: "Requires 3 Tributes from either side of the field"
+]
+
+static func tribute_any_side(_duel, p: int, cid: int) -> bool:
+	return cid in TRIBUTE_ANY_SIDE_IDS
+
 
 ## Double Summon (3144): "1 additional Normal Summon/Set this turn". El motor tiene una sola bandera de
 ## "ya Invoque/Coloque este turno" por jugador; la primera vez que esta puesta despues de ganar el efecto se

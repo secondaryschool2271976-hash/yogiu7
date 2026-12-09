@@ -1324,7 +1324,11 @@ func _l_summon_step(delta := 1) -> void:
 ## humano; la mascara nativa fija 0xf0 solo acepta cartas de P0 y dejaba su invocacion
 ## con tributo esperando un clic imposible.
 func _l_tribute_mask() -> int:
-	return 0xf0 << ((m.u8(0xa1340f) & 1) << 4)
+	var p := m.u8(0xa1340f) & 1
+	var own := 0xf0 << (p << 4)
+	if CustomCardEffects.tribute_any_side(self, p, cards.id_of(m.u16(0xa13404)) & 0xffff):
+		return own | (0xf0 << ((1 - p) << 4))
+	return own
 
 
 ## Cursor sobre un monstruo propio que se puede sacrificar y clic (0x56eb4a-0x56eb77).

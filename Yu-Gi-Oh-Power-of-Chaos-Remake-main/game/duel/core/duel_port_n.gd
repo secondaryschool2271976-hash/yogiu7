@@ -1166,6 +1166,11 @@ func f57a490(p: int, idx: int) -> int:
 			f4437a0(11)  # FUN_004437a0: ayuda del original.
 		return 0
 	var tributes := f544280(p, 0xffffffff)
+	# A card whose printed rule allows either side (2503 Sphere Mode) counts the opponent's monsters too; every
+	# other card counts only the summoning player's, which is what keeps a normal Tribute Summon from reaching
+	# across the field.
+	if CustomCardEffects.tribute_any_side(self, p, raw_id):
+		tributes += f544280(1 - p, 0xffffffff)
 	# The Tribute requirement is a fact about the card AND the board (Evil HERO Malicious Edge asks one Tribute while
 	# the opponent controls a monster), so the "enough Tributes" threshold asks the requirement instead of reading the
 	# Level. A requirement of 1 needs one Tribute, exactly like a Level 5-6 monster.
