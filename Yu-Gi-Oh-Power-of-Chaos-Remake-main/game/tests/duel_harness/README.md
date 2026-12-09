@@ -1448,3 +1448,11 @@ pick, not in it.
 
 The reason the unique-pair cells pass is that they never open a window at all: one valid pair resolves with no
 list and no dialog, so a green there says nothing about the pick machinery.
+
+## The 258 fusion cells are still unexplained
+
+The count stands and so does the warning: 258 cells in 82 files touch a fusion, and the pump is not the reason
+they are red. Two suspects were eliminated with evidence - the pick reaches the engine with the row that was
+tapped (`f540d80` real implementation, `answer=0` for row 0), and nothing is left open after the close
+(`dialog_open={}`, `list_open=false`). The fault sits in the effect path after the list, and until that is read
+the family is unexplained: no claim is made that the fault is in the cells.
