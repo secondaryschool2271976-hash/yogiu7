@@ -68,3 +68,14 @@ scene rig cannot deal a hand.
 
 The data is the original game's own files. It lives on a branch of this private repository and
 is deliberately **not** published as a public release asset.
+
+## Message-id prompts cannot be measured in the harness
+
+A duel prompt that names a message id renders as an empty box here, and the pack cannot fix
+that: `pocx dialogs` needs `common/bin/dlg_indx<E>.bin` + `dlg_text<E>.bin` for E in (spa, eng,
+fra, ger, ita, jpn) to write `common/db/dlg_<lang>.json`, and this pack carries only
+`common/bin/card_id|card_intid|card_pack|card_prop.bin` plus the three duel images. The shipped
+APK's `assets.sparsepck` carries no data tree at all (0 hits for `dlg_indx`, `dlg_text` and
+`common/bin/`), so the two binaries per language are only recoverable from the original import
+that produced the card bins. Until they land on this branch, read the dialog struct instead of
+its text (`dialog_open["msg"]`, `dialog_open["tribs"]`); literal prompts render fine.
