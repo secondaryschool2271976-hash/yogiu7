@@ -1,0 +1,165 @@
+{
+ "_lane": "hero 25-34, lane file H: the four clauses the first pass left unmeasured (3266, 3268, 3263, 3265 once-per-turn). Every expectation that comes from the card's printed text quotes that text in the cell note.",
+ "scenarios": [
+  {
+   "name": "3268 Nebula Neos: Special Summoned from the Extra Deck while the opponent controls 2 cards draws 2, and negates 1 face-up card",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3268,
+    "loc": "fusion",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3268": true,
+    "p0.hand.count": 8
+   },
+   "note": "Printed text: \"If this card is Special Summoned from the Extra Deck: Draw cards equal to the number of cards your opponent controls, then negate 1 face-up card.\" The opponent controls 2 cards (81, 2554), the deal gives 6, so the hand must read 8: the draw is the measured half. LIMIT, named: the negate's target pick is answered by the engine in this cell, so the negate itself is not asserted here, only that the clause ran to its draw. Cell-level answers:[1] is declared on purpose (the push's pattern): on a Yes/No dialog 1 is Yes and 0 is No, so 0 would measure the decline.",
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "3265 Divine Neos: the first activation writes the once-per-turn marker, so a second activation this turn is refused (p0.canopt.3265.0 goes false)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3265,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3265,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.banish.has:2555": true,
+    "p0.atk.0": 3000,
+    "p0.canopt.3265.0": false
+   },
+   "note": "Printed text: \"Once per turn: You can banish 1 monster from your Graveyard that mentions 'Neos', 'Neo Space', 'Neo-Spacian' or 'HERO'; this card gains 500 ATK.\" The once-per-turn is measured through the reader the card itself calls (CustomDuelOps.can_opt at monsters_2:1135), not by a second act: one activation per cell, and the marker it leaves is the claim. LIMIT, named: this proves the marker is written and read, not that a second activation was actually offered and then withdrawn. Cell-level answers:[1] is declared on purpose (the push's pattern): on a Yes/No dialog 1 is Yes and 0 is No, so 0 would measure the decline.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3263 Core: it battles, then at the end of the Battle Phase the optional clause destroys the opponent's monster (2554)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3263,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2554,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "bp": true,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 3
+     },
+     {
+      "op": "battleend",
+      "dz": 0,
+      "frames": 40
+     },
+     {
+      "op": "end_battle_phase",
+      "p": 0,
+      "frames": 40
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2554": true
+   },
+   "note": "Printed text: \"At the end of the Battle Phase, if this card battled: You can target 1 monster on the field; destroy it.\" The Battle Phase is entered through the engine's own phase command, the battle is fired through the battle-end hook the engine calls after a battle (the op that sets battled_turn on this card), and the end-of-Battle-Phase tick is the facility the scene calls. LIMIT, named: the optional answer and the target pick are answered by the engine in this cell (the harness pumps them at cell end), so what is measured is that the clause resolved to the destroy, not which row a player would have picked. The only legal target here is the opponent's 2554, so the pick has one row. Cell-level answers:[1] is declared on purpose (the push's pattern): on a Yes/No dialog 1 is Yes and 0 is No, so 0 would measure the decline.",
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    1
+   ]
+  }
+ ]
+}

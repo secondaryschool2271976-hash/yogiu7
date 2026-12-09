@@ -3420,7 +3420,17 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	# monster, and if you do, inflict damage to your opponent equal to its original ATK." The defender may already
 	# be gone from the battle itself, so its id comes from dcid_rec and the burn is read from the card table.
 	if acid == 3183 and def_z >= 0 and dcid_rec != 0 and not CustomDuelOps.is_skill_drain_active(duel):
-		var wu_burn: int = CustomDuelOps.base_atk(duel, dcid_rec)
+		# The burn amount is the battled monster's ORIGINAL ATK, which base_atk reads from a card RECORD INDEX.
+		# dcid_rec above is a card ID (zone_id/raw_id), so passing it here read an unrelated record and the burn came
+		# out 0: measured 2026-12-09 (lane hero 25-34, lane_hero2534_i.json) with the opponent staying at 8000 on both
+		# boards, def_destroyed false and true. The index comes from the zone while the monster is still there, and from
+		# battle_rec when the battle already cleared it, the same recovery the Kelbek branch above uses.
+		var wu_idx: int = 0
+		if def_z >= 0 and def_z < 5:
+			wu_idx = CustomDuelOps.zone_idx(duel, def_p & 1, def_z)
+		if wu_idx == 0:
+			wu_idx = int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0))
+		var wu_burn: int = CustomDuelOps.base_atk(duel, wu_idx) if wu_idx != 0 else 0
 		var wu_destroyed: bool = def_destroyed
 		if not def_destroyed and CustomDuelOps.zone_idx(duel, def_p, def_z) != 0:
 			wu_destroyed = CustomDuelOps.destroy_zone(duel, def_p, def_z)
@@ -3738,8 +3748,28 @@ static func on_left_field(duel, p: int, left_cid: int) -> void:
 			_yubel_ss_from_hand_deck_gy(duel, p, 3234))
 
 
+## 3183 Wake Up Your Elemental HERO: "If this Fusion Summoned card is destroyed". The marker is written by
+## CustomDuelOps.special_summon_from_pile in the same block that sets the engine's own Fusion-Summoned bit (0x4000),
+## so a copy placed by a fixture, revived, or Special Summoned by another card's effect carries no marker.
+## destroy_zone records the zone it is destroying; the battle route (duel_port_m.gd:1446) passes no zone, so that
+## path falls back to the per-(card, player) tally the summon writes. LIMIT (named): with two copies on the field
+## the marker cannot say which one was destroyed - the same class of limit as 3709's rider note.
+static func _wu_fusion_summoned(duel, p: int) -> bool:
+	var dmz: Array = CustomDuelOps.state(duel).get("destroying_monster_zone", [])
+	if dmz.size() == 2 and int(dmz[0]) == (p & 1) \
+			and bool(CustomDuelOps.zflags(duel, p & 1, int(dmz[1])).get("fusion_summoned", false)):
+		return true
+	var tk: String = "3183:%d" % (p & 1)
+	var tally: Dictionary = CustomDuelOps.state(duel).get_or_add("fusion_summoned_tally", {})
+	if int(tally.get(tk, 0)) > 0:
+		tally[tk] = int(tally.get(tk, 0)) - 1
+		return true
+	return false
+
+
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int) -> void:
-	if cid == 3183 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+	if cid == 3183 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 \
+			and _wu_fusion_summoned(duel, p):
 		# Wake Up Your Elemental HERO: "If this Fusion Summoned card is destroyed: Special Summon 1 Warrior monster
 		# from your hand or Deck." Warrior is race 15. Hand first, then Deck, one pick.
 		var wd_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15
@@ -4037,6 +4067,21 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, pi, p, true, false))
 
 
+## 3204 The Shining: add up to `left` banished Elemental HERO monsters to the hand, one pick at a time.
+## The second pick is offered only while a legal target remains, which is what "up to 2" means here.
+static func _the_shining_pick(duel, p: int, left: int) -> void:
+	if left <= 0:
+		return
+	var ts_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
+	if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, ts_pred, true) < 0:
+		return
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_BANISH, ts_pred, true, func(ts_i: int) -> void:
+		if ts_i < 0:
+			return
+		CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_BANISH, ts_i)
+		_the_shining_pick(duel, p, left - 1))
+
+
 static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: bool) -> void:
 	p &= 1
 	var opp = 1 - p
@@ -4062,6 +4107,16 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 			# The schedule is the card's own turn only (schedule_delayed_on_turn_of), because "the next Standby Phase"
 			# is the controller's, and a plain turn counter cannot tell whose Standby it is.
 			CustomDuelOps.schedule_delayed_on_turn_of(duel, CustomDuelOps.turn_number(duel) + 1, CustomDuelOps.PHASE_SP, p, 3709, "revive_drawhand", {})
+		3204: # Elemental HERO The Shining: "When this card is sent from the field to the Graveyard: You can target up to 2
+			# of your banished Elemental HERO monsters; add those targets to your hand." "Up to 2" is one optional
+			# activation and then up to two picks: the second pick is only offered while a legal target is left.
+			# Implemented 2026-12-09 (lane hero 25-34); before this the clause had no handler anywhere and
+			# lane_hero2534_gaps.json held the declared red that showed it.
+			if from_loc < 11:
+				var ts_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, ts_pred, true) >= 0:
+					CustomDuelOps.optional_effect(duel, p, 3204, func() -> void:
+						_the_shining_pick(duel, p, 2))
 		3140: # Black Metal Dragon: sent from the field to the GY -> add a Red-Eyes card from the Deck
 			if from_loc < 11:
 				var bm_flt := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "red-eyes")
