@@ -423,7 +423,10 @@
    },
    "expect": {
     "p0.field.0": 1541
-   }
+   },
+   "allow_static_expect": [
+    "p0.field.0"
+   ]
   },
   {
    "name": "ds_native_destroy_hits_normal_monster_control",
