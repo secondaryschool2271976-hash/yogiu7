@@ -37157,13 +37157,14 @@
    "index": 1832,
    "internal_id": 3233,
    "password": "47172959",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Yubel - The Loving Defender Forever",
     "ara": "يوبيل - حامية المحبة الأبدية"
    },
    "descriptions": {
     "eng": "1 \"Yubel\" monster + 1+ Effect Monsters on the field\nIf this card is Fusion Summoned: You can inflict 500 damage to your opponent for each material used. You can only use this effect of \"Yubel - The Loving Defender Forever\" once per turn. Cannot be destroyed by battle or card effects, also you take no battle damage from battles involving this card. At the end of the Damage Step, if this card battled an opponent's monster: Inflict damage to your opponent equal to that opponent's monster's ATK, and if you do, banish that monster.",
-    "ara": "وحش \"يوبيل\" 1 + وحش تأثير 1 أو أكثر في الملعب\n(1) إذا تم استدعاء هذه البطاقة بالدمج: فيمكنك إلحاق 500 نقطة ضرر بخصمك لكل مادة دمج مشتخدمة لاستدعائها. (2) لا يمكن تدميرها بمعركة ولا بتأثير، أيضًا لا تتلقى ضرر معركة من المعارك التي تتضمن هذه البطاقة.\n(3) في نهاية خطوة الضرر، إذا عاركت هذه البطاقة وحشًا للخصم: فألحق ضررًا بخصمك مساويا لنقاط هجوم وحش الخصم ذاك، وإذا فعلت، فاستبعد ذلك الوحش."
+    "ara": "وحش \"يوبيل\" 1 + وحش تأثير 1 أو أكثر في الملعب\n(1) إذا تم استدعاء هذه البطاقة بالدمج: فيمكنك إلحاق 500 نقطة ضرر بخصمك لكل مادة دمج مستخدمة لاستدعائها. يمكنك فقط استخدام هذا التأثير لـ\"يوبيل - حامية المحبة الأبدية\" مرة واحدة كل دور. (2) لا يمكن تدميرها بمعركة ولا بتأثير، أيضًا لا تتلقى ضرر معركة من المعارك التي تتضمن هذه البطاقة.\n(3) في نهاية خطوة الضرر، إذا عاركت هذه البطاقة وحشًا للخصم: فألحق ضررًا بخصمك مساويا لنقاط هجوم وحش الخصم ذاك، وإذا فعلت، فاستبعد ذلك الوحش."
    },
    "atk": 0,
    "defense": 0,
@@ -37239,13 +37240,14 @@
    "index": 1834,
    "internal_id": 3235,
    "password": "81003500",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Elemental HERO Necroid Shaman",
     "ara": "شامان القبر، بطل العناصر"
    },
    "descriptions": {
     "eng": "\"Elemental HERO Wildheart\" + \"Elemental HERO Necroshade\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. When this card is Special Summoned: Target 1 monster your opponent controls; destroy that target, then Special Summon 1 monster from your opponent's Graveyard to their side of the field.",
-    "ara": "\"القلب الشرس، بطل العناصر\" + \"ظل الموت، بطل العناصر\"\n(تعامل هذه البطاقة دائما كبطاقة \"رويد\".)\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بأية طرق أخرى. عندما تُستدعى هذه البطاقة بشكل خاص: استهدف وحش 1 يتحكم به خصمك؛ دمّر ذلك الهدف، ثمّ استدعِ وحش 1 بشكل خاص من مقبرة خصمك إلى جانبه من الملعب."
+    "ara": "\"القلب الشرس، بطل العناصر\" + \"ظل الموت، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بأية طرق أخرى. عندما تُستدعى هذه البطاقة بشكل خاص: استهدف وحش 1 يتحكم به خصمك؛ دمّر ذلك الهدف، ثمّ استدعِ وحش 1 بشكل خاص من مقبرة خصمك إلى جانبه من الملعب."
    },
    "atk": 1900,
    "defense": 1800,
@@ -37854,13 +37856,14 @@
    "index": 1849,
    "internal_id": 3263,
    "password": "95486586",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Elemental HERO Core",
     "ara": "النواة، بطل العناصر"
    },
    "descriptions": {
     "eng": "3 \"Elemental HERO\" monsters\nMust be Fusion Summoned and cannot be Special Summoned by other ways. Once per turn, when this card is targeted for an attack: You can make this card's ATK become double its current ATK until the end of the Damage Step. At the end of the Battle Phase, if this card battled: You can target 1 monster on the field; destroy it. When this card is destroyed by battle or card effect: You can target 1 Level 8 or lower \"Elemental HERO\" Fusion Monster in your Graveyard; Special Summon it, ignoring its Summoning conditions.",
-    "ara": "3 وحوش \"بطل العناصر\"\nيجب استدعاؤه بالدمج. مرة كل دور، عند استهداف هذه البطاقة بهجوم: يمكنك جعل نقاط هجوم هذه البطاقة ضعف نقاط هجومها الأصلية حتى نهاية خطوة الضرر. عند نهاية مرحلة المعركة، إذا عاركت هذه البطاقة: يمكنك استهداف وحش 1 في الملعب؛ دمّره. عندما يتم تدمير هذه البطاقة بالمعركة أو بتأثير بطاقة: يمكنك استهداف وحش دمج 1 \"بطل العناصر\" من المستوى 8 أو أقل في مقبرتك؛ استدعه بشكل خاص، متجاهلًا شروط استدعائه."
+    "ara": "3 وحوش \"بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. مرة كل دور، عند استهداف هذه البطاقة بهجوم: يمكنك جعل نقاط هجوم هذه البطاقة ضعف نقاط هجومها الحالية حتى نهاية خطوة الضرر. عند نهاية مرحلة المعركة، إذا عاركت هذه البطاقة: يمكنك استهداف وحش 1 في الملعب؛ دمّره. عندما يتم تدمير هذه البطاقة بالمعركة أو بتأثير بطاقة: يمكنك استهداف وحش دمج 1 \"بطل العناصر\" من المستوى 8 أو أقل في مقبرتك؛ استدعه بشكل خاص، متجاهلًا شروط استدعائه."
    },
    "atk": 2700,
    "defense": 2200,
@@ -38064,13 +38067,14 @@
    "index": 1854,
    "internal_id": 3268,
    "password": "40080312",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Elemental HERO Nebula Neos",
     "ara": "نيوس السديم، بطل العناصر"
    },
    "descriptions": {
     "eng": "\"Elemental HERO Neos\" + \"Neo-Spacian Grand Mole\" + \"Neo-Spacian Dark Panther\"\r\nMust first be Special Summoned (from your Extra Deck) by shuffling the above cards you control into the Deck. (You do not use \"Polymerization\".) If this card is Special Summoned from the Extra Deck: Draw cards equal to the number of cards your opponent controls, then negate the effects of 1 face-up card on the field until the end of this turn. Once per turn, during the End Phase: Shuffle this card into the Extra Deck, and if you do, banish all cards on the field face-down.",
-    "ara": "\"نيوس، بطل العناصر\" + \"الخلد الكبير الفضائي المستحدث\" + \"النمر المظلم الفضائي المستحدث\"\nيجب استدعاؤه أولا بشكل خاص (من مجموعتك الإضافية) بخلط البطاقات المذكورة أعلاه التي تتحكم بها إلى المجموعة. (لا تستخدم \"الانصهار\".) إذا استُدعيت هذه البطاقة بشكل خاص من المجموعة الإضافية: اسحب بطاقات مساوية لعدد البطاقات التي يتحكم بها خصمك، ثم ألغِ تأثير بطاقة 1 مكشوفة في الملعب حتى نهاية هذا الدور. مرة واحدة كل دور، خلال مرحلة النهاية: اخلط هذه البطاقة في المجموعة الإضافية، وإذا فعلت، استبعد كل البطاقات المحجوبة في الملعب."
+    "ara": "\"نيوس، بطل العناصر\" + \"الخلد الكبير الفضائي المستحدث\" + \"النمر المظلم الفضائي المستحدث\"\nيجب استدعاؤه أولا بشكل خاص (من مجموعتك الإضافية) بخلط البطاقات المذكورة أعلاه التي تتحكم بها إلى المجموعة. (لا تستخدم \"الانصهار\".) إذا استُدعيت هذه البطاقة بشكل خاص من المجموعة الإضافية: اسحب بطاقات مساوية لعدد البطاقات التي يتحكم بها خصمك، ثم ألغِ تأثير بطاقة 1 مكشوفة في الملعب حتى نهاية هذا الدور. مرة واحدة كل دور، خلال مرحلة النهاية: اخلط هذه البطاقة في المجموعة الإضافية، وإذا فعلت، استبعد كل البطاقات الموجودة في الملعب وهي مقلوبة الوجه."
    },
    "atk": 3000,
    "defense": 2500,
@@ -39087,13 +39091,14 @@
    "index": 1881,
    "internal_id": 3295,
    "password": "14088859",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Neos Fusion",
     "ara": "دمج نيوس"
    },
    "descriptions": {
     "eng": "Special Summon 1 Fusion Monster from your Extra Deck that lists exactly 2 monsters as material, including \"Elemental HERO Neos\", by sending those monsters from your hand, Deck, or field, ignoring its Summoning conditions. For the rest of this turn after this card resolves, you cannot Special Summon monsters. If a Fusion Monster(s) you control that lists \"Elemental HERO Neos\" as material would be destroyed by battle or card effect, or shuffled into the Extra Deck by its own effect, you can banish this card from your GY instead.",
-    "ara": "استدع بالدمج وحش دمج 1 من مجموعتك الإضافية يتضمن تحديداً وحشين 2 كمواد، من بينهما \"نيوس، بطل العناصر\"، بإرسال تلك الوحوش من يدك، و/أو مجموعتك، و/أو ملعبك، متجاهلا شروط استدعائه. لبقية هذا الدور بعد تنفيذ هذه البطاقة، لا يمكنك استدعاء وحوش بشكل خاص. إذا كان وحش(وحوش) دمج تتحكم به(ـم) تتضمن \"نيوس، بطل العناصر\" كمادة دمج سوف يُدمَّر في معركة أو بتأثير بطاقة، أو سيُخلَط في المجموعة الإضافية بتأثيره الخاص، يمكنك استبعاد هذه البطاقة من مقبرتك بدلاً من ذلك."
+    "ara": "استدعِ وحش دمج 1 بشكل خاص من مجموعتك الإضافية يتضمن تحديداً وحشين 2 كمواد، من بينهما \"نيوس، بطل العناصر\"، بإرسال تلك الوحوش من يدك، و/أو مجموعتك، و/أو ملعبك، متجاهلا شروط استدعائه. لبقية هذا الدور بعد تنفيذ هذه البطاقة، لا يمكنك استدعاء وحوش بشكل خاص. إذا كان وحش(وحوش) دمج تتحكم به(ـم) تتضمن \"نيوس، بطل العناصر\" كمادة دمج سوف يُدمَّر في معركة أو بتأثير بطاقة، أو سيُخلَط في المجموعة الإضافية بتأثيره الخاص، يمكنك استبعاد هذه البطاقة من مقبرتك بدلاً من ذلك."
    },
    "atk": 0,
    "defense": 0,
@@ -40096,13 +40101,14 @@
    "index": 1897,
    "internal_id": 3617,
    "password": "3598351",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Evil HERO Toxic Bubble",
     "ara": "البطل الشرير الفقاعة السامة"
    },
    "descriptions": {
     "eng": "You can Special Summon this card (from your hand), but you cannot Special Summon for the rest of this turn, except \"HERO\" monsters. You can only Special Summon \"Evil HERO Toxic Bubble\" once per turn this way. If this card is Special Summoned, and you control a Fusion Monster that must be Special Summoned with \"Dark Fusion\": You can draw 2 cards. You can only use this effect of \"Evil HERO Toxic Bubble\" once per turn.",
-    "ara": "يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك)، لكن لا يمكنك استدعاء وحوش بشكل خاص لبقية هذا الدور، باستثناء وحوش \"بطل\". يمكنك استدعاء \"البطل الشرير الفقاعة السامة\" بهذه الطريقة مرة واحدة فقط في الدور. إذا أُرسلت هذه البطاقة إلى المقبرة كمادة دمج لوحش \"بطل\": يمكنك سحب بطاقة واحدة. يمكنك فقط استخدام كل تأثير لـ\"البطل الشرير الفقاعة السامة\" مرة واحدة كل دور."
+    "ara": "يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك)، لكن لا يمكنك استدعاء وحوش بشكل خاص لبقية هذا الدور، باستثناء وحوش \"بطل\". يمكنك استدعاء \"البطل الشرير الفقاعة السامة\" بهذه الطريقة مرة واحدة فقط في الدور. إذا استُدعيت هذه البطاقة بشكل خاص، وكنت تتحكم بوحش دمج يجب استدعاؤه بشكل خاص عبر \"الدمج المظلم\": يمكنك سحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير الفقاعة السامة\" مرة واحدة كل دور."
    },
    "atk": 800,
    "defense": 1200,
@@ -40136,13 +40142,14 @@
    "index": 1898,
    "internal_id": 3626,
    "password": "77608643",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Destiny HERO - Captain Tenacious",
     "ara": "بطل المصير - القبطان العنيد"
    },
    "descriptions": {
     "eng": "Once per turn, during your Standby Phase: You can target 1 \"Destiny HERO\" monster in your Graveyard that was destroyed by battle since your last Standby Phase, if you controlled this face-up card when the target was destroyed; Special Summon that target.",
-    "ara": "مرة واحدة كل دور، إذا دُمِّر وحش \"بطل المصير\" تتحكم به في المعركة وأُرسل إلى المقبرة: يمكنك استدعاء ذلك الوحش بشكل خاص خلال مرحلة استعدادك التالية."
+    "ara": "مرة واحدة كل دور، خلال مرحلة استعدادك: يمكنك استهداف وحش 1 \"بطل المصير\" في مقبرتك دُمِّر في المعركة منذ مرحلة استعدادك الأخيرة، إذا كنت تتحكم بهذه البطاقة مكشوفة عندما دُمِّر الهدف؛ استدعِ ذلك الهدف بشكل خاص."
    },
    "atk": 800,
    "defense": 800,
@@ -40256,13 +40263,14 @@
    "index": 1901,
    "internal_id": 3638,
    "password": "89774530",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Heroic Challenger - Double Lance",
     "ara": "المتحدي البطولي - الرمح المزدوج"
    },
    "descriptions": {
     "eng": "When this card is Normal Summoned: You can Special Summon 1 \"Heroic Challenger - Double Lance\" from your hand or Graveyard in face-up Defense Position. This card cannot be used as a Synchro Material Monster. This card cannot be used as an Xyz Material, except for the Xyz Summon of a Warrior-Type monster.",
-    "ara": "إذا تم استدعاء هذه البطاقة استدعاءً عادياً: يمكنك استهداف وحش 1 \"المتحدي البطولي\" في مقبرتك؛ استدعِ ذلك الهدف بشكل خاص في وضعية الدفاع مكشوفاً. تُلغى تأثيراته. لا يمكنك استدعاء وحوش بشكل خاص لبقية هذا الدور، باستثناء وحوش من نوع المحارب. يمكنك فقط استخدام هذا التأثير لـ\"المتحدي البطولي - الرمح المزدوج\" مرة واحدة كل دور."
+    "ara": "عندما يتم استدعاء هذه البطاقة استدعاءً عادياً: يمكنك استدعاء وحش 1 \"المتحدي البطولي - الرمح المزدوج\" بشكل خاص من يدك أو مقبرتك في وضعية الدفاع مكشوفاً. لا يمكن استخدام هذه البطاقة كمادة سينكرو. لا يمكن استخدام هذه البطاقة كمادة إكسيز، باستثناء استدعاء إكسيز لوحش من نوع المحارب."
    },
    "atk": 1700,
    "defense": 900,
@@ -40296,13 +40304,14 @@
    "index": 1902,
    "internal_id": 3643,
    "password": "93431862",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Destiny HERO - Dunker",
     "ara": "بطل المصير - الساحق"
    },
    "descriptions": {
     "eng": "You can send 1 \"Destiny HERO\" card from your hand to the Graveyard; inflict 500 damage to your opponent.",
-    "ara": "مرة واحدة كل دور: يمكنك إرسال بطاقة 1 \"بطل المصير\" من يدك إلى المقبرة؛ ألحق 500 نقطة ضرر بخصمك."
+    "ara": "يمكنك إرسال بطاقة 1 \"بطل المصير\" من يدك إلى المقبرة؛ ألحق 500 نقطة ضرر بخصمك."
    },
    "atk": 1200,
    "defense": 1700,
@@ -41712,8 +41721,9 @@
    "index": 1923,
    "internal_id": 3709,
    "password": "48150362",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {"eng": "Destiny HERO - Drawhand", "ara": "بطل المصير - يد السحب"},
-   "descriptions": {"eng": "If this card is Special Summoned by the effect of a \"HERO\" monster: You can make each player draw 1 card. During the next Standby Phase after this card was sent to the GY: You can Special Summon this card from your GY, but banish it when it leaves the field. You can only use each effect of \"Destiny HERO - Drawhand\" once per turn.", "ara": "(1) إذا تم استدعاء هذه البطاقة بشكل خاص بتأثير وحش \"بطل\": فيمكنك جعل كِلا اللاعبين يسحبان بطاقة 1.\n(2) خلال مرحلة الاستعداد القادمة بعدما تم ارسال هذه البطاقة إلى المقبرة: يمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك، لكن استبعدها عندما تغادر الملعب."},
+   "descriptions": {"eng": "If this card is Special Summoned by the effect of a \"HERO\" monster: You can make each player draw 1 card. During the next Standby Phase after this card was sent to the GY: You can Special Summon this card from your GY, but banish it when it leaves the field. You can only use each effect of \"Destiny HERO - Drawhand\" once per turn.", "ara": "(1) إذا تم استدعاء هذه البطاقة بشكل خاص بتأثير وحش \"بطل\": فيمكنك جعل كِلا اللاعبين يسحبان بطاقة 1.\n(2) خلال مرحلة الاستعداد القادمة بعدما تم ارسال هذه البطاقة إلى المقبرة: يمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك، لكن استبعدها عندما تغادر الملعب. يمكنك فقط استخدام كل تأثير لـ\"بطل المصير - يد السحب\" مرة واحدة كل دور."},
    "atk": 1600,
    "defense": 800,
    "level": 4,
@@ -42323,13 +42333,14 @@
    "index": 1911,
    "internal_id": 3695,
    "password": "30583090",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Evil HERO Dead-End Prison",
     "ara": "البطل الشرير سجن الطريق المسدود"
    },
    "descriptions": {
     "eng": "If you control a Fusion Monster that must be Special Summoned with \"Dark Fusion\", you can Special Summon this card (from your hand). You can only Special Summon \"Evil HERO Dead-End Prison\" once per turn this way. You can send 1 \"HERO\" monster from your Deck to the GY; if you Fusion Summon a \"HERO\" monster this turn, this face-up card can be used as a substitute for 1 material mentioned by name, but all other Fusion Materials must be correct. You can only use this effect of \"Evil HERO Dead-End Prison\" once per turn.",
-    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الاندماج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"البطل الشرير سجن الطريق المسدود\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال وحش 1 \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم."
+    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الاندماج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"البطل الشرير سجن الطريق المسدود\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال وحش 1 \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم، لكن يجب أن تكون جميع مواد الدمج الأخرى صحيحة. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير سجن الطريق المسدود\" مرة واحدة كل دور."
    },
    "atk": 1700,
    "defense": 1100,
@@ -42403,8 +42414,9 @@
    "index": 1914,
    "internal_id": 3701,
    "password": "87750925",
+   "ara_source": "translation from English; no official Arabic printing found",
    "names": {"eng": "Disguise, the Copycat Hero"},
-   "descriptions": {"eng": "If you have an Equip Spell in your field or GY: You can Special Summon this card from your hand. If this card is Normal or Special Summoned: You can add 1 \"Cursed Copycat Noble Arms\" from your Deck to your hand. While this card is equipped with an Equip Card: You can target 1 non-Tuner Warrior monster on the field with a Level; this card's Level, also its name, become the same as that monster's until the End Phase. You can only use each effect of \"Disguise, the Copycat Hero\" once per turn.", "ara": "(1) إذا كان لديك سحر تجهيز في ملعبك أو مقبرتك: يمكنك استدعاء هذه البطاقة بشكل خاص من يدك. (2) إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: يمكنك إضافة 1 \""},
+   "descriptions": {"eng": "If you have an Equip Spell in your field or GY: You can Special Summon this card from your hand. If this card is Normal or Special Summoned: You can add 1 \"Cursed Copycat Noble Arms\" from your Deck to your hand. While this card is equipped with an Equip Card: You can target 1 non-Tuner Warrior monster on the field with a Level; this card's Level, also its name, become the same as that monster's until the End Phase. You can only use each effect of \"Disguise, the Copycat Hero\" once per turn.", "ara": "(1) إذا كان لديك سحر تجهيز في ملعبك أو مقبرتك: يمكنك استدعاء هذه البطاقة بشكل خاص من يدك. (2) إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: يمكنك إضافة 1 \"Cursed Copycat Noble Arms\" من مجموعتك إلى يدك. (3) بينما تكون هذه البطاقة مجهزة ببطاقة تجهيز: يمكنك استهداف وحش محارب 1 غير معدِّل (non-Tuner) في الملعب يملك مستوى؛ يصبح مستوى هذه البطاقة، وأيضاً اسمها، مطابقاً لمستوى ذلك الوحش حتى مرحلة النهاية. يمكنك فقط استخدام كل تأثير لهذه البطاقة مرة واحدة كل دور."},
    "atk": 1400,
    "defense": 1200,
    "level": 4,
@@ -43364,13 +43376,14 @@
      "index": 1931,
      "internal_id": 3907,
      "password": "30411385",
+   "ara_source": "translation from English; no official Arabic printing found",
      "names": {
         "eng": "Valkyrie Zweite",
         "ara": "الفالكيري الثانية"
      },
      "descriptions": {
         "eng": "If this card is Summoned: You can target 1 monster your opponent controls; destroy it. After damage calculation, if this card battled: You can target 1 Continuous Spell in your GY; add it to your hand. You can only use each effect of \"Valkyrie Zweite\" once per turn.",
-        "ara": "إذا اُستُدعِيَت هذه البطاقة: يمكنك استهداف وحش 1 مكشوف يتحكم به خصمك؛ دمره. بعد حساب الضرر، إذا عاركت هذه البطاقة: يمكنك استهداف سحر مستمر 1 في مقبرتك؛ أضفه إلى يدك. يمكنك فقط استخدام كل تأثير لـ\"الفالكيري الثانية\" مرة واحدة كل دور."
+        "ara": "إذا اُستُدعِيَت هذه البطاقة: يمكنك استهداف وحش 1 يتحكم به خصمك؛ دمره. بعد حساب الضرر، إذا عاركت هذه البطاقة: يمكنك استهداف سحر مستمر 1 في مقبرتك؛ أضفه إلى يدك. يمكنك فقط استخدام كل تأثير لـ\"الفالكيري الثانية\" مرة واحدة كل دور."
      },
      "atk": 1600,
      "defense": 1600,
@@ -43682,13 +43695,14 @@
      "index": 1939,
      "internal_id": 3916,
      "password": "40591390",
+   "ara_source": "translation from English; no official Arabic printing found",
      "names": {
         "eng": "Destiny HERO - Dreadmaster",
         "ara": "بطل المصير - سيد الفزع"
      },
      "descriptions": {
         "eng": "If this card is Special Summoned by \"Clock Tower Prison\": Destroy all monsters you control, except \"Destiny HERO\" monsters, also, after that, you can Special Summon up to 2 \"Destiny HERO\" monsters from your GY. After this card is Special Summoned, for the rest of this turn, \"Destiny HERO\" monsters you control cannot be destroyed, also you take no battle damage from battles involving them. The ATK/DEF of this card become the combined original ATK of all other \"Destiny HERO\" monsters you control.",
-        "ara": "(1) إذا اُستُدعِيت هذه البطاقة بشكل خاص عبر \"سجن برج الساعة\": دمِّر كل الوحوش التي تتحكم بها، باستثناء وحوش \"بطل المصير\"، أيضا، بعد ذلك، يمكنك استدعاء ما يصل إلى وحشين 2 \"بطل المصير\" بشكل خاص من مقبرتك.\n(2) بعد استدعاء هذه البطاقة بشكل خاص، لبقية هذا الدور، لا يمكن تدمير وحوش \"بطل المصير\" التي تتحكم بها، أيضا لا تتلقى أي ضرر معركة عندما تعارك.\n(3) تساوي نقاط هجوم/دفاع هذه البطاقة مجموع نقاط الهجوم الأصلية لكل وحوش \"بطل المصير\" الأخرى التي تتحكم بها."
+        "ara": "(1) إذا اُستُدعِيت هذه البطاقة بشكل خاص عبر \"سجن برج الساعة\": دمِّر كل الوحوش التي تتحكم بها، باستثناء وحوش \"بطل المصير\"، أيضا، بعد ذلك، يمكنك استدعاء ما يصل إلى وحشين 2 \"بطل المصير\" بشكل خاص من مقبرتك.\n(2) بعد استدعاء هذه البطاقة بشكل خاص، لبقية هذا الدور، لا يمكن تدمير وحوش \"بطل المصير\" التي تتحكم بها، أيضا لا تتلقى أي ضرر معركة عندما تعارك تلك الوحوش.\n(3) تساوي نقاط هجوم/دفاع هذه البطاقة مجموع نقاط الهجوم الأصلية لكل وحوش \"بطل المصير\" الأخرى التي تتحكم بها."
      },
      "games": [
         "yugi",
