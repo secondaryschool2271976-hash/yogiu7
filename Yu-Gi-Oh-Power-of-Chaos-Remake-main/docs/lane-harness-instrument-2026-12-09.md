@@ -294,3 +294,20 @@ The feed now sends the accept itself once the cursor has been on the target for 
 `DESIGNATE accept 1 sent to the open window msg=129 with the cursor on p1 loc5 i0`, then
 `DESIGNATE consumed msg=... -> p1 zone 5: the window closed after the click`. `designate_accept` (step or
 act level, default 1, `-1` disables) picks the value. No cell needs `dlg_ans` for a designate window.
+
+## 13. Cell mechanics that red a working card (measured 2026-12-09)
+
+* **`c` in a field entry.** `0` face-up attack, `1` face-up defense for a monster and face-down for an S/T
+  card, **`11` face-down defense**. A card that gates on a face-down monster needs `c: 11`; `c: 1` lands
+  face-up and the gate never opens. Verified: p1 z0 card 5 with `c: 11` prints
+  `FIELD CHECK p1 z0 declared=5 got=5 up=false (c=11)` (`probe_fd_monster.json`).
+* **A turn-gated card needs the `next_turn` OP, not the `turn_no` key.** `next_turn` flips
+  `0xa133f2 & 1`, bumps the turn counter and issues the engine's turn-start command (0x01); `turn_no` moves
+  the counter only, so a card gating on `turn_player == opponent` stays shut. Use
+  `{"op": "next_turn", "n": 1}` in a step.
+* **An activation that asks a Yes/No question needs `answers: [1]`.** With nothing declared the engine
+  answers No by default (msg 196, `PUMP GAP`) and the card does nothing, which reads as a card failure.
+* **Two readers, two shapes:** `pP.zflag.Z.NAME` returns a bool, `pP.pflag.NAME` returns 1. A cell that
+  declares the wrong literal reds a working card.
+* **A designate window needs no `dlg_ans`.** The feed sends the accept itself (section 12); a cell that
+  declares `dlg_ans` gets `AUTO-ANSWERED PROMPT` on its verdict line even when the card resolved.
