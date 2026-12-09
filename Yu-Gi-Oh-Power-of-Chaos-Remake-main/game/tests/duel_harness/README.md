@@ -211,6 +211,12 @@ The pump is not a property of an act kind. Sixteen call sites call `_pump_choice
 
 `act: {kind: "battle_destroy_flow", dp: 0, dz: 0, ap: 1, az: 0}`, where `dp`/`dz` is the destroyed monster and `ap`/`az` the attacker. `deck_top: [[61],[]]` puts a named card on top of the deck so a search has exactly one legal answer.
 
+## Before your first run: the `.godot` class cache, and two act traps
+
+A fresh clone or a fresh worktree has no `.godot` class cache, and the failure does not look like a cache problem. The autoloads die with `Identifier BuildInfo not declared`, `Could not find type Layout`, `ArabicDialogs`, `NativeClock`; the harness never starts; the run looks like a hang with no `EXIT` line, the same shape as the rc=124 trap where there is no evidence either way. One pass of `godot --headless --path game --import` builds the cache in about 22 seconds and everything runs.
+
+The `special_summon` act is gated on the card's own custom special-summon handler, so it refuses a card that has no handler and refuses a vanilla, leaving the card in hand. A route that is definitely not a Normal Summon is `ss_prims` with `{"do":"by_id"}`. And a card that needs tributes cannot be Normal Summoned by a cell without opening the tribute dialog, which ends the cell as PROMPT LEFT OPEN: the cell's fault, not the card's.
+
 ## Run
 
 ```
