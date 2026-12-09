@@ -37,6 +37,27 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
 `card_pack.bin` and `common/duel/yugi_image.bin` (in the bundled pack these live under `res://data/`).
 Exit code is 1 if any `expect` check fails.
 
+### HARD RULE: every run line names the pack and its `card_id.bin` md5
+
+A wrong pack does not fail as a pack problem. It fails as a card problem, which is why this is a rule and not a tip:
+
+```
+!! BOARD NOT LOADED: the fixture declares card(s) [3230, 2555] under field and they are ONLY in the deck - a card
+   still in the deck was never placed, so every expect on it measures an empty zone.
+```
+
+That line reads like a broken fixture. It is a wrong pack: the declared cards cannot be placed from that pack, so
+they stay in the deck and every `expect` on them measures an empty zone. Measured 2026-12-09, the same fixture on the
+same tree, changing only `--data`:
+
+| pack | `card_id.bin` md5 | what happens |
+| --- | --- | --- |
+| `/tmp/pk_bd` (6.3 MB) | `00129527721aa4f71e1d8e5e519029f9` | runs these fixtures |
+| `/downloads/pocdata` (313 MB) | `928a0ad3daa058fd20037c77ccc3d72a` | every fixture dies at setup with `BOARD NOT LOADED`, including `yubel_3230_ep.json` |
+
+So: write the pack path and that md5 into the run line every time. A run line without them cannot be compared with
+another run, and a wrong-pack run sends a lane chasing a card that is fine.
+
 Exit code 3 means the run refused to start: another Godot process was alive when it launched. The log then
 holds the process table and no `SPEED`/`elapsed`/`TRAILER` line, so there is nothing in it to quote as a pass,
 a failure or a cost. Kill the other Godot and run again. A run that ends with a Godot it did not start still
