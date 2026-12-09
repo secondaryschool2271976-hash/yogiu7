@@ -606,7 +606,64 @@ static func _note_face_fallback(internal_id: int, why: String, detail: String) -
 	print("FACETRACE id=%d %s %s" % [internal_id, why, detail])
 
 
+## Las caras empaquetadas en arabe llevan la descripcion IMPRESA en los pixeles, asi que una correccion hecha en
+## translations/arabic-cards.json no llega al duelo: el panel muestra la fila corregida y la carta en juego sigue
+## imprimiendo la vieja. core/card_face_overlay.gd dibuja la fila corregida sobre la caja de texto de la propia cara,
+## solo para los ids de assets/cards/face_text_stale.json (los que la transcripcion de la cara y la fila mostrada
+## discrepan). La textura compuesta se cachea por carta; el zip no se toca.
+const FACE_OVERLAY_SCRIPT := preload("res://core/card_face_overlay.gd")
+const FACE_STALE_PATH := "res://assets/cards/face_text_stale.json"
+
+var _face_stale := {}
+var _face_stale_loaded := false
+var _face_overlay_cache := {}
+
+
+func _face_is_stale(internal_id: int) -> bool:
+	if not _face_stale_loaded:
+		_face_stale_loaded = true
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(FACE_STALE_PATH))
+		if raw is Dictionary and raw.get("ids") is Array:
+			for id in raw["ids"]:
+				_face_stale[int(id)] = true
+	return _face_stale.has(internal_id)
+
+
+func _face_overlay(internal_id: int, tex: Texture2D, mini: bool) -> Texture2D:
+	if mini or tex == null or internal_id <= 0:
+		return tex
+	if not _face_is_stale(internal_id):
+		return tex
+	if _face_overlay_cache.has(internal_id):
+		return _face_overlay_cache[internal_id]
+	var card := by_id(internal_id)
+	var text := text(card, "descriptions", "ara")
+	if text.strip_edges() == "":
+		_face_overlay_cache[internal_id] = tex
+		return tex
+	var img: Image = tex.get_image()
+	if img == null:
+		_face_overlay_cache[internal_id] = tex
+		return tex
+	img = img.duplicate()
+	img.convert(Image.FORMAT_RGBA8)
+	var res: Dictionary = FACE_OVERLAY_SCRIPT.composite(img, text, Assets.ui_font(), TextServer.DIRECTION_RTL)
+	if not bool(res.get("ok", false)):
+		# No cabe a un tamano legible: se deja la cara como esta (una linea cortada es peor que la palabra vieja).
+		# Se registra el motivo: sin esto no se distingue un salto deliberado de una carta que el overlay olvido.
+		push_warning("face overlay: %d left as it is (%s)" % [internal_id, str(res.get("reason", "?"))])
+		_face_overlay_cache[internal_id] = tex
+		return tex
+	var out := ImageTexture.create_from_image(img)
+	_face_overlay_cache[internal_id] = out
+	return out
+
+
 func card_texture(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
+	return _face_overlay(internal_id, _card_texture_raw(internal_id, mini, allow_defer), mini)
+
+
+func _card_texture_raw(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
 	var fallback := "common/mini/card_ura.png" if mini else "common/card/card_ura.png"
 	var card := by_id(internal_id)
 	if card.is_empty():

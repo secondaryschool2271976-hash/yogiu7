@@ -1,0 +1,785 @@
+{
+ "note": "Written by tests/face_overlay_census.gd. drawn = the ids the overlay composites inside the box (this is the set assets/cards/face_text_stale.json must equal). skipped = the ids it leaves alone, with the reason, so a deliberate skip cannot be mistaken for a card the overlay forgot.",
+ "candidates": 154,
+ "drawn": [
+  {
+   "id": 2508,
+   "size": 7,
+   "lines": 5
+  },
+  {
+   "id": 2520,
+   "size": 9,
+   "lines": 2
+  },
+  {
+   "id": 2524,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2530,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2556,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2629,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 2642,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2696,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2709,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 2714,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2727,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2760,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 2766,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 2775,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 2784,
+   "size": 9,
+   "lines": 2
+  },
+  {
+   "id": 2789,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2793,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 2797,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2803,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2806,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 2817,
+   "size": 9,
+   "lines": 2
+  },
+  {
+   "id": 2818,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 2827,
+   "size": 9,
+   "lines": 2
+  },
+  {
+   "id": 2838,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2850,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2852,
+   "size": 7,
+   "lines": 5
+  },
+  {
+   "id": 2856,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2872,
+   "size": 7,
+   "lines": 4
+  },
+  {
+   "id": 2873,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2882,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 2886,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2887,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 2891,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2905,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 2918,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2919,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2921,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2928,
+   "size": 7,
+   "lines": 5
+  },
+  {
+   "id": 2936,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 2969,
+   "size": 8,
+   "lines": 3
+  },
+  {
+   "id": 2983,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 2999,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 3013,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 3017,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 3022,
+   "size": 7,
+   "lines": 5
+  },
+  {
+   "id": 3040,
+   "size": 7,
+   "lines": 5
+  },
+  {
+   "id": 3042,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 3069,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 3072,
+   "size": 9,
+   "lines": 2
+  },
+  {
+   "id": 3093,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 3097,
+   "size": 7,
+   "lines": 3
+  },
+  {
+   "id": 3118,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 3122,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 3123,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 3126,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 3129,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 3142,
+   "size": 8,
+   "lines": 5
+  },
+  {
+   "id": 3146,
+   "size": 9,
+   "lines": 3
+  },
+  {
+   "id": 3177,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 3178,
+   "size": 9,
+   "lines": 4
+  },
+  {
+   "id": 3654,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 3657,
+   "size": 7,
+   "lines": 5
+  },
+  {
+   "id": 3659,
+   "size": 8,
+   "lines": 4
+  },
+  {
+   "id": 3660,
+   "size": 9,
+   "lines": 3
+  }
+ ],
+ "skipped": [
+  [
+   2500,
+   "no box found",
+   417
+  ],
+  [
+   2501,
+   "does not fit at 7px",
+   374
+  ],
+  [
+   2502,
+   "no box found",
+   428
+  ],
+  [
+   2503,
+   "no box found",
+   445
+  ],
+  [
+   2504,
+   "no box found",
+   531
+  ],
+  [
+   2509,
+   "no box found",
+   436
+  ],
+  [
+   2514,
+   "does not fit at 7px",
+   442
+  ],
+  [
+   2515,
+   "no box found",
+   365
+  ],
+  [
+   2516,
+   "no box found",
+   547
+  ],
+  [
+   2518,
+   "does not fit at 7px",
+   242
+  ],
+  [
+   2523,
+   "no box found",
+   419
+  ],
+  [
+   2526,
+   "no box found",
+   426
+  ],
+  [
+   2527,
+   "no box found",
+   390
+  ],
+  [
+   2528,
+   "does not fit at 7px",
+   257
+  ],
+  [
+   2534,
+   "does not fit at 7px",
+   420
+  ],
+  [
+   2536,
+   "does not fit at 7px",
+   331
+  ],
+  [
+   2537,
+   "does not fit at 7px",
+   251
+  ],
+  [
+   2538,
+   "no box found",
+   201
+  ],
+  [
+   2540,
+   "does not fit at 7px",
+   168
+  ],
+  [
+   2552,
+   "does not fit at 7px",
+   148
+  ],
+  [
+   2554,
+   "does not fit at 7px",
+   329
+  ],
+  [
+   2563,
+   "no box found",
+   419
+  ],
+  [
+   2565,
+   "no box found",
+   297
+  ],
+  [
+   2568,
+   "no box found",
+   232
+  ],
+  [
+   2573,
+   "no box found",
+   416
+  ],
+  [
+   2574,
+   "no box found",
+   330
+  ],
+  [
+   2578,
+   "no box found",
+   376
+  ],
+  [
+   2582,
+   "no box found",
+   479
+  ],
+  [
+   2586,
+   "no box found",
+   392
+  ],
+  [
+   2588,
+   "no box found",
+   395
+  ],
+  [
+   2593,
+   "does not fit at 7px",
+   286
+  ],
+  [
+   2601,
+   "no box found",
+   427
+  ],
+  [
+   2602,
+   "no box found",
+   307
+  ],
+  [
+   2608,
+   "no box found",
+   402
+  ],
+  [
+   2610,
+   "no box found",
+   468
+  ],
+  [
+   2613,
+   "does not fit at 7px",
+   354
+  ],
+  [
+   2618,
+   "does not fit at 7px",
+   469
+  ],
+  [
+   2619,
+   "does not fit at 7px",
+   343
+  ],
+  [
+   2620,
+   "no box found",
+   553
+  ],
+  [
+   2621,
+   "does not fit at 7px",
+   332
+  ],
+  [
+   2626,
+   "no box found",
+   415
+  ],
+  [
+   2633,
+   "no box found",
+   394
+  ],
+  [
+   2634,
+   "does not fit at 7px",
+   372
+  ],
+  [
+   2638,
+   "does not fit at 7px",
+   391
+  ],
+  [
+   2640,
+   "no box found",
+   258
+  ],
+  [
+   2643,
+   "does not fit at 7px",
+   408
+  ],
+  [
+   2648,
+   "does not fit at 7px",
+   303
+  ],
+  [
+   2649,
+   "no box found",
+   419
+  ],
+  [
+   2651,
+   "does not fit at 7px",
+   180
+  ],
+  [
+   2657,
+   "no box found",
+   433
+  ],
+  [
+   2658,
+   "does not fit at 7px",
+   358
+  ],
+  [
+   2660,
+   "no box found",
+   422
+  ],
+  [
+   2667,
+   "does not fit at 7px",
+   277
+  ],
+  [
+   2668,
+   "does not fit at 7px",
+   254
+  ],
+  [
+   2669,
+   "no box found",
+   395
+  ],
+  [
+   2670,
+   "no box found",
+   301
+  ],
+  [
+   2671,
+   "no box found",
+   363
+  ],
+  [
+   2672,
+   "does not fit at 7px",
+   283
+  ],
+  [
+   2675,
+   "no box found",
+   255
+  ],
+  [
+   2682,
+   "no box found",
+   305
+  ],
+  [
+   2684,
+   "no box found",
+   300
+  ],
+  [
+   2687,
+   "no box found",
+   276
+  ],
+  [
+   2688,
+   "no box found",
+   294
+  ],
+  [
+   2690,
+   "does not fit at 7px",
+   256
+  ],
+  [
+   2691,
+   "does not fit at 7px",
+   276
+  ],
+  [
+   2692,
+   "does not fit at 7px",
+   296
+  ],
+  [
+   2699,
+   "does not fit at 7px",
+   156
+  ],
+  [
+   2701,
+   "no box found",
+   226
+  ],
+  [
+   2785,
+   "does not fit at 7px",
+   275
+  ],
+  [
+   2787,
+   "does not fit at 7px",
+   180
+  ],
+  [
+   2800,
+   "no box found",
+   232
+  ],
+  [
+   2811,
+   "does not fit at 7px",
+   172
+  ],
+  [
+   2823,
+   "does not fit at 7px",
+   191
+  ],
+  [
+   2833,
+   "no box found",
+   421
+  ],
+  [
+   2847,
+   "does not fit at 7px",
+   127
+  ],
+  [
+   2853,
+   "does not fit at 7px",
+   270
+  ],
+  [
+   2866,
+   "no box found",
+   224
+  ],
+  [
+   2915,
+   "does not fit at 7px",
+   409
+  ],
+  [
+   2966,
+   "does not fit at 7px",
+   300
+  ],
+  [
+   2970,
+   "does not fit at 7px",
+   223
+  ],
+  [
+   2977,
+   "does not fit at 7px",
+   324
+  ],
+  [
+   2990,
+   "does not fit at 7px",
+   360
+  ],
+  [
+   3026,
+   "does not fit at 7px",
+   197
+  ],
+  [
+   3046,
+   "no box found",
+   310
+  ],
+  [
+   3070,
+   "does not fit at 7px",
+   249
+  ],
+  [
+   3073,
+   "spilled out of the box",
+   139
+  ],
+  [
+   3138,
+   "no box found",
+   361
+  ],
+  [
+   3147,
+   "does not fit at 7px",
+   205
+  ],
+  [
+   3653,
+   "no box found",
+   364
+  ],
+  [
+   3662,
+   "does not fit at 7px",
+   195
+  ]
+ ],
+ "by_size": {
+  "7": 8,
+  "9": 35,
+  "8": 21
+ },
+ "list_extra": [],
+ "list_missing": []
+}
