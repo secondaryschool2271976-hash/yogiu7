@@ -239,14 +239,22 @@ func f5aab90(p: int, card: int) -> int:
 			and not CustomCardEffects.can_normal_summon(self, p, raw_ns_early, true):
 		return 0
 	var level := f4026c0(card) & 0xffff
+	# The Tribute requirement is a fact about the card AND the board (Evil HERO Malicious Edge asks one Tribute
+	# while the opponent controls a monster), so the "enough Tributes" threshold asks the requirement instead of
+	# reading the Level. A requirement of 1 needs one Tribute, exactly like a Level 5-6 monster.
+	var req_ns: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(card & 0xffff) & 0xffff)
 	if level <= 4:
 		if f56a000(p) == 0:
 			return _ju_error(p, 0xb, result)
 	else:
-		if _s32(f56a200(p, 0xffffffff)) < ((1 if CustomCardEffects.has_god_slime(self, p) else 3) if CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(card & 0xffff) & 0xffff) == 3 else 5 if CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(card & 0xffff) & 0xffff) == 5 else 1 if level <= 6 else 2):
+		if _s32(f56a200(p, 0xffffffff)) < ((1 if CustomCardEffects.has_god_slime(self, p) else 3) if req_ns == 3 else 5 if req_ns == 5 else 1 if (level <= 6 or req_ns == 1) else 2):
 			return _ju_error(p, 0, result)
 		if f5aab30(p, 0) == 0:
 			return _ju_error(p, 0xb, result)
+	# The card's reduced count is for a Tribute Summon face-up, so it does not buy a face-down Set: with fewer
+	# Tributes than the Level's own count, only the Normal Summon stays on the menu.
+	if req_ns >= 0 and level >= 7 and _s32(f56a200(p, 0xffffffff)) < 2:
+		settable = 0
 	var raw_ns := cards.id_of(card & 0xffff) & 0xffff
 	if CustomCardEffects.handles(raw_ns):
 		if not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
