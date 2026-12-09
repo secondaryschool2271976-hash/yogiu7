@@ -1,0 +1,77 @@
+{
+ "scenarios": [
+  {
+   "name": "3079 Rod of the Mind's Eye: battle damage from the equipped monster becomes exactly 1000 (Gaia 2300 attacks directly)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3079,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 3,
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7000
+   },
+   "note": "Printed text: if a monster equipped with this card inflicts Battle Damage to your opponent, the damage becomes 1000 points. Gaia is 2300, so an unequipped direct attack takes 2300; with the Rod linked it must take exactly 1000. Linked with preequip because the card is in my own S/T zone, which is the side the fixture can link."
+  },
+  {
+   "name": "CONTROL 3079 unlinked: the same attack takes 2300, not 1000 (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3079,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 3,
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7000
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control: same board with the Rod unlinked in the S/T zone, so the attack must land for the full 2300."
+  }
+ ]
+}

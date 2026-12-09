@@ -646,3 +646,26 @@ A card OUTSIDE that list (303 Axe of Despair, 2963 Autonomous Action Unit, 3017 
 engine's own designate window, which cannot be answered from a cell: the run prints no after-state, the card never
 reaches the GY and nothing moves. Do not read that as the card doing nothing. Use `preequip` for those where the subject
 is the equip's EFFECT, or name the gap.
+
+## The remaining equips: three more measured green, the rest named
+
+3052 Wicked-Breaking Flamberge - Baou, MEASURED GREEN with a control (`lane3_3052_flamberge.json`): the discard is the
+player's pick (2901 lands in my GY) and Gaia goes 2300 -> 2800, +500 ATK. Control without the card: 2300.
+
+2964 Demotion, MEASURED GREEN with a control (`lane3_2964_3217.json`): Gaia's Level 7 -> 5, the printed "by 2 Levels".
+Control without the card: Level stays 7.
+
+3217 Favorite Hero, MEASURED GREEN with a control (same file): Neos (Level 7 HERO, 2500/2000) with a face-up card in my
+Field Zone goes 2500 -> 4500, the printed "gains ATK equal to its original DEF". Control without the card: 2500.
+
+3079 Rod of the Mind's Eye, UNMEASURED - and the reason is in the cell, not the card: the cell links the Rod with
+`preequip` and declares a direct attack, and both the cell and its control read `p1.lp == 8000`, so the attack itself
+never resolved. A direct-attack declaration in this harness needs a shape I have not found; until then the "damage
+becomes 1000" clause has no measurement.
+
+Still unmeasured, with the shape each needs (unchanged from the parameterised-file section): 2879 Buster Rancher
+(damage calculation), 2897 Raregold Armor and 2924 Metalsilver Armor (they restrict the OPPONENT, so they need the
+cross-side drive), 2963 Autonomous Action Unit and 3017 Falling Down (outside the custom equip switch, so their
+activation goes to the engine's designate window; preequip cannot start a link across sides), 3287 Instant Neo Space
+(no stat change; the clause is about the End Phase shuffle), 3312 Spark Blaster (its effect changes a battle position
+during a Main Phase, which is a second act the cell cannot take).

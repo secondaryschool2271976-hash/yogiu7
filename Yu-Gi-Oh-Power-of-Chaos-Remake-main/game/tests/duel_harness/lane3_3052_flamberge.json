@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "3052 Wicked-Breaking Flamberge - Baou: discard 1 card as the cost, then the equipped monster gains 500 ATK",
+   "hand": [
+    [
+     3052,
+     2901
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "list_picks": [
+    0
+   ],
+   "declare_picks": [
+    0
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 3052,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 2800,
+    "p0.grave.has:2901": true
+   },
+   "note": "Printed text: send 1 card from your hand to the GY, then target 1 monster on the field; equip this card to that target. It gains 500 ATK. 37 Gaia is the only monster on the board, so the target is not a choice. The discarded card is the other Spell in hand (2901), declared through list_picks and declare_picks so the choice is the player's."
+  },
+  {
+   "name": "CONTROL 3052 absent: the same board keeps Gaia at 2300 (must fail)",
+   "hand": [
+    [
+     2901
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control: same board, no Flamberge, the same claim."
+  }
+ ]
+}
