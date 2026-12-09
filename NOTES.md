@@ -653,3 +653,18 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 **أخضر في نفس الملفات وثابت:** `1160` Premature Burial، `1159` Shallow Grave، `1221` Card Destruction، `2571` Enemy Controller.
 
 **أحمر غير مصنّف في `sp2_b6` (محتاج جولة كاملة تحت الهارنس ده):** 1319 Dimensionhole، 1451 Offerings to the Doomed، 1549 Miracle Dig، 1902 Scapegoat، 1230 Nightmare's Steelcage.
+
+
+### 11.41 حقيقة أداة: `hand_activate` على Normal Spell **بيقلبها مستورة** ومابيفتحش نافذة
+
+`{"op":"hand_activate"}` على **Normal Spell** بيطبع `mask=0x10 set=true` وب**يستّر** الكارت في الزون بدل ما يفعّله — يعني مافيش نافذة بتفتح والخلية **مابتقيسش حاجة**، ولو الـexpect بتاعها حاجة تانية (حالة بورد، أو قيمة موجودة قبل الفعل) بتطلع **GREEN كذّاب**. الـGREEN الكذّاب أسوأ من الأحمر الكذّاب.
+
+**الشكل الشغّال:** الكارت **متستّر أصلًا** في الزون + `{"op":"activate","z":<zone>}`، والضغطة بتتغذّى لكل الخطوة (19ad00d6).
+
+**دليل 1004 Remove Trap:** فرع الـinstrument، tip **d64ce3b2**، خلية `lane_hi_remove_trap_1004.json`: `executed=1 judged_passed=1`، وبعد الضغطة `p1 z5` فاضي و**328 في المقبرة**. يعني **نافذة الفخ حقيقية**، وحكم «نافذة msg-107 مابتاخدش فخ مكشوف» **مسحوب**.
+
+**1004 Remove Trap = MEASURED WORKS** — على خلية فرع الـinstrument، وكنترول فرع spells-1 لما يضيفه.
+
+**تدقيق على الخلايا اللي عدّت مني (50 خلية فيها `hand_activate` في اللوجات):** 46 منهم `mask=0x18` (فعّلوا فعلًا)، و**4 بس** بـ`mask=0x10` — كلهم **فخاخ** (1323 Gravity Bind ×2، 348 Spellbinding Circle، 328 Dragon Capture Jar) في `run_t1.log`، وكلهم **RED أو غير محسوم**، مش GREEN. **فمافيش GREEN كذّاب في اللي قاس عندي.** الـ144 ملف في الشجرة اللي بيستعملوا `hand_activate` محتاجين جولة كاملة بالشكل الجديد — **معلّقة** (الرنات موقوفة، وبعدها مجموعة designate بس).
+
+**لقطة الحالة بعد كل ده:** `release/next` tip = الكوميت ده، الهارنس **`b27460d6`** (فرع الـinstrument حرفيًا).
