@@ -181,7 +181,7 @@ Where the method failed, kept here so it is not rediscovered:
   (attacks, damage, steals). The check is listed for Joey cells only (T5, 58 cells), as p-flip candidates.
 - The reliable signal for an unanswered prompt is the run's PUMP GAP line, not text. Only a full X11 run gives it.
 
-## Rig traps: eleven ways a run looks fine and measures the wrong thing (2026-12-09)
+## Rig traps: twelve ways a run looks fine and measures the wrong thing (2026-12-09)
 
 Every entry below was hit today by a lane that got a plausible result out of it, and three of them print no error at all. Each entry ends with the line that tells it apart from a real result, because this list is read by someone looking at a log, not by someone reading the file front to back.
 
@@ -197,7 +197,11 @@ Every entry below was hit today by a lane that got a plausible result out of it,
 10. **A one-sided `field` array aborts the handler.** `field: [[...]]` with no second player dies with "Invalid access of index '1' on a base object of type: 'Array'" at act time, and the cell is recorded ABORTED, neither green nor red. Write both sides: `field: [[...], []]`.
 11. **A list pick nothing consumes.** If the effect opens no list window, `list_picks` is never popped and the cell PUMP GAPs on a declaration the engine never asked for. Measured on 3641 Destiny HERO - Celestial: with `list_picks` removed and `answers` kept the cell is GREEN, asserted+6, board banish=[3622, 3641] and two cards drawn. Before declaring a pick, find a cell that already consumes one for that effect family; `leg_all.json` :: `ctd_grave_banish_add_normal_trap` is the grave-activation precedent.
 
-12. **A tree that does not parse looks exactly like a slow tree.** A GDScript parse error aborts the run before the first `== FILE START`: rc=124, the banner, and nothing else - no error line that names the script, no trailer. Distinguishing line: no `== FILE START` and no trailer at all. Check that the tree parses with a one-cell fixture before assuming the run is slow. Measured on 2026-12-09: a misplaced refusal check produced "Identifier p not declared" in the parse log and the run then looked identical to trap 2.
+12. **A tree that does not parse looks exactly like a slow tree.** A GDScript parse error aborts the run before the first `== FILE START`: rc=124, the banner, and nothing else - no error line that names the script, no trailer. Distinguishing line: no `== FILE START` and no trailer at all. **What to do:** if a run produces no `== FILE START`, check that the tree parses (one cell, any fixture) before assuming it is slow. Measured 2026-12-09: a misplaced refusal check produced "Identifier p not declared" in the parse log, and the run that followed looked identical to trap 2.
+
+### Where the pump is called, and why a branch can still forget it
+
+The pump is not a property of an act kind. Sixteen call sites call `_pump_choices` or `_pump_live`, and they split two ways: the ones inside a specific branch (`kh_chain`, the `p16_steps` step loop, `ai_battle`, `st_native`) and the one at the end of `_check_expect` (duel_harness.gd:12222) that every other cell reaches. That is why no kind can be classified as "opens no picker", and it is also why a branch that opens a picker and forgets to pump is still possible: the branch has to call the pump itself, and nothing structural makes it.
 
 ### Recipe: contact fusion
 
