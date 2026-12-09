@@ -357,7 +357,7 @@ card that measures what the existing handler actually does.
 | 2731 | Frontier Wiseman | **FIXED + MEASURED** - the destruction half is written in `custom_effects_spells.gd` (section 11m) |
 | 2762 | Serpentine Princess | needs a return-from-field-to-Deck step; `seq`'s bounce returns to the hand |
 | 2777 | Twin-Headed Wolf | **DEAD CARD CONFIRMED BY CELL** - the FLIP resolves with a second Fiend out; needs a guard in the engine's flip dispatch (section 11o) |
-| 2700 | Asura Priest | **IMPLEMENTED, UNMEASURED** - `max_attacks` returns 5 for it; no fixture on this branch has the card, and two attacks in one Battle Phase cannot be written. Low-severity deviation: the cap is 5, the text says "all monsters" (section 11p) |
+| 2700 | Asura Priest | **MEASURED GREEN** - `p0.maxatk.0` reads 5 beside two opponent monsters and 1 for a plain monster (section 11p). Low-severity deviation recorded, unfixed: the cap is 5, the text says "all monsters" |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
 
@@ -632,15 +632,29 @@ attack-count cap in `CustomEffectsMonsters1.max_attacks` (`custom_effects_monste
 `cid in [2546, 2676, 2700]` (`:3203`). So 2700 is not a dead card for this clause, and it needs no fix on the strength of
 the code.
 
-**What it is not: measured.** Two attacks in one Battle Phase cannot be written in this instrument. `st_native`'s
-`attack` op refuses unless the attacker's phase is a main phase 2 or 4 (`duel_harness.gd:9218`), and after the first
-attack the phase is 3 (Battle), so the second `attack` step guard-fails. The turn counter cannot be bumped between them
-either, because `next_turn` resets the per-turn attack bookkeeping that the clause is about. `max_attacks` also has no
-query key: `p0.canatk` reads `CustomCardEffects.can_attack`, which is the custom predicate, not this counter.
+**Why a board cell was needed at all.** Two attacks in one Battle Phase cannot be written in this instrument.
+`st_native`'s `attack` op refuses unless the attacker's phase is a main phase 2 or 4 (`duel_harness.gd:9218`), and after
+the first attack the phase is 3 (Battle), so the second `attack` step guard-fails. Bumping the turn between them does not
+work either, because `next_turn` resets the per-turn attack bookkeeping the clause is about. `p0.canatk` reads
+`CustomCardEffects.can_attack`, the custom predicate, not this counter. So the count itself is the measurable claim, and
+the instrument lane added the reader for it.
 
-**What would close it in one cell.** A query key `pN.maxatk.Z` reading
-`CustomEffectsMonsters1.max_attacks(duel, p, z, cid)`. Then: 2700 beside two opponent monsters reads 5, and a plain
-monster beside the same board reads 1 - one assertion, one control, no Battle Phase needed.
+**MEASURED GREEN.** `pN.maxatk.Z` (`duel_harness.gd:11342`, reading `CustomCardEffects.max_attacks`, the function the
+engine's own extra-attack accounting calls) is on this branch. `deadlane_2700_asura_priest.json`:
+
+| cell | board | claim | result |
+| --- | --- | --- | --- |
+| main | 2700 beside two opponent monsters | `p0.maxatk.0 == 5` | **GREEN** |
+| control | 40 Celtic Guardian on the same board | `p0.maxatk.0 == 1` | **GREEN** |
+
+`--control`: `controls=2 caught=2 holes=0`, `asserted=2`. Both cells carry `allow_static_expect: true`, because a
+maxatk claim is a board property and the act changes nothing: without it the harness returns UNMEASURED ("every
+asserted key already held its expected value before the act"), which is correct behaviour and reads like a failure.
+
+The instrument commit is on this branch as a **cherry-pick** `9d9f1b4a` (source `969a6d13`). It conflicted in one place
+and the resolution is worth knowing before the merge: their commit also refactors the `counter` key to
+`_counter_read(duel, p, q)`, which this branch does not have, so I kept this branch's
+`CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")` line and took only the `maxatk` block.
 
 **Card deviation, LOW severity, recorded and NOT fixed: the cap is 5, the text says "all monsters".**
 `max_attacks` returns a flat 5 for 2700 (`custom_effects_monsters_1.gd:3203`), while the printed text is "This card can
