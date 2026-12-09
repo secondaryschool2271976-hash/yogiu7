@@ -433,9 +433,15 @@ MEASURED, cell `3913 activated from hand` - GREEN, with its control GREEN (the c
     CONTROL (no Ring): the same claim fails as intended
 
 Not measured, and named rather than implied:
-- The attack restriction. The equip link here is made by code across the two sides; `preequip` can only link an equip
-  to a monster on the SAME side (harness 3612: `link_equip(eng, pep, pe_eq, pep, tgt)`), and a fixture cannot leave the
-  Ring already equipped to an opponent's monster. The restriction is in the port's gate, but no cell drives a refused
-  attack declaration on it yet.
-- The draw-phase clause (draw 2, discard 1 of the drawn monsters) needs a Draw Phase hook the custom layer does not
-  have; documented gap, not invented behaviour.
+- The attack restriction, and this is the difference between a measured restriction and a claim: the three flags are
+  read by the ENGINE'S OWN attack legality gate (duel_port_e.gd:794 calls `CustomCardEffects.can_attack` before the
+  engine answers "may this monster attack"), not by a custom predicate the harness merely reports. So the refusal is
+  real when it is driven; what is missing is the drive, not the mechanism. Why it waits: the equip link in this cell is
+  made by code across the two sides, `preequip` can only link an equip to a monster on the SAME side (harness 3612:
+  `link_equip(eng, pep, pe_eq, pep, tgt)`), and a cell gets one act, so no cell can both make the link and declare the
+  attack. The instrument agent has been asked for a `preequip` that takes a target player; traps-1 needs the same
+  shape. This cell stays labelled with that reason until it lands.
+- The draw-phase clause (draw 2 cards instead of the normal draw, then discard 1 of the drawn monsters) is a
+  DOCUMENTED GAP, with the reason: the custom layer has no Draw Phase hook to replace the normal draw with a draw-2
+  and a conditional discard, so the clause is not implemented rather than approximated by something the text does not
+  name.
