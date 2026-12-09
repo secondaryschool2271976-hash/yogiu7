@@ -95,7 +95,9 @@
    "expect": {
     "p0.field.any:3233": true,
     "p0.grave.has:3233": false
-   }
+   },
+   "note": "STATIC CLAIM (allow_static_expect): the clause refuses the destroy, so nothing in this cell moves during the act. COUNTERFACTUAL, in this file: E4 runs the SAME act (native_destroy, same player, same zone, same frames) with a plain Avian 2555 in that zone and the act moves it - the zone empties and p0.grave.has:2555 becomes true. E4 is GREEN on this run, so the pair shows a destroy landing next to a destroy being refused, and the refusal is measured rather than assumed.",
+   "allow_static_expect": true
   },
   {
    "name": "E4 ALREADY-WORKING a plain monster (Avian 2555) destroyed by the same card effect: it goes to the GY, so the survival in E3 is 3233's own protection.",

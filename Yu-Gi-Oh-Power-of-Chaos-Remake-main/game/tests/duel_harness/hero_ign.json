@@ -253,7 +253,7 @@
    }
   },
   {
-   "name": "3265 CONTROL (cost arm): GY holds no HERO, cannot activate, ATK stays 2500; proves the gain needs a legal banish, does not isolate +500 from other board effects",
+   "name": "3265 CONTROL (cost arm): with no HERO in the GY the activation is not offered (expect_can=false) and the ATK stays 2500",
    "grave": [
     [
      2521
@@ -283,9 +283,9 @@
    },
    "expect_can": false,
    "expect": {
-    "p0.atk.0": 2500,
-    "p0.grave.has:2521": true
-   }
+    "p0.atk.0": 2500
+   },
+   "note": "The claim is the engine's own can-activate answer, not a board read: expect_can=false. The cell used to also assert p0.grave.has:2521, and 2521 is a filler id the harness warns cannot discriminate, so that claim is removed rather than kept as decoration. Counterfactual named, in this file: the 3265 cell above declares expect_can=true on a board that does hold a HERO in the GY - so the pair shows the offered/not-offered split. That twin's ATK claim is RED (the +500 does not happen), which is why this control is judged on the predicate alone and does not claim the gain works."
   }
  ]
 }
