@@ -2545,7 +2545,10 @@ func _run() -> void:
 				print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
 		_resolve_accusations()
 		if _ans_declared > 0 or _ans_consumed > 0:
-			print("  ANSWERS kind=%s declared=%d consumed=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+			# `consumed` counts answers DELIVERED on any route; the verdict is decided by the credited counters below,
+			# which _resolve_accusations reads. They disagree whenever a route delivers an answer without crediting it,
+			# and the old line showed only the first - which made a live false notice look fixed for hours. Print both.
+			print("  ANSWERS kind=%s declared=%d consumed=%d credited_dlg=%d credited_list=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, _decl_consumed_dlg, _decl_consumed_list, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
 	# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
