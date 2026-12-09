@@ -27,6 +27,7 @@ const IDS: Array[int] = [
 	3907, # Valkyrie Zweite: summon trigger (destroy 1 face-up opponent monster) + GY Continuous Spell recovery
 	3903, # Valkyrie Sechste: Special-Summon trigger (Special Summon 1 Valkyrie from the Deck) + Main Phase mill of 2
 	3904, # Valkyrie Sigrun: Special-Summon trigger (Level 8 or lower Valkyrie from hand or GY). Clause 1, the hand ignition, is a NAMED GAP.
+	3905, # Valkyrie Erste: field ignition (banish 1 monster from the opponent's GY, ATK becomes its original ATK). Clause 1, the Spell-summon search, is a NAMED GAP.
 	2800, 2803, 2805, 2811, 2812, 2813, 2814, 2816, 2817, 2818,
 	2819, 2820, 2822, 2823, 2826, 2833, 2835, 2836, 2839, 2840,
 	2841, 2842, 2843, 2844, 2847, 2848, 2849, 2850, 2854, 2855,
@@ -1075,6 +1076,24 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return false
 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _necrom_pred(), true) >= 0 \
 				or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, _necrom_pred(), true) >= 0
+	if cid == 3905 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
+		# Valkyrie Erste clause 2: "If you control a "Valkyrie" monster other than "Valkyrie Erste": You can banish 1
+		# monster from your opponent's GY, then this card's ATK becomes equal to the banished monster's original ATK,
+		# until the end of this turn." Slot 1; slot 0 is clause 1, the Spell-summon search, a NAMED GAP. The gate is
+		# the printed condition (another face-up Valkyrie under this player's control) plus "there is a monster in the
+		# opponent's GY to banish" - without the second the effect would open with nothing to resolve.
+		if not CustomDuelOps.can_hopt(duel, p, 3905, 1):
+			return false
+		var er_other := false
+		for er_oz in 5:
+			if er_oz == z:
+				continue
+			if CustomDuelOps.is_face_up(duel, p, er_oz) and CustomDuelOps.zone_id(duel, p, er_oz) in VALKYRIE_MONSTER_IDS:
+				er_other = true
+				break
+		if not er_other:
+			return false
+		return CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx), true) >= 0
 	if cid == 3903 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
 		# Valkyrie Sechste clause 2: "During your Main Phase: You can send the top 2 cards of your opponent's Deck to
 		# the GY." Slot 1 of the card's two once-per-turn effects (slot 0 is the Special Summon trigger). The phase
@@ -1486,6 +1505,24 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if nr_d >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, nr_d, p, true, false)
 					CustomDuelOps.shuffle_deck(duel, p))
+		return
+	if cid == 3905: # Valkyrie Erste clause 2: banish 1 monster from the opponent's GY, then this card's ATK becomes
+		# that monster's ORIGINAL ATK until the end of this turn. The original ATK is read BEFORE the banish, because
+		# banishing shifts the pile and the index the pick returned stops naming the same card. orig_stat is the card's
+		# own prop word, never eff_atk: a boosted monster in the GY contributes its printed number, as the 3687 lane
+		# recorded for the same reason.
+		if z < 0 or z >= 5:
+			return
+		var er_z: int = z
+		CustomDuelOps.mark_hopt(duel, p, 3905, 1)
+		CustomDuelOps.choose_pile_then(duel, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx), true, func(er_i: int) -> void:
+			if er_i < 0:
+				return
+			var er_idx: int = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, er_i)
+			var er_atk: int = CustomDuelOps.orig_stat(duel, er_idx, false)
+			if CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, er_i) <= 0:
+				return
+			CustomDuelOps.set_stat_val(duel, p, er_z, er_atk, -1, true))
 		return
 	if cid == 3903: # Valkyrie Sechste clause 2: send the top 2 cards of the opponent's Deck to the GY
 		CustomDuelOps.mark_hopt(duel, p, 3903, 1)

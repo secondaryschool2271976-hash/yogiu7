@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "ERS-A (green): Valkyrie Erste banishes a monster from the opponent's GY and its ATK becomes that monster's original ATK (1600 -> 2400).",
+   "note": "Clause 2, driven as a field ignition. The opponent's GY holds exactly one monster (81, original ATK 2400), so the designate has only one legal target and the claim cannot be about whichever card the engine listed first; the engine auto-takes it, which is why the cell declares no answers. Another face-up Valkyrie (3906) is beside Erste, which is the printed condition. p1.banish.has:81 is asserted too, so a green cannot come from the ATK alone.",
+   "field": [
+    [
+     {
+      "card": 3905,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3906,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3905,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect": {
+    "p0.atk.0": 2400,
+    "p1.banish.has:81": true
+   }
+  },
+  {
+   "name": "ERS-A-CONTROL (green): the same board and the same GY with Erste alone (no other Valkyrie) -> the clause is refused, ATK stays 1600 and nothing is banished.",
+   "note": "Gate control that removes the printed condition instead of the card: with no other Valkyrie under this player's control the effect must not be offered, so can_activate is false and nothing happens. Declared allow_static_expect: the claim IS that the number does not move (1600 stays 1600), which is what a refusal control has to say. The red half of this card's proof is measured separately, by deleting the resolver and re-running ERS-A.",
+   "field": [
+    [
+     {
+      "card": 3905,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3905,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect": {
+    "p0.atk.0": 1600,
+    "p1.banish.has:81": false
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
