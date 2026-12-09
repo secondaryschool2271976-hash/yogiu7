@@ -153,3 +153,20 @@ xvfb-run -a <godot 4.7.2> --rendering-driver opengl3 --audio-driver Dummy --path
   res://tests/duel_harness/duel_harness.tscn -- \
   --data=<pack> --scenarios=res://tests/duel_harness/<file>.json --game=yugi
 ```
+
+## 10. Superset check against cd955421 (the tree the lanes were measured on)
+
+`pick_loc` was read at `cd955421:9458` and this lane's designate feed replaced the block around it, so the key
+vanished from the code and from `KNOWN_KEYS` - 32 equip cells would have printed `UNKNOWN STEP KEY` on this
+branch. Restored. After that fix, the key diff between `cd955421` and this branch, over every
+`stp.get("<key>")` / `stp.has("<key>")` in the file:
+
+- keys read at `cd955421` and NOT read here: **none**
+- keys read here and not at `cd955421`: `designate`, `designate_frames`, `expect_legal`, `expect_route`
+- `KNOWN_KEYS` entries lost: **none**; added: `pick_loc`
+
+So this harness is a superset of the one the lanes measured on, and a cell written on either tree runs here.
+Note for the next lane that adds a key: scenario-level keys are checked against the static `KNOWN_KEYS` list,
+while step keys are checked against a set derived from the file's own reads (`ACT/STEP KEYS: N handled keys`
+in the log). That asymmetry is why a deleted step key reads as `UNKNOWN STEP KEY` while an implemented
+scenario key can still be rejected as unknown (`opd_seed`).
