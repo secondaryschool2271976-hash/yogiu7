@@ -82,9 +82,15 @@ const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620, 766]
 ## ADDED from the same member list and from printed names: 741 "Red-Eyes Black Metal Dragon" and 3509
 ## "Red-Eyes Black Dragon Sword" both print the archetype word in their own names and both are on the list.
 const RED_EYES_IDS := [81, 741, 2627, 2628, 3131, 3132, 3133, 3139, 3141, 3142, 3176, 3509]
+## 1210 is NOT listed and must not be added without a printed name: it has no English and no Arabic
+## name in either catalog (translations/arabic-cards.json carries it as null, extra_cards.json has no
+## row at all), so the printed-name rule cannot test it and adding it would be a guess.
 const DARK_MAGICIAN_IDS := [34, 2034, 759, 2542, 2543, 2544, 2669, 2970]
 const TOON_IDS := [726, 727, 728, 766, 954, 2667, 2668, 2669, 2670, 2671, 2672, 2673, 380]
 const HARPIE_IDS := [61, 62, 385, 1174, 1249]
+## 1921 Kuriboh Token is a member by the printed-name rule and stays: a token's name carries the
+## archetype, and a deck or hand search never walks the field, so it cannot be offered where a
+## card is expected. Same for 1924 Ojama Token in OJAMA_IDS below.
 const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685, 57, 1901, 1921]
 const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009, 3022, 3023, 3035, 3042, 3048, 3057, 3058]
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
@@ -111,6 +117,7 @@ const MILLENNIUM_IDS := [2578, 2586, 2601, 2608, 2609, 2610, 2611, 2612, 2613, 2
 const SHINING_SARC_IDS := [2543, 2582, 2618, 2638, 2640, 2643]
 const GUARDIAN_IDS := [2588, 2835, 2993, 2995, 3026, 3028, 3060, 3062]
 const ARSENAL_SUMMONER_EXCLUDED := [40, 6, 551, 235, 1076]
+## 1924 Ojama Token is a member by the printed-name rule (see the note above KURIBOH_IDS).
 const OJAMA_IDS := [2999, 3015, 3095, 3177, 3178, 3179, 3180, 3181, 1924, 3252, 3253, 3254, 3255]
 const UNION_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
 const DISCARD_COST_IDS := [2535, 2598, 2605, 2613, 2721, 2758, 2780, 2802, 2837, 2847, 2869, 2925, 2961, 3010, 3014, 3151, 3166]
