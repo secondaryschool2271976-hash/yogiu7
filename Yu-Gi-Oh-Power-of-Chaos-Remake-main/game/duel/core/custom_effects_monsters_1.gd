@@ -1927,9 +1927,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.set_pflag_net(duel, p, "skip_bp_turn", t)
 				var battr := int(zf.get("evening_banished_attr", 1))
 				if battr == 1:
-					var pick = CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz < 5 and not (_pl == p and zz == z), true, true)
-					if not pick.is_empty():
-						CustomDuelOps.banish_zone(duel, int(pick["p"]), int(pick["z"]))
+					# "LIGHT: Target 1 monster on the field; banish it." The target is the player's to pick.
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5 and not (_pl == p and zz == z), true, true, func(bls_tgt: Dictionary) -> void:
+						CustomDuelOps.banish_zone(duel, int(bls_tgt["p"]), int(bls_tgt["z"])))
 				elif CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
 					# "Banish 1 random card from your opponent's hand" (antes siempre la de la ranura 0).
 					var bls_hn: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)

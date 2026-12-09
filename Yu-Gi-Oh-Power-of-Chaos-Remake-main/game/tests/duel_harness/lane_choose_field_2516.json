@@ -1,0 +1,161 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2516
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2000,
+     81
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2516,
+    "loc": "hand"
+   },
+   "answers": [
+    1
+   ],
+   "name": "2516 Envoy of the Evening Twilight: LIGHT banished, the player picks Blue-Eyes and BLUE-EYES is the one banished from the field",
+   "prompt_pick": "Blue-Eyes",
+   "prompt_picks": [
+    "Blue-Eyes"
+   ],
+   "expect": {
+    "p0.field.0": 2516,
+    "p1.field.0": 0,
+    "p1.field.1": 81
+   },
+   "note": "The special summon asks 'Choose what to banish from your GY ... Yes = all LIGHT' first, then the printed target list is ['Blue-Eyes White Dragon (opponent's)  ATK 3000', 'Red-Eyes B. Dragon (opponent's)  ATK 2400']. Before the fix this handler called choose_zone and banished the highest-ATK monster with no window at all."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2516
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2000,
+     81
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2516,
+    "loc": "hand"
+   },
+   "answers": [
+    1
+   ],
+   "name": "2516 Envoy of the Evening Twilight: same board, the player picks Red-Eyes and RED-EYES is the one banished",
+   "prompt_pick": "Red-Eyes",
+   "prompt_picks": [
+    "Red-Eyes"
+   ],
+   "expect": {
+    "p0.field.0": 2516,
+    "p1.field.0": 2000,
+    "p1.field.1": 0
+   },
+   "note": "The pair cell: same board, same act, one label different, opposite board."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2516
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2000,
+     81
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2516,
+    "loc": "hand"
+   },
+   "answers": [
+    1
+   ],
+   "name": "CONTROL 2516: the Red-Eyes pick claiming the Blue-Eyes board must fail",
+   "prompt_pick": "Red-Eyes",
+   "prompt_picks": [
+    "Red-Eyes"
+   ],
+   "expect": {
+    "p0.field.0": 2516,
+    "p1.field.0": 0,
+    "p1.field.1": 81
+   },
+   "expect_fail": true,
+   "note": "False-expect control: it declares the board the other label produces. It must go RED, or the pair above is not measuring the label."
+  }
+ ]
+}
