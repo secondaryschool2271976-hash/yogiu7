@@ -1135,10 +1135,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				# "You can banish this card from your GY": the Yes/No is the optional decision. Declining leaves
 				# the card in the GY, summons nothing and does not use the once-per-turn.
 				var core_banish := func() -> void:
-					CustomDuelOps.mark_hopt(duel, p, 2532)
 					# Necrovalley (2846): the banish is the cost, so a refused banish must not Special Summon.
 					if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi) <= 0:
 						return
+					# The once-per-turn is spent only now that the cost is paid.
+					CustomDuelOps.mark_hopt(duel, p, 2532)
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS, true, func(di: int) -> void:
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p, true, false))
 				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة من المقبرة؟", "¿Desterrar esta carta del Cementerio?", "Banish this card from your GY?"), core_banish):

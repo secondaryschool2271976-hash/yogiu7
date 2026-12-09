@@ -1,0 +1,162 @@
+{
+ "scenarios": [
+  {
+   "name": "NV2-VYON (green when patched): Necrovalley face up, Vision HERO Vyon 3612 banishes a HERO from the GY -> the banish is refused, no Polymerization is added, and the once-per-turn is not burned.",
+   "note": "3612 under Necrovalley. The pick opens (the player chooses the HERO before the cost is paid), so one list pick is declared; the refusal then returns before the Deck search. One candidate on that pile, so choose_pile_then applies the pick without opening a window and no list_picks is declared (a declared answer the path never asks for is a pump gap, not a measurement).",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3612,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:2555": false,
+    "p0.grave.has:2555": true,
+    "p0.hand.has:1003": false,
+    "p0.canopt.3612.0": true
+   }
+  },
+  {
+   "name": "NV2-VYON-CONTROL: the same board without Necrovalley -> the HERO is banished, Polymerization 1003 is added, and the once-per-turn IS spent.",
+   "note": "Control for NV2-VYON: identical board and act, Necrovalley removed, so the refusal in NV2-VYON cannot come from the card or the activation path. One candidate on that pile, so choose_pile_then applies the pick without opening a window and no list_picks is declared (a declared answer the path never asks for is a pump gap, not a measurement).",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3612,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:2555": true,
+    "p0.hand.has:1003": true,
+    "p0.canopt.3612.0": false
+   }
+  },
+  {
+   "name": "NV2-METEOR (green when patched): Necrovalley face up, Red-Eyes Black Meteor Dragon 3139's GY ignition is REFUSED AT THE ACTIVATION GATE -> the card stays in the GY, nothing is added, and the once-per-turn (key 13139) is not burned.",
+   "note": "3139's GY clause under Necrovalley is refused by can_activate itself: the patch's gate reads 'if loc == LOC_GRAVE and is_necrovalley_active(duel): return false', so the activation is never offered and the resolver's cost abort never runs. This cell therefore measures THE GATE, not the abort: the card stays in the GY, 3176 is not added, and the once-per-turn is unspent because the resolver never ran. The abort at the resolver has no red arm while the gate stands, and the mark move there is unmeasured. expect_can=false is the claim.",
+   "grave": [
+    [
+     3139
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3176
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3139,
+    "loc": "grave",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.banish.has:3139": false,
+    "p0.grave.has:3139": true,
+    "p0.hand.has:3176": false,
+    "p0.canhopt.13139": true
+   },
+   "expect_can": false
+  },
+  {
+   "name": "NV2-METEOR-CONTROL: the same board without Necrovalley -> the card banishes itself, 3176 is added to the hand, and the once-per-turn IS spent.",
+   "note": "Control for NV2-METEOR: identical board and act, Necrovalley removed.",
+   "grave": [
+    [
+     3139
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3176
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3139,
+    "loc": "grave",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.banish.has:3139": true,
+    "p0.hand.has:3176": true,
+    "p0.canhopt.13139": false
+   }
+  }
+ ]
+}

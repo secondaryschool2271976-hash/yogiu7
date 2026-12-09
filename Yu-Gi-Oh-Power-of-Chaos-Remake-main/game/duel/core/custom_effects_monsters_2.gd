@@ -1258,19 +1258,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var cel2_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
 		if cel2_gi >= 0:
 			var cel2_run := func() -> void:
-				CustomDuelOps.mark_hopt(duel, p, 3641)
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i) -> bool: return i != cel2_gi and CustomDuelOps.raw_id(d, idx) in ExtraCardEffects.DESTINY_HERO_IDS, true, func(pi: int) -> void:
 					if pi < 0:
 						return
 					var partner: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, pi))
-					var self_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
-					# Necrovalley (2846): the two banishes are the cost, so a refused banish stops the effect instead of
-					# leaving the draw free.
-					if self_i >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, self_i) <= 0:
-						return
+					# Necrovalley (2846): the two banishes are one cost, and a refused cost must not leave the draw free.
+					# The PARTNER is banished first: it is the half that can be refused on its own, so a refusal there leaves
+					# nothing moved and the once-per-turn unspent. The self index is re-found after that banish, because
+					# banishing shifts the pile.
 					var partner_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, partner)
-					if partner_i >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, partner_i) <= 0:
+					if partner_i < 0 or CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, partner_i) <= 0:
 						return
+					var self_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
+					if self_i < 0 or CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, self_i) <= 0:
+						return
+					# The once-per-turn is spent only now that the whole cost is paid.
+					CustomDuelOps.mark_hopt(duel, p, 3641)
 					CustomDuelOps.draw(duel, p, 2))
 			CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة ووحش بطل المصير من المقبرة؟", "Desterrar esta carta y 1 monstruo Destiny HERO del Cementerio?", "Banish this card and 1 Destiny HERO monster from your GY?"), cel2_run)
 		return
@@ -1373,11 +1376,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# "Once per turn: You can banish 1 "HERO" monster from your GY; add 1 "Polymerization" from your Deck to
 		# your hand." Two prints of Polymerization exist (1003 and 1034) and Blazeman already treats them as a pair;
 		# searching one only made the card do nothing when the Deck held the other print.
-		CustomDuelOps.mark_opt(duel, p, 3612)
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS, true, func(vyg_i: int) -> void:
 			# Necrovalley (2846): the banish is the cost, so a refused banish must not search.
 			if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, vyg_i) <= 0:
 				return
+			# The once-per-turn is spent only now that the cost (the banish) is paid.
+			CustomDuelOps.mark_opt(duel, p, 3612)
 			var vyp_i: int = _vyon_poly_deck_index(duel, p)
 			if vyp_i >= 0:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, vyp_i)
@@ -1782,11 +1786,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				elif mt_has_d:
 					mt_deck.call()
 			else:
-				CustomDuelOps.mark_hopt(duel, p, 13139)
 				var mt_g: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3139)
 				# Necrovalley (2846): the banish is the cost, so a refused banish must not add from the Deck or GY.
 				if mt_g >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mt_g) <= 0:
 					return
+				# The once-per-turn is spent only now that the cost is paid (or there was nothing to banish).
+				CustomDuelOps.mark_hopt(duel, p, 13139)
 				for mt_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
 					var mt_f: int = CustomDuelOps.find_pile_index_by_id(duel, p, mt_loc, 3176)
 					if mt_f >= 0:

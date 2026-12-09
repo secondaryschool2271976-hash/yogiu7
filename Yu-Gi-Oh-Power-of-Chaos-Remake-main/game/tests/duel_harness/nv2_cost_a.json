@@ -1,0 +1,183 @@
+{
+ "scenarios": [
+  {
+   "name": "NV2-CEL (green when patched): Necrovalley face up, Destiny HERO - Celestial 3641 in the GY with Malicious 3622 -> neither card is banished, no draw, and the once-per-turn is not burned.",
+   "note": "3641 clause 2 under Necrovalley. The two banishes are one cost, so a refused cost must leave BOTH cards in the GY, draw nothing, and leave the once-per-turn unspent. The partner pick still opens (the player chooses before anything moves), so one list pick is declared; the self banish never runs.",
+   "grave": [
+    [
+     3641,
+     3622
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "clear_hand": 0,
+   "act": {
+    "p": 0,
+    "card": 3641,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:3641": false,
+    "p0.banish.has:3622": false,
+    "p0.grave.has:3641": true,
+    "p0.grave.has:3622": true,
+    "p0.hand.count": 0,
+    "p0.canhopt.3641": true
+   }
+  },
+  {
+   "name": "NV2-CEL-CONTROL: the same board without Necrovalley -> both cards are banished, 2 are drawn, and the once-per-turn IS spent.",
+   "note": "Control for NV2-CEL: identical board and act, Necrovalley removed, so a refusal there cannot come from the card or the activation path. The canhopt assertion is the half that catches a fix which stops marking altogether.",
+   "grave": [
+    [
+     3641,
+     3622
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "clear_hand": 0,
+   "act": {
+    "p": 0,
+    "card": 3641,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:3641": true,
+    "p0.banish.has:3622": true,
+    "p0.grave.has:3641": false,
+    "p0.hand.count": 2,
+    "p0.canhopt.3641": false
+   }
+  },
+  {
+   "name": "NV2-CORE (green when patched): Necrovalley face up, Cyber Dragon Core 2532 banishes itself from the GY -> the banish is refused, nothing is summoned, and the once-per-turn is not burned.",
+   "note": "2532 under Necrovalley, answered Yes to the optional banish. The cost is the banish, so a refusal must leave the card in the GY, summon nothing, and leave the once-per-turn unspent. No Deck pick is declared because the refusal returns before the search opens.",
+   "grave": [
+    [
+     2532
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2531
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2523,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2532,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:2532": false,
+    "p0.grave.has:2532": true,
+    "p0.field.0": 0,
+    "p0.canhopt.2532": true
+   }
+  },
+  {
+   "name": "NV2-CORE-CONTROL: the same board without Necrovalley -> Core banishes itself, Cyber Dragon 2531 is summoned, and the once-per-turn IS spent.",
+   "note": "Control for NV2-CORE: identical board and act, Necrovalley removed. The Deck pick is declared here because the search really opens on the payable path.",
+   "grave": [
+    [
+     2532
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2531
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2523,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2532,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:2532": true,
+    "p0.grave.has:2532": false,
+    "p0.field.0": 2531,
+    "p0.canhopt.2532": false
+   }
+  }
+ ]
+}
