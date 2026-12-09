@@ -167,6 +167,72 @@
    "expect": {
     "p0.hand.has:3909": true
    }
+  },
+  {
+   "name": "VE-DIV-REG: Reactor Slime's own resolution sets the divine lock, and a card that would special summon a non-god is then refused.",
+   "note": "Regression cell for ss_lock_refuses' divine arm, written the way the parent asked for it: the KIND comes from a real card, not from a fixture flag, because set_pflags casts every value with int() (duel_harness.gd:3532) and a string kind cannot be set through it. Reactor Slime 2626 outside the Battle Phase spawns two tokens and sets ss_lock_kind='divine' (custom_effects_monsters_1.gd:1414); Fake Hero 3162 then tries to special summon Bubbleman 2556 from the hand. Measured: Reactor Slime stays at zone 0 and its two tokens take zones 1 and 2, so a Bubbleman that got through would be at zone 3. RED STATE NAMED BEFORE THE CELL WAS WRITTEN: the divine arm of ss_lock_refuses (if kind == \"divine\": return cid not in EGYPTIAN_GOD_IDS) disabled - then Bubbleman lands at zone 3 and this cell goes red, which is what makes it a regression cell rather than a green for the wrong reason.",
+   "hand": [
+    [
+     3162,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "card": 2626,
+      "loc": "field"
+     },
+     {
+      "card": 3162,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.3": 0
+   }
+  },
+  {
+   "name": "VE-DIV-REG-CONTROL: the same summon with no divine lock set lands Bubbleman at zone 0.",
+   "note": "Control for VE-DIV-REG: same hand, same Fake Hero step, Reactor Slime not resolved, so the refusal in VE-DIV-REG cannot come from Fake Hero itself.",
+   "hand": [
+    [
+     3162,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "card": 3162,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2556
+   }
   }
  ]
 }
