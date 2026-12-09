@@ -6,15 +6,15 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 
 | item | value |
 |---|---|
-| tree | 4e09d54f, 7a197161, and 54da0fa1 for the rows re-run on the current tip |
-| harness | 8db49fa9 (15,250 lines) / cb68656c (15,306) / a8caddc1 (15,546) |
+| tree | 4e09d54f, 7a197161, 54da0fa1, and 4eed724c for the rows re-run on later tips |
+| harness | 8db49fa9 (15,250 lines) / cb68656c (15,306) / a8caddc1 (15,546) / add46f6a (15,569) |
 | rig | xvfb, no --headless |
 | pack | extra_cards.json rows=883 sha256=58e8669ab7f64ea7 |
 | source rows | /downloads/hero32_measure_cells.tsv (pin column kept per row) |
 
 ## Counts
 
-69 cells in 19 files: **48 GREEN, 6 RED, 15 UNMEASURED**, xvfb no --headless, harness 8db49fa9 (15,250 lines) at tree 4e09d54f for the first sweep, with rows marked 7a197161 / cb68656c and 54da0fa1 / a8caddc1 re-run or newly measured on later tips. Counts are per-run: this table is the state at the newest run of each cell, and the pin column says which.
+74 cells in 19 files: **53 GREEN, 6 RED, 15 UNMEASURED**, xvfb no --headless, harness 8db49fa9 (15,250 lines) at tree 4e09d54f for the first sweep, with rows marked 7a197161 / cb68656c, 54da0fa1 / a8caddc1 and 4eed724c / add46f6a re-run or newly measured on later tips. Counts are per-run: this table is the state at the newest run of each cell, and the pin column says which.
 
 ## Card rows
 
@@ -47,6 +47,7 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 | 3212 | 3212 Spirit of Neos: Main Phase ignition shuffles it into the Deck and Special Summons Elemental HERO Avian 2555 from the Deck | GREEN | 7a197161 / cb68656c |  |
 | 3213 | 3213 Nova Master (2600) attacks 2556 Bubbleman (800) DECLARED BY INPUT on 3213: Bubbleman destroyed, 1800 to P1, and the draw | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3214 | 3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the Graveyard | GREEN | 7a197161 / cb68656c |  |
+| 3215 | 3215 Grandmerge (Level 6) cannot attack Bubbleman (Level 4): the declared attack is refused, the board does not change | GREEN | 4eed724c / add46f6a |  |
 | 3215 | 3215 Grandmerge: the fusion pile offers its own Fusion Summon (0x400) with Avian 2555 + Clayman 2558 on the field | RED | 7a197161 / cb68656c |  |
 | 3216 | 3216 CONTROL: the same board with an empty Graveyard reads the printed 2500 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3216 | 3216 Shining Phoenix Enforcer: +300 ATK for each Elemental HERO card in my Graveyard, two in the GY reads 2500 -> 3100 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
@@ -87,6 +88,10 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 | 3265 | 3265 CONTROL (cost arm): GY holds no HERO, cannot activate, ATK stays 2500; proves the gain needs a legal banish, does not isolate +500 from other board effects | UNMEASURED | 7a197161 / cb68656c | every asserted key already held its expected value before the act (2 of 2: p0.atk.0, p0.grave.has:2521) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3268 | AIRNEOS-3268: Nebula Neos prints the End Phase return, so it leaves the field. Its banish rider is NOT implemented and is not claimed here. | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3277 | HA 3277 Bubble Shuffle: Bubbleman tributed, HERO from hand summoned | RED | 7a197161 / cb68656c |  |
+| other | 2616 Mirror Force Dragon: the attack is declared, Mirror Force Dragon wipes the attacker's cards and the attack itself does not resolve (no battle damage) | GREEN | 4eed724c / add46f6a |  |
+| other | 2669 Toon Dark Magician Girl cannot attack a non-Toon while the opponent controls a face-up Toon: the attack is refused | GREEN | 4eed724c / add46f6a |  |
+| other | 3157 Knospe with another face-up Elemental HERO on its side cannot be targeted for an attack: the attack is refused | GREEN | 4eed724c / add46f6a |  |
+| other | GATE WITNESS (paired cell): Avian 2555 (Level 3) attacks plain Bubbleman 2556 and the attack DOES resolve | GREEN | 4eed724c / add46f6a |  |
 | other | T2 ALREADY-WORKING a plain 0-ATK monster (Ojama Green 2999) in the same shape: destroyed by battle, its controller takes the 800, nothing reflected | GREEN | 4e09d54f / 8db49fa9 |  |
 | other | HA 3186 Double Hero Attack: Flare Neos on field, Flame Wingman in GY -> summoned | RED | 7a197161 / cb68656c |  |
 
