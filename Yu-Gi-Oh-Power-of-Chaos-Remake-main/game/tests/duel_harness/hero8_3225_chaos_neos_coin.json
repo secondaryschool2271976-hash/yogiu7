@@ -1,0 +1,261 @@
+{
+ "scenarios": [
+  {
+   "name": "3225 COIN WITNESS seed8: Chaos Neos with 2726 ABSENT, the three flips give ONE head and all of your monsters return to the hand - this pins the seed by a fact about the coin and must read the same on both trees",
+   "rng_seed": 8,
+   "field": [
+    [
+     {
+      "card": 3225,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3225,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:2907": true,
+    "p1.field.0": 47,
+    "p1.field.1": 2842
+   },
+   "note": "The witness. Seed 8 is one head out of three with no Second Coin Toss on the board, measured on the unpatched tree, so the seed is chosen by the coin and not by the outcome of the code under test. A mismatch between the two trees here is a finding about the conversion, not a reason to pick another seed."
+  },
+  {
+   "name": "3225 CLAIM seed8: 2726 face-up, the re-roll is ACCEPTED and all THREE flips are redone - the redo comes up three heads and every monster the opponent controls is destroyed",
+   "rng_seed": 8,
+   "field": [
+    [
+     {
+      "card": 3225,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3225,
+    "loc": "field",
+    "z": 0,
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.field.any:3225": true,
+    "p0.field.1": 2907
+   },
+   "note": "One head first (the witness), so the offer is made; the taken re-roll redoes all three flips and they come up heads, heads, heads, so the destroy branch runs and both opponent monsters leave the field. Three synchronous coin_toss calls could not offer anything: the flips were already spent."
+  },
+  {
+   "name": "3225 ANSWER-PAIR seed8: same board, same seed, the re-roll is DECLINED, the one head stands and your own monsters go back to the hand",
+   "rng_seed": 8,
+   "field": [
+    [
+     {
+      "card": 3225,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3225,
+    "loc": "field",
+    "z": 0,
+    "answers": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:2907": true,
+    "p1.field.0": 47,
+    "p1.field.1": 2842
+   },
+   "note": "The answered pair for the offer: the only difference from the CLAIM cell is the declared answer, 1 accepts and the opponent's board is wiped, 0 declines and yours is. Two outcomes from one changed input, so the window's result is the declared answer."
+  },
+  {
+   "name": "3225 HEADS-OFFER seed4: the first three flips are ALL HEADS and the re-roll is still offered - DECLINED here, so the three heads stand and the opponent's board is wiped",
+   "rng_seed": 4,
+   "field": [
+    [
+     {
+      "card": 3225,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3225,
+    "loc": "field",
+    "z": 0,
+    "answers": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.field.any:3225": true,
+    "p0.field.1": 2907
+   },
+   "note": "The card's printed text is unconditional - \"When a coin toss is performed, you can choose to redo the coin toss. (If the toss involved multiple coin flips, redo all of them.)\" - so a toss of three heads is offered like any other. The declined answer being CONSUMED is the proof the window opened: on a tree that only offers on tails this cell raises a pump gap and goes red even though its expected board is the one it sees."
+  },
+  {
+   "name": "3225 HEADS-OFFER-PAIR seed4: same all-heads toss, the re-roll is ACCEPTED, the redo comes up ONE head and your own monsters return to the hand",
+   "rng_seed": 4,
+   "field": [
+    [
+     {
+      "card": 3225,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3225,
+    "loc": "field",
+    "z": 0,
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:2907": true,
+    "p1.field.0": 47,
+    "p1.field.1": 2842
+   },
+   "note": "The other half of the all-heads offer: one changed input turns \"the opponent's board is wiped\" into \"yours is\". This is the case a tails-only offer would silently have allowed to pass unmeasured."
+  }
+ ]
+}

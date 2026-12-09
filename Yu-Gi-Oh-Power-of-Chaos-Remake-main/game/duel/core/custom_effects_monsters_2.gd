@@ -1597,22 +1597,26 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		return
 	if cid == 3225 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Chaos Neos
 		CustomDuelOps.mark_opt(duel, p, cid, z)
-		var cn_heads: int = 0
-		for _cn_i in 3:
-			cn_heads += CustomDuelOps.coin_toss(duel, p)
-		if cn_heads >= 3:
-			for cn_z in range(4, -1, -1):
-				if CustomDuelOps.zone_idx(duel, opp, cn_z) != 0:
-					CustomDuelOps.destroy_zone(duel, opp, cn_z)
-		elif cn_heads == 2:
-			for cn_z2 in 5:
-				if CustomDuelOps.zone_idx(duel, opp, cn_z2) != 0 and CustomDuelOps.is_face_up(duel, opp, cn_z2):
-					CustomDuelOps.set_zflag_net(duel, opp, cn_z2, "negated", true)
-			CustomDuelOps.state(duel).get_or_add("chaos_neg", []).append([opp, CustomDuelOps.turn_number(duel)])
-		elif cn_heads == 1:
-			for cn_z3 in range(4, -1, -1):
-				if CustomDuelOps.zone_idx(duel, p, cn_z3) != 0:
-					CustomDuelOps.bounce_zone(duel, p, cn_z3)
+		# Three flips are one toss, so Second Coin Toss (2726) offers one re-roll and a taken re-roll redoes all three.
+		# Branching on three synchronous coin_toss calls could not offer anything: the flips were already spent.
+		var cn_apply := func(cn_flips: Array) -> void:
+			var cn_heads: int = 0
+			for cn_f in cn_flips:
+				cn_heads += int(cn_f)
+			if cn_heads >= 3:
+				for cn_z in range(4, -1, -1):
+					if CustomDuelOps.zone_idx(duel, opp, cn_z) != 0:
+						CustomDuelOps.destroy_zone(duel, opp, cn_z)
+			elif cn_heads == 2:
+				for cn_z2 in 5:
+					if CustomDuelOps.zone_idx(duel, opp, cn_z2) != 0 and CustomDuelOps.is_face_up(duel, opp, cn_z2):
+						CustomDuelOps.set_zflag_net(duel, opp, cn_z2, "negated", true)
+				CustomDuelOps.state(duel).get_or_add("chaos_neg", []).append([opp, CustomDuelOps.turn_number(duel)])
+			elif cn_heads == 1:
+				for cn_z3 in range(4, -1, -1):
+					if CustomDuelOps.zone_idx(duel, p, cn_z3) != 0:
+						CustomDuelOps.bounce_zone(duel, p, cn_z3)
+		CustomDuelOps.coin_toss_n_then(duel, p, 3, cn_apply)
 		return
 	if cid == 3228 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Marine Neos
 		CustomDuelOps.mark_opt(duel, p, cid, z)

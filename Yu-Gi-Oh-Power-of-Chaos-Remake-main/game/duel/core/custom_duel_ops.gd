@@ -1762,6 +1762,41 @@ static func coin_toss_then(duel, p := 0, on_result := Callable()) -> void:
 	done.call(r)
 
 
+## The multi-flip form of coin_toss_then: n flips are ONE toss, so Second Coin Toss (2726) offers one re-roll and a
+## taken re-roll redoes ALL n flips. The offer is UNCONDITIONAL, because the card's printed text is:
+## "When a coin toss is performed, you can choose to redo the coin toss. (If the toss involved multiple coin flips,
+## redo all of them.) You can only use the effect of "Second Coin Toss" once per turn." - nothing in it depends on
+## what the flips showed, so a toss of three heads is offered like any other. on_flips gets the flips that count, in
+## order, 1 = Heads and 0 = Tails.
+static func coin_toss_n_then(duel, p := 0, n := 1, on_flips := Callable()) -> void:
+	p &= 1
+	var flips_n: int = max(int(n), 1)
+	var roll := func() -> Array:
+		var out: Array = []
+		for _i in flips_n:
+			if duel.rng != null:
+				out.append(custom_rand(duel) & 1)
+			else:
+				out.append(randi() & 1)
+		return out
+	var first: Array = roll.call()
+	var done := func(flips: Array) -> void:
+		state(duel)["last_coin"] = int(flips[flips.size() - 1]) # the last flip, for readers of the single-coin key
+		if on_flips.is_valid():
+			on_flips.call(flips)
+	state(duel)["last_coin"] = int(first[first.size() - 1])
+	if has_faceup_id(duel, p, 2726) and can_opt(duel, p, 2726, 0):
+		var reroll := func() -> void:
+			mark_opt(duel, p, 2726, 0)
+			done.call(roll.call())
+		var keep := func() -> void:
+			done.call(first)
+		if ask_optional(duel, p, lang_text("رمية العملة الثانية: هل تريد إعادة رمي العملة؟",
+				"Segunda Tirada de Moneda: ¿repetir el lanzamiento?", "Second Coin Toss: re-roll the coin?"), reroll, keep):
+			return
+	done.call(first)
+
+
 static func dice_roll(duel, p := 0) -> int:
 	var r = 1
 	if duel.rng != null:
