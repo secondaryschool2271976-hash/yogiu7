@@ -122,9 +122,9 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1313 |Equip|Fairy Meteor Crush|native engine| **UNMEASURED** | - | equip designate window (prompt 101) needs a scenario-level `answers` entry; the earlier reds on this card were cells with no declared answer, not a card or tree fault (Update 4). Not yet re-run. |
 | 1314 | Quick-Play | Limiter Removal | native engine | **NO CELL** | nm_limiter.json | no cell exercises this card yet |
 | 1315 | Normal | Rain of Mercy | native engine | **NO CELL** | probe_sp2.json | no cell exercises this card yet |
-| 1316 | Quick-Play | Monster Recovery | native engine | **UNMEASURED** | **NO CELL** | designate window needs a scenario-level `answers` entry; the earlier red was a cell with no declared answer, not a card fault (Update 4). Not yet re-run. |
+| 1316 | Quick-Play | Monster Recovery | native engine | **WORKS** | sp2_b17.json | The designated monster returns to the hand and the whole hand is then shuffled into the deck and redrawn, so 40 ends in the deck (deck 36 -> 37). My first claim (hand.has:40) was wrong. |
 | 1318 | Normal | Insect Imitation | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1319 | Normal | Dimensionhole | native engine | **UNMEASURED** | **NO CELL** | designate window needs a scenario-level `answers` entry; the earlier red was a cell with no declared answer, not a card fault (Update 4). Not yet re-run. |
+| 1319 | Normal | Dimensionhole | native engine | **WORKS** | sp2_b16.json | Designate own monster 40 -> removed from play (banish=[40]), the card goes to the GY. The designate window closed with `answers: [1]`. |
 | 1320 | Continuous | Ground Collapse | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1352 | Continuous | Insect Barrier | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
 | 1414 | Normal | Chosen One | native engine | **NO CELL** | oc_1414_mon.json,oc_1414_nm.json | no cell exercises this card yet |
@@ -140,9 +140,9 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1448 |Equip|Scroll of Bewitchment|native engine| **UNMEASURED** | - | equip designate window (prompt 101) needs a scenario-level `answers` entry; the earlier reds on this card were cells with no declared answer, not a card or tree fault (Update 4). Not yet re-run. |
 | 1449 |Equip|United We Stand|native engine| **WORKS** | sp2_b15.json | +800 for each own face-up monster: with two monsters on 40, 1400 -> 3000. Bonus measured, designate pick made by the end-of-cell pump. |
 | 1450 |Equip|Mage Power|native engine| **WORKS** | sp2_b14.json | +500 for each own Spell/Trap (itself): 40 goes 1400 -> 1900. Bonus measured, designate pick made by the end-of-cell pump. |
-| 1451 | Quick-Play | Offerings to the Doomed | native engine | **UNMEASURED** | **NO CELL** | designate window needs a scenario-level `answers` entry; the earlier red was a cell with no declared answer, not a card fault (Update 4). Not yet re-run. |
+| 1451 | Quick-Play | Offerings to the Doomed | native engine | **WORKS** | sp2_b17.json | The designate takes the first legal target, p0's own face-up 40, and destroys it (p0 grave [40, 1451]). My first claim named p1's 81 and was wrong; the card is fine. |
 | 1538 | Continuous | The Dark Door | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
-| 1539 | Normal | Spiritualism | native engine | **UNMEASURED** | **NO CELL** | designate window needs a scenario-level `answers` entry; the earlier red was a cell with no declared answer, not a card fault (Update 4). Not yet re-run. |
+| 1539 | Normal | Spiritualism | native engine | **UNMEASURED** | sp2_b16.json,sp2_b17.json | The designate window closes and 1539 resolves, but after the answer p1's S/T 300 is still in its zone while p1's deck grows by one, so the cell cannot say what the card did with the target. Needs a p1 S/T-zone reader plus the designate pick inside the act. |
 | 1540 |Equip|Cyclon Laser|native engine| **UNMEASURED** | - | equip designate window (prompt 101) needs a scenario-level `answers` entry; the earlier reds on this card were cells with no declared answer, not a card or tree fault (Update 4). Not yet re-run. |
 | 1541 | Continuous | Spirit Message "I" | native engine | **NO CELL** | dark_sanctuary.json,ds_card_1542.json,ds_card_1543.json | no cell exercises this card yet |
 | 1542 | Continuous | Spirit Message "N" | native engine | **NO CELL** | dark_sanctuary.json,ds_card_1542.json,ds_card_1543.json | no cell exercises this card yet |
@@ -400,3 +400,22 @@ act's delta, not the declared count (the harness prints this as `handcount_warn`
 Next batch this lane owes: the five designate cards (1319 Dimensionhole, 1451 Offerings to the Doomed, 1213 Mystic
 Box, 1316 Monster Recovery, 1539 Spiritualism) with `answers: [1]` the way the equips were re-run, then the 61
 Normal spells.
+
+## Update 5: the designate cards are measurable too, with the same declared answer
+
+**Counts now: 50 WORKS, 16 UNMEASURED, 69 NO CELL of 135.**
+
+The same `answers: [1]` that unblocked the equips unblocks the designate class. `sp2_b16.json` / `sp2_b17.json`:
+
+| card | claim that passed |
+|---|---|
+| 1319 Dimensionhole | own monster 40 removed from play (`banish=[40]`), card to the GY |
+| 1451 Offerings to the Doomed | the designate takes the first legal target, p0's own 40, and destroys it |
+| 1316 Monster Recovery | the monster returns to the hand, then the hand is shuffled in and redrawn: 40 ends in the deck (36 -> 37) |
+
+Two of those three first came back RED on MY claim, not the card: 1451 was claimed against p1's monster while
+the designate picked p0's own, and 1316 was claimed as `hand.has:40` while the card's own shuffle-in step puts it
+back in the deck. **1539 Spiritualism stays UNMEASURED**: the window closes and the card resolves, but p1's S/T
+stays in its zone while p1's deck grows by one, so the cell cannot say what happened to the target.
+
+1213 Mystic Box needs two designate answers in one activation and is not yet run.
