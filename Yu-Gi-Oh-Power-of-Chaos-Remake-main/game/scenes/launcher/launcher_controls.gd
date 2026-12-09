@@ -1254,7 +1254,7 @@ func _draw_panel() -> void:
 		if row == SLIDERS:
 			# Linea completa bajo la fila del modo, al mismo cuerpo que las etiquetas: dice lo que el
 			# jugador va a notar en la mesa (la forma de las cartas), no el nombre del modo.
-			_label_mid(_aspect_hint(), Vector2(r.position.x + 36, line.end.y + 8.0), 16, Color(GOLD_LIGHT, 0.86))
+			_label_mid(_aspect_hint(), Vector2(r.position.x + 36, line.end.y + 10.0), 16, Color(GOLD_LIGHT, 0.86))
 		var box := _control_rect(row)
 		_round_rect(box, Color(0.032, 0.04, 0.095), 7, CYAN if hot else Color(CYAN, 0.35))
 		if row < SLIDERS:
