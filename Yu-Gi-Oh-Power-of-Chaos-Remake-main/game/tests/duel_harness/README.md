@@ -1272,10 +1272,25 @@ now, which is what they do.
 CONTROL, and its failure events never make the run exit non-zero) and a green is the defect (CONTROL
 BROKEN - a control that passes proves nothing, and it does fail the run). A control must assert on a state
 that exists: a control that asserts on an empty player reads green while measuring nothing, which is worse
-than a red control because it covers for the cell beside it. Do not reach for `expect_fail` for this: it
-does not mean "the expects below must fail". Measured on the sweep family's own control cell, adding
-`expect_fail: true` made a cell whose expects still failed read GREEN, so it inverts the cell instead of
-declaring it.
+than a red control because it covers for the cell beside it.
+
+The defect `role: "control"` exists for is not that `expect_fail` is broken - it works, and the cell it
+marks does fail. The defect is that **its verdict is indistinguishable in the counts**: a cell that fails
+as designed under `expect_fail` lands in `judged_passed`, and the trailer prints `control=off controls=0`,
+so a census cannot tell a control from a card that passed. Measured on this tree (harness md5
+`33ebfc16b9450625255bc5cd84bf14ed`, 14,331 lines): the sweep family's own control cell, with `role` removed
+and `expect_fail: true` set, read `GREEN (failure_events+0 asserted+4)` with `== DONE ... control-ok` and
+`CENSUS executed=1 judged_passed=1`, exit 0. The cell did fail; the count called it a pass. `role: "control"`
+exists to make that visible: its own bucket, its own reason printed, and its failure events kept out of the
+exit code.
+
+So: any NEW control cell declares `role: "control"`. The controls already written with `expect_fail` stay as
+they are until each is measured one by one - 315 cells across 203 fixture files declare it today, some of them
+red-before cells rather than controls, so it is a work item of its own and not a bulk edit.
+
+A cell that stops before reaching all of its declared claims must print how many it reached, and the claims
+it never reached are not asserted ones. For a deliberately failing control stopping early is expected; for
+any other cell, reporting two claims while exercising one is the same shape as every other defect here.
 
 ## The rules a cell has to satisfy before its green counts
 
