@@ -121,7 +121,8 @@
     "p0.field.0": 3247,
     "p0.field.2": 0,
     "p0.deck.count": 36
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "3247 C1: THREE monsters, the player's pick is row 0: that monster (2555, zone 2) is Tributed, 37 stays",
@@ -375,7 +376,8 @@
     "p0.grave.has:37": false,
     "p0.field.0": 3247,
     "p0.field.1": 37
-   }
+   },
+   "allow_static_expect": true
   },
   {
    "name": "3247 D4: THREE monsters, a Tribute pick is made (row 1), Phoenix in hand AND Deck, No to both questions: nothing is paid, Deck stays at its own count of 39, all three monsters stay",
@@ -438,7 +440,8 @@
     "p0.field.0": 3247,
     "p0.field.1": 37,
     "p0.field.2": 2555
-   }
+   },
+   "allow_static_expect": true
   }
  ]
 }
