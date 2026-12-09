@@ -124,12 +124,10 @@ sha that moved while the harness did not (`f41af2a5` carries the same harness as
 the one a reader can see in the corner of every screenshot, so a frame that disagrees with it is self-evidently
 stale.
 
-Take the number from the pin announcement rather than from this file. As of 2026-12-09 the shipped harness was
-`9ac3369addf75fcd8eb81c91fc9f6c1d` at 15,204 lines, and the FILE START/END and per-kind reporter series moved it to
-`fe56277d0c1107e8f4d3795e99b393a7` at 15,231. Those two are dated illustrations of what the rule looked like when it
-was written, not a claim about now: the announcement is the source. A md5 written into prose goes stale the moment a
-harness patch lands, and a number with a date on it cannot be wrong while the same number without one reads as a
-claim about today.
+Take the number from the pin announcement rather than from this file. One dated fact, not a claim about now: as of
+2026-12-09 the shipped harness was `9ac3369addf75fcd8eb81c91fc9f6c1d` at 15,204 lines. The announcement is the
+source; a md5 written into prose goes stale the moment a harness patch lands, and the harness changed twice in an
+hour on the day this was written, which is why this paragraph carries no "current" number at all.
 
 
 One census md5 is current: `a81aaa88`, on top of the shipped harness at `5d37d639` (`4eeab60f`, 12877 lines), which carries the setup clear. The census builds below it are named so a second census md5 cannot appear without a reason next to it. The census differs from the shipped harness in the CENSUS only; the duel path is the same code.
