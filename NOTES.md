@@ -304,3 +304,17 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 - يبقى من 11.7: **45 كارت بطل عندهم handler بدون خلية**. أي جملة «الأبطال شغالين» لازم تتقال بالعدد ده جنبها؛ اللي اتقاس هنا 9 كروت بس.
 
 **اللي لسه مفتوح:** (1) خلية نافذة للبونص مع 2726/Second Coin Toss في نفس البورد. (2) 2877/3610 لسه من غير سؤال عملة. (3) 45 كارت بطل من غير خلية.
+
+### 11.13 إجراء النشر الحقيقي (مقروء من الريبو، 2026-12-09) — واللي بيمنعه هنا
+
+**الإجراء (مش تخمين، من الملفات):**
+1. **البناء** في `.github/workflows/build-android.yml` على `windows-latest`، بيتشغّل على push لـ`main`/`master` أو تاج `v*` أو `workflow_dispatch`. بينادي `tools/build_android.py` بـGodot 4.7.2 من كاش الـrunner، وبـ`--keystore --custom-key` على keystore الـdebug **اللي جواه في الـworkflow نفسه** (storepass `android`، alias `androiddebugkey`، شهادة `5e1946afaf90157db432e0733e9ae37f9d0424b112f52d03de66e889b992ee60`)، و`version/code = max(1000+run_number, unix-1700000000)`.
+2. **النشر**: GitHub Release تاج `latest-build` (أو التاج لو `v*`)، بأربع أصول: `PowerOfChaos-Android.apk` (الاسم الثابت)، والاسم المرقّم من `version_scheme.py --apk-name` (**دلوقتي `PowerOfChaos-v1.3.9.apk`**، والعدّاد `build_counter.txt` = `51.3.9`)، و`.sha256`، و`ANDROID_RELEASE.json`.
+3. **الفيد**: `tools/publish_update_feed.py --notes-file ... --token-file ...` بيقرا `ANDROID_RELEASE.json` من الريل، بيكتب `version`/`version_code`/`url` في `android_update.json` **على فرع `update-feed`**، وبعدها بيتحقق: (1) الـraw URL بيرجّع نفس الـJSON، (2) `version_code` في الفيد = اللي في الريل = اللي في `assets/build_info.json` جوه الـAPK، (3) الـ`url` بيرجّع APK الـsha256 بتاعه هو بتاع الريل، (4) اختياري حالة `--installed-code`. أي فشل بيخرج non-zero. التطبيق بيقرا `https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/android_update.json`.
+
+**اللي بيمنع التنفيذ من هنا (مقاس):**
+- **مفيش قدرة دفع أو رفع أصول.** حساب GitHub المتصل هو `secondaryschool2271976-hash` (مالك الريبو)، بس الأدوات المتاحة منه 12 أكشن كلها قراءة/إيشوز/PR — **مفيش push فرع ولا رفع أصل على ريل**. يعني الـworkflow مابيتشغّلش من هنا، و`publish_update_feed.py` محتاج توكن بـ`contents:write` (هو بيدفع فرع `update-feed`).
+- **مفيش بناء محلي.** مفيش Android SDK ولا Godot export templates على الجهاز، و`build_android.py` مكتوب لـWindows (`keytool.exe`، `JAVA_HOME_*_X64`)، والجهاز نواة واحدة. بناء APK هنا مش واقعي.
+- **تعارض سياسة:** إجراء النشر نفسه بيحتاج push على `main`/`master` أو تاج `v*` — وده عكس قاعدة «مفيش push على main ولا build-135». لازم قرار من صاحب الشغل قبل أي دفع.
+
+**الجاهز واللي ممكن يتعمل بمجرد ما الطريق يتحدد:** عدّاد النسخة `51.3.9` → `v1.3.9`، وبوابة الهارنس بتشتغل هنا (الخلايا المقاسة فوق)، وملف الـnotes للفيد تحريري بيتكتب، و`publish_update_feed.py --dry-run --skip-apk` بيتنفّذ للتحقق قبل الكتابة.
