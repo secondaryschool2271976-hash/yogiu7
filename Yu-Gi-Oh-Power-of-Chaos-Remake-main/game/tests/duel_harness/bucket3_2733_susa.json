@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "SUSA-2733 CLAIM: Susa Soldier (2000 ATK) attacks directly and the battle damage to p1 is halved to 1000 (p1.lp 7000)",
+   "note": "Printed text (assets/cards/extra_cards.json, internal_id 2733): 'This card cannot be Special Summoned. This card returns to the owner's hand during the End Phase of the turn that this card is Normal Summoned or flipped face-up. The Battle Damage this card inflicts to your opponent's Life Points is halved.' This cell measures the halving clause only. Two next_turn steps first because the harness refuses an attack on turn 0 (no Battle Phase). 2000 ATK direct = 2000 damage unhalved, 1000 halved, so p1.lp 7000 is the halved reading. Code: custom_duel_ops.gd battle_damage_final halves when atk_cid == 2733 ((amount+1)/2) and scale_battle_damage does the same on the battle_damage_to path. Control in this file: the identical direct attack from 2561 Elemental HERO Neos (2500 ATK, not 2733) deals its full 2500 -> p1.lp 5500, so a 1000 here is the card and not a reader that halves every attack. Not measured here: the no-Special-Summon clause and the End Phase return to hand.",
+   "field": [
+    [
+     {
+      "card": 2733,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p0.field.0": 2733
+   }
+  },
+  {
+   "name": "SUSA-2733 CONTROL: 2561 Neos (2500 ATK, not 2733) attacks directly and deals its full 2500 (p1.lp 5500)",
+   "note": "One card changed from the claim cell: the attacker 2733 -> 2561 (Elemental HERO Neos, 2500 ATK, normal monster, no custom effect). Same empty p1 field, same act, same turns. 2500 damage lands unhalved, so the halving in the claim cell belongs to 2733. The control's ATK is deliberately not 2000: a 2000-ATK control would print the same 7000 the halved Susa prints and could not tell the two apart.",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5500,
+    "p0.field.0": 2561
+   }
+  }
+ ]
+}

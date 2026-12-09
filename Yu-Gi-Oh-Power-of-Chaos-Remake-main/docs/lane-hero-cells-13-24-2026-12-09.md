@@ -261,3 +261,25 @@ spectator tests, and the four new ones).
   now only that account's own seat. No per-room nonce exists to replay.
 - Not measured: whether the live deployment at `poc-online-relay.onrender.com` runs this revision. The fix is in the
   repo's relay source; deploying it is not part of this lane.
+
+## Deploying the relay fix: what it takes, in the terms to tell the player
+
+The fix is **server-side only**. It lives in `relay-server/server.js` and changes what the relay answers to two
+control messages, so it protects ranked play as soon as the relay that players connect to runs a revision that
+contains it. No app update, no client change, nothing for a player to install: the same build that ships today is
+protected the moment the server is redeployed.
+
+How this repo deploys it (read from the repo, nothing was deployed):
+- `render.yaml` at the repo root declares one web service, `poc-online-relay`, `rootDir: relay-server`,
+  `buildCommand: npm install`, `startCommand: npm start` (`relay-server/package.json` -> `node server.js`),
+  health check `/health`, and `autoDeploy: true`.
+- `render.yaml` names **no branch**. Render tracks the branch in the service's own settings (by default the repo's
+  default branch, `main`), and with `autoDeploy: true` a push to that branch rebuilds and restarts the service.
+- The client's default server is `https://poc-online-relay.onrender.com` (`online_service.gd:24`), so that service is
+  the one that has to carry the commit. A player can also point the client at another relay
+  (`set_server_url`), which is why the fix belongs in the server, not in the client.
+- Sessions are stateless HMAC tokens keyed by `SESSION_SECRET`: the fix does not change tokens or sessions, so a
+  redeploy does not log anyone out and needs no new environment variable.
+
+So: the fix protects ranked play once the `relay-server` change is on the branch Render deploys and the service has
+rebuilt. That merge is the release owner's call, not mine; nothing was deployed from this lane.
