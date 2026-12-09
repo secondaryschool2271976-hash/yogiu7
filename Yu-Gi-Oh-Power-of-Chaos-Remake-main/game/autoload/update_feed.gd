@@ -110,10 +110,30 @@ func _completed(result: int, code: int, _headers: PackedStringArray, body: Packe
 	if code_value <= 0 or not (url.begins_with("https://") or url.begins_with("http://")):
 		_fail("bad_feed")
 		return
+	var feed_version := _normalized_version(str(dict.get("version", "")))
+	var here_version := _normalized_version(current_version)
 	latest = dict
-	state = "available" if code_value > current_code else "current"
+	# The prompt is decided by the version string, not by the build code. Two
+	# artifacts that carry the same version string are the same release, so a
+	# player on either one is current no matter what their build codes say.
+	# The code only orders builds whose version strings genuinely differ, and
+	# it keeps a player who is already ahead of the feed from being sent back.
+	if not feed_version.is_empty() and not here_version.is_empty() and feed_version == here_version:
+		state = "current"
+	else:
+		state = "available" if code_value > current_code else "current"
 	detail = ""
 	changed.emit()
+
+
+## The feed writes "1.4.1-suffix" while the APK's build_info.json writes
+## "v1.4.1-suffix"; the two name the same release, so the leading v is not part
+## of the identity. Anything else is compared as written.
+static func _normalized_version(value: String) -> String:
+	var out := value.strip_edges()
+	if out.begins_with("v") or out.begins_with("V"):
+		out = out.substr(1).strip_edges()
+	return out
 
 
 func available_version() -> String:
