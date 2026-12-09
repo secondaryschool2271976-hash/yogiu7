@@ -1776,7 +1776,10 @@ static func _execute_delayed(duel, task: Dictionary) -> void:
 						var dh_z = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dh_i, p, true, false)
 						if dh_z >= 0:
 							CustomDuelOps.set_pflag_net(duel, p, "drawhand_revived", 1)
-							CustomDuelOps.set_pflag_net(duel, p, "drawhand_banish", 1))
+							CustomDuelOps.set_pflag_net(duel, p, "drawhand_banish", 1)
+							# The rider is armed on this copy's own zone, which is what the engine's 0x79 handler reads
+							# (CustomDuelOps.banishes_on_leave -> f543610(p, z, 1) instead of f543740(p, z)).
+							CustomDuelOps.arm_banish_on_leave(duel, p, 3709))
 		"revive_phoenix", "revive_vampire_lord", "revive_behemoth":
 			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
