@@ -1388,14 +1388,20 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		3247: # Hand of Nephthys
 			var hn_self_z: int = z
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and zz != hn_self_z and CustomDuelOps.zone_idx(d, pl, zz) != 0, false, false, func(pick: Dictionary) -> void:
-				CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
-				CustomDuelOps.tribute_zone(duel, p, hn_self_z)
+				# The Tributes are the COST and are paid only inside the branch that actually summons. They used to be paid
+				# here, before the hand-or-Deck question, so declining both answers paid both Tributes and summoned nothing.
+				var hn_pick_z: int = int(pick["z"])
+				var hn_pay := func() -> void:
+					CustomDuelOps.tribute_zone(duel, p, hn_pick_z)
+					CustomDuelOps.tribute_zone(duel, p, hn_self_z)
 				var hn_h: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2630)
 				var hn_d: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2630)
 				var hn_from_hand := func() -> void:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hn_h, p, true, false)
+					hn_pay.call()
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2630), p, true, false)
 				var hn_from_deck := func() -> void:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hn_d, p, true, false)
+					hn_pay.call()
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2630), p, true, false)
 					CustomDuelOps.shuffle_deck(duel, p)
 				if hn_h >= 0 and hn_d >= 0:
 					CustomDuelOps.optional_one_of(duel, p, [
