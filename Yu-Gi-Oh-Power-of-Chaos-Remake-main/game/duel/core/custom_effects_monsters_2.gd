@@ -19,7 +19,9 @@ const IDS: Array[int] = [
 	# the row never executed and the hand menu offered a Normal Summon and a Set (mask 0x11); with the claim the
 	# gate answers false and the menu offers neither. The Yubel clauses themselves were already reachable through
 	# this module's tables and every existing Yubel cell keeps its verdict.
-	3259, 3689,
+	3259, 3689, 3903, 3904, 3905, # Valkyrie Sechste / Sigrun / Erste: summon trigger (Deck -> field) + Main Phase mill
+	3906, # Valkyrie Brunhilde: continuous (+500 ATK per monster the opponent controls) + opponent's-Spell immunity
+	3907, # Valkyrie Zweite: summon trigger (destroy 1 face-up opponent monster) + GY Continuous Spell recovery
 	3614, # Hero Kid: Special Summoned -> Special Summon any number of "Hero Kid" from the Deck
 	3622, # Destiny HERO - Malicious: GY ignition, banishes itself to Special Summon a second copy from the Deck
 	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
@@ -1001,6 +1003,49 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# card" is the pile index; comparing the engine index to a pile index silently keeps this card in the
 		# pool and the no-partner board then looks legal.
 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i) -> bool: return i != cel2_self and CustomDuelOps.raw_id(d, idx) in ExtraCardEffects.DESTINY_HERO_IDS, true) >= 0
+	if cid == 3905 and loc == CustomDuelOps.LOC_FIELD_MONSTER:
+		# Valkyrie Erste clause 2: "If you control a Valkyrie monster other than Valkyrie Erste: You can banish 1
+		# monster from your opponent GY, then this card ATK becomes equal to the banished monster original ATK, until
+		# the end of this turn." Slot 1 here; slot 0 is the summon trigger, still to build.
+		if CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M1 and CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M2:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3905, 1):
+			return false
+		var er_other := false
+		for er_z in range(5):
+			if er_z == z:
+				continue
+			var er_i: int = CustomDuelOps.zone_idx(duel, p, er_z)
+			if er_i != 0 and CustomDuelOps.is_monster(duel, er_i) and CustomDuelOps.name_matches(duel, er_i, "valkyrie"):
+				er_other = true
+				break
+		if not er_other:
+			return false
+		for er_g in CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE):
+			if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, er_g)):
+				return true
+		return false
+	if cid == 3904 and loc == CustomDuelOps.LOC_HAND:
+		# Valkyrie Sigrun clause 1: "If this card is in your hand: You can target 1 face-up Spell/Trap you control;
+		# send it to the GY, and if you do, Special Summon this card." A hand ignition, so it needs your Main Phase
+		# and at least one face-up Spell/Trap of yours to send; the target itself is the player pick, taken in resolve.
+		if CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M1 and CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M2:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3904, 0):
+			return false
+		for sg_z0 in range(5, 10):
+			if CustomDuelOps.zone_idx(duel, p, sg_z0) != 0 and CustomDuelOps.is_face_up(duel, p, sg_z0):
+				return true
+		return false
+	if cid == 3903 and loc == CustomDuelOps.LOC_FIELD_MONSTER:
+		# Valkyrie Sechste clause 2: "During your Main Phase: You can send the top 2 cards of your opponent's
+		# Deck to the GY. You can only use each effect of 'Valkyrie Sechste' once per turn." Slot 1 is this
+		# ignition; slot 0 is the summon trigger, so the two limits are separate marks on the same card.
+		if CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M1 and CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M2:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3903, 1):
+			return false
+		return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_DECK) >= 1
 	# Vision HERO Adoration (3662). "HERO" here is the ARCHETYPE, not the word: membership is HERO_IDS, so
 	# Heroic Challenger - Spartan (3657) is not a HERO for this card. The negative cell uses exactly that card.
 	if cid == 3662:
@@ -1251,6 +1296,47 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3905 and loc == CustomDuelOps.LOC_FIELD_MONSTER:
+		# Valkyrie Erste clause 2: banish the first monster in the opponent GY, then this card ATK becomes that
+		# monster original ATK until the End Phase. The original ATK is read BEFORE the banish, because banishing shifts
+		# the pile. The delta is applied rather than the stat overwritten so this card DEF is left alone.
+		var er_gi: int = -1
+		var er_tatk: int = 0
+		for er_g2 in CustomDuelOps.pile_count(duel, 1 - p, CustomDuelOps.LOC_GRAVE):
+			var er_idx: int = CustomDuelOps.pile_idx(duel, 1 - p, CustomDuelOps.LOC_GRAVE, er_g2)
+			if er_idx != 0 and CustomDuelOps.is_monster(duel, er_idx):
+				er_gi = er_g2
+				er_tatk = CustomDuelOps.base_atk(duel, er_idx)
+				break
+		if er_gi < 0:
+			return
+		if CustomDuelOps.banish_from_pile(duel, 1 - p, CustomDuelOps.LOC_GRAVE, er_gi) < 0:
+			return
+		CustomDuelOps.mark_hopt(duel, p, 3905, 1)
+		var er_cur: int = CustomDuelOps.eff_atk(duel, p, z)
+		if er_cur != er_tatk:
+			CustomDuelOps.add_stat_mod(duel, p, z, er_tatk - er_cur, 0, true)
+		return
+	if cid == 3904 and loc == CustomDuelOps.LOC_HAND:
+		# Valkyrie Sigrun clause 1: send the picked face-up Spell/Trap you control to the GY, and if it went, the
+		# Special Summon happens. The pick is the player own card, so target_opp is false.
+		var sg_pick: Dictionary = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz >= 5 and zz <= 9 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz), true, false)
+		if sg_pick.is_empty():
+			return
+		if not CustomDuelOps.send_zone_to_gy(duel, p, int(sg_pick.get("z", -1))):
+			return
+		CustomDuelOps.mark_hopt(duel, p, 3904, 0)
+		var sg_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3904)
+		if sg_hi >= 0:
+			var sg_nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, sg_hi, p, true, false)
+			if sg_nz >= 0:
+				CustomCardEffects.on_summon_or_flip(duel, p, sg_nz, CustomDuelOps.zone_id(duel, p, sg_nz), "special")
+		return
+	if cid == 3903 and loc == CustomDuelOps.LOC_FIELD_MONSTER:
+		# Valkyrie Sechste clause 2: the top 2 of the OPPONENT's Deck to the GY. mill() clamps to the Deck size.
+		CustomDuelOps.mark_hopt(duel, p, 3903, 1)
+		CustomDuelOps.mill(duel, 1 - p, 2)
+		return
 	if cid == 3641 and loc == CustomDuelOps.LOC_GRAVE: # Destiny HERO - Celestial clause 2
 		# The partner is picked FIRST and read as an id before anything moves, then both cards are banished by id
 		# lookup: banishing shifts the pile, so an index read at window time is not an index that is still valid
@@ -2025,6 +2111,60 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3907 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3907, 0):
+		# Valkyrie Zweite clause 1: "If this card is Normal or Special Summoned: You can target 1 face-up monster your
+		# opponent controls; destroy it." The gate is "there is one to name"; which one is the player's pick, offered
+		# through choose_zone_then so the options are the cards on the field and not a bare index.
+		var zw_any := false
+		for zw_oz in 5:
+			if CustomDuelOps.is_face_up(duel, opp, zw_oz) and CustomDuelOps.zone_idx(duel, opp, zw_oz) != 0:
+				zw_any = true
+				break
+		if zw_any:
+			var zw_pick := func(d, pl, zz, idx) -> bool: return pl == opp and CustomDuelOps.is_face_up(d, pl, zz) and idx != 0
+			CustomDuelOps.optional_effect(duel, p, 3907, func() -> void:
+				CustomDuelOps.choose_zone_then(duel, p, zw_pick, true, false, func(pk: Dictionary) -> void:
+					CustomDuelOps.mark_hopt(duel, p, 3907, 0)
+					CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"]))))
+	if cid == 3904 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3904, 1) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+		# Valkyrie Sigrun clause 2: "If this card is Normal or Special Summoned: You can Special Summon 1 Level 8 or
+		# lower Valkyrie monster from your hand or GY." Hand first, then the GY, and the candidate is scanned before
+		# the window so the effect is only offered when one exists. A second copy of Sigrun is a legal target: the
+		# text names no exception. The summon raises on_summon_or_flip itself, as with Sechste.
+		var sg2_loc: int = -1
+		var sg2_i: int = -1
+		for sg2_l in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+			for sg2_k in CustomDuelOps.pile_count(duel, p, sg2_l):
+				var sg2_idx: int = CustomDuelOps.pile_idx(duel, p, sg2_l, sg2_k)
+				if sg2_idx != 0 and CustomDuelOps.is_monster(duel, sg2_idx) and CustomDuelOps.name_matches(duel, sg2_idx, "valkyrie") and CustomDuelOps.monster_level(duel, sg2_idx) <= 8:
+					sg2_loc = sg2_l
+					sg2_i = sg2_k
+					break
+			if sg2_i >= 0:
+				break
+		if sg2_i >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3904, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3904, 1)
+				var sg2_nz: int = CustomDuelOps.special_summon_from_pile(duel, p, sg2_loc, sg2_i, p, true, false)
+				if sg2_nz >= 0:
+					CustomCardEffects.on_summon_or_flip(duel, p, sg2_nz, CustomDuelOps.zone_id(duel, p, sg2_nz), "special"))
+	if cid == 3903 and kind == "special" and CustomDuelOps.can_hopt(duel, p, 3903, 0) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+		# Valkyrie Sechste clause 1: "If this card is Special Summoned: You can Special Summon 1 'Valkyrie'
+		# monster from your Deck, except 'Valkyrie Sechste'." The candidate is scanned before the window so the
+		# effect is only offered when there is something to summon. The summon this effect performs raises
+		# on_summon_or_flip itself: special_summon_from_pile does NOT send it (open todo, other lane).
+		var sc_i: int = -1
+		for sc_k in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+			var sc_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, sc_k)
+			if sc_idx != 0 and CustomDuelOps.raw_id(duel, sc_idx) != 3903 and CustomDuelOps.is_monster(duel, sc_idx) and CustomDuelOps.name_matches(duel, sc_idx, "valkyrie"):
+				sc_i = sc_k
+				break
+		if sc_i >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3903, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3903, 0)
+				var sc_nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, sc_i, p, true, false)
+				if sc_nz >= 0:
+					CustomCardEffects.on_summon_or_flip(duel, p, sc_nz, CustomDuelOps.zone_id(duel, p, sc_nz), "special"))
 	if cid == 3628 and kind == "special" and int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_GRAVE and not bool(CustomDuelOps.pflags(duel, p).get("disk_cmd_used", false)):
 		# Destiny HERO - Disk Commander clause 2: "If this card is Special Summoned from the GY: You can draw 2
 		# cards. You can only use this effect of "Destiny HERO - Disk Commander" once per Duel." ss_src_loc is the
@@ -2756,6 +2896,29 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			if sp_other >= 0:
 				CustomDuelOps.mark_opt(duel, def_p, 3657, sp_z * 10 + 1)
 				CustomDuelOps.add_battle_atk(duel, def_p, sp_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, def_p, sp_other)))
+	# Valkyrie Brunhilde (3906): "When an opponent's monster declares an attack: You can make this card lose exactly
+	# 1000 DEF, and if you do, your "Valkyrie" monsters cannot be destroyed by battle this turn." The DEF is paid INSIDE
+	# the optional body, so a "no" costs nothing; the gate is only that Brunhilde is face-up on the defending side and
+	# can actually pay 1000 DEF. The protection is stamped as the TURN NUMBER in indest_battle, which
+	# indest_battle_holds reads as "this turn only", so it expires by itself and needs no cleanup pass. It goes through
+	# set_zflag_net because a RESOLUTION sets it, not the enforce pass (see the comment at the top of on_continuous_enforce).
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		var bh_z: int = -1
+		for bh_sz in 5:
+			if CustomDuelOps.is_face_up(duel, def_p, bh_sz) and CustomDuelOps.zone_id(duel, def_p, bh_sz) == 3906:
+				bh_z = bh_sz
+				break
+		if bh_z >= 0:
+			# No "DEF >= 1000" gate: the card prints no such condition, and a monster whose DEF is already low must
+			# still be offered the choice. What the rules add is the floor: DEF does not go below 0, so the loss is
+			# clamped to what the card actually has instead of being refused.
+			var bh_cost: int = min(1000, CustomDuelOps.eff_def(duel, def_p, bh_z))
+			CustomDuelOps.optional_effect(duel, def_p, 3906, func() -> void:
+				CustomDuelOps.add_stat_mod(duel, def_p, bh_z, 0, -bh_cost, false)
+				var bh_t: int = CustomDuelOps.turn_number(duel)
+				for bh_vz in 5:
+					if CustomDuelOps.is_face_up(duel, def_p, bh_vz) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, bh_vz), "valkyrie"):
+						CustomDuelOps.set_zflag_net(duel, def_p, bh_vz, "indest_battle", bh_t))
 	if cid == 3641: # Destiny HERO - Celestial clause 1: "When this card declares an attack: You can target 1 face-up
 		# Spell your opponent controls; destroy it, and if you do, inflict 500 damage to your opponent." The gate is
 		# "is there a face-up Spell on their field", which is what makes the window open; which one is the pick. The
@@ -4429,6 +4592,12 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 		3226: # Elemental HERO Flare Neos: +400 ATK for each Spell/Trap Card on the field
 			var fn_st: int = CustomDuelOps.count_st(duel, 0, true) + CustomDuelOps.count_st(duel, 1, true)
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + fn_st * 400
+		3906: # Valkyrie Brunhilde: "gains 500 ATK for each monster your opponent controls" (printed Arabic card)
+			var bh_n: int = 0
+			for bh_z in 5:
+				if CustomDuelOps.zone_idx(duel, opp, bh_z) != 0 and CustomDuelOps.is_face_up(duel, opp, bh_z):
+					bh_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + bh_n * 500
 
 
 static func can_attack(duel, p: int, z: int, cid: int) -> bool:

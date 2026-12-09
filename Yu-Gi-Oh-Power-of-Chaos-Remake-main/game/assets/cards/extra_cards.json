@@ -6923,7 +6923,7 @@
   {
    "index": 1224,
    "internal_id": 2609,
-   "password": "47986555",
+   "password": "ffffffff",
    "names": {
     "eng": "Millennium Golem",
     "ara": "غولم الألفية",
@@ -11508,7 +11508,7 @@
   {
    "index": 1310,
    "internal_id": 2695,
-   "password": "19523799",
+   "password": "ffffffff",
    "names": {
     "eng": "Ookazi",
     "ara": "أوكازي",
@@ -43083,6 +43083,611 @@
      "series": [],
      "frame_type": "spell",
      "card_shape": "spell_field",
+     "custom_effect": true
+  },
+  {
+     "index": 1925,
+     "internal_id": 3901,
+     "password": "65687442",
+     "names": {
+        "eng": "Ride of the Valkyries",
+        "ara": "ركوب الفالكيري"
+     },
+     "descriptions": {
+        "eng": "Special Summon any number of \"Valkyrie\" monsters with different names from your hand. If you Special Summoned 3 or more monsters with this effect, you take no battle damage until the end of the next turn. During the End Phase of the turn you activated this card, shuffle all monsters you control into the Deck. You can banish this card from your GY; add 1 \"Mischief of the Time Goddess\" from your Deck to your hand. You can only use this effect of \"Ride of the Valkyries\" once per turn.",
+        "ara": "استدعِ أي عدد من وحوش \"فالكيري\" بأسماء مختلفة بشكل خاص من يدك. إذا اِستَدعَيت 3 وحوش أو أكثر بهذا التأثير، لن تتلقى ضرر معركة حتى نهاية الدور التالي. خلال مرحلة النهاية الدور الذي فَعَلتَ فيه هذه البطاقة، اخلط جميع الوحوش التي تتحكم بها إلى المجموعة. يمكنك استبعاد هذه البطاقة من مقبرتك؛ أضف 1 \"ضرر إلهة الزمن\" من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ\"ركوب الفالكيري\" مرة واحدة كل دور."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "spell",
+     "type_id": 22,
+     "kind_bits": 0,
+     "category": "spell",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_65687442.webp",
+     "prop": 23068672,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": false,
+     "frame_type": "spell",
+     "card_shape": "spell_normal"
+  },
+  {
+     "index": 1926,
+     "internal_id": 3902,
+     "password": "99000003",
+     "names": {
+        "eng": "Rainbow Bridge Bifrost",
+        "ara": "جسر قوس قزح، بيفروست"
+     },
+     "descriptions": {
+        "eng": "Select 1 face-up \"Valkyrie\" monster you control; it gains 500 ATK for each removed from play monster, until the End Phase.",
+        "ara": "استهدف 1 وحش \"فالكيري\" مكشوف تتحكم به؛ يكسب 500 نقطة هجوم لكل وحش مستبعد، حتى نهاية الدور."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "spell",
+     "type_id": 22,
+     "kind_bits": 0,
+     "category": "spell",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_99000003.webp",
+     "prop": 23068672,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "frame_type": "spell",
+     "card_shape": "spell_normal"
+  },
+  {
+     "index": 1927,
+     "internal_id": 3903,
+     "password": "44163252",
+     "names": {
+        "eng": "Valkyrie Sechste",
+        "ara": "الفالكيري السادسة"
+     },
+     "descriptions": {
+        "eng": "If this card is Special Summoned: You can Special Summon 1 \"Valkyrie\" monster from your Deck, except \"Valkyrie Sechste\". During your Main Phase: You can send the top 2 cards of your opponent's Deck to the GY. You can only use each effect of \"Valkyrie Sechste\" once per turn.",
+        "ara": "إذا اُستُدعِيَت هذه البطاقة بشكل خاص: يمكنك استدعاء وحش 1 \"فالكيري\" بشكل خاص من مجموعتك، باستثناء \"الفالكيري السادسة\". خلال مرحلتك الرئيسية: يمكنك إرسال أعلى بطاقتين 2 من مجموعة خصمك إلى المقبرة. يمكنك فقط استخدام كل تأثير لـ\"الفالكيري السادسة\" مرة واحدة كل دور."
+     },
+     "atk": 0,
+     "defense": 2000,
+     "level": 1,
+     "attribute": "light",
+     "type_id": 17,
+     "kind_bits": 1,
+     "category": "monster",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_44163252.webp",
+     "prop": 588513480,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [
+        "effect"
+     ],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "monster_kind": "effect",
+     "frame_type": "effect",
+     "card_shape": "effect"
+  },
+  {
+     "index": 1928,
+     "internal_id": 3904,
+     "password": "97854941",
+     "names": {
+        "eng": "Valkyrie Sigrun",
+        "ara": "الفالكيري سيغرون"
+     },
+     "descriptions": {
+        "eng": "If this card is in your hand: You can target 1 face-up Spell/Trap you control; send it to the GY, and if you do, Special Summon this card. If this card is Normal or Special Summoned: You can Special Summon 1 Level 8 or lower \"Valkyrie\" monster from your hand or GY. You can only use each effect of \"Valkyrie Sigrun\" once per turn.",
+        "ara": "إذا كانت هذه البطاقة في يدك: يمكنك استهداف سحر/فخ 1 تتحكم به؛ أرسله إلى المقبرة، وإذا فعلت، استدعِ هذه البطاقة بشكل خاص. إذا اُستُدعِيَت هذه البطاقة بشكل عادي أو خاص: يمكنك استدعاء وحش 1 \"فالكيري\" من المستوى 8 أو أقل بشكل خاص من يدك أو المقبرة. يمكنك فقط استخدام كل تأثير لـ\"الفالكيري سيغرون\" مرة واحدة كل دور."
+     },
+     "atk": 2200,
+     "defense": 2400,
+     "level": 9,
+     "attribute": "light",
+     "type_id": 17,
+     "kind_bits": 1,
+     "category": "monster",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_97854941.webp",
+     "prop": 857061616,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [
+        "effect"
+     ],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "monster_kind": "effect",
+     "frame_type": "effect",
+     "card_shape": "effect"
+  },
+  {
+     "index": 1929,
+     "internal_id": 3905,
+     "password": "66809920",
+     "names": {
+        "eng": "Valkyrie Erste",
+        "ara": "الفالكيري الأولى"
+     },
+     "descriptions": {
+        "eng": "If this card is Special Summoned from your hand by a Spell effect: You can target 1 \"Mischief of the Time Goddess\" in your GY; add it to your hand. If you control a \"Valkyrie\" monster other than \"Valkyrie Erste\": You can banish 1 monster from your opponent's GY, then this card's ATK becomes equal to the banished monster's original ATK, until the end of this turn. You can only use each effect of \"Valkyrie Erste\" once per turn.",
+        "ara": "إذا اُستُدعِيَت هذه البطاقة بشكل خاص من يدك بتأثير سحر: يمكنك استهداف 1 \"أذى إلهة الزمن\" في مقبرتك، أضفها إلى يدك. إذا كنت تتحكم بوحش \"فالكيري\" آخر غير \"الفالكيري الأولى\" (تأثير سريع): يمكنك استبعاد وحش 1 من مقبرة خصمك، ثم تصبح نقاط هجوم هذه البطاقة بنفس نقاط الهجوم الأصلية للوحش المستبعد حتى نهاية هذا الدور. يمكنك فقط استخدام كل تأثير لـ\"الفالكيري الأولى\" مرة واحدة كل دور."
+     },
+     "atk": 1600,
+     "defense": 1800,
+     "level": 6,
+     "attribute": "light",
+     "type_id": 17,
+     "kind_bits": 1,
+     "category": "monster",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_66809920.webp",
+     "prop": 756367540,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [
+        "effect"
+     ],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "monster_kind": "effect",
+     "frame_type": "effect",
+     "card_shape": "effect"
+  },
+  {
+     "index": 1930,
+     "internal_id": 3906,
+     "password": "2204038",
+     "names": {
+        "eng": "Valkyrie Brunhilde",
+        "ara": "الفالكيري برونهيلد"
+     },
+     "descriptions": {
+        "eng": "Unaffected by your opponent's Spell effects. Gains 500 ATK for each monster your opponent controls. When an opponent's monster declares an attack: You can have this card lose exactly 1000 DEF, and if you do, your \"Valkyrie\" monsters cannot be destroyed by battle this turn.",
+        "ara": "لا تتأثر بتأثيرات سحر خصمك. تكسب 500 نقطة هجوم لكل وحش يتحكم به خصمك. عندما يعلن وحش الخصم عن هجوم: يمكنك جعل هذه البطاقة تخسر 1000 نقطة دفاع بالضبط، وإذا فعلت، لا يمكن تدمير وحوش \"فالكيري\" خاصتك بالمعركة هذا الدور."
+     },
+     "atk": 1800,
+     "defense": 2000,
+     "level": 7,
+     "attribute": "light",
+     "type_id": 17,
+     "kind_bits": 1,
+     "category": "monster",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_2204038.webp",
+     "prop": 789932232,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [
+        "effect"
+     ],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "monster_kind": "effect",
+     "frame_type": "effect",
+     "card_shape": "effect"
+  },
+  {
+     "index": 1931,
+     "internal_id": 3907,
+     "password": "30411385",
+     "names": {
+        "eng": "Valkyrie Zweite",
+        "ara": "الفالكيري الثانية"
+     },
+     "descriptions": {
+        "eng": "If this card is Summoned: You can target 1 monster your opponent controls; destroy it. After damage calculation, if this card battled: You can target 1 Continuous Spell in your GY; add it to your hand. You can only use each effect of \"Valkyrie Zweite\" once per turn.",
+        "ara": "إذا اُستُدعِيَت هذه البطاقة: يمكنك استهداف وحش 1 مكشوف يتحكم به خصمك؛ دمره. بعد حساب الضرر، إذا عاركت هذه البطاقة: يمكنك استهداف سحر مستمر 1 في مقبرتك؛ أضفه إلى يدك. يمكنك فقط استخدام كل تأثير لـ\"الفالكيري الثانية\" مرة واحدة كل دور."
+     },
+     "atk": 1600,
+     "defense": 1600,
+     "level": 5,
+     "attribute": "light",
+     "type_id": 17,
+     "kind_bits": 1,
+     "category": "monster",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_30411385.webp",
+     "prop": 722813088,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [
+        "effect"
+     ],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "monster_kind": "effect",
+     "frame_type": "effect",
+     "card_shape": "effect"
+  },
+  {
+     "index": 1932,
+     "internal_id": 3908,
+     "password": "83705073",
+     "names": {
+        "eng": "Valkyrie Erda",
+        "ara": "الفالكيري إردا"
+     },
+     "descriptions": {
+        "eng": "You can only control 1 \"Valkyrie Erda\". While you control this card that was Special Summoned by the effect of a \"Valkyrie\" card, all face-up monsters your opponent controls lose 1000 ATK. Any card destroyed by battle or card effect that would be sent to your opponent's GY is banished instead.",
+        "ara": "يمكنك فقط التحكم بـ 1 \"الفالكيري إردا\". بينما تتحكم بهذه البطاقة، المستدعاة بشكل خاص بتأثير بطاقة \"فالكيري\"، تخسر جميع الوحوش التي يتحكم بها خصمك حاليا 1000 نقطة هجوم. تُستبعَد أي بطاقة مدمّرة بالمعركة أو بتأثير بطاقة كانت ستُرسَل لمقبرة خصمك بدلا من ذلك."
+     },
+     "atk": 2000,
+     "defense": 2200,
+     "level": 8,
+     "attribute": "light",
+     "type_id": 17,
+     "kind_bits": 1,
+     "category": "monster",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_83705073.webp",
+     "prop": 823496924,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [
+        "effect"
+     ],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "monster_kind": "effect",
+     "frame_type": "effect",
+     "card_shape": "effect"
+  },
+  {
+     "index": 1933,
+     "internal_id": 3909,
+     "password": "45584727",
+     "names": {
+        "eng": "Valkyrie's Embrace",
+        "ara": "احتضان الفالكيري"
+     },
+     "descriptions": {
+        "eng": "If all monsters you control are \"Valkyrie\" monsters: Target 1 Attack Position \"Valkyrie\" monster you control and 1 face-up monster your opponent controls; change your monster to Defense Position, and if you do, banish that opponent's monster. You cannot Special Summon monsters the turn you activate this card, except \"Valkyrie\" monsters. You can only activate 1 \"Valkyrie's Embrace\" per turn.",
+        "ara": "إذا كانت جميع الوحوش التي تتحكم بها وحوش \"فالكيري\": استهدف وحش 1 \"فالكيري\" في وضعية الهجوم تتحكم به ووحش 1 مكشوف يتحكم به خصمك؛ غيّر وحشك إلى وضعية الدفاع، وإذا فعلت، استبعد وحش الخصم ذاك. لا يمكنك استدعاء وحوش بشكل خاص الدور الذي فَعَلت فيه هذه البطاقة، باستثناء وحوش \"فالكيري\". يمكنك فقط تفعيل 1 \"احتضان الفالكيري\" كل دور."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "spell",
+     "type_id": 22,
+     "kind_bits": 0,
+     "category": "spell",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_45584727.webp",
+     "prop": 23068672,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "frame_type": "spell",
+     "card_shape": "spell_normal"
+  },
+  {
+     "index": 1934,
+     "internal_id": 3910,
+     "password": "92182447",
+     "names": {
+        "eng": "Mischief of the Time Goddess",
+        "ara": "عبث سيدة الزمن"
+     },
+     "descriptions": {
+        "eng": "Neither player can activate cards or effects in response to this card's activation. Cannot be activated as Chain Link 2 or higher. At the end of your Battle Phase, if all monsters you control are \"Valkyrie\" monsters (min. 1): Send this card to the GY, also, immediately after this effect resolves, skip to the start of the Battle Phase of your next turn. If you do, you cannot activate \"Mischief of the Time Goddess\" until the end of that turn.",
+        "ara": "لا يمكن لأي لاعب تفعيل بطاقات أو تأثيرات كاستجابة لتفعيل هذه البطاقة. لا يمكن تفعيلها كحدث 2 أو أعلى في السلسلة. في نهاية مرحلة معركتك، إذا كانت جميع الوحوش التي تتحكم بها هي وحوش \"فالكيري\"(1 كحد أدنى.): أَرسل هذه البطاقة إلى المقبرة، أيضا، فورا بعد تنفيذ هذا التأثير، تخطى إلى بداية مرحلة المعركة لدورك التالي. وإذا فعلت، لا يمكنك تفعيل \"عبث سيدة الزمن\" حتى نهاية هذا الدور."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "spell",
+     "type_id": 22,
+     "kind_bits": 0,
+     "category": "spell",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_92182447.webp",
+     "prop": 23724032,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "quickplay",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "frame_type": "spell",
+     "card_shape": "spell_quickplay"
+  },
+  {
+     "index": 1935,
+     "internal_id": 3911,
+     "password": "17956906",
+     "names": {
+        "eng": "Final Light",
+        "ara": "النور الأخير"
+     },
+     "descriptions": {
+        "eng": "Pay LP in multiples of 1000, then target 1 \"Valkyrie\" monster in your GY with a different name for every 1000 LP paid; Special Summon them, then your opponent can Special Summon monsters with 2000 or less ATK from their GY, up to the number of monsters you Special Summoned by this effect. You can only activate 1 \"Final Light\" per turn.",
+        "ara": "ادفع نقاط حياة بمضاعفات 1000، ثم استهدف وحش 1 \"فالكيري\" باسم مختلف لكل 1000 نقطة حياة في مقبرتك، استدعِهِم بشكل خاص، ثم يمكن لخصمك استدعاء وحوش بشكل خاص من مقبرته بـ2000 أو أقل نقطة هجوم ما يصل إلى عدد الوحوش المستدعاة بشكل خاص بهذا التأثير. يمكنك فقط تفعّيل 1\"النور الأخير\" كل دور."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "spell",
+     "type_id": 22,
+     "kind_bits": 0,
+     "category": "spell",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_17956906.webp",
+     "prop": 23068672,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "frame_type": "spell",
+     "card_shape": "spell_normal"
+  },
+  {
+     "index": 1936,
+     "internal_id": 3912,
+     "password": "76610539",
+     "names": {
+        "eng": "Nibelung's Treasure",
+        "ara": "كنز نيبيلونغ"
+     },
+     "descriptions": {
+        "eng": "If you have no other cards in your hand: Equip 1 \"Nibelung's Ring\" directly from your Deck to 1 monster your opponent controls, then draw until you have 3 cards in your hand. You cannot Special Summon during the turn you activate this card. You can only activate 1 \"Nibelung's Treasure\" per turn.",
+        "ara": "إذا لم تكن لديك بطاقات أخرى في يدك: جهّز 1 \"خاتم نيبيلونغ\" مباشرة من مجموعتك إلى وحش 1 يتحكم به خصمك، ثم اسحب حتى تصبح لديك 3 بطاقات في يدك. لا يمكنك الاستدعاء الخاص خلال الدور الذي تفعّل فيه هذه البطاقة. يمكنك فقط تفعيل 1 \"كنز نيبيلونغ\" كل دور."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "spell",
+     "type_id": 22,
+     "kind_bits": 0,
+     "category": "spell",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_76610539.webp",
+     "prop": 23068672,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "normal",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "frame_type": "spell",
+     "card_shape": "spell_normal"
+  },
+  {
+     "index": 1937,
+     "internal_id": 3913,
+     "password": "99000001",
+     "names": {
+        "eng": "Nibelung's Ring",
+        "ara": "خاتم نيبيلونغ"
+     },
+     "descriptions": {
+        "eng": "The equipped monster cannot attack, be Tributed, change its battle position, or activate its effect(s). During your Draw Phase, draw 2 cards instead of conducting your normal draw. If a Monster Card(s) is drawn by this effect, you must discard 1 of them.",
+        "ara": "لا يمكن للوحش المجهّز بهذه البطاقة أن يهجم، أو يُقدَّم قربانا، أو يغيّر وضعية معركته، أو يفعّل تأثيره (تأثيراته). خلال مرحلة السحب الخاصة بك، اسحب بطاقتين بدلا من سحبك العادي. إذا سحبت بطاقة (بطاقات) وحش بهذا التأثير، يجب عليك التخلص من واحدة منها."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "spell",
+     "type_id": 22,
+     "kind_bits": 0,
+     "category": "spell",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_99000001.webp",
+     "prop": 23461888,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "equip",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "frame_type": "spell",
+     "card_shape": "spell_equip"
+  },
+  {
+     "index": 1938,
+     "internal_id": 3914,
+     "password": "99000002",
+     "names": {
+        "eng": "Wotan's Judgment",
+        "ara": "حكم فوتان"
+     },
+     "descriptions": {
+        "eng": "When a monster is targeted for an attack target. Switch the top card of your Deck with a Spell Card in your hand, then shuffle your Deck to negate the attack and end the Battle Phase.",
+        "ara": "عندما يُستهدف وحش كهدف لهجوم: بدّل البطاقة العليا من مجموعتك ببطاقة سحر في يدك، ثم اخلط مجموعتك لإلغاء الهجوم وإنهاء مرحلة المعركة."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "trap",
+     "type_id": 21,
+     "kind_bits": 0,
+     "category": "trap",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_99000002.webp",
+     "prop": 22151168,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "counter",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "custom_effect": true,
+     "frame_type": "trap",
+     "card_shape": "trap_counter"
+  },
+  {
+     "index": 1923,
+     "internal_id": 3916,
+     "password": "40591390",
+     "names": {
+        "eng": "Destiny HERO - Dreadmaster",
+        "ara": "بطل المصير - سيد الفزع"
+     },
+     "descriptions": {
+        "eng": "If this card is Special Summoned by \"Clock Tower Prison\": Destroy all monsters you control, except \"Destiny HERO\" monsters, also, after that, you can Special Summon up to 2 \"Destiny HERO\" monsters from your GY. After this card is Special Summoned, for the rest of this turn, \"Destiny HERO\" monsters you control cannot be destroyed, also you take no battle damage from battles involving them. The ATK/DEF of this card become the combined original ATK of all other \"Destiny HERO\" monsters you control.",
+        "ara": "(1) إذا اُستُدعِيت هذه البطاقة بشكل خاص عبر \"سجن برج الساعة\": دمِّر كل الوحوش التي تتحكم بها، باستثناء وحوش \"بطل المصير\"، أيضا، بعد ذلك، يمكنك استدعاء ما يصل إلى وحشين 2 \"بطل المصير\" بشكل خاص من مقبرتك.\n(2) بعد استدعاء هذه البطاقة بشكل خاص، لبقية هذا الدور، لا يمكن تدمير وحوش \"بطل المصير\" التي تتحكم بها، أيضا لا تتلقى أي ضرر معركة عندما تعارك.\n(3) تساوي نقاط هجوم/دفاع هذه البطاقة مجموع نقاط الهجوم الأصلية لكل وحوش \"بطل المصير\" الأخرى التي تتحكم بها."
+     },
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "pack": 7,
+     "image": "ad_40591390.webp",
+     "effect_alias": 0,
+     "abilities": [],
+     "divine": false,
+     "series": [],
+     "atk": 0,
+     "defense": 0,
+     "level": 8,
+     "attribute": "dark",
+     "type_id": 15,
+     "kind_bits": 1,
+     "category": "monster",
+     "prop": 1358168064,
+     "subcategory": "normal",
+     "monster_kind": "effect",
+     "classifications": [
+        "effect"
+     ],
+     "monster_card_types": [],
+     "frame_type": "effect",
+     "card_shape": "effect",
      "custom_effect": true
   }
 ],
