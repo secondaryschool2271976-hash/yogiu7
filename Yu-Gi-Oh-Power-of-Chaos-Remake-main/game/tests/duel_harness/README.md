@@ -220,6 +220,21 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
     [--only=<text in scenario name>] [--game=yugi|joey]
 ```
 
+### Which banish route a cell drives (rig rule, 2026-12-09)
+
+A row whose subject is what happens when a card is banished needs at least one cell through `route: "engine"` on the
+`field_banish` act. Destruction, protection and ATK rows do not: nothing about them depends on this.
+
+The two routes differ in bookkeeping, not in outcome, and the difference has already hidden one defect. `route: "custom"`
+(the default) is `CustomDuelOps.banish_zone`, which calls `note_banished`, clears the zone state and runs the
+`on_left_field` hooks. `route: "engine"` is the engine's own field removal `f54e340`, which reaches `f5443a0` with none of
+it. 3090 D.D. Scout Plane's End Phase hook reads `was_banished_this_turn`, so on the custom route it returned and on the
+engine route it stayed in the banished pile - and every cell that touched the row drove the custom route, so no verdict
+could see it. Measured 2026-12-09: engine RED, custom GREEN, same board (`/tmp/sp_red.log`).
+
+The pile-banish op (`banish_from_pile` -> `move_pile_card`) is the custom route by construction and has no engine
+alternative today, so a cell that banishes from a pile inherits that blind spot and should say so in its note.
+
 `--data` is the folder that holds `common/bin/card_id.bin`, `card_intid.bin`, `card_prop.bin`,
 `card_pack.bin` and `common/duel/yugi_image.bin` (in the bundled pack these live under `res://data/`).
 Exit codes, and each means exactly one thing: `0` every cell that ran was measured and passed; `1` at least one
