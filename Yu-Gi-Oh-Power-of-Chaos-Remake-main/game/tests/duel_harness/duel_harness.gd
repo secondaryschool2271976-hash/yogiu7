@@ -185,6 +185,8 @@ var _auto_answered_total: int = 0
 var _sc_kind: String = ""
 var _ans_declared: int = 0
 var _ans_consumed: int = 0
+# COUNT ONLY: cells that declared an answer or a pick and whose run consumed none of it.
+var _unconsumed_decl_cells: Array = []
 var _auto_answered_cells: Array[String] = []
 ## Windows the cell logged, in order, with the identity of each, plus how many of each kind a DECLARED answer actually
 ## decided. The accusation is resolved at cell end from these two facts: a window counts as the engine's choice only if
@@ -2550,6 +2552,20 @@ func _run() -> void:
 			# which _resolve_accusations reads. They disagree whenever a route delivers an answer without crediting it,
 			# and the old line showed only the first - which made a live false notice look fixed for hours. Print both.
 			print("  ANSWERS kind=%s declared=%d consumed=%d credited_dlg=%d credited_list=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, _decl_consumed_dlg, _decl_consumed_list, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+		# ---- COUNT ONLY, NOTHING CHARGED: a cell that declares an answer or a pick and whose run consumed none of
+		# it. Only the 394 cells that declare anything can trip this, so the count is cheap to collect. It counts
+		# the declaration and prints the act kind and whether the fixture carries a written reason, and it changes
+		# no verdict - the refusal comes only after the number has been seen.
+		var _uc_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+		var _uc_lp: Variant = sc.get("list_picks", _uc_act.get("list_picks", []))
+		var _uc_dp: Variant = sc.get("declare_picks", _uc_act.get("declare_picks", []))
+		var _uc_picks: int = (0 if typeof(_uc_lp) != TYPE_ARRAY else (_uc_lp as Array).size()) + (0 if typeof(_uc_dp) != TYPE_ARRAY else (_uc_dp as Array).size())
+		# `_ans_consumed` is NOT the signal: it counts a supplied answer the pump popped even when no window ever
+		# opened (measured: a special_summon cell with answers [1] and no prompt read consumed=1, credited=0/0). The
+		# credited counters are the ones that mean a window was decided by the declaration.
+		if (_ans_declared + _uc_picks) > 0 and (_decl_consumed_dlg + _decl_consumed_list) == 0:
+			_unconsumed_decl_cells.append(_sc_name)
+			print("  == UNCONSUMED DECLARATION (COUNT ONLY, nothing charged): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
 	# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
@@ -2811,7 +2827,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
