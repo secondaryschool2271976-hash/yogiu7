@@ -1276,3 +1276,18 @@ than a red control because it covers for the cell beside it. Do not reach for `e
 does not mean "the expects below must fail". Measured on the sweep family's own control cell, adding
 `expect_fail: true` made a cell whose expects still failed read GREEN, so it inverts the cell instead of
 declaring it.
+
+## The rules a cell has to satisfy before its green counts
+
+1. **A green cell without a red-before is not a cell.** Same board, same action, without the fix or
+   without the card, and the result must differ. If the same board passes with the card absent, the cell
+   measures the board, not the card. Record both verdicts in the commit message, with the harness md5 and
+   line count the two runs used; a number without its md5 is not quotable.
+2. **Any new key in a fixture must be known to the harness that reads it.** An unrecognised key is refused
+   for the whole file, not ignored for the one cell: one stray key takes every cell in that file out of the
+   run, and they read as absent rather than as broken. Add the key to `KNOWN_KEYS` in the same change that
+   starts using it.
+3. **A cell that claims two choices must show two windows.** A cell whose name claims a choice the player
+   makes has to print how many rows the window actually opened with and assert it equals the number of picks
+   it claims. The single-declaration-two-windows case and how the pump has to be driven are described above;
+   a cell that answers only the first window leaves the effect unwritten and reads as a card failure.
