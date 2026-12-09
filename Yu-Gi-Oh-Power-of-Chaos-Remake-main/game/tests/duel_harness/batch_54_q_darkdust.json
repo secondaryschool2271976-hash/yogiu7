@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2885,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "name": "2885 Dark Dust Spirit: flipped face-up, destroys every other face-up monster",
+   "note": "Text: Cannot be Special Summoned. During the End Phase of the turn this card was Normal Summoned or flipped face-up: Return it to the hand. When this card is Normal Summoned or flipped face-up: Destroy all other face-up monsters on the field. 2885 is placed face-down (c=11) and Flip Summoned; one face-up monster stands on each side, so both must leave and 2885 must stay.",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p1.field.0": 2885,
+    "p1.field.1": 0,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2885,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "name": "CONTROL 2885: same flip, the other two monsters face-down instead of face-up, so they survive",
+   "note": "Named control for the cell above: the one thing changed is the position of the two other monsters, face-up to face-down. The Flip Summon still happens, so a green here means the destruction above is the card's face-up-only clause and not the drive clearing the board. If the face-down monsters leave here, the control failed and the cell above proves nothing.",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p1.field.0": 2885,
+    "p1.field.1": 2555,
+    "p0.field.0": 2556
+   }
+  }
+ ]
+}
