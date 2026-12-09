@@ -1217,8 +1217,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return _find_any_in_piles(duel, p, [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE], targets) >= 0
 		2962: # Royal Magical Library: remove 3 Spell Counters -> draw 1
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.get_counter(duel, p, z, "spell") >= 3 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0
-		2965: # Chaos Command Magician (chain target negate)
-			return ev == "chain_negate" and bool(ctx.get("is_monster", false)) and bool(ctx.get("targets_single_monster", false))
+		2965: # Chaos Command Magician: "Negate any monster effects that target this 1 card". The two flags say a
+			# monster effect with one target; the printed clause also says the target is THIS card, so the entry's own
+			# target has to be this zone. Without the pair the arm negated any single-target monster effect on the
+			# board, including one aimed at a different monster (measured: lane_bucket2_i.json cell 2).
+			return ev == "chain_negate" and bool(ctx.get("is_monster", false)) and bool(ctx.get("targets_single_monster", false)) \
+					and int(ctx.get("target_p", -1)) == (p & 1) and int(ctx.get("target_z", -1)) == z
 		2966: # Paladin of White Dragon: Tribute -> SS BEWD from hand or Deck
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and _find_any_in_piles(duel, p, [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK], CustomDuelOps.NATIVE_BLUE_EYES) >= 0
 		2995: # Guardian Ceal: send 1 Equip equipped to it -> destroy 1 opp monster

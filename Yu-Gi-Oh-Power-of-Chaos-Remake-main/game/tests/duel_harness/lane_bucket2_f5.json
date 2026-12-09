@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "3025 Cyber Raider: an Equip Card on the field is destroyed by its Summon trigger",
+   "note": "Printed: When this card is Summoned: You can destroy 1 Equip Card on the field, or equip 1 Equip Card to this card. The fixture stages Cestus of Dagla (3011), an Equip Spell with no destruction protection, in P1 zone 5 linked to P1's monster, then fires the summon trigger. The Equip Spell must leave the field and reach the Graveyard. CORRECTION to the earlier declared-red cells in lane_bucket2_f.json: those used 2729 Fusion Sword Murasame Blade, which custom_duel_ops.gd:2932 makes indestructible by card effects while it is on the field, so the arm was working and the fixture card could not be destroyed. The temporary print inside the arm settled it: links populated, cr_has true, cr_destroy reached, callback pick {p:1,z:5}, destroy_zone returned false on 2729's own protection.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3025,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3011,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 1,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3025,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:3011": true
+   }
+  },
+  {
+   "name": "CONTROL 3025: without an equip link on the board nothing is destroyed",
+   "note": "Named control: the same board and the same summon trigger with no preequip link, so the Equip Spell is on the field but not equipped. The printed clause targets an Equip Card on the field, which this is not, so nothing may be destroyed. Nothing changes by design, which is what allow_static_expect declares.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3025,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3011,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3025,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p1.field.5": 3011,
+    "p1.grave.has:3011": false
+   }
+  }
+ ]
+}

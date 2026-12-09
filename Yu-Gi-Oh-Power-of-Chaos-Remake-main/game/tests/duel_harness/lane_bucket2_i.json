@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "2965 Chaos Command Magician: a monster effect that targets THIS card is negated",
+   "note": "Printed: Negate any monster effects that target this 1 card. Same cell as lane_bucket2_g.json cell 1, with the entry's own target now declared (target_p 0, target_z 0 = the Magician's zone) because the gate was fixed to read it. Delta: the entry's negate bit (chainneg.0) is 0 before the act and 1 after.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2965,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_monster": true,
+     "targets_single_monster": true,
+     "target_p": 0,
+     "target_z": 0,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "chainneg.0": true
+   }
+  },
+  {
+   "name": "CONTROL 2965: the same monster effect aimed at ANOTHER monster is not negated",
+   "note": "Named control for the fixed gate: identical link and flags, but the entry's target is P1's own monster (target_p 1, target_z 1) rather than the Magician. The printed clause is about effects that target this card, so the negate bit must stay 0. Static by design.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2965,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_monster": true,
+     "targets_single_monster": true,
+     "target_p": 1,
+     "target_z": 1,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 1
+    }
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "chainneg.0": false
+   }
+  }
+ ]
+}
