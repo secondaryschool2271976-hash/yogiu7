@@ -163,3 +163,33 @@ the moment placement lands; its two trap labels have to be read off its `PROMPT 
 
 Rule carried from the parent: a fix that is not measured before the build is documented as
 code-fixed-unmeasured and stays out of the changelog.
+
+## 6c. 2919 Formation Union MEASURED (host pick)
+
+Cell: `tests/duel_harness/lane_choose_field_2919.json` (three cells). Board: 2989 Metallizing Parasite - Lunatite
+face-up in P0 zone 0, card 2000 in zone 1 and card 81 in zone 2 as the two legal hosts, 2919 face-up in S/T zone 5,
+zones 6-9 free. 2989 has an EMPTY `UNION_PAIR_IDS` list, so every face-up monster is a legal host and the window
+really has two rows. Only the equip branch is reachable on this board (no Union is already equipped), so the
+"Yes: equip / No: unequip" gate does not open and the cell measures the host pick alone. (Section 6b said the cell
+would need `answers: [1]` for that gate; it does not, on this board.)
+
+Run as two files to fit the per-call time budget (the 3-cell file is 100 s on this box, 31 s a cell): the pair
+`lane_choose_field_2919_pair.json` and the control `lane_choose_field_2919_ctl.json`. Both helper files are scratch
+and are not committed.
+
+Measured, EXIT 0 both runs:
+
+- pick Blue-Eyes -> `PROMPT options: ["Blue-Eyes White Dragon (yours)  ATK 3000", "Red-Eyes B. Dragon (yours)  ATK 2400"]`,
+  then `p0.field.0 == 0`, `p0.field.6 == 2989`, `p0.equip_link.6 == 2989`, `p0.equip_link_tgt.6 == 2` - GREEN, 4 asserted.
+- pick Red-Eyes -> same window, `p0.equip_link_tgt.6 == 1` - GREEN, 4 asserted.
+- must-fail control (Red-Eyes pick claiming `equip_link_tgt.6 == 2`): `CONTROL OK: false expectation failed as
+  intended` - GREEN control.
+
+Two facts that cost a run each and are worth keeping:
+
+- The rows are ordered by ATK, not by zone, because `fu_do_eq` calls `choose_zone_then` with `prefer_highest = true`.
+  Row 0 is the highest-ATK host, so a cell must key its expectation to the label it picked, not to a zone number it
+  assumed from the fixture. Reading `p0.equip_link_tgt.Z` (target_p*10 + target_z) is what makes the host assertable
+  at all; a host in zone 0 would read 0 and be indistinguishable from "no link".
+- Card 2000 is Blue-Eyes White Dragon (ATK 3000) and card 81 is Red-Eyes B. Dragon (ATK 2400) in this card set - the
+  opposite of what the ids suggest by size. The 2529 and 2516 cells were already right because they assert zones.
