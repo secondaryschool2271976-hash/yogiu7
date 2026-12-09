@@ -1250,3 +1250,12 @@ false, so "the flag is gone" is asserted as `false` rather than as a missing key
    race predicate reads. A row built with a constant `15 << 20` is a WARRIOR to the engine no matter what `type_id`
    says, so a Fiend-only target predicate refuses it and the card cannot target itself or its own copies. 3705 was
    built that way and shipped in 505239d5; the clear cell caught it because the only legal target was a second copy.
+
+## When the only claim available cannot catch a defect: `weak_claim`
+
+When a cell's only available claim cannot catch a defect in the card it names, it says so with
+`weak_claim: "<why>"`. The cell still runs and still asserts - a red stays a red - but the trailer
+buckets it WEAK and prints the reason, and the census counts it in its own bucket, never as a pass.
+The sweep family is the case it exists for: 848 cells whose single claim is that the set card is
+still in field zone 5 after the turn. That passes for any card that can be set, so it says nothing
+about the card's effect, and a green there is a green about the board.
