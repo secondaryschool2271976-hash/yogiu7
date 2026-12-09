@@ -1,11 +1,11 @@
 # SHIP-QUEUE — 2026-12-09 · فرع `build-135`
 
-التيب وقت كتابة السطور دي (قبل كوميت الدفتر نفسه): `a8ac24238ece8edd40ea6a3f3b0e71e6bca02d8f` على
-`refs/heads/build-135`، مقروء من `git ls-remote origin refs/heads/build-135` الساعة 13:10 ومقارن بـ`git rev-parse HEAD`
+التيب وقت كتابة السطور دي (قبل كوميت الدفتر نفسه): `dee896fa29c970894cf500fed5c94bd0ad15386a` على
+`refs/heads/build-135`، مقروء من `git ls-remote origin refs/heads/build-135` الساعة 13:21 ومقارن بـ`git rev-parse HEAD`
 على نسخة نضيفة. (الدفتر ده اتكتب أول مرة على `f62fbec3`، وبعدها الفرع اتحرك.)
 
 **التاج والفرع:** `refs/tags/build-135` = `f43852a98bd7da55dcba3c619b350b3764cfc5f0`، والفرع قبله بـ
-**697** كوميت (`git rev-list --count refs/tags/build-135..HEAD` = 697 على `a8ac2423`). التاج شايل نفس نص الإصدار
+**703** كوميت (`git rev-list --count refs/tags/build-135..HEAD` = 703 على `dee896fa`). التاج شايل نفس نص الإصدار
 `0.1.0-Abdo.135`، وده السبب إن نص الإصدار اترفع لـ`0.1.0-Abdo.136` في كوميت منفصل: بيلد يتقطع من الفرع
 كان هيقول للاعب نفس النص اللي شايله، فمش هيقدر يقولنا إذا كان نزّل الجديد ولا لأ.
 
