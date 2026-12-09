@@ -1,4 +1,26 @@
-# Headless duel harness (dev tool)
+
+## Read this first: a fusion cell without `picks` is unmeasured, not red
+
+The choice-fusion family - 258 cell shapes in 82 files - was recorded as blocked by the instrument. It was not:
+those cells never drove the step after the list. The engine asks which monsters to use as material (message 92
+for two, 93 for three) and a cell that declares no `picks` never taps them, so the activation is cancelled and
+the cell ends with the spell still in hand. A cell in that shape is UNMEASURED; its red names no card.
+
+The proof is a pair, not a single green: the same board twice, 2545 Dark Paladin with two Dark Magicians in
+hand, one material clicked in each run - the first copy in one, the second copy in the other. Both are GREEN,
+and the graveyard says which copy was consumed (34 in the first run, 2034 in the second) with the other one
+left in hand. A single green would only show that the fusion completes; the pair shows the choice is respected.
+
+Three hypotheses died on this question, kept here so nobody revives them:
+
+- `closed=-1` as a real close value: it was never a measurement. `closed` was read from `duel.get("answer")`, a
+  field that does not exist, so the line printed the absence of a field on every pick. Under
+  `list_close_capture` the engine accepts the row (`closed=0`).
+- A prompt opening after the close while the pump answers once per cell: measured, `dialog_open={}` and
+  `list_open=false` after the close, nothing left open.
+- Row 0 colliding with the engine's "nothing chosen" sentinel: refuted - the passing 2545 cells pick row 0 and
+  fuse. The experiment that seemed to refute it earlier was corrupted: it restored a value of 0 onto a field
+  that was already 0, so it tested nothing. Invalid is not negative.
 
 ## Harness lineage: which md5 is which (2026-12-08)
 
