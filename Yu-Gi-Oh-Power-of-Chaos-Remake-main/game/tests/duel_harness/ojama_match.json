@@ -170,11 +170,6 @@
 "p0.banish.has:2999": false,
 "p0.hand.count": 7
 },
-"list_picks": [
-0,
-0,
-0
-],
 "needs_prompt": true
 },
 {
@@ -218,11 +213,6 @@
 []
 ],
 "needs_prompt": true,
-"list_picks": [
-0,
-0,
-0
-],
 "act": {
 "p": 0,
 "card": 3181,
@@ -241,6 +231,7 @@
 },
 {
 "name": "3181 control: Extra Deck expectation inverted (must fail)",
+  "note": "The declared list_picks is never consumed on this route (PUMP GAP: 1 of 1 declared list_picks were never used). It is KEPT on purpose: a control that loses a declaration is a different claim, and a harmless surplus declaration on a control is better than a control quietly rewritten. Do not delete it.",
 "grave": [
 [
 3181
