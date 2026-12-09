@@ -1093,3 +1093,11 @@ curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/release
 - **دوكس بس (مفيش كود):** `lane-spells-3 3f9521e9` (شكل الـdesignate عبر الجانبين لـ2897/2924 كمسار للتجربة، غير مقيس)، `lane/flip-2 d9bdf2dd` (جدول الـ31 كارت، وعيب deck-summon عند زوج take/put في `special_summon_from_pile`، ورفض 1521 كبند تسليم)، و`lane/hero-cells-13-24 155eb2e4` (باكيت 8: خلايا vanilla خضرا، و2586 محتاج إعادة رن).
 - **لسه بره الشجرة:** خلايا الفروع (القاعدة: ماتدخلش لحد ما تترنّ على الـpin الحالي)، و**إصلاح `2773 Burst Breath`** (`68a05a3a`: البوابة والاختيار على Pyro بدل Dragon، مقيس الاتجاهين عند الفرع) — **مش في `release/next` ومش في 1.3.10**، ومحتاج رن على الـpin الحالي قبل الدمج. و`traps-2` لسه مايقدرش يدفع.
 - `hero-cells` عدّل `NOTES.md` في فرعه (قسم 11.14 عندهم) — **ماخدناهوش**؛ الحقيقة مسجلة هنا بدل ما نخلط ترقيم الملف.
+
+### 11.74 مفتوح للصباح (قرار 09:00) — مفيش حاجة اتعملت الليلة
+
+1. **Launcher Windows فشل على التاج `v1.3.10` — وده مش انحدار 1.3.10.** الـjob `48411216042` (Build Windows Launcher) فشل في الخطوة 4 «Comprobar fuentes publicables»: فحص سياسة الملفات العامة بيرفض الريبو. **الملفات دي كانت على `release/next` قبل التاج**، فالـjob ده كان بيفشل على أي تاج. الملفات بالاسم:
+   `docs/elemental-hero-audit-2026-12-09.md`، `docs/lane-flip-1-2026-12-09.md`، `docs/lane-harness-instrument-2026-12-09.md`، `docs/lane-hero-cells-13-24-2026-12-09.md`، `docs/lane-heroes12-2026-12-09.md`، `docs/lane-heroes12-hook-map-2026-12-09.md`، `docs/lane-heroes12-summon-sweep-2026-12-09.md`، `docs/lane-spells-2-2026-12-09.md`، `docs/lane-traps-2-2026-12-09.md`، `docs/rig-notes/2026-12-09-3687-dreadnought-master.md`، `docs/rig-notes/2026-12-09-continuous-flag-ownership.md`، `docs/rig-notes/harness-runs.md`، `docs/rig-notes/timer-rig.md`، `game/assets/cards/face_text_candidates.json`، `game/assets/cards/face_text_census.json`.
+   **القرار لصاحب الشغل:** (أ) تشيل/تنقل الملفات دي من الفرع، وده معناه تاج جديد على شجرة نضيفة؛ (ب) توسّع قائمة السياسة لو الدوكس دي المفروض تبقى عامة. **مفيش حاجة اتعملت الليلة.**
+   **مش بيوقف** بناء الأندرويد ولا نشر `v1.3.10`.
+2. **2773 Burst Breath** (`68a05a3a` على فرع traps-2: البوابة والاختيار على Pyro بدل Dragon، مقيس الاتجاهين عند الفرع): **مايتدمجش في شجرة متشحنة الليلة**؛ محتاج رن على الـpin الكانوني الأول. في طابور 09:00.
