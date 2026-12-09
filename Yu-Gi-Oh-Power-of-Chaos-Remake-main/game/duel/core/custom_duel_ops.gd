@@ -125,7 +125,7 @@ const FAVORITE_IDS := [2683]
 ## Banderas enteras de zona que viajan en op 11 (indice = codigo del paquete).
 const ZONE_FLAG_KEYS := ["lv_bonus", "unaffected_until_turn"]
 const EYES_RESTRICT_IDS := [730, 1334, 2614]
-const SPHINX_IDS := [2835, 2909, 2910]
+const SPHINX_IDS := [2835]
 const GADGET_IDS := [1409]
 const MAGNET_IDS := [737, 756, 800]
 
