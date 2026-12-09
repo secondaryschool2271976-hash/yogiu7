@@ -174,3 +174,27 @@ primitive (battle-phase skip), so it should not be started as a cell.
 Numbers to quote: **4 of 14 have effect code (3902, 3906, 3907, 3914); 10 are paper only.**
 Of the 4 with code, all have cells and all cells are green in this pass, with the two caveats
 above (no red run for 3902, brunhilde green across two runs rather than one).
+
+## 5. The 3902 red control (the half that was missing)
+
+One line, one run: `_bifrost_resolve(duel, p)` replaced by a comment inside the 3902 branch of
+`custom_effects_spells.gd:resolve`, nothing else touched, then the same file re-run on the same
+pack and harness. Result:
+
+    BF-A       expected 3800, got 2300  -> RED
+    BF-A-ONE   expected 2800, got 2300  -> RED
+    BF-A-CONTROL expected 2300, got 2300 -> GREEN (correct: it claims no gain)
+    FILE END declared=3 executed=3 failed_scenarios=2 unmeasured=0
+    EXIT code=1
+
+So the two green arms go red when the resolver is removed and the control does not, which is
+the discrimination the cells were missing. Source restored afterwards (`git status` clean,
+`_bifrost_resolve(duel, p)` back in place) and the green run of section 3 stands as the
+measured state.
+
+**3902 status: green cells plus a red control. The clause fires through the engine's own S/T
+path, tracks the banished count across 0/1/3, and the cells are shown to be able to fail.**
+
+Note on the readers used here: every key in `bifrost_cells.json` is `p0.atk.0`, which reads the
+engine's own ATK value, not `pN.canatk` (a custom-only predicate). No RED in this lane comes
+from a custom-predicate read on a native card.
