@@ -1,0 +1,4 @@
+{"scenarios":[
+ {"name":"2782 Cave Dragon cannot be Normal Summoned while you control a monster. Printed: 'Cannot be Normal Summoned while you control a monster. This card cannot declare an attack unless you control another Dragon-Type monster.'","lang":"e","hand":[[2782],[]],"field":[[{"card":37,"zone":0,"c":0}],[]],"act":{"p":0,"kind":"can_normal","card":2782},"allow_static_expect":true,"expect":{"p0.cannormal.2782.0":false}},
+ {"name":"CONTROL 2782: with an empty field the same Normal Summon is allowed (the claim above must fail)","lang":"e","hand":[[2782],[]],"field":[[],[]],"act":{"p":0,"kind":"can_normal","card":2782},"allow_static_expect":true,"expect":{"p0.cannormal.2782.0":false},"expect_fail":true}
+]}

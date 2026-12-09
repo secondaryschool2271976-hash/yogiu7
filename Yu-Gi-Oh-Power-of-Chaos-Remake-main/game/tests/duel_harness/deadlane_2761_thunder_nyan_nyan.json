@@ -1,20 +1,21 @@
 {
  "scenarios": [
   {
-   "name": "2761 Thunder Nyan Nyan with a non-LIGHT monster on its own side: destroyed. Printed: 'If there is a non-LIGHT monster on your side of the field, destroy this face-up card.'",
+   "name": "2761 Thunder Nyan Nyan, placed after the setup's enforce pass, destroyed once a non-LIGHT monster (37) is on its own side. Printed: 'If there is a non-LIGHT monster on your side of the field, destroy this face-up card.'",
    "lang": "e",
    "field": [
     [
-     {
-      "card": 2761,
-      "zone": 0,
-      "c": 0
-     },
      {
       "card": 37,
-      "zone": 1,
+      "zone": 0,
       "c": 0
      }
+    ],
+    []
+   ],
+   "summon_post": [
+    [
+     2761
     ],
     []
    ],
@@ -24,27 +25,28 @@
     "turn_p": 0
    },
    "expect": {
-    "p0.field.0": 0,
-    "p0.grave.has:2761": true
+    "p0.grave.has:2761": true,
+    "p0.field.1": 0
    },
    "allow_static_expect": true,
-   "note": "The setup's own continuous-enforce pass already destroys 2761 before the act runs (see the run's before: line), so this cell asserts the resulting board as a declared static value; the control proves the LIGHT condition is what decides it."
+   "note": "summon_post keeps the declared card out of the FIELD ENTRY LOST guard, but the setup's enforce pass runs AFTER summon_post placement (the run's before: line already shows gy=[2761]), so the destruction happens before the act and there is no delta. Declared static: the claim is the resulting board, and the control shows the LIGHT condition is what decides it."
   },
   {
-   "name": "CONTROL 2761: the other monster is LIGHT (2000), so the clause does not fire and 2761 stays (must fail)",
+   "name": "CONTROL 2761: the companion is LIGHT (2000), so 2761 stays and the same claims must fail",
    "lang": "e",
    "field": [
     [
      {
-      "card": 2761,
+      "card": 2000,
       "zone": 0,
       "c": 0
-     },
-     {
-      "card": 2000,
-      "zone": 1,
-      "c": 0
      }
+    ],
+    []
+   ],
+   "summon_post": [
+    [
+     2761
     ],
     []
    ],
@@ -54,12 +56,12 @@
     "turn_p": 0
    },
    "expect": {
-    "p0.field.0": 0,
-    "p0.grave.has:2761": true
+    "p0.grave.has:2761": true,
+    "p0.field.1": 0
    },
    "expect_fail": true,
    "allow_static_expect": true,
-   "note": "The setup's own continuous-enforce pass already destroys 2761 before the act runs (see the run's before: line), so this cell asserts the resulting board as a declared static value; the control proves the LIGHT condition is what decides it."
+   "note": "summon_post keeps the declared card out of the FIELD ENTRY LOST guard, but the setup's enforce pass runs AFTER summon_post placement (the run's before: line already shows gy=[2761]), so the destruction happens before the act and there is no delta. Declared static: the claim is the resulting board, and the control shows the LIGHT condition is what decides it."
   }
  ]
 }

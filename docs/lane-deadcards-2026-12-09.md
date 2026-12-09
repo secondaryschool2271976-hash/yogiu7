@@ -342,24 +342,46 @@ card that measures what the existing handler actually does.
 | id | card | state |
 | --- | --- | --- |
 | 2623 | Proto-Cyber Dragon | **MEASURED GREEN** - `deadlane_2623_proto_cyber_dragon.json` |
-| 2761 | Thunder Nyan Nyan | handler works, but the fixture cannot declare the board it needs (section 11a) |
+| 2761 | Thunder Nyan Nyan | **MEASURED GREEN** via `summon_post`, static (section 11a) |
+| 2782 | Cave Dragon | **MEASURED GREEN** for the Normal Summon clause (section 11c); the attack clause needs the battle driver |
 | 2665, 2723, 2761, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 | rest | queued, ladder-deck order |
 
-### 11a. 2761 Thunder Nyan Nyan - the handler works, and the fixture cannot express the cell
+### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
 
 Printed: "If there is a non-LIGHT monster on your side of the field, destroy this face-up card." The handler is the
-`cid == 2761` arm in `on_continuous_enforce` (`custom_effects_monsters_1.gd:2984`), and it fires during the scenario
-setup's own enforce pass: a cell declaring 2761 beside 37 Gaia (EARTH) reads
-`before: ... field={1: "37@2300"} gy=[2761]` - the card is already destroyed before any act runs. The harness then
-refuses the cell ("FIELD ENTRY LOST AT SETUP ... declared 2761 ... board now holds 0", "BOARD NOT LOADED"), so no
-verdict is possible, not even a static one.
+`cid == 2761` arm in `on_continuous_enforce` (`custom_effects_monsters_1.gd:2984`).
 
-The control does measure: 2761 beside 2000 (LIGHT) survives, `p0.field.0 == 2761`, `p0.grave.has:2761` false, and the
-must-fail control is GREEN.
+First attempt declared 2761 as a `field` entry beside 37 Gaia. The setup's own enforce pass destroyed it before the act,
+and the harness refused the cell: "FIELD ENTRY LOST AT SETUP ... declared 2761 ... board now holds 0", "BOARD NOT
+LOADED". No verdict was possible.
 
-What a cell would need: a way to declare the board the card must react to *after* the setup enforce pass, or an
-allowance for a field entry the setup itself destroys (the value it asserts is the destruction, not a placement).
-Named here rather than forced, because the alternative is a cell that measures another zone.
+The instrument lane pointed at `summon_post`, which places cards after the deal and is not walked by that guard. That
+works around the refusal - and it also shows the ordering: the run's `before:` line already reads `gy=[2761]`, so the
+setup enforce pass runs *after* `summon_post` placement. The destruction is therefore still pre-act and there is no
+delta to point at, which is why the cell declares `allow_static_expect`.
+
+`deadlane_2761_thunder_nyan_nyan.json`, two cells:
+
+| cell | claim | verdict |
+| --- | --- | --- |
+| 37 Gaia (EARTH) on P0's field, 2761 via `summon_post`, Standby tick | `p0.grave.has:2761` true, `p0.field.1 == 0` | GREEN, asserted=2 |
+| 2000 (LIGHT) instead, same claims, must fail | the same two claims | GREEN as a control |
+
+`--control`: `controls=2 caught=2 holes=0`. A delta would need the `place_after_setup` step the instrument lane offered.
+
+### 11c. 2782 Cave Dragon - Normal Summon clause measured
+
+Printed: "Cannot be Normal Summoned while you control a monster. This card cannot declare an attack unless you control
+another Dragon-Type monster." Both arms are custom (`custom_effects_monsters_1.gd:178` for the summon gate, `:3142` for
+the attack gate), so the custom predicate is the implementation here and asserting it is measuring the rule, not a
+reader blind spot.
+
+`deadlane_2782_cave_dragon.json`: with 37 Gaia on P0's field and 2782 in hand, `p0.cannormal.2782.0 == false` (GREEN,
+the run prints `can_normal_summon(2782)=false`); with an empty field the same claim is the must-fail control and the run
+prints `can_normal_summon(2782)=true`. `--control`: `controls=1 caught=1 holes=0`. Declared static because `can_normal`
+is a read-only act.
+
+UNMEASURED: the attack clause. It needs the battle driver that declares an attack, the same one 396/397/421/634 wait on.
 
 ### 11b. 2623 Proto-Cyber Dragon - measured
 
