@@ -760,6 +760,30 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	# Fusion summon signal: a flag BESIDE kind, never instead of it. 2560 Infernal Rage gates on kind == "special"
 	# and a native fusion raises the hook with exactly that kind, so changing the kind here would silence a card
 	# that works today. Cards that print "When/If this card is Fusion Summoned" are dispatched from this flag.
+	# KNOWN-WRONG READ, RECORDED 2026-12-09 (engine is right, this reader is not; no cell can go red for it yet).
+	# is_fusion_summon answers "was this a Fusion Summon" from zone bit 14. Bit 14 is NOT a summon-type record: it is
+	# the engine's "this monster was properly summoned" record, read by duel_port_e.gd f56b9e0 to decide revive
+	# legality (bit set -> the card may come back from the GY, clear -> it may not). Its only two writers are op 0x92
+	# (duel_port_d.gd f54afa0, generic flags, b&1) and custom_duel_ops.gd:3214-3219, which stamps it for ANY card
+	# summoned from the Fusion pile - including the ten non-fusion routes through special_summon_from_pile (2600
+	# Magical Scientist, 2607 Metamorphosis, 2608 Millennium Ankh, 2548 Dimension Fusion Destruction, 2560 Infernal
+	# Rage, 2790 Lava Golem, 2655 The Eye of Timaeus, 2656 The Fang of Critias, 3290 Miracle Contact, 3295 Neos
+	# Fusion) and 3687's printed tribute Special Summon, measured (log pin8_3687b_w2.log: "stamp loc=FUSION p=0 z=1
+	# cid=3687 before=0x7eb"). The write is deliberate: taking it away would break revive legality for all of them.
+	#
+	# NO REACTOR IS REACHABLE TODAY, so nothing is broken right now: 3250, 3267 and 3266 print "Must be Fusion
+	# Summoned and cannot be Special Summoned by other ways" and the engine refuses every non-fusion route
+	# (measured: can_special_summon=false, pin8_3250_red.log); 3233 has no such line but no route in the tree
+	# summons it without materials, and its trigger needs a material count that a non-fusion summon clears to 0.
+	#
+	# THIS BECOMES URGENT THE DAY a card that reacts to a Fusion Summon WITHOUT a "must be Fusion Summoned" line is
+	# added AND a non-fusion route above can reach it: that card will fire its Fusion-Summon clause for a Special
+	# Summon. The fix is a real marker written on BOTH fusion routes (the native Polymerization path and
+	# _note_fusion_materials) and read HERE instead of bit 14. Key the marker by card instance, or by zone AND clear
+	# it on leave in the same change - fused_ids is zone-keyed and never erased, and a fusion leaving while another
+	# monster arrives in the zone is already an open row; do not build that bug twice.
+	# The two fixtures that would have shown it (a board that cannot occur) are uncommitted in a scratch worktree,
+	# deliberately not in this tree.
 	var fusion_summoned: bool = z >= 0 and z < 5 and CustomDuelOps.is_fusion_summon(duel, p & 1, z, cid)
 	if fusion_summoned:
 		CustomDuelOps.set_zflag_net(duel, p & 1, z, "fusion_summoned", true)
