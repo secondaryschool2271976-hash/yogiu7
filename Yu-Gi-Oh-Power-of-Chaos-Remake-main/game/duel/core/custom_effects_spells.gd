@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3912, 3911
+	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3912, 3911, 3910
 ]
 
 
@@ -587,6 +587,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.count_faceup_id(duel, p, 2561) > 0
 	if cid == 3902: # Rainbow Bridge Bifrost: needs a face-up "Valkyrie" you control to point at
 		return not _bifrost_targets(duel, p).is_empty()
+	if cid == 3910: # Mischief of the Time Goddess, clause 2 only: "Cannot be activated as Chain Link 2 or higher."
+		# chain_depth reads the engine's own chain counter (0xa15fc0 on Core), so this is the same number the engine
+		# uses to decide where a link lands. The other three clauses are NOT written and are named in the card record:
+		# no response to the activation (no mechanism in this tree), the end-of-Battle-Phase skip to next turn's
+		# Battle Phase (no phase-jump facility), and the activation lockout that depends on it.
+		return CustomDuelOps.chain_depth(duel) <= 1
 	if cid == 3911: # Final Light: a multiple of 1000 payable, a "Valkyrie" in the GY to bring back, once per turn
 		return CustomDuelOps.can_hopt(duel, p, 3911) and CustomDuelOps.get_lp(duel, p) >= 1000 \
 				and not _fl_gy_by_name(duel, p).is_empty()
@@ -879,6 +885,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var t = CustomDuelOps.turn_number(duel)
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)
+		return true
+	if cid == 3910: # Mischief of the Time Goddess: clause 2 is the gate above; clauses 1, 3 and 4 are blocked on
+		# facilities this tree does not have (a way to suppress the opponent's chain window for one activation, and a
+		# phase jump to the start of the next turn's Battle Phase). The card resolves and goes to the GY with no
+		# effect until those exist, and the card record says exactly that rather than implying the card works.
 		return true
 	if cid == 3911: # Final Light: pay a multiple of 1000, revive that many differently-named "Valkyrie" monsters, then
 		# the opponent may revive up to that many monsters of 2000 ATK or less from their own GY. The amount is the

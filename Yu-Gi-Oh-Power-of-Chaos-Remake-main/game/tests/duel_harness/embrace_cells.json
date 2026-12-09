@@ -467,6 +467,88 @@
    "expect": {
     "p0.hand.has:3911": true
    }
+  },
+  {
+   "name": "MTG-A: with a chain already at link 2, Mischief of the Time Goddess refuses to activate.",
+   "note": "3910 clause 2. act.chain_entry writes a real link 1 and sets the engine's chain count (0xa15fc0) to 2, the same way the engine's own activation writes it, so chain_depth() reads 2 when can_activate runs. The claim is the refusal itself plus the card staying in hand.",
+   "hand": [
+    [
+     3910
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3910,
+    "loc": "hand",
+    "expect_can": false,
+    "chain_entry": {
+     "idx": 1,
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect": {
+    "p0.grave.has:3910": false
+   }
+  },
+  {
+   "name": "MTG-B: with a chain at link 1 only, the same card activates - the gate is depth 2 and higher, not any chain.",
+   "note": "Boundary for MTG-A on the same board: one link (count 1) must not refuse. Without this a gate that refused on any chain at all would still show MTG-A green.",
+   "hand": [
+    [
+     3910
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3910,
+    "loc": "hand",
+    "expect_can": true,
+    "chain_entry": {
+     "idx": 0,
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect": {
+    "p0.grave.has:3910": true
+   }
+  },
+  {
+   "name": "MTG-A-CONTROL: the same activation with an empty chain resolves and the card goes to the GY.",
+   "note": "Control for MTG-A: identical board, identical activation, only act.chain_entry removed, so the refusal in MTG-A cannot come from the activation path itself.",
+   "hand": [
+    [
+     3910
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3910,
+    "loc": "hand",
+    "expect_can": true
+   },
+   "expect": {
+    "p0.grave.has:3910": true
+   }
   }
  ]
 }
