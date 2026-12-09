@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "2841 Wandering Mummy: the Main Phase activation flips it into face-down Defence Position",
+   "note": "Printed: You can flip this card into face-down Defense Position once per turn during your Main Phase. After you use this effect, rearrange the face-down Defense Position monsters in your Main Monster Zones, then return them in face-down Defense Position. The activation route (custom_effects_monsters_2.gd:1695, the FLIP_DOWN_CYCLE_IDS branch) is measured here: face-up Attack Position in, face-down out. The second sentence is NOT implemented - the same branch is a literal `pass` with the comment 'Wandering Mummy: shuffle face-down monsters', and no rearrange primitive exists anywhere in the tree (grep -rni 'rearrang|reorder_zones|swap_zones|shuffle_zones' over duel/ returns nothing), so the rearrange is a named gap, not a measured clause.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2841,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2841,
+      "loc": "field",
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.up.0": false
+   }
+  },
+  {
+   "name": "CONTROL 2841: a monster without the clause stays face-up through the same step",
+   "note": "Named control: the same activation step on Avian (2555), which has no flip-down clause. can_activate is false for it - declared on the step as can: false, so the refusal is the assertion - and its zone still reads face-up. Static by design.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2555,
+      "loc": "field",
+      "z": 0,
+      "can": false
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.up.0": true
+   }
+  }
+ ]
+}
