@@ -608,6 +608,109 @@
     ],
     []
    ]
+  },
+  {
+   "name": "WJ-A: Wotan's Judgment switches the hand Spell with the Deck's top card.",
+   "note": "3914, driven through the card's own resolve with an attack-declare ctx (act.ctx), because the attack_declare act declares the attack without answering the trap window - a run of that act left the board untouched and would have read green for the wrong reason. Claims here: the Spell 3053 left p1's hand, it is now in p1's Deck, . NOT claimed: the negation of the attack and the end of the Battle Phase - the first needs a real answered window, the second has no facility in this tree.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 3914,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3053
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3914,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 0,
+     "def_p": 1,
+     "atk_z": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p1.hand.has:3053": false,
+    "p1.deck.has:3053": true
+   }
+  },
+  {
+   "name": "WJ-A-CONTROL: the same activation with no attack-declare event is refused and nothing moves.",
+   "note": "Control for WJ-A: identical board and identical act, the event removed from the ctx, so can_activate refuses and neither the swap nor the GY move can happen.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 3914,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3053
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3914,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p1.hand.has:3053": true,
+    "p1.grave.has:3914": false
+   }
   }
  ]
 }

@@ -15,6 +15,7 @@ const IDS: Array[int] = [
 	3037, 3040, 3041, 3042, 3044, 3067, 3068, 3073, 3075, 3077,
 	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173, 3513,
 	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684,
+	3914,
 ]
 
 
@@ -85,6 +86,14 @@ static func handles(cid: int) -> bool:
 	return cid in IDS
 
 
+## 3914 Wotan's Judgment needs a Spell Card in the hand to switch with the top of the Deck.
+static func _wj_spell_in_hand(duel, p: int) -> bool:
+	for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		if CustomDuelOps.is_spell(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)):
+			return true
+	return false
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -102,6 +111,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 	match cid:
 		3513: # Tyrant Wing: equip to 1 face-up Dragon monster on the field
 			return not _tw_dragon_zones(duel).is_empty()
+		3914: # Wotan's Judgment: a monster is targeted for an attack, and there is a Spell in the hand to switch with
+			# the top of the Deck. The "end the Battle Phase" half has no facility in this tree (see the card record).
+			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p \
+					and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0 and _wj_spell_in_hand(duel, p)
 		3172: # Hero Counterattack
 			return _destroyed_ev(ev, ctx) and int(ctx.get("destroyed_p", -1)) == p and bool(ctx.get("destroyed_battle", false)) and int(ctx.get("destroyed_id", 0)) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0
 		3173: # Change of Hero - Reflector Ray
@@ -426,6 +439,18 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.tribute_zone(duel, p, eh_b)
 					CustomDuelOps.destroy_zone(duel, opp, int(eh_t["z"]))
 					CustomDuelOps.damage(duel, opp, eh_dmg))
+			return true
+		3914: # Wotan's Judgment: switch the top card of the Deck with a Spell Card in the hand, shuffle, negate the attack
+			# The Deck's top card goes to the hand FIRST, then the chosen Spell goes on top, so the hand index the player
+			# picked is still the same card when it moves. NOT done: ending the Battle Phase, which this tree cannot do.
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, 0, p, CustomDuelOps.LOC_HAND)
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx), true, func(wi: int) -> void:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, wi, p, CustomDuelOps.LOC_DECK)
+				CustomDuelOps.shuffle_deck(duel, p))
+			var wj_az: int = int(ctx.get("atk_z", -1))
+			if wj_az >= 0 and wj_az < 5 and CustomDuelOps.zone_idx(duel, opp, wj_az) != 0:
+				ctx["negate_attack"] = true
+				CustomDuelOps.negate_attack(duel, p, opp, wj_az)
 			return true
 		3169: # Clay Charge: destroy the attacker and Clayman, 800 damage
 			var cc_az: int = int(ctx.get("atk_z", -1))
