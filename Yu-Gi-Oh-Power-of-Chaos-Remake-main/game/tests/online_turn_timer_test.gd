@@ -151,6 +151,31 @@ func _autoeend() -> void:
 	_advance(c, OnlineTurnTimer.STALL_SEC + 1.0, 1)
 	_check("control: el mismo rival sin paquetes da colgado a los 130 s", c.opponent_stalled,
 		"opponent_stalled=false sin paquetes, el instrumento no ve el colgado")
+	# Umbral calculado desde las constantes, nunca escrito a mano en dos sitios: con STALL_SEC=130 y
+	# TURN_LIMIT_SEC=120 da 2. Si las constantes se mueven, el umbral se mueve con ellas.
+	var threshold := int(ceil(OnlineTurnTimer.STALL_SEC / OnlineTurnTimer.TURN_LIMIT_SEC))
+	print("umbral calculado ceil(STALL_SEC/TURN_LIMIT_SEC) = %d" % threshold)
+	var s := OnlineTurnTimer.new()
+	var s_elapsed := 0.0
+	var s_autos := 0
+	var s_next := OnlineTurnTimer.TURN_LIMIT_SEC
+	var s_pulse := 0.0
+	while s_autos < threshold and s_elapsed < 1000.0:
+		var s_progressed := false
+		if s_pulse > 0.0:
+			s_progressed = true
+			s_pulse -= STEP
+		s.step(STEP, 1, false, false, false, false, s_progressed)
+		s_elapsed += STEP
+		if s_elapsed >= s_next:
+			s_autos += 1
+			s_next += OnlineTurnTimer.TURN_LIMIT_SEC
+			s_pulse = PULSE
+	# Red-before del arreglo: al llegar al umbral, el lado que se cierra solo ya tiene que estar
+	# perdido para el que espera. Hoy no lo esta, porque no existe ninguna cuenta de cierres.
+	_check("en el umbral (%d cierres automaticos) el rival esta dado por colgado" % threshold,
+		s.opponent_stalled,
+		"opponent_stalled=false tras %d cierres automaticos (%.0f s), umbral=%d" % [s_autos, s_elapsed, threshold])
 	_check("rival que solo cierra turnos acaba dado por colgado", t.opponent_stalled,
 		"opponent_stalled=false tras %d cierres automaticos en %.0f s, max stall_elapsed=%.1f < STALL_SEC=%.0f" % [
 			autos, elapsed, max_stall, OnlineTurnTimer.STALL_SEC])
