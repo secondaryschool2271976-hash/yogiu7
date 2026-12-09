@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "GAIA-3267 Great Tornado-style census for Gaia: Fusion Summoned from Avian 2555 (Elemental HERO) + Clayman 2558 (EARTH), its printed clause halves the ATK of one face-up monster the opponent controls and Gaia gains that amount. p1's Avian sits face-up at 1000 ATK and must read 500",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2555,
+     2558
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3267,
+    "p1.atk.0": 500
+   }
+  }
+ ]
+}
