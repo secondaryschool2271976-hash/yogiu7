@@ -521,6 +521,49 @@ static func zflags(duel, p: int, z: int) -> Dictionary:
 		st["zone_flags"][k] = {}
 	return st["zone_flags"][k]
 
+## "but banish it when it leaves the field": true when the copy in zone (p, z) must go to the banish pile instead of
+## the Graveyard. Read by the engine's 0x79 handler (duel_port_a.gd f4052b0), which is the one site every destruction
+## route passes through: native effect destruction (f54e250 -> f54de00), custom destroy_zone (-> f54de00) and battle
+## (f54cf50 -> 0x7a -> that handler's resolution). Armed by whichever effect put the copy on the field, on that copy's
+## own zone, so a flag can never outlive the copy: move_zone_state carries zone flags with the card, and the zone key
+## is cleared when the zone empties.
+## Armed per (player, card id) by whichever effect put that copy on the field, consumed by that copy's removal. A zone
+## flag cannot carry this: the engine ISSUES its removal message (0x79) and the caller clears the zone state
+## (clear_zone_state at custom_duel_ops.gd:2657 and duel_port_e.gd:144) before the queue drains, so by the time the
+## 0x79 handler runs the zone's flags are already gone - measured on 3709, where the handler saw
+## {"spell_immune": false} for a zone that carried banish_on_leave two frames earlier.
+static func arm_banish_on_leave(duel, p: int, cid: int) -> void:
+	var st = state(duel)
+	var tbl: Dictionary = st.get("bol_armed", {})
+	var k := "%d:%d" % [p & 1, cid]
+	tbl[k] = int(tbl.get(k, 0)) + 1
+	st["bol_armed"] = tbl
+
+
+static func banishes_on_leave(duel, p: int, z: int) -> bool:
+	var idx = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	# Valkyrie Erda (3908): "Any card destroyed by battle or card effect that would be sent to your opponent's GY is
+	# banished instead." That is a replacement for OTHER cards while Erda is face-up, so it cannot be armed per copy
+	# the way 3709's own rider is - the arming site would have to know which card is about to be destroyed. It is read
+	# at this same diversion point instead, for a card owned by the player opposite Erda's controller. Written inline
+	# rather than called from CustomEffectsMonsters2 because that module already calls into this file and a call back
+	# would close a cycle.
+	for _er_z in 5:
+		var _er_i: int = zone_idx(duel, 1 - (p & 1), _er_z)
+		if _er_i != 0 and raw_id(duel, _er_i) == 3908 and is_face_up(duel, 1 - (p & 1), _er_z):
+			return true
+	var st = state(duel)
+	var tbl: Dictionary = st.get("bol_armed", {})
+	var k := "%d:%d" % [p & 1, raw_id(duel, idx)]
+	var n := int(tbl.get(k, 0))
+	if n <= 0:
+		return false
+	tbl[k] = n - 1
+	st["bol_armed"] = tbl
+	return true
+
 
 ## El estado personalizado de un monstruo (ATK/DEF, banderas, contadores, trampa-monstruo) se guarda por "p:z".
 ## Si el motor lo cambia de zona (control), el estado viaja con el: se mueve la clave y el destino queda sin estado previo.

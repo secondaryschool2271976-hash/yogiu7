@@ -105,7 +105,7 @@
   },
   {
    "name": "ED-B (green): p1 resolves Dark Hole (335, engine native) while Erda is face-up on p1's side -> p0's destroyed monster is banished, not sent to its GY.",
-   "note": "Clause 3, card-effect route. This route is the one our destroy_zone owns, so it separates 'the clause is wrong' from 'the battle route never reaches the clause'. ED-B-CONTROL is the same Spell with Erda replaced.",
+   "note": "Clause 3, card-effect route. This route is the one our destroy_zone owns, so it separates 'the clause is wrong' from 'the battle route never reaches the clause'. ED-B-CONTROL is the same Spell with Erda replaced. MEASURED 2026-12-09 05:08: GREEN with the rider (03baeabf cherry-picked) plus the Erda read in CustomDuelOps.banishes_on_leave; the same cell was RED before both (card in the GY).",
    "hand": [
     [],
     [
@@ -218,8 +218,8 @@
    }
   },
   {
-   "name": "ED-A (green): p0's 2561 attacks p1's monster while Valkyrie Erda is face-up on p0's side -> the destroyed card is BANISHED, not sent to p1's GY.",
-   "note": "Clause 3, battle route, driven by the st_native 'attack' step (a real Battle Phase through the engine's own state machine), not ai_battle: ai_battle never lands an attack on this tree, so the earlier ED-A measured nothing. p1's monster reads 1500 (Erda's other clause) against p0's 2500, so only p1's card dies. Claim is the pile: p1.banish.has:2561 true, p1.grave.has:2561 false.",
+   "name": "ED-A (RED, measured 05:08): p0's 2561 attacks p1's monster while Valkyrie Erda is face-up on p0's side - the destroyed card still goes to p1's GY, because battle destruction does not pass the 0x79 handler the rider diverts at.",
+   "note": "Clause 3, battle route, driven by the st_native 'attack' step (a real Battle Phase through the engine's own state machine), not ai_battle: ai_battle never lands an attack on this tree, so the earlier ED-A measured nothing. p1's monster reads 1500 (Erda's other clause) against p0's 2500, so only p1's card dies. Claim is the pile: p1.banish.has:2561 true, p1.grave.has:2561 false. MEASURED 2026-12-09 05:08 with the rider in the tree (03baeabf cherry-picked) and the Erda read in banishes_on_leave: ED-B (Dark Hole, engine effect destruction) goes GREEN, this battle arm stays RED with p1.grave.has:2561 true. Battle destruction resolves through f4054b0/f544300 and never reaches f4052b0, so the diversion does not cover it. Kept red and renamed so it is not read as a passing clause.",
    "hand": [
     [
      1008

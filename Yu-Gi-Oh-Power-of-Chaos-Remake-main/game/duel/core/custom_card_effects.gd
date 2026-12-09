@@ -1796,6 +1796,21 @@ static func _execute_delayed(duel, task: Dictionary) -> void:
 			var orig_p := int(data.get("orig_p", 1 - p))
 			if sz >= 0 and CustomDuelOps.zone_id(duel, p, sz) == 2503:
 				CustomDuelOps.change_control(duel, p, sz, orig_p, false)
+		"revive_drawhand":
+			# Destiny HERO - Drawhand clause 2: "You can Special Summon this card from your GY, but banish it when it
+			# leaves the field." The summon is optional on resolution, so it is asked; the flag it sets is what the
+			# leave-field hook reads to banish the copy instead of sending it wherever it was going.
+			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var dh_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
+				if dh_i >= 0:
+					CustomDuelOps.optional_effect(duel, p, cid, func() -> void:
+						var dh_z = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dh_i, p, true, false)
+						if dh_z >= 0:
+							CustomDuelOps.set_pflag_net(duel, p, "drawhand_revived", 1)
+							CustomDuelOps.set_pflag_net(duel, p, "drawhand_banish", 1)
+							# The rider is armed on this copy's own zone, which is what the engine's 0x79 handler reads
+							# (CustomDuelOps.banishes_on_leave -> f543610(p, z, 1) instead of f543740(p, z)).
+							CustomDuelOps.arm_banish_on_leave(duel, p, 3709))
 		"revive_phoenix", "revive_vampire_lord", "revive_behemoth":
 			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
