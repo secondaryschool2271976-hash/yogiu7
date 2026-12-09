@@ -1,0 +1,91 @@
+{
+ "note": "2621 Obliterate!!! GY clause: 'If this card is sent from the S/T Zone to the GY: you can target 1 Forbidden One monster or Exodia card in your GY; add it to your hand.' Two halves: WHETHER (custom_card_effects.gd on_sent_to_gy, resolves with no ask) and WHICH (custom_effects_traps.gd 2621 sent_to_gy branch, first EXODIA_IDS match, no pick). YES+pick fails if EITHER half is missing; NO isolates the whether half.",
+ "scenarios": [
+  {
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2530,
+     2573,
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2621,
+    "loc": "grave",
+    "p": 0,
+    "steps": [
+     {
+      "op": "sent",
+      "card": 2621,
+      "from": 5
+     }
+    ]
+   },
+   "name": "2621 YES + pick: sent from the S/T zone to the GY, two Exodia pieces in the GY (2530, 2573): the player says Yes, picks the FIRST (2530), not the engine default (2573): 2530 is added, 2573 stays",
+   "answers": [
+    true
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2530": true,
+    "p0.hand.has:2573": false,
+    "p0.grave.has:2573": true,
+    "p0.canhopt.2621": false
+   }
+  },
+  {
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2530,
+     2573,
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2621,
+    "loc": "grave",
+    "p": 0,
+    "steps": [
+     {
+      "op": "sent",
+      "card": 2621,
+      "from": 5
+     }
+    ]
+   },
+   "name": "2621 NO: the same trigger, the player says No: nothing is added, both pieces stay in the GY, the once-per-turn mark is not taken",
+   "answers": [
+    false
+   ],
+   "expect": {
+    "p0.hand.has:2573": false,
+    "p0.hand.has:2530": false,
+    "p0.grave.has:2530": true,
+    "p0.grave.has:2573": true,
+    "p0.canhopt.2621": true
+   }
+  }
+ ]
+}
