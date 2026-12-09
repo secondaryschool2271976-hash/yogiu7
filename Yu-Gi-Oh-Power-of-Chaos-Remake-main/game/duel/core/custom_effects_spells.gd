@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915
+	3615, 3697, 3698, 3900, 3915, 3902
 ]
 
 
@@ -222,6 +222,41 @@ static func _heroic_zone(duel, p: int) -> int:
 			if hidx != 0 and CustomDuelOps.name_matches(duel, hidx, "heroic"):
 				return hz
 	return -1
+
+
+## Rainbow Bridge Bifrost (3902, printed password 99000003, anime text): the face-up "Valkyrie" monsters this player may point at.
+static func _bifrost_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for bf_z in 5:
+		var bf_idx: int = CustomDuelOps.zone_idx(duel, p, bf_z)
+		if bf_idx != 0 and CustomDuelOps.is_face_up(duel, p, bf_z) and CustomDuelOps.name_matches(duel, bf_idx, "valkyrie"):
+			out.append(bf_z)
+	return out
+
+
+## Monsters currently banished, both players. The printed text says "for each removed from play monster"
+## and names no side, so the count is every banished monster, not just the activator's.
+static func _bifrost_banished_monsters(duel) -> int:
+	var n: int = 0
+	for bf_p in 2:
+		for bf_i in CustomDuelOps.pile_count(duel, bf_p, CustomDuelOps.LOC_BANISH):
+			var bf_idx: int = CustomDuelOps.pile_idx(duel, bf_p, CustomDuelOps.LOC_BANISH, bf_i)
+			if bf_idx != 0 and CustomDuelOps.is_monster(duel, bf_idx):
+				n += 1
+	return n
+
+
+## One legal target is no choice, so it is applied; two or more and the player points at one.
+static func _bifrost_resolve(duel, p: int) -> void:
+	var bf_tg: Array = _bifrost_targets(duel, p)
+	if bf_tg.is_empty():
+		return
+	var bf_gain: int = 500 * _bifrost_banished_monsters(duel)
+	if bf_tg.size() == 1:
+		CustomDuelOps.add_stat_mod(duel, p, int(bf_tg[0]), bf_gain, 0, true)
+		return
+	CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "valkyrie"), false, false, func(pick) -> void:
+		CustomDuelOps.add_stat_mod(duel, p, int(pick["z"]), bf_gain, 0, true))
 
 
 static func handles(cid: int) -> bool:
@@ -483,6 +518,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return _rj_count(duel, p) >= 1 and not _rj_targets(duel, p, z).is_empty()
 	if cid == 3314: # Wrath of Neos: needs a face-up "Elemental HERO Neos" you control
 		return CustomDuelOps.count_faceup_id(duel, p, 2561) > 0
+	if cid == 3902: # Rainbow Bridge Bifrost: needs a face-up "Valkyrie" you control to point at
+		return not _bifrost_targets(duel, p).is_empty()
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -762,6 +799,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
+		_bifrost_resolve(duel, p)
+		return true
 	if cid == CustomDuelOps.ORICHALCOS_ID: # The Seal of Orichalcos
 		CustomDuelOps.mark_opd(duel, p, CustomDuelOps.ORICHALCOS_ID)
 		var seal_zones: Array = []
