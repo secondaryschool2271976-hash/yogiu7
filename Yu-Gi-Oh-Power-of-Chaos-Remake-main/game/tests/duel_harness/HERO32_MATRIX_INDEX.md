@@ -149,5 +149,7 @@ with the cell that contradicts them, and the row above is left as it was written
 | 3224 | `probe_lane3545_bounce.json` :: the same bounce with the native id 81 | GREEN | so the Extra Deck landing is the extra-pool id (2620 >= 2500) and not a `bounce_zone` defect: the matrix row stands for native ids, and the `hero19_riders` cell needs a native target |
 | 3223 | `hero_dark.json` :: the negation targets a face-up Effect Monster | UNMEASURED, cell defect | the cell leaves the target window to the engine (`AUTO-ANSWERED PROMPT ... 'Choose the target'`). `hero_lane3545_dark.json` answers it with `prompt_pick: "Heat"` and is GREEN (2000 -> 1600, negated flag set), with a face-down control and a BEFORE cell |
 
-One data row found while settling 3210: **2726 Second Coin Toss is typed 0x16 (Spell)** in
-`assets/cards/extra_cards.json` (`prop` 23592960). Every `is_trap` lookup answers no for it. Not fixed here.
+No mis-typed row in the pool: checked all 883 rows of `extra_cards.json` by passcode against YGOPRODeck's card
+dump - zero Spell/Trap/Monster mismatches. 2726 Second Coin Toss is a Continuous Spell in the print, so the pool row
+is right; the wrong type was in `hero19_riders.json`'s filler note, which calls 2521/2522 "the 40 stand-in Traps"
+when 2522 is Brain Control, a Normal Spell.
