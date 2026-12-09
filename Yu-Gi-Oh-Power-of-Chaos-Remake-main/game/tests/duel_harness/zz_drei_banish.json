@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "DREI 2533: banished off the field, the trigger stamps the grant on the Cyber Dragon you control",
+   "name": "DREI 2533: banished off the field by the ENGINE route, the trigger still stamps the grant on the Cyber Dragon",
    "field": [
     [
      {
@@ -18,7 +18,8 @@
    "act": {
     "kind": "field_banish",
     "p": 0,
-    "z": 0
+    "z": 0,
+    "route": "engine"
    },
    "confirm_answers": [
     true
@@ -30,7 +31,7 @@
     "p0.zflag.1.indest_battle": 1,
     "p0.zflag.1.unaffected_until_turn": 1
    },
-   "note": "The grant itself, read directly: Drei is banished off the field, the optional clause is answered Yes through the test hook, and the only Cyber Dragon left is zone 1, so the pick resolves on it with no list window. Both stamps carry the turn number (1 at setup), which is what makes them expire without a cleanup pass.",
+   "note": "The grant itself, read directly: Drei is banished off the field, the optional clause is answered Yes through the test hook, and the only Cyber Dragon left is zone 1, so the pick resolves on it with no list window. Both stamps carry the turn number (1 at setup), which is what makes them expire without a cleanup pass. ROUTE=ENGINE on purpose: this cell is the route check for the whole row. banish_zone does the custom bookkeeping and the engine removal does none, so a trigger that only fired on the custom route would look green in the other four cells and be dead in the game.",
    "prompt_pick": "",
    "prompt_pick_any": true
   },
