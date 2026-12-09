@@ -110,6 +110,14 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 - **Declared static and judged (the model to copy):** 3205's not-offered arm - allow_static_expect, counterfactual in the same file, GREEN, log line `NO DELTA, declared static by the fixture ... (p0.hand.has:2555)`.
 - **Controls asserting only 'unchanged':** the 3200/3216/3236/3265/3220 controls, 3233 E2 and E3, the five 3206 arms. Each carries its reason in the table; none is a card finding.
 
+## Engines: the 3206 arms on Kaiba and Joey
+
+3206 Neo Bubbleman was the one HERO row whose green stood on a single engine, so its file was run on all three.
+
+- **Yugi** (hero_3206_neobubbleman.json, 8 cells): 4 GREEN, 0 RED, 4 UNMEASURED - the cost arm, the name-clause summon, the Damage Step destroy and the Skill Drain summon green; the four arms whose acts move nothing unmeasured with their reasons.
+- **Kaiba** (same file, same 8 cells, harness add46f6a, tree 78138798): 4 GREEN, 0 RED, 4 UNMEASURED - the same eight verdicts cell for cell, no new red. The row is not engine-dependent.
+- **Joey**: NOT MEASURABLE, and not for any of the three card-side reasons. The cells place their boards with `field` and `hand`, which the Joey engine does not apply: the run reports FIELD ENTRY LOST AT SETUP on the first two cells and their reds blame the fixture, not the card. That is the same Joey instrument class already named in this project (the engine needs jfield/jplace/jgy/jst), so it is an instrument limit, never a card finding. The file is also slow under Joey (3 of 8 cells inside 110 seconds).
+
 ## Control that cannot discriminate
 
 - **3265 Divine Neos, cost-arm control** asserts `p0.grave.has:2521` false and 2521 is a filler id, so the control cannot fail for the reason its name states. The harness prints a fixture warning for it on every run. Fix or rename before it is trusted.
