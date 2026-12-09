@@ -527,6 +527,48 @@ Adding `run_until_idle(200)` alone was not enough (measured, still 8000), so the
 and it is the next thing to find. **Until it is found, a battle clause that depends on damage is measured through
 the `ai_battle` rig, not through `auto_turn`.**
 
+### `ai_battle`: `act.card` is the DEFENDER, `turn_p` is the ATTACKER's turn
+
+Read from the cell, not from a comment: `p20_flip_2603.json` declares
+`{"kind":"ai_battle","p":0,"card":2603,"loc":"field","z":0,"turn_p":1,"bp":true,"frames":120}` and expects
+`p1.lp == 7000`. Marshmallon (2603) sits face-down on P0's field, P1 attacks it, the flip deals 1000 to P1. The two
+fields therefore point at opposite sides: `p` / `card` / `z` name the monster being ATTACKED, and `turn_p` is the
+player whose turn it is, i.e. the attacker. The harness writes it as the turn bit and nothing else - `if
+act.has("turn_p")` sets bit 0 of `0xa133f2` (`duel_harness.gd:7012`) and the drive then runs the UI as that player.
+
+The failure this prevents (dead-cards lane, 2026-12-09): three battle probes copied this act and used `act.card` as
+the attacker with `turn_p` as its own turn. No battle was declared in any of them, and the control arm failed too,
+which is how the lane knew its shape was wrong rather than its cards. To declare an attack, name the DEFENDER in
+`act.card` and put the ATTACKER's turn in `turn_p`. `p20_flip_2603.json` is the worked example, and its second
+scenario (same act, `role: "control"`, `p1.lp == 8000`, the no-damage reading) is the arm that shows the damage line
+is measuring the battle and not the board.
+
+## Cross-side crops: ink from the other row is a pass-shaped failure
+
+Measured on the summon-animation rig, 2026-12-09. The two rows' zone rects are only 104 pixels apart in y and share
+x: `rect0` zone 2 = (525,352), `rect1` zone 2 = (525,248). A card face is taller than 104 pixels, so a scan of one
+row's zone rect can pick up ink from the other row's card. A cell that reads an EMPTY zone can therefore report a
+card, and one did: the old 2790 cell reported `identified=62` with first ink at f3 while the view table at the index
+it read said -1. The card was on the other row and the rect reached it.
+
+This is the worst direction of wrong: it fails toward a pass, so re-running the same cell reproduces the pass rather
+than catching it. Every cell that measures the opponent's side, and every cell whose crop is verified only by "it
+found ink", is exposed.
+
+What a cross-side cell must do: print its rect bounds against the card's drawn bounds as part of the verdict, so the
+overlap is visible in the log instead of trusted to have been eyeballed once. A fixed margin is not enough - the rows
+move with skin and resolution.
+
+**An evidence line prints the index the cell actually used, never a literal.** The same lane's `SHOTCROP` line
+printed `zone_id(duel, 0, _dest_zone)` hardcoded (`tests/summon_shot/summon_shot.gd:570` in this tree), so it
+printed `card=0` for a card that was on player 1: the measurement was right and the printed evidence was not, and
+printed evidence is what the next lane reads. A log that disagrees with the cell is worse than no log.
+
+**Numbering, settled:** duel player index, view-table index and crop-rect index are ONE numbering in this harness,
+proven by a zone map printed at shot time - duel1 z=2 = view1 z=2 = rect1 z=2 = the card, with duel0 empty across
+all five zones, and 2505 confirming the same for player 0. A cell does not need to translate between them; a cell
+that does is the bug.
+
 ## Three corrections, and the rule they share
 
 Three readings in one afternoon were wrong in the same way, and the next person should read this before trusting
@@ -550,6 +592,84 @@ Measured on the HERO census lane, not here: 3153 Lady Heat burns 8000 -> 7600 wi
 7800 with one, through that op. The `dev_scenario_start` flag in normal_duel.gd (scenario keys
 `start_phase`/`start_turn`) sets a STARTING state and is the same trap: it puts the panel and the engine in
 the Battle Phase on turn 2 for a rendered run, and it does not exercise phase entry.
+
+### Two definitions of one `f`-routine, and one of them is a stub
+
+An `f`-prefixed call can resolve to a stub in one class and the real implementation in another, and which one you
+get depends on the CLASS CHAIN, not on the name. `f402840` is declared twice: `duel/core/duel_decl.gd:33` is
+`_unported(0x402840)` - it bumps `unported_calls`, calls `finish()` and returns 0 - while
+`duel/core/duel_cmds.gd:479` is the real phase change (command ids 0x50-0x55). The chain is `DuelPrims` ->
+`DuelPortA` ... -> `DuelPortO` -> `DuelCmds`, and `DuelDecl extends DuelBase`, so `DuelDecl` is NOT in that chain
+and `eng.f402840` reaches the real one. A caller that reached the stub would get a phase that never moved and a
+green that measured nothing.
+
+The mitigation is worth more than the warning: the `enter_phase` step prints the phase it read before and after
+every call (`STEP enter_phase call=... phase=...`, then `STEP enter_phase DONE from=... want=... phase=...`), so a
+stub shows up as a line that never moves instead of a silent pass. An instrument that announces its own no-op beats
+a comment warning about it. This op's own proof is not written yet - it prints, and a run still has to show the
+phase move and a turn-two attack that needed it.
+
+## A prompt opened by a step that does not pump is a PUMP GAP, not a card verdict
+
+Measured on the HERO fusion lane, 2026-12-09. An optional prompt that opens inside a step which does not pump
+dialogs (`destroy`, `send_gy`, and anything after an `ai_battle` op's frames are done) stays open, the effect never
+resolves, and the cell reports RED with a PUMP GAP. The verdict then reads like a card defect when it is an
+instrument defect - the false-red class this file has hit three times.
+
+What to write instead:
+
+- put the prompt-opening step first, and follow it with a step that pumps - the `seq` lane's `next_turn` pumps every
+  frame with `dlg` defaulting to true and `dlg_ans` defaulting to 1, i.e. YES (`duel_harness.gd:9086`);
+- declare the answer as a scenario-level `"answers": [n]`, which is what the pump consumes;
+- declare NO answer and no `list_picks` that the prompt will not consume. An unconsumed declared answer is itself a
+  PUMP GAP red (`_pump_gap`, `duel_harness.gd:11516`), so a cell that over-declares fails for its declaration and
+  not for its card. One declaration is one verdict: the repeat is printed and not counted twice.
+
+**A prompt that opens inside an op that does not pump is answered by the engine's default, not by the cell.** The
+window stays open, the enclosing op's loop is not looking at it, and the engine answers it itself - so a cell that
+measures that prompt is measuring the default, not the player's answer. The workaround is to drive the hook the
+prompt opens from directly instead of through the enclosing op, and a cell that does so must say it in its name or
+its `record_reason`: that is a real fidelity loss and it belongs in the verdict, not in a lane's notes.
+
+The shape is worth more than the instance, because the instance is contested: the `st_native` attack op DOES read
+`dlg_ans` - `_answer(duel, int(stp["dlg_ans"]))` at `duel_harness.gd:8757`, with `list_ans` and `ui_ans` beside it -
+so "this op cannot be answered" is not true as a general statement about the op. When a prompt inside it comes back
+unanswerable, the question is which BRANCH the window opened in and whether the op was still in its loop, not
+whether the op reads the key. Measured on the Hapi cell above: the prompt opened twice for one destroy and the
+second one had no declared answer left, which reads exactly like an op that ignores `dlg_ans`.
+
+**An opponent's optional clause auto-applies by design.** `optional_effect` (`custom_duel_ops.gd:5512-5516`) calls
+`ask_or_queue`, and when it cannot ask it runs the body straight through. It can only ask the LOCAL player, so for a
+defender who is not the local player the body applies immediately with no prompt at all - the code says so in its own
+comment: "en los demas casos (CPU, online, repeticion, headless) se ejecuta solo".
+
+What it looks like when a cell gets this wrong: the cell declares an answer for a prompt that will never open, the
+body applies silently, and the harness reports a PUMP GAP - which reads exactly like an op that ignores `dlg_ans`.
+Two lanes and one relay misdiagnosed it that way in a single day. Before declaring an answer for an optional clause,
+establish WHOSE clause it is: if the card belongs to the non-local player there is no prompt to answer, and the cell
+must either move the card to the local side or assert the silent application instead of answering it.
+
+That makes three ways a cell can measure a default instead of a decision: the engine auto-answering under
+`--headless`, an op that does not pump, and this one. One family, and every one of them reports as either a green or
+a PUMP GAP.
+
+**If a cell's verdict depends on a prompt being auto-answered, its name says so.** Under `--headless` the engine
+answers its own prompt and the cell goes green without the card being measured; under xvfb the same cell really opens
+the prompt, declares no answer, the harness answers 0 and the cell logs PUMP GAP. A green that exists only because
+nobody was asked is not a measurement, and the name is where the next reader finds that out.
+
+## An activation and an ignition differ by `ctx.has("chain_entry")`
+
+An activation and an ignition are not told apart by the card being face up, by the zone, or by the fact that its
+effect is running. Those are the slot tests that look sufficient and are not. The field that separates them is
+`chain_entry`, and only the engine's own chain resolution sets it: `cctx["chain_entry"] = entry` at
+`duel_port_f.gd:1633`, immediately before it calls `resolve_chain_link`. A face-up card placed by a fixture does not
+have it; a real activation does. That is how a face-up Sun God was stopped from running its on-activation search -
+the cell read `ctx.has("chain_entry")` after the slot test had already passed.
+
+Same shape as the pump gap above: a plausible proxy for "this really happened" that the instrument can satisfy
+without the thing happening. When a clause says "when this card is activated", gate it on `chain_entry`, not on
+position.
 
 ## A real summon, then a real End Phase: op "core_summon" then op "end_phase"
 
@@ -707,6 +827,19 @@ Measured 2026-12-09 on harness 07e1d288, seed 1234, `--game=yugi`, on the two ce
 So the two keys are alternatives, not a pair: `deck_only` replaces the deck and the deal then eats it, while
 `deck_top` places the card on top of the filler deck after the deal. The `clear_hand` recipe in the section
 above is the third way, and the one to use when a fixture needs `deck_only` for some other reason.
+
+### On Joey the deck's owner is the other player, and a refused `deck_top` is never placed
+
+`deck_top` is looked up in the ENGINE player, which on Joey is `1 - p` (`duel_harness.gd:3036`, `var pdt: int = 1 - p
+if pile_joey else p`). A card declared under `deck_top[0]` must therefore be in ENGINE player 1's deck on Joey - the
+other player's filler deck, not the one the fixture's `p` names. Declared on the wrong side it gets "!! deck_top:
+card N is not in the deck of engine pX" and the card is on top of nothing.
+
+**Decision (2026-12-09): a refused `deck_top` is never placed.** Moving a card that is not in the deck into it would
+let the instrument satisfy the cell's own premise - the same defect class as an opponent's optional clause that
+applies itself - and the cell would then measure a board the fixture never built. The refusal stays visible, and a
+cell whose deck-top claim was refused is UNMEASURED rather than a guard note: nothing about the top of that deck was
+tested, so there is no card verdict to give.
 
 ## A cell that reads a static value still needs an act, or it can never go red
 
@@ -1223,6 +1356,36 @@ face-up DEFENSE, 0x2 face-down.
 UNSET therefore cannot tell "the effect correctly did not set it" from "this key does not exist on this board". Any
 cell whose claim is a negative flag read is unmeasured unless the same run shows the key being written somewhere.
 
+**5. The engine's help ids are a fixed table, and the port comments agree with it.** Read from the game's own data,
+`yugi/duel/help/help.txt`, one line per image, `index = helpNN - 1`:
+
+```
+0  help01 a Tribute is needed (hand monster)
+1  help02 set this turn, cannot activate (trap-speed spell)
+2  help03 already Normal Summoned this turn
+3  help04 position already changed this turn
+4  help05 cannot activate (generic, all cards)
+5  help06 no Normal Spell in the Battle Phase
+6  help07 no summon during the Battle Phase
+7  help08 no position change during the Battle Phase
+8  help09 already attacked
+9  help10 cannot be targeted
+10 help11 no equip target
+11 help12 monster zones full
+12 help13 magic/trap zones full
+13 help14 special summon impossible
+14 help15 fusion materials not assembled
+```
+
+The port comments checked against it agree: help03 at `duel_port_l.gd:263` ("Ya invoco este turno: ayuda 2 (help03)"),
+help05 at `duel_port_m.gd:1106` ("carta con efecto que ahora no se puede usar -> ayuda 4 (help05)") and help09 at
+`duel_port_m.gd:1138`. So the mapping is not in doubt, and a probe that reads a different id is reading a different
+refusal. `help.txt` itself is not in this repo - it lives in the game's data.
+
+**6. `help_index` is reset every frame, so a probe that reads it after the frame always gets -1.**
+`duel_help.gd:33-34` takes the value into `wanted` and writes `-1` straight back, whatever the engine asked for. The
+observable that means something is the help node's own `_shown` (`duel_help.gd:16`), which is what the player sees.
+
 ## The allowance floor
 
 An allowance that can cover the harness's own statement that nothing was measured is an allowance with no floor.
@@ -1717,3 +1880,10 @@ wrong thing.
    3504 report: the handler at `custom_legendary.gd:159` is byte-identical between build-100 and 01b07cb4
    (`git diff` empty, no commit in range), so a "2631 on top but 2521 added" result can only come from the
    row the cell marked or from a deck_top that did not land on the pile the effect reads.
+
+### The version a player sees comes from the build, not from the commit
+
+Three commits whose own `config/version` lines all disagree with what shipped: `a6ad0e2e` says `0.1.0-Abdo.135`,
+`1b1fea8a` says `0.1.0-Abdo.128`, `ecce7832` says `1.3.5`, and the APK built from `8c738c99` carries
+`1.3.6-ʂĦαdow-android`. Anyone reading only the commits gets the wrong number. Quote the build's own version string,
+or say which APK you read it from, and name the commit only as the source of the code.
