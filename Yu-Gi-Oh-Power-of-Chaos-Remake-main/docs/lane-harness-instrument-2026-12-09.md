@@ -237,3 +237,21 @@ when the id exists in neither column.
 bit), and `f550490` (`duel/core/duel_port_g.gd:1064`) returns 0 outright when `flags & 2` and
 `ctype(index) == 0x15`. A cell that aims this window at a face-up Trap will watch it stay open for the whole
 step, which is the engine's rule and not a missed click.
+
+### Measured: the back-row designate click does land (1004 Remove Trap onto a face-up Trap)
+
+`lane_hi_remove_trap_1004.json`, measured on this tree:
+
+* p0 z5 holds 1004 Remove Trap SET (`c: 1`), p1 z5 holds 328 Dragon Capture Jar face-up. The step is
+  `{"op": "activate", "z": 5, "designate": [{"p": 1, "loc": 5, "z": 0}]}` - a FLIP activation, not
+  `hand_activate`. `hand_activate` on a normal Spell prints `mask=0x10 set=true` and SETS the card instead,
+  so no window ever opens and a cell built that way measures nothing.
+* Result: green. `ST_NATIVE after activate` shows `P1 ... gy=[328]`: the click took the face-up Trap and the
+  trap left the field. The click reaches the back row.
+* The same shape with a face-up SPELL (1422 Lightning Blade) in p1 z5 leaves the window open and the spell
+  untouched. So the window Remove Trap opens takes a face-up TRAP only; the "Designate the Spell card that
+  you wish to destroy" literal belongs to a different card's window (the mask `0x60006` / filter `f550490`
+  pair above), and a cell must match the window to the card that opened it, not to the literal alone.
+* A declared `answers: [0]` on the trap cell went UNUSED: the click consumed the window, so nothing was left
+  for the answer or the tail to take. That is the separation worth keeping in mind - the click is what
+  resolves a designate window, and an answer only steps in when no click lands.
