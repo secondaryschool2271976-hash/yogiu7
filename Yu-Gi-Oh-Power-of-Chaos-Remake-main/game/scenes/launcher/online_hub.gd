@@ -4213,7 +4213,7 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 		eb.pressed.connect(func() -> void:
 			var g: String = _selected_game
 			close_all()
-			open_deck_editor_requested.emit(g))
+			open_online_deck_editor_requested.emit(g))
 		deck_row.add_child(eb)
 
 	var rows: Array = _recent_matches_sample()
