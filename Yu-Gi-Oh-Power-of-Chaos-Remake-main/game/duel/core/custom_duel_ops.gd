@@ -2312,6 +2312,44 @@ static func end_battle_phase(duel, effect_p: int) -> bool:
 	return true
 
 
+## WHICH EFFECT PUT A MONSTER IN A ZONE. Tri-state on purpose, because two answers are not enough: a clause that
+## only knows "this card" and "not this card" answers NO from a machine that cannot see the summoner.
+##   "id"      - a custom card's resolution is in progress and it is this one (state["resolving_card"], written once
+##               per resolution at custom_card_effects.gd:471).
+##   "none"    - no resolution is in progress, so the zone was not gained by a card effect here (setup placement, or a
+##               monster that was already on the field): a clause can read this as a real "not summoned by an effect".
+##   "unknown" - a NATIVE resolution is in progress (state["native_src"], written at duel_port_f.gd invoke_original).
+##               Nothing in this tree ties a zone gain to a native card's effect, so the clause must REFUSE on this
+##               state rather than deny: 3908 Erda clause 2 ("Special Summoned by a Valkyrie card's effect") is the
+##               first clause that needs the distinction, and a native summoner (Monster Reborn 1008) is the case
+##               that makes "unknown" reachable.
+## Derived at the read site on purpose. The raw placement primitive f5422b0 (Core) / f568610 (Joey) has 27 call
+## sites against 14 dispatch points of on_summon_or_flip, and exactly ONE custom arrival is wired to that hook
+## (special_summon_from_pile). Stamping a flag at every gain point would be a 27-site change that stays silently
+## empty wherever it was missed, and a cell on the wired path would not see the miss. One of those 27 sites must
+## NOT stamp even if someone later does stamp: net_apply_zone_move (custom_duel_ops.gd:4837) replays the other
+## machine's already-resolved move, so a source written there would name the replayer instead of the summoner.
+static func summon_source(duel, p: int, z: int) -> Dictionary:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return {"state": "none", "cid": 0}
+	var st: Dictionary = state(duel)
+	var rc: Variant = st.get("resolving_card", null)
+	if rc is Dictionary and int((rc as Dictionary).get("cid", 0)) > 0:
+		return {"state": "id", "cid": int((rc as Dictionary).get("cid", 0))}
+	var ns: Variant = st.get("native_src", null)
+	if ns is Dictionary:
+		return {"state": "unknown", "cid": int((ns as Dictionary).get("cid", 0))}
+	return {"state": "none", "cid": 0}
+
+
+## The reader a clause uses when it only wants "was this the card named X". An UNKNOWN source answers false, so a
+## clause that must refuse on unknown has to read summon_source directly - the two are not interchangeable.
+static func summoned_by_id(duel, p: int, z: int, cid: int) -> bool:
+	var s: Dictionary = summon_source(duel, p, z)
+	return str(s.get("state", "")) == "id" and int(s.get("cid", 0)) == cid
+
+
 ## Battle damage that player recv_p would take from the attack atk_p/atk_z against def_p/def_z
 ## (def_z < 0 = direct attack). Mirrors the engine's own rule: ATK vs ATK, ATK vs DEF only with
 ## piercing. Used to decide whether Nutrient Z can be activated.

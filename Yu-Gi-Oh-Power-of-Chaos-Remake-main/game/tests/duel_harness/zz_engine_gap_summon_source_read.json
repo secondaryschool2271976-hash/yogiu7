@@ -1,0 +1,13 @@
+{
+  "scenarios": [
+    {
+      "name": "SUMSRC-READ-NONE (green): the reader reports the third state distinguishably - a monster that arrived with no resolution in progress reads state=none, cid=0, and the zone is named in the same line.",
+      "note": "Establishes the reader surface for CustomDuelOps.summon_source (act kind summon_source_probe, additive, read-only). It proves the state that must NOT be confused with 'unknown'. The 'unknown' arm needs a read INSIDE a native resolution, which no post-act cell can reach because the window is erased when the resolution returns.",
+      "hand": [[], []],
+      "field": [[{"card": 7, "zone": 0, "c": 0}, {"card": 2687, "zone": 1, "c": 0}, {"card": 3908, "zone": 2, "c": 0}], []],
+      "act": {"kind": "summon_source_probe", "p": 0, "z": 1, "expect_state": "none", "expect_cid": 0},
+      "expect": {"p0.field.1": 2687},
+      "allow_static_expect": true
+    }
+  ]
+}

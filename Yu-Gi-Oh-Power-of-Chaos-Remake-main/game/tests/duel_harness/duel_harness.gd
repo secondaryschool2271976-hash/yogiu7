@@ -83,6 +83,7 @@ const ACT_KINDS := [
 	"core_menu",
 	"ctx_gate",
 	"ctx_probe",
+	"summon_source_probe",
 	"damage_step_pay_lp",
 	"direct_check",
 	"direct_flip_body",
@@ -3035,7 +3036,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			guard_failures += 1
 			failures += 1
 	for eak in sc_act_p.keys():
-		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_f850"]:
+		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_f850", "expect_cid"]:
 			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			guard_failures += 1
 			failures += 1
@@ -6723,6 +6724,36 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for _k in 100: duel.frame()
 		print("  M2PHASE state: ", _state(eng))
 		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "summon_source_probe":
+		# READER ONLY for CustomDuelOps.summon_source: prints the tri-state for one zone so "unknown" is visible
+		# instead of collapsing into "none". It mutates nothing - no state key written, no zone touched, no
+		# resolution driven - so a cell that declares it is reading the board the fixture (or a previous step) built.
+		#   {"kind":"summon_source_probe","p":0,"z":1,"expect_state":"none","expect_cid":0}
+		# The three states are printed by name, never as "an id or nothing": that is the whole point of the helper.
+		var ss_p: int = int(act.get("p", p))
+		var ss_z: int = int(act.get("z", 0))
+		var ss: Dictionary = CustomDuelOps.summon_source(eng, ss_p, ss_z)
+		var ss_state: String = str(ss.get("state", ""))
+		var ss_cid: int = int(ss.get("cid", 0))
+		_validated = 0  # a String has no place in this int register; the state is printed and asserted below
+		print("  SUMMON_SOURCE p=%d z=%d state=%s cid=%d zone_id=%d" % [ss_p, ss_z, ss_state, ss_cid, CustomDuelOps.zone_id(eng, ss_p, ss_z)])
+		if act.has("expect_state"):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			if ss_state != str(act["expect_state"]):
+				failures += 1
+				print("  !! SUMMON_SOURCE state=%s, expected %s" % [ss_state, str(act["expect_state"])])
+		if act.has("expect_cid"):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			if ss_cid != int(act["expect_cid"]):
+				failures += 1
+				print("  !! SUMMON_SOURCE cid=%d, expected %d" % [ss_cid, int(act["expect_cid"])])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -10587,6 +10618,14 @@ func _count_declared(sc: Dictionary) -> void:
 		if a.has("expect_f850"):
 			_cov_declared += 1
 			_cov_forms.append("act.expect_f850")
+		# summon_source_probe (2026-12-09): the reader asserts on expect_state and expect_cid, and neither is in the
+		# generic act list above, so without these lines the cell reads COVERAGE DECLARED UNDERCOUNTED (declared 1,
+		# asserted 2) - a count disagreement about the instrument, not a card verdict.
+		if str(a.get("kind", "")) == "summon_source_probe":
+			for _ssk in ["expect_state", "expect_cid"]:
+				if a.has(_ssk):
+					_cov_declared += 1
+					_cov_forms.append("act." + _ssk)
 		# set_phase (2026-12-08): its read-back assert is a claim the trailer must be able to count, and the
 		# precondition key is a declared phase rather than a claim.
 		if str(a.get("kind", "")) == "set_phase":
