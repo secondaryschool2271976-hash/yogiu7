@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "name": "ER-A (green): Valkyrie Erda is face-up on p0's side, so the opponent's 2500-ATK monster reads 1500 and Erda reads its own printed 2000.",
+   "note": "Clause 2: while Erda is on the field, the opponent's monsters lose 1000 ATK. The claim is read off the OPPONENT's monster (p1.atk.0), because this clause changes a card that is not the one imposing it - the failure this cell exists to catch is a reader that only ever sees Erda. ER-A-CONTROL measures the no-target path and ER-A-NO-ERDA the same board without Erda.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3908,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 30
+   },
+   "expect": {
+    "p1.atk.0": 1500,
+    "p0.atk.0": 2000
+   }
+  },
+  {
+   "name": "ER-A-CONTROL (green): Erda alone, the opponent controls no monster -> Erda still reads 2000 and nothing else changes. The no-target path, measured rather than assumed.",
+   "note": "Control for the no-target path: a debuff with nothing to debuff must not touch Erda's own stats.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3908,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 30
+   },
+   "expect": {
+    "p0.atk.0": 2000
+   }
+  },
+  {
+   "name": "ER-A-NO-ERDA (red arm, green here): the same opponent monster with a different card on p0's side reads its full 2500, so the 1500 above is Erda and not something the board does anyway.",
+   "note": "Red arm for clause 2, built as the same board with Erda replaced by 3906. A 1500 here would mean the debuff is not Erda's.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 30
+   },
+   "expect": {
+    "p1.atk.0": 2500
+   }
+  }
+ ]
+}

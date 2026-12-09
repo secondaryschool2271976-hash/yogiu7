@@ -22,6 +22,7 @@ const IDS: Array[int] = [
 	3259, 3689, 3903, 3904, 3905, # Valkyrie Sechste / Sigrun / Erste: summon trigger (Deck -> field) + Main Phase mill
 	3906, # Valkyrie Brunhilde: continuous (+500 ATK per monster the opponent controls) + opponent's-Spell immunity
 	3907, # Valkyrie Zweite: summon trigger (destroy 1 face-up opponent monster) + GY Continuous Spell recovery
+	3908, # Valkyrie Erda: opponent monsters lose 1000 ATK while it is face-up (team_bonus reader)
 	3614, # Hero Kid: Special Summoned -> Special Summon any number of "Hero Kid" from the Deck
 	3622, # Destiny HERO - Malicious: GY ignition, banishes itself to Special Summon a second copy from the Deck
 	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
@@ -4464,6 +4465,15 @@ static func team_bonus(duel, p: int, z: int, _cid: int, out: Dictionary) -> void
 	p &= 1
 	if z < 0 or z >= 5 or CustomDuelOps.is_skill_drain_active(duel):
 		return
+	# Valkyrie Erda (3908): "while this card is on the field, your opponent's monsters lose 1000 ATK." It is read HERE,
+	# in team_bonus, because this is the only continuous reader that runs for every face-up monster including the
+	# base-pool cards no IDS list carries: a clause on Erda itself would only ever see Erda. The debuff is a delta on
+	# the OTHER player's monster, so it is applied while computing that monster's stats and disappears with Erda.
+	var er_opp: int = 1 - p
+	for er_z in 5:
+		if CustomDuelOps.is_face_up(duel, er_opp, er_z) and CustomDuelOps.zone_id(duel, er_opp, er_z) == 3908:
+			out["atk_delta"] = int(out.get("atk_delta", 0)) - 1000
+			break
 	if bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
 		return
 	var sr_src: bool = false
