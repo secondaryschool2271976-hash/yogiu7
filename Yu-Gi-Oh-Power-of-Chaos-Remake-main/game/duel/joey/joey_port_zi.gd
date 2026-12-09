@@ -159,6 +159,17 @@ func f5a02a0(card: int, p: int, hand: int) -> int:
 		actions &= 0xfff7
 	if f402690(card) == 0 and f5709d0(p, 0x520) != 0:
 		actions &= 0xffe7
+	# The reason the player is given has to be the real one. A custom card whose own rule is a count of
+	# Tributes, on a board with fewer of them, is refused FOR THE TRIBUTES: the hand-effect probe above
+	# (f57edd0 -> f57e650) asks for the "cannot activate" help, and the engine keeps the last help it was
+	# asked for in the frame, so without this the player reads "activation conditions have not been met"
+	# for a card that is only short of Tributes. Nothing is offered either way: the action list is 0 before
+	# and after, and only the reason changes. A card that can never be Normal Summoned (Armed Dragon LV10
+	# White) has no such count, so it keeps the reason it had.
+	if actions == 0 and f402690(card) != 0:
+		var own_tributes: int = CustomCardEffects.normal_summon_tribute_count(cards.id_of(card & 0xffff) & 0xffff)
+		if own_tributes > 0 and CustomDuelOps.count_monsters(self, p, false) < own_tributes:
+			f45e240(0)
 	return actions & 0xffff
 
 

@@ -137,6 +137,18 @@ static func exodia_fix_on_summon(duel, p: int, z: int) -> void:
 
 
 # Twin-Headed Wolf (2777): its effect (negate Flip effects of monsters it destroys by battle) is not implemented.
+## Cards whose own Normal Summon rule is a count of the monsters the player controls (a Tribute count
+## the card states itself, not the Level's). The rule in can_normal_summon and the refusal message the
+## player sees both read this one table, so the reason shown and the rule cannot drift apart.
+const NORMAL_SUMMON_TRIBUTE_COUNT := {2574: 5, 2581: 2}
+
+
+## Tribute count this card's own rule asks for, or -1 when the rule is not a count of the player's
+## monsters (a card that can never be Normal Summoned, or one with no requirement of its own).
+static func normal_summon_tribute_count(cid: int) -> int:
+	return int(NORMAL_SUMMON_TRIBUTE_COUNT.get(cid, -1))
+
+
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	p &= 1
 	# c10000000/c10000010/c10000020: aux.AddNormalSetProcedure(c) -> Obelisk, Ra and Slifer can be Normal Set (3 Tributes).
@@ -146,10 +158,8 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	if cid in CustomDuelOps.EGYPTIAN_GOD_IDS and is_set:
 		return false
 	if cid in [2504, 2505, 2508, 2509, 2512, 2515, 2516, 2518, 2525, 2527, 2528, 2573, 2574, 2575, 2581, 2585, 2589, 2593, 2594, 2595, 2602, 2624, 2625, 2627, 2635, 2637, 2639, 2642, 2648, 2657, 2669, 2677, 2682, 2683, 2706, 2790]:
-		if cid == 2574 and not is_set:
-			return CustomDuelOps.count_monsters(duel, p, false) >= 5
-		if cid == 2581 and not is_set:
-			return CustomDuelOps.count_monsters(duel, p, false) >= 2
+		if not is_set and NORMAL_SUMMON_TRIBUTE_COUNT.has(cid):
+			return CustomDuelOps.count_monsters(duel, p, false) >= int(NORMAL_SUMMON_TRIBUTE_COUNT[cid])
 		return false
 	if cid == 2782: # Cave Dragon: Cannot be Normal Summoned while you control a monster.
 		return CustomDuelOps.count_monsters(duel, p, false) == 0

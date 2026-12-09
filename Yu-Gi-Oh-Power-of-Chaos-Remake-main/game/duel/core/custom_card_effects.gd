@@ -602,6 +602,15 @@ static func has_god_slime(duel, p: int) -> bool:
 	return false
 
 
+## Tribute count the card's own Normal Summon rule asks for, or -1 when its rule is not a count of the
+## player's monsters. Used to tell "this card is short of Tributes" apart from "this card can never be
+## Normal Summoned", so the refusal can name the right reason.
+static func normal_summon_tribute_count(cid: int) -> int:
+	if CustomEffectsMonsters1.handles(cid):
+		return CustomEffectsMonsters1.normal_summon_tribute_count(cid)
+	return -1
+
+
 static func normal_tribute_requirement(cid: int) -> int:
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.normal_tribute_requirement(cid)
