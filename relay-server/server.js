@@ -838,6 +838,11 @@ function createMatchRoom(queueKey, game, pool, a, b) {
   if (!code) return false;
   if (a.ws) a.ws._matchmakingGame = null;
   if (b.ws) b.ws._matchmakingGame = null;
+  // Which of the two is the host is decided once, here, and the room remembers BOTH account ids:
+  // the two seats of a ranked room belong to the two accounts matchmaking paired, and to nobody
+  // else. Before this, the room held no ids at all and the six-digit code was the only thing a
+  // claimant had to know, so any account could take either seat (measured, test/token_binding.test.js).
+  const firstIsHost = crypto.randomInt(0, 2) === 0;
   rooms.set(code, {
     code,
     game,
@@ -857,9 +862,11 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     guestAllowsWatch: true,
     observers: new Set(),
     lastSnapshot: null,
-    snapshotAt: 0
+    snapshotAt: 0,
+    // The two accounts this room was reserved for, in the seat each was told it has.
+    hostId: firstIsHost ? a.playerId : b.playerId,
+    guestId: firstIsHost ? b.playerId : a.playerId
   });
-  const firstIsHost = crypto.randomInt(0, 2) === 0;
   sendWsJson(a.ws, {
     type: "match_found",
     game,
@@ -2111,6 +2118,13 @@ wss.on("connection", (ws) => {
           sendWsJson(ws, { type: "error", code: "not_found", message: "Room not found" });
           return;
         }
+        // The room code is not the credential: this room was reserved for two accounts, and the
+        // host seat belongs to one of them. A claimant with a valid token for any other account (or
+        // with no verifiable token at all) is refused here, before it can take the seat.
+        if (!hostPlayerId || hostPlayerId !== reservedRoom.hostId) {
+          sendWsJson(ws, { type: "error", code: "not_your_room", message: "This room belongs to another match" });
+          return;
+        }
         if (reservedRoom.game !== game) {
           sendWsJson(ws, { type: "error", code: "game_mismatch", expectedGame: reservedRoom.game, message: "Game version mismatch" });
           return;
@@ -2214,6 +2228,12 @@ wss.on("connection", (ws) => {
       const roomPool = room.pool === "sandbox" ? "sandbox" : "competitive";
       const guestPlayerId = ws._presenceId || verifyToken(String(msg.token || ""));
       const guestPlayer = guestPlayerId ? await store.getPlayerById(guestPlayerId) : null;
+      // Same rule on the other seat, and only for a room matchmaking reserved: a typed room code
+      // between friends stays open to whoever holds the code, which is what a private room is.
+      if (room.reserved && (!guestPlayerId || guestPlayerId !== room.guestId)) {
+        sendWsJson(ws, { type: "error", code: "not_your_room", message: "This room belongs to another match" });
+        return;
+      }
       if (roomPool === "competitive" && guestPlayer && guestPlayer.allCardsUnlocked) {
         sendWsJson(ws, { type: "error", code: "unlocked_account_sandbox_only", expectedPool: "sandbox", message: "Unlocked accounts must play in Deck Testing server" });
         return;

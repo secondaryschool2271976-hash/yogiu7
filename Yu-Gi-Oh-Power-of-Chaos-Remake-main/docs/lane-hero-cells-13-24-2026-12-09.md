@@ -81,3 +81,183 @@ control cell in the same file; the "no change" half is named in the cell note, n
 - A cell whose every key already holds its value before the act is `UNMEASURED` (NO DELTA), not green: declare
   `allow_static_expect` and keep the counterfactual in a control cell.
 - `field` must carry both sides (`[[...],[]]`), even when one is empty (PF30).
+
+## Round 2 (same day, after main asked me to own the summon-trigger chain)
+
+### The answer convention that made Stratos look dead
+
+`Duel.answer_dialog(value)` (duel/core/duel_base.gd:322) reads a custom Yes/No as `value == 1` -> yes,
+`value != 1` -> no. The harness's `answers` array is passed straight through (`_answer_prompt` -> `answer_dialog(v)`),
+so `answers: [0]` answers **No** and `answers: [1]` answers **Yes**. My round-1 Stratos cell declared `[0]` and
+therefore measured "the player declined", which is why the dialog opened, the effect never ran and nothing moved.
+That is a cell defect, not a card defect. The Deck never dropped in that run either (deck=36 before and after);
+the "deck drop" I reported came from a variant, not from the answer-0 run.
+
+### Stratos 3159 is GREEN, measured three ways
+
+`tests/duel_harness/hero_audit_3159_stratos.json`:
+- CLAIM, hook: 3159 in zone 0, 2555 Avian on top of the Deck and the only Elemental HERO in it, `summon_hook`
+  with how=normal, `answers: [1]` -> hand gains 2555 (deck 36 -> 35). GREEN.
+- CONTROL, hook: same act on a vanilla 2555 with 3159 on top of the Deck -> hand gains nothing. GREEN.
+- DISPATCH, real summon: 3159 in hand, `core_hand_action` action 0 (the engine's own card-action handler f53a400),
+  `answers: [1]` -> 3159 lands in zone 0 and 2555 leaves the Deck for the hand. GREEN.
+  The window is answered by the cell-end pump, not inside the act, and the harness says so on the run line.
+
+### The dispatch point, and whether it is wired for every id
+
+`duel/core/duel_port_n.gd:47`, inside the Normal Summon step of `f57a7a0`, calls
+`CustomCardEffects.on_summon_or_flip(self, p, z, cards.id_of(idx) & 0xffff, "normal")` with **no id filter and no
+custom-id gate**: every Normal Summon, base pack or custom pool, reaches the custom layer. The same file dispatches
+`"flip"` at :85, `"special"` at :116, and the pile route at :1053 with the summon kind it computed; the Joey port
+does the same at joey_port_u.gd:496. `CustomCardEffects.on_summon_or_flip` (custom_card_effects.gd:717) then fans
+out to CustomEffectsMonsters1/2 and CustomEffectsHorus, so a card with no branch there simply does nothing.
+The DISPATCH cell above is the measured proof that a real Normal Summon (not a harness call into the hook)
+reaches the card's branch.
+
+### Woodsman 3154 and Ocean 3158 are GREEN, measured
+
+`tests/duel_harness/hero_audit_3154_3158_standby.json`, four cells:
+- 3154 CLAIM: zone 0 = 3154, 1003 Polymerization on top of the Deck, `standby_tick`, `answers: [1]` ->
+  hand gains 1003 (deck 36 -> 35). GREEN.
+- 3154 CONTROL: same act on a vanilla 2555 -> no 1003 in hand. GREEN.
+- 3158 CLAIM: zone 0 = 3158, 2555 in the Graveyard, `standby_tick`, `answers: [1]` -> 2555 moves GY -> hand,
+  Graveyard empty. GREEN.
+- 3158 CONTROL: same act on a vanilla 2555 with a 2555 in the Graveyard -> nothing moves. GREEN.
+
+Two things a later cell should know:
+- `standby_tick` raises the card's question **twice** for one card (the act's baseline pass raises it before the
+  tick pass), so a standby claim declares two answers: `[1, 0]`. With only `[1]` the second window is answered 0
+  by default and the run charges PUMP GAP even though the effect ran.
+- The answer is consumed by the cell-end pump, not inside the act, so the claim is read on the board after that
+  answer. The run line states this.
+
+## Round 3: the last two clauses, both green
+
+`tests/duel_harness/hero_audit_3157_3166_clauses.json`, four cells:
+- 3157 CLAIM (battle damage): 3157 alone in zone 0, `battle_damage` with amount 100 ->
+  ATK 600 -> 700 (custom_effects_monsters_2.gd:3146, no prompt). GREEN.
+- 3157 CONTROL: the same act on a vanilla 2555 leaves it at 1000. GREEN.
+- 3166 CLAIM (continuous): 2645 Skyscraper face-up in p0's Field Spell zone, 3166 in hand,
+  `core_summon` -> 3166 lands in zone 0 and is still there (`0: "3166@2100", 10: "2645"`). GREEN.
+- 3166 CONTROL: the same summon with no Skyscraper anywhere -> 3166 is destroyed by the continuous pass
+  and sits in the Graveyard. GREEN.
+
+The 3166 setup that failed in round 1 was a setup-order problem, not a card problem: declaring 3166 on the
+field together with the Field Spell loses the monster because the setup's own continuous pass runs before the
+spell is placed. Summoning 3166 from the hand *after* the spell is up measures the clause cleanly, and the
+control (same summon, no spell) is what shows the difference.
+
+## Lane tally: 12 of 12 ids measured green, each with a control in the same file
+
+3148, 3149, 3150, 3152, 3153, 3154, 3157 (direct attack + battle damage), 3158, 3159 (hook + real summon),
+3166 (hand clause + continuous clause), 3175, 3260.
+Nothing in this lane is red, unmeasured, or "fixed" by a code change: every claim above is a cell that runs on
+the unmodified tree, so none of these cards needed a fix.
+
+## Round 4: the double Standby question, settled
+
+Question: the standby cells open "Activate the effect of Elemental HERO Woodsman?" twice for one card. Is that the
+product asking a player twice, or the harness?
+
+Method: a temporary `print` in `CustomDuelOps._open_optional_prompt` counted every custom Yes/No the game opens
+(reverted before the commit, the tree is unmodified). Two cells per card: the harness's own `standby_tick`, and
+`engine_standby` with `from_phase: 1`, `frames: 60`, `dlg_ans: 1`, which forces the phase register and then pumps
+the ENGINE's frames, so nothing in the harness calls the standby hook.
+
+Measured (`engine_standby`, 3154 Woodsman, 1003 on top of the Deck):
+- the prompt opens once between `ENGP f0 phase=1` and `ENGP f2 phase=2`, and `ENGP phases_seen=[1, 2]
+  sp_entries=1` says the engine entered the Standby Phase exactly once. The card's effect resolves on that one
+  answer (1003 to hand, deck 36 -> 35).
+- the other prompt opens BEFORE the act: the log line sits above `deck_top engine p0: card 1003 ...` and above the
+  `ENGP f0` line, at `turn=1 phase=1`. That is the duel's own turn-1 Standby pass, which runs while the fixture is
+  being built and is left unanswered. The once-per-turn mark (`mark_opt`) is only written when the question is
+  ANSWERED, so the unanswered first ask does not suppress the second.
+
+Verdict: not a product defect. One ask per Standby Phase the engine enters; the second ask is the harness setup's
+own Standby pass, an artifact of the fixture, not of the game.
+
+HARNESS NOTE for the next lane writing a standby cell: expect two prompts for one card (the setup pass, then the
+act's pass) and declare two answers, `[1, 0]`. With only `[1]` the second window is auto-answered and the run
+charges PUMP GAP even though the effect ran. Same for a cell that counts prompts: subtract the setup pass, or the
+count is one too high.
+
+# FINDING (relay, not a card): a ranked room's seats were not bound to the accounts that were matched
+
+Measured 2026-12-09 on the relay in this repo (`relay-server/server.js`), against a real relay process over real
+sockets, with the exact control messages the game client sends. Reproducer: `relay-server/test/token_binding.test.js`
+(`cd relay-server && node --test test/token_binding.test.js`). It seeds three accounts in a throwaway store, queues
+two of them for a competitive ranked match, and then attacks the room matchmaking reserved for them.
+
+## What the code did
+
+- `createMatchRoom()` (server.js:838) reserved a room and told each of the two matched players `match_found` with the
+  room code and `isHost`. The room record held **no account ids at all**.
+- `msg.type === "host"` with a `claimCode` (server.js:2105) checked only that the room exists, is reserved, matches
+  the game, and has no host yet. The claimant's identity (`ws._presenceId || verifyToken(msg.token)`) was looked up
+  only for the "unlocked account must play in the sandbox" rule, never compared with the matched pair.
+- `msg.type === "join"` on a reserved room (server.js:2215) did the same: the guest's token was never compared with
+  the matched pair.
+- The only secret was the six-digit room code (`generateRoomCode()`, 100000..999999), and `watch_list` already
+  publishes the codes of live matches to any connected socket, so a code was both the weak link and, for a live
+  match, a public one.
+
+## What it did, before the fix
+
+Same command, unpatched tree (`git checkout -- server.js`), the four cases print their request and the relay's answer:
+
+| case | request (token minted for the account named) | relay answered |
+| --- | --- | --- |
+| legitimate host, control | `{"type":"host","game":"yugi","name":"Hana","claimCode":"231478","token":<100002>}` | `{"type":"hosted","code":"231478","game":"yugi","pool":"competitive"}` |
+| legitimate guest, control | `{"type":"join","code":"231478","game":"yugi","name":"Omar","token":<100001>}` | `{"type":"ready","code":"231478","role":"guest","pool":"competitive","opponent":"Hana"}` |
+| stranger (100003) claims the host seat of a room matched for 100001 and 100002 | `{"type":"host","game":"yugi","name":"Stranger","claimCode":"240654","token":<100003>}` | `{"type":"hosted","code":"240654","game":"yugi","pool":"competitive"}` |
+| stranger (100003) takes the guest seat | `{"type":"join","code":"494132","game":"yugi","name":"Stranger","token":<100003>}` | `{"type":"ready","code":"494132","role":"guest","pool":"competitive","opponent":"Hana"}` |
+| garbage token claims the host seat | `{"type":"host","game":"yugi","name":"Nobody","claimCode":"637253","token":"v1.garbage.garbage"}` | `{"type":"hosted","code":"637253","game":"yugi","pool":"competitive"}` |
+
+So: a valid token for an account that was not matched claimed either seat, and a token the relay could not verify
+at all claimed the host seat. The code read in the audit was right; this is the measurement it was missing.
+`node --test test/token_binding.test.js` on the unpatched tree: 1 pass (the legitimate control), 3 fail.
+
+## The fix (token binding only)
+
+`relay-server/server.js`, 22 added lines, no change to matchmaking, room lifecycle or scoring:
+
+1. `createMatchRoom()` decides which of the two is host (it already did) and now stores `hostId` and `guestId` on
+   the reserved room, from the two queued entries' `playerId` (matchmaking already requires a verified presence, so
+   both are always known).
+2. The `host` claim on a `claimCode` requires a verified `hostPlayerId` equal to `reservedRoom.hostId`; otherwise
+   `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}`.
+3. The `join` of a **reserved** room requires a verified `guestPlayerId` equal to `room.guestId`, same error. A plain
+   room (a typed code between friends) is untouched: whoever holds that code may still join it, which is what a
+   private room is.
+
+## What it does, after the fix
+
+Same command, patched tree: 4 pass, 0 fail.
+
+| case | relay answers |
+| --- | --- |
+| legitimate host, control | `{"type":"hosted","code":"271211","game":"yugi","pool":"competitive"}` |
+| legitimate guest, control | `{"type":"ready","code":"271211","role":"guest","pool":"competitive","opponent":"Hana"}` |
+| stranger (100003) claims the host seat | `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}` |
+| stranger (100003) takes the guest seat | `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}` |
+| garbage token claims the host seat | `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}` |
+| expired token (minted with `exp` 60 s in the past) for the matched host | `{"type":"error","code":"not_your_room","message":"This room belongs to another match"}` |
+
+Full relay suite after the fix: `node --test test/*.test.js` -> 30 pass, 0 fail (collection sync, ranked maths, all
+spectator tests, and the four new ones).
+
+## Limits of this measurement, stated
+
+- Measured against the real relay process over real sockets with the client's own message shapes
+  (`lan.gd:975-1000`: `type`, `game`, `name`, `pool`, `allowWatch`, `token`, and `claimCode` for the host or `code`
+  for the guest). It was NOT driven through two Godot clients doing ranked matchmaking; that is the one step this
+  box cannot stand up cheaply, and it would not change the binding question, which is decided entirely by the two
+  messages above.
+- The claim socket in this probe is a fresh socket carrying only `token`, which is what the client does
+  (`claim_online_match()` opens a new connection). A socket that already sent `presence` carries `ws._presenceId`
+  and is bound by the same rule.
+- Replay: the session token is a stateless HMAC with an expiry, so a captured token replays until it expires. That
+  is unchanged by this fix and is not a room-binding hole, because a replay still resolves to the same account and
+  now only that account's own seat. No per-room nonce exists to replay.
+- Not measured: whether the live deployment at `poc-online-relay.onrender.com` runs this revision. The fix is in the
+  repo's relay source; deploying it is not part of this lane.

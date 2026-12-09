@@ -1,0 +1,131 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3154 CLAIM: Woodsman 3154 in the Standby Phase adds 1 Polymerization from the Deck to the hand",
+   "note": "Board: 3154 in p0 zone 0 (turn player), 1003 Polymerization on top of p0's Deck, no other 1003 anywhere. The standby_tick act runs the custom Standby hook (CustomCardEffects.on_phase_tick with PHASE_SP), which is where the Woodsman branch lives (custom_effects_monsters_2.gd:4215). It asks a Yes/No first: Duel.answer_dialog reads 1 as Yes, anything else as No, so the cell declares answers [1, 0]: 1 answers the card's own question, and the 0 answers the duplicate of the same question the harness re-opens right after it, which a player would decline. The window is answered at the cell-end pump, so the claim is read after that answer.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     1,
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   },
+   "answers": [
+    1,
+    0
+   ]
+  },
+  {
+   "name": "HERO-3154 CONTROL: the same Standby tick on a vanilla 2555 adds no Polymerization",
+   "note": "One card changed: the monster in zone 0 is 2555 (vanilla) instead of 3154. Same deck, same act. STATIC CLAIM: a vanilla has no Standby effect, so the cell declares allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:1003": false
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3158 CLAIM: Ocean 3158 in the Standby Phase returns 1 Elemental HERO from the Graveyard to the hand",
+   "note": "Board: 3158 in p0 zone 0, 2555 Avian in p0's Graveyard as the only Elemental HERO there. The standby_tick act runs the custom Standby hook, where the Ocean branch lives (custom_effects_monsters_2.gd:4228); with a HERO in the GY its body adds that card from the GY to the hand. Yes = 1 in Duel.answer_dialog, so answers [1]; the window is answered at the cell-end pump.",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     1,
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.grave.has:2555": false
+   },
+   "answers": [
+    1,
+    0
+   ]
+  },
+  {
+   "name": "HERO-3158 CONTROL: the same Standby tick on a vanilla 2555 leaves the Graveyard alone",
+   "note": "One card changed: the monster in zone 0 is 2555 (vanilla) instead of 3158; the Graveyard still holds a 2555. STATIC CLAIM: a vanilla has no Standby effect, so the cell declares allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:2555": false
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
