@@ -267,25 +267,3 @@ So the eight stay a **code read**: no reference to the id in `duel/core/*.gd`. T
 an act that reports `can_activate` without attempting the activation, or `ids_census` extended to the extra-card router.
 The second is cheaper: `ids_census` already reads the four effect files and their `IDS` arrays, and the eight ids are absent
 from both, which is a code read it can print as a count.
-
-## The eight NO HANDLER cards, one at a time
-
-### 3275 Bubble Blaster (equip) - IMPLEMENTED AND MEASURED GREEN
-
-Text in the pack: *"You can only equip this card to 'Elemental Hero Bubbleman'. Increase the ATK of the equipped monster by
-800 points. If the equipped monster would be destroyed as a result of battle, destroy this card instead, and make the Battle
-Damage to the controller of the equipped monster 0."*
-
-Implemented, and only the clauses the text names: the id added to `CustomEffectsSpells.IDS` and to the equip arm of
-`can_activate`/`resolve` (the same list 3279 and 3294 ride), the "only Bubbleman" restriction as a `_equip_target_pred` case
-(`name_matches(..., "elemental hero bubbleman")`), and the +800 in both stat tables of `extra_card_effects.gd` (Core and Joey),
-gated on the same name so the bonus cannot land on a monster the equip is not allowed to sit on. **Not implemented:** the
-battle-destruction replacement and the 0 battle damage clause. They are a destruction-replacement hook and this card does not
-have one; the doc says so rather than the card pretending to have it.
-
-Cell `lane3_3275_bubble_blaster.json`, 2 cells, `EXIT code=0`:
-- `GREEN` - Bubbleman (2556, 800) equipped from the hand reads **1600**, and the equip is in the S/T zone the run printed.
-- `GREEN` - the control: same board, no Bubble Blaster, the same claim, `expect_fail` - it fails, so the +800 is the card's.
-
-Still open on this card: the two clauses above, and the restriction arm has no green form (a refused activation is
-UNMEASURED by this instrument, the same wall the negative-control file hit).
