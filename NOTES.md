@@ -1077,3 +1077,12 @@ curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/release
 - **التاب المباشر stub** (`_live_matches_stub`): لازم يتوصل بـ`watch_list`/`watch` ويفتح `SpectateView` قبل ما الميزة تبقى قابلة للاستخدام أصلًا.
 
 **pin:** `release/next` = `7a657b8`. كوميتات الفرع محلية (الصندوق مالوش credentials للـpush)، والباتش مرفوع مع التقرير.
+
+### 11.72 دمج `relay-server` على `main` (`4c25221b`) — واللي طلع لايف مقروء كود بس
+
+- **الدمج:** `main` من `1e424d73` لـ**`4c25221b`**، **ملفات `relay-server/` بس** (9 ملفات: `server.js`، `db.js`، `README.md`، `package.json`، `card_index.json`، و4 ملفات تست جديدة). **ملفات العميل فضلت بره main** لأن Render بيبني `rootDir: relay-server`. شجرة `relay-server` على main **مطابقة بالحرف** لـ`release/next` `62abb487` (`git diff` بينهم فاضي).
+- **القياس قبل الدمج:** `npm test` في `relay-server` على `62abb487` = **32/32 pass** (بعد `npm install`؛ قبل كده السويت ماكانش بيقوم هنا لأن `pg`/`ws` مش مسطّبين — بيئة مش كود).
+- **اللي طلع لايف ومتغطي بتست:** allowCopy (`test/privacy_allow_copy.test.js` 2/2 بكنترول أحمر)، token binding (`token_binding.test.js`)، spectate/bench relay (`spectator_seat.test.js` 4/4 + `live_pair.js` زوج عميلين)، collection sync والـunion (`collection_sync.test.js`)، اللوحتين والـleaderboard (`ranked_match.test.js`).
+- **اللي طلع لايف مقروء كود بس (مفيش قياس):** `/api/me/sync` بيدمج الكوليكشن وديكات الحساب، **أكواد مشاركة الديك**، و**inMatch** اللي بيرفض `invite_duel`. أي حد يقرا الملف ده بعد كده مايحسبهمش مقاسين.
+- **السكيما:** الحاجة الوحيدة = `ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT TRUE` (idempotent، والافتراضي TRUE يعني سلوك النهاردة) + `CREATE INDEX IF NOT EXISTS idx_deck_codes_created`. الكود بيعملهم عند الإقلاع، فأول نشر هو اللي بيطبقهم.
+- **خط النشر:** **مفيش حاجة منهم لايف دلوقتي.** اللي لازم ينشر: `relay-server` من `main` (Render autoDeploy على `4c25221b`)، **وكمان بيلد عميل فيه المفتاحين** — مفتاح النسخ ومفتاح المشاهدة. مفتاح المشاهدة (`allowWatch`) **حالة في الذاكرة بس** (مفيش عمود)، فأي restart بيسقّطها، ولازم يتبعت مع الانضمام. وتبويب الـlive لسه stub.
