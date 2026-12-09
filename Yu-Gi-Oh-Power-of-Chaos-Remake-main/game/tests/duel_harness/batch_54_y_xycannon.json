@@ -1,0 +1,49 @@
+{
+ "scenarios": [
+  {
+   "name": "2687 XY-Dragon Cannon: Special Summon from the Extra Deck by banishing 2686 + 2690",
+   "note": "Materials banished or not is the discriminator: if 2686/2690 are gone the summon procedure ran and only the placement failed; if they are still there the procedure never ran.",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2687
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2687,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2687,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.2": 2687
+   }
+  }
+ ]
+}

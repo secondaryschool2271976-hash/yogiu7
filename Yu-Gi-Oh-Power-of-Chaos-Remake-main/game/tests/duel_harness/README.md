@@ -11,11 +11,17 @@ hand, one material clicked in each run - the first copy in one, the second copy 
 and the graveyard says which copy was consumed (34 in the first run, 2034 in the second) with the other one
 left in hand. A single green would only show that the fusion completes; the pair shows the choice is respected.
 
-**A stated gap: no cell reaches the fusion pile except by Polymerization.** Every cell in these files that puts a
-monster from the fusion pile onto the field does it by activating 1003 and fusing. A card that is Special
-Summoned out of the Extra Deck by its own procedure - the Union Contact fusions 2687/2688/2689/2691, which
-banish their named materials instead of fusing - has no cell shape here and no known drive, so the route has to
-be established before a cell is written for it.
+**That gap is now closed, and this line stays to say how.** Until today every cell that put a monster from the
+fusion pile onto the field did it by activating 1003 and fusing; a card Special Summoned out of the Extra Deck
+by its own procedure had no shape and no drive. It does now: the card-action act reaches the fusion pile through
+`pile_loc` (12) and `pile_card`, which is the same handler the engine uses for a hand summon (duel_port_f.gd:262).
+Measured on 2687, which banishes 2686 and 2690 and lands on the field at 2200.
+
+**Never assume the zone.** The board is not laid out the way the fixture author pictures it: 2687 lands in zone 2
+after its two materials are banished from zones 0 and 1, and another lane lost an hour to a card that lands in
+zone 1 because the effect empties zone 0 first. Assert the zone the engine actually used, or assert the card is
+on the field without pinning a zone, and never write `p0.field.0` because that is where you would have put it.
+This is the same family as the field-placement trap above.
 
 Three hypotheses died on this question, kept here so nobody revives them:
 
