@@ -362,3 +362,5 @@ Sangan is a BASE id and the custom layer never sees it: `CustomCardEffects.handl
 2500 (custom_card_effects.gd:52) and `NATIVE_OVERRIDES` is [1532, 489, 540, 1048, 1521] (:27). A sweep of duel/core for
 a `cid == 47` branch found none, so there is no dead custom handler for it either. Whatever this cell measures is the
 engine's own effect row, so a red on this card would be an engine finding, not a custom-layer one.
+| 2543 Dark Magician Girl the Magician's Apprentice (21 decks) | DEFECTIVE, no cell | The search clause is not implemented: custom_effects_monsters_1.gd:1973 marks the once-per-turn and adds nothing. The card it fetches, "Shining Sarcophagus", is not in the pool at all (extra_cards.json has only 3400 King's Sarcophagus). A "nothing is added" cell would be green whether the search is broken or the target is absent, so it would prove nothing. Fix is a card-list decision, not a code patch. |
+| 2627 Red-Eyes Darkness Dragon (15 decks) | GREEN, ATK clause | Two Red-Eyes (81) in the GY: p0.atk.0 = 3000 (2400 + 2x300). Control with an empty GY: 2400. |

@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "REDEYES-2627 CLAIM: Red-Eyes Darkness Dragon gains 300 ATK for each Dragon in its owner's GY (2400 + 2 Dragons = 3000)",
+   "note": "Printed text (internal_id 2627): 'Cannot be Normal Summoned/Set. Must be Special Summoned (from your hand) by Tributing 1 \"Red-Eyes Black Dragon\". Gains 300 ATK for each Dragon monster in your GY.' This cell measures the ATK clause only, read as a static stat with two 81 Red-Eyes B. Dragon in p0's Graveyard: 2400 + 2*300 = 3000. Code: custom_effects_monsters_1.gd:3045 branch 'Red-Eyes Darkness Dragon: +300 per Dragon in GY'. Control in this file: the same card with an empty Graveyard reads its printed 2400. Not measured here: cannot-be-Normal-Summoned and the Tribute Special Summon.",
+   "field": [
+    [
+     {
+      "card": 2627,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     81,
+     81
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2627,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "REDEYES-2627 CONTROL: with an empty Graveyard the same card reads its printed 2400 ATK",
+   "note": "One thing changed from the claim cell: p0's Graveyard is empty. Everything else is identical (2627 face-up at zone 0, same act). The reading is the printed 2400, so the +600 in the claim cell is the two Dragons in the Graveyard and not a fixed higher stat. Static reading, hence allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 2627,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2627,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 2400
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
