@@ -1,7 +1,7 @@
 {
- "note": "Cards whose packed Arabic face still prints a description that differs from the row the game shows. The pool row at base 7ca0ecf9 is the transcription of the face (for 3118 it matched the face word for word), so a card lands here when that transcription and translations/arabic-cards.json disagree. Read the pool rows at the BASE commit, never the live file: the live pool row is edited by text fixes and stops being a witness of the face (3118 left the live set the moment its pool row was corrected). core/card_face_overlay.gd draws the pack row over the face's own text box for exactly these ids. This is the CANDIDATE list: every id whose face disagrees with the row the game shows. It is not what the overlay draws - assets/cards/face_text_stale.json is the subset that tests/face_overlay_census.gd measured to fit inside the box, and that subset is the safety boundary. The 90 that did not fit are recorded in assets/cards/face_text_census.json with their reason.",
+ "note": "Cards whose packed Arabic face still prints a description that differs from the row the game shows. The pool row at base 7ca0ecf9 is the transcription of the face (for 3118 it matched the face word for word), so a card lands here when that transcription and translations/arabic-cards.json disagree. Read the pool rows at the BASE commit, never the live file: the live pool row is edited by text fixes and stops being a witness of the face (3118 left the live set the moment its pool row was corrected). core/card_face_overlay.gd draws the pack row over the face's own text box for exactly these ids. This is the CANDIDATE list: every id whose face disagrees with the row the game shows. It is not what the overlay draws - assets/cards/face_text_stale.json is the subset that tests/face_overlay_census.gd measured to fit inside the box, and that subset is the safety boundary. The 91 that did not fit are recorded in assets/cards/face_text_census.json with their reason.",
  "base": "7ca0ecf9",
- "count": 154,
+ "count": 155,
  "ids": [
   2500,
   2501,
@@ -36,6 +36,7 @@
   2574,
   2578,
   2582,
+  2584,
   2586,
   2588,
   2593,
