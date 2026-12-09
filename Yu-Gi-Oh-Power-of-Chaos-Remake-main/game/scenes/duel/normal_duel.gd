@@ -1670,6 +1670,12 @@ func _handle_online_disconnect() -> void:
 		return
 	if _online_timer_enabled and Lan.peer_forfeited:
 		# El rival se dio la victoria por mi tiempo agotado: para mi es derrota, no "rival desconectado".
+		# Su reclamacion trae su cuenta de cierres automaticos: si esta al umbral el que lleva sin
+		# jugar es el, y lo que parece su reclamacion es su concesion. -1 = cliente anterior, sin
+		# cuenta: se mantiene la derrota de siempre.
+		if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
+			_finish_online_forfeit_win("timeout")
+			return
 		_finish_online_forfeit_win("timeout", true)
 		return
 	if _online_timer_enabled and Lan.peer_left_reason != "" and not Lan.peer_left_reason.begins_with("local_"):
@@ -1739,7 +1745,15 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	if _forfeit_handled or _result != null:
 		return
 	if not lost and reason == "timeout":
-		Lan.send_forfeit_claim()
+		if not _online_timer.may_claim():
+			# Este lado lleva cerrandose solo hasta el umbral: en vez de reclamar, CONCEDE. Reclamar
+			# aqui es lo que hacia ganar al que no juega (defecto reportado, telegram 78234011).
+			Lan.send_surrender()
+			lost = true
+		else:
+			# La reclamacion lleva mi cuenta de cierres automaticos: es la unica evidencia de quien
+			# lleva sin jugar, porque los paquetes de cierre automatico son indistinguibles de actividad.
+			Lan.send_forfeit_claim(_online_timer.auto_ends)
 	if lost and reason == "surrender":
 		Lan.send_surrender()
 	_forfeit_handled = true

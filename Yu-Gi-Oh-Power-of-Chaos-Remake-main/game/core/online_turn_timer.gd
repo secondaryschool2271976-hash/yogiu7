@@ -62,6 +62,22 @@ func note_opponent_auto_ends(count: int) -> void:
 	_update_draw()
 
 
+## Un lado que lleva cierres automaticos seguidos hasta el umbral no puede reclamar la victoria:
+## es el que lleva sin jugar. Al umbral CONCEDE.
+func may_claim() -> bool:
+	return not local_conceded
+
+
+## La reclamacion del rival, leida con su cuenta de cierres automaticos. Cierto = lo que parece una
+## reclamacion es en realidad su concesion, y la victoria es mia. Por debajo del umbral la reclamacion
+## es legitima (yo llevo STALL_SEC sin mandar nada) y se acepta la derrota como antes.
+## Con los dos al umbral serian tablas; ese cuadro todavia no existe en el resultado (necesita
+## RankedDuel, que es otro carril), asi que hoy manda la derrota de siempre.
+func claim_is_concession(count: int) -> bool:
+	note_opponent_auto_ends(count)
+	return opponent_conceded and not draw
+
+
 func _note_local_auto_end() -> void:
 	auto_ends += 1
 	local_conceded = auto_ends >= auto_end_threshold()

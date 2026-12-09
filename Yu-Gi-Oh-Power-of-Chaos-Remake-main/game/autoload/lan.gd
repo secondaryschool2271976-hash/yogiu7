@@ -121,6 +121,9 @@ var peer_left_msec := 0
 var last_peer_packet_msec := 0
 ## true si el rival aviso de que se dio la victoria por tiempo agotado (FORFEIT_NOTICE).
 var peer_forfeited := false
+## Cierres automaticos que el rival declara en su reclamacion. -1 = la reclamacion no traia cuenta
+## (cliente anterior a este arreglo), que es un caso distinto de una cuenta de 0.
+var peer_auto_ends := -1
 ## true si el rival se rindio (SURRENDER_NOTICE).
 var peer_surrendered := false
 ## Partidas encontradas al buscar: {name, game, address, port, seen}.
@@ -440,10 +443,10 @@ func _begin_closing() -> void:
 
 
 ## Antes de cerrar por tiempo agotado del rival: el rival no cuenta nuestro cierre como victoria suya.
-func send_forfeit_claim() -> void:
+func send_forfeit_claim(auto_ends: int) -> void:
 	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
 	if has_link and _remote_peer != 0 and state == State.CONNECTED:
-		_send_control(FORFEIT_NOTICE)
+		_send_control(FORFEIT_NOTICE, auto_ends)
 
 
 ## Rendicion voluntaria: avisa al rival antes de cerrar para que cuente como victoria suya.
@@ -459,10 +462,14 @@ func _send_close_notice() -> void:
 		_send_control(CLOSE_NOTICE)
 
 
-func _send_control(kind: int) -> void:
+func _send_control(kind: int, value := -1) -> void:
 	var packet := PackedByteArray()
-	packet.resize(2)
+	packet.resize(4 if value >= 0 else 2)
 	packet.encode_u16(0, kind)
+	if value >= 0:
+		# Carga opcional. Un cliente anterior solo lee los dos primeros bytes, asi que añadirla no
+		# cambia el significado del aviso para el.
+		packet.encode_u16(2, clampi(value, 0, 0xffff))
 	_put_raw_packet(packet)
 
 
@@ -737,6 +744,7 @@ func _reset(player_name: String, game_id: String) -> void:
 	peer_left_msec = 0
 	last_peer_packet_msec = 0
 	peer_forfeited = false
+	peer_auto_ends = -1
 	peer_surrendered = false
 	_ws_opened = false
 	_ws_role_sent = false
@@ -837,6 +845,7 @@ func _handle_game_packet(packet: PackedByteArray) -> void:
 		return
 	if kind == FORFEIT_NOTICE:
 		peer_forfeited = true
+		peer_auto_ends = packet.decode_u16(2) if packet.size() >= 4 else -1
 		return
 	if kind == SURRENDER_NOTICE:
 		peer_surrendered = true

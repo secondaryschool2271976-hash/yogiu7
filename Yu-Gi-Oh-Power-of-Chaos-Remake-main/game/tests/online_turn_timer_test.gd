@@ -105,6 +105,8 @@ func _run() -> void:
 	if "--autoeend" in OS.get_cmdline_user_args():
 		_autoeend()
 
+	_claim_rule()
+
 	if failures.is_empty():
 		print("reloj online: todas las comprobaciones pasan")
 		quit(0)
@@ -119,6 +121,23 @@ func _run() -> void:
 ## TURN_LIMIT_SEC y cada cierre manda paquetes (progreso) durante PULSE segundos. La serie por
 ## cierre automatico es la serie primaria del umbral: cuantos cierres automaticos seguidos hacen
 ## falta para que el silencio pase de STALL_SEC.
+## 9. La reclamacion por tiempo tal como la lee cada lado en normal_duel.gd. Las dos direcciones:
+##    el que lleva sin jugar no puede reclamar, y una reclamacion con su cuenta al umbral es una
+##    concesion suya (gana el que esperaba).
+func _claim_rule() -> void:
+	var r := OnlineTurnTimer.new()
+	_check("reclamacion con 2 cierres automaticos = concesion suya: gano yo",
+		r.claim_is_concession(2), "claim_is_concession(2)=false")
+	var r1 := OnlineTurnTimer.new()
+	_check("reclamacion con 1 cierre automatico sigue siendo mi derrota",
+		not r1.claim_is_concession(1), "claim_is_concession(1)=true")
+	var c := OnlineTurnTimer.new()
+	c._note_local_auto_end()
+	_check("con 1 cierre automatico todavia puedo reclamar", c.may_claim(), "may_claim=false con auto_ends=1")
+	c._note_local_auto_end()
+	_check("con 2 cierres automaticos no reclamo: concedo", not c.may_claim(), "may_claim=true con auto_ends=2")
+
+
 func _autoeend() -> void:
 	const PULSE := 0.5
 	var t := OnlineTurnTimer.new()
