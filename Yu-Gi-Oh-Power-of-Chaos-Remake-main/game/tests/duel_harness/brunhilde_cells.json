@@ -179,7 +179,7 @@
   },
   {
    "name": "BH-C (green): p1's 2500-ATK monster attacks Brunhilde (2300 ATK while p1 controls one monster) and the player answers YES -> the 1000 DEF is paid (2000 -> 1000) and Brunhilde survives the battle.",
-   "note": "Clause 3, single defender so the AI's target is not a guess. The claim is the behaviour: YES pays the 1000 DEF (2000 -> 1000) and survives, and BH-C-CONTROL answers NO on the same board and the card is destroyed. EVIDENCE, NOT AN ASSERTION: the run's log prints the prompt line 'PROMPT opt Activate the effect of Valkyrie Brunhilde? mode=' - the player was asked. This cell cannot assert that line: prompt_pick asks for a picker window and a yes/no prompt has none, so declaring prompt_pick makes the guard fire. The line is quoted here as what it is.",
+   "note": "Clause 3, single defender so the AI's target is not a guess. Claim: YES pays the 1000 DEF (2000 -> 1000) and survives; BH-C-CONTROL answers NO on the same board and the card is destroyed. The prompt hook is pinned with prompt_pick: \"\" (empty label), which installs the recorder without asking for a picker: the run prints 'PROMPT opt Activate the effect of Valkyrie Brunhilde? mode=' and the cell does not trip PUMP GAP. MODE, stated because it is the price of the hook: prompt_pick sets the duel to the network solo mode before installing it, so this number comes from the net path. Compared against the same cell without the hook (plain dlg_ans): identical both arms - 1000 and alive, 2000 and destroyed - so for this clause the mode changes nothing.",
    "hand": [
     [],
     []
@@ -220,7 +220,8 @@
    "expect": {
     "p0.field.0": 3906,
     "p0.def.0": 1000
-   }
+   },
+   "prompt_pick": ""
   },
   {
    "name": "BH-C-CONTROL (green): the same attack with the player answering NO -> no DEF is paid (still 2000) and Brunhilde is destroyed by the battle.",
