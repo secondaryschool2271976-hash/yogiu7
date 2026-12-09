@@ -1,0 +1,186 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2735,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2779,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_p": 0,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "spirit_return_turn",
+      "value": 1
+     }
+    ]
+   },
+   "name": "2779 Spirit's Invitation: the End Phase returns the Spirit and the player picks Blue-Eyes, so BLUE-EYES is the one returned",
+   "prompt_pick": "Blue-Eyes",
+   "prompt_picks": [
+    "Blue-Eyes"
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p1.field.1": 81
+   },
+   "note": "The trigger needs three things at once and the fixture can supply two: 2779 face-up in an S/T zone (c:0 is the face-up shape; c:1/c:11 are face-down), the End Phase tick (end_phase_tick calls CustomCardEffects.on_phase_tick with PHASE_EP, the product entry, because the frame pump cannot advance M2 into EP), and a Spirit whose spirit_return_turn equals the current turn. That last one cannot be placed: custom_effects_monsters_1.gd:1689 writes it only on a normal/tribute/flip summon or a flip, and no act in this harness can summon AND tick EP in one scenario (seq's end_turn never reaches EP, p16_steps' phase op reaches it but raises the pick through the UI route where no declared row answers). So the flag is SEEDED with act.zflag, which is exactly the value the summon would write, and the cell measures what this lane fixed: the pick that _spirit_invite_step asks for. 2735 Maharaghi is the Spirit (level 4, Normal Summonable); the opponent has two monsters, so the window has two rows."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2735,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2779,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_p": 0,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "spirit_return_turn",
+      "value": 1
+     }
+    ]
+   },
+   "name": "2779 Spirit's Invitation: same board, the player picks Red-Eyes and RED-EYES is the one returned",
+   "prompt_pick": "Red-Eyes",
+   "prompt_picks": [
+    "Red-Eyes"
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 2000,
+    "p1.field.1": 0
+   },
+   "note": "Pair cell: same board, same act, one label different, the other opponent monster returns. Before the fix _spirit_invite_step took cands[0] with no window, so both labels produced the same board."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2735,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2779,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_p": 0,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "spirit_return_turn",
+      "value": 1
+     }
+    ]
+   },
+   "name": "CONTROL 2779: the Red-Eyes pick claiming the Blue-Eyes board must fail",
+   "prompt_pick": "Red-Eyes",
+   "prompt_picks": [
+    "Red-Eyes"
+   ],
+   "expect": {
+    "p1.field.0": 0
+   },
+   "note": "False-expect control: it declares the board the OTHER label produces. It must go RED, or the pair above is not measuring the label.",
+   "expect_fail": true
+  }
+ ]
+}

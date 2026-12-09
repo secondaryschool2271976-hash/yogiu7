@@ -1085,9 +1085,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.discard_cost(duel, p, func() -> void: pass))
 			elif cid == 2594:
 				CustomDuelOps.mark_opt(duel, p, 2594, z)
-				var pick = CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true)
-				if not pick.is_empty():
-					CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
+				# "You can target 1 Spell/Trap on the field; destroy it." The target is the player's to pick; the
+				# first candidate taken automatically was the automatic pick the player complained about.
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true, func(uria_tgt: Dictionary) -> void:
+					CustomDuelOps.destroy_zone(duel, int(uria_tgt["p"]), int(uria_tgt["z"])))
 			elif cid == 2595:
 				CustomDuelOps.mark_opt(duel, p, 2595, z)
 				var sb = _collect_monster_zones(duel, p, func(d, _pl, zz, idx): return zz != z and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.SACRED_BEAST_IDS)

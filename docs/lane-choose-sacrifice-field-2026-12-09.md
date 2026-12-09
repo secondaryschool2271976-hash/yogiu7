@@ -193,3 +193,65 @@ Two facts that cost a run each and are worth keeping:
   at all; a host in zone 0 would read 0 and be indistinguishable from "no link".
 - Card 2000 is Blue-Eyes White Dragon (ATK 3000) and card 81 is Red-Eyes B. Dragon (ATK 2400) in this card set - the
   opposite of what the ids suggest by size. The 2529 and 2516 cells were already right because they assert zones.
+
+## 6d. 2779 Spirit's Invitation: still code-fixed-unmeasured, and what blocks it
+
+The fix is in `custom_effects_traps.gd` (`_spirit_invite_step` asks through `choose_zone_then`). Nothing in this lane
+has measured it, so per the parent's rule it stays out of the changelog. Five runs tried three routes; this section is
+the record so the next attempt starts where this one stopped.
+
+The trigger needs three things at once: 2779 FACE-UP in a Spell/Trap zone, a Spirit whose `spirit_return_turn` equals
+the current turn (set only by a normal/tribute/flip summon or a flip, `custom_effects_monsters_1.gd:1689`), and the
+End Phase tick that runs `on_end_phase`.
+
+1. `seq` (`normal_summon` then `end_turn`). The Normal Summon works (`SEQ normal_summon mask=0x11 normal=true`, 2735
+   Maharaghi lands in zone 0), but the End Phase never arrives: the harness states at `duel_harness.gd:4272-4274` that
+   the engine never advances from M2 into the End Phase under the frame pump, so `end_turn` clicks the plate and the
+   phase stays at 2. No EP, no return, no pick.
+2. `p16_steps` (`activate` 2779 from the S/T zone, `summon_trigger how=normal`, `phase` 5). This is the closest: the
+   Spirit DOES return at the tick (zone 0 empties, the card lands in hand), so the trigger and `on_spirit_returned`
+   run. The pick does not: what opens is an engine dialog (`msg 199`, keys `type/msg/subs/buttons/default/response_prompt`)
+   with no `declare_holder`, so no declared row can answer it, and a Yes with an empty holder re-queues the question
+   instead of taking a row. With `prompt_pick` set the net hook does not fire on this route at all (no `PROMPT` line),
+   and rows 0 and 1 produce the SAME board - no opponent monster returns either way.
+3. `end_phase_tick` (the one act kind that calls `on_phase_tick` with `duel`, the object that carries the network
+   `game_mode`, so the label hook does fire there). It needs the card already face-up: a fixture `field` entry in a
+   Spell/Trap zone is placed face-down, and placing 2779 in the field zone (10) is refused by preflight.
+
+What would unblock it, for whoever owns the harness: an End Phase tick op inside `seq`/`p16_steps` that calls
+`CustomCardEffects.on_phase_tick` with `duel` rather than `eng`; or `_ask_optional_ui` carrying
+`declare_holder`/`declare_options` into `dialog_open` so `list_picks` can answer a pick raised through the UI route; or
+a fixture key that places a Spell/Trap face-up.
+
+Until one of those exists, 2779 is code-fixed-unmeasured: the four AUTO-PICKS this lane found are all fixed in code, and
+three of the four (2516, 2529, 2919) are measured green with a red control.
+
+## 6e. 2779 Spirit's Invitation MEASURED (target pick at the End Phase)
+
+Section 6d's third blocker was wrong, and the correction is the useful part: in an S/T zone the FACE-UP bit is set at
+`c == 0`, not `c: 1`. `{"card":2779,"zone":5,"c":0}` places a face-up Spell/Trap (`FIELD CHECK p0 z5 declared=2779
+got=2779 up=true (c=0)`), and `c: 1` / `c: 11` are the face-down shapes. No new fixture key was needed.
+
+Cell: `tests/duel_harness/lane_choose_field_2779.json`, three cells, one run, EXIT 0, 39.5 s. Board: 2735 Maharaghi in
+P0 zone 0, 2779 face-up at P0 S/T zone 5 (`c: 0`), card 2000 in P1 zone 0 and card 81 in P1 zone 1. Act:
+`end_phase_tick` with `turn_p: 0`, which calls `CustomCardEffects.on_phase_tick(PHASE_EP)` with `duel` - the object
+that carries the network `game_mode`, so the label hook fires (this is why the same pick could not be measured through
+`p16_steps`, whose phase op passes `eng`).
+
+Measured:
+
+- pick Blue-Eyes -> `PROMPT options: ["Red-Eyes B. Dragon (opponent's)  ATK 2400", "Blue-Eyes White Dragon
+  (opponent's)  ATK 3000"]`, then the Spirit returned to hand and P1 zone 0 emptied while zone 1 kept card 81 - GREEN,
+  3 asserted.
+- pick Red-Eyes -> same window, P1 zone 0 kept card 2000 and zone 1 emptied - GREEN, 3 asserted.
+- must-fail control (Red-Eyes pick claiming the Blue-Eyes board): `CONTROL OK: false expectation failed as intended` -
+  GREEN control.
+
+The rows are ordered by ATK ascending here (`prefer_highest = false` in `_spirit_invite_step`), the opposite of the
+Formation Union window, so the label is again what the cell must key to.
+
+One honest caveat, written into every cell's note: the fixture cannot set `spirit_return_turn` (only a normal/tribute/
+flip summon or a flip writes it, `custom_effects_monsters_1.gd:1689`) and no act in this harness can summon AND tick the
+End Phase in one scenario, so the cell SEEDS that flag with `act.zflag` - the exact value the summon would write - and
+measures the pick, which is what this lane fixed. The summon that sets the flag is measured elsewhere; it is not what
+these cells claim.

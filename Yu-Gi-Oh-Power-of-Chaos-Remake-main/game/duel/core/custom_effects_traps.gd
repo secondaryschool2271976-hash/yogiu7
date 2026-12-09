@@ -1446,16 +1446,25 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 ## `pl` returns 1 monster on the opponent's side to the hand (one per face-up copy).
 static func on_spirit_returned(duel, pl: int) -> void:
 	pl &= 1
-	var chosen: Array = []
+	var copies: Array = []
 	for zz in range(5, 11):
-		if CustomDuelOps.zone_id(duel, pl, zz) != 2779 or not CustomDuelOps.is_face_up(duel, pl, zz):
-			continue
-		var ex: Array = chosen
-		var tgt: Dictionary = CustomDuelOps.choose_zone(duel, pl, func(_d, p2, z2, _idx): return p2 == 1 - pl and z2 < 5 and not (z2 in ex))
-		if tgt.is_empty():
-			break
-		chosen.append(int(tgt["z"]))
-		CustomDuelOps.bounce_zone(duel, 1 - pl, int(tgt["z"]))
+		if CustomDuelOps.zone_id(duel, pl, zz) == 2779 and CustomDuelOps.is_face_up(duel, pl, zz):
+			copies.append(zz)
+	_spirit_invite_step(duel, pl, copies, [])
+
+
+## One face-up copy asks for its own target, then the next copy asks. The card prints "select 1 monster on your
+## opponent's side of the field and return it to its owner's hand", so the monster is the player's to pick; the
+## first candidate taken automatically was the automatic pick this lane is auditing.
+static func _spirit_invite_step(duel, pl: int, copies: Array, chosen: Array) -> void:
+	if copies.is_empty():
+		return
+	var rest: Array = copies.slice(1)
+	var ex: Array = chosen.duplicate()
+	CustomDuelOps.choose_zone_then(duel, pl, func(_d, p2, z2, _idx): return p2 == 1 - pl and z2 < 5 and not ([p2, z2] in ex), false, false, func(si_tgt: Dictionary) -> void:
+		chosen.append([int(si_tgt["p"]), int(si_tgt["z"])])
+		CustomDuelOps.bounce_zone(duel, 1 - pl, int(si_tgt["z"]))
+		_spirit_invite_step(duel, pl, rest, chosen))
 
 
 static func on_standby_tick(duel, tp: int) -> void:
