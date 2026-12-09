@@ -1,0 +1,40 @@
+{
+  "scenarios": [
+    {
+      "name": "2903 Apprentice Magician: Summoned with TWO face-up cards that can hold Spell Counters, the declared pick places the counter on Skilled Dark Magician (zone 2) and Royal Magical Library (zone 1) stays at 0",
+      "note": "Text: When this card is Summoned: Place 1 Spell Counter on a face-up card you can place a Spell Counter on. Route: the summon trigger as an act with kind=summon_trigger and how=normal (duel_harness.gd:7123 calls on_summon_or_flip directly; a real Normal Summon would be core_hand_action action 0, and this cell does not need the summon machinery, only the trigger). Two candidates are on the board on purpose: with one candidate the picker never opens and the cell would measure nothing. LIMITATION NAMED, NOT HIDDEN: the pred is a whitelist of eight ids (2524, 2636, 2899, 2927, 2936, 2962, 2970, 3046), not a property, so a card that can hold a Spell Counter but is not in that list is never offered. PF21 will not attribute the counter claims below because a counter count carries no card id; that silence is the guard's design, not an unasserted claim.",
+      "field": [
+        [
+          {"card": 2903, "zone": 0, "c": 0},
+          {"card": 2962, "zone": 1, "c": 0},
+          {"card": 2970, "zone": 2, "c": 0}
+        ],
+        []
+      ],
+      "act": {"p": 0, "card": 2903, "loc": "field", "z": 0, "kind": "summon_trigger", "how": "normal"},
+      "prompt_pick": "Skilled Dark Magician",
+      "expect": {
+        "p0.counter.2": 1,
+        "p0.counter.1": 0
+      }
+    },
+    {
+      "name": "CONTROL 2903: same board and same declared pick, a cell claiming the counter went on Royal Magical Library (zone 1) must fail",
+      "note": "Red-before for the cell above: the board, the act and the declared pick are identical, only the claim moves to the other candidate. If this is green, the cell above is not measuring the pick.",
+      "field": [
+        [
+          {"card": 2903, "zone": 0, "c": 0},
+          {"card": 2962, "zone": 1, "c": 0},
+          {"card": 2970, "zone": 2, "c": 0}
+        ],
+        []
+      ],
+      "act": {"p": 0, "card": 2903, "loc": "field", "z": 0, "kind": "summon_trigger", "how": "normal"},
+      "prompt_pick": "Skilled Dark Magician",
+      "expect_fail": true,
+      "expect": {
+        "p0.counter.1": 1
+      }
+    }
+  ]
+}
