@@ -372,3 +372,19 @@ rather than explained away.
 **Named gaps:** the text says "any number", and this offers no subset choice; the no-battle-damage clause covers this turn
 only, not "the end of the next turn"; the End Phase shuffle of every monster you control and the GY effect that adds
 "Mischief of the Time Goddess" are not implemented.
+
+## Where the eight stand (end of this window)
+
+| card | state |
+|---|---|
+| 3275 Bubble Blaster | **implemented, GREEN on both routes** (+800 to Bubbleman only); battle-destruction and 0-damage clauses named as gaps |
+| 3909 Valkyrie's Embrace | **implemented, GREEN** (all-Valkyrie + Attack Position gate, position change then banish, once per turn); summon-lock clause named |
+| 3911 Final Light | **implemented, GREEN** (pay 1000 per differently-named Valkyrie in the GY, capped by LP and free zones); opponent's own Special Summon named |
+| 3901 Ride of the Valkyries | **implemented (first clause), GREEN** (summons the differently-named Valkyries from the hand); subset choice, next-turn damage half, End Phase shuffle and GY effect named |
+| 3913 Nibelung's Ring | not implemented. Four restriction clauses plus a Draw Phase replacement; the instrument cannot see a native monster's attack restriction (`pN.canatk` reads the custom predicate only), so the honest cell shape for it is not obvious yet |
+| 3912 Nibelung's Treasure | not implemented. The helpers exist (`set_st_from_pile` + `link_equip` reach an opponent's monster from the Deck), but the gate is "no other cards in your hand" and the opening deal fills the hand, so the cell needs a shape that empties the hand without removing the card - not found in this window |
+| 3311 Reverse of Neos | not implemented. Needs a "when a face-up Neos Fusion you control is destroyed" trigger, which is a destruction hook, not a card branch |
+| 3910 Mischief of the Time Goddess | not implemented, and deliberately last: it skips to the start of the next turn's Battle Phase, and NOTES section 5 records that area as fragile |
+
+Four of the eight are no longer cards that do nothing, each with a green cell and a control. The other four are unmeasured
+rather than guessed at, and each names the specific thing that stops it.
