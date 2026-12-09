@@ -2538,8 +2538,12 @@ static func union_host_zone(duel, p: int, z: int) -> int:
 
 
 ## A monster in p:z would be destroyed and a Union card is equipped to it: destroy the Union card instead and the
-## monster stays. ONE implementation, called from both places that decide a monster dead - destroy_zone (the custom
-## path) and the port's f54de00 (duel_port_e.gd:62, the one site every destruction route reaches, battle included).
+## monster stays. ONE implementation with two callers, and those two are the whole of the rule: destroy_zone's equip
+## block (custom_duel_ops.gd:3023, the custom path) and the entry of _m_battle_destroy (duel_port_m.gd:1337).
+## NOT called from the port's f54de00, which is the route that still lacks it: native effect destruction
+## (f54e250 -> f54de00 -> 0x79) never reaches either caller, so a Union-equipped host destroyed by an engine effect
+## still loses the host and the Union with it. Named here rather than guarded there, because the guard would change
+## resolution on the native route.
 ## Returns true when the substitution happened, so the caller leaves the monster alone.
 static func union_substitute(duel, p: int, z: int) -> bool:
 	p &= 1
