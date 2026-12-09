@@ -3669,6 +3669,13 @@ static func apply_equip_flags(duel, cid: int, tgt_p: int, tgt_z: int) -> void:
 		2950: zf["pierce"] = true
 		3008: zf["max_attacks"] = 2
 		3082: zf["direct_atk"] = true
+		3913: # Nibelung's Ring: the equipped monster cannot attack, be Tributed, change its battle position, or
+			# activate its effect(s). The first three are the zone flags the engine's own checks read (can_attack, the
+			# tribute check, position_locked). The fourth has no flag in this tree: nothing reads a zone flag before a
+			# monster's own ignition, so the effect lock is NOT applied and is recorded as blocked in the card record.
+			zf["cannot_attack"] = true
+			zf["cannot_tribute"] = true
+			zf["cannot_pos"] = true
 		2852: # Nightmare Wheel: the target's controller is on the other machine and checks can_attack / change_position there
 			zf["cannot_attack"] = true
 			zf["cannot_pos"] = true

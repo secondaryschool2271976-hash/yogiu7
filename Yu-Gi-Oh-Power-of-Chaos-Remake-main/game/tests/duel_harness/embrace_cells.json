@@ -549,6 +549,65 @@
    "expect": {
     "p0.grave.has:3910": true
    }
+  },
+  {
+   "name": "NR-A: a monster equipped with Nibelung's Ring cannot attack (engine's own can_attack).",
+   "note": "3913 clauses 1-3: the Ring is activated from the hand onto p0's only face-up monster, so the claim runs through the card's own resolution (link_equip + apply_equip_flags) and then the engine's own predicates: can_attack for the attack ban, the cannot_tribute and cannot_pos zone flags the tribute check and position_locked read. preequip was tried first and did not link the card (flags empty, canatk still true), so this cell drives the real activation instead.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3913,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.canatk.0": false,
+    "p0.zflag.0.cannot_tribute": true,
+    "p0.zflag.0.cannot_pos": true
+   },
+   "hand": [
+    [
+     3913
+    ],
+    []
+   ]
+  },
+  {
+   "name": "NR-A-CONTROL: the same board with no equip link - the monster can attack and carries none of the flags.",
+   "note": "Control for NR-A: identical board and identical zprobe act, preequip removed, so the refusal and the three flags cannot come from the fixture.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "zone_probe",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.canatk.0": true,
+    "p0.zflag.0.cannot_tribute": false,
+    "p0.zflag.0.cannot_pos": false
+   },
+   "hand": [
+    [
+     3913
+    ],
+    []
+   ]
   }
  ]
 }

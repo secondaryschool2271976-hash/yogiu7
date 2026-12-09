@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3912, 3911, 3910
+	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3912, 3911, 3910, 3913
 ]
 
 
@@ -746,7 +746,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 and CustomDuelOps.monster_level(d, idx) <= 4) >= 0
 		2727: # Fengsheng Mirror
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
-		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217, 3279, 3287, 3294, 3312:
+		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217, 3279, 3287, 3294, 3312, 3913:
 			# Una carta ya activada boca arriba en la zona de magias/trampas no se
 			# puede volver a activar (evita reutilizar equipos como 3054 o 3081).
 			if loc == CustomDuelOps.LOC_FIELD_ST and z >= 5 and z <= 10 and CustomDuelOps.is_face_up(duel, p, z):
@@ -1813,7 +1813,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.SPIRIT_IDS, true, func(si: int) -> void:
 				CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
 			return true
-		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217, 3279, 3287, 3294, 3312:
+		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217, 3279, 3287, 3294, 3312, 3913:
 			if cid == 2755 and bool(ctx.get("sent_to_gy_destroyed", false)):
 				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_HAND, func(_d, _idx, _s): return true, true, func(si: int) -> void:
 					CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
