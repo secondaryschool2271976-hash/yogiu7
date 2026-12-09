@@ -9401,11 +9401,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					duel.frame()
 					if not duel.dialog_open.is_empty():
 						if cpu_atk:
+							# A DECLARED ANSWER IS STILL DECLARED WHEN THE OP TYPES IT. This path answers every dialog
+							# itself, so a cell that declared win_kinds / end_ans had its answer delivered here and was
+							# then accused of letting the engine choose (measured 2026-12-09: 1056 Mirror Force green with
+							# two AUTO-ANSWERED lines, msg 230 end-of-turn and msg 183 battle-declared). Credit ONLY when
+							# the cell declared the key: an answer this op made up from its own default stays accused,
+							# which is the honest half of the same rule.
 							if (eng.m.u16(0xa16092) & 0xc0) != 0:
 								var wk: int = eng.m.u16(0xa1608a) & 0x3f
+								if stp.has("win_kinds"):
+									_decl_consumed_dlg += 1
 								_answer(duel, 1 if wk in win_kinds else 0)
 							else:
 								# end our turn (1 = advance); the CPU turn then runs natively
+								if stp.has("end_ans"):
+									_decl_consumed_dlg += 1
 								_answer(duel, int(stp.get("end_ans", 1)))
 						elif curph != 3:
 							# "to Battle Phase?" -> 0 = Battle
