@@ -890,9 +890,13 @@ func f5421c0(index: int) -> int:
 
 
 ## FUN_00563b40: material comodin de fusion (ids 0x6c, 0x101, 0x10c, 0x281).
+## Los cuatro ids son los de la ROM. El pack añade un quinto material comodin, 2596 King of the Swamp
+## ("puede usarse como sustituto de cualquier 1 Material de Fusion cuyo nombre se mencione"), que no
+## existe en la ROM y por eso no estaba en la tabla: su clausula no hacia nada y ninguna Fusion Summon
+## que lo necesitara podia ocurrir. Medido en tests/duel_harness/batch_54_t_kots.json.
 func f563b40(card_id: int) -> int:
 	var c := card_id & 0xffff
-	return 1 if c == 0x6c or c == 0x101 or c == 0x10c or c == 0x281 else 0
+	return 1 if c in [0x6c, 0x101, 0x10c, 0x281, 2596] else 0
 
 
 ## FUN_00563b70: 1 si la carta `b` es material de la fusion `a` (tablas de 0x5aa890 y
