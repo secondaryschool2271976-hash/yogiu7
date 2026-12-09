@@ -1756,6 +1756,10 @@ func _tick_grace() -> void:
 func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	if _forfeit_handled or _result != null:
 		return
+	# Instrumento, no comportamiento: el motivo queda escrito en el log para que un run no tenga
+	# que deducir el final del texto del cartel. Un "Opponent timed out" puede venir de mi propia
+	# reclamacion (timeout) o del aviso del rival (timeout_peer) y solo esta linea los separa.
+	print("FORFEIT reason=%s lost=%s auto_ends=%d" % [reason, str(lost), _online_timer.auto_ends if _online_timer != null else -1])
 	if not lost and reason == "timeout":
 		if not _online_timer.may_claim():
 			# Este lado lleva cerrandose solo hasta el umbral: en vez de reclamar, CONCEDE. Reclamar

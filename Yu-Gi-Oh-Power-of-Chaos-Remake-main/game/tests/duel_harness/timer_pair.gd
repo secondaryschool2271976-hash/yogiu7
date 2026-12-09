@@ -160,7 +160,7 @@ func _state() -> String:
 			int(t.turn_left), int(t.opponent_turn_left), int(t.turn_owner), str(t.auto_ending), int(t.auto_ends),
 			int(t.opponent_auto_ends), str(t.local_conceded), str(t.opponent_conceded), str(t.draw),
 			float(t.stall_elapsed), float(t.wait_stuck), str(t.opponent_stalled)]
-	return "turn=%02x winner=%d lp=%d/%d lan=%d rx=%d forfeited=%s left=%s finished=%s handled=%s text='%s' %s" % [
-		tb, winner, lp0, lp1, int(Lan.state), int(Lan.received_packets), str(Lan.peer_forfeited),
+	return "turn=%02x winner=%d lp=%d/%d lan=%d rx=%d forfeited=%s timed_out=%s left=%s finished=%s handled=%s text='%s' %s" % [
+		tb, winner, lp0, lp1, int(Lan.state), int(Lan.received_packets), str(Lan.peer_forfeited), str(Lan.peer_timed_out),
 		Lan.peer_left_reason, str(scene.get("_finished")), str(scene.get("_forfeit_handled")),
 		str(scene.get("_text")).substr(0, 60), ts]
