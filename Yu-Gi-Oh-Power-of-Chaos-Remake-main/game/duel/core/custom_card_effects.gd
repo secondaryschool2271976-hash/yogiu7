@@ -1260,12 +1260,15 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	# Horus (3401..3404): the engine calls this hook for its own (native) destructions too, with opp_effect already
 	# worked out by the port, so a native card effect removing a Horus card fires the leave-field trigger.
 	if not by_battle:
-		# The zone the card came out of, so the trigger can skip the departing monster itself (see on_left_field).
-		# destroy_zone keeps it in destroying_monster_zone while the engine dispatches this hook; any other path falls
-		# back to the zone that still reads the card.
+		# One owner per destruction. destroy_zone already calls on_left_field with the zone it took the card out of
+		# (custom_duel_ops.gd:2816) and holds destroying_monster_zone while the engine dispatches this hook, so the
+		# hook stays quiet on that path instead of opening the same trigger a second time. Every other path (the
+		# engine's own destroy primitive, banish_zone, bounce_zone) does not call it, so this hook owns those and
+		# takes the zone from the zone that still reads the card.
 		var hz_dm: Array = CustomDuelOps.state(duel).get("destroying_monster_zone", [])
-		var hz_left: int = int(hz_dm[1]) if hz_dm.size() == 2 and int(hz_dm[0]) == (p & 1) else CustomDuelOps.find_zone_of_id(duel, p, cid, true)
-		CustomEffectsHorus.on_left_field(duel, p, cid, opp_effect, hz_left)
+		var hz_owned: bool = hz_dm.size() == 2 and int(hz_dm[0]) == (p & 1) and CustomDuelOps.zone_id(duel, p, int(hz_dm[1])) == cid
+		if not hz_owned:
+			CustomEffectsHorus.on_left_field(duel, p, cid, opp_effect, CustomDuelOps.find_zone_of_id(duel, p, cid, true))
 	# Mound of the Bound Creator (2619): "When this card on the field is destroyed by card effect and sent to the GY:
 	# you can add 1 DIVINE monster from your Deck to your hand".
 	if cid == 2619 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
