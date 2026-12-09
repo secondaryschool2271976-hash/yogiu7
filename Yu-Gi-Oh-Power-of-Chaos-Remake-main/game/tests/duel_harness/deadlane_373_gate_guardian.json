@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "373 Gate Guardian in hand with Sanga (370), Kazejin (371) and Suijin (372) face-up on its side: printed 'only be Special Summoned by offering' all three, so the gate answers true and the three leave the field",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 370,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 371,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 372,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     373,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 373,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.3": 373,
+    "p0.grave.has:370": true,
+    "p0.grave.has:371": true,
+    "p0.grave.has:372": true
+   },
+   "note": "The three Tributes are the cost, so the Graveyard claims are the clause and the zone claim is the summon. Zone 3 and not zone 0: the summon takes the first FREE zone and the three Tributes sat in 0-2, which the run's own after: line printed (field={3: \"373@3750\"})."
+  },
+  {
+   "name": "CONTROL 373: only two of the three named monsters are on the field (Suijin is missing), so the summon is refused",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 370,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 371,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     373,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 373,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "note": "Same board minus Suijin. If this answers true the gate is not checking all three."
+  }
+ ]
+}

@@ -96,6 +96,26 @@ EARTH monster in the GY, and a `special_summon` arm that pays the cost through t
 **The second sentence is NOT implemented and is NOT claimed:** the +300 ATK during the opponent's Battle Phase needs a
 phase the custom layer does not read for this card, and no cell measured it.
 
+### 3c. 373 Gate Guardian (same pattern, measured)
+
+Printed: "This card can only be Special Summoned by offering 'Sanga of the Thunder', 'Kazejin' and 'Suijin' on your
+side of the field as a Tribute." `370` Sanga, `371` Kazejin, `372` Suijin, all read from the pool dump by name.
+
+`duel/core/custom_effects_monsters_1.gd`: `373` in `IDS`, a `can_special_summon` arm requiring all three face-up on the
+field and the card in the hand, and a `special_summon` arm that Tributes the three through `tribute_zone` before the
+summon.
+
+`game/tests/duel_harness/deadlane_373_gate_guardian.json`, 2 cells:
+
+| tree | cell 1 (all three on the field) | control (Suijin missing) |
+| --- | --- | --- |
+| unpatched | **RED**, 5 claims failed (gate false, no card on the field, none of the three in the GY) | GREEN (refused) |
+| patched | **GREEN** — the run prints `field={3: "373@3750"} gy=[370, 371, 372]` | GREEN (refused) |
+
+`EXIT code=0`, `asserted=6`; `--control`: `controls=6 caught=6 holes=0`. The zone claim is `p0.field.3` and not
+`p0.field.0` because the summon takes the first FREE zone and the three Tributes were sitting in 0-2; that was read off
+the run, not assumed.
+
 ## 4. Two instrument facts this lane paid for
 
 1. **`can_attack_probe` cannot measure a position or Tribute rule.** It prints
@@ -116,7 +136,7 @@ phase the custom layer does not read for this card, and no cell measured it.
 | --- | --- | --- | --- | --- |
 | 1 | 1350 | Special Summon condition (difference) | `special_summon` + `expect_can` | **DONE, measured** |
 | 2 | 1518 | Special Summon, cost = banish 1 EARTH from GY (+300 ATK in the opponent's BP) | `special_summon` + a GY pile pick; the +300 needs a phase | **DONE for the summon + cost, measured**; the +300 in the opponent's Battle Phase is UNMEASURED |
-| 3 | 373 | Special Summon by Tributing Sanga + Kazejin + Suijin on the field | `special_summon` + `tribute_zone` (helpers exist) | queue, cheap |
+| 3 | 373 | Special Summon by Tributing Sanga + Kazejin + Suijin on the field | `special_summon` + `tribute_zone` (helpers exist) | **DONE, measured** |
 | 4 | 391 | Special Summon from the Deck by Tributing Zoa equipped with Metalmorph | equip link + `special_summon` | queue, medium |
 | 5 | 1113 | Standby Phase: the only card you control goes to Defence | `standby_tick` exists | queue, cheap to try |
 | 6 | 257, 641 | Fusion substitute (one material, no other substitutions) | fusion material path | queue, medium |
@@ -132,7 +152,7 @@ phase the custom layer does not read for this card, and no cell measured it.
 | 16 | 3275, 3310, 3311 | equip +800 / Rainbow Neos / Reverse of Neos | equip flow, fusion summon, End Phase destruction | queue, hard |
 | 17 | 1121 | both players show their hands | nothing to measure (presentation only) | not a code gap |
 
-Count: 4 measured engine-handled (§2) + 2 measured and fixed (§3, §3b) + 29 queued/unmeasured/blocked = 35.
+Count: 4 measured engine-handled (§2) + 3 measured and fixed (§3, §3b, §3c) + 28 queued/unmeasured/blocked = 35.
 
 ## 6. What is NOT claimed
 
@@ -190,3 +210,22 @@ The cell that would then exist asserts: P0's 396 (300 ATK) attacks while P1 cont
 DEF) → `p1.lp == 7700` and `p1.field.0 == 2000`; control with 2555 (1000 ATK) on the same board → `p1.lp == 8000`.
 The same op unblocks 744 Panther Warrior and 796 Total Defense Shogun (attack from Defence Position) and the
 battle-window group in row 9 of the table.
+
+## 9. Instrument ask #2: the +300 that 1518 The Rock Spirit gains in the OPPONENT's Battle Phase
+
+The clause's first sentence is implemented and measured (section 3b). The second one is not:
+"Increase the ATK of this monster by 300 points during your opponent's Battle Phase."
+
+**Why it cannot be done in the custom layer as the code stands.** The continuous stat hook is
+`ExtraCardEffects.compute_stat_bonuses_core` (`extra_card_effects.gd:882`), which returns `Vector2i.ZERO` for any
+`raw_id < 2500` (its first lines). 1518 is a native id, so a bonus added there would be dead code unless that guard is
+changed - and that guard is what keeps the engine's own native stat table authoritative for 1,114 cards. The
+alternative, a `match` arm in the same function, hits the same guard first.
+
+**What the cell would need from the harness.** One act that (a) leaves P0's The Rock Spirit face-up, (b) puts the duel
+in P1's BATTLE PHASE (`(0xa133f2 >> 1) & 7 == 3` with bit 0 = 1), and (c) reads `p0.atk.0` (`CustomDuelOps.eff_atk`)
+while that phase holds. `st_native`'s `next_turn` lands in the next turn's Main Phase 1, and `set_phase` on an act
+writes the phase register for the act's own drive, so the read either happens outside the phase or reads a register the
+cell wrote itself. A step op that enters the OPPONENT's Battle Phase through the engine (the same way `p_attack` enters
+it for the attacking side) is what is missing; the assert would be `p0.atk.0 == 2000` in that phase with
+`p0.atk.0 == 1700` in P0's own Battle Phase as its control.
