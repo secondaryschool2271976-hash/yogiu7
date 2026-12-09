@@ -14,7 +14,9 @@ Checked invariants:
      wins depends on file order,
   3. internal_ids are unique - CardDB keys its pool by internal_id and keeps only the first row,
      so a repeated id leaves the later row out of the collection while the engine still fills its
-     index slot, and index_of() then disagrees with the screen.
+     index slot, and index_of() then disagrees with the screen,
+  4. a row's English description does not name an attribute or a race by a word the game does not
+     use (a warning, not a failure: see vocabulary_warnings).
 
 MAX_INDEX is also the ceiling on the pool's size, so the index counter cannot keep counting
 upward: every future card takes a free gap, and this script prints the gaps that are left.
@@ -28,6 +30,8 @@ Exit 0 when the pool is sound, 1 with every offending row named otherwise. Run b
 
   python3 game/tests/check_pool_indices.py
   python3 game/tests/check_pool_indices.py --allow-duplicate-internal-id   # warn, do not block
+  python3 game/tests/check_pool_indices.py --strict-vocabulary             # a description
+                                          # naming an unknown attribute/type fails the run
 """
 import argparse
 import json
@@ -44,6 +48,32 @@ BASE_TABLE_FLOOR = 1115
 ROOT = Path(__file__).resolve().parents[2]
 CARDS = ROOT / "game/assets/cards/extra_cards.json"
 TABLES = ROOT / "game/duel/core/card_tables.gd"
+OPS = ROOT / "game/duel/core/custom_duel_ops.gd"
+
+# --- description vocabulary ---------------------------------------------------------------------
+# A description that names an attribute or a type by a word the game does not use reads as a
+# different card. The vocabulary below is the game's own, not this script's idea of the terms:
+#   attributes - custom_effects_traps.gd:1696, the engine's prop bits 29-31 in that order
+#   races      - the port's race table in custom_duel_ops.gd, the English of each triple
+ATTRIBUTES = ("LIGHT", "DARK", "WATER", "FIRE", "EARTH", "WIND", "DIVINE")
+# ALL-CAPS words the pool's English text uses that are not attributes or races. One reason per entry:
+#   ATK, DEF  the stat abbreviations every card prints
+#   HERO      archetype names ("Elemental HERO Avian")
+#   FLIP      the FLIP: keyword
+#   MAX       the card name "Soul Energy MAX!!!"
+#   DRAW      the game's own word for a drawn Duel ("results in a DRAW")
+#   NEX       the card name "NEX", quoted in Neo-Spacian Marine Dolphin's text
+#   NEXT      the card name "NEXT"
+# A new entry needs its reason on the line above it. That is the point of this list staying short.
+CAPS_ALLOWED = {"ATK", "DEF", "HERO", "FLIP", "MAX", "DRAW", "NEX", "NEXT"}
+# Words that stand before "monster" in the pool's text without naming a type: articles and pronouns,
+# the attack/defense positions, and the summon/tribute wording. None of them is a type word, so none
+# of them is something this check could catch anything with.
+PHRASE_STOP = {"ALL", "ANY", "OTHER", "THAT", "THE", "THIS", "THOSE", "ATTACK", "DEFENSE",
+               "POSITION", "SPECIAL", "SUMMON", "SUMMONED", "TRIBUTE", "TRIBUTED", "TYPE"}
+# Monster types that are keywords rather than races in the port's table.
+PHRASE_KEYWORDS = {"FUSION", "RITUAL", "SYNCHRO", "XYZ", "LINK", "EFFECT", "NORMAL", "TOKEN",
+                   "FLIP", "UNION", "SPIRIT", "GEMINI", "TUNER", "PENDULUM", "TOON"}
 
 
 def max_index_from_source(tables):
@@ -67,6 +97,56 @@ def describe(row):
         row.get("internal_id", "?"), row.get("index", "?"), name_of(row))
 
 
+def race_names(ops=OPS):
+    """The port's race table: the English of each ["ar", "es", "English"] triple."""
+    try:
+        text = ops.read_text(encoding="utf8")
+    except OSError:
+        return []
+    found = []
+    for match in re.finditer(r'\["[^"]*",\s*"[^"]*",\s*"([A-Z][A-Za-z \-]+)"\]', text):
+        name = match.group(1).strip()
+        if name not in found:
+            found.append(name)
+    return found
+
+
+def vocabulary_warnings(pool):
+    """Descriptions naming an attribute or a race by a word the game does not use.
+
+    Narrow on purpose: every ALL-CAPS token and every "<Word> monster" phrase in each row's
+    English description, checked against the game's own attribute and race words. It is not a
+    spell checker and it has nothing to say about wording that is merely odd."""
+    races = race_names()
+    known = set(ATTRIBUTES) | set(race.upper() for race in races)
+    out = []
+    if len(races) < 5:
+        out.append("the race table could not be read from %s, so the type half of this check did "
+                   "not run" % OPS)
+    for row in pool:
+        if not isinstance(row, dict):
+            continue
+        text = (row.get("descriptions") or {}).get("eng") or ""
+        if not isinstance(text, str) or not text:
+            continue
+        bad = []
+        for token in re.findall(r"\b[A-Z]{3,}\b", text):
+            if token not in known and token not in CAPS_ALLOWED and token not in bad:
+                bad.append(token)
+        for match in re.finditer(r"\b([A-Z][a-z]+(?: [A-Z][a-z]+)?) monsters?\b", text):
+            for word in match.group(1).split():
+                upper = word.upper()
+                if (upper not in known and upper not in PHRASE_STOP
+                        and upper not in PHRASE_KEYWORDS and word not in bad):
+                    bad.append(word)
+        if bad:
+            out.append("English description names %s, which is neither an attribute (%s) nor one of "
+                       "the %d races in custom_duel_ops.gd: %s"
+                       % (", ".join(repr(word) for word in bad), " ".join(ATTRIBUTES),
+                          len(races), describe(row)))
+    return out
+
+
 def gaps(indexes, cap):
     """Free slots inside the pool's own range. Below min(indexes) sits the base table
     (card_id.bin from the content pack): an extra row placed there would overwrite a base card,
@@ -87,6 +167,10 @@ def main():
     parser.add_argument("--tables", type=Path, default=TABLES)
     parser.add_argument("--allow-duplicate-internal-id", action="store_true",
                         help="report repeated internal_ids as warnings instead of failing the run")
+    parser.add_argument("--strict-vocabulary", action="store_true",
+                        help="fail on a description that names an attribute or a race by a word the "
+                             "game does not use; off by default so a false positive cannot block a "
+                             "build until the check has been clean for a few of them")
     args = parser.parse_args()
     cap = max_index_from_source(args.tables)
     pool = json.loads(args.cards.read_text(encoding="utf8")).get("cards", [])
@@ -123,6 +207,11 @@ def main():
             line = ("internal_id %d shared by %d rows (CardDB keeps the first, the engine fills both "
                     "index slots): %s" % (internal_id, len(rows), "; ".join(describe(r) for r in rows)))
             (warnings if args.allow_duplicate_internal_id else failures).append(line)
+    vocabulary = vocabulary_warnings(pool)
+    if args.strict_vocabulary:
+        failures.extend(vocabulary)
+    else:
+        warnings.extend(vocabulary)
     for line in warnings:
         print("  WARN " + line, file=sys.stderr)
     if failures:
