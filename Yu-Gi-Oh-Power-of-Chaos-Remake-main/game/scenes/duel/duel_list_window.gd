@@ -185,8 +185,9 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String) -> void:
 	# [1504, 2555, 1003, 2557] with a 2-row filtered list: slots drew [2555, 2557, 1003, 2557] and a real tap
 	# on the 1003 slot consumed 2557 - the player taps the card he sees and a different card comes back.
 	for i in SLOTS:
-		slot_exists.append(i < n and duel.f4073f0(i) != 0)
+		slot_exists.append(false)
 		slot_blink.append(0)
+	_refresh_slots()
 	z_index = 50
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -277,7 +278,19 @@ func _mouse() -> Vector2i:
 
 
 ## Un fotograma: entrada (0x4378a0 -> +0x14) y actualizacion (+8).
+## Que ranuras existen AHORA. Antes se rellenaba una sola vez al abrir con la entrada i, no con row + i: en una
+## lista con scroll la existencia se quedaba describiendo las cinco primeras filas, asi que una ranura podia
+## dibujarse desde una fila y ser tocable por otra, y una fila dibujada podia no ser tocable porque f4073f0
+## devuelve 0 para entradas vivas (excepcion 0x1e, y en Joey la comprobacion de excluidas). Se recalcula por
+## fotograma desde la fila actual: la ranura que se dibuja y la que se toca son la misma fila.
+func _refresh_slots() -> void:
+	var n := duel.f4073e0()
+	for i in SLOTS:
+		slot_exists[i] = (row + i) < n and duel.f4073f0(row + i) != 0
+
+
 func _frame() -> void:
+	_refresh_slots()
 	_pointer = Vector2i(PointerGlide.step(self, Vector2(_pointer)))
 	if scene != null and "_pointer_pos" in scene:
 		scene._pointer_pos = Vector2(_pointer)
