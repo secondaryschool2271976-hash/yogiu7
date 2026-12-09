@@ -31,6 +31,10 @@ const TITLE_Y := 118.0
 const TITLE_SIZE := 44
 const SELECTED_SCALE := 1.15
 const IDLE_SCALE := 0.9
+## Gap between the bottom edge of a plate's art and its tag.
+const TAG_GAP := 4.0
+## Body size of the plate tag.
+const TAG_SIZE := 11
 const DIM := Color(0.45, 0.48, 0.56)
 const GOLD := DialogTheme.GOLD
 const GOLD_LIGHT := DialogTheme.GOLD_LIGHT
@@ -1179,6 +1183,31 @@ func _draw_top_bar() -> void:
 	draw_string(_font, Vector2(48.0 + _bar_shift, cy + 5.5), "Yu-Gi-Oh!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
 
 
+## Bottom edge of one plate's art, in local coordinates. Measured from the shape that is really
+## painted (the logo texture, or the contours when the plate has no texture) times the sprite's
+## LIVE scale: the art grows between IDLE_SCALE and SELECTED_SCALE, so the fixed SLOT box does
+## not know where the drawing ends and the tag landed on top of the selected plate's art.
+func _plate_art_bottom(index: int) -> float:
+	var pos: Vector2 = _logos[index].position
+	var tex: Texture2D = _logos[index].texture
+	if tex != null:
+		return pos.y + tex.get_height() * _logos[index].scale.y * 0.5
+	var bottom := pos.y
+	for contour: PackedVector2Array in _logo_contours(index):
+		for point: Vector2 in contour:
+			bottom = maxf(bottom, point.y)
+	return bottom
+
+
+## Bottom edge of the whole plate row, tag included. Nothing may be drawn above this line: the
+## plate tag, the status line and the floating panels all read it. One source, several readers.
+func plate_row_bottom() -> float:
+	var bottom := 0.0
+	for i in _logos.size():
+		bottom = maxf(bottom, _plate_art_bottom(i))
+	return bottom + TAG_GAP + float(TAG_SIZE)
+
+
 func _draw_edition_pedestals() -> void:
 	var labels: Array[String] = ["YUGI", "KAIBA", "JOEY"]
 	for i in _logos.size():
@@ -1198,9 +1227,12 @@ func _draw_edition_pedestals() -> void:
 		draw_rect(top_bar, Color(accent, 0.35 + 0.60 * e))
 		if _logos[i].texture != null:
 			var tag: String = labels[i]
-			var tw := _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-			draw_string(_font, Vector2(box_rect.get_center().x - tw * 0.5, box_rect.end.y - 6.0),
-					tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, GOLD_LIGHT if e > 0.5 else Color(CYAN_SOFT, 0.65))
+			var tw := _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x
+			# Under THIS plate's art, not under its fixed box: the tag never rests on the drawing,
+			# not even while the selected plate grows.
+			var tag_base := _plate_art_bottom(i) + TAG_GAP + float(TAG_SIZE)
+			draw_string(_font, Vector2(box_rect.get_center().x - tw * 0.5, tag_base),
+					tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, GOLD_LIGHT if e > 0.5 else Color(CYAN_SOFT, 0.65))
 
 
 func _draw_game_card(index: int) -> void:

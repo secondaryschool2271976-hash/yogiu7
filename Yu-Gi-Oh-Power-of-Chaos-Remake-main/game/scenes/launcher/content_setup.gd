@@ -86,6 +86,16 @@ func _init() -> void:
 	heading_y = 96.0
 
 
+## This screen hangs a row label ("+ add game") from every plate, so its plate row is taller
+## than the one the base launcher declares: the status line and the dock below it have to know.
+func plate_row_bottom() -> float:
+	var bottom := super.plate_row_bottom()
+	for game in _labels:
+		var label: Label = _labels[game]
+		bottom = maxf(bottom, label.position.y + label.size.y)
+	return bottom
+
+
 func _text(key: String) -> String:
 	return TEXTS.text(key, Assets.lang)
 
@@ -369,7 +379,9 @@ func _layout() -> void:
 		_reimport_buttons[i].position = _logos[i].position + Vector2(SLOT.x / 2.0 - REIMPORT_SIZE - 4.0, -SLOT.y / 2.0 + 4.0)
 		_reimport_buttons[i].size = Vector2(REIMPORT_SIZE, REIMPORT_SIZE)
 	# Dock 1: Online Mode + Lucky Wheel + Ready Decks / Sets Wheel + Card Code
-	_layout_feature_dock(_origin.y + 338.0)
+	# The dock starts below the plate row: the status line lives in the band between the two, so
+	# the stack is pushed down only when that band would not fit.
+	_layout_feature_dock(maxf(_origin.y + 338.0, plate_row_bottom() + 4.0 + 24.0))
 	# Dock 2: Resources & Android setup (clean gap below 2-row Dock 1)
 	# Below the Online button (it ends at about y=476). The "more resources" and Android
 	# buttons are not shown on the PC main screen; Import .pck sits to the right side.
@@ -387,9 +399,15 @@ func _layout() -> void:
 	# La linea de estado va encima del dock, con su alto fijo de siempre (no entra en la pila: es una
 	# etiqueta de aviso, no una fila). El boton de actualizaciones se reserva por encima de las dos,
 	# o en pantallas estrechas se cruzaba con ella.
-	_status.position = Vector2(20.0, dock_top - 53.0)
+	# The status line goes just BELOW the plate row and above the dock, not at a fixed distance
+	# from the dock: both were computed apart before, and the plate tag landed inside the
+	# sentence. Its 44 px box stays (it wraps long error text) but only its first line is used.
+	_status.position = Vector2(20.0, plate_row_bottom() + 4.0)
 	_status.size = Vector2(200.0, 44.0)
-	_controls.dock_reserve_top = minf(dock_top, dock_top - 53.0)
+	# The check-updates button (drawn by launcher_controls) keeps out of the plate band: it is
+	# stacked above the ONLINE row's right-hand gap. The old reserve (dock_top - 53) put it on
+	# top of the Joey plate.
+	_controls.dock_reserve_top = _online_mode_button.position.y + _online_mode_button.size.y + 8.0
 	# El subtitulo se queda a la izquierda del boton de actualizaciones, que es un boton y no se mueve
 	# de su esquina: el ancho sale de la pantalla y del borde izquierdo de ese boton.
 	var sub_right: float = _screen.x - 20.0

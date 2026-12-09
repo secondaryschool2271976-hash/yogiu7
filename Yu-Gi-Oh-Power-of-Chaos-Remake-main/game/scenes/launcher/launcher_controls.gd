@@ -1157,6 +1157,17 @@ func _draw_tooltip() -> void:
 	if point.y + size.y > screen.y - 8:
 		point.y = _tip_point.y - size.y - 12
 	point = point.clamp(Vector2(8, 8), (screen - size - Vector2(8, 8)).max(Vector2(8, 8)))
+	# The only limit it knew was the screen edge, so a tooltip that flips upwards drew over the
+	# edition plates: nothing told it what was underneath. The screen declares the bottom of its
+	# plate row and the tooltip does not rise above it. Any floating panel added later has to do
+	# the same.
+	var floor_y := 8.0
+	var host: Node = get_parent()
+	if host != null and host.has_method("plate_row_bottom"):
+		floor_y = float(host.call("plate_row_bottom")) + 8.0
+	var ceiling := screen.y - size.y - 8.0
+	if floor_y <= ceiling:
+		point.y = clampf(point.y, floor_y, ceiling)
 	_round_rect(Rect2(point, size), Color(0.032, 0.038, 0.095, 0.98), 6, Color(CYAN, 0.6))
 	_tip_paragraph.draw(get_canvas_item(), (point + Vector2(10, 7)).round(), GOLD_LIGHT)
 
