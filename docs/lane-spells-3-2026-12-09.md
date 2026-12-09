@@ -658,10 +658,18 @@ Control without the card: Level stays 7.
 3217 Favorite Hero, MEASURED GREEN with a control (same file): Neos (Level 7 HERO, 2500/2000) with a face-up card in my
 Field Zone goes 2500 -> 4500, the printed "gains ATK equal to its original DEF". Control without the card: 2500.
 
-3079 Rod of the Mind's Eye, UNMEASURED - and the reason is in the cell, not the card: the cell links the Rod with
-`preequip` and declares a direct attack, and both the cell and its control read `p1.lp == 8000`, so the attack itself
-never resolved. A direct-attack declaration in this harness needs a shape I have not found; until then the "damage
-becomes 1000" clause has no measurement.
+3079 Rod of the Mind's Eye, MEASURED GREEN with a control - and the first attempt at it was wrong in an instructive way.
+Declaring `{"kind":"attack_declare"}` with no Battle Phase reachable left both cells reading `p1.lp == 8000`: the attack
+never resolved, and the cell would have blamed the card. The measured shape is the battle recipe from the
+lane-hero-audit-25-34 doc: `st_native` steps with two `next_turn` advances, then the engine's own attack op with
+`dlg_ans: 1`, and the claim on the `next_turn` after the attack. On that drive:
+
+    ST_NATIVE attack result lp0=8000 lp1=7000 ... p1field0=0        (Rod linked: 2300 damage becomes exactly 1000)
+    ST_NATIVE attack result lp0=8000 lp1=5700 ... p1field0=0        (CONTROL, Rod unlinked: the full 2300)
+    CELL '3079 ...' GREEN (asserted+2)   CELL 'CONTROL 3079 unlinked ...' GREEN
+
+Both cells assert the same `p1.lp == 7000`, so the pair is a real two-sided proof: the Rod changes the damage and
+nothing else does.
 
 Still unmeasured, with the shape each needs (unchanged from the parameterised-file section): 2879 Buster Rancher
 (damage calculation), 2897 Raregold Armor and 2924 Metalsilver Armor (they restrict the OPPONENT, so they need the

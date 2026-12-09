@@ -21,26 +21,48 @@
     ],
     []
    ],
-   "phase": 3,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 7000
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000
+   },
+   "note": "Printed text: if a monster equipped with this card inflicts Battle Damage to your opponent, the damage becomes 1000 points. Gaia is 2300, so the unequipped attack takes 2300 and the Rod must cut it to 1000. Shape copied from the measured battle recipe (lane-hero-audit-25-34 doc): two next_turn steps, the engine attack op with dlg_ans 1, and the claim on the next_turn after the attack.",
    "preequip": [
     {
      "p": 0,
      "eq": 5,
      "tgt": 0
     }
-   ],
-   "act": {
-    "kind": "attack_declare",
-    "p": 0,
-    "z": 0
-   },
-   "expect": {
-    "p1.lp": 7000
-   },
-   "note": "Printed text: if a monster equipped with this card inflicts Battle Damage to your opponent, the damage becomes 1000 points. Gaia is 2300, so an unequipped direct attack takes 2300; with the Rod linked it must take exactly 1000. Linked with preequip because the card is in my own S/T zone, which is the side the fixture can link."
+   ]
   },
   {
-   "name": "CONTROL 3079 unlinked: the same attack takes 2300, not 1000 (must fail)",
+   "name": "CONTROL 3079 unlinked: the same direct attack takes the full 2300 (must fail)",
    "hand": [
     [],
     []
@@ -60,18 +82,40 @@
     ],
     []
    ],
-   "phase": 3,
    "act": {
-    "kind": "attack_declare",
+    "kind": "st_native",
     "p": 0,
-    "z": 0
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 7000
+      }
+     }
+    ]
    },
    "expect": {
     "p1.lp": 7000
    },
+   "note": "The red control: same board, Rod present but NOT linked (no preequip), so the direct attack must deal the full 2300 and the 1000 claim fails.",
    "expect_fail": true,
-   "expect_guards": 1,
-   "note": "The red control: same board with the Rod unlinked in the S/T zone, so the attack must land for the full 2300."
+   "expect_guards": 1
   }
  ]
 }
