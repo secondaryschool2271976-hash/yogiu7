@@ -1,0 +1,30 @@
+{
+  "scenarios": [
+    {
+      "name": "UNION-FLAG-PROBE (green): activate 2914's own Union equip through the card menu and read the flag and the link it leaves behind.",
+      "note": "Not a claim about the card - a probe of whether union_equipped has a live writer at all. Board: 2937 Vampiric Orchis in zone 0, 2914 Des Dendle in zone 1, one free S/T zone. Act is card_action action 3 (the card menu's activate) on 2914's monster zone, which is what the UI does; the assertions are the three facts the row needs: 2914 left the monster zone, 2914 sits in S/T zone 5, and p0.flag.5.union_equipped is true.",
+      "field": [
+        [
+          { "card": 2937, "zone": 0, "c": 0 },
+          { "card": 2914, "zone": 1, "c": 0 }
+        ],
+        [
+          { "card": 1, "zone": 0, "c": 0 }
+        ]
+      ],
+      "act": {
+        "kind": "card_action",
+        "p": 0,
+        "z": 1,
+        "action": 3,
+        "frames": 80
+      },
+      "expect": {
+        "p0.field.1": 0,
+        "p0.field.5": 2914,
+        "p0.flag.5.union_equipped": true
+      },
+      "allow_st_zone_monster": true
+    }
+  ]
+}
