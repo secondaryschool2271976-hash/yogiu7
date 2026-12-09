@@ -1,4 +1,4 @@
-# Class A: cards that print an effect and have no handler in production code
+# Class A: cards that print an effect and have no handler in production source
 
 Status: **38 cards**. The list was derived at **544da468** (harness
 `cf9780da042f82dd2bdb62ac01ffcf30`, 14882 lines) and re-cut on the tip **fc3b2d5b** (harness
@@ -11,7 +11,7 @@ This document exists because the first version of this list lived in a chat mess
 ## 1. The number
 
 **38.** Of the 125 rows in the original card pool audit (build-135 at `0c33c416`, pck
-`25c970ccefa30bb49e661e3e05916ecd`), 38 cards have no handler anywhere in production code and
+`25c970ccefa30bb49e661e3e05916ecd`), 38 cards have no handler anywhere in production source and
 do print an effect. **The 125 that was reported at 10:47 was wrong twice over.** Most of those cards were wired by
 other lanes after the audit, and some were never broken at all, because the engine produces
 their behaviour from card data. A smaller number here is not the audit shrinking its own
@@ -20,6 +20,10 @@ scope; it is the card work consuming the list.
 The list moved three times on 2026-12-09: 105 at `0c33c416`, 48 absent at `9a9dd696`, 41 after
 the printed-text pass, 39 after the two data-driven probes. Re-run it on whatever tip it is
 quoted on.
+
+**The 38 is a presence count on source, and §8 widens the method.** The six-representation rescan
+is in `presence_125_rescan.md` (with `presence_125_rescan.tsv`), the data-image scan is in §8 and
+`rom_scan.tsv`, and "no handler anywhere" now has to say which of the two places it means.
 
 ## 2. The list
 
@@ -66,7 +70,7 @@ quoted on.
 
 ## 3. Method, in enough detail to re-run
 
-1. **Presence test on production code.** Take the audit's 125 rows, collapse to the 123 unique
+1. **Presence test on production source.** Take the audit's 125 rows, collapse to the 123 unique
    ids (two rows share an id). Walk every `.gd` under `game/duel/`, strip comments and `"""`
    docstrings, then look for each id as a standalone integer
    (`(?<![0-9])<id>(?![0-9])`). An id that appears nowhere is absent: 48 were absent at
@@ -366,3 +370,100 @@ harness now reports that as its own state rather than as a red on the card: `PRO
 what to press), `SCRIPTED_WINDOWS` (the port answered it itself), `PUMP GAP` (the window opened inside a step that
 does not pump), and `RECORD` (the cell declared no claim). All four are more useful than a green, because each names
 which part of the instrument, rather than the card, is missing.
+
+## 8. The seventh representation: the emulated data images (2026-12-09, harness `add46f6a8`, 15,569 lines)
+
+The six representations (decimal, hex match-arm, hex array, hex comparison, passcode, no literal at
+all) all search **`.gd` source text**. The engine's data-driven dispatch tables are not in source:
+they are in the emulated data images that `DuelMem` loads into the duel's memory model.
+
+| image | bytes | md5 | base constant |
+| --- | --- | --- | --- |
+| `common/duel/yugi_image.bin` | 86,016 | `e7c4a51257d1382cf6342e4c1aae3e8d` | `DuelMem.BASE = 0x59a000` (`duel/core/duel_mem.gd:15`) |
+| `common/duel/kaiba_image.bin` | 86,016 | `16d254231f52472e1a1f747810873a42` | `DuelMem.BASE = 0x59a000` |
+| `common/duel/joey_image.bin` | 4,734,976 | `45816925c5c3295b7836ed0bf0f16364` | `JoeyMem.BASE = 0x5da000` (`duel/joey/joey_mem.gd:14`) |
+
+**Method, and the bound it carries.** Every one of the 123 ids was searched as a **u16
+little-endian at even offsets** and as a **u32 little-endian at 4-byte-aligned offsets**, in each of
+the three images. Raw hits are in `rom_scan.tsv` (id, game, width, address). Not searched, and this
+is the bound: odd offsets, big-endian, single bytes, tables keyed by something other than the raw id
+(an effect id, a card index, an alias), ids computed at run time, and anything in an image that is
+not a literal occurrence of the id. **A miss here is an absence under those encodings at those
+alignments, not an absence in principle.**
+
+**Result.** 70 of the 123 ids appear somewhere in an image. Of the 21 with no source literal, 15
+appear in an image and 6 do not: 708, 709, 717, 3275, 3310, 3311.
+
+**What this retires.** "Named somewhere in production code" was itself a single-representation
+claim, the same defect as the original decimal-only test. A card can be named in production
+**source**, named in the **data image**, both, or neither. Every count in this document says which
+of the two it means.
+
+### 8.1 The six-row attribute-modifier family
+
+`duel/core/duel_port_c.gd:799-804`, inside `f546470` (the stat routine that `CustomDuelOps.eff_atk`
+and `eff_def` delegate to):
+
+```
+# Tabla 0x59e3e8: 6 filas de 8 s16 (id de carta y modificador por atributo).
+for r in 6:
+    var row := 0x59e3e8 + r * 0x10
+    var cid := m.s16(row)
+    var n := f543010(1, cid) + f543010(0, cid)
+    l50 += m.s16(row + ((m.u8(out + 2) >> 5) & 7) * 2) * n
+```
+
+The same table is read a second time, as a membership test, at `duel_port_g.gd:337-338`. Decoded
+from `yugi_image.bin` at `0x59e3e8` (file offset `0x43e8`):
+
+| row | card | light | dark | water | fire | earth | wind |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 491 Hoshiningen | +500 | -400 | 0 | 0 | 0 | 0 |
+| 1 | 627 Witch's Apprentice | -400 | +500 | 0 | 0 | 0 | 0 |
+| 2 | 523 Star Boy | 0 | 0 | +500 | -400 | 0 | 0 |
+| 3 | 597 Little Chimera | 0 | 0 | -400 | +500 | 0 | 0 |
+| 4 | 526 Milus Radiant | 0 | 0 | 0 | 0 | +500 | -400 |
+| 5 | 608 Bladefly | 0 | 0 | 0 | 0 | -400 | +500 |
+
+Each row is eight s16: slot 0 is the card id, slots 1-7 are the modifiers for attribute index 1-7.
+The index is `(attr >> 5) & 7` from the stat word's attribute byte, and the codes are the ones
+`prop >> 29` carries: light 1, dark 2, water 3, fire 4, earth 5, wind 6. `n` counts face-up copies of
+`cid` on **both** sides, which is why the clause reads "all DARK monsters" and lands on the
+opponent's board as well as yours.
+
+Six cards, one table, two reader sites, no source literal for any of them. This explains 491, 523,
+526, 597, 608 and 627 together instead of one footnote at a time. The same six rows are present in
+`kaiba_image.bin` at the same addresses and in `joey_image.bin` at `0x5dcf98`+ (row stride 0x10).
+
+### 8.2 What 627 measured, and the rule that came out of it
+
+Card text, from `cards.json` verbatim: "As long as this card remains face-up on the field, increase
+the ATK of all DARK monsters by 500 points and decrease the ATK of all LIGHT monsters by 400
+points." Continuous, face-up, ATK only, both sides. It is not a FLIP effect and it names no
+Spellcaster.
+
+`probe_627_witchs_apprentice.json`, 8 cells, 10 assertions, all GREEN (`p30_627_green.log`):
+
+| board | reads |
+| --- | --- |
+| 627 alone | 1050 = printed 550 + 500 (it is DARK and counts itself) |
+| 57 Kuriboh (DARK, 300) beside it | 800, DEF still 200 |
+| 57 alone | 300 |
+| 512 Guardian of the Throne Room (LIGHT, 1650) beside it | 1250, DEF still 1600 |
+| 512 alone | 1650 |
+| his 57 beside it | 800 |
+| his 512 beside it | 1250 |
+| his 512 alone | 1650 |
+
+**The control that fails.** Zeroing the card-id word of row 1 at `0x59e3f8` in a **copy** of the
+data dir (`/tmp/rig/data_627mut`; the repo and the shared data dir untouched, nothing else changed)
+turns all five probe cells RED - 627 back to 550, 57 to 300, 512 to 1650 on both sides - and leaves
+all three controls GREEN (`p31_627_mutant.log`, judged claims failed=5, exit 1). The table row is the
+cause, not the neighbourhood.
+
+**The rule: no mutant, no green.** A continuous modifier is computed on read, so every cell already
+held its expected value before the act, and the harness refused all 8 as UNMEASURED ("no delta - the
+cell asserts the board it set up") until the file declared `allow_static_expect`. That flag switches
+off the harness's best guard, so a static expectation is only a measurement when a mutation control
+on the same cells goes RED. The file's `_note` names the mutation and where the mutant log is. A
+static-expect cell without one is a RECORD, not a measurement.

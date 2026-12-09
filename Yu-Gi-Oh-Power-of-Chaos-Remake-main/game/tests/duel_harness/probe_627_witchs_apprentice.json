@@ -1,0 +1,205 @@
+{
+ "_note": "MEASUREMENT, not a fix. 627 Witch's Apprentice, printed text from cards.json verbatim: \"As long as this card remains face-up on the field, increase the ATK of all DARK monsters by 500 points and decrease the ATK of all LIGHT monsters by 400 points.\" Continuous while face-up, both sides of the field, ATK only. No code in game/duel names 627; the dispatch found by reading the data image is the six-row attribute table at 0x59e3e8 (duel_port_c.gd:799-804 inside f546470, the stat routine), and row 1 of that table is card 627 with light -400 / dark +500. This cell is the witness for that reading. Every cell declares allow_static_expect: a continuous ATK modifier is computed on read, so the expected value holds before any act and an unchanged value IS the claim. The control is the same query on the same board with 627 absent.",
+ "scenarios": [
+  {
+   "name": "627 PROBE: face-up, its own ATK reads 550 printed + 500 (it is DARK and 'all DARK monsters' includes itself)",
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 1050
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "627 PROBE: Kuriboh 57 (DARK, 300) beside it reads 300 + 500, and its DEF 200 is untouched",
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 57,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 800,
+    "p0.def.1": 200
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "627 CONTROL: the same Kuriboh with no 627 on the field reads its printed 300",
+   "field": [
+    [
+     {
+      "card": 57,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 300
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "627 PROBE: Guardian of the Throne Room 512 (LIGHT, 1650) beside it reads 1650 - 400, and its DEF 1600 is untouched",
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 512,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1250,
+    "p0.def.1": 1600
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "627 CONTROL: the same LIGHT monster with no 627 on the field reads its printed 1650",
+   "field": [
+    [
+     {
+      "card": 512,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1650
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "627 PROBE, OPPONENT SIDE: his DARK monster reads 300 + 500 - 'all DARK monsters' is not 'your DARK monsters'",
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 57,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p1.atk.0": 800
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "627 PROBE, OPPONENT SIDE: his LIGHT monster reads 1650 - 400, both sides again",
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 512,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p1.atk.0": 1250
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "627 CONTROL, OPPONENT SIDE: his LIGHT monster with no 627 anywhere reads 1650",
+   "field": [
+    [],
+    [
+     {
+      "card": 512,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p1.atk.0": 1650
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

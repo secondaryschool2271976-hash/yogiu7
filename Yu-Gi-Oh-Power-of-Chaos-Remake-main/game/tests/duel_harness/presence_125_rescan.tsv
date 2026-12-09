@@ -1,0 +1,124 @@
+id	name	passcode	category	kind_bits	representations	sample
+11	Swamp Battleguard	40453765	monster	1	hex-comparison|decimal|hex-match-arm|hex-membership	duel/core/duel_port_a.gd:344 if z < 0xb:
+20	Exodia the Forbidden One	33396948	monster	1	hex-comparison|decimal|hex-match-arm|hex-membership	duel/core/duel_port_b.gd:162 e = 0xa15c00 + m.u16(0xa15fc2) * 0x14
+22	The Wicked Worm Beast	06285791	monster	1	hex-comparison|decimal|hex-match-arm|hex-membership	duel/core/custom_effects_monsters_1.gd:239 return loc == CustomDuelOps.LOC_HAND and _collect_faceup_st_sub(duel, p, 0x16, 4).size() >= 3
+57	Kuriboh	40640057	monster	1	hex-match-arm|hex-membership|hex-comparison|decimal	duel/core/duel_port_l.gd:1674 0x33, 0x36, 0x39, 0x3d, 0x40, 0x47:
+62	Harpie Lady Sisters	12206212	monster	1	hex-match-arm|hex-comparison|decimal|hex-membership	duel/core/duel_port_l.gd:1692 0x34, 0x37, 0x48, 0x3e:
+98	Pumpking the King of Ghosts	29155212	monster	1	hex-comparison|hex-match-arm|hex-membership|decimal	duel/core/duel_port_a.gd:182 if cid == 0x458 or cid == 0x62 or cid == 0x1cd or cid == 0x45c:
+108	Goddess with the Third Eye	53493204	monster	1	hex-membership|hex-comparison|hex-match-arm|decimal	duel/core/duel_port_e.gd:909 return 1 if c in [0x6c, 0x101, 0x10c, 0x281, 2596] else 0
+113	White Magical Hat	15150365	monster	1	hex-match-arm|hex-membership|hex-comparison|decimal	duel/core/duel_base.gd:474 0x71, 0x77, 0xa6, 0xaa:
+165	Mysterious Puppeteer	54098121	monster	1	hex-membership|hex-comparison|decimal|hex-match-arm	duel/core/duel_port_l.gd:178 dialog_format(0xa5, [{"d": m.u8(0xa15fe6)}])
+219	Masked Sorcerer	10189126	monster	1	hex-match-arm|hex-membership|hex-comparison	duel/core/duel_base.gd:472 0xd7, 0xdb, 0xdc, 0xdd, 0xde:
+234	Wodan the Resident of the Forest	42883273	monster	1	hex-comparison|hex-match-arm|hex-membership	duel/core/duel_port_m.gd:1426 issue((defender << 15) | 0xea, 0, 0, 0)
+257	Beastking of the Swamps	99426834	monster	1	hex-membership|hex-comparison	duel/core/duel_port_e.gd:909 return 1 if c in [0x6c, 0x101, 0x10c, 0x281, 2596] else 0
+268	Versago the Destroyer	50259460	monster	1	hex-comparison|hex-membership|decimal	duel/core/duel_port_m.gd:1292 f54c860(p, (source << 8) | p, (source << 8) | p, 0x10c)
+287	Dark Artist	72520073	monster	1	hex-comparison	duel/core/duel_port_f.gd:481 if defending_id == 0x11f and f545e70(p, source) == 1:
+355	Super War-Lion	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+359	Zera The Mant	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+364	Fiend's Mirror	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+366	Jirai Gumo	94773007	monster	1	hex-comparison	duel/core/duel_port_m.gd:642 elif id == 0x16e:
+367	Shadow Ghoul	ffffffff	monster	1	hex-match-arm|passcode	duel/core/duel_port_c.gd:731 0x16f:
+368	Wall Shadow	ffffffff	monster	1	hex-comparison|hex-match-arm|hex-membership|passcode	duel/core/duel_port_m.gd:1080 var wanted := 0x2e5 if id == 0x51 else (0x187 if id == 0x186 else 0x170)
+370	Sanga of the Thunder	ffffffff	monster	1	hex-membership|hex-comparison|passcode	duel/core/duel_port_l.gd:1581 dialog_format(0xd2, [{"card": f401ad0((m.u8(0xa1340e) & 15) + 0x172)}])
+371	Kazejin	ffffffff	monster	1	hex-comparison|hex-membership|passcode	duel/core/duel_port_n.gd:1139 return int(f543010(p, 0x172) != 0 and f543010(p, 0x173) != 0 and f543010(p, 0x174) != 0)
+372	Suijin	ffffffff	monster	1	hex-comparison|hex-membership|passcode	duel/core/duel_port_n.gd:324 var special := id == 0x4db or id == 0x39 or (id >= 0x172 and id <= 0x174) or id == 0x5f2 or id == 0x76d
+373	Gate Guardian	ffffffff	monster	1	hex-comparison|hex-membership|hex-match-arm|passcode	duel/core/duel_port_l.gd:1401 var special := {0x4e9: 0x50, 0x175: 0x1e, 0x34d: 0x28, 0x5ea: 0x32, 0x5eb: 0x3c,
+379	Blue-Eyes Ultimate Dragon	ffffffff	monster	2	decimal|hex-membership|passcode	duel/core/custom_duel_ops.gd:68 const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620]
+385	Harpie's Pet Dragon	52040216	monster	1	hex-match-arm	duel/core/duel_port_c.gd:737 0x181:
+386	Mystic Lamp	98049915	monster	1	hex-comparison|hex-match-arm	duel/core/duel_port_m.gd:183 0x27a, 0x182, 0x18c, 0x18d, 0x1a5, 0x1e7: return 1
+391	Metalzoa	50705071	monster	1	hex-comparison|hex-match-arm|hex-membership	duel/core/duel_port_m.gd:1080 var wanted := 0x2e5 if id == 0x51 else (0x187 if id == 0x186 else 0x170)
+392	Zone Eater	86100785	monster	1	hex-comparison	duel/core/duel_port_m.gd:1283 if own_id == 0x18e or own_id == 0x188:
+393	Steel Scorpion	13599884	monster	1	hex-comparison	duel/core/duel_port_m.gd:1302 elif other_id == 0x189:
+396	Leghul	12472242	monster	1	hex-comparison|hex-match-arm	duel/core/duel_port_m.gd:183 0x27a, 0x182, 0x18c, 0x18d, 0x1a5, 0x1e7: return 1
+397	Ooguchi	58861941	monster	1	hex-comparison|hex-match-arm	duel/core/duel_port_m.gd:183 0x27a, 0x182, 0x18c, 0x18d, 0x1a5, 0x1e7: return 1
+398	Swordsman from a Foreign Land	85255550	monster	1	hex-comparison	duel/core/duel_port_m.gd:1283 if own_id == 0x18e or own_id == 0x188:
+406	Machine King	46700124	monster	1	hex-match-arm	duel/core/duel_port_c.gd:742 0x196:
+409	Mechanical Spider	45688586	monster	1	hex-comparison	duel/core/duel_port_m.gd:1288 elif own_id == 0x199:
+421	Jinzo #7	32809211	monster	1	decimal|hex-comparison|hex-match-arm	duel/core/custom_effects_monsters_2.gd:4807 if cid == 421:
+474	Sinister Serpent	08131171	monster	1	decimal|hex-comparison|hex-membership	duel/core/custom_effects_horus.gd:743 const NATIVE_NONTARGET_REMOVERS: Array[int] = [15, 39, 83, 84, 94, 119, 161, 198, 223, 312, 313, 335, 336, 347
+477	Insect Soldiers of the Sky	07019529	monster	1	hex-comparison	duel/core/duel_port_f.gd:475 if id == 0x1dd and f545e70(other, target) == 6:
+483	Ameba	95174353	monster	1	hex-membership|hex-comparison	duel/core/duel_port_g.gd:506 if id in [0x1e3, 0x222]:
+487	Rainbow Flower	21347810	monster	1	hex-comparison|hex-match-arm	duel/core/duel_port_m.gd:183 0x27a, 0x182, 0x18c, 0x18d, 0x1a5, 0x1e7: return 1
+491	Hoshiningen	67629977	monster	1	UNSEARCHABLE	
+492	Maha Vailo	93013676	monster	1	hex-comparison|hex-match-arm	duel/core/duel_port_n.gd:935 if (m.u16(a) & 0xfff) == f401ad0(0x1ec):
+515	Muka Muka	46657337	monster	1	hex-match-arm	duel/core/duel_port_c.gd:747 0x203:
+522	The Bistro Butcher	71107816	monster	1	hex-membership|hex-comparison	duel/core/duel_port_m.gd:1352 if id in [0x20a, 0x71, 0xdb]:
+523	Star Boy	08201910	monster	1	UNSEARCHABLE	
+526	Milus Radiant	07489323	monster	1	UNSEARCHABLE	
+546	Griggle	95744531	monster	1	hex-membership|hex-comparison	duel/core/duel_port_g.gd:506 if id in [0x1e3, 0x222]:
+550	Dark Elf	21417692	monster	1	hex-comparison|hex-membership|hex-match-arm	duel/core/duel_port_m.gd:651 elif id == 0x226:
+553	Lava Battleguard	20394040	monster	1	hex-comparison|hex-match-arm|hex-membership	duel/core/duel_port_c.gd:719 l50 += f542f30(p, 0x229) * 500
+597	Little Chimera	68658728	monster	1	UNSEARCHABLE	
+608	Bladefly	28470714	monster	1	UNSEARCHABLE	
+609	Electric Lizard	55875323	monster	1	hex-comparison	duel/core/duel_port_m.gd:1306 elif other_id == 0x261:
+615	Hourglass of Courage	43530283	monster	1	hex-match-arm|hex-comparison|hex-membership	duel/core/duel_port_c.gd:752 0x267:
+627	Witch's Apprentice	80741828	monster	1	UNSEARCHABLE	
+634	Queen's Double	05901497	monster	1	hex-comparison|hex-match-arm	duel/core/duel_port_m.gd:183 0x27a, 0x182, 0x18c, 0x18d, 0x1a5, 0x1e7: return 1
+641	Mystical Sheep #1	30451366	monster	1	hex-membership	duel/core/duel_port_e.gd:909 return 1 if c in [0x6c, 0x101, 0x10c, 0x281, 2596] else 0
+700	Performance of Sword	ffffffff	monster	3	decimal|passcode	duel/core/custom_effects_traps.gd:1396 CustomDuelOps.damage(duel, opp, 700)
+701	Hungry Burger	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+703	Skull Guardian	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+708	Chakra	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+709	Crab Turtle	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+715	Garma Sword	90844184	monster	3	UNSEARCHABLE	
+716	Javelin Beetle	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+717	Fortress Whale	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+718	Dokurorider	ffffffff	monster	3	passcode	duel/core/duel_port_b.gd:11 v &= 0xffffffff
+721	Magician of Black Chaos	ffffffff	monster	3	hex-comparison|decimal|passcode	duel/core/duel_port_c.gd:765 if gid == 0x4ba or gid == 0x22 or gid == 0x2d1 or gid == 0x7f2:
+726	Manga Ryu-Ran	38369349	monster	1	decimal|hex-comparison|hex-membership|hex-match-arm	duel/core/custom_effects_horus.gd:742 const NATIVE_TARGET_REMOVERS: Array[int] = [348, 468, 500, 585, 601, 684, 726, 727, 728, 730, 742, 766, 939, 9
+727	Toon Mermaid	65458948	monster	1	decimal|hex-comparison|hex-membership|hex-match-arm	duel/core/custom_effects_horus.gd:742 const NATIVE_TARGET_REMOVERS: Array[int] = [348, 468, 500, 585, 601, 684, 726, 727, 728, 730, 742, 766, 939, 9
+728	Toon Summoned Skull	91842653	monster	1	decimal|hex-comparison|hex-membership|hex-match-arm	duel/core/custom_effects_horus.gd:742 const NATIVE_TARGET_REMOVERS: Array[int] = [348, 468, 500, 585, 601, 684, 726, 727, 728, 730, 742, 766, 939, 9
+735	Blast Sphere	26302522	monster	1	decimal|hex-comparison|hex-membership	duel/core/custom_effects_horus.gd:743 const NATIVE_NONTARGET_REMOVERS: Array[int] = [15, 39, 83, 84, 94, 119, 161, 198, 223, 312, 313, 335, 336, 347
+740	Lord of D.	17985575	monster	1	hex-comparison|decimal	duel/core/duel_port_h.gd:979 if f543330(p) == 0 or f56e660(p) == 0 or (f543010(0, 0x2e4) < 1 and f543010(1, 0x2e4) < 1):
+741	Red-Eyes Black Metal Dragon	64335804	monster	1	hex-comparison|hex-match-arm|hex-membership	duel/core/duel_port_m.gd:1080 var wanted := 0x2e5 if id == 0x51 else (0x187 if id == 0x186 else 0x170)
+744	Panther Warrior	42035044	monster	1	hex-comparison|hex-membership|hex-match-arm	duel/core/duel_port_m.gd:629 if id == 0x2e8 or id == 0x2f9:
+759	Dark Magician Girl	ffffffff	monster	1	hex-match-arm|decimal|passcode	duel/core/duel_port_c.gd:759 0x2f7:
+761	Insect Queen	91512835	monster	1	hex-comparison|hex-match-arm|hex-membership	duel/core/duel_port_m.gd:629 if id == 0x2e8 or id == 0x2f9:
+766	Blue-Eyes Toon Dragon	53183600	monster	1	decimal|hex-comparison|hex-membership|hex-match-arm	duel/core/custom_effects_horus.gd:742 const NATIVE_TARGET_REMOVERS: Array[int] = [348, 468, 500, 585, 601, 684, 726, 727, 728, 730, 742, 766, 939, 9
+796	Total Defense Shogun	75372290	monster	1	hex-comparison	duel/core/duel_port_n.gd:46 elif id == 0x31c: f54e660(p, z, 0, 0)
+808	Buster Blader	78193831	monster	1	hex-match-arm|decimal	duel/core/duel_port_c.gd:771 0x328:
+1107	Banisher of the Light	61528025	monster	1	decimal|hex-comparison	duel/core/custom_effects_horus.gd:743 const NATIVE_NONTARGET_REMOVERS: Array[int] = [15, 39, 83, 84, 94, 119, 161, 198, 223, 312, 313, 335, 336, 347
+1111	Flash Assailant	96890582	monster	1	hex-match-arm	duel/core/duel_port_c.gd:779 0x457:
+1113	Dark Zebra	59784896	monster	1	hex-comparison	duel/core/duel_port_m.gd:242 elif id == 0x459 and f5431b0(p) == 1:
+1118	Boar Soldier	21340051	monster	1	decimal|hex-comparison|hex-match-arm|hex-membership	duel/core/custom_effects_horus.gd:743 const NATIVE_NONTARGET_REMOVERS: Array[int] = [15, 39, 83, 84, 94, 119, 161, 198, 223, 312, 313, 335, 336, 347
+1121	Ceremonial Bell	20228463	monster	1	hex-comparison	duel/core/duel_port_c.gd:278 if f543a30(other, 0x445) > 0 or f543a30(p, 0x461) > 0 or f543a30(other, 0x461) > 0:
+1124	Kotodama	19406822	monster	1	decimal|hex-comparison	duel/core/custom_effects_horus.gd:743 const NATIVE_NONTARGET_REMOVERS: Array[int] = [15, 39, 83, 84, 94, 119, 161, 198, 223, 312, 313, 335, 336, 347
+1170	Kiseitai	04266839	monster	1	hex-comparison|hex-membership	duel/core/duel_port_m.gd:258 if f545620(p, z, 0x492) != 0:
+1201	Big Shield Gardna	65240384	monster	1	hex-comparison|hex-membership	duel/core/duel_port_m.gd:1310 elif other_id == 0x4b1:
+1202	Dark Sage	92377303	monster	1	hex-match-arm|hex-comparison|hex-membership	duel/core/duel_port_n.gd:1130 0x2e5, 0x170, 0x3e, 0x187, 0x4b2:
+1231	Rocket Warrior	30860696	monster	1	hex-match-arm|hex-comparison	duel/core/duel_port_c.gd:678 0x4cf:
+1249	Cyber Harpie	80316585	monster	1	hex-comparison|hex-membership	duel/core/duel_prims.gd:110 return 1 if u2 == 0x3d or u2 == 0x4e1 else 0
+1252	Fairy King Truesdale	45425051	monster	1	hex-comparison|hex-membership	duel/core/duel_port_c.gd:797 l50 += f543130(p, 0x4e4, 1) * 500
+1350	The Fiend Megacyber	66362965	monster	1	hex-comparison|hex-membership|hex-match-arm	duel/core/duel_port_l.gd:267 elif id == 0x546:
+1351	Gearfried the Iron Knight	00423705	monster	1	decimal|hex-comparison	duel/core/custom_effects_horus.gd:743 const NATIVE_NONTARGET_REMOVERS: Array[int] = [15, 39, 83, 84, 94, 119, 161, 198, 223, 312, 313, 335, 336, 347
+1411	The Masked Beast	49064413	monster	3	UNSEARCHABLE	
+1413	Nuvia the Wicked	12953226	monster	1	decimal|hex-comparison|hex-match-arm|hex-membership	duel/core/custom_effects_horus.gd:743 const NATIVE_NONTARGET_REMOVERS: Array[int] = [15, 39, 83, 84, 94, 119, 161, 198, 223, 312, 313, 335, 336, 347
+1434	Fire Princess	64752646	monster	1	hex-comparison	duel/core/duel_port_g.gd:826 var reflect := f543010(p, 0x59a)
+1518	The Rock Spirit	76305638	monster	1	hex-comparison|hex-match-arm|hex-membership	duel/core/duel_port_l.gd:1402 0x5ec: 0x46, 0x5ed: 0x46, 0x5ee: 0x46, 0x5ef: 0x46}
+1901	Kuriboh	ffffffff	monster	1	hex-comparison|hex-membership|passcode	duel/core/duel_port_m.gd:1386 if other_damage != 0 and other_prevent == 0 and f545060(defender, 0x76d) + f545060(defender, 0x39) != 0:
+3185	Heroic Envoy	45337544	spell	0	decimal	duel/core/custom_effects_traps.gd:66 3185: "Heroic Envoy - target 1 'Heroic' card in your GY",
+3236	Skydive Scorcher	40522482	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3240	Neo-Spacian Glow Moss	17732278	monster	1	decimal	duel/core/custom_effects_monsters_2.gd:184 3210: [[2561, 2562], [3240]],
+3241	Neo-Spacian Aqua Dolphin	17955766	monster	1	decimal	duel/core/custom_effects_monsters_2.gd:186 3221: [[2561, 2562], [3242], [3241, 3246]],
+3242	Neo-Spacian Air Hummingbird	54959865	monster	1	decimal	duel/core/custom_effects_monsters_2.gd:186 3221: [[2561, 2562], [3242], [3241, 3246]],
+3243	Neo-Spacian Dark Panther	43237273	monster	1	decimal	duel/core/custom_effects_monsters_2.gd:188 3223: [[2561, 2562], [3243]],
+3244	Neo-Spacian Grand Mole	80344569	monster	1	decimal	duel/core/custom_effects_monsters_2.gd:185 3211: [[2561, 2562], [3245], [3244]],
+3245	Neo-Spacian Flare Scarab	89621922	monster	1	decimal	duel/core/custom_effects_monsters_2.gd:185 3211: [[2561, 2562], [3245], [3244]],
+3246	Neo-Spacian Marine Dolphin	78734254	monster	2	decimal	duel/core/custom_effects_monsters_2.gd:186 3221: [[2561, 2562], [3242], [3241, 3246]],
+3275	Bubble Blaster	53586134	spell	0	UNSEARCHABLE	
+3280	Favorite HERO Flame Wingman	13243124	monster	2	decimal	duel/core/custom_duel_ops.gd:37 const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2
+3281	Favorite HERO Shining Flare Wingman	87758525	monster	2	decimal	duel/core/custom_duel_ops.gd:37 const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2
+3282	Feather Shot	19394153	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3284	Generation Next	85787173	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3285	Hero Flash!!	191749	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3290	Miracle Contact	35255456	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3295	Neos Fusion	14088859	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3299	Parallel World Fusion	54283059	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3310	Rainbow Neos	86346643	monster	2	UNSEARCHABLE	
+3311	Reverse of Neos	18302224	spell	0	UNSEARCHABLE	
+3654	Evil HERO Malicious Edge	58554959	monster	1	decimal	duel/core/custom_effects_monsters_2.gd:4838 return cid in [2857, 2994, 3027, 3149, 3151, 3184, 3229, 3653, 3654, 3613] or bool(CustomDuelOps.zflags(duel, 
+3687	Destiny HERO - Dreadnought Master	54641720	monster	2	decimal	duel/core/custom_effects_monsters_2.gd:123 3687,
+3688	Destiny HERO - Dusktopia	93657021	monster	2	decimal|hex-comparison	duel/core/custom_duel_ops.gd:37 const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2
+3699	Dark Calling	12071500	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3700	Dark Fusion	94820406	spell	0	decimal	duel/core/custom_effects_spells.gd:24 3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+3704	Destiny HERO - Double Dude	28355718	monster	1	decimal	duel/core/custom_effects_monsters_1.gd:3161 if cid == 2540 or cid == 2564 or cid == 2785 or cid == 3704:
