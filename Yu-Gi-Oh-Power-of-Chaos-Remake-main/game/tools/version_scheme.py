@@ -10,8 +10,8 @@ The scheme (given by the user on 2026-12-08):
   - each build increments the last component;
   - a component runs 1..10, then resets to 1 and the component to its left
     increments: 1.3.9 -> 1.3.10 -> 1.4.1, 1.4.10 -> 1.5.1, 1.10.10 -> 2.1.1;
-  - when the leading component would pass 10 a new component is added on the
-    left: 10.10.10 -> 1.1.1.1;
+  - the leading component has no limit: 10.10.10 -> 11.1.1 (the user restated
+    this on 2026-12-09: x grows without a limit, y and z run 1..10);
   - there are no zeros anywhere.
 
 Bumping the counter is a release-commit edit: the tree that gets tagged carries
@@ -23,6 +23,8 @@ is asserted by --selftest, which CI runs before every build.
 
     counter  version
     1        1.3.5      (anchor)
+    2        1.3.6
+    5        1.3.9
     6        1.3.10     last component rolls over
     7        1.4.1
     16       1.4.10
@@ -33,7 +35,7 @@ is asserted by --selftest, which CI runs before every build.
     177      3.1.1
     877      10.1.1     leading component reaches 10
     976      10.10.10
-    977      1.1.1.1    a new component is added on the left
+    977      11.1.1     the leading component keeps growing
 
 Usage:
     python game/tools/version_scheme.py --version          # 1.3.5-custom-android
@@ -53,16 +55,21 @@ COUNTER_FILE = Path(__file__).resolve().parent / "build_counter.txt"
 
 
 def increment(parts: tuple[int, ...]) -> tuple[int, ...]:
-    """One build forward: last component +1, carrying left at 10, new component at the end of a carry."""
+    """One build forward: z +1; at 10 it resets to 1 and y +1; at 10 y resets to 1 and x +1.
+
+    Only the leading component (x) has no limit: 1.3.9 -> 1.3.10 -> 1.4.1,
+    1.10.10 -> 2.1.1, 10.10.10 -> 11.1.1. It is never 1.3.11.
+    """
     out = list(parts)
     i = len(out) - 1
-    while i >= 0:
+    while i > 0:
         if out[i] < 10:
             out[i] += 1
             return tuple(out)
         out[i] = 1
         i -= 1
-    return (1, *out)
+    out[0] += 1
+    return tuple(out)
 
 
 def decode(counter: int) -> tuple[int, ...]:
@@ -91,6 +98,8 @@ def tag_name(counter: int) -> str:
 
 TABLE = [
     (1, (1, 3, 5)),
+    (2, (1, 3, 6)),
+    (5, (1, 3, 9)),
     (6, (1, 3, 10)),
     (7, (1, 4, 1)),
     (16, (1, 4, 10)),
@@ -101,7 +110,8 @@ TABLE = [
     (177, (3, 1, 1)),
     (877, (10, 1, 1)),
     (976, (10, 10, 10)),
-    (977, (1, 1, 1, 1)),
+    (977, (11, 1, 1)),
+    (1077, (12, 1, 1)),
 ]
 
 
@@ -117,8 +127,8 @@ def selftest() -> int:
     previous: tuple[int, ...] = ()
     for counter in range(ANCHOR_COUNTER, 2001):
         parts = decode(counter)
-        if any(n < 1 or n > 10 for n in parts):
-            print(f"FAIL counter={counter} component out of 1..10: {parts}")
+        if parts[0] < 1 or any(n < 1 or n > 10 for n in parts[1:]):
+            print(f"FAIL counter={counter} component out of range (x >= 1 unbounded, y and z in 1..10): {parts}")
             bad += 1
             break
         key = (len(parts),) + parts
