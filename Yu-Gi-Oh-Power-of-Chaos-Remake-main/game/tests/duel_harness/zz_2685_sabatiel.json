@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "2685 Winged Kuriboh Sabatiel LV10: reveal and pay half the LP, and Miracle Fusion (2615) comes out of the deck",
+   "hand": [
+    [
+     2685
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2685,
+    "loc": "hand",
+    "p": 0,
+    "frames": 250
+   },
+   "expect": {
+    "p0.lp": 4000,
+    "p0.hand.has:2615": true,
+    "p0.hand.has:2685": false
+   },
+   "note": "First measurement of 2685, first mode. The card is activated from the hand, pays half the LP (8000 -> 4000) and adds a Fusion Spell from the deck. The search only looks for the native Polymerization or 2615 (custom_effects_monsters_1.gd:3608), so 2615 is placed on top of the deck; without one of those two ids the gate refuses, which is correct. Asserted: the LP payment, 2615 in the hand, and 2685 itself no longer in the hand - the text says the card is shuffled into the deck after the search. A first probe of this card was REFUSED because no Fusion Spell was in the deck, and that is the card behaving correctly, not a broken cell: refused and broken look identical in a log, so the gate needs a real target to open. The search accepts only NATIVE_POLYMERIZATION or 2615 - any other Fusion Spell id is invisible to it."
+  },
+  {
+   "name": "CONTROL 2685: same board claiming the LP was not paid and the deck gave nothing - must go red",
+   "hand": [
+    [
+     2685
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2685,
+    "loc": "hand",
+    "p": 0,
+    "frames": 250
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p0.hand.has:2615": false
+   },
+   "note": "The control for the cell above: same board, same activation, with the cost and the search flipped. It says the LP stayed at 8000 and that 2615 never left the deck. This control is SUPPOSED to fail; if it passes, the effect resolved without paying or without searching and the green beside it proves nothing."
+  }
+ ]
+}
