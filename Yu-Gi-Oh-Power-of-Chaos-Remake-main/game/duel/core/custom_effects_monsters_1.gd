@@ -2862,6 +2862,10 @@ static func on_continuous_enforce(duel) -> void:
 				zf["indest_st_effect"] = true
 			if cid == 2603 or cid == 2651: # Marshmallon / Spirit Reaper: no pueden ser destruidos en batalla
 				zf["indest_battle"] = true
+			if cid == 3216: # Elemental HERO Shining Phoenix Enforcer: "This card cannot be destroyed by battle." It
+				# was registered nowhere - the only 3216 code was the +300 ATK arm (custom_effects_monsters_2.gd:4695) -
+				# so it died to any battle it lost. The same flag both destroy paths and the battle ports read.
+				zf["indest_battle"] = true
 			if cid == 2519: # Blue-Eyes Ultimate Dragon, the God-Surpassing Servant: no puede ser destruido por efectos
 				zf["indest_effect"] = true
 			if mound_bound and CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, pl, z)) >= 10:

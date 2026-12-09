@@ -1,0 +1,290 @@
+{
+ "_note": "Three SOURCE cells for the battle-protection class (24 cards in the pack print 'cannot be destroyed by battle'), plus the two cards the class count found with no protection at all. Each source cell is paired with an arm cell on the same board where the same act destroys a plain Gaia 37, so a surviving protected card is the source's doing. Act kind 'native_destroy' with custom_destroy+by_battle runs on_continuous_enforce first and then destroy_zone(by_battle=true), which is the same reader the battle ports use (duel_port_m:1327, duel_port_f:535/537). Headless rig: no cell here opens a prompt.",
+ "scenarios": [
+  {
+   "name": "SRC1 flag indest_battle: Marshmallon 2603 survives destroy_zone(by_battle)",
+   "field": [
+    [
+     {
+      "card": 2603,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.0": 2603,
+    "p0.field.1": 37
+   },
+   "allow_static_expect": true,
+   "note": "Covers the FLAG source only. It stands for every card whose battle protection is the indest_battle flag written in on_continuous_enforce (custom_effects_monsters_1.gd:2820-2880): 2554, 2573, 2603, 2651, 2618, 3212, 3685, 3251-granted zones, 2847/3647-granted zones, 2580, 3036, 3038, 3906. One green here is a green for that whole group, not for Marshmallon alone. WHY THIS IS STATIC: the claim is that nothing is destroyed; the delta lives in the arm cell named here: SRC1 arm - plain Gaia 37 dies to the same act on the same board"
+  },
+  {
+   "name": "SRC1 arm (control): the same act destroys plain Gaia 37 in the other zone",
+   "field": [
+    [
+     {
+      "card": 2603,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 1,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.field.0": 2603
+   },
+   "note": "The arm for the SRC1 claim: same board, same act, only the target differs. If Gaia does not die here, the claim cell above proves nothing."
+  },
+  {
+   "name": "SRC2 Yubel predicate: Spirit of Yubel 3232 survives destroy_zone(by_battle)",
+   "field": [
+    [
+     {
+      "card": 3232,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.0": 3232,
+    "p0.field.1": 37
+   },
+   "allow_static_expect": true,
+   "note": "Covers the PREDICATE source yubel_battle_protected / YUBEL_BATTLE_IDS = 3230-3234 (custom_duel_ops.gd:2538-2541). Spirit of Yubel carries no indest_battle flag at all - it holds only through this list - so a green here is the evidence that the list is carrying 3230, 3231, 3232, 3233, 3234. WHY THIS IS STATIC: the claim is that nothing is destroyed; the delta lives in the arm cell named here: SRC2 arm - plain Gaia 37 dies to the same act on the same board"
+  },
+  {
+   "name": "SRC2 arm (control): the same act destroys plain Gaia 37 in the other zone",
+   "field": [
+    [
+     {
+      "card": 3232,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 1,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.field.0": 3232
+   },
+   "note": "The arm for the SRC2 claim: same board, same act, only the target differs."
+  },
+  {
+   "name": "SRC3 Phoenix Enforcer predicate: 3148 survives destroy_zone(by_battle)",
+   "field": [
+    [
+     {
+      "card": 3148,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.0": 3148,
+    "p0.field.1": 37
+   },
+   "allow_static_expect": true,
+   "note": "Covers the third source, phoenix_enforcer_protected (custom_duel_ops.gd:2576), which battle_indestructible calls directly. 3148 is the only card on that clause. WHY THIS IS STATIC: the claim is that nothing is destroyed; the delta lives in the arm cell named here: SRC3 arm - plain Gaia 37 dies to the same act on the same board"
+  },
+  {
+   "name": "SRC3 arm (control): the same act destroys plain Gaia 37 in the other zone",
+   "field": [
+    [
+     {
+      "card": 3148,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 1,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.field.0": 3148
+   },
+   "note": "The arm for the SRC3 claim: same board, same act, only the target differs."
+  },
+  {
+   "name": "2513 Armityle the Chaos Phantasm: cannot be destroyed by battle",
+   "field": [
+    [
+     {
+      "card": 2513,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.0": 2513,
+    "p0.field.1": 37
+   },
+   "allow_static_expect": true,
+   "note": "The card this fix is for. Printed text: 'Cannot be destroyed by battle.' Nothing in the tree wrote a protection for it before this patch. WHY THIS IS STATIC: the claim is that nothing is destroyed; the delta lives in the arm cell named here: 2513 arm - plain Gaia 37 dies to the same act on the same board"
+  },
+  {
+   "name": "2513 arm (control): the same act destroys plain Gaia 37 in the other zone",
+   "field": [
+    [
+     {
+      "card": 2513,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 1,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.field.0": 2513
+   },
+   "note": "The arm for the 2513 claim: same board, same act, only the target differs."
+  },
+  {
+   "name": "3216 Elemental HERO Shining Phoenix Enforcer: cannot be destroyed by battle",
+   "field": [
+    [
+     {
+      "card": 3216,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.0": 3216,
+    "p0.field.1": 37
+   },
+   "allow_static_expect": true,
+   "note": "Same clause, different card. Printed text: 'This card cannot be destroyed by battle.' It carries the +300 ATK effect and no protection. WHY THIS IS STATIC: the claim is that nothing is destroyed; the delta lives in the arm cell named here: 3216 arm - plain Gaia 37 dies to the same act on the same board"
+  },
+  {
+   "name": "3216 arm (control): the same act destroys plain Gaia 37 in the other zone",
+   "field": [
+    [
+     {
+      "card": 3216,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 1,
+    "custom_destroy": true,
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.field.0": 3216
+   },
+   "note": "The arm for the 3216 claim: same board, same act, only the target differs."
+  }
+ ]
+}
