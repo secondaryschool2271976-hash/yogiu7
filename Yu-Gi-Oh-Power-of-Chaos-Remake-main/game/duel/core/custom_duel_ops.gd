@@ -2320,6 +2320,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z) or trap_immune_at(duel, p, z):
 		return false
 	var cid = raw_id(duel, idx)
+	var was_monster: bool = is_monster(duel, idx)
 	if is_joey(duel):
 		duel.f577b30(p, z)
 	else:
@@ -2344,6 +2345,10 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	# This path skips the on_sent_to_gy dispatch that destruction reaches. Ra must still wake Immortal Phoenix (2504) in the GY.
 	if cid == 2501 and zone_idx(duel, p, z) == 0:
 		CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, LOC_FIELD_MONSTER, false)
+	# Fatal Abacus (2769) / Coffin Seller (2860): "each time a monster is sent from the field to the GY".
+	# Only a monster leaving the field counts, so a Spell/Trap sent from its zone stays silent.
+	if was_monster:
+		CustomEffectsTraps.on_monster_sent_to_gy(duel, p, cid, true)
 	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	sync_visuals(duel)
