@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3260 CLAIM: Absolute Zero 3260 reads 3000 ATK with one other WATER monster on the field (printed 2500 + 500)",
+   "note": "Board: p0 zone 0 = 3260 (WATER), p0 zone 1 = 3088 Don Turtle (WATER, and it carries no standby trigger, so no other card's prompt can open in this cell). The clause counts every WATER monster on the field except itself, both sides, so one other WATER is +500: 2500 + 500 = 3000. Control in this file: the same Absolute Zero alone reads 2500. STATIC CLAIM: the ATK is read, not changed by the act, so the cell declares allow_static_expect; the control cell in this file is the other direction.",
+   "field": [
+    [
+     {
+      "card": 3260,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3088,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3260,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 3000,
+    "p0.field.1": 3088
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3260 CONTROL: Absolute Zero alone on the field reads its printed 2500, so the +500 counts other WATER monsters",
+   "note": "One card removed: 3158 is not on the board. Same act, same Absolute Zero. STATIC CLAIM: the value is read, not changed by the act, so the cell declares allow_static_expect; the claim cell in this file is the other direction.",
+   "field": [
+    [
+     {
+      "card": 3260,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3260,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

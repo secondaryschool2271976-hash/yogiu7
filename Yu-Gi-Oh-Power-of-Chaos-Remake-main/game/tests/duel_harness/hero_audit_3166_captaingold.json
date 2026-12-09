@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3166 CLAIM (hand): Captain Gold 3166 discards itself to add Skyscraper 2645 from the Deck to the hand",
+   "note": "Board: 3166 in p0's hand, 2645 on top of p0's Deck. The hand_activate step drives the hand activation through the core card-action handler. Reading: 3166 in the Graveyard and 2645 in the hand.",
+   "hand": [
+    [
+     3166
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2645
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3166,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3166,
+      "p": 0,
+      "frames": 200,
+      "dlg_ans": 1,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3166": true,
+    "p0.hand.has:2645": true
+   }
+  }
+ ]
+}
