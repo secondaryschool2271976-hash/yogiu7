@@ -159,12 +159,25 @@ const SPEC_LIGHT := 9055
 ## index and this predicate sees a raw id and its prop).
 const SPEC_HERO_NORMAL := 9056
 ## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"),
-## all fifteen rows and nothing else: 3209 Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious,
+## all sixteen rows and nothing else: 3209 Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious,
 ## 3626 Captain Tenacious, 3627 Departed, 3628 Disk Commander, 3633 Fear Monger, 3641 Celestial, 3643 Dunker,
-## 3683 Plasma, 3687 Dreadnought Master, 3688 Dusktopia, 3689 Defender, 3694 Dread Servant. The six added on
-## 2026-12-08 were in the pool with that exact prefix and were missing from this list, so 3258 Dangerous could
-## not use any of them as its "1 Destiny HERO" material: the card read as implemented and did nothing.
-const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3626, 3627, 3628, 3633, 3641, 3643, 3683, 3687, 3688, 3689, 3694]
+## 3683 Plasma, 3687 Dreadnought Master, 3688 Dusktopia, 3689 Defender, 3694 Dread Servant, 3916 Dreadmaster.
+## The six added on 2026-12-08 were in the pool with that exact prefix and were missing from this list, so 3258
+## Dangerous could not use any of them as its "1 Destiny HERO" material: the card read as implemented and did
+## nothing. 3916 was the same hole again: the row landed at index 1939 / password 40591390 and the list still
+## said fifteen, so every one of the six claims below read Dreadmaster as a non-Destiny-HERO.
+##
+## SIX CLAIMS READ THIS ONE LIST (enumerated 2026-12-09, one cell per claim):
+##   1. extra_card_effects.gd:214 SPEC_DESTINY_HERO, a "1 Destiny HERO" fusion material (3258 Dangerous).
+##   2. extra_card_effects.gd:216 SPEC_DESTINY_HERO_LV5, 3687 route (a) "2 Level 5 or higher Destiny HERO
+##      monsters". Route (a) and route (b) are TWO SENTENCES: (b) is the tribute of a Dreadmaster, (a) is a
+##      generic pair, and a Level 8 monster named Destiny HERO satisfies (a) on its face. Do not read the
+##      tribute sentence as a constraint on (a); that mistake was made once already.
+##   3. custom_effects_monsters_2.gd:1003 and 4. :1261, 3641 Celestial clause 2, the other Destiny HERO
+##      banished from the GY (the same claim at the gate and at the resolve).
+##   5. custom_effects_monsters_2.gd:2178, 3687 clause (c) Deck search, the "are Destiny HERO monsters" arm.
+##   6. custom_effects_monsters_2.gd:4621 and :4626, 3687 clause 3, the field arm and the GY arm of one sum.
+const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3626, 3627, 3628, 3633, 3641, 3643, 3683, 3687, 3688, 3689, 3694, 3916]
 const NEOS_IDS := [2561, 2562, 3212, 3227]
 const NEOSPACIAN_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246]
 

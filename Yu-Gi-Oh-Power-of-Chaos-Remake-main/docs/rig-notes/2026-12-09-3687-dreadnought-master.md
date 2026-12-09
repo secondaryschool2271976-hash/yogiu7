@@ -28,9 +28,22 @@ the tree, measured rather than assumed:
   present are 2662 The Wicked Dreadroot, 3209 Destiny HERO - Dreadnought Servant, 3687 itself and
   3694 Destiny HERO - Dread Servant.
 - **3209 is a different card and is not a stand-in for the tribute target.**
-- 3916 came from a plan note, not from a card. It is the row the card lane is adding in
-  `rows_15_v4_64661add.patch` (md5 d3f1e96c2776179db304333067ee3a43, art ad_40591390.webp inside the zip),
-  which has not landed in this tree.
+- 3916 was a plan note at that commit, not a card. It is the row the card lane added in
+  `rows_15_v4_64661add.patch` (md5 d3f1e96c2776179db304333067ee3a43, art ad_40591390.webp inside the zip).
+
+**CORRECTION, 2026-12-09 later the same day.** That last sentence is stale: the row LANDED. Measured on the
+tip that carries it, `game/assets/cards/extra_cards.json` has index 1939, internal_id 3916, password
+40591390, "Destiny HERO - Dreadmaster", level 8, ATK 0 / DEF 0, and the pool runs internal_id 1924..3916 in
+883 rows. So (b) is no longer blocked on a merge; what is left in front of it is the handler and its cells.
+
+Two things the landed row changes about this note:
+
+1. 3916 also belongs in `ExtraCardEffects.DESTINY_HERO_IDS`, which was one row short of the pool. That list
+   carries six distinct claims across seven reader sites, so it is enumerated and celled one claim at a time
+   in the commit that adds it, not tidied up.
+2. Route (a) and route (b) are TWO SENTENCES. (a) is "2 Level 5 or higher 'Destiny HERO' monsters" and a
+   Level 8 monster named Destiny HERO satisfies it as material; (b) is the tribute of a Dreadmaster. Reading
+   the tribute sentence as a constraint on (a) is a mistake that has already been made once on this card.
 
 So (b) is blocked on that merge, not on the card never existing. Do not write the branch before the row
 lands: a route whose cost can never be on the field is the 3706/Obsidim shape, a refusal that reads as a

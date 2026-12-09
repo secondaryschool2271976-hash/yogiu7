@@ -136,6 +136,11 @@ const IDS: Array[int] = [
 	# Deck to the GY -> +200 ATK per Destiny HERO in the GY), so it needs an IDS entry or handles() is false and the
 	# router never asks can_activate/resolve for it (the trap the notes above record for 3249).
 	3258,
+	# 2026-12-09: 3916 Destiny HERO - Dreadmaster. Clause 3 is CONTINUOUS (ATK/DEF become the combined original ATK
+	# of the other Destiny HERO monsters you control) and modify_post_stats only consults modify_continuous for a
+	# card handles() accepts, so without this entry the 3916 arm below is dead code and the card keeps its printed
+	# 0/0. Measured: DM3-A read 0/0 with the arm in place and only this list missing the id.
+	3916,
 	3229]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089, 3259]
@@ -4547,6 +4552,29 @@ static func team_bonus(duel, p: int, z: int, _cid: int, out: Dictionary) -> void
 		out["atk_delta"] = int(out.get("atk_delta", 0)) + 200 * sr_attrs.size()
 
 
+## ONE SUM, TWO CARDS. 3687 Dreadnought Master ("total original ATK of other 'Destiny HERO' monsters in your
+## field and GY") and 3916 Dreadmaster ("combined original ATK of all other 'Destiny HERO' monsters you control").
+## The difference between them is the ARMS, which is the include_grave argument, and which out keys the caller
+## writes (3916 sets DEF to the same number, 3687 does not). Everything else is the same arithmetic and lives
+## here once: a copy is the member that will disagree in three months.
+static func destiny_hero_orig_total(duel, p: int, z: int, include_grave: bool) -> int:
+	var total: int = 0
+	for dz in 5:
+		if dz == z:
+			continue
+		var dz_i: int = CustomDuelOps.zone_idx(duel, p, dz)
+		if dz_i != 0 and CustomDuelOps.is_face_up(duel, p, dz) \
+				and CustomDuelOps.raw_id(duel, dz_i) in ExtraCardEffects.DESTINY_HERO_IDS:
+			total += CustomDuelOps.orig_stat(duel, dz_i, false)
+	if include_grave:
+		for dg in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+			var dg_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, dg)
+			if dg_idx != 0 and CustomDuelOps.is_monster(duel, dg_idx) \
+					and CustomDuelOps.raw_id(duel, dg_idx) in ExtraCardEffects.DESTINY_HERO_IDS:
+				total += CustomDuelOps.orig_stat(duel, dg_idx, false)
+	return total
+
+
 static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -> void:
 	p &= 1
 	if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
@@ -4612,20 +4640,15 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 			# Heat, 3260 Absolute Zero, 2907 Tiger), and a face-down monster's identity is not what a continuous
 			# hook reads. The cell that stages a face-down Destiny HERO records this as the declared reading.
 			# The GY arm counts every Destiny HERO there: a card in the GY has no position.
-			var dn_total: int = 0
-			for dnz in 5:
-				if dnz == z:
-					continue
-				var dnz_i: int = CustomDuelOps.zone_idx(duel, p, dnz)
-				if dnz_i != 0 and CustomDuelOps.is_face_up(duel, p, dnz) \
-						and CustomDuelOps.raw_id(duel, dnz_i) in ExtraCardEffects.DESTINY_HERO_IDS:
-					dn_total += CustomDuelOps.orig_stat(duel, dnz_i, false)
-			for dng in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
-				var dng_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, dng)
-				if dng_idx != 0 and CustomDuelOps.is_monster(duel, dng_idx) \
-						and CustomDuelOps.raw_id(duel, dng_idx) in ExtraCardEffects.DESTINY_HERO_IDS:
-					dn_total += CustomDuelOps.orig_stat(duel, dng_idx, false)
-			out["atk_set"] = dn_total
+			out["atk_set"] = destiny_hero_orig_total(duel, p, z, true)
+		3916: # Destiny HERO - Dreadmaster: "The ATK/DEF of this card become the combined original ATK of all other
+			# 'Destiny HERO' monsters you control." FIELD ONLY: the print says "you control", not "field and GY", and
+			# that is the one argument that separates this from 3687's arm just above. DEF takes the same number, so
+			# the caller writes both keys and the sum itself is shared: two copies of this arithmetic would be the
+			# member that disagrees the next time someone fixes an original-ATK edge in one of them.
+			var dm_total: int = destiny_hero_orig_total(duel, p, z, false)
+			out["atk_set"] = dm_total
+			out["def_set"] = dm_total
 		2840: # Arsenal Bug: if no other Insect -> ATK/DEF 1000
 			var has_other = false
 			for zz in 5:

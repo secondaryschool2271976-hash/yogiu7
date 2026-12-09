@@ -1,0 +1,222 @@
+{
+ "_note": "3916 Destiny HERO - Dreadmaster in DESTINY_HERO_IDS: one cell per claim that list carries. Cells A, B, C flip on the id alone (RED with 3916 absent, GREEN with it). NOT CELLED, and why: (1) the two 3687 clause-3 predicates at custom_effects_monsters_2.gd:4621 (field arm) and :4626 (GY arm) cannot have a discriminating cell, because Dreadmaster's original ATK is 0, so its contribution to that sum is indistinguishable from its absence; (2) the 3641 Celestial predicate (sites :1003 and :1261, one claim) is not yet celled: the GY-activation drive was not worked out here, and a cell that is red in both arms measures nothing. Both gaps are stated, not approximated.",
+ "scenarios": [
+  {
+   "name": "DHID-A 3916 Destiny HERO - Dreadmaster is a legal material for Destiny HERO - Dreadnought Master route (a), \"2 Level 5 or higher Destiny HERO monsters\": Polymerization fuses Dreadmaster 3916 + Plasma 3683 into 3687",
+   "note": "Claim 2 of the DESTINY_HERO_IDS enumeration (extra_card_effects.gd:216 SPEC_DESTINY_HERO_LV5). Dreadmaster is Level 8 and its printed name is Destiny HERO, so route (a)'s sentence admits it as material. Route (b)'s tribute sentence is a different sentence about a different route. RED with 3916 absent from the list: the fusion has no legal pair and 3687 never lands.",
+   "hand": [
+    [
+     1003,
+     3916,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.grave.has:3916": true,
+    "p0.grave.has:3683": true
+   }
+  },
+  {
+   "name": "DHID-B 3916 Destiny HERO - Dreadmaster satisfies the \"1 Destiny HERO monster\" half of Destiny HERO - Dangerous (3258): Polymerization fuses Dreadmaster 3916 + Don Zaloog 2550 (DARK Effect Monster, not a Destiny HERO) into 3258",
+   "note": "Claim 1 of the enumeration (extra_card_effects.gd:214 SPEC_DESTINY_HERO). The DARK half is Don Zaloog 2550, a DARK Effect Monster that is NOT a Destiny HERO, so the two slots cannot be swapped: 3916 must fill the Destiny HERO slot. RED with 3916 absent: neither material matches either spec and 3258 never lands. The first draft used Malicious 3622 as the DARK half and stayed GREEN in both arms, because 3622 is itself a Destiny HERO and DARK and the recipe matched with the slots swapped: a guard, not a measurement.",
+   "hand": [
+    [
+     1003,
+     3916,
+     2550
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3258,
+    "p0.grave.has:3916": true,
+    "p0.grave.has:2550": true
+   }
+  },
+  {
+   "name": "DHID-C 3687 clause (c) Deck search offers Dreadmaster 3916 as one of the two \"Destiny HERO monsters\" added from the Deck: the search picks 3916 and 3613 and 2555 stays",
+   "note": "Claim 5 of the enumeration (custom_effects_monsters_2.gd:2178, the 'are Destiny HERO monsters' arm). Same drive as hero3687_c cell 1 with 3916 on top of the Deck. RED with 3916 absent: only one legal card is in the Deck, the second pick window never opens, and 3916 stays in the Deck. ONE list window: after the first pick only 3613 is legal, so the engine adds it without a second window (list_picks declares one pick, and a declared pick with no window is a PUMP GAP under --strict).",
+   "hand": [
+    [
+     1003,
+     3622,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3916,
+     3613,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.hand.has:3916": true,
+    "p0.hand.has:3613": true,
+    "p0.deck.has:3916": false,
+    "p0.deck.has:2555": true
+   }
+  },
+  {
+   "name": "DM3-A 3916 clause 3: Dreadmaster's ATK and DEF read the combined original ATK of the OTHER Destiny HERO monsters its controller controls. Plasma 3683 (1900) and Malicious 3622 (800) are beside it, so both read 2700 instead of the printed 0/0",
+   "note": "STATIC claim, declared as such: nothing on this board changes, so allow_static_expect is the honest declaration and the phase tick is only the act the harness needs to reach the read. BEFORE: the row is ATK 0 / DEF 0, so a card with no reader reads 0/0 beside the same two monsters. AFTER: 1900 + 800 = 2700 on both stats. 'Other' is the exclusion of this card's own zone, so its own 0 is not in the sum; FIELD ONLY, because the print says 'you control', not 'field and GY' the way 3687's does. RED with the 3916 arm neutered: both reads go back to 0.",
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3683,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3622,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick"
+   },
+   "expect": {
+    "p0.atk.0": 2700,
+    "p0.def.0": 2700
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "DM1-R RECORD-ONLY 3916 clause 1 is not judged: it triggers only when this card is Special Summoned by \"Clock Tower Prison\", and that card is not in the pool",
+   "record_only": true,
+   "record_reason": "INTERIM RECORD, NOT A CLAIM, and it expires. Clause 1 is: \"If this card is Special Summoned by 'Clock Tower Prison': destroy all monsters you control, except 'Destiny HERO' monsters, also, after that, you may Special Summon up to 2 'Destiny HERO' monsters from your GY.\" Two things are missing and both are in the tree rather than assumed. (1) Clock Tower Prison is not in the pool: extra_cards.json is 883 rows and the only name matching 'Clock' is 2791 Pyro Clock of Destiny, so no card can Special Summon 3916 by it. (2) The tree records no summon provenance at all - a zone-gain hook sees the card arrive but not the effect that put it there - and the shape proposed for that field is written down at custom_effects_monsters_2.gd:568-575 for Clasp Sword 3238, which has the same hole. WHEN CLOCK TOWER PRISON LANDS this record must be REPLACED by a real cell that drives the summon from that card and asserts the destroy of every non-Destiny-HERO monster plus the two GY summons. If it is still a record cell on that day, it is the OC6b failure again: a record that outlived the fact it recorded."
+  }
+ ]
+}
