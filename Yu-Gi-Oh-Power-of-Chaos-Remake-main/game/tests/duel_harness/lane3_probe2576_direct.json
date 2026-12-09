@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 2576 Fallen Paradise activated directly (not copied) with Raviel on my field: does its own optional draw happen?",
+   "hand": [
+    [
+     2576
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "answers": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2576,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.count": 7
+   },
+   "note": "Probe for the 2918 copy route: hand 5 fillers + 2576 = 6; activation moves it to the field (5) and the optional draw 2 must take it to 7. Green means the handler works on its own activation and the copy route is at fault for what it passes; red means the guard inside the 2576 handler refuses."
+  }
+ ]
+}
