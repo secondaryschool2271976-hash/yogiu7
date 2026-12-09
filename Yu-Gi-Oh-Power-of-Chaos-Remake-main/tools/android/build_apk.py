@@ -104,6 +104,16 @@ def verify_version_stamp(apk, ci_version=None, tag=None):
 
 
 TAG = "v" + CI_VERSION if CI_VERSION else release_version()
+
+
+def apk_file_name(tag=None):
+    """PowerOfChaos-v<x.y.z>.apk from the same string the label shows (same rule as version_scheme.apk_name).
+
+    The public release asset keeps its fixed name PowerOfChaos-Android.apk: the update feed and the
+    download links point at it.
+    """
+    match = re.match(r"v?(\d+(?:\.\d+)+)", tag or TAG)
+    return f"PowerOfChaos-v{match.group(1)}.apk" if match else f"PowerOfChaos-tablet-v{CODE}.apk"
 CODE = android_version_code()
 PACKAGE = android_package_name()
 # Optimized data, previous APKs and build evidence are unversioned; until main has its own
@@ -212,7 +222,7 @@ def main():
     parser.add_argument("--previous-apk", type=Path, default=OUT / f"PowerOfChaos-tablet-v{CODE - 1}.apk")
     parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--work", type=Path, help="directorio nuevo para proyecto y evidencias")
-    parser.add_argument("--output", type=Path, default=OUT / f"PowerOfChaos-tablet-v{CODE}.apk")
+    parser.add_argument("--output", type=Path, default=OUT / apk_file_name())
     parser.add_argument("--first-build", action="store_true", help="primera instalación con tu propia firma, sin APK previo")
     parser.add_argument("--release", action="store_true", help="APK público: exige el certificado publicado, sin APK previo")
     parser.add_argument("--engine-only", action="store_true", help="public APK without original game content")

@@ -96,6 +96,45 @@ def tag_name(counter: int) -> str:
     return "v" + ".".join(str(n) for n in decode(counter))
 
 
+def numeric_name(counter: int) -> str:
+    """x.y.z with no suffix: ASCII only, the part a file name or an Android versionName can carry."""
+    return ".".join(str(n) for n in decode(counter))
+
+
+def apk_name(counter: int) -> str:
+    """File name of the versioned APK the builder writes (the public asset stays PowerOfChaos-Android.apk)."""
+    return f"PowerOfChaos-v{numeric_name(counter)}.apk"
+
+
+GAME = Path(__file__).resolve().parent.parent
+# Every file that carries a copy of the version, and the exact line that holds it. The copies are
+# generated from the counter by --write and checked by --check (and by --selftest, which CI runs):
+# nobody types a version into these files, and a tree whose copy disagrees with the counter fails.
+SYNC_TARGETS = (
+    (GAME / "project.godot", r'(?m)^config/version="[^"]*"$', lambda c: f'config/version="{version_name(c)}"'),
+    (GAME / "export_presets.cfg", r'(?m)^version/name="[^"]*"$', lambda c: f'version/name="{numeric_name(c)}"'),
+)
+
+
+def sync(counter: int, write: bool) -> list[str]:
+    """Lines that differ from what the counter says; with write=True the files are rewritten."""
+    import re
+
+    drift = []
+    for path, pattern, make in SYNC_TARGETS:
+        text = path.read_bytes().decode("utf-8")
+        want = make(counter)
+        found = re.findall(pattern, text)
+        if not found:
+            drift.append(f"{path.name}: no version line found")
+            continue
+        if any(line != want for line in found):
+            drift.append(f"{path.name}: {sorted(set(found))} != {want}")
+            if write:
+                path.write_bytes(re.sub(pattern, lambda _m: want, text).encode("utf-8"))
+    return drift
+
+
 TABLE = [
     (1, (1, 3, 5)),
     (2, (1, 3, 6)),
@@ -143,6 +182,9 @@ def selftest() -> int:
         print(f"FAIL counter file: {error}")
         return 1
     print(f"counter file {COUNTER_FILE} = {counter} -> {version_name(counter)} (tag {tag_name(counter)})")
+    for line in sync(counter, write=False):
+        print(f"FAIL version copy drifts from the counter: {line} (run version_scheme.py --write)")
+        bad += 1
     print("SELFTEST", "OK" if bad == 0 else f"FAILED ({bad})")
     return 0 if bad == 0 else 1
 
@@ -152,14 +194,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="store_true", help="print the version name for the counter in the tree")
     parser.add_argument("--tag", action="store_true", help="print the tag for the counter in the tree")
     parser.add_argument("--selftest", action="store_true", help="check the counter table and the counter file")
+    parser.add_argument("--numeric", action="store_true", help="print x.y.z without the suffix")
+    parser.add_argument("--apk-name", action="store_true", help="print the versioned APK file name")
+    parser.add_argument("--check", action="store_true", help="exit 1 if project.godot or the export preset disagree with the counter")
+    parser.add_argument("--write", action="store_true", help="rewrite those copies from the counter")
     parser.add_argument("--counter", type=int, default=None, help="decode this counter instead of the file")
     args = parser.parse_args(argv)
 
     if args.selftest:
         return selftest()
-    if args.version or args.tag:
-        counter = args.counter if args.counter is not None else read_counter()
-        print(version_name(counter) if args.version else tag_name(counter))
+    counter = args.counter if args.counter is not None else read_counter()
+    if args.check or args.write:
+        drift = sync(counter, write=args.write)
+        for line in drift:
+            print(("rewrote " if args.write else "DRIFT ") + line)
+        return 0 if args.write or not drift else 1
+    if args.version or args.tag or args.numeric or args.apk_name:
+        print(version_name(counter) if args.version else tag_name(counter) if args.tag
+              else numeric_name(counter) if args.numeric else apk_name(counter))
         return 0
     parser.print_help()
     return 2
