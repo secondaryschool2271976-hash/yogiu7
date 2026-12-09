@@ -9863,6 +9863,47 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  !! seq bounce: %d did not land in the hand" % scid)
 					failures += 1
 				continue
+			if s_op0 == "hand_activate":
+				# ACTIVATE A CARD FROM THE HAND AS A SEQ STEP. seq could summon, bounce, destroy and advance a turn, but
+				# every activation it could do was of a card already in an S/T zone, so "activate this, then let the turn
+				# advance" - the shape of every end-of-turn clause - had no cell form. The writes are the same ones the
+				# st_native hand_activate op makes (mask f570450, action 3 into 0xa13408, loc 11 into 0xa1340f, hand index
+				# into 0xa13410, card index into 0xa13404); the frames are driven here so the chain can open and be printed.
+				var hsi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid)
+				if hsi < 0:
+					print("  !! seq hand_activate: card %d is not in p%d's hand, so nothing is activated and every expect below measures a board that never changed" % [scid, sp])
+					guard_failures += 1
+					failures += 1
+					continue
+				var hxi: int = CustomDuelOps.pile_idx(eng, sp, 11, hsi)
+				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(stp.get("phase", act.get("phase", 2))) << 1))
+				var hsmask: int = eng.f570450(sp, hsi, hxi)
+				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
+				eng.m.set_u8(0xa1340f, (11 << 1) | (sp & 1))
+				eng.m.set_u8(0xa13410, hsi)
+				eng.m.set_u16(0xa13404, hxi)
+				eng.m.set_u8(0xa1340d, 0)
+				print("  SEQ hand_activate card=%d p=%d mask=0x%x activate_bit=%s | %s" % [scid, sp, hsmask, str((hsmask & 0x8) != 0), _state(eng)])
+				for _hf in int(stp.get("frames", 120)):
+					duel.frame()
+					if not duel.dialog_open.is_empty() or not duel.list_open.is_empty():
+						_pump_choices(duel, sc)
+				_idle(duel, 2000)
+				var _hstill: bool = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid) >= 0
+				var _hchain: int = eng.m.u16(0xa15fc0)
+				print("  SEQ hand_activate after card=%d chain=%d still_in_hand=%s st_has=%s | %s" % [scid, _hchain, str(_hstill), str(CustomDuelOps.zone_id(eng, sp, 5)), _state(eng)])
+				if _hstill and _hchain == 0:
+					# THE STEP IS NOT USABLE YET, and it says so instead of letting a cell read green on a board that never
+					# changed. Measured 2026-12-09: the action words are written (mask 0x18, activate bit set) and the engine
+					# still does not execute the hand action from a seq frame pump - the st_native op reaches it through the
+					# real input pipeline (set_frame_input + the press), which this loop does not reproduce yet.
+					print("  !! seq hand_activate: the action words were written (mask=0x%x) but the engine never executed the activation (card still in hand, chain=0). This step is NOT usable yet - it needs the same input-pipeline drive the st_native hand_activate op uses. Nothing was activated, so no expect below is a measurement." % hsmask)
+					guard_failures += 1
+					_instrument_guards += 1
+					failures += 1
+					continue
+				_check_expect(eng, stp)
+				continue
 			if s_op0 == "destroy" or s_op0 == "send_gy":
 				# A destroy step INSIDE seq: 2739 Twin-Headed Behemoth arms schedule_delayed(PHASE_EP, "revive_behemoth") in
 				# on_destroyed, and the revive is only measurable if the destruction and the later phase tick happen in ONE

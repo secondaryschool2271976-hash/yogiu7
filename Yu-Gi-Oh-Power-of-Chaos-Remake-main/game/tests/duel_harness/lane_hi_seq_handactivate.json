@@ -1,0 +1,9 @@
+{"scenarios": [
+ {"name": "seq hand_activate: 1422 Lightning Blade activated from the hand inside a seq, then the turn really advances - the equip route from the hand and the phase transition in ONE duel",
+  "hand": [[1422], [2521]], "field": [[{"card": 40, "zone": 0, "c": 0}], []], "first": 0,
+  "act": {"kind": "seq", "p": 0, "steps": [
+    {"op": "hand_activate", "card": 1422, "p": 0, "frames": 140, "dlg_ans": 1, "designate": [{"p": 0, "z": 0}]},
+    {"op": "end_turn", "p": 0, "tp": 1, "frames": 200}
+  ]},
+  "expect": {"p0.eq.0": 1, "p0.atk.0": 2200}}
+]}
