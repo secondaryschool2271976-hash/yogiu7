@@ -1259,3 +1259,20 @@ buckets it WEAK and prints the reason, and the census counts it in its own bucke
 The sweep family is the case it exists for: 848 cells whose single claim is that the set card is
 still in field zone 5 after the turn. That passes for any card that can be set, so it says nothing
 about the card's effect, and a green there is a green about the board.
+
+## A cell's name must be done by its steps, and a control declares itself with `role: "control"`
+
+If a cell's name claims an action - activate, summon, destroy, add - there must be a step that performs it.
+A name that promises an action the steps never take is worse than no name: the cell reads green on
+something else and the green carries the name's claim. The sweep family is the case that forced this rule:
+848 cells named `set-then-activate`, not one of them with an `activate` step. They are named `set only`
+now, which is what they do.
+
+`role: "control"` marks a cell whose expects are DESIGNED to fail: a red is the expected outcome (bucketed
+CONTROL, and its failure events never make the run exit non-zero) and a green is the defect (CONTROL
+BROKEN - a control that passes proves nothing, and it does fail the run). A control must assert on a state
+that exists: a control that asserts on an empty player reads green while measuring nothing, which is worse
+than a red control because it covers for the cell beside it. Do not reach for `expect_fail` for this: it
+does not mean "the expects below must fail". Measured on the sweep family's own control cell, adding
+`expect_fail: true` made a cell whose expects still failed read GREEN, so it inverts the cell instead of
+declaring it.

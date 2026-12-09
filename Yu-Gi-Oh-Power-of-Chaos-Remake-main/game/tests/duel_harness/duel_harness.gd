@@ -199,7 +199,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -964,6 +964,8 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 					_pf_targets_expect_cells += 1
 					_pf_targets_expect_files[fname] = true
 					break
+	if str(sc.get("role", "")) == "control":
+		_pf_role_control += 1
 	if sc.has("weak_claim"):
 		_pf_weak_cells += 1
 	if _cov_declared == 0:
@@ -1937,6 +1939,7 @@ func _run() -> void:
 		_count_declared(sc)
 		_cell_record_reason = _record_reason_of(sc)
 		_cell_weak_reason = str(sc.get("weak_claim", ""))
+		_cell_role = str(sc.get("role", ""))
 		_cov_by_cell[_sc_name] = _cov_declared
 		_cov_control_by_cell[_sc_name] = bool(sc.get("expect_fail", false))
 		_cov_seen_keys = {}
@@ -2271,6 +2274,14 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
 			_cell_bucket(_sc_name, "controls_broken")
+		elif _cell_role == "control" and _cell_red:
+			_cell_bucket(_sc_name, "control")
+			_role_control_fail_events += failures - fail_before
+			_sc_role_control += 1
+			_role_controls[_sc_name] = true
+		elif _cell_role == "control":
+			_cell_bucket(_sc_name, "controls_broken")
+			_sc_role_control_broken += 1
 		elif _cell_red:
 			_cell_bucket(_sc_name, "rejected")
 		elif _cell_weak_reason != "":
@@ -2284,6 +2295,10 @@ func _run() -> void:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
 			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
+		elif _cell_role == "control" and _cell_red:
+			_cell_verdict = "CONTROL (goes RED as designed: this cell exists to prove the claim beside it can fail - %d failure event(s), not a card finding)" % (failures - fail_before)
+		elif _cell_role == "control":
+			_cell_verdict = "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)"
 		elif _cell_weak_reason != "" and not _cell_red:
 			_cell_verdict = "WEAK (asserted, but its own declaration says the claim cannot catch a defect: %s - not a pass, not a card finding)" % _cell_weak_reason
 		elif _ua_here > 0:
@@ -2332,7 +2347,7 @@ func _run() -> void:
 	# false red. Until there is a per-cell signal that distinguishes "finished green without a CELL line" from "never
 	# reached a verdict", a cell that lands nowhere is caught by the mismatch line below, which names the count.
 	var _census_rejected: int = _sc_rejected
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -2412,7 +2427,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -2481,7 +2496,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | weak=%d" % _sc_weak) + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -2502,8 +2517,8 @@ func _run() -> void:
 	_rec_names.sort()
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
-	var _judged_fail_events: int = failures - _record_fail_events
-	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events
+	var _exit_code: int = 1 if ((failures - _role_control_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	# WHY THE EXIT IS NON-ZERO, in one line, next to the RECORD list. A record-only cell that raised events keeps the
 	# non-zero exit (that is real information), but a lane reading the tail must be able to tell a card finding from an
 	# unclaimed observation without re-reading the whole log. record_red counts CELLS; the claim counts are failure EVENTS.
@@ -9572,6 +9587,16 @@ var _cell_record_reason := ""
 # reason, so no lane counts it as proof the card works.
 var _sc_weak := 0
 var _cell_weak_reason := ""
+# ROLE CONTROLS (parent ruling 2026-12-09): a cell whose expects are DESIGNED to fail, so a red is the expected
+# outcome and a green is the defect. expect_fail is NOT this lever - it inverts the cell (measured on the lane tree:
+# a control cell marked expect_fail read GREEN while its expects still failed). role: "control" buckets a red as
+# CONTROL and a green as CONTROL BROKEN, and a control's failure events never make the run exit non-zero.
+var _sc_role_control := 0
+var _sc_role_control_broken := 0
+var _cell_role := ""
+var _role_control_fail_events := 0
+var _role_controls: Dictionary = {}
+var _pf_role_control := 0
 var _weak_cells: Dictionary = {}
 var _record_cells: Dictionary = {}
 # Its own bucket: a cell that executed and printed no verdict line at all. The instrument failed to judge; that is
@@ -10047,6 +10072,8 @@ func _pf_noclaim_report() -> void:
 	for k in ks:
 		sp.append("%s=%d" % [str(k), int(_pf_noclaim_sites[k])])
 	print("== PRE-FLIGHT NO-CLAIM SITES %s" % (" ".join(sp) if not sp.is_empty() else "(none: no no-claim cell carries a site)"))
+	if _pf_role_control > 0:
+		print("== PRE-FLIGHT ROLE CONTROLS %d cell(s): role=control - a red is the designed outcome and a green is the defect; their failure events never make the run exit non-zero" % _pf_role_control)
 	if _pf_weak_cells > 0:
 		print("== PRE-FLIGHT WEAK CLAIMS %d cell(s): weak_claim declared - asserted, but the claim cannot catch a defect in the card, so the trailer buckets it WEAK and never counts it as a pass" % _pf_weak_cells)
 	if _pf_record_cells > 0:
