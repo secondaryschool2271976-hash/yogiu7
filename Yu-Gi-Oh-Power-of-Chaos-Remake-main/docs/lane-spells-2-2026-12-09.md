@@ -124,7 +124,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1258 | Normal |  | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1311 | Continuous | Burning Land | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1312 | Normal | Cold Wave | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1313 |Equip|Fairy Meteor Crush|native engine| **UNMEASURED** | - | equip designate window (prompt 101) needs a scenario-level `answers` entry; the earlier reds on this card were cells with no declared answer, not a card or tree fault (Update 4). Not yet re-run. |
+| 1313 |Equip|Fairy Meteor Crush|native engine| **WORKS** | sp2_b24.json,sp2_b25.json | Mutation pair on a real battle (recipe from the hero 25-34 lane, preequip for the link since the designate window still does not close): 40 (1400 ATK) attacks a face-up DEF monster (7, DEF 600). CONTROL without the card: p1.lp stays 8000. With 1313 preequipped: p1.lp 8000 -> 7200, exactly the 800 the attack exceeds the DEF by. Both cells green. |
 | 1314 | Quick-Play | Limiter Removal | native engine | **NO CELL** | nm_limiter.json | no cell exercises this card yet |
 | 1315 | Normal | Rain of Mercy | native engine | **NO CELL** | probe_sp2.json | no cell exercises this card yet |
 | 1316 | Quick-Play | Monster Recovery | native engine | **WORKS** | sp2_b17.json | The designated monster returns to the hand and the whole hand is then shuffled into the deck and redrawn, so 40 ends in the deck (deck 36 -> 37). My first claim (hand.has:40) was wrong. |
@@ -475,3 +475,21 @@ committed and ready to re-run when that is fixed.
 **Regression on the new harness.** Two cells re-run on `fc1bac94` (`sp2_b23.json`) stay green: 300 Legendary Sword on
 40 still reads 40@1700, and 1160 Premature Burial still pays 800 LP and summons 40. So the harness move did not move
 any verdict this lane had already measured.
+
+## Update 9: 1313 Fairy Meteor Crush is green on a real battle
+
+**Counts now: 52 WORKS, 14 UNMEASURED, 69 NO CELL of 135.**
+
+`sp2_b24.json` and `sp2_b25.json`, using the hero 25-34 lane's battle recipe (two `next_turn`s, `attack` with
+`dlg_ans: 1`, the claim on the `next_turn` after) and `preequip` for the link:
+
+| cell | board | result |
+|---|---|---|
+| control | 40 (1400 ATK) attacks 7 in face-up DEF (DEF 600), no equip | p1.lp stays 8000 - no piercing without the card |
+| with 1313 | the same attack, 1313 preequipped on 40 | p1.lp 8000 -> 7200, exactly the 800 difference |
+
+The defender's position comes from the field entry's `c` byte (`c: 1` = face-up DEF), and the position is proven by the
+damage number, not by the board line. 3 claims green in the equip cell, 2 in the control.
+
+`preequip` was used rather than activating the card because the designate window still does not close on this harness
+(Update 8); the card's own clause is what this measures, and the activation route is 1550/1213's open item.
