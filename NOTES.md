@@ -356,3 +356,29 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 - **الدرس (بيتكرر):** أي خلية ATK لازم تبدأ من قيمة `before:` في اللوج، مش من الرقم المطبوع على الكارت. حصلت تاني في 2645 (11.12) وهنا.
 
 **حالة فالكيري النهائية:** 6 من 14 عندهم كود وخلايا، 8 ورق، والأرت (`ad_*.webp`) ناقص للـ14. مفيش أي كود اتعدل في فالكيري النهاردة — التعديل الوحيد كان في خلايا الـfixtures.
+
+### 11.17 التكامل: فروع الـlanes في `release/next`، والهارنس اتغير، وأول باس انحدار (2026-12-09)
+
+**الفرع:** `release/next` من `notes/coin-call-hero-audit`، tip **`3d0fd3f2`**. مفيش دفع على `main`/`master`/`build-135`، ومفيش تاج ولا فيد.
+
+**اللي اتدمج (12 فرع + cherry-pick):** hero-audit-25-34، heroes12، hero-cells-13-24 (فيه إصلاح غرفة الرانكد: `not_your_room`)، spells-1، spells-2 (2646)، spells-3 (3275)، traps-first-half، coin2877-3610-2774 (2877)، deadcards (1350/1518/373)، hero-audit-35-45 (3211/3221)، fieldzone-audit، net-audit، coverage-census، وفالكيري (الأرت + الخلايا). **متوقف:** 2594 و2779 بس (خلية صاحب الفرع نفسه بتقول غير مقاسة)، واتاخد hunk الـ2516 لوحده بعد ما اتقاس أخضر على الشجرة المدموجة.
+
+**تصادم فالكيري:** `bifrost_cells.json` بس. النسختين فيهم نفس الأرقام المصححة (3800/2800/2300 مع `allow_static_expect`) والفرق في الصياغة، فاتاخدت نسختنا (11.16).
+
+**الأرت:** الكوميت مش بيضيف ملفات — نفس 1962 مدخل، عشر وشوش اتبدلوا في نفس المكان وmd5 بتاعهم اتغير كله. اتأكد بالعين على 3901 و3906 (وشوش عربية بنص عربي). **لسه ناقص أرت لأربعة:** 3902 Bifrost، 3912، 3913، 3914 — كانوا ناقصين قبل الكوميت برضه.
+
+**الهارنس اتغير — وده مهم لكل رقم في الملف ده:** بعد دمج `lane/harness-instrument-2026-12-09` الهارنس بيطبع md5 **`a80dfc29749b98f70a6c69406968594e`**، وكل الأرقام في ملف الـlanes (ومنها 11.16) اتقاست على **`3f29005bb0963558b7c32c1699f9b813`**. نفس الباك (`card_id.bin` = `00129527721aa4f71e1d8e5e519029f9`)، أداة مختلفة. أي مقارنة بين رقم قديم ورقم جديد لازم تنسب كل واحد لأداته.
+
+**فخّ في الـinstrument:** `pick_i` مقروء في `duel_harness.gd:9394` جوه قاموس الخطوة (`stp`)، و`pick_loc` **مفيش أي كود بيقراه**. أربعتاشر ملف خلايا بيعلنوا الاتنين مع بعض: god_phoenix_unaffected، lane3_3275_setroute، probe_horus_lv6_removal، s1_eq_a، s1_eq_c، s1_probe_eq، st_650_apply، st_650_death، st_650_main، st_650_pair، st_650_probe، st_650_run، st_657_metal، st_bp_control. أي خلية فيهم بتعتمد على `pick_loc` بتطلع دلوقتي `UNKNOWN STEP KEY` ومابتتحسبش.
+
+**أول باس انحدار على `release/next`** (رن مدموج: أكتر من ملف في تشغيل محرك واحد، ~10 خلايا كحد أقصى للرن):
+- `brunhilde_cells.json`: 5/5 GREEN، exit 0.
+- `bifrost_cells.json` + `wotan_cells.json`: 5/5 GREEN، exit 0.
+- `zweite_cells.json` + `erda_disc_cell.json`: 9/9 GREEN، exit 0.
+- `lane_choose_field_2516.json`: 3/3 GREEN، exit 0 (الاختيار بيغيّر اللوحة فعلاً).
+- `lane3_3275_bubble_blaster.json` + `lane3_3275_setroute.json`: 3 GREEN و**1 RED**. الأحمر خلية مش كارت: `lane3_3275_setroute.json` عنده `pick_loc` (مفتاح مفيش كود بيقراه) فطلع `UNDECLARED GUARD`. نفس الرن طبع `ST_EQ eq0=1 link0=500 atk0=1600 base0=800` — يعني الـ+800 اشتغل على الشجرة المدموجة.
+- `coin_call_2877_kryuel.json` + `coin_toss_3610_dark_sanctuary.json` + `lane_fz_2645_real.json`: 9/9 GREEN، exit 0.
+
+**ملاحظة تشغيل:** أي worktree جديد لازم يتنسخ له `game/.godot` من شجرة مستوردة، وإلا كل الأسماء العامة (`CustomDuelOps`, `Duel`, …) تفشل في التحليل والـautoload يقع في لوب `_screen_host` على Nil — ده اللي ضيّع أول محاولتين، ومش عيب في الشجرة.
+
+**١.٣.١٠:** `build_counter.txt` لسه 5 (= 1.3.9). عشان 1.3.10 لازم يبقى 6، والبناء نفسه محتاج تاج `v*` أو `workflow_dispatch` (403 من غير `workflow` scope) — القرار عند المستخدم.
