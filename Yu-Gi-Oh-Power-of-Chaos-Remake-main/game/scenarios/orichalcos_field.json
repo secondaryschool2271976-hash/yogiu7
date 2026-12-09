@@ -1,7 +1,0 @@
-{
-  "description": "The Seal of Orichalcos (3915) face-up in the Field Zone, so the duel board shows its own field art (assets/field_art/fie_custom_3915.jpg). Dev proof scenario, never ships.",
-  "first": 0,
-  "hands": [[], []],
-  "field": [[{"card": 3915, "zone": 10, "c": 0}], []],
-  "lp": [8000, 8000]
-}
