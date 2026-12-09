@@ -2574,7 +2574,24 @@ func _run() -> void:
 			# which _resolve_accusations reads. They disagree whenever a route delivers an answer without crediting it,
 			# and the old line showed only the first - which made a live false notice look fixed for hours. Print both.
 			print("  ANSWERS kind=%s declared=%d consumed=%d credited_dlg=%d credited_list=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, _decl_consumed_dlg, _decl_consumed_list, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
-		if _auto_implicit and _dlg_seen > 0:
+		# The flag set by the resolution loop only covers cells that go through it, so the audit reads the SCENARIO: a
+		# cell that declares no answers/list_picks/declare_picks/pick_ids anywhere lets the port answer its windows,
+		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
+		# cell that declares dlg_ans only, which is exactly the class the spells-1 lane reported.
+		var _ai_declared := false
+		if sc.has("answers") or sc.has("list_picks") or sc.has("declare_picks") or sc.has("pick_ids"):
+			_ai_declared = true
+		var _ai_act: Variant = sc.get("act", null)
+		if typeof(_ai_act) == TYPE_DICTIONARY:
+			var _ai_ad: Dictionary = _ai_act
+			if _ai_ad.has("answers") or _ai_ad.has("list_picks") or _ai_ad.has("declare_picks") or _ai_ad.has("pick_ids"):
+				_ai_declared = true
+			for _ai_st in _ai_ad.get("steps", []):
+				if typeof(_ai_st) == TYPE_DICTIONARY:
+					var _ai_sd: Dictionary = _ai_st
+					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate"):
+						_ai_declared = true
+		if not _ai_declared and _dlg_seen > 0:
 			# The audit line: this cell declared no answers/list_picks, so auto_answer was 0 and the port answered every
 			# window the card opened. Count-only, changes no verdict: the flip of the default is a corpus-wide decision,
 			# and this line is what makes that decision possible instead of blind.
@@ -8983,12 +9000,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u8(0xa1340d, 0)
 			elif sop == "activate":
 				var az: int = int(stp["z"])
-				# z 10 is the Field Zone: the engine itself addresses it as loc 5 with index 5 (f5710d0 ->
-				# f570e50(owner, 5, index), which reads DuelMem.zone(p, 5+5)), and the handler derives
-				# LOC_FIELD_SPELL from z+5 == 10 (duel_port_m.gd:1182). The old 5..9 guard made a Field Spell's
-				# face-up effect impossible to measure from the zone the card really sits in.
-				if az < 5 or az > 10:
-					print("  !! ST_NATIVE activate needs z in 5..10 (10 = Field Zone)")
+				if az < 5 or az > 9:
+					print("  !! ST_NATIVE activate needs z in 5..9")
 					guard_failures += 1
 					failures += 1
 					continue
@@ -9012,6 +9025,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomEffectsMonsters2.on_end_phase(eng, spp)
 				_idle(duel, 300)
 				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
+				# SEMANTIC TRAP, named instead of silent: this op calls the four on_end_phase hooks and never
+				# CustomCardEffects.on_phase_tick, which is the only caller of _run_delayed_tasks (custom_card_effects.gd:887).
+				# A card that arms schedule_delayed therefore CANNOT fire through this op - not "did not fire this time",
+				# structurally cannot - and a cell reading "nothing happened" here measures the route, not the card.
+				# Reported by the deadcards lane 2026-12-09. Not charged: cells that only want the hooks use this op.
+				print("  NOTE st_native end_phase: hooks only. CustomCardEffects.on_phase_tick is NOT called here, so a card using schedule_delayed cannot fire on this route - use the end_phase_tick act kind for delayed tasks (it passes duel and runs the tick).")
 				_check_expect(eng, stp)
 				continue
 			elif sop == "core_summon":
@@ -9602,7 +9621,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# (the old default) _ask_optional_ui takes its automatic branch and the prompt never opens at all - the
 			# tool silently answers for the player, which is worse than an unanswered prompt: the card looks like it
 			# has no question. Declared answers therefore default to interactive (-1).
-			var sa_declared: bool = stp.has("answers") or stp.has("list_picks")
+			# EVERY PICK KEY COUNTS, not just the two. A cell that names a designate target (or a discard, a declare row,
+			# a pick id, a pile pick) is the most careful kind of cell, and it was getting auto_answer = 0 - so the port
+			# answered the window before the feed could and the lane read it as "the shape does not work". Measured
+			# 2026-12-09 by the spells-1 lane: 1004/1009 printed pending_list=1 with SCRIPTED_WINDOWS n=1 while declaring
+			# designate [{p:1,loc:5,z:0}]. The click keys (pick_loc/pick_i/pick_p) are NOT included on purpose: cells use
+			# them while relying on the port's own answering, and flipping those is a corpus-wide change.
+			var sa_declared: bool = stp.has("answers") or stp.has("list_picks") \
+				or stp.has("designate") or stp.has("discard_pick") or stp.has("declare_picks") \
+				or stp.has("pick_ids") or stp.has("pile_picks")
 			# AN IMPLICIT auto_answer 0 IS A FALSE-GREEN GENERATOR, so it says so. A step that declares only dlg_ans (not
 			# answers/list_picks) gets auto_answer 0, the port then answers its OWN windows, and the cell reads green on a
 			# choice the card made, not the player. Measured by the spells-1 lane 2026-12-09: with only dlg_ans,
@@ -10244,7 +10271,18 @@ func _designate_window_open(duel, eng) -> bool:
 	var dv: Variant = duel.get("dialog_open")
 	if typeof(dv) != TYPE_DICTIONARY or (dv as Dictionary).is_empty():
 		return false
-	if int((dv as Dictionary).get("msg", -1)) in DESIGNATE_MSGS:
+	var _dmsg: int = int((dv as Dictionary).get("msg", -1))
+	if _dmsg in DESIGNATE_MSGS:
+		return true
+	# THE LIST OF 8 WAS FAR TOO SHORT. The pack's own text names about sixty designate windows - 95..168, including
+	# msg 107 "Designate the Spell card that you wish to destroy" and msg 129 "Select 1 face-up Trap card for
+	# destruction", which is exactly what the spells-1 lane hit on 1004/1009: the window opened, the feed did not
+	# recognise it, and the pump answered it. The text is the authority, not a hand-written list: a window whose
+	# loaded literal starts with "Designate" or "Select 1 ... for destruction" is a designate window.
+	var _dlit: String = str((dv as Dictionary).get("literal", "")).strip_edges()
+	if _dlit == "":
+		_dlit = _dlg_pack_text(_dmsg).strip_edges()
+	if _dlit.begins_with("Designate") or (_dlit.begins_with("Select 1") and _dlit.find("for destruction") >= 0):
 		return true
 	return int(eng.get("ui_target_selection_mask")) != 0
 
