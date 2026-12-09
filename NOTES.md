@@ -1264,3 +1264,12 @@ Every line below is measured unless it says otherwise. Anything marked unmeasure
 
 **msg -1**
 - prompt بـmsg -1 معناها مفيش مدخل في جدول الحوار، يعني اللي اللاعب بيقراه هناك مش نص مترجم أصلاً. بيتقاس دلوقتي: إيه النص اللي بيوصل الشاشة، وهل ينفع يترجم بالطريقة الحالية. لو كل msg -1 إنجليزي، دي فئة كاملة مش عدد نصوص.
+
+### 11.80 — 10 ديسمبر 2026، 01:36
+
+**شيري-بيك متوافق عليه مش شيري-بيك واصل**
+- اتطلب cherry-pick لكوميت ecc51bd6 ("engine: Union substitution on the battle destroy route") مع خليته zz_engine_gap_union_battle.json على release/1.4.1. الكوميت مش موجود في أي ref: بعد git fetch origin --prune، الأمر git cat-file -t ecc51bd6 بيرجع "Not a valid object name"، وgit ls-remote origin (454 ref) مفيهوش الشا ده ولا فرع للّين. والخليّة نفسها مش موجودة في أي ref: اللي في شجرة الـrelease أربع خوات بس (zz_engine_gap_battle_phase، zz_engine_gap_src_cid، zz_engine_gap_summon_source_native، zz_engine_gap_summon_source_read).
+- السبب: الفرع اللي اتعمل عليه الشيري-بيك (مقطوع من 587066c5) موجود في sandbox اللين بس ومتدفعش. إنه مايدفعش على خط الـrelease صح، بس معناه إن الكوميت مكانش قابل للوصول من أي مكان تاني.
+- الدرس: الشيري-بيك المعتمد مش شيري-بيك واصل لحد ما الكوميت يبقى reachable من ref حد تاني يقدر يعمله fetch. متحقق في sandbox ≠ متشحن، والاتنين اتخلطوا حوالي أربع دقايق.
+- تحقق مستقل على النسخة المدفوعة: origin/build-135 (ba3f02e0) مش ancestor لـrelease/1.4.1، و82e73baf و9fbf3091 الاتنين ancestor — يعني الكوميت ده كان هيضيع فعلاً.
+- الحالة: مفيش دفع للشيري-بيك، ولا build اتقطع. الطريق للفك: اللين يدفع lane/engine-union-2026-12-10 على ecc51bd6، أو الباتش يوصل مرفق بالـmd5 ويتحقق بنفس طريقة باتش اللمس (pre-image، post-image، apply --check، ملف واحد).
