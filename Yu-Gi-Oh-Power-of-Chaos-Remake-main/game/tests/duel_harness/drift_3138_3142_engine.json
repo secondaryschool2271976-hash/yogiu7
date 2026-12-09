@@ -1,12 +1,13 @@
 {
  "scenarios": [
   {
-   "name": "3138 GY branch: the targeted Red-Eyes goes back into the DECK and the Stone comes to hand",
-   "note": "Measures the current official second effect ('shuffle it into the Deck, and if you do, add this card to your hand') against what the engine does. 3141 is Red-Eyes Baby Dragon, a Level 3 'Red-Eyes' monster that is not the excluded 3136.",
+   "name": "3138 GY branch: the targeting choice is the player's - pick row 0 (3141 Red-Eyes Baby Dragon) and it goes back into the DECK while 3142 stays in the GY",
+   "note": "Two legal \"Red-Eyes\" monsters in the grave (3141 Red-Eyes Baby Dragon and 3142 Red-Eyes Wyvern), so the engine has to ask and the pick is the player's. The window's rows were measured on harness abd60af9, not assumed: LIST ENTRIES [[3141,3142]] rows=2, and the two picks give two different boards - row 0 shuffles 3141 and leaves 3142 in the grave, row 1 shuffles 3142 and leaves 3141. The unchosen card staying in the grave is what proves the pick was respected; an index-only choice would leave the same board either way.",
    "grave": [
     [
      3138,
-     3141
+     3141,
+     3142
     ],
     []
    ],
@@ -23,12 +24,41 @@
    "expect": {
     "p0.hand.has:3138": true,
     "p0.grave.has:3141": false,
-    "p0.deck.has:3141": true
+    "p0.deck.has:3141": true,
+    "p0.grave.has:3142": true
+   }
+  },
+  {
+   "name": "3138 GY branch: the same choice with the other answer - pick row 1 (3142 Red-Eyes Wyvern) and it goes back into the DECK while 3141 stays in the GY",
+   "note": "Two legal \"Red-Eyes\" monsters in the grave (3141 Red-Eyes Baby Dragon and 3142 Red-Eyes Wyvern), so the engine has to ask and the pick is the player's. The window's rows were measured on harness abd60af9, not assumed: LIST ENTRIES [[3141,3142]] rows=2, and the two picks give two different boards - row 0 shuffles 3141 and leaves 3142 in the grave, row 1 shuffles 3142 and leaves 3141. The unchosen card staying in the grave is what proves the pick was respected; an index-only choice would leave the same board either way. Same board as the row-0 cell and only the answer value differs, which is the pair: one board, two answers, two different boards after.",
+   "grave": [
+    [
+     3138,
+     3141,
+     3142
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate",
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3138": true,
+    "p0.grave.has:3142": false,
+    "p0.deck.has:3142": true,
+    "p0.grave.has:3141": true
    }
   },
   {
    "name": "3138 GY branch: Red-Eyes B. Chick (3136) IS a legal target (current official text has no exclusion)",
-   "note": "The current official text has no exclusion for Red-Eyes B. Chick; the old print did and the engine carried it until 2026-12-09. This cell reds if the exclusion comes back.",
+   "note": "One candidate in the grave, so the engine picks it and opens no window - measured on abd60af9: the declared list_picks this cell used to carry was never consumed (PUMP GAP, no list window opened) while the board did exactly what the claim says. The claim is therefore the OUTCOME: 3136 leaves the grave and lands in the deck, which it cannot do if 3136 is not a legal target. The targeting CHOICE is measured by the two row cells above, not here.",
    "grave": [
     [
      3138,
@@ -40,19 +70,18 @@
     "p": 0,
     "card": 3138,
     "loc": "grave",
-    "kind": "activate",
-    "list_picks": [
-     0
-    ]
+    "kind": "activate"
    },
    "expect_can": true,
    "expect": {
-    "p0.hand.has:3138": true
+    "p0.hand.has:3138": true,
+    "p0.grave.has:3136": false,
+    "p0.deck.has:3136": true
    }
   },
   {
    "name": "3138 GY branch: the effect is once per turn (hopt marked after it resolves)",
-   "note": "Current official: 'You can only use 1 The Black Stone of Legend effect per turn, and only once that turn.'",
+   "note": "One candidate in the grave, so the engine resolves without a window; the declared list_picks this cell used to carry was never consumed (PUMP GAP, measured on abd60af9). The claim here is the hopt flag after the resolution, plus the resolution itself.",
    "grave": [
     [
      3138,
@@ -64,10 +93,7 @@
     "p": 0,
     "card": 3138,
     "loc": "grave",
-    "kind": "activate",
-    "list_picks": [
-     0
-    ]
+    "kind": "activate"
    },
    "expect_can": true,
    "expect": {
@@ -148,7 +174,7 @@
   },
   {
    "name": "CONTROL 3138: claiming the Chick is NOT legal must go RED (the exclusion is gone)",
-   "note": "Control for the cell above: same board, the claim the old engine satisfied. It must go RED, otherwise the real cell proves nothing.",
+   "note": "Control for the cell above: same board, the claim the old engine satisfied. It must go RED, otherwise the real cell proves nothing. This control is SUPPOSED to fail: the red is the proof the 3136-is-legal claim beside it is load-bearing, and role=control keeps it out of the file's exit code, which is the corpus convention for a designed red.",
    "grave": [
     [
      3138,
@@ -163,11 +189,12 @@
     "kind": "activate"
    },
    "expect_can": false,
-   "allow_open_prompt": true
+   "allow_open_prompt": true,
+   "role": "control"
   },
   {
    "name": "ALREADY-WORKING 3142: a non-Red-Eyes monster in the GY must not be summoned",
-   "note": "Control for the End Phase trigger: 3133 is a Red-Eyes, 3166 is not. With only a non-Red-Eyes in the GY the effect must not fire at all, so the cell claims the Wyvern stays in the GY.",
+   "note": "Control for the End Phase trigger: 3133 is a Red-Eyes, 3166 is not. With only a non-Red-Eyes in the GY the effect must not fire at all, so the cell claims the Wyvern stays in the GY. This negative arm has no delta of its own, by construction: the correct outcome is that nothing changes, so it is the negative half of a pair and the decline is proven by its green companion in this file - '3142 End Phase: a Red-Eyes in the GY is summoned by banishing the Wyvern', which runs the same end_phase tick on the same board shape and shows the Wyvern banished and 3141 summoned when the target IS a Red-Eyes. Measured on harness eb2456d9: p0.phase reads 2 both before and after the tick, so the tick itself cannot be asserted as a delta here (a bare 'phase' key is refused by PF21 and p0.phase is static). The cell is UNMEASURED by the no-delta rule and that is the honest state: read it with its companion, never alone.",
    "hand": [
     [
      2521
