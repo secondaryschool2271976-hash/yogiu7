@@ -20,8 +20,15 @@ Instrument the cell needs: the `summon_hook` step (added in 62351688) to raise t
 `normal` summon, where the damage must land. The `battle_damage` act kind cannot be used for this - see the instrument trap
 in the README, it bypasses the damage calculation.
 
-Status on 2026-12-09: the code was written, six lines, and taken back out because the cell was not written in the same
-window. Nothing uncelled is in the tree.
+MEASURED 2026-12-09 AND THE PLAN ABOVE IS WRONG ON ONE POINT. The cell was built - summon_hook to raise the flag, then a
+real attack (op "attack" with a next_turn step first) - and it went RED with the flag up: p0 took the 1200 battle damage.
+The reason is that the attack op drives the engine's own battle state machine, which applies the damage itself; the
+custom path through battle_damage_to is not what a live battle uses, so a rule added there is never consulted. The rule
+needs a hook on the port's damage application (duel_port_m.gd around the battle-damage calls at 1382/1395, or wherever the
+engine writes the LP), not in battle_damage_to. The flag and the helper are still the right shape; the site is not.
+
+Status: the code was written twice and taken back out both times, so nothing uncelled is in the tree. Do not rebuild it
+from the plan above without re-reading where the engine applies battle damage.
 
 ## Destiny HERO id lists: 3704 Double Dude is missing
 
