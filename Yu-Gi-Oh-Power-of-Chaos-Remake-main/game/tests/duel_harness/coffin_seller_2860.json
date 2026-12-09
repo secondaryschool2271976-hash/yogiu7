@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "2860 Coffin Seller face-up: a monster SENT from the opponent's field to the GY deals its controller 300 - the send_gy route is the one the fix touched",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2860,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 1,
+      "z": 0,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2000": true,
+    "p1.lp": 7700
+   }
+  },
+  {
+   "name": "CONTROL the same monster DESTROYED with Coffin Seller up: the same event family, so the 300 lands here too",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2860,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2000": true,
+    "p1.lp": 7700
+   }
+  },
+  {
+   "name": "CONTROL no Coffin Seller on the board: the same send moves the monster and moves no LP, so the 300 above is the card's",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 1,
+      "z": 0,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2000": true,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
