@@ -1,0 +1,27 @@
+{
+  "scenarios": [
+    {
+      "name": "LOCK3406-OPP: Ra's Disciple face-up on p0's field does not stop p1 from Special Summoning - 'you cannot' binds only the controller",
+      "note": "Third arm of the 3406 lockout clause. LOCK3406-A measured the controller's own summon being refused and H3406-A measured the card's own effect still summoning, so what is left is the boundary: the lock must not leak to the opponent. Board: 3406 face-up on p0 z0, p1 has King's Sarcophagus at z5 and Hapi in the GY, and p1 activates Hapi's GY Special Summon. If ss_lock_refuses tests the wrong player, the summon is refused and p1.field.0 stays 0, which turns this cell red.",
+      "grave": [
+        [],
+        [3402]
+      ],
+      "field": [
+        [
+          {"card": 3406, "zone": 0, "c": 0}
+        ],
+        [
+          {"card": 3400, "zone": 5, "c": 0}
+        ]
+      ],
+      "act": {"p": 1, "card": 3402, "loc": "grave"},
+      "expect_can": true,
+      "expect": {
+        "p1.field.0": 3402,
+        "p1.grave.has:3402": false,
+        "p0.field.0": 3406
+      }
+    }
+  ]
+}

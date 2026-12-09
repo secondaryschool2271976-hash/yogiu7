@@ -307,3 +307,37 @@ a park or closes a class in the README with evidence. Cheap in both directions.
 with a number rather than a shape, and the easiest to get wrong, because a turn that was never taken produces a
 number that looks like a verdict. The harness README's own reach list names this card as the instance of that class,
 so the rig that closes it will be built for this card.
+
+### 7.5 What 7.3 measured (2026-12-09, harness `add46f6a8`, 15,569 lines, pack `00129527`)
+
+`game/tests/duel_harness/probe_placement_615.json`, 6 cells, 18 assertions, all GREEN at rc=0, and the same file
+under `--control` gives `controls=18 caught=18 holes=0`, so every assertion in it can fail.
+
+| arm | route onto the field | 615 reads |
+| --- | --- | --- |
+| A | the scenario `field` array, no summon act for 615 anywhere | 550 / 600 |
+| B | `core_hand_action` action 0, a real Normal Summon | 550 / 600 |
+| C | `ss_prims` `{"do":"by_id"}`, a special summon, not a Normal Summon | 550 / 600 |
+| D1 | vanilla 2000 placed the way arm A places 615 | 3000 / 2500 |
+| D2 | vanilla 2555 Normal Summoned the way arm B summons 615 | 1000 |
+| D3 | vanilla 2555 special summoned the way arm C summons 615 | 1000 |
+
+**The answer.** The halving is not gated on a Normal Summon. It applies on field entry by every route measured, so
+the question "does fixture placement run a summon-equivalent" does not have to be answered to explain 615's reading,
+and the two readings that looked like a contradiction in section 6 were the same behaviour. The half of the clause
+that halves is engine-modelled from card data. The three-turn expiry and the doubling are still unmeasured and still
+wait on a real turn advance (section 7.1).
+
+**Two things this cost, recorded so the next lane does not pay them again.**
+
+- The `special_summon` act is gated on the card's own custom special-summon handler, so it refuses 615 and it refuses
+  a vanilla: the card stays in hand and the field assertion goes red with `p0.field.0 == 0`. A route that is
+  definitely not a Normal Summon needs `ss_prims` with `{"do":"by_id"}`, which calls `special_summon_by_id` directly
+  and lands the card with a `special` event.
+- A 2000 cannot be Normal Summoned without a tribute: the summon opens the tribute dialog, the cell ends with a
+  prompt still open and the verdict is PROMPT LEFT OPEN, which is the cell's fault and not the card's. The control
+  arm uses 2555, which summons cleanly and reads 1000.
+
+**A reading is not a measurement until it is an assertion.** Arms A and B were GREEN in section 6 as field-zone
+assertions with the ATK printed by the state line. Here the numbers 550, 600, 3000, 2500 and 1000 are all in
+`expect`, which is why `--control` has 18 claims to flip and no holes.
