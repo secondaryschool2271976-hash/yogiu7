@@ -171,7 +171,14 @@ var _sc_unmeasured_instrument: bool = false
 ## and the cell reads GREEN asserted+1 with nothing measured.
 var _pre_expect: Dictionary = {}
 var _no_delta_keys: Array[String] = []
-var _sc_unmeasured_nodelta: bool = false   # true when the reason is "every claim already held before the act"  # true when the reason is the INSTRUMENT's own guard, not an unanswered prompt     # cells that came back UNMEASURED this run (its own third state, never a pass, never a card finding)
+var _sc_unmeasured_nodelta: bool = false
+## AUTO-ANSWERED PROMPTS. A prompt that opened while the cell declared no answer was answered by the ENGINE, and a cell
+## that meant to declare a pick and forgot is then green on a choice nobody made (zz_levelup_pick: nine cells named
+## "the player picks X", not one declaring a pick). One line per such prompt, with the cell name, and a trailer count.
+var _auto_answered: int = 0
+var _auto_answered_cells: Array[String] = []
+var _cell_answers_declared: bool = false
+var _sc_allow_open: bool = false   # true when the reason is "every claim already held before the act"  # true when the reason is the INSTRUMENT's own guard, not an unanswered prompt     # cells that came back UNMEASURED this run (its own third state, never a pass, never a card finding)
 var _unmeasured_cells: Array[String] = []
 ## INSTRUMENT guards raised so far: the harness itself says the thing did not happen (an unknown act kind, a budget
 ## blowout, a refused zone read, a stalled effect, a partly blocked claim, an act that never asserted, a setup step that
@@ -2202,6 +2209,9 @@ func _run() -> void:
 		var fail_before := failures
 		_sc_unmeasured = ""
 		_sc_unmeasured_instrument = false
+		_auto_answered = 0
+		_cell_answers_declared = false
+		_sc_allow_open = false
 		_pre_expect.clear()
 		_no_delta_keys.clear()
 		_sc_unmeasured_nodelta = false
@@ -2689,7 +2699,9 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else ""))
+	if not _auto_answered_cells.is_empty():
+		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -2770,14 +2782,17 @@ func _run() -> void:
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
-	# EXIT 3: NO FAILURES, BUT SOMETHING WAS NOT MEASURED. 0 means every cell passed, 1 means at least one cell failed,
+	# EXIT 4: NO FAILURES, BUT SOMETHING WAS NOT MEASURED. (4, not 3: 3 is the process-guard refusal and has
+	# meant that since it landed, so putting UNMEASURED on 3 would give one number two meanings.) 0 means every cell passed, 1 means at least one cell failed,
 	# 3 means no failures and at least one cell was UNMEASURED. The distinct code is deliberate: if UNMEASURED returned 1,
 	# a lane greping for red would see a red that is not a card finding and learn to ignore the exit code. rc=1 keeps
 	# meaning exactly one thing, and rc=0 now means what it never meant before: everything asserted was actually measured.
 	if _exit_code == 0 and _sc_unmeasured_count > 0:
-		_exit_code = 3
-		print("== EXIT 3 NOT MEASURED: failures=0 unmeasured=%d of executed=%d - nothing to fix in the card, something to fix in the cell: %s" % [_sc_unmeasured_count, ran, ", ".join(_unmeasured_cells)])
-	print("== EXIT code=%d" % _exit_code)
+		_exit_code = 4
+		print("== EXIT 4 NOT MEASURED: failures=0 unmeasured=%d of executed=%d - nothing to fix in the card, something to fix in the cell: %s" % [_sc_unmeasured_count, ran, ", ".join(_unmeasured_cells)])
+	# THE NUMBER AND ITS MEANING ON THE SAME LINE, so nobody has to consult a table to read the tail of a log.
+	var _exit_meaning: String = {0: "every cell that ran was measured and passed", 1: "a judged claim failed, or a declared cell did not run, or a cell was refused", 3: "the process guard refused to start: another Godot was alive", 4: "no failures, and at least one cell was UNMEASURED"}.get(_exit_code, "see the EXIT line above")
+	print("== EXIT code=%d (%s)" % [_exit_code, _exit_meaning])
 	get_tree().quit(_exit_code)
 
 
@@ -3866,6 +3881,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# before the act dispatches, so the comparison at check time is "did the act change this", not "is this true".
 	# A key the reader itself refuses (a guard is raised) is left out of the snapshot: its own guard already says it,
 	# and snapshotting it would charge the same guard twice.
+	# Does this cell declare an answer to the prompts its act can open? If it does not, any prompt that opens is answered
+	# by the engine on the player's behalf, and the cell measures the engine's choice. auto_answer is NOT in this list:
+	# it is the switch that lets the engine answer, not a declaration of what to answer.
+	_cell_answers_declared = false
+	_sc_allow_open = bool(sc.get("allow_open_prompt", false))
+	for _ak in ["answer", "answers", "list_picks", "declare_picks", "block_screen", "prompt_pick", "prompt_picks", "pile_picks", "confirm_answers"]:
+		for _src in [sc, act]:
+			if _src.has(_ak):
+				var _av: Variant = _src[_ak]
+				if _av != null and not (_av is String and str(_av) == "") and not (_av is Array and (_av as Array).is_empty()):
+					_cell_answers_declared = true
 	_pre_expect.clear()
 	_no_delta_keys.clear()
 	var _ex_pre: Dictionary = sc.get("expect", {}) if typeof(sc.get("expect")) == TYPE_DICTIONARY else {}
@@ -9787,6 +9813,14 @@ func _log_prompt(target, kind: String) -> void:
 				return   # _process already logged this open window on its rising edge; never log one window twice
 			var l: Dictionary = lv
 			_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1))})
+	# AUTO-ANSWERED: a window the harness logged while this cell declared no answer was answered by the engine. Skipped
+	# when the fixture declares allow_open_prompt - there the window is meant to stay open and the UNMEASURED path owns
+	# it, so counting it here would report an answer that was never given.
+	if not _cell_answers_declared and not _sc_allow_open:
+		_auto_answered += 1
+		if not _auto_answered_cells.has(_sc_name):
+			_auto_answered_cells.append(_sc_name)
+		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): this cell declares no answer, so the ENGINE answered it - the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_name, kind])
 
 
 ## Route-independent list logging: a list window is logged when it OPENS (rising edge seen on a frame), whichever code
