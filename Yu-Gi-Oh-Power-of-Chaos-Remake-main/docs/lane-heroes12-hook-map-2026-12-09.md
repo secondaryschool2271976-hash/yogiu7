@@ -54,3 +54,17 @@ has actually been MEASURED, not what looks implemented.
 | 3272 | can_activate, can_normal_summon, on_battle_damage, resolve | an existing harness cell (audit column "cell"), not re-run in this lane |
 | 3273 | on_summon_or_flip | GREEN in this lane (cell in `game/tests/duel_harness/lane_heroes12_*.json`) |
 | 3278 | can_activate, on_continuous_enforce, resolve | **no cell** |
+
+## The vanilla column, measured (2026-12-09)
+
+`lane_heroes12_vanillas.json` drives each of the four vanillas through the engine's own Normal Summon
+(`core_hand_action` action 0) and asserts the arrival, the printed ATK and that neither player's LP moves:
+**2555 Avian (1000), 2557 Burstinatrix (1200), 2558 Clayman (800), 2566 Sparkman — all GREEN**, no optional window
+offered (the declared `answers`/`list_picks` are reported unused, which is itself the evidence that nothing fired).
+So "no hook" is CORRECT for those four, not a missing implementation.
+
+**2561 Neos was removed from that file, not measured.** It is Level 7, so a Normal Summon needs Tributes; the cell
+declared none and the summon never completed (`field.any:2561 false`, `atk 0`) — a cell defect, exactly the trap the
+README names ("a card that needs tributes cannot be Normal Summoned by a cell without opening the tribute dialog").
+A correct 2561 cell needs two Tributes on the board plus the tribute picks, or should test the Contact Fusion route
+that is already measured by the Neos cells. Its RED is NOT a card finding.

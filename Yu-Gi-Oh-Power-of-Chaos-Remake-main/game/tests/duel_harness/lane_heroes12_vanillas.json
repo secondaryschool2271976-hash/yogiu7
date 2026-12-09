@@ -1,0 +1,119 @@
+{
+ "scenarios": [
+  {
+   "name": "VANILLA 2555 Elemental HERO Avian: real Normal Summon, 1000 ATK, no effect fires, no LP moves",
+   "note": "The audit calls 2555 vanilla and the hook map finds no function body that names it. Driven through the engine's own Normal Summon (core_hand_action action 0, the f53a400 path) to show that 'no hook' is CORRECT and not a missing implementation: the card lands, its printed ATK is the board value, and neither player's LP moves. No optional window is offered (answers/list_picks declared and reported unused if none opens, which is itself the evidence that nothing triggered).",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:2555": true,
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p0.atk.0": 1000
+   }
+  },
+  {
+   "name": "VANILLA 2557 Elemental HERO Burstinatrix: real Normal Summon, 1200 ATK, no effect fires",
+   "note": "Same construction as 2555.",
+   "hand": [
+    [
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2557,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:2557": true,
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p0.atk.0": 1200
+   }
+  },
+  {
+   "name": "VANILLA 2558 Elemental HERO Clayman: real Normal Summon, 800 ATK, no effect fires",
+   "note": "Same construction as 2555.",
+   "hand": [
+    [
+     2558
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2558,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:2558": true,
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p0.atk.0": 800
+   }
+  },
+  {
+   "name": "VANILLA 2566 Elemental HERO Sparkman: real Normal Summon, no effect fires (ATK asserted only where the card table was read)",
+   "note": "Same construction as 2555. The printed ATK of 2566 was not read from assets/cards/extra_cards.json when this cell was written, so the claim is the arrival and the untouched LP, not a stat number; the run prints the board line with its ATK.",
+   "hand": [
+    [
+     2566
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2566,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:2566": true,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
