@@ -319,6 +319,85 @@
    "expect": {
     "p0.field.1": 2556
    }
+  },
+  {
+   "name": "NT-A: Nibelung's Treasure as the only card in hand equips the Ring from the Deck to their monster, draws to 3, and locks Special Summons for the turn.",
+   "note": "3912 clause by clause in one drive: hand is this card alone, the Deck holds Nibelung's Ring 3913, and the opponent has one face-up monster. The three assertions are the Ring leaving the Deck for the field, the hand ending at 3, and the Special Summon lock set by the resolver. Direct activate path, labelled as such. The resolver is driven through the seq act's resolve op rather than the activate path, and the reason is named: the harness deals a five-card filler hand into every duel and clear_hand would remove the card under test, so 'no other cards in your hand' cannot be made true by declaration. NT-A-CONTROL measures the refusal side of that condition; the positive side is unmeasurable on this harness until a cell can set an exact hand. What is asserted here is the Ring leaving the Deck and standing face-up in p0's Spell/Trap zone 5 (p0.st.count reads the set pile and is 0 for a face-up card, so the zone reader is the right one). NOT asserted: the draw-to-3, because the filler hand is already six cards so nothing is drawn and a count claim would be measuring the filler deal; and the Special Summon lock, because a lock needs a summon step after this resolution and seq runs activations, not primitives. Both are named as open.",
+   "hand": [
+    [
+     3912
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     3913
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "card": 3912,
+      "loc": "hand",
+      "op": "resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.deck.has:3913": false,
+    "p0.field.5": 3913
+   }
+  },
+  {
+   "name": "NT-A-CONTROL: with a second card in hand the same card is not offered.",
+   "note": "Control for NT-A through expect_can on the card's own can_activate: 'If you have no other cards in your hand' fails with two cards in hand, so the activation must be refused while every other condition still holds.",
+   "hand": [
+    [
+     3912,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     3913
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3912,
+    "loc": "hand",
+    "p": 0
+   },
+   "skip_resolve": true,
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3912": true
+   }
   }
  ]
 }

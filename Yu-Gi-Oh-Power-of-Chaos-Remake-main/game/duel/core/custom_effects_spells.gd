@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915, 3902, 3909
+	3615, 3697, 3698, 3900, 3915, 3902, 3909, 3912
 ]
 
 
@@ -418,6 +418,16 @@ static func _bs_zones(duel, pl: int, own: bool) -> Array:
 	return out
 
 
+## Nibelung's Treasure (3912): the monsters "Nibelung's Ring" may be equipped to - any face-up monster the opponent
+## controls, which is the only target the card names.
+static func _nt_targets(duel, opp: int) -> Array:
+	var out: Array = []
+	for nt_z in 5:
+		if CustomDuelOps.zone_idx(duel, opp & 1, nt_z) != 0 and CustomDuelOps.is_face_up(duel, opp & 1, nt_z):
+			out.append(nt_z)
+	return out
+
+
 ## Valkyrie's Embrace (3909): "If all monsters you control are 'Valkyrie' monsters: Target 1 Attack Position
 ## 'Valkyrie' monster you control and 1 face-up monster your opponent controls; ..." The condition is read off the
 ## board, not off a flag. "All monsters you control" does not say face-up, so a face-down monster you control still
@@ -558,6 +568,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.count_faceup_id(duel, p, 2561) > 0
 	if cid == 3902: # Rainbow Bridge Bifrost: needs a face-up "Valkyrie" you control to point at
 		return not _bifrost_targets(duel, p).is_empty()
+	if cid == 3912: # Nibelung's Treasure: this card must be the only card in hand, the Ring must be in the Deck, and
+		# there must be a monster of theirs to equip it to
+		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 1 \
+				and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3913) >= 0 \
+				and not _nt_targets(duel, opp).is_empty()
 	if cid == 3909: # Valkyrie's Embrace: all your monsters are "Valkyrie", an Attack Position one to switch, a face-up one of theirs, once per turn
 		return CustomDuelOps.can_hopt(duel, p, 3909) and _ve_all_valkyrie(duel, p) \
 				and not _ve_own_targets(duel, p).is_empty() and not _ve_opp_targets(duel, opp).is_empty()
@@ -842,6 +857,27 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var t = CustomDuelOps.turn_number(duel)
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)
+		return true
+	if cid == 3912: # Nibelung's Treasure: equip "Nibelung's Ring" from the Deck to their monster, draw to 3, and no
+		# Special Summon this turn. The Ring is put on my side of the field first (set_st_from_pile) and then linked to
+		# their monster, which is how every equip in this tree reaches a card it does not own.
+		var nt_z: int = -1
+		for nt_c in 5:
+			if CustomDuelOps.zone_idx(duel, opp, nt_c) != 0 and CustomDuelOps.is_face_up(duel, opp, nt_c):
+				nt_z = nt_c
+				break
+		if nt_z < 0:
+			return true
+		var nt_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3913)
+		if nt_i >= 0:
+			var nt_sz: int = CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, nt_i, p, true)
+			if nt_sz >= 5:
+				CustomDuelOps.link_equip(duel, p, nt_sz, opp, nt_z)
+		var nt_hand: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+		if nt_hand < 3:
+			CustomDuelOps.draw(duel, p, 3 - nt_hand)
+		CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
+		CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "all")
 		return true
 	if cid == 3909: # Valkyrie's Embrace: switch your "Valkyrie" to Defense and, if you do, banish their monster; then no
 		# Special Summon except "Valkyrie" monsters for the rest of the turn. The banish is gated on the position change

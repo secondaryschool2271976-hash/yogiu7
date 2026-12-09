@@ -2995,6 +2995,9 @@ static func ss_lock_refuses(duel, p: int, cid: int) -> bool:
 		if kind == "machine":
 			var mi: int = card_idx(duel, cid)
 			return mi == 0 or monster_race(duel, mi) != 7
+		if kind == "all": # Nibelung's Treasure (3912): "You cannot Special Summon during the turn you activate this
+			# card." No exception, so every monster is refused - the same arm the divine kind uses, with no id list.
+			return true
 		if kind == "valkyrie": # Valkyrie's Embrace (3909): "You cannot Special Summon monsters the turn you activate
 			# this card, except 'Valkyrie' monsters." A monster only, and the name test is the substring lookup every
 			# other "Valkyrie" clause in the tree uses. Proven live in both directions by VE-DIV-REG, which drives the
