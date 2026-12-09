@@ -180,7 +180,7 @@
    "expect": {
     "p0.hand.has:2507": true
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "JOEY 3139 Meteor (You can send 1 Level 5+ Normal Monster): Cancel sends nothing, no summon",
@@ -352,7 +352,7 @@
    "expect": {
     "p0.field.0": 3139
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "JOEY 2680 Wedju (You can place 1 monster from your hand): Cancel places nothing",
@@ -411,7 +411,7 @@
    "expect": {
     "p0.field.6": 2510
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "JOEY 2619 Mound (You can add 1 BOSS monster from your Deck): Cancel adds nothing",
@@ -611,7 +611,7 @@
    "expect": {
     "p0.hand.has:2500": true
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "JOEY 2660 Exodia (You can Set 1 Exodd or Obliterate!!! from your Deck): Cancel Sets nothing",
@@ -792,7 +792,7 @@
    "expect": {
     "p0.field.5": 2621
    },
-   "expect_fail": true
+   "role": "control"
   }
  ]
 }
