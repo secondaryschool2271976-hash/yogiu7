@@ -9645,7 +9645,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if _strict: failures += 1
 			duel.auto_answer = sa_auto
 			var sf2_ans := {"ai": 0, "li": 0}   # answers already consumed DURING the resolution (see _pump_live)
-			for sf2 in int(stp.get("frames", 200)):
+			# ANSWER TAIL: consume the declared answer INSIDE the act. Measured by the spells-2 lane 2026-12-09 on 1550 and
+			# 1213: the cells declared the answer three different ways and every one ended with "WINDOW ANSWERED AT CELL
+			# END: 1 answer(s) consumed by the end-of-cell pump, not by the act" - the card's window opens after the step's
+			# frames have run out, so the end-of-cell pump answers it when there is no resolution left to feed. What
+			# separates those two from 300/1422/1160 is that they must DO something after the pick (attach itself, swap
+			# control), not just link and add ATK. So a step that still has declared work unconsumed when its frames run
+			# out keeps running, frame by frame, through the same feed and the same _pump_live, up to answer_tail_frames
+			# (default 120) - and says which consumer took the answer.
+			var sf2_frames: int = int(stp.get("frames", 200))
+			var sf2_tail_max: int = int(stp.get("answer_tail_frames", 120)) if sa_declared else 0
+			var sf2_tail_used: int = 0
+			var sf2: int = 0
+			while sf2 < sf2_frames:
 				# some resolutions need a cursor pick (e.g. 650 Kunai asks which of your
 				# monsters to boost): feed a zone click when the step asks for one.
 				var spk := {}
@@ -9672,7 +9684,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var dsp: int = int(dsel.get("p", spp))
 					var dsl: int = int(dsel.get("loc", 0))
 					var dsi: int = int(dsel.get("z", dsel.get("i", 0)))
-					var dcard: int = eng.f5419b0(dsp, dsl, dsi)
+					# THE `card` FIELD IS A CARD INDEX, NOT AN ADDRESS. f5419b0(p, loc, i) returns the ADDRESS of the slot
+					# (0xa1195c + (loc + i) * 0x94 + side); f541a90 is just m.u32(that address) & 0xfff, the card index at
+					# it (duel_prims.gd:130/147). This feed passed the address, and so did the "slot as it read on the click
+					# frame" print, which then masked the ADDRESS to 12 bits before id_of(): every designate cell in the tree
+					# printed raw_id=65535 whether the slot was full or empty (measured 2026-12-09). The click itself lands
+					# because the engine reads the hover words set_frame_input writes (0xa161a4/a8/ac), not this field.
+					var dcard: int = eng.f541a90(dsp, dsl, dsi)
 					spk = {"p": dsp, "loc": dsl, "i": dsi, "card": dcard}
 					spress = 0x200
 					_designate_fed += 1
@@ -9688,19 +9706,33 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						# engine refused it" used to print identically (both showed card 65535 from the earlier frame), which
 						# cost the spells-2 lane a night on 1550 and 1213. 65535 here means the slot really was empty on the
 						# frame the window closed; a real id means the click landed on that card and the engine still declined.
-						print("  DESIGNATE click frame: slot p%d loc%d i%d raw_id=%d (%s)" % [dsp, dsl, dsi, CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi)), "empty slot on this frame" if CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi)) == 0xffff else "the card was under the cursor"])
+						# RAW SLOT, NOT A VERDICT. The old print passed the slot ADDRESS to raw_id(), which masks &0xfff before
+						# id_of(): every designate cell in the tree printed raw_id=65535 whether the slot held a card or not,
+						# and the spells-1 lane read that as "the click lands on an empty slot". Print the 32-bit entry, the
+						# index the engine's own filter reads (entry & 0xfff) and the id it maps to, and let the cell judge.
+						var daddr: int = eng.f5419b0(dsp, dsl, dsi)
+						var dentry: int = eng.m.u32(daddr) if daddr != 0 else 0
+						var didx: int = dentry & 0xfff
+						print("  DESIGNATE click frame: slot p%d loc%d i%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [dsp, dsl, dsi, dentry, didx, (CustomDuelOps.raw_id(eng, didx) if didx != 0 else 0), (eng.m.u8(daddr + 6) if daddr != 0 else 0)])
 						var ddone: Dictionary = _designate_last
 						_designate_picks.pop_front()
 						_designate_used += 1
 						_decl_consumed_dlg += 1
 						_designate_fed = 0
 						print("  DESIGNATE consumed msg=%d -> p%d zone %d: the window closed after the click" % [int(ddone.get("msg", -1)), int(ddone.get("p", -1)), int(ddone.get("z", -1))])
-					elif _designate_fed >= int(stp.get("designate_frames", 30)):
+					elif sf2 >= sf2_frames - 1:
+						# FEED UNTIL THE STEP ENDS, NOT FOR 30 FRAMES. The pick used to retire on a frame count alone, so a
+						# window that opens late in the resolution (Remove Trap's does) found the click already withdrawn:
+						# measured 2026-12-09 on 1004 with a face-up spell in p1 z5, the feed printed "fed 30 frame(s)" at
+						# frame 30 and the spell was still there at the end of a 200-frame step.
 						_designate_clicking = false
 						_designate_picks.pop_front()
 						_designate_used += 1
 						_designate_fed = 0
-						print("  DESIGNATE click frame (timeout): slot p%d loc%d i%d raw_id=%d" % [dsp, dsl, dsi, CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi))])
+						var daddr_t: int = eng.f5419b0(dsp, dsl, dsi)
+						var dentry_t: int = eng.m.u32(daddr_t) if daddr_t != 0 else 0
+						var didx_t: int = dentry_t & 0xfff
+						print("  DESIGNATE click frame (timeout): slot p%d loc%d i%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [dsp, dsl, dsi, dentry_t, didx_t, (CustomDuelOps.raw_id(eng, didx_t) if didx_t != 0 else 0), (eng.m.u8(daddr_t + 6) if daddr_t != 0 else 0)])
 						print("  DESIGNATE fed %d frame(s) of click to p%d loc%d i%d (card %d): the window never showed as an open dialog record (the port closes it inside one frame), so the click is the evidence, not a held window" % [int(stp.get("designate_frames", 30)), dsp, dsl, dsi, int(CustomDuelOps.raw_id(eng, dcard))])
 				# picks: [{"f": frame, "p": p, "loc": loc, "i": index}] click one cursor target on that frame only
 				for spick in stp.get("picks", []):
@@ -9725,6 +9757,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if ssn != slast:
 					print("  ST_NATIVE f%d %s" % [sf2, ssn])
 					slast = ssn
+				sf2 += 1
+				if sf2_tail_max > 0:
+					var sa_ans: Array = stp.get("answers", sc.get("answers", []))
+					var sa_picks: Array = stp.get("list_picks", sc.get("list_picks", []))
+					var sa_left: bool = not sa_ans.is_empty() or not sa_picks.is_empty()
+					if sa_left and sf2 >= sf2_frames and sf2_tail_used < sf2_tail_max:
+						if sf2_tail_used == 0:
+							print("  ANSWER TAIL: at frame %d the step still holds %d answer(s), %d pick(s), %d designate(s): extending the act so the window is answered inside it, not at cell end" % [sf2, sa_ans.size(), sa_picks.size(), _designate_picks.size()])
+						sf2_frames += 1
+						sf2_tail_used += 1
+					elif not sa_left and sf2_tail_used > 0:
+						print("  ANSWER TAIL: consumed inside the act at frame %d (%d extra frame(s)); the end-of-cell pump has nothing left to answer" % [sf2, sf2_tail_used])
+						sf2_tail_used = 0
+						sf2_tail_max = 0
+					elif sa_left and sf2_tail_used >= sf2_tail_max:
+						print("  ANSWER TAIL: %d extra frame(s) and the step still holds %d answer(s), %d pick(s), %d designate(s): the end-of-cell pump will take them" % [sf2_tail_used, sa_ans.size(), sa_picks.size(), _designate_picks.size()])
+						sf2_tail_max = 0
 			if not _designate_picks.is_empty():
 				print("  !! DESIGNATE %d declared designate pick(s) were never consumed: no designate window opened for them, so the click this cell declared never happened" % _designate_picks.size())
 				guard_failures += 1
