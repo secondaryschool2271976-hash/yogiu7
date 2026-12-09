@@ -6256,7 +6256,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		#   - what the native Ritual table at 0x5aa9f0 maps each Ritual Spell to (row word: monster id low 13 bits,
 		#     spell effect id in bits 13-25).
 		# Neither is readable from the files: the class word lives in the duel image and the table is engine state.
-		var rc_max: int = int(act.get("max", 0x7fe))
+		var rc_max: int = int(act.get("max", 0xffe))  # ceiling copy: CardTables.MAX_INDEX
 		var walked: int = 0
 		var ritual_mons: Array = []
 		for rc_i in range(1, rc_max + 1):

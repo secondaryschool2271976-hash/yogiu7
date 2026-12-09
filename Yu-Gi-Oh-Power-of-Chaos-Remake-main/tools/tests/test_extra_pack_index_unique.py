@@ -8,9 +8,10 @@ import unittest
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXTRA_CARDS_JSON = REPO_ROOT / "game/assets/cards/extra_cards.json"
 
-# Mirrors CardTables.MAX_INDEX (game/duel/core/card_tables.gd): prop() reads the index with 11 bits
-# (PROP_INDEX_MASK 0x7ff), so MAX_INDEX is one below it and the merge refuses anything above.
-MAX_INDEX = 0x7FE
+# Mirrors CardTables.MAX_INDEX (game/duel/core/card_tables.gd): the engine's card reference is 12 bits, so
+# prop() reads the index with PROP_INDEX_MASK 0xfff and MAX_INDEX is one below it; the merge refuses
+# anything above MAX_INDEX.
+MAX_INDEX = 0xFFE
 
 # The pool the engine actually ships in the data pack. It is not in the repo, so the base-slot half of the
 # check runs only where it can be found; the duplicate half always runs.

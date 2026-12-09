@@ -139,9 +139,9 @@ func f4024e0(index: int) -> int:
 	return cards.packs[index] if index < cards.packs.size() else 0
 
 
-## FUN_004025f0: propiedades del indice (indice & 0x7ff).
+## FUN_004025f0: propiedades del indice, con la mascara del indice de la tabla (CardTables.PROP_INDEX_MASK).
 func f4025f0(index: int) -> int:
-	return cards.prop(index & 0x7ff)
+	return cards.prop(index & CardTables.PROP_INDEX_MASK)
 
 
 ## FUN_004025d0: tipo (bits 20-24): < 0x15 monstruo, 0x15 trampa, 0x16 magia.

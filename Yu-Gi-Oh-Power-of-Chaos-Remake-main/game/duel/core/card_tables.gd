@@ -12,12 +12,16 @@ extends RefCounted
 ## Campos de prop: bits 0-8 DEF/10, 9-17 ATK/10, 18-19 clase de monstruo, 20-24 tipo
 ## (21 = trampa, 22 = magia, < 21 monstruo), 25-28 nivel, 29-31 atributo.
 
-const MAX_INDEX := 0x7fe
-## prop() reads the index with eleven bits (`index &= 0x7ff`), so a row at 0x800 or above would read
-## ANOTHER card's stats with no error at all - a wrong ATK that looks like a real ATK. MAX_INDEX is one
-## below this today; the merge refuses anything at or above the mask by name, so raising MAX_INDEX later
-## cannot reintroduce the silent read.
-const PROP_INDEX_MASK := 0x7ff
+## The engine keeps a card INDEX in twelve bits, so 4095 (0xfff) is the last value a card reference can
+## carry. MAX_INDEX stops one below it: the merge refuses anything above MAX_INDEX, so no row can ever
+## reach a value the twelve-bit reference would truncate. Raised from 0x7fe (2046) on 2026-12-09 with the
+## mask below; the pool had 49 free slots and fills about 17 a night.
+const MAX_INDEX := 0xffe
+## prop() reads the index with twelve bits (`index &= PROP_INDEX_MASK`). This was 0x7ff, which meant a row
+## at 0x800 or above read ANOTHER card's stats with no error at all - a wrong ATK that looks like a real
+## ATK. The mask is now the full width of the engine's card reference, and MAX_INDEX is one below it, so
+## the two can no longer disagree: a legal row is always readable, and an unreadable row is never legal.
+const PROP_INDEX_MASK := 0xfff
 const EXTRA_CARDS_PATH := "res://assets/cards/extra_cards.json"
 
 
@@ -28,8 +32,9 @@ static func row_index_refusal(iid: int, index: int, taken_by: int = 0) -> String
 	if index <= 0:
 		return "internal_id %d con index %d no se carga: el index debe ser 1 o mas (0 es la ranura vacia). La carta no se puede jugar." % [iid, index]
 	if index > PROP_INDEX_MASK:
-		# prop() masks with 0x7ff, so this row would read the stats of the card 0x800 slots below it, silently.
-		return "internal_id %d con index %d no se carga: prop() lee el indice con 11 bits (0x%x), asi que ese index leeria las estadisticas de OTRA carta sin ningun error. El index mas alto que la tabla puede servir es %d. La carta no se puede jugar." % [iid, index, PROP_INDEX_MASK, PROP_INDEX_MASK]
+		# prop() masks with PROP_INDEX_MASK, so this row would read the stats of a card one mask-width below
+		# it, silently.
+		return "internal_id %d con index %d no se carga: prop() lee el indice con 12 bits (0x%x), asi que ese index leeria las estadisticas de OTRA carta sin ningun error. El index mas alto que la tabla puede servir es %d. La carta no se puede jugar." % [iid, index, PROP_INDEX_MASK, PROP_INDEX_MASK]
 	if index > MAX_INDEX:
 		return "internal_id %d con index %d no se carga: el index maximo de esta tabla es %d. La carta no se puede jugar." % [iid, index, MAX_INDEX]
 	if iid <= 0:
@@ -177,7 +182,7 @@ func effect_id_of(card_id: int) -> int:
 
 ## FUN_00401a20
 func prop(index: int) -> int:
-	index &= 0x7ff
+	index &= PROP_INDEX_MASK
 	return props[index] if index < props.size() else 0
 
 
