@@ -2143,6 +2143,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3916 and kind == "special":
+		# Destiny HERO - Dreadmaster clause 2, first half: stamp the turn the protection runs for. Read back by
+		# CustomDuelOps.dh_turn_protected in both destroy paths.
+		CustomDuelOps.set_pflag_net(duel, p, "dh_indest_turn", t)
 	if cid == 3907 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3907, 0):
 		# Valkyrie Zweite clause 1: "If this card is Normal or Special Summoned: You can target 1 face-up monster your
 		# opponent controls; destroy it." The gate is "there is one to name"; which one is the player's pick, offered

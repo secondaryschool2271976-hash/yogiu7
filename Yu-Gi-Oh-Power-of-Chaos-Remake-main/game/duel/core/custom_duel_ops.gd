@@ -2390,6 +2390,10 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	# vacio la carta seguia siendo inmune a un efecto nativo (ds_neg b1).
 	if is_spirit_monster(duel, p, z) and sanct_active(duel, p):
 		return true # Dark Sanctuary: a Spirit Message monster is unaffected by native card effects too
+	if dh_turn_protected(duel, p, z):
+		return true
+	if dh_turn_protected(duel, p, z):
+		return true
 	if yubel_loving_protected(duel, p, z):
 		return true # Yubel - The Loving Defender Forever (3233): cannot be destroyed by card effects
 	if wiseman_protected(duel, p, z):
@@ -2416,6 +2420,28 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	if bool(zf.get("indest_st_effect", false)) and (src_type < 0 or src_type == 0x15 or src_type == 0x16):
 		return true
 	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
+
+
+## Destiny HERO - Dreadmaster (3916), clause 2 first half: "After this card is Special Summoned, for the rest of this
+## turn, Destiny HERO monsters you control cannot be destroyed." The summon hook (custom_effects_monsters_2.gd) stamps
+## pflag "dh_indest_turn" with the turn number, the same shape as no_battle_damage_turn; both destroy paths ask here.
+## The second half of the same sentence ("you take no battle damage from battles involving them") is NOT implemented:
+## battle_damage honours no_battle_damage_turn, which zeroes every battle this turn, and this clause covers only battles
+## involving your Destiny HERO monsters. battle_damage(duel, p, amount) carries no monster, so that half needs the battle
+## path to pass which monster fought. Recorded as its own item, not folded in here.
+## The id list is a local copy of ExtraCardEffects.DESTINY_HERO_IDS: this module cannot reach that one without a cycle
+## (extra_card_effects already calls CustomDuelOps). KEEP THE TWO LISTS EQUAL.
+const DH_INDEST_IDS := [3209, 3258, 3613, 3622, 3626, 3627, 3628, 3633, 3641, 3643, 3683, 3687, 3688, 3689, 3694, 3916]
+
+static func dh_turn_protected(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return false
+	if int(pflags(duel, p).get("dh_indest_turn", 0)) != turn_number(duel):
+		return false
+	if is_skill_drain_active(duel):
+		return false
+	return raw_id(duel, zone_idx(duel, p, z)) in DH_INDEST_IDS and is_face_up(duel, p, z)
 
 
 ## Yubel (3230), Yubel - Terror Incarnate (3231), Spirit of Yubel (3232) and Yubel - The Ultimate Nightmare (3234):

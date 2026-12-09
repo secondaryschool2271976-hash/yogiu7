@@ -134,6 +134,8 @@ const SPEC_MASKED_HERO := 9050
 ## itself); 3704 Double Dude is still missing from this list - a separate finding, not changed here, because it would
 ## move what 3687/3694 may pick out of the GY and no cell covers that yet.
 const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3626, 3627, 3628, 3633, 3641, 3643, 3683, 3687, 3688, 3689, 3694, 3916]
+# custom_duel_ops.gd keeps a copy of this list as DH_INDEST_IDS, because it cannot import this module without a
+# cycle. KEEP THE TWO LISTS EQUAL.
 const NEOS_IDS := [2561, 2562, 3212, 3227]
 const NEOSPACIAN_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246]
 
