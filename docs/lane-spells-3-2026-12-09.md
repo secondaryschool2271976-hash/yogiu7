@@ -599,3 +599,31 @@ The other thirteen equips are NOT in this file, with the reason each needs a dif
 - 3287 Instant Neo Space: no stat change (it removes the End Phase shuffle).
 - 3312 Spark Blaster: a position change, not a stat.
 - 3913 Nibelung's Ring: measured separately above (equip green, attack clause waiting on the cross-side fixture).
+
+## 3254 Ojama Country and 3078 Pandemonium (the last two on the list)
+
+3254 Ojama Country - MEASURED GREEN, with a control. Cell `lane3_3254_3078_fields.json`: Ojama Yellow 3177 (0/1000) and
+Mystical Elf 1 (800/2000) on my field, the card activated from the hand.
+
+    expect p0.atk.1 == 2000, p0.def.1 == 800, p0.atk.0 == 1000, p0.def.0 == 0  -> all hold (asserted+4)
+    CONTROL (no Ojama Country): p0.atk.1 stays 800, so the swap claim fails as intended
+
+The swap is unmistakable in both directions because the two monsters have their stats the opposite way round. The
+card's other clause (send an Ojama card to the GY to Summon an Ojama from the GY) is a once-per-turn activated effect
+that needs its own cell; not measured here.
+
+3078 Pandemonium - trigger CONFIRMED, add-to-hand UNMEASURED (fixture limit), control scored. With Pandemonium face-up
+in the Field Zone and Skull Archfiend of Lightning 3048 destroyed by a card effect, the card fires and asks its own
+question:
+
+    { "literal": "Activate the effect of Pandemonium?", "buttons": 2 }
+
+so the trigger path is live. But the harness consumes that answer at cell end ("WINDOW ANSWERED AT CELL END ... consumed
+by the end-of-cell pump, not by the act"), so `p0.hand.has:3035` cannot be asserted inside the act with this fixture.
+The cell is `record_only` with that reason quoted, never a pass. The absence direction IS scored: with no Pandemonium on
+the field the same destruction adds nothing, and that control is GREEN.
+
+Two notes from the same runs: Pandemonium's first clause held in passing (with it face-up the Archfiend's Standby
+payment did not happen, LP stayed 8000, where the same board without it went to 7500), which is a second clause worth
+its own cell; and declaring a Field Spell with `"c": 1` puts it on the field FACE-DOWN (`10: "3078(fd)"`), which silently
+disables every trigger that needs it face-up. Declare it with no `c` flag.
