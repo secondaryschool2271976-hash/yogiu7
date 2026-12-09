@@ -1,0 +1,314 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 FIELD 1125 Gaia Power on 2 (1200/1000) -> 1700/600 and the field zone holds 1125",
+   "hand": [
+    [
+     1125
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1125,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1125,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700,
+    "p0.def.0": 600,
+    "p0.field.10": 1125
+   },
+   "note": "Printed text: Increases the ATK of all EARTH monsters by 500 points and decreases their DEF by 400 points."
+  },
+  {
+   "name": "S1 FIELD 1126 Umiiruka on 59 (1600/800) -> 2100/400 and the field zone holds 1126",
+   "hand": [
+    [
+     1126
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 59,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1126,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1126,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2100,
+    "p0.def.0": 400,
+    "p0.field.10": 1126
+   },
+   "note": "Printed text: Increases the ATK of all WATER monsters by 500 points and decreases their DEF by 400 points."
+  },
+  {
+   "name": "S1 FIELD 1127 Molten Destruction on 67 (1800/1500) -> 2300/1100 and the field zone holds 1127",
+   "hand": [
+    [
+     1127
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 67,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1127,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1127,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300,
+    "p0.def.0": 1100,
+    "p0.field.10": 1127
+   },
+   "note": "Printed text: Increases the ATK of all FIRE monsters by 500 points and decreases their DEF by 400 points."
+  },
+  {
+   "name": "S1 FIELD 1128 Rising Air Current on 6 (1400/1200) -> 1900/800 and the field zone holds 1128",
+   "hand": [
+    [
+     1128
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 6,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1128,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1128,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900,
+    "p0.def.0": 800,
+    "p0.field.10": 1128
+   },
+   "note": "Printed text: Increases the ATK of all WIND monsters by 500 points and decreases their DEF by 400 points."
+  },
+  {
+   "name": "S1 FIELD 1129 Luminous Spark on 1 (800/2000) -> 1300/1600 and the field zone holds 1129",
+   "hand": [
+    [
+     1129
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1129,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1129,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1300,
+    "p0.def.0": 1600,
+    "p0.field.10": 1129
+   },
+   "note": "Printed text: Increases the ATK of all LIGHT monsters by 500 points and decreases their DEF by 400 points."
+  },
+  {
+   "name": "S1 FIELD 1130 Mystic Plasma Zone on 5 (1300/1400) -> 1800/1000 and the field zone holds 1130",
+   "hand": [
+    [
+     1130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1130,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1130,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.def.0": 1000,
+    "p0.field.10": 1130
+   },
+   "note": "Printed text: Increases the ATK of all DARK monsters by 500 points and decreases their DEF by 400 points."
+  },
+  {
+   "name": "S1 FIELD 1069 Chorus of Sanctuary: a Defence Position monster 73 (1300/2000) reads DEF 2500",
+   "hand": [
+    [
+     1069
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1069,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1069,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.def.0": 2500,
+    "p0.field.10": 1069
+   },
+   "note": "Printed text: Increases the DEF of all Defense Position monsters by 500 points."
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 FIELD 1125 Gaia Power on 2 (1200/1000) -> 1700/600 and the field zone holds 1125",
+   "hand": [
+    [
+     1125
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1125,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1125,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1200
+   },
+   "note": "Printed text: Increases the ATK of all EARTH monsters by 500 points and decreases their DEF by 400 points.",
+   "expect_fail": true
+  }
+ ]
+}
