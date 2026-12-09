@@ -1956,16 +1956,29 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						if not pick.is_empty():
 							tv_run.call(CustomDuelOps.monster_race(duel, int(pick["idx"])))
 				CustomDuelOps.discard_cost(duel, p, tv_after)
-		2935: # Roulette Barrel
+		2935: # Roulette Barrel: roll twice, the player CHOOSES one of the two results, then destroy a monster of that Level
 			CustomDuelOps.mark_opt(duel, p, 2935, z)
 			var r1 = CustomDuelOps.dice_roll(duel, p)
 			var r2 = CustomDuelOps.dice_roll(duel, p)
-			var pred_rb = func(d, pl, zz, idx):
-				var lv = CustomDuelOps.monster_level(d, idx)
-				return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and (lv == r1 or lv == r2)
-			var pick_run509 := func(pick) -> void:
-				CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
-			CustomDuelOps.choose_zone_then(duel, p, pred_rb, true, true, pick_run509)
+			var rb_destroy := func(chosen: int) -> void:
+				var pred_rb = func(d, pl, zz, idx):
+					var lv = CustomDuelOps.monster_level(d, idx)
+					return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and lv == chosen
+				var pick_run509 := func(pick) -> void:
+					CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
+				CustomDuelOps.choose_zone_then(duel, p, pred_rb, true, true, pick_run509)
+			# The choice IS the card. Both rolls used to go into one candidate set, so the player could destroy a monster
+			# of EITHER Level and the "choose 1 result" clause never happened - the engine decided which roll was used.
+			if int(r1) == int(r2):
+				rb_destroy.call(int(r1))
+			else:
+				# "Choose 1 result" is the same shape as the engine's own "activate 1 of these effects": each result is offered
+				# in turn and the first accepted one is the choice. auto_index 0 keeps the old behaviour when nobody can be
+				# asked (CPU, net, replay), which is the first roll.
+				var rb_texts: Array = [
+					CustomDuelOps.lang_text("استخدم نتيجة النرد %d؟" % int(r1), "¿Usar el resultado %d del dado?" % int(r1), "Roulette Barrel: use the die result %d?" % int(r1)),
+					CustomDuelOps.lang_text("استخدم نتيجة النرد %d؟" % int(r2), "¿Usar el resultado %d del dado?" % int(r2), "Roulette Barrel: use the die result %d?" % int(r2))]
+				CustomDuelOps.optional_one_of(duel, p, rb_texts, [func() -> void: rb_destroy.call(int(r1)), func() -> void: rb_destroy.call(int(r2))], 0)
 		2936, 2970: # Skilled White / Dark Magician
 			CustomDuelOps.tribute_zone(duel, p, z)
 			var targets = [CustomDuelOps.NATIVE_BUSTER_BLADER] if cid == 2936 else CustomDuelOps.NATIVE_DARK_MAGICIAN

@@ -1,0 +1,143 @@
+{
+  "scenarios": [
+    {
+      "name": "2935 Roulette Barrel: seed 1234 rolls 1 then 4 and the answers take the FIRST roll, so the Level 4 monster is not destroyed",
+      "note": "Text: roll twice, choose 1 result, destroy 1 monster whose Level equals the chosen result. The claim here is the discriminating one: with the first roll chosen, D.D. Warrior Lady (Level 4) cannot die. On the tree without the choice (measured, /tmp/rb_unfixed.log) the same answers left gy=[2541] and both Level 1 monsters alive, because the engine never asked and destroyed the Level 4 monster itself - this cell is RED there and GREEN with the fix. NAMED GAP, measured this run: when the chosen roll matches more than one monster the target picker does not open behind the result question and the engine takes the first match (Winged Kuriboh, zone 0), so this cell claims only that the Level 4 monster survives, not which Level 1 monster died.",
+      "field": [
+        [
+          {
+            "card": 2935,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2681,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2541,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 2600,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "rng_seed": 1234,
+      "act": {
+        "p": 0,
+        "card": 2935,
+        "loc": "field",
+        "z": 0,
+        "kind": "activate",
+        "frames": 240
+      },
+      "answers": [
+        1
+      ],
+      "expect": {
+        "p1.field.1": 2541
+      }
+    },
+    {
+      "name": "CONTROL 2935: same board, same seed and the same answers (first roll), a cell claiming the Level 4 monster died must fail",
+      "note": "Red-before on the same board and the same drive: only the claim moves. Without the choice this control could not fail, because the Level 4 monster was the one the engine destroyed.",
+      "field": [
+        [
+          {
+            "card": 2935,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2681,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2541,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 2600,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "rng_seed": 1234,
+      "act": {
+        "p": 0,
+        "card": 2935,
+        "loc": "field",
+        "z": 0,
+        "kind": "activate",
+        "frames": 240
+      },
+      "answers": [
+        1
+      ],
+      "expect_fail": true,
+      "expect": {
+        "p1.field.1": 0
+      }
+    },
+    {
+      "name": "2935 Roulette Barrel: same board and seed, the answers take the SECOND roll, and the Level 4 monster dies while both Level 1 monsters stay",
+      "note": "The other arm of the same choice, and the arm where the chosen roll matches exactly one monster, so the target picker is not involved: the declared result alone decides. GREEN with the fix, and the same claim was RED before it (the card had no choice to offer, and its automatic pick was not this one).",
+      "field": [
+        [
+          {
+            "card": 2935,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2681,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2541,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 2600,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "rng_seed": 1234,
+      "act": {
+        "p": 0,
+        "card": 2935,
+        "loc": "field",
+        "z": 0,
+        "kind": "activate",
+        "frames": 240
+      },
+      "answers": [
+        0,
+        1
+      ],
+      "expect": {
+        "p1.field.1": 0,
+        "p1.field.0": 2681,
+        "p1.field.2": 2600
+      }
+    }
+  ]
+}
