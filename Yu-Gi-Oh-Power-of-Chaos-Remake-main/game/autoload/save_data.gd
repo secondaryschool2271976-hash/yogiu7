@@ -15,8 +15,6 @@ var data := {}
 var persistence_error := ""
 var _startup_checked: Dictionary = {}
 var _broken_cards_repaired := false
-## Save key: the extra-card grant already ran for this save.
-const EXTRA_GRANT_FLAG := "extra_cards_granted"
 ## El unico dike que usan los duelos online, guardado aparte de los dikes activos por edicion
 ## (data["decks"][game]). Es una clave de primer nivel y no una cuarta entrada de "decks" porque
 ## todo lo que recorre "decks" da por hecho que las claves son GAMES (reparacion de cartas,
@@ -73,20 +71,9 @@ func load_or_create() -> void:
 		if col is Dictionary and int((col as Dictionary).get("3128", 0)) > 0 and int((col as Dictionary).get("3129", 0)) == 0:
 			(col as Dictionary)["3129"] = 3
 			added_new_extra = true
-		# One-time grant of the extra cards (CardDB.extra_cards): offline duels have no card gate, only the deck editor
-		# keeps a card the save owns (deck_editor.gd:409-413), so a save that never saw these rows could not use them.
-		# Nothing is written unless a timestamped copy of the save landed first.
-		var grant_blocked := false
-		if col is Dictionary and not bool(data.get(EXTRA_GRANT_FLAG, false)):
-			if _backup_before_migration():
-				_grant_extra_cards(data)
-				added_new_extra = true
-			else:
-				grant_blocked = true
-				push_error("La concesion de cartas no se aplica: no se pudo respaldar la partida, que queda intacta")
 		if loaded["recovered"]:
 			push_warning("Partida recuperada desde %s.bak; archivos danados conservados como .damaged" % path())
-		if (migrated or loaded["recovered"] or added_new_extra) and not grant_blocked:
+		if migrated or loaded["recovered"] or added_new_extra:
 			if not save():
 				push_error("La partida no se pudo guardar tras la migracion; se reintentara en el siguiente arranque")
 		return
@@ -137,28 +124,6 @@ func _backup_before_migration() -> bool:
 		push_error("No se pudo respaldar %s en %s: %s" % [source, destination, error_string(err)])
 		return false
 	return true
-
-
-## 3 copies of every playable extra card (CardDB.extra_cards: pack != 0 and real art, so the Ojama Token is skipped).
-## Raises a lower count to 3, never lowers one, marks the cards as seen (no NEW badge flood) and sets EXTRA_GRANT_FLAG so it
-## runs once per save. Does not touch the original cards and is not unlock_all.
-func _grant_extra_cards(target: Dictionary) -> int:
-	var col: Variant = target.get("collection", null)
-	if not (col is Dictionary):
-		return 0
-	var seen: Variant = target.get_or_add("seen", {})
-	var granted := 0
-	for card: Dictionary in CardDB.extra_cards:
-		var iid := int(card.get("internal_id", 0))
-		if not is_playable_card(iid):
-			continue
-		var key := str(iid)
-		if int((col as Dictionary).get(key, 0)) < 3:
-			(col as Dictionary)[key] = 3
-			granted += 1
-		(seen as Dictionary)[key] = true
-	target[EXTRA_GRANT_FLAG] = true
-	return granted
 
 
 ## Cartas ya vistas en la lista: las que se tienen y no se han visto llevan el "NEW".
@@ -672,8 +637,6 @@ func _new_game(initial_game := "") -> Dictionary:
 	# las cartas iniciales no cuentan como nuevas
 	for key in fresh["collection"]:
 		fresh["seen"][key] = true
-	# a new save owns the extra cards from the start (same one-time grant the migration gives an old save)
-	_grant_extra_cards(fresh)
 	return fresh
 
 
