@@ -1,0 +1,173 @@
+{
+ "scenarios": [
+  {
+   "name": "POLY-CONTROL 2559 Flame Wingman from Avian 2555 + Burstinatrix 2557 - the shape check: if this is green the harness drives Polymerization correctly",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:2557": true
+   }
+  },
+  {
+   "name": "POLY-3182 can Polymerization 1003 reach 3182 Elemental HERO Sunrise from Avian 2555 (WIND) + Burstinatrix 2557 (FIRE)? Census of the native fusion table: no row exists for 3182, so this records whether the card is playable at all",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3182
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3182,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:2557": true
+   }
+  },
+  {
+   "name": "POLY-3182-SAMEATTR two Avian 2555 (both WIND) are two HERO monsters with the SAME Attribute, so the row must NOT offer 3182: this is the condition check, not a card failure",
+   "hand": [
+    [
+     1003,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3182
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:1003": true
+   }
+  }
+ ]
+}

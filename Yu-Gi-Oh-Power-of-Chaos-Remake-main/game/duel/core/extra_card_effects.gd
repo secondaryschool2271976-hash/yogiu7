@@ -69,6 +69,9 @@ const EXTRA_FUSION_RECIPES := {
 	3250: [9001, 9047], # Elemental HERO Great Tornado: 1 "Elemental HERO" monster + 1 WIND monster
 	# Specific-pair Elemental HERO Fusions that had no recipe at all (census: 16 with no route).
 	2563: [2561, 3230], # Elemental HERO Neos Kluger: "Elemental HERO Neos" + "Yubel"
+	3182: [SPEC_HERO, SPEC_HERO_DIFF_ATTR], # Elemental HERO Sunrise: "2 \"HERO\" monsters with different Attributes"
+	# 9001 = any HERO, 9003 = a HERO whose Attribute differs from the first material's - the same pair 2560 and
+	# 2569 use for "2 Elemental HERO with different Attributes", so the condition is enforced by _spec_ok, not dropped.
 	3184: [2566, 3175], # Elemental HERO Darkbright: Sparkman + Necroshade
 	3188: [2558, 2557], # Elemental HERO Rampart Blaster: Clayman + Burstinatrix
 	3202: [3152, 3153], # Elemental HERO Inferno: Heat + Lady Heat
