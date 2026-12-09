@@ -232,6 +232,7 @@ var _blocked_caps := {}
 ## key, step list). The earlier guard counted only the auto_dlg driver, so a cell answered by another
 ## route could be called "unanswered".
 var _dlg_seen := 0
+var _auto_implicit := false   # this cell left auto_answer at 0 without declaring answers/list_picks (see the guard at the verdict)
 ## WHICH PROMPT, NOT HOW MANY. `dlgseen` counts answered dialogs and says nothing about which one. Every dialog answered
 ## through _answer and every list window the pump or the auto drive closes is appended here with the fields the engine
 ## put on it, and the pN.dlgmsg / dlgtype / dlgtext / dlghas / listloc / listcount query keys read the log. Entries:
@@ -1385,7 +1386,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		# the probe's ask(duel, p, z), documented as "the card in P's Monster Zone Z"; counter -> get_counter(duel, p,
 		# z, "spell"), the one helper here that is NOT wrapped in zone_idx, so its third argument is the zone itself;
 		# equip_link / equip_link_tgt -> they key state["equip_links"] with "p:z".
-		var pf_zone_readers := ["field", "atkpos", "level", "atk", "def", "race", "attr", "isnamed", "up", "hasatk", "usable",
+		var pf_zone_readers := ["field", "atkpos", "level", "atk", "maxatk", "def", "race", "attr", "isnamed", "up", "hasatk", "usable",
 			"zlock", "zb", "zflag", "flag", "canatk", "cantgt", "direct", "spirit", "counter", "equip_link",
 			"equip_link_tgt"]
 		var pf_pile_readers := ["hand", "grave", "deck", "banish", "fusion", "st", "fspell", "delayed"]
@@ -2573,6 +2574,32 @@ func _run() -> void:
 			# which _resolve_accusations reads. They disagree whenever a route delivers an answer without crediting it,
 			# and the old line showed only the first - which made a live false notice look fixed for hours. Print both.
 			print("  ANSWERS kind=%s declared=%d consumed=%d credited_dlg=%d credited_list=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, _decl_consumed_dlg, _decl_consumed_list, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+		# The flag set by the resolution loop only covers cells that go through it, so the audit reads the SCENARIO: a
+		# cell that declares no answers/list_picks/declare_picks/pick_ids anywhere lets the port answer its windows,
+		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
+		# cell that declares dlg_ans only, which is exactly the class the spells-1 lane reported.
+		var _ai_declared := false
+		if sc.has("answers") or sc.has("list_picks") or sc.has("declare_picks") or sc.has("pick_ids"):
+			_ai_declared = true
+		var _ai_act: Variant = sc.get("act", null)
+		if typeof(_ai_act) == TYPE_DICTIONARY:
+			var _ai_ad: Dictionary = _ai_act
+			if _ai_ad.has("answers") or _ai_ad.has("list_picks") or _ai_ad.has("declare_picks") or _ai_ad.has("pick_ids"):
+				_ai_declared = true
+			for _ai_st in _ai_ad.get("steps", []):
+				if typeof(_ai_st) == TYPE_DICTIONARY:
+					var _ai_sd: Dictionary = _ai_st
+					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate"):
+						_ai_declared = true
+		if not _ai_declared and _dlg_seen > 0:
+			# The audit line: this cell declared no answers/list_picks, so auto_answer was 0 and the port answered every
+			# window the card opened. Count-only, changes no verdict: the flip of the default is a corpus-wide decision,
+			# and this line is what makes that decision possible instead of blind.
+			var _ai_msgs := []
+			for _ai_e in _prompt_log:
+				if str(_ai_e.get("k", "")) == "dlg":
+					_ai_msgs.append(str(_ai_e.get("msg", -1)))
+			print("  !! AUTO_ANSWER 0 IMPLICIT in '%s': no answers/list_picks declared, so the port answered %d dialog(s) itself (msg %s). A green here may be the port's choice and not the card's: declare answers/list_picks to own the window. COUNT ONLY, nothing charged." % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
 		# ---- COUNT ONLY, NOTHING CHARGED: a cell that declares an answer or a pick and whose run consumed none of
 		# it. Only the 394 cells that declare anything can trip this, so the count is cheap to collect. It counts
 		# the declaration and prints the act kind and whether the fixture carries a written reason, and it changes
@@ -4144,6 +4171,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	_check_act_kind_known(act_kind)
 	_dlg_seen = 0
+	_auto_implicit = false
 	_prompt_log = []
 	_list_edge_logged = false
 	_no_dialog = bool(act.get("expect_no_dialog", sc.get("expect_no_dialog", false)))
@@ -8972,12 +9000,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u8(0xa1340d, 0)
 			elif sop == "activate":
 				var az: int = int(stp["z"])
-				# z 10 is the Field Zone: the engine itself addresses it as loc 5 with index 5 (f5710d0 ->
-				# f570e50(owner, 5, index), which reads DuelMem.zone(p, 5+5)), and the handler derives
-				# LOC_FIELD_SPELL from z+5 == 10 (duel_port_m.gd:1182). The old 5..9 guard made a Field Spell's
-				# face-up effect impossible to measure from the zone the card really sits in.
-				if az < 5 or az > 10:
-					print("  !! ST_NATIVE activate needs z in 5..10 (10 = Field Zone)")
+				if az < 5 or az > 9:
+					print("  !! ST_NATIVE activate needs z in 5..9")
 					guard_failures += 1
 					failures += 1
 					continue
@@ -9001,6 +9025,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomEffectsMonsters2.on_end_phase(eng, spp)
 				_idle(duel, 300)
 				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
+				# SEMANTIC TRAP, named instead of silent: this op calls the four on_end_phase hooks and never
+				# CustomCardEffects.on_phase_tick, which is the only caller of _run_delayed_tasks (custom_card_effects.gd:887).
+				# A card that arms schedule_delayed therefore CANNOT fire through this op - not "did not fire this time",
+				# structurally cannot - and a cell reading "nothing happened" here measures the route, not the card.
+				# Reported by the deadcards lane 2026-12-09. Not charged: cells that only want the hooks use this op.
+				print("  NOTE st_native end_phase: hooks only. CustomCardEffects.on_phase_tick is NOT called here, so a card using schedule_delayed cannot fire on this route - use the end_phase_tick act kind for delayed tasks (it passes duel and runs the tick).")
 				_check_expect(eng, stp)
 				continue
 			elif sop == "core_summon":
@@ -9591,7 +9621,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# (the old default) _ask_optional_ui takes its automatic branch and the prompt never opens at all - the
 			# tool silently answers for the player, which is worse than an unanswered prompt: the card looks like it
 			# has no question. Declared answers therefore default to interactive (-1).
-			var sa_declared: bool = stp.has("answers") or stp.has("list_picks")
+			# EVERY PICK KEY COUNTS, not just the two. A cell that names a designate target (or a discard, a declare row,
+			# a pick id, a pile pick) is the most careful kind of cell, and it was getting auto_answer = 0 - so the port
+			# answered the window before the feed could and the lane read it as "the shape does not work". Measured
+			# 2026-12-09 by the spells-1 lane: 1004/1009 printed pending_list=1 with SCRIPTED_WINDOWS n=1 while declaring
+			# designate [{p:1,loc:5,z:0}]. The click keys (pick_loc/pick_i/pick_p) are NOT included on purpose: cells use
+			# them while relying on the port's own answering, and flipping those is a corpus-wide change.
+			var sa_declared: bool = stp.has("answers") or stp.has("list_picks") \
+				or stp.has("designate") or stp.has("discard_pick") or stp.has("declare_picks") \
+				or stp.has("pick_ids") or stp.has("pile_picks")
+			# AN IMPLICIT auto_answer 0 IS A FALSE-GREEN GENERATOR, so it says so. A step that declares only dlg_ans (not
+			# answers/list_picks) gets auto_answer 0, the port then answers its OWN windows, and the cell reads green on a
+			# choice the card made, not the player. Measured by the spells-1 lane 2026-12-09: with only dlg_ans,
+			# SCRIPTED_WINDOWS n=2 and both answers gave the identical board; with answers: [0], scripted_windows=0 and two
+			# real windows opened (msg 101 the designate, msg 127 the ATK/DEF choice). The default is NOT flipped here - that
+			# is a post-release decision with the corpus audited - but every cell that trips it is now named at its verdict.
+			if not sa_declared:
+				_auto_implicit = true
 			var sa_auto: int = int(stp.get("auto_answer", act.get("auto_answer", -1 if sa_declared else 0)))
 			if sa_declared and sa_auto != -1:
 				print("  !! PUMP: step declares answers/list_picks but auto_answer=%d, so the custom prompt will never open" % sa_auto)
@@ -9599,7 +9645,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if _strict: failures += 1
 			duel.auto_answer = sa_auto
 			var sf2_ans := {"ai": 0, "li": 0}   # answers already consumed DURING the resolution (see _pump_live)
-			for sf2 in int(stp.get("frames", 200)):
+			# ANSWER TAIL: consume the declared answer INSIDE the act. Measured by the spells-2 lane 2026-12-09 on 1550 and
+			# 1213: the cells declared the answer three different ways and every one ended with "WINDOW ANSWERED AT CELL
+			# END: 1 answer(s) consumed by the end-of-cell pump, not by the act" - the card's window opens after the step's
+			# frames have run out, so the end-of-cell pump answers it when there is no resolution left to feed. What
+			# separates those two from 300/1422/1160 is that they must DO something after the pick (attach itself, swap
+			# control), not just link and add ATK. So a step that still has declared work unconsumed when its frames run
+			# out keeps running, frame by frame, through the same feed and the same _pump_live, up to answer_tail_frames
+			# (default 120) - and says which consumer took the answer.
+			var sf2_frames: int = int(stp.get("frames", 200))
+			var sf2_tail_max: int = int(stp.get("answer_tail_frames", 120)) if sa_declared else 0
+			var sf2_tail_used: int = 0
+			var sf2: int = 0
+			while sf2 < sf2_frames:
 				# some resolutions need a cursor pick (e.g. 650 Kunai asks which of your
 				# monsters to boost): feed a zone click when the step asks for one.
 				var spk := {}
@@ -9626,7 +9684,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var dsp: int = int(dsel.get("p", spp))
 					var dsl: int = int(dsel.get("loc", 0))
 					var dsi: int = int(dsel.get("z", dsel.get("i", 0)))
-					var dcard: int = eng.f5419b0(dsp, dsl, dsi)
+					# THE `card` FIELD IS A CARD INDEX, NOT AN ADDRESS. f5419b0(p, loc, i) returns the ADDRESS of the slot
+					# (0xa1195c + (loc + i) * 0x94 + side); f541a90 is just m.u32(that address) & 0xfff, the card index at
+					# it (duel_prims.gd:130/147). This feed passed the address, and so did the "slot as it read on the click
+					# frame" print, which then masked the ADDRESS to 12 bits before id_of(): every designate cell in the tree
+					# printed raw_id=65535 whether the slot was full or empty (measured 2026-12-09). The click itself lands
+					# because the engine reads the hover words set_frame_input writes (0xa161a4/a8/ac), not this field.
+					var dcard: int = eng.f541a90(dsp, dsl, dsi)
 					spk = {"p": dsp, "loc": dsl, "i": dsi, "card": dcard}
 					spress = 0x200
 					_designate_fed += 1
@@ -9638,17 +9702,37 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  DESIGNATE window msg=%d literal='%s' -> clicking p%d loc%d i%d (card %d)" % [int(_designate_last["msg"]), _dlg_pack_text(int(_designate_last["msg"])), dsp, dsl, dsi, int(_designate_last["card"])])
 					elif _designate_clicking and not dwin:
 						_designate_clicking = false
+						# THE SLOT AS IT READ ON THE CLICK FRAME. "aimed at an empty slot" and "aimed at the right slot and the
+						# engine refused it" used to print identically (both showed card 65535 from the earlier frame), which
+						# cost the spells-2 lane a night on 1550 and 1213. 65535 here means the slot really was empty on the
+						# frame the window closed; a real id means the click landed on that card and the engine still declined.
+						# RAW SLOT, NOT A VERDICT. The old print passed the slot ADDRESS to raw_id(), which masks &0xfff before
+						# id_of(): every designate cell in the tree printed raw_id=65535 whether the slot held a card or not,
+						# and the spells-1 lane read that as "the click lands on an empty slot". Print the 32-bit entry, the
+						# index the engine's own filter reads (entry & 0xfff) and the id it maps to, and let the cell judge.
+						var daddr: int = eng.f5419b0(dsp, dsl, dsi)
+						var dentry: int = eng.m.u32(daddr) if daddr != 0 else 0
+						var didx: int = dentry & 0xfff
+						print("  DESIGNATE click frame: slot p%d loc%d i%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [dsp, dsl, dsi, dentry, didx, (CustomDuelOps.raw_id(eng, didx) if didx != 0 else 0), (eng.m.u8(daddr + 6) if daddr != 0 else 0)])
 						var ddone: Dictionary = _designate_last
 						_designate_picks.pop_front()
 						_designate_used += 1
 						_decl_consumed_dlg += 1
 						_designate_fed = 0
 						print("  DESIGNATE consumed msg=%d -> p%d zone %d: the window closed after the click" % [int(ddone.get("msg", -1)), int(ddone.get("p", -1)), int(ddone.get("z", -1))])
-					elif _designate_fed >= int(stp.get("designate_frames", 30)):
+					elif sf2 >= sf2_frames - 1:
+						# FEED UNTIL THE STEP ENDS, NOT FOR 30 FRAMES. The pick used to retire on a frame count alone, so a
+						# window that opens late in the resolution (Remove Trap's does) found the click already withdrawn:
+						# measured 2026-12-09 on 1004 with a face-up spell in p1 z5, the feed printed "fed 30 frame(s)" at
+						# frame 30 and the spell was still there at the end of a 200-frame step.
 						_designate_clicking = false
 						_designate_picks.pop_front()
 						_designate_used += 1
 						_designate_fed = 0
+						var daddr_t: int = eng.f5419b0(dsp, dsl, dsi)
+						var dentry_t: int = eng.m.u32(daddr_t) if daddr_t != 0 else 0
+						var didx_t: int = dentry_t & 0xfff
+						print("  DESIGNATE click frame (timeout): slot p%d loc%d i%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [dsp, dsl, dsi, dentry_t, didx_t, (CustomDuelOps.raw_id(eng, didx_t) if didx_t != 0 else 0), (eng.m.u8(daddr_t + 6) if daddr_t != 0 else 0)])
 						print("  DESIGNATE fed %d frame(s) of click to p%d loc%d i%d (card %d): the window never showed as an open dialog record (the port closes it inside one frame), so the click is the evidence, not a held window" % [int(stp.get("designate_frames", 30)), dsp, dsl, dsi, int(CustomDuelOps.raw_id(eng, dcard))])
 				# picks: [{"f": frame, "p": p, "loc": loc, "i": index}] click one cursor target on that frame only
 				for spick in stp.get("picks", []):
@@ -9673,6 +9757,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if ssn != slast:
 					print("  ST_NATIVE f%d %s" % [sf2, ssn])
 					slast = ssn
+				sf2 += 1
+				if sf2_tail_max > 0:
+					var sa_ans: Array = stp.get("answers", sc.get("answers", []))
+					var sa_picks: Array = stp.get("list_picks", sc.get("list_picks", []))
+					var sa_left: bool = not sa_ans.is_empty() or not sa_picks.is_empty()
+					if sa_left and sf2 >= sf2_frames and sf2_tail_used < sf2_tail_max:
+						if sf2_tail_used == 0:
+							print("  ANSWER TAIL: at frame %d the step still holds %d answer(s), %d pick(s), %d designate(s): extending the act so the window is answered inside it, not at cell end" % [sf2, sa_ans.size(), sa_picks.size(), _designate_picks.size()])
+						sf2_frames += 1
+						sf2_tail_used += 1
+					elif not sa_left and sf2_tail_used > 0:
+						print("  ANSWER TAIL: consumed inside the act at frame %d (%d extra frame(s)); the end-of-cell pump has nothing left to answer" % [sf2, sf2_tail_used])
+						sf2_tail_used = 0
+						sf2_tail_max = 0
+					elif sa_left and sf2_tail_used >= sf2_tail_max:
+						print("  ANSWER TAIL: %d extra frame(s) and the step still holds %d answer(s), %d pick(s), %d designate(s): the end-of-cell pump will take them" % [sf2_tail_used, sa_ans.size(), sa_picks.size(), _designate_picks.size()])
+						sf2_tail_max = 0
 			if not _designate_picks.is_empty():
 				print("  !! DESIGNATE %d declared designate pick(s) were never consumed: no designate window opened for them, so the click this cell declared never happened" % _designate_picks.size())
 				guard_failures += 1
@@ -9841,6 +9942,71 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid) < 0:
 					print("  !! seq bounce: %d did not land in the hand" % scid)
 					failures += 1
+				continue
+			if s_op0 == "hand_activate":
+				# ACTIVATE A CARD FROM THE HAND AS A SEQ STEP. seq could summon, bounce, destroy and advance a turn, but
+				# every activation it could do was of a card already in an S/T zone, so "activate this, then let the turn
+				# advance" - the shape of every end-of-turn clause - had no cell form. The writes are the same ones the
+				# st_native hand_activate op makes (mask f570450, action 3 into 0xa13408, loc 11 into 0xa1340f, hand index
+				# into 0xa13410, card index into 0xa13404); the frames are driven here so the chain can open and be printed.
+				var hsi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid)
+				if hsi < 0:
+					print("  !! seq hand_activate: card %d is not in p%d's hand, so nothing is activated and every expect below measures a board that never changed" % [scid, sp])
+					guard_failures += 1
+					failures += 1
+					continue
+				var hxi: int = CustomDuelOps.pile_idx(eng, sp, 11, hsi)
+				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(stp.get("phase", act.get("phase", 2))) << 1))
+				var hsmask: int = eng.f570450(sp, hsi, hxi)
+				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
+				eng.m.set_u8(0xa1340f, (11 << 1) | (sp & 1))
+				eng.m.set_u8(0xa13410, hsi)
+				eng.m.set_u16(0xa13404, hxi)
+				eng.m.set_u8(0xa1340d, 0)
+				print("  SEQ hand_activate card=%d p=%d mask=0x%x activate_bit=%s | %s" % [scid, sp, hsmask, str((hsmask & 0x8) != 0), _state(eng)])
+				for _hf in int(stp.get("frames", 120)):
+					duel.frame()
+					if not duel.dialog_open.is_empty() or not duel.list_open.is_empty():
+						_pump_choices(duel, sc)
+				_idle(duel, 2000)
+				var _hstill: bool = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid) >= 0
+				var _hchain: int = eng.m.u16(0xa15fc0)
+				print("  SEQ hand_activate after card=%d chain=%d still_in_hand=%s st_has=%s | %s" % [scid, _hchain, str(_hstill), str(CustomDuelOps.zone_id(eng, sp, 5)), _state(eng)])
+				if _hstill and _hchain == 0:
+					# THE STEP IS NOT USABLE YET, and it says so instead of letting a cell read green on a board that never
+					# changed. Measured 2026-12-09: the action words are written (mask 0x18, activate bit set) and the engine
+					# still does not execute the hand action from a seq frame pump - the st_native op reaches it through the
+					# real input pipeline (set_frame_input + the press), which this loop does not reproduce yet.
+					print("  !! seq hand_activate: the action words were written (mask=0x%x) but the engine never executed the activation (card still in hand, chain=0). This step is NOT usable yet - it needs the same input-pipeline drive the st_native hand_activate op uses. Nothing was activated, so no expect below is a measurement." % hsmask)
+					guard_failures += 1
+					_instrument_guards += 1
+					failures += 1
+					continue
+				_check_expect(eng, stp)
+				continue
+			if s_op0 == "destroy" or s_op0 == "send_gy":
+				# A destroy step INSIDE seq: 2739 Twin-Headed Behemoth arms schedule_delayed(PHASE_EP, "revive_behemoth") in
+				# on_destroyed, and the revive is only measurable if the destruction and the later phase tick happen in ONE
+				# duel. seq could summon, bounce and advance a turn but had no way to destroy anything, so that class of card
+				# had no cell shape at all. Same two routes the st_native ops use: destroy_zone (fires the destroyed/sent
+				# triggers) and send_zone_to_gy (the silent move), so a lane can say which one its card is meant to see.
+				var sdz: int = int(stp.get("z", 0))
+				var sdp: int = int(stp.get("p", sp))
+				var sdbefore: int = CustomDuelOps.zone_id(eng, sdp, sdz)
+				print("  SEQ %s p%d z%d holds=%d | %s" % [s_op0, sdp, sdz, sdbefore, _state(eng)])
+				if sdbefore == 0:
+					print("  !! seq %s: p%d zone %d is empty, so nothing is destroyed and every expect below measures a board that never changed" % [s_op0, sdp, sdz])
+					guard_failures += 1
+					failures += 1
+					continue
+				if s_op0 == "destroy":
+					CustomDuelOps.destroy_zone(eng, sdp, sdz)
+				else:
+					CustomDuelOps.send_zone_to_gy(eng, sdp, sdz)
+				_idle(duel, 2000)
+				for _sf in int(stp.get("frames", 20)):
+					duel.frame()
+				print("  SEQ %s after p%d z%d holds=%d | %s" % [s_op0, sdp, sdz, CustomDuelOps.zone_id(eng, sdp, sdz), _state(eng)])
 				continue
 			if str(stp.get("op", "activate")) == "st_menu":
 				# Same native on-field S/T menu mask as st_native's st_menu, usable after a custom ignition in the same duel.
@@ -10154,7 +10320,18 @@ func _designate_window_open(duel, eng) -> bool:
 	var dv: Variant = duel.get("dialog_open")
 	if typeof(dv) != TYPE_DICTIONARY or (dv as Dictionary).is_empty():
 		return false
-	if int((dv as Dictionary).get("msg", -1)) in DESIGNATE_MSGS:
+	var _dmsg: int = int((dv as Dictionary).get("msg", -1))
+	if _dmsg in DESIGNATE_MSGS:
+		return true
+	# THE LIST OF 8 WAS FAR TOO SHORT. The pack's own text names about sixty designate windows - 95..168, including
+	# msg 107 "Designate the Spell card that you wish to destroy" and msg 129 "Select 1 face-up Trap card for
+	# destruction", which is exactly what the spells-1 lane hit on 1004/1009: the window opened, the feed did not
+	# recognise it, and the pump answered it. The text is the authority, not a hand-written list: a window whose
+	# loaded literal starts with "Designate" or "Select 1 ... for destruction" is a designate window.
+	var _dlit: String = str((dv as Dictionary).get("literal", "")).strip_edges()
+	if _dlit == "":
+		_dlit = _dlg_pack_text(_dmsg).strip_edges()
+	if _dlit.begins_with("Designate") or (_dlit.begins_with("Select 1") and _dlit.find("for destruction") >= 0):
 		return true
 	return int(eng.get("ui_target_selection_mask")) != 0
 
@@ -11615,6 +11792,13 @@ func _query(duel, q: String) -> Variant:
 			# zone (default 0). Same reason as cannornormal: the answer existed at :6144 and had no key to be asserted with.
 			return CustomCardEffects.can_special_summon(duel, p, int(parts[2]), int(parts[3]) if parts.size() >= 4 else 11, int(parts[4]) if parts.size() >= 5 else 0)
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
+		"maxatk":
+			# pP.maxatk.Z = how many attacks the card at (P,Z) is allowed this Battle Phase (CustomCardEffects.max_attacks,
+			# the function the engine's own extra-attack accounting calls at custom_card_effects.gd:1144). Added for 2700
+			# Asura Priest: two attacks in one Battle Phase cannot be driven by the attack op, which refuses outside phase 2
+			# or 4 and finds phase 3 after the first attack, so the count itself is the measurable claim - 5 beside two
+			# opponent monsters, 1 for a plain monster on the same board.
+			return CustomCardEffects.max_attacks(duel, p, int(parts[2]), CustomDuelOps.zone_id(duel, p, int(parts[2])))
 		"counter": return _counter_read(duel, p, q)
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
 		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
