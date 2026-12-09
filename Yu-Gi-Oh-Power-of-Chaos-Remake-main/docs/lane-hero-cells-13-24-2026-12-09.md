@@ -351,3 +351,14 @@ no Monster Reborn, Premature Burial or Call of the Haunted in assets/cards/extra
 exist are self-revives (2526, 2630) or restricted to a type Ha Des is not (2506 Amulet Dragon, Spellcasters only).
 What is needed is a can_special_summon read for the Core engine at a given loc, or a generic "revive one monster from
 a GY" fixture. Until then 2744 clause 1 is UNMEASURED.
+
+## BUCKET 7 (ranked by ladder decks, 22:25 census)
+
+| card | verdict | the number or state that proves it |
+| --- | --- | --- |
+| 47 Sangan (96 decks) | GREEN, engine's own row | Sangan destroyed by battle: p1.hand.has:2555 true (1000 ATK Avian moved from Deck to hand). Control with a 4000 ATK monster on top of the deck: p1.hand.has:2501 false, Sangan still in the GY. A player would notice this working: the search resolves with no window of its own. |
+
+Sangan is a BASE id and the custom layer never sees it: `CustomCardEffects.handles` returns `overrides(cid)` below
+2500 (custom_card_effects.gd:52) and `NATIVE_OVERRIDES` is [1532, 489, 540, 1048, 1521] (:27). A sweep of duel/core for
+a `cid == 47` branch found none, so there is no dead custom handler for it either. Whatever this cell measures is the
+engine's own effect row, so a red on this card would be an engine finding, not a custom-layer one.
