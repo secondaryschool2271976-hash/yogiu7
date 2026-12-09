@@ -10672,9 +10672,10 @@ func _note_prompt(kind: String) -> void:
 		var _pe: Dictionary = _prompt_log.back()
 		if str(_pe.get("k", "")) == "dlg":
 			_ident = "msg %s literal '%s'" % [str(_pe.get("msg", "")), str(_pe.get("text", ""))]
-		else:
-			_ident = "list loc %s mode %s" % [str(_pe.get("loc", "")), str(_pe.get("mode", ""))]
-	_accuse_pending.append({"kind": kind, "ident": _ident})
+			_accuse_pending.append({"kind": kind, "ident": _ident, "msg": int(_pe.get("msg", -1))})
+			return
+		_ident = "list loc %s mode %s" % [str(_pe.get("loc", "")), str(_pe.get("mode", ""))]
+	_accuse_pending.append({"kind": kind, "ident": _ident, "msg": -1})
 
 
 ## Decide, at the end of a cell, which logged windows were really the engine's choice. A window of a kind whose
@@ -10684,8 +10685,18 @@ func _note_prompt(kind: String) -> void:
 func _resolve_accusations() -> void:
 	var _used_dlg: int = 0
 	var _used_list: int = 0
+	# A WINDOW STILL OPEN AT CELL END WAS NOT ANSWERED BY ANYONE. The engine did not choose it and the cell did not either;
+	# the open-prompt line is the one that reports it ("the engine asked and nobody answered"). Accusing it here said the
+	# engine answered a question that is still on screen, which is the opposite of what the run measured.
+	var _still_open: int = -1
+	if _cur != null and is_instance_valid(_cur):
+		var _so: Variant = _cur.get("dialog_open")
+		if typeof(_so) == TYPE_DICTIONARY and not (_so as Dictionary).is_empty():
+			_still_open = int((_so as Dictionary).get("msg", -1))
 	for _ac in _accuse_pending:
 		var _k: String = str(_ac.get("kind", ""))
+		if _k == "dlg" and _still_open != -1 and int(_ac.get("msg", -1)) == _still_open:
+			continue
 		if _k == "list":
 			if _used_list < _decl_consumed_list:
 				_used_list += 1
@@ -10709,7 +10720,11 @@ func _log_prompt(target, kind: String) -> void:
 		var dv: Variant = target.get("dialog_open")
 		if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
 			var d: Dictionary = dv
-			_prompt_log.append({"k": "dlg", "msg": int(d.get("msg", -1)), "type": int(d.get("type", -1)), "text": str(d.get("literal", ""))})
+			var _dm: int = int(d.get("msg", -1))
+			if _dm == _dlg_logged_msg:
+				return   # this open window is already logged; one window, one accusation entry, one credit to match
+			_dlg_logged_msg = _dm
+			_prompt_log.append({"k": "dlg", "msg": _dm, "type": int(d.get("type", -1)), "text": str(d.get("literal", ""))})
 	else:
 		var lv: Variant = target.get("list_open")
 		if typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty():
@@ -10724,6 +10739,11 @@ func _log_prompt(target, kind: String) -> void:
 ## later closes it. _log_prompt("list") at the pump/auto sites stays as the fallback for a window that opens and is
 ## closed inside one frame (never seen here) and skips a window this watcher already logged.
 var _list_edge_logged := false
+## THE DIALOG HALF OF THE SAME RULE: the msg id of the open window already logged and not yet seen closed, -1 when none.
+## Without it every site that logs the SAME open dialog (the designate feed, the pump, the answer routes) appended its
+## own accusation entry, and _resolve_accusations credits ONE consumed answer per window - so a window the feed answered
+## itself produced two entries, one credit and one false "AUTO-ANSWERED PROMPT". Measured 2026-12-09 on 1004 msg 129.
+var _dlg_logged_msg := -1
 func _process(_dt: float) -> void:
 	var c = _cur
 	if c == null or (typeof(c) == TYPE_OBJECT and not is_instance_valid(c)):
@@ -10738,6 +10758,11 @@ func _process(_dt: float) -> void:
 		_note_prompt("list")
 	elif not open_now:
 		_list_edge_logged = false
+	# The dialog marker clears on the first frame the window is seen CLOSED, so a window that opens again with the SAME
+	# msg id (the repeated-window case the reuse policy exists for) is logged again and gets its own accusation entry.
+	var dvo: Variant = c.get("dialog_open")
+	if typeof(dvo) == TYPE_DICTIONARY and (dvo as Dictionary).is_empty():
+		_dlg_logged_msg = -1
 
 
 ## n-th logged prompt of `kind` ("dlg" or "list"), field `f`; -1 when there is no such prompt, so an asserted index

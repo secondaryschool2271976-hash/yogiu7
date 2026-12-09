@@ -447,3 +447,41 @@ and after ten consecutive reuses the pump stops with
 keeps asking the same window is a finding about the effect and must not be swallowed by the reuse. Designate
 and accept windows are excluded: they must keep failing loudly, because their point is proving the engine
 asked.
+### The click and the accept, measured apart (1004, msg 129)
+
+`probe_1004_ab4.json` runs the same board - 1004 Remove Trap face-down in p0 z5, 328 Dragon Capture Jar
+face-up in p1 z5 - through five routes, all with `auto_answer: -1` so the port cannot answer for the cell:
+
+| cell | designate | feed accept | dlg_ans | result | what it proves |
+| --- | --- | --- | --- | --- | --- |
+| A | yes | -1 (off) | - | UNMEASURED, window open | the click alone never resolves a designate window |
+| B | yes | 1 (default) | - | GREEN, trap destroyed | the feed's accept resolves it |
+| C | yes | -1 (off) | 1 | GREEN, trap destroyed | a declared dialog answer resolves it |
+| D | no | - | 1 | RED, trap stays | the dialog answer without the cursor click resolves nothing |
+| E | no | - | - | UNMEASURED, window open | nothing answers, nothing happens |
+
+So: **the click places the cursor, an accept resolves the pick, and both are needed.** The earlier
+"the click takes the trap" reading came from a cell that carried `dlg_ans: 1` (and, in the accept A/B, from
+`auto_answer` left at its implicit 0, which lets the port answer). Read the `DESIGNATE accept` line, not the
+cell's colour, when the question is which route answered.
+
+**A designate cell that declares no answers measures the port, not the cell.** With `auto_answer` at its
+default the port answers the window itself; the designate feed then only places the cursor, and the effect
+lands on frame 1 (measured on both `lane_hi_remove_trap_1004` and `lane_hi_designate_1422`: the trap is
+already in the grave and the ATK is already 1100 at `f1`, before the feed's click could matter). That is
+still a real measurement - the cursor click is what gives the port's answer a target, and the no-designate
+control does not link - but it does not prove the cell answered the window. To prove that, declare
+`auto_answer: -1` (or `answers`) and read the `DESIGNATE accept` line.
+
+### One window, one accusation
+
+`AUTO-ANSWERED PROMPT` is the guard that catches a prompt the engine answered instead of the cell. It
+credited one consumed answer per window, but the dialog was logged once per logging site (the designate
+feed, the pump, the answer routes), so a window the feed answered itself produced two entries against one
+credit and the second was reported as the engine's choice - a false accusation on exactly the cells that do
+the right thing. The dialog now follows the same rule the list window already had: an open window is logged
+once, the marker clears on the first frame it is seen closed (so a repeated window is logged again), and a
+window still open when the cell ends is never accused - nobody answered it, and the open-prompt line is the
+one that reports it. Re-run: `probe_1004_ab4.json` prints no accusation on B or C, and both regression cells
+(`lane_hi_remove_trap_1004`, `lane_hi_designate_1422`) still print the one legitimate accusation for the
+window the port answered.
