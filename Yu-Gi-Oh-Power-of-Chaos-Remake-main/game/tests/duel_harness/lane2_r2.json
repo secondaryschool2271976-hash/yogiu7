@@ -1,0 +1,332 @@
+{
+ "scenarios": [
+  {
+   "name": "2747 Drop Off: opponent discards the drawn card",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2747,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2747,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "draw",
+     "draw_p": 1
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 1
+   },
+   "phase": 0
+  },
+  {
+   "name": "2747 Drop Off: CONTROL: nothing discarded (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2747,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2747,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "draw",
+     "draw_p": 1
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "expect_fail": true,
+   "phase": 0
+  },
+  {
+   "name": "2759 A Feint Plan: locks both sides out of attacking face-downs",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2759,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2759,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.pflag.cannot_attack_facedown_turn": true,
+    "p1.pflag.cannot_attack_facedown_turn": true
+   }
+  },
+  {
+   "name": "2759 A Feint Plan: CONTROL: no lock (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2759,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2759,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.pflag.cannot_attack_facedown_turn": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2766 Soul Demolition: pays 500 and banishes a monster from both GYs",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2766,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     5
+    ],
+    [
+     34
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2766,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 7500,
+    "p1.banish.has:34": true,
+    "p0.banish.has:5": true
+   }
+  },
+  {
+   "name": "2766 Soul Demolition: CONTROL: no cost paid (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2766,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     5
+    ],
+    [
+     34
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2766,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2773 Burst Breath: Pyro on the board: activation must be legal",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2773,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 100,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2773,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "2773 Burst Breath: CONTROL: Pyro board refused (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2773,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 100,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2773,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": false,
+   "expect_fail": true
+  },
+  {
+   "name": "2773 Burst Breath: Dragon on the board: activation is legal (wrong race)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2773,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2773,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "2773 Burst Breath: CONTROL: Dragon board refused (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2773,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2773,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect_fail": true
+  }
+ ]
+}

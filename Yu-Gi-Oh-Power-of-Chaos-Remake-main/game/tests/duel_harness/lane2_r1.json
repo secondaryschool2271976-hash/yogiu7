@@ -1,0 +1,365 @@
+{
+ "scenarios": [
+  {
+   "name": "2650 Soul Energy MAX!!!: GY effect: banishes itself and adds Obelisk from the Deck",
+   "lang": "e",
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2650,
+     34
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2500
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2650,
+    "loc": "grave",
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2500": true,
+    "p0.banish.has:2650": true
+   }
+  },
+  {
+   "name": "2650 Soul Energy MAX!!!: CONTROL: Obelisk stays in the Deck (must fail)",
+   "lang": "e",
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2650,
+     34
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2500
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2650,
+    "loc": "grave",
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2500": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2652 Sun Boss Unification: pays down to 100 LP and Ra gains it",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2652,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2652,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 100,
+    "p0.atk.0": 11900
+   }
+  },
+  {
+   "name": "2652 Sun Boss Unification: CONTROL: nothing paid, Ra stays 4000 (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2652,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2652,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 8000,
+    "p0.atk.0": 4000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2658 The Revived Sky Boss: Special Summons Slifer from the GY",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2658,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2502
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2658,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:2502": true
+   }
+  },
+  {
+   "name": "2658 The Revived Sky Boss: CONTROL: Slifer stays in the GY (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2658,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2502
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2658,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:2502": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2724 Ready for Intercepting: flips the Warrior to Defense Position",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2724,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2724,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atkpos.0": false
+   }
+  },
+  {
+   "name": "2724 Ready for Intercepting: CONTROL: Warrior stays in Attack (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2724,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2724,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atkpos.0": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2737 Bark of Dark Ruler: pays 2000 LP and drops the attacker 2000",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "damage_step",
+     "my_z": 0,
+     "opp_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 6000,
+    "p1.atk.0": 400
+   }
+  },
+  {
+   "name": "2737 Bark of Dark Ruler: CONTROL: attacker untouched at 2400 (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "damage_step",
+     "my_z": 0,
+     "opp_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 2400
+   },
+   "expect_fail": true
+  }
+ ]
+}

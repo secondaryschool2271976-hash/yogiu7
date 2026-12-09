@@ -1,0 +1,348 @@
+{
+ "scenarios": [
+  {
+   "name": "2920 Secret Barrel: CONTROL: 400 only (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2920,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     34,
+     5
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2920,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7600
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2829 Needle Ceiling: destroys every face-up monster",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2829,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2829,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p1.field.0": 0,
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "2829 Needle Ceiling: CONTROL: monsters survive (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2829,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2829,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 81
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3107 Blasting the Ruins: 3000 damage with 30 cards in the GY",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3107,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3107,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 5000
+   }
+  },
+  {
+   "name": "3107 Blasting the Ruins: CONTROL: 2000 damage (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3107,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     34,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3107,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 6000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3044 Frozen Soul: sets skip_next_bp on the opponent",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3044,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3044,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.pflag.skip_next_bp": true
+   },
+   "lp": [
+    [
+     6000
+    ],
+    [
+     8000
+    ]
+   ]
+  },
+  {
+   "name": "3044 Frozen Soul: CONTROL: no flag (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3044,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3044,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.pflag.skip_next_bp": false
+   },
+   "expect_fail": true,
+   "lp": [
+    [
+     6000
+    ],
+    [
+     8000
+    ]
+   ]
+  }
+ ]
+}

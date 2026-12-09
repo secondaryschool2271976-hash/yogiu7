@@ -1,0 +1,303 @@
+{
+ "scenarios": [
+  {
+   "name": "2652 Sun Boss Unification: pays down to 100 LP and Ra gains the amount paid",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2652,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2652,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 100,
+    "p0.atk.0": 10900
+   }
+  },
+  {
+   "name": "2652 Sun Boss Unification: CONTROL: Ra stays 4000 (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2652,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2652,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 4000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2737 Bark of Dark Ruler: pays the chosen 100 LP and drops the attacker by it",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "damage_step",
+     "my_z": 0,
+     "opp_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 7900,
+    "p1.atk.0": 2300
+   }
+  },
+  {
+   "name": "2737 Bark of Dark Ruler: CONTROL: attacker untouched at 2400 (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "damage_step",
+     "my_z": 0,
+     "opp_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 2400
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2759 A Feint Plan: locks both sides out of attacking face-downs",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2759,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2759,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.pflag.cannot_attack_facedown_turn": 1,
+    "p1.pflag.cannot_attack_facedown_turn": 1
+   }
+  },
+  {
+   "name": "2781 Royal Oppression: pays 800 to negate on a chain",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2781,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2781,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "chain_negate"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 7200
+   }
+  },
+  {
+   "name": "2781 Royal Oppression: CONTROL: nothing paid (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2781,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2781,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "chain_negate"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2791 Pyro Clock of Destiny: advances the turn counter by one",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2791,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2791,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.turnno": 2
+   }
+  },
+  {
+   "name": "2791 Pyro Clock of Destiny: CONTROL: counter stays at 1 (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2791,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2791,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.turnno": 1
+   },
+   "expect_fail": true
+  }
+ ]
+}
