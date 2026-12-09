@@ -353,11 +353,11 @@ card that measures what the existing handler actually does.
 | 2723 | Spear Dragon | **MEASURED GREEN** for the position change and for piercing (sections 11h, 11k) |
 | 2665 | Thestalos the Firestorm Monarch | needs a Tribute Summon (same step as 2701) |
 | 2701 | Great Long Nose | needs a Tribute Summon: seq's normal_summon has no Tribute path (run prints mask=0x0) |
-| 2739 | Twin-Headed Behemoth | needs a destroy step in seq (section 11l) |
+| 2739 | Twin-Headed Behemoth | **MEASURED GREEN** - destroyed, it is scheduled and revives at 1000/1000 on the End Phase tick (section 11l) |
 | 2731 | Frontier Wiseman | **FIXED + MEASURED** - the destruction half is written in `custom_effects_spells.gd` (section 11m) |
 | 2762 | Serpentine Princess | needs a return-from-field-to-Deck step; `seq`'s bounce returns to the hand |
-| 2777 | Twin-Headed Wolf | needs a Flip monster destroyed by battle with it while another Fiend is out |
-| 2700 | Asura Priest | cells exist in other fixtures; to be verified rather than assumed |
+| 2777 | Twin-Headed Wolf | **DEAD CARD CONFIRMED BY CELL** - the FLIP resolves with a second Fiend out; needs a guard in the engine's flip dispatch (section 11o) |
+| 2700 | Asura Priest | **MEASURED GREEN** - `p0.maxatk.0` reads 5 beside two opponent monsters and 1 for a plain monster (section 11p). Low-severity deviation recorded, unfixed: the cap is 5, the text says "all monsters" |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
 
@@ -445,15 +445,18 @@ UNMEASURED: the double attack itself (two legal attacks in the Battle Phase). Th
 - 2701 Great Long Nose and 2730 Fushi No Tori are spirits: the return-to-hand is armed by the summon hook
   (`spirit_return_turn`, `custom_effects_monsters_1.gd:1720`) and executed by the End Phase tick (`on_end_phase`,
   `:2773`). One cell cannot do both, so these need an act that runs a summon hook and then a phase tick.
-- 2739 Twin-Headed Behemoth revives from the GY during the End Phase, and its trigger is a destruction
-  (`on_destroyed`, `:2580`). Same shape: destroy, then tick.
+- 2739 Twin-Headed Behemoth: CLOSED in 11l, and it corrects this section. `st_native`'s step loop does carry a
+  destruction and a following turn/phase write, so the two-act cell this section called missing does exist. What did
+  not exist was the tick: the `end_phase` op runs only the custom `on_end_phase` hooks, so nothing on the delayed queue
+  ever fires through it. The tick has to reach `on_phase_tick`.
 - 2710 Lesser Fiend, 2611 Millennium Scorpion, 2712 Airknight Parshath, 2723 Spear Dragon, 2777 Twin-Headed Wolf all
   need a declared attack or a battle destruction.
-- 2665 Thestalos wants a Tribute Summon, 2731 Frontier Wiseman wants an opponent's Spell that targets a Warrior, 2762
-  Serpentine Princess wants the card returned from the field to the Deck.
+- 2665 Thestalos wants a Tribute Summon and 2762 Serpentine Princess wants the card returned from the field to the
+  Deck.
 
-So the honest blocker list for this bucket is: a two-act cell (hook or destruction, then a phase tick) for 2701, 2730,
-2739, and the battle driver for the rest.
+So what this bucket still needs is: a Tribute Summon path for 2665 and 2701, a return-to-Deck step for 2762, a Flip
+monster destroyed by battle for 2777, and the battle driver for the rest. 2730 and 2739 are closed (11g, 11l) and 2731
+is fixed (11m).
 
 ### 11g. 2730 Fushi No Tori - the `seq` act does the summon and the turn in one cell
 
@@ -527,12 +530,45 @@ Printed: "Banish any monster destroyed by battle with this card." `deadlane_2710
 2555 and destroys it, and the claims are `p1.banish.has:2555` true with `p1.grave.has:2555` false - the destroyed card
 really goes to the banish pile, not the Graveyard. GREEN, asserted=2.
 
-### 11l. 2731 Frontier Wiseman and 2739 Twin-Headed Behemoth - what stopped them today
+### 11l. 2739 Twin-Headed Behemoth - MEASURED GREEN, and the earlier "no revive" was the instrument
 
-**2739 Twin-Headed Behemoth** needs a destruction and then an End Phase tick. `seq` has no destroy step: its step loop
-carries only `normal_summon`, `end_turn`, `next_turn`, `bounce` and plain `activate` (`duel_harness.gd:9545-9640`), and a
-real battle cannot run inside `seq`. The handler itself is `on_destroyed` -> `schedule_delayed(..., PHASE_EP,
-"revive_behemoth")` (`custom_effects_monsters_1.gd:2580`). One destroy step in `seq` would unlock it.
+My first run of this card said "destroyed and sent to the GY, but no revive". That reading was wrong, and the reason
+matters for every delayed-effect card in the queue: the `end_phase` step of `st_native` (`duel_harness.gd:8983`) calls
+`CustomEffectsTraps/Spells/Monsters1/Monsters2.on_end_phase` directly and never calls
+`CustomCardEffects.on_phase_tick`, which is the only caller of `_run_delayed_tasks`
+(`custom_card_effects.gd:887` -> `:1892`). So a `schedule_delayed` task cannot fire through that op at all. The card
+was never the problem; the tick was missing.
+
+The handler is `on_destroyed` -> `schedule_delayed(t, PHASE_EP, p, 2739, "revive_behemoth")`
+(`custom_effects_monsters_1.gd:2580`) and the revive itself is in `_execute_delayed`
+(`custom_card_effects.gd:1953-1964`), which special-summons it and sets 1000/1000.
+
+`deadlane_2739_twin_headed_behemoth.json` now holds four cells, all GREEN on this branch, `--control` reporting
+`controls=5 caught=5 holes=0`, `asserted=9`:
+
+| cell | what it asserts | result |
+| --- | --- | --- |
+| destroy only | `p0.grave.has:2739`, `p0.delayed.has:2739 == 1`, `p0.delayed.action:revive_behemoth == 1` | **GREEN** - the delay arms on the destruction |
+| destroy + EP tick (`next_turn n:1 phase:5`) | `p0.field.0 == 2739`, `p0.atk.0 == 1000` | **GREEN** - the card comes back and its ATK is 1000 |
+| control, same destruction + **M1** tick (`phase:2`) | the same two claims, `expect_fail` | **GREEN** as a control - nothing revives, so the revive is the End Phase tick and not the turn advance |
+| control, 2611 destroyed + EP tick | the same two claims, `expect_fail` | **GREEN** as a control - a different card does not revive |
+
+The phase-gate control is the one that makes the claim exact: the same board, the same destruction, the same turn
+advance, and the only difference is the phase the tick lands in. Without it "it came back after a turn passed" would be
+indistinguishable from "it came back in the End Phase".
+
+**What the tick is, and what it is not.** The harness says out loud that it cannot prove a real M2 -> End Phase
+transition (`duel_harness.gd:4271-4275`: "the engine never advances from M2 into the End Phase under the frame pump"),
+so the tick here is written as the phase byte, the same way the instrument's own `end_phase_tick` act delivers it. I
+checked that phase 5 is a state the engine really enters rather than a number I invented: `auto_turn` on the same board
+prints `AT phases_seen=[2, 5, 0, 1, 3, 4]` (`probe_2739_auto_turn_ep.json`), so phase 5 is the engine's own End Phase.
+
+**The one thing still missing, and it is an instrument gap.** The ideal cell is one run: 2739 attacks Gaia, is destroyed
+by battle, and the engine's own turn machine carries it into the End Phase. `auto_turn` can do the first half
+(`probe_2739_auto_turn_ep.json` GREEN: the battle resolves, P0 lp 8000 -> 5900, 2739 in the GY, Gaia at 2300) but the
+run then stalls in state 5 / phase 3 and never leaves the Battle Phase, at 5000 and again at 9000 frames. So a
+destroy-by-battle-then-End-Phase cell needs a fix in `auto_turn`'s battle tail, which belongs to the lane that owns
+`duel_harness.gd`. What is measured here is the destroy and the End Phase tick as two steps of one cell, not a battle.
 
 **2731 Frontier Wiseman - retried with a custom-switch equip, and it is a candidate defect.** My first attempt used 303
 Axe of Despair, which is not in `custom_effects_spells.gd`'s equip switch (line 830), so its activation went to the
@@ -548,8 +584,6 @@ destroy that card." So the negation half works and the destruction half does not
 and the control (no Wiseman, same Axe) asserts the ATK rise and reads GREEN as a control with `got 2800`. On the
 unpatched tree the main cell reads **RED** on `expected p0.grave.has:3016 == true, got false` - the honest reading was
 "negated but not destroyed", not "the card does nothing". That half is now written; see 11m.
-
-**2739 Twin-Headed Behemoth** is still queued behind the destroy step.
 
 ### 11m. 2731's destruction half - FIXED and MEASURED
 
@@ -585,6 +619,84 @@ Two limits stated plainly:
 - **Shared path.** The arm sits on the shared Spell activation path. Any lane that merges this should re-run the spells
   lanes' equip cells; it can only fire when the target's controller has a face-up 2731 and the target is a Warrior-Type
   monster.
+
+### 11p. 2700 Asura Priest - implemented, and UNMEASURED for an instrument reason
+
+The table used to say "cells exist in other fixtures; to be verified rather than assumed". Verified, and that sentence
+was wrong for this branch: no fixture in `game/tests/duel_harness/` places card 2700 anywhere. Every occurrence of the
+number 2700 in the fixtures I checked (`st_attack_meta.json`, `deadlane_2710_2611_battle.json`, `p1_b27.json`,
+`c16_2902_noatk.json`, `hero19_missing4.json`, `zz_3916_dreadmaster.json`) is an ATK value, not a card id.
+
+**The clause is implemented.** "This card can attack all monsters your opponent controls once each" is read as an
+attack-count cap in `CustomEffectsMonsters1.max_attacks` (`custom_effects_monsters_1.gd:3184`), which returns 5 for
+`cid in [2546, 2676, 2700]` (`:3203`). So 2700 is not a dead card for this clause, and it needs no fix on the strength of
+the code.
+
+**Why a board cell was needed at all.** Two attacks in one Battle Phase cannot be written in this instrument.
+`st_native`'s `attack` op refuses unless the attacker's phase is a main phase 2 or 4 (`duel_harness.gd:9218`), and after
+the first attack the phase is 3 (Battle), so the second `attack` step guard-fails. Bumping the turn between them does not
+work either, because `next_turn` resets the per-turn attack bookkeeping the clause is about. `p0.canatk` reads
+`CustomCardEffects.can_attack`, the custom predicate, not this counter. So the count itself is the measurable claim, and
+the instrument lane added the reader for it.
+
+**MEASURED GREEN.** `pN.maxatk.Z` (`duel_harness.gd:11342`, reading `CustomCardEffects.max_attacks`, the function the
+engine's own extra-attack accounting calls) is on this branch. `deadlane_2700_asura_priest.json`:
+
+| cell | board | claim | result |
+| --- | --- | --- | --- |
+| main | 2700 beside two opponent monsters | `p0.maxatk.0 == 5` | **GREEN** |
+| control | 40 Celtic Guardian on the same board | `p0.maxatk.0 == 1` | **GREEN** |
+
+`--control`: `controls=2 caught=2 holes=0`, `asserted=2`. Both cells carry `allow_static_expect: true`, because a
+maxatk claim is a board property and the act changes nothing: without it the harness returns UNMEASURED ("every
+asserted key already held its expected value before the act"), which is correct behaviour and reads like a failure.
+
+The instrument commit is on this branch as a **cherry-pick** `9d9f1b4a` (source `969a6d13`). It conflicted in one place
+and the resolution is worth knowing before the merge: their commit also refactors the `counter` key to
+`_counter_read(duel, p, q)`, which this branch does not have, so I kept this branch's
+`CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")` line and took only the `maxatk` block.
+
+**Card deviation, LOW severity, recorded and NOT fixed: the cap is 5, the text says "all monsters".**
+`max_attacks` returns a flat 5 for 2700 (`custom_effects_monsters_1.gd:3203`), while the printed text is "This card can
+attack all monsters your opponent controls once each". Below six opposing monsters the two agree, because a monster with
+no legal target cannot declare an attack and the surplus declarations are inert. At six or more, the flat cap is one
+attack short: the sixth monster is never attacked, so the card does something the text does not say. A fix means
+returning the opponent's monster count instead of 5 for this id, which also touches 2546 and 2676 if they share the
+line, so it needs its own arm and its own cell. It is an edge case and not a change for this pass; it is written here so
+it is not rediscovered as a surprise.
+
+### 11o. 2777 Twin-Headed Wolf - dead card confirmed with a cell, and the hook it needs
+
+Printed: "While you control another Fiend monster, negate the effects of Flip monsters destroyed by battle with this
+card." The card's own comment says it is not implemented (`custom_effects_monsters_1.gd:147`), and the cell now measures
+both halves of that.
+
+`deadlane_2777_twin_headed_wolf.json` (two cells):
+
+| cell | board | result |
+| --- | --- | --- |
+| main | 2777 + La Jinn (a second Fiend) attacks a face-down 461 The Immortal of Thunder | **RED** - `expected p1.lp == 8000.0, got 6000` |
+| control | the same attack with **no** second Fiend, so the clause is off | **GREEN** - `p1.lp == 6000`, the FLIP resolved |
+
+The 6000 is the FLIP doing its work: 8000 + 3000 (the gain) - 5000 (the rider that takes 5000 when the card leaves the
+field). So the control is not only a control, it is the proof that this Flip effect runs at all and that the number the
+main cell wants (8000) is a number only the negation could produce.
+
+The Fiends are measured, not remembered: `p0.race` reads 3 for 2777, 3 for La Jinn (378) and 3 for Summoned Skull (21),
+2 for Dark Assailant (240) and 19 for 461 (`probe_2777_race_and_flip.json`, a probe whose deliberately bogus expects
+print the values).
+
+**Why this is queued and not fixed in this pass.** The negation has to suppress a NATIVE Flip effect. 461's flip is the
+engine's own effect-table row, not a custom handler, so the negation hooks that exist do not reach it:
+`on_destroyed`'s negation branch (`custom_card_effects.gd:1325`, where Ha Des 2744, Ultimate Obedient Fiend 2922 and
+Baou 3052 live) only stops the CUSTOM `on_destroyed` handlers, and it runs after the flip has already resolved - the
++3000 is on the board before the destroy. The flip dispatch itself is in the port: `duel_port_m.gd:1594` calls
+`CustomCardEffects.on_summon_or_flip(..., "flipped")` and the native row runs through the engine's effect table.
+
+So a fix needs three things this lane cannot add in one additive function: a guard at the engine's flip resolution
+point, a "destroyed by battle with 2777" record taken at damage calculation (the condition is not knowable at flip
+time without it), and the "another Fiend" read from the board. That is ported-engine work; the cells are written and
+waiting for it.
 
 ### 11n. 2762 Serpentine Princess - `seq`'s bounce cannot reach it
 
