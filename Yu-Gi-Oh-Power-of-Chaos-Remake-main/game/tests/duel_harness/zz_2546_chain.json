@@ -1,0 +1,63 @@
+{
+  "scenarios": [
+    {
+      "name": "2546 Dark Paladin: the chain negates the opponent's Spell, and the declared row destroys the second opponent monster while the first stays",
+      "note": "Text: When a Spell Card is activated (Quick Effect): You can discard 1 card; negate the activation, and if you do, destroy it. Route copied from 2926 Jar Robber, the corpus's chain-negate cell: the gate is driven by a declared ctx (event chain_negate, is_spell true, chain_p 1 = the opponent) plus a chain_entry pointing at the negated Spell's zone. The target pick is a declare dialog, so the row is declared with declare_picks [1] = the second candidate. The negated Spell sits in P1's S/T slot 0 and chain_entry names slot 0, the same shape 2926 uses.",
+      "field": [
+        [
+          {"card": 2546, "zone": 0, "c": 0}
+        ],
+        [
+          {"card": 1010, "zone": 5, "c": 1},
+          {"card": 37, "zone": 0, "c": 0},
+          {"card": 426, "zone": 1, "c": 0}
+        ]
+      ],
+      "act": {
+        "p": 0,
+        "card": 2546,
+        "loc": "field",
+        "z": 0,
+        "kind": "activate",
+        "frames": 240,
+        "ctx": {"event": "chain_negate", "is_spell": true, "chain_p": 1, "target_link": 0, "other": 1},
+        "chain_entry": {"p": 1, "z": 0}
+      },
+      "declare_picks": [1],
+      "expect": {
+        "p1.field.1": 0,
+        "p1.field.0": 37
+      }
+    },
+    {
+      "name": "CONTROL 2546: the chain negates MY OWN Spell (chain_p 0), so the card is not activatable",
+      "note": "Red-before on the same board: only chain_p moves from 1 to 0, which is the opponent-vs-self distinction the can_activate arm tests. The card must not be offered, and the resolve is skipped so nothing can be destroyed by a drive that should not exist.",
+      "field": [
+        [
+          {"card": 2546, "zone": 0, "c": 0}
+        ],
+        [
+          {"card": 1010, "zone": 5, "c": 1},
+          {"card": 37, "zone": 0, "c": 0},
+          {"card": 426, "zone": 1, "c": 0}
+        ]
+      ],
+      "act": {
+        "p": 0,
+        "card": 2546,
+        "loc": "field",
+        "z": 0,
+        "kind": "activate",
+        "frames": 240,
+        "ctx": {"event": "chain_negate", "is_spell": true, "chain_p": 0, "target_link": 0, "other": 1},
+        "chain_entry": {"p": 1, "z": 0}
+      },
+      "expect_can": false,
+      "skip_resolve": true,
+      "expect": {
+        "p1.field.0": 37,
+        "p1.field.1": 426
+      }
+    }
+  ]
+}
