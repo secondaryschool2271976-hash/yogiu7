@@ -1,0 +1,52 @@
+{
+ "_note": "SPOT CHECK, not a fix: does the engine produce the printed behaviour with no code naming the id? 491 Hoshiningen: increase the ATK of all LIGHT monsters by 500. Sparkman (2566) is LIGHT, 1600 ATK, so zone 1 reads 2100 with Hoshiningen face-up and 1600 without it. No code in the tree names 491.",
+ "scenarios": [
+  {
+   "name": "491 PROBE: Hoshiningen face-up with a LIGHT monster beside it - ATK should read 1600 + 500",
+   "field": [
+    [
+     {
+      "card": 491,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2566,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 2100
+   }
+  },
+  {
+   "name": "491 CONTROL: the same LIGHT monster with no Hoshiningen - ATK should read its printed 1600",
+   "field": [
+    [
+     {
+      "card": 2566,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1600
+   }
+  }
+ ]
+}

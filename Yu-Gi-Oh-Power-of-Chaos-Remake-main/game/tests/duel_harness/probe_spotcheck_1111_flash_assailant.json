@@ -1,0 +1,26 @@
+{
+ "_note": "SPOT CHECK, not a fix. 1111 Flash Assailant: decrease ATK and DEF by 400 for every card in your hand. Printed ATK 2000, five-card opening hand, so the behaviour reads 0. Asserting 0 on purpose: if it does not run, the failure line prints the actual ATK, which is evidence either way.",
+ "scenarios": [
+  {
+   "name": "1111 PROBE: Flash Assailant face-up with the opening hand - ATK should read 2000 minus 400 per card",
+   "field": [
+    [
+     {
+      "card": 1111,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "_note": "SPOT CHECK, not a fix. 1249 Cyber Harpie: this card is treated as Harpie Lady. Uses the harness isnamed reader, which asks the game name resolution. Cell 2 is the control so a green cannot come from the reader always answering true. RESULT AT 544da468: cell 1 RED, cell 2 GREEN, so the engine does not treat 1249 as Harpie Lady and 1249 stays in the audit list.",
+ "scenarios": [
+  {
+   "name": "1249 PROBE: Cyber Harpie on the field counts as named Harpie Lady",
+   "field": [
+    [
+     {
+      "card": 1249,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.isnamed.0.Harpie Lady": true
+   }
+  },
+  {
+   "name": "1249 CONTROL: Elemental HERO Avian does not count as named Harpie Lady",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.isnamed.0.Harpie Lady": false
+   }
+  }
+ ]
+}
