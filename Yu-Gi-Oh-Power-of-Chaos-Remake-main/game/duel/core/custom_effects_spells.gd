@@ -21,7 +21,7 @@ const IDS: Array[int] = [
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
 	3615, 3697, 3698, 3900, 3915, 3902,
-	3236, 3282, 3284, 3285, 3290, 3299, 3295
+	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185
 ]
 
 
@@ -536,6 +536,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.count_faceup_id(duel, p, 2555) > 0
 	if cid == 3295: # Neos Fusion: a Neos-material Fusion of exactly 2 in the Extra Deck, both in my hand, Deck or field
 		return not _nf_targets(duel, p).is_empty()
+	if cid == 3185: # Heroic Envoy: a "Heroic" MONSTER in the Deck, once per turn
+		return CustomDuelOps.can_hopt(duel, p, 3185, 1) and not _he_deck_monsters(duel, p).is_empty()
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -1056,6 +1058,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3282: # Feather Shot: the target's attack count, and every other monster of mine locked out of attacking
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) == 2555, true, false, func(pick) -> void:
 			_fs_grant(duel, p, int(pick["z"])))
+		return true
+	if cid == 3185: # Heroic Envoy: the Deck search. The GY clause has no hook: named gap, see the helper's comment.
+		CustomDuelOps.mark_hopt(duel, p, 3185, 1)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "heroic"), true, func(hi: int) -> void:
+			if hi >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, hi)
+				CustomDuelOps.shuffle_deck(duel, p))
 		return true
 	if cid == 3295: # Neos Fusion: send the two materials from hand, Deck or field to the GY, then Special Summon it
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _nf_sources(d, p, CustomDuelOps.raw_id(d, idx)).size() == 2, true, func(fi: int) -> void:
@@ -3562,3 +3571,20 @@ static func _nf_fuse(duel, p: int, fi: int) -> void:
 	# same flag Millennium Ankh and Non Aggression Area read, which carries no archetype exception. Set AFTER the
 	# summon above or the card blocks the monster it just brought out.
 	CustomDuelOps.set_pflag_net(duel, p, "cannot_summon_until_turn", CustomDuelOps.turn_number(duel))
+
+
+## Heroic Envoy (3185): "Add 1 "Heroic" monster from your Deck to your hand." The name test is the one Heroic Chance
+## (3659) already uses, so a "Heroic" Spell such as Heroic Chance itself is not a legal pick: the word MONSTER in the
+## text is the filter, and the negative cell is what proves the filter is there.
+## NAMED GAP: the second clause ("If your LP are 500 or less: You can banish this card from your GY, then target 1
+## "Heroic" card in your GY; add it to your hand") is NOT implemented. It is an effect the player activates from the
+## Graveyard, and this engine only resolves a Graveyard card through an event trigger (the resolve_chain_link calls in
+## CustomCardEffects), never on the player's own initiative, so there is no hook to register it on. The once-per-turn
+## mark is written for the Deck effect only; the two effects have separate once-per-turn uses in the printed text.
+static func _he_deck_monsters(duel, p: int) -> Array:
+	var out: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, i)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.name_matches(duel, idx, "heroic"):
+			out.append(idx)
+	return out
