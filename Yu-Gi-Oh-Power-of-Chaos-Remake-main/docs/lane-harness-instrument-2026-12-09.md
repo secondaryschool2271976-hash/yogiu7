@@ -255,3 +255,21 @@ step, which is the engine's rule and not a missed click.
 * A declared `answers: [0]` on the trap cell went UNUSED: the click consumed the window, so nothing was left
   for the answer or the tail to take. That is the separation worth keeping in mind - the click is what
   resolves a designate window, and an answer only steps in when no click lands.
+
+### `designate_frames` is retired, and the old print lied about it
+
+The designate click now runs for the whole step, so the key is no longer read and a cell that still
+carries it is rejected as `UNKNOWN STEP KEY 'designate_frames'`. The retirement print also used to say
+"fed 30 frame(s)" because it printed the configured number instead of the frames actually fed: on a
+200-frame step the click was fed 200 times and the line still said 30, which read as "the click retired
+after 30 frames". It now prints the real count: `DESIGNATE fed 200 frame(s) of click to p1 loc5 i0 ...,
+the whole step`. A lane that saw "fed 30 frame(s)" on harness md5 b27460d6 was reading that stale text,
+not a retired click.
+
+### PF16: `act.card` must be declared in hand
+
+The pre-flight rejects a cell whose `act.card` is not in the acting player's hand, even when the step
+activates that card from a zone: `act.card=1004 loc='hand' :: the card is not declared in hand`. A
+flip-activation cell therefore declares the card in `hand` as well as placing the set copy in the field,
+or the act stops before it does anything and the cell measures nothing. Measured 2026-12-09 on
+`lane_hi_remove_trap_1004.json`.
