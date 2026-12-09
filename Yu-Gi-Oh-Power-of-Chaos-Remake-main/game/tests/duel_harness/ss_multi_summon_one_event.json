@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "MULTI one resolution summons TWO Sacred Cranes from the banished pile: both land in their own zone, so a dedupe keyed on the summon must let both dispatches through",
+   "note": "Control for the summon-trigger dedupe, on the pile route. Two copies of 3116 Sacred Crane are banished; Dimension Fusion 2547 summons both in one resolution, into zones 0 and 1. The guard is keyed on (player, zone, card, kind), so the second summon is a different key and must fire. What this cell asserts is the two LANDINGS, deliberately not two draws: declaring two cards in deck_top is the known trap (the route skips the Deck summon and duplicates the activating monster), and 3116 draws only once per copy anyway, so a draw count would measure the fixture rather than the guard. Dispatch counts belong in the print, not in the claim.",
+   "hand": [
+    [
+     2547
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1504
+    ],
+    []
+   ],
+   "banish": [
+    [
+     3116,
+     3116
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2547,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3116,
+    "p0.field.1": 3116
+   }
+  },
+  {
+   "name": "MULTI CONTROL one Sacred Crane banished: exactly one summon, zone 1 stays empty",
+   "note": "The control for the cell above: with a single copy there is one dispatch and one landing, so a green above cannot come from the fixture always filling two zones.",
+   "hand": [
+    [
+     2547
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1504
+    ],
+    []
+   ],
+   "banish": [
+    [
+     3116
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2547,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3116
+   }
+  }
+ ]
+}
