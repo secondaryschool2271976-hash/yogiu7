@@ -94,7 +94,7 @@
    }
   },
   {
-   "name": "DH335 CONTROL (expect_fail): WITH 2576 expecting Uria destroyed",
+   "name": "DH335 CONTROL: WITH 2576 expecting Uria destroyed",
    "hand": [
     [],
     [
@@ -140,7 +140,7 @@
      }
     ]
    },
-   "expect_fail": true
+   "role": "control"
   }
  ]
 }
