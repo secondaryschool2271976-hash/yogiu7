@@ -43,7 +43,7 @@ const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 256
 ## (3256 is already in HERO_IDS and is already offered there: a separate pre-existing leak this lane does not touch).
 ## name_matches("masked hero") would answer the same through its printed-name fallback (CardDB name, lowercased); the
 ## ID list is used so the clause does not depend on a DB lookup for a pool row.
-const MASKED_HERO_IDS := [3249, 3256, 3625, 3660, 3685, 3686]
+const MASKED_HERO_IDS := [3249, 3256, 3625, 3660, 3685, 3686, 3707]
 
 
 ## True for a monster whose printed name contains "HERO": every HERO_IDS entry plus the Masked HERO rows.
