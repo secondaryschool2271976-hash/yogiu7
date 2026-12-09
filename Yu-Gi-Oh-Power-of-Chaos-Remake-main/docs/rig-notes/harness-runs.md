@@ -51,3 +51,16 @@ scratch file out of the commit. One cell that shows the change is enough; the
 trailer and CENSUS lines are what prove the accounting.
 
     grep -E '^== CELL |^== CENSUS|^== TRAILER' run.log
+
+## A fresh worktree will not boot until it is imported once
+
+`git worktree add` gives you the files and no `.godot` cache, so the global class registry is empty: every
+`class_name` fails to parse (`BuildInfo`, `Layout`), the autoloads fail to instantiate, and `platform_input.gd:155`
+then spins on `_screen_host` being Nil - 18,642 error lines in 20 seconds and no harness output at all. Measured
+2026-12-09 on a fresh worktree at ed989a6f; it is the worktree, not the tip and not the harness.
+
+Cure, once per worktree, before the first run:
+
+    /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --import
+
+Seventeen seconds on this box. After it the harness runs normally on that worktree.
