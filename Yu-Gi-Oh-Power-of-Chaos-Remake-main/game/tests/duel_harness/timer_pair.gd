@@ -98,9 +98,6 @@ func _run() -> void:
 			# --shot: one screenshot of the result screen this client is showing. Needs a real renderer
 			# (xvfb-run, not --headless), because a headless viewport has nothing to read.
 			_shot = true
-			# El aviso de puntos del modo ranked se pinta encima del cartel durante 5 s y lo tapa:
-			# se espera a que se retire para fotografiar la pantalla tal como la ve el jugador.
-			await get_tree().create_timer(6.5).timeout
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
 			var img: Image = get_viewport().get_texture().get_image()

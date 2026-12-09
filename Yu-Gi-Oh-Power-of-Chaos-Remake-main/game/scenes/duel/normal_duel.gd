@@ -1811,6 +1811,25 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	banner.text = _text
 	Game.record_duel_result(2 if lost else 1)
 	RankedDuel.settle_forfeit(get_instance_id(), lost)
+	# El aviso de puntos del modo ranked se pinta en una capa por encima de la escena y tapaba el
+	# motivo del final durante sus 5 s. Se coloca el cartel DEBAJO del aviso, y despues de crearlo:
+	# el aviso nace en settle_forfeit, asi que antes de esa llamada todavia no tiene tamaño.
+	if is_instance_valid(Online):
+		var notice_rect: Rect2 = Online.top_notice_rect()
+		if notice_rect.size.y > 0.0:
+			# El aviso se pinta mas alto que el rectangulo que declara, y esa altura cambia entre
+			# partidas: colgar el cartel de su borde inferior lo dejaba medio tapado. Va a la banda
+			# libre de abajo, debajo del cuadro de repeticion, que es sitio fijo y no depende del aviso.
+			banner.position.y = 474.0
+	# El cartel cae sobre el tablero, y el tablero no es un fondo liso: una banda oscura detras lo
+	# mantiene legible sobre el arte y sobre el borde del cuadro de repeticion.
+	var backing := ColorRect.new()
+	backing.position = Vector2(banner.position.x, banner.position.y - 2.0)
+	backing.size = Vector2(banner.size.x, banner.size.y)
+	backing.color = Color(0.0, 0.0, 0.0, 0.78)
+	backing.z_index = 94
+	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backing)
 	if _visual != null:
 		_visual.end_banner = ""
 		_visual._shade_on = true

@@ -1407,6 +1407,14 @@ func show_top_notice(text: String, seconds := 7.0) -> void:
 			_top_notice.hide())
 
 
+## El cartel de fin de partida se coloca DEBAJO de este aviso: el aviso de puntos vive en una
+## CanvasLayer por encima de la escena y tapaba el motivo del final durante sus 5 s.
+func top_notice_rect() -> Rect2:
+	if _top_notice == null or not is_instance_valid(_top_notice) or not _top_notice.visible:
+		return Rect2()
+	return Rect2(_top_notice.position, _top_notice.size)
+
+
 func _edition_label(g: String) -> String:
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	if lang == "a":
