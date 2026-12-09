@@ -1772,6 +1772,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			# replays keep the automatic pick.
 			var eq_pred: Callable = _equip_target_pred(p, cid)
 			var eq_on_pick: Callable = func(tgt: Dictionary) -> void:
+				if wiseman_negates_equip_target(duel, p, z, tgt):
+					return
 				CustomDuelOps.link_equip(duel, p, z, tgt["p"], tgt["z"])
 				CustomDuelOps.apply_equip_flags(duel, cid, int(tgt["p"]), int(tgt["z"]))
 				if cid == 2756:
@@ -3012,6 +3014,29 @@ static func _equip_target_pred(p: int, cid: int) -> Callable:
 
 static func _choose_equip_target(duel, p: int, cid: int) -> Dictionary:
 	return CustomDuelOps.choose_zone(duel, p, _equip_target_pred(p, cid), true, false)
+
+
+## 2731 Frontier Wiseman: "Negate any Spell effects that target a Warrior-Type monster you control, and if you do,
+## destroy that card." The PROTECTION half already exists - the continuous pass writes spell_immune on the controller's
+## Warrior-Type monsters (custom_effects_monsters_1.gd:2994) and destroy_zone honours it. This is the DESTRUCTION half,
+## and it lives here because only the Spell activation path knows which Spell targeted the monster. ONE call site: the
+## equip pick callback in resolve(). It is on the shared Spell activation path, so any lane that merges this should
+## re-run the spells lanes' equip cells: the arm can only fire when the target's controller has a face-up 2731 and the
+## target is a Warrior-Type monster, which is the same condition the protection uses.
+static func wiseman_negates_equip_target(duel, caster_p: int, st_z: int, tgt: Dictionary) -> bool:
+	var tp: int = int(tgt.get("p", -1))
+	var tz: int = int(tgt.get("z", -1))
+	if tp < 0 or tz < 0 or tz >= 5:
+		return false
+	if CustomDuelOps.is_skill_drain_active(duel):
+		return false
+	if CustomDuelOps.find_zone_of_id(duel, tp & 1, 2731, true) < 0:
+		return false
+	var tidx: int = CustomDuelOps.zone_idx(duel, tp & 1, tz)
+	if tidx == 0 or CustomDuelOps.monster_race(duel, tidx) != 15: # 15 = Warrior
+		return false
+	CustomDuelOps.destroy_zone(duel, caster_p & 1, st_z)
+	return true
 
 
 ## Contract with the Abyss (3053, c69035382): any DARK Ritual Monster in the hand, materials from the hand or field whose Levels add up EXACTLY to its Level.

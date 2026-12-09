@@ -354,7 +354,7 @@ card that measures what the existing handler actually does.
 | 2665 | Thestalos the Firestorm Monarch | needs a Tribute Summon (same step as 2701) |
 | 2701 | Great Long Nose | needs a Tribute Summon: seq's normal_summon has no Tribute path (run prints mask=0x0) |
 | 2739 | Twin-Headed Behemoth | needs a destroy step in seq (section 11l) |
-| 2731 | Frontier Wiseman | needs a working equip-activation route (section 11l) |
+| 2731 | Frontier Wiseman | **FIXED + MEASURED** - the destruction half is written in `custom_effects_spells.gd` (section 11m) |
 | 2762 | Serpentine Princess | needs a return-from-field-to-Deck step; `seq`'s bounce returns to the hand |
 | 2777 | Twin-Headed Wolf | needs a Flip monster destroyed by battle with it while another Fiend is out |
 | 2700 | Asura Priest | cells exist in other fixtures; to be verified rather than assumed |
@@ -544,27 +544,47 @@ did not move, so the Spell's effect WAS negated, but the Axe is still in the Spe
 false. The printed text is "Negate any Spell effects that target a Warrior-Type monster you control, and if you do,
 destroy that card." So the negation half works and the destruction half does not.
 
-`deadlane_2731_frontier_wiseman.json` holds both cells: the main cell asserts `p0.grave.has:3016` and `p0.atk.1 == 2300`
-and reads RED on the Graveyard claim only, and the control (no Wiseman, same Axe) reads GREEN as a control with
-`got 2800`. NOT FIXED YET: I have not written the arm, and the honest reading is "negated but not destroyed" rather
-than "the card does nothing".
+`deadlane_2731_frontier_wiseman.json` holds both cells: the main cell asserts `p0.grave.has:3016` and `p0.atk.1 == 2300`,
+and the control (no Wiseman, same Axe) asserts the ATK rise and reads GREEN as a control with `got 2800`. On the
+unpatched tree the main cell reads **RED** on `expected p0.grave.has:3016 == true, got false` - the honest reading was
+"negated but not destroyed", not "the card does nothing". That half is now written; see 11m.
 
-Both are queued with the reason rather than half-measured.
+**2739 Twin-Headed Behemoth** is still queued behind the destroy step.
 
-### 11m. 2731's missing half, and where it has to be written
+### 11m. 2731's destruction half - FIXED and MEASURED
 
-The destruction half is not a monsters_1 change. 2731 is implemented only as protection: the enforce pass at
+The destruction half was not a monsters_1 change. 2731 was implemented only as protection: the enforce pass at
 `custom_effects_monsters_1.gd:2994` sets `spell_immune` on Warrior-Type monsters while Wiseman is face-up, and
-`custom_duel_ops.gd:2952` keeps such a monster from being destroyed by Spell effects. Nothing anywhere negates a Spell
-and destroys it: `custom_card_effects.gd` has no `negate*` function at all, and `custom_duel_ops.gd` only ever asks
+`custom_duel_ops.gd:2952` keeps such a monster from being destroyed by Spell effects. Nothing anywhere negated a Spell
+and destroyed it: `custom_card_effects.gd` has no `negate*` function at all, and `custom_duel_ops.gd` only ever asks
 whether a zone is immune.
 
-So the fix belongs in the Spell activation path - `custom_effects_spells.gd` (or the activation resolver in
-`custom_card_effects.gd`), not in this lane's file. The arm would be: on a Spell that targets a Warrior-Type monster,
-when its controller's opponent controls a face-up 2731, negate the effect and destroy the Spell card. The cell is
-already written and waiting: `deadlane_2731_frontier_wiseman.json` asserts `p0.grave.has:3016` with
-`p0.atk.1 == 2300`, and the control (no Wiseman) shows the same Axe equipping for 2800. Routed rather than written here,
-because a negation hook touches every Spell activation and belongs to the lane that owns that file.
+The fix is `wiseman_negates_equip_target(duel, caster_p, st_z, tgt)` in `custom_effects_spells.gd`, with **one call
+site**: the first line of the equip pick callback `eq_on_pick` inside `resolve()`, which returns before `link_equip`
+when the arm fires. The condition is the same one the protection uses - the target's controller controls a face-up 2731
+(`find_zone_of_id(..., 2731, true)`), the target zone is a face-up monster whose race is Warrior (15) - plus a
+Skill Drain guard, because a negated Wiseman must not negate. When it fires it destroys the Spell card itself with
+`destroy_zone(duel, caster_p, st_z)` and the equip never links.
+
+Measured, in `deadlane_2731_frontier_wiseman.json`, on this branch (`54d2c73b` + the fix):
+
+| run | result |
+| --- | --- |
+| unpatched main cell | **RED** - `expected p0.grave.has:3016 == true, got false` |
+| patched main cell | **GREEN**, `asserted=4` - `after: field={0: "2731@1600", 1: "37@2300"} gy=[3016]` (ATK unmoved AND the Axe in the Graveyard) |
+| patched control (no Wiseman, same Axe) | **GREEN** - `got 2800`, Axe equipped |
+
+`--control` on the patched tree: `controls=2 caught=2 holes=0`.
+
+Two limits stated plainly:
+
+- **Scope of the arm.** It fires on the equip branch of this file's `resolve()`, which is the route every equip Spell in
+  the switch takes (3016 Gravity Axe among them). It does not cover a Spell that targets a Warrior outside that branch,
+  because no other Spell activation path in this file hands me the target. The card's printed text is wider than the
+  arm; what the cell measures is the equip route, and that is what "GREEN" here means.
+- **Shared path.** The arm sits on the shared Spell activation path. Any lane that merges this should re-run the spells
+  lanes' equip cells; it can only fire when the target's controller has a face-up 2731 and the target is a Warrior-Type
+  monster.
 
 ### 11n. 2762 Serpentine Princess - `seq`'s bounce cannot reach it
 
