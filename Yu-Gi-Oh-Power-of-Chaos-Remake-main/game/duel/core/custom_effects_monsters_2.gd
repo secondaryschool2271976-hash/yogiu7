@@ -447,8 +447,14 @@ static func _fenrir_finish(duel, p: int, cid: int, loc: int, slot: int, a: int, 
 		return -1
 	var hi: int = maxi(a, b)
 	var lo: int = mini(a, b)
-	CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, hi)
-	CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, lo)
+	# Necrovalley (2846): the two banishes are the whole of this summon ("can only be Special Summoned by removing
+	# 2 WATER monsters in your Graveyard from play"), so a refused banish must not leave a free Special Summon
+	# behind. hi is banished first because it is the higher pile index: taking it out does not shift lo.
+	# Fenrir prints no once-per-turn, so there is no mark to hold back on a refused banish.
+	if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, hi) <= 0:
+		return -1
+	if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, lo) <= 0:
+		return -1
 	var z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 	if z >= 0:
 		# The deferred finish skips the special_summon wrapper tail: run it here (harmless if it also runs after a synchronous call).
@@ -4961,8 +4967,15 @@ static func _flash_banish(duel, p: int, names: Array, left: int, done: Callable)
 		if gi < 0:
 			done.call(false)
 			return
-		names.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)))
-		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		var gi_id: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi))
+		# The three names are one price with the self-banish, so a refused banish must not count this name as paid:
+		# record the name only once the move has landed, and stop the sequence when it has not. Reached in practice
+		# through the pile-entry refusal, not through the Necrovalley guard (the self-banish above already refuses
+		# the whole effect under Necrovalley before this runs).
+		if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi) <= 0:
+			done.call(false)
+			return
+		names.append(gi_id)
 		_flash_banish(duel, p, names, left - 1, done))
 
 
