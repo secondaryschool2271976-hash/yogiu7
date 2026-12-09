@@ -1,9 +1,24 @@
-## قاعدة ثابتة: رابط التحديث من ميديا فاير
+## ميديا فاير — الطريقة اللي بتشتغل (مقاسة 2026-12-09)
 
-**رابط التحديث داخل اللعبة لازم يكون صفحة ميديا فاير. ممنوع جيت هاب كرابط تحديث للاعب.**
-الرفع على ميديا فاير من المتصفح (cloud browser) والحساب مسجل دخول: `secondaryschool2271976@gmail.com`.
-اللعبة بتفتح اللينك في متصفح الموبايل (`update_feed.gd` → `OS.shell_open`)، فصفحة `/file/<key>/<name>/file` كفاية.
-**سقف أداة الرفع عندنا 26214400 بايت** — دي مشكلة عندنا بنحلها، مش سبب نغيّر الوجهة.
+**قاعدة ثابتة:** رابط التحديث في اللعبة لازم صفحة ميديا فاير. ممنوع جت هاب.
+الحساب: `secondaryschool2271976@gmail.com`.
+**سقف 26214400 بايت ده سقف أداتنا، مش سقف ميديا فاير.** ميديا فاير بتاخد 112 ميجا في نداء واحد.
+
+**الطريقة (بعد ما تسحب `session_token` من المتصفح مرة واحدة):**
+1. `POST https://www.mediafire.com/api/1.5/user/get_action_token.php` — `type=upload&lifespan=1440&response_format=json&session_token=<session>` → `action_token`.
+2. `POST .../upload/check.php` — `uploads=[{filename,folder_key:"myfiles",size,hash(sha256),resumable:"yes",preemptive:"yes"}]` → `upload_url` وعدد الوحدات.
+3. `POST https://www.mediafireuserupload.com/api/upload/simple.php?response_format=json&session_token=…&folder_key=myfiles&action_on_duplicate=resolve` — `Content-Type: application/octet-stream` + `X-Filename`/`X-Filesize`/`X-Filehash`/`X-Filetype`، والبايتس في الـbody. **112 ميجا في 8.2 ثانية، نداء واحد، مفيش تقطيع.**
+4. `POST .../upload/poll_upload.php?key=…` → الـquickkey النهائي.
+
+**المشاكل اللي ضيّعت ساعتين، وكل واحدة فيهم شكلت زي حاجة تانية:**
+- **`jq -r` بيزوّد newline، فالتوكن بقى 145 حرف بدل 144.** ميديا فاير بترد "expired or invalid"، والرد ده بيقرا كإن التوكن غلط. **`tr -d '\r\n '` قبل أي استخدام.**
+- **`app.mediafire.com` هو الـSPA، مش الـAPI.** بيرجع صفحة HTML أو 405. الـAPI على `www.mediafire.com/api/1.5/` بس.
+- **`fetch` من صفحة app لـwww بيفشل CORS.** الحل: الـnavigation بيرجّع JSON عادي.
+- **التوكن في الـbody مش في الكوكيز.** و`session_token` مخزّن httpOnly، فمش بيتقرا من الصفحة.
+- **الـ`upload_key`/`unit_size`/`bitmap` في الـbundle هي المسار القديم.** اللي بيشتغل هو `action_token`.
+- **بعد الرفع التوكن بيموت** — `error 105`. استخدمه مرة واحدة.
+
+**الشحنة اللي اترفعت بالطريقة دي:** `PowerOfChaos-Android(11).apk`، quickkey `u0w855okj499wqz`، 112,582,240 بايت، sha256 `57651ae70e8c172ddc2ed580ed1af596cdbab4fa66c60ffe5a575dfc87e263b8` — نُزّل من الصفحة العامة وطابق الـAPK بالحرف.
 
 ---
 
@@ -109,6 +124,15 @@
 > `game/autoload/update_feed.gd:15` (`DEFAULT_FEED_URL`) is where the app **fetches the feed JSON from**, not the download link. The download address is the `url` field inside that JSON, and `open_download()` hands it to `OS.shell_open`, so the player's browser loads it. A MediaFire `/file/<quickkey>/<filename>/file` page works as that target; the download href inside the page does not (new host and signature per load), so never bake a download host into the feed.
 
 **تصحيح لبند المرآة:** الجملة «رفع المتصفح بيرفض > `26214400` بايت» هي حد **أداتنا** (`cloud_browser upload-file`)، مش حد ميديافاير. الحساب مسجل دخول، وصفحة الرفع بتاعت ميديافاير بتاخد ملفات كبيرة. (قياس: رسالة الأداة الحرفية + `docs/ship-notes.md`)
+
+### قواعد اتولدت من الليلة (2026-12-09)
+
+- **قبل ما تقول باتش بيتعارض، اعكس.** `git apply --check` فشل → جرّب `git apply --check --reverse`؛ نجح؟ المحتوى في الشجرة أصلاً والباتش landed. العكسي فشل كمان؟ بص على الـhunk بـ`git diff <base> -- <file>`. والحسم دايمًا عدد أسطر، مش انطباع.
+- **مفيش مرجع في الشجرة مش معناه مش بيتنفذ.** الـdispatch بالجدول وبالـopcode مش بيبان في grep.
+- **الخلية اللي بتتقال كدليل لازم تكون موجودة على الفرع اللي بتتقال عليه.** `skyscraper_2645_damage_calc.json` مش موجود في أي فرع. البديل `sky2645_battle_atk_undo.json` (md5 `dbef8ea3e2204fb952769b3f1caa2d0e`، 4 خلايا، 4/4 GREEN على `c940839e`) — بيتعاد، فأنضف من الدليل الأصلي.
+- **عدّ المراجع صفر = فرضية، مش finding.**
+- **بيئة الهارنس:** worktree جديد من غير `.godot` cache → Godot بيفشل في الـautoloads ويلف في `platform_input.gd:155` لحد timeout. الحل `godot --headless --path . --import` مرة واحدة (21 ثانية). وأي خلية محتاجة prompt لازم `xvfb-run -a`.
+- **التوكنات والـsecrets:** أي توكن بيتقرا من أداة لازم يتنضّف من الـwhitespace قبل الاستخدام، ويستخدم مرة واحدة، ويتحرق بعدها.
 
 ## 9. الرفع والاستضافة (ميديا فاير)
 
