@@ -1081,6 +1081,18 @@ THE RUN STILL CANNOT READ AS CLEAN. With refusals and no failures the exit line 
 prompt_cells_not_record_only=2` and exits 1. That is deliberate: cells that were never judged must not disappear behind
 a green-looking summary.
 
+## The exit code: 0 measured, 1 failed, 3 not measured
+
+Three codes, and each means exactly one thing:
+
+- `0` every cell that ran was measured and passed.
+- `1` at least one cell failed, or a declared cell never ran, or a cell was refused, or a record-only cell raised events. The `EXIT NONZERO FROM ...` line names which.
+- `3` no failures, and at least one cell was UNMEASURED.
+
+A run that exits 0 has no unmeasured cells. If you see 3 there is nothing to fix in the card, something to fix in the cell: the reason is on the cell's own `== UNMEASURED` line, and it is one of four - the engine asked and nobody answered, the instrument's own guard, the pack hash, or no delta.
+
+3 is its own code rather than another non-zero for one reason: every lane greps for red. If UNMEASURED returned 1, a lane would see a red that is not a card finding and learn to ignore the exit code, and the code would stop carrying information. `EXIT 3 NOT MEASURED` prints the count and the cell names in the same shape as the census.
+
 NOT PORTED ONTO THIS BRANCH: the other lane's refusal for a cell that opens an optional window and declares no answer at
 scenario or step level (`_answer_declaration()` and its key list). Until that lands, such a cell reads PROMPT LEFT OPEN,
 which is a different and still-loud verdict.
