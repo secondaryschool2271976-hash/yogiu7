@@ -1,0 +1,28 @@
+{
+ "scenarios": [
+  {
+   "name": "PASS: seed_deck40 + deck_top puts 2615 at the top of p0's Deck, not in the hand",
+   "seed_deck40": true,
+   "deck_top": [[2615], []],
+   "act": {"kind": "wait_for", "p": 0, "wait": [{"query": "p0.deck.has:2615", "value": true}], "max_frames": 5, "chunk": 1},
+   "expect": {"p0.deck.has:2615": true, "p0.hand.has:2615": false, "p0.decktop": 2615}
+  },
+  {
+   "name": "RED CONTROL: deck_only [[2615],[]] - the opening deal draws the card into the hand and the deck is empty",
+   "deck_only": [[2615], []],
+   "act": {"kind": "wait_for", "p": 0, "wait": [{"query": "p0.hand.has:2615", "value": true}], "max_frames": 5, "chunk": 1},
+   "expect": {"p0.hand.has:2615": true, "p0.deck.has:2615": false}
+  },
+  {
+   "name": "PASS: deck_extra declares 2615 without placing it, so a false deck read is writable",
+   "deck_extra": [[2615], []],
+   "act": {"kind": "wait_for", "p": 0, "wait": [{"query": "p0.deck.has:2615", "value": false}], "max_frames": 5, "chunk": 1},
+   "expect": {"p0.deck.has:2615": false, "p0.hand.has:2615": false, "p0.grave.has:2615": false}
+  },
+  {
+   "name": "RED CONTROL: the same false expect with no declaration - PF20 rejects the fixture before it runs",
+   "act": {"kind": "wait_for", "p": 0, "wait": [{"query": "p0.deck.has:2615", "value": false}], "max_frames": 5, "chunk": 1},
+   "expect": {"p0.deck.has:2615": false}
+  }
+ ]
+}
