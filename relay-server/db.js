@@ -130,6 +130,8 @@ class JsonStore {
       collection: {},
       stats: defaultStats(),
       allCardsUnlocked: false,
+      // Letting other players read and copy your collection is on unless the owner says otherwise.
+      allowCopy: true,
       createdAt: now,
       lastSeenAt: now
     };
@@ -206,6 +208,14 @@ class JsonStore {
     if (decks !== undefined) p.decks = decks;
     p.stats = { ...defaultStats(), ...stats };
     p.lastSeenAt = Date.now();
+    this._persist();
+    return { ...p };
+  }
+
+  async setAllowCopy(playerId, allow) {
+    const p = this.state.players[playerId];
+    if (!p) return null;
+    p.allowCopy = allow !== false;
     this._persist();
     return { ...p };
   }
@@ -393,6 +403,25 @@ class JsonStore {
     return this._formatGiftCode(this.state.giftCodes[code]);
   }
 
+  // Deck share codes: the code is the primary key, so it can never repeat.
+  async publishDeckCode({ code, name = "", deck = {}, playerId = "" }) {
+    if (this.state.deckCodes[code]) return null;
+    const entry = {
+      code,
+      name: String(name || "").slice(0, 60),
+      deck,
+      playerId: String(playerId || ""),
+      createdAt: Date.now()
+    };
+    this.state.deckCodes[code] = entry;
+    this._persist();
+    return entry;
+  }
+
+  async getDeckCode(code) {
+    return this.state.deckCodes[code] || null;
+  }
+
   async listGiftCodes() {
     const list = Object.values(this.state.giftCodes).map((g) => this._formatGiftCode(g));
     list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -470,27 +499,6 @@ class JsonStore {
     return { ok: true, giftCode: this._formatGiftCode(gc) };
   }
 
-  /** A published deck code. The code is the key, so the first publish wins and a second one gets null. */
-  async publishDeckCode({ code, name, deck, playerId = null }) {
-    if (this.state.deckCodes[code]) return null;
-    const entry = {
-      code,
-      name: String(name || ""),
-      deck: deck && typeof deck === "object" ? deck : {},
-      playerId: playerId ? String(playerId) : null,
-      createdAt: Date.now()
-    };
-    this.state.deckCodes[code] = entry;
-    this._persist();
-    return { ...entry, deck: { ...entry.deck } };
-  }
-
-  async getDeckCode(code) {
-    const entry = this.state.deckCodes[code];
-    if (!entry) return null;
-    return { ...entry, deck: { ...entry.deck } };
-  }
-
   async close() {}
 }
 
@@ -546,6 +554,7 @@ class PostgresStore {
       );
       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT TRUE;
       CREATE TABLE IF NOT EXISTS friendships (
         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
         player_b TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
@@ -603,10 +612,11 @@ class PostgresStore {
       CREATE TABLE IF NOT EXISTS deck_codes (
         code TEXT PRIMARY KEY,
         name TEXT NOT NULL DEFAULT '',
-        deck_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-        player_id TEXT,
+        deck_json JSONB NOT NULL,
+        player_id TEXT NOT NULL DEFAULT '',
         created_at BIGINT NOT NULL
       );
+      CREATE INDEX IF NOT EXISTS idx_deck_codes_created ON deck_codes (created_at DESC);
     `);
   }
 
@@ -671,6 +681,7 @@ class PostgresStore {
       collection: row.collection && typeof row.collection === "object" ? row.collection : {},
       stats: { ...defaultStats(), ...(row.stats && typeof row.stats === "object" ? row.stats : {}) },
       allCardsUnlocked: Boolean(row.all_cards_unlocked),
+      allowCopy: row.allow_copy !== false,
       decks: row.decks && typeof row.decks === "object" ? row.decks : {},
       createdAt: Number(row.created_at || 0),
       lastSeenAt: Number(row.last_seen_at || 0)
@@ -778,6 +789,14 @@ class PostgresStore {
         [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), JSON.stringify(decks)]
       );
     return this._rowToPlayer(res.rows[0]);
+  }
+
+  async setAllowCopy(playerId, allow) {
+    const res = await this.pool.query(
+      "UPDATE players SET allow_copy = $2 WHERE player_id = $1 RETURNING *",
+      [playerId, allow !== false]
+    );
+    return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
   }
 
   async listPlayers(query = "", limit = 60) {
@@ -999,6 +1018,33 @@ class PostgresStore {
     return res.rowCount > 0 ? this._rowToGiftCode(res.rows[0]) : null;
   }
 
+  _rowToDeckCode(row) {
+    return {
+      code: String(row.code || ""),
+      name: String(row.name || ""),
+      deck: row.deck_json && typeof row.deck_json === "object" ? row.deck_json : {},
+      playerId: String(row.player_id || ""),
+      createdAt: Number(row.created_at || 0)
+    };
+  }
+
+  // The code is the PRIMARY KEY: a second publish of the same code inserts nothing.
+  async publishDeckCode({ code, name = "", deck = {}, playerId = "" }) {
+    const res = await this.pool.query(
+      `INSERT INTO deck_codes (code, name, deck_json, player_id, created_at)
+       VALUES ($1, $2, $3::jsonb, $4, $5)
+       ON CONFLICT (code) DO NOTHING
+       RETURNING *`,
+      [code, String(name || "").slice(0, 60), JSON.stringify(deck || {}), String(playerId || ""), Date.now()]
+    );
+    return res.rowCount > 0 ? this._rowToDeckCode(res.rows[0]) : null;
+  }
+
+  async getDeckCode(code) {
+    const res = await this.pool.query("SELECT * FROM deck_codes WHERE code = $1", [code]);
+    return res.rowCount > 0 ? this._rowToDeckCode(res.rows[0]) : null;
+  }
+
   async listGiftCodes() {
     const res = await this.pool.query("SELECT * FROM gift_codes ORDER BY created_at DESC");
     return res.rows.map((r) => this._rowToGiftCode(r));
@@ -1125,34 +1171,6 @@ class PostgresStore {
     } finally {
       client.release();
     }
-  }
-
-  _rowToDeckCode(row) {
-    if (!row) return null;
-    return {
-      code: row.code,
-      name: row.name || "",
-      deck: row.deck_json && typeof row.deck_json === "object" ? row.deck_json : {},
-      playerId: row.player_id || null,
-      createdAt: Number(row.created_at || 0)
-    };
-  }
-
-  /** The code is the primary key: ON CONFLICT DO NOTHING is what stops a code from ever repeating. */
-  async publishDeckCode({ code, name, deck, playerId = null }) {
-    const res = await this.pool.query(
-      `INSERT INTO deck_codes (code, name, deck_json, player_id, created_at)
-       VALUES ($1, $2, $3::jsonb, $4, $5)
-       ON CONFLICT (code) DO NOTHING
-       RETURNING *`,
-      [code, String(name || ""), JSON.stringify(deck || {}), playerId ? String(playerId) : null, Date.now()]
-    );
-    return res.rowCount > 0 ? this._rowToDeckCode(res.rows[0]) : null;
-  }
-
-  async getDeckCode(code) {
-    const res = await this.pool.query("SELECT * FROM deck_codes WHERE code = $1", [code]);
-    return res.rowCount > 0 ? this._rowToDeckCode(res.rows[0]) : null;
   }
 
   async close() {

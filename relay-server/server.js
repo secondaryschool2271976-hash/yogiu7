@@ -112,6 +112,21 @@ function searchCards(query, limit = 12) {
 const PORT = Number.parseInt(process.env.PORT || "10000", 10);
 const MAX_ROOMS = Number.parseInt(process.env.MAX_ROOMS || "2000", 10);
 const MAX_PACKET_BYTES = 64 * 1024;
+// Spectators. The host's public snapshot is the only binary frame the relay inspects, and it has to
+// match the bytes the client actually writes: Godot's encode_u16 is little-endian, so type 0xfe10
+// arrives as 0x10 0xfe (measured against the client, not assumed). Getting this backwards would
+// forward the snapshot to the guest, and an unknown packet type ends a duel client's session.
+const PUBLIC_VIEW_TYPE = 0xfe10;
+const PUBLIC_VIEW_HEAD = Buffer.from([PUBLIC_VIEW_TYPE & 0xff, (PUBLIC_VIEW_TYPE >> 8) & 0xff]);
+// The host's heartbeat: two bytes meaning "I am here and nothing changed". A quiet board and a dead
+// emitter look identical from the outside, so without this the viewer cannot tell a duel that is
+// thinking from one that stopped, and it would either cry stale on every pause or never at all.
+const PUBLIC_VIEW_BEAT_TYPE = 0xfe11;
+const PUBLIC_VIEW_BEAT_HEAD = Buffer.from([PUBLIC_VIEW_BEAT_TYPE & 0xff, (PUBLIC_VIEW_BEAT_TYPE >> 8) & 0xff]);
+// A room's spectator list is capped so a popular match cannot turn into a fan-out amplifier.
+const MAX_OBSERVERS_PER_ROOM = 20;
+// How many live matches a watch_list answer carries.
+const MAX_WATCH_LIST = 50;
 const MAX_JSON_BODY_BYTES = 128 * 1024;
 const WAITING_ROOM_TTL_MS = 15 * 60 * 1000;
 const HEARTBEAT_MS = 15 * 1000;
@@ -204,6 +219,39 @@ function normalizeGiftCode(value) {
   return cleaned;
 }
 
+// Deck share codes: uppercase, no spaces or dashes. Same shape the client generates.
+function normalizeDeckCode(value) {
+  if (typeof value !== "string") return "";
+  const cleaned = value.trim().toUpperCase().replace(/[\s_-]/g, "");
+  if (!/^[A-Z0-9]{4,12}$/.test(cleaned)) return "";
+  return cleaned;
+}
+
+// A deck is three lists of card ids. Anything else is refused before it reaches the store.
+function sanitizeDeckPayload(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const limits = { main: 80, fusion: 15, side: 15 };
+  const out = {};
+  let total = 0;
+  for (const zone of ["main", "fusion", "side"]) {
+    const list = value[zone];
+    if (list === undefined) {
+      out[zone] = [];
+      continue;
+    }
+    if (!Array.isArray(list) || list.length > limits[zone]) return null;
+    const ids = [];
+    for (const raw of list) {
+      const id = Number(raw);
+      if (!Number.isInteger(id) || id <= 0 || id > 0xffff) return null;
+      ids.push(id);
+    }
+    out[zone] = ids;
+    total += ids.length;
+  }
+  return total > 0 ? out : null;
+}
+
 function sanitizeCardCode(value) {
   if (typeof value !== "string" && typeof value !== "number") return "";
   const asciiDigits = String(value)
@@ -276,22 +324,6 @@ function sanitizeDeck(raw) {
 function sanitizeDeckName(raw) {
   const n = typeof raw === "string" ? raw.replace(/[\u0000-\u001f]/g, "").trim() : "";
   return n.length >= 1 && n.length <= 40 && n !== "__proto__" ? n : "";
-}
-
-const DECK_CODE_MIN = 4;
-const DECK_CODE_MAX = 12;
-
-/** A deck code is A-Z0-9 only, 4-12 chars, upper-cased so the lookup and the uniqueness ignore case. */
-function normalizeDeckCode(raw) {
-  const code = typeof raw === "string" ? raw.trim().toUpperCase() : "";
-  return new RegExp(`^[A-Z0-9]{${DECK_CODE_MIN},${DECK_CODE_MAX}}$`).test(code) ? code : "";
-}
-
-/** The deck a published code carries: the same three lists an account deck has, without timestamps. */
-function sanitizePublishedDeck(raw) {
-  const d = sanitizeDeck(raw);
-  if (!d) return null;
-  return { main: d.main, fusion: d.fusion, side: d.side };
 }
 
 /** The account's decks: named decks, the three active decks and explicit deletes. */
@@ -562,14 +594,20 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     authProvider: player.authProvider || "guest",
     avatarUrl: player.avatarUrl || "",
     online: isOnline(player.playerId),
-    inMatch: isInMatch(player.playerId),
+    inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
+    // The owner's switch, and only the switch. Every account that never touched it reads true, which
+    // is the default the feature shipped with.
+    allowCopy: player.allowCopy !== false,
     stats: player.stats || {},
     lastSeenAt: player.lastSeenAt || 0,
     friendStatus
   };
   if (includeCollection) {
-    out.collection = player.collection || {};
+    // The collection is the owner's to hand out: a player who turned copying off does not get their
+    // collection read by anyone else, and the relay is the only place that can promise that. Their
+    // own account always sees it, and so do the decks they saved.
+    if (friendStatus === "self" || player.allowCopy !== false) out.collection = player.collection || {};
     if (friendStatus === "self") out.decks = sanitizeDecks(player.decks);
   }
   return out;
@@ -664,7 +702,117 @@ function sendWsJson(ws, payload) {
   }
 }
 
+/** True when `data` is the host's spectator heartbeat frame. */
+function isBeatFrame(data) {
+  return (
+    Buffer.isBuffer(data) &&
+    data.length >= PUBLIC_VIEW_BEAT_HEAD.length &&
+    data[0] === PUBLIC_VIEW_BEAT_HEAD[0] &&
+    data[1] === PUBLIC_VIEW_BEAT_HEAD[1]
+  );
+}
+
+/** True when `data` is the host's spectator snapshot frame. */
+function isPublicViewFrame(data) {
+  return (
+    Buffer.isBuffer(data) &&
+    data.length >= PUBLIC_VIEW_HEAD.length &&
+    data[0] === PUBLIC_VIEW_HEAD[0] &&
+    data[1] === PUBLIC_VIEW_HEAD[1]
+  );
+}
+
+function roomObserverCount(room) {
+  return room && room.observers ? room.observers.size : 0;
+}
+
+function roomIsLive(room) {
+  return Boolean(
+    room &&
+      room.host &&
+      room.guest &&
+      room.host.readyState === WebSocket.OPEN &&
+      room.guest.readyState === WebSocket.OPEN
+  );
+}
+
+/**
+ * Tells the host how many spectators are attached. This is the only thing that opens the host's
+ * emitter: a host that never sees watch_attached sends no snapshot at all, so a relay without this
+ * patch and a client with it stay silent together instead of poisoning each other.
+ */
+function notifyWatchCount(room) {
+  if (!room || !room.host || room.host.readyState !== WebSocket.OPEN) return;
+  sendWsJson(room.host, { type: "watch_attached", count: roomObserverCount(room) });
+}
+
+function sendToObservers(room, data) {
+  if (!room || !room.observers) return 0;
+  let sent = 0;
+  for (const observer of room.observers) {
+    if (!observer || observer.readyState !== WebSocket.OPEN) continue;
+    try {
+      observer.send(data, { binary: true });
+      sent += 1;
+    } catch {
+      // Handled on socket close.
+    }
+  }
+  return sent;
+}
+
+/**
+ * Removes one spectator. It never touches the room, the players or the match: an observer leaving
+ * is the one disconnect in this file that must be invisible to everyone but the host's counter.
+ */
+function detachObserver(ws, reason) {
+  const code = ws._roomCode;
+  ws._roomCode = null;
+  ws._role = null;
+  const room = code ? rooms.get(code) : null;
+  if (!room || !room.observers) return;
+  if (room.observers.delete(ws)) {
+    sendWsJson(ws, { type: "watch_ended", reason: reason || "left" });
+    notifyWatchCount(room);
+  }
+}
+
+/**
+ * One place decides whether a room may be watched: both players' own switch, nothing else. Called
+ * from every path that can change it, so the live list, the attach and the host's counter cannot
+ * disagree with each other.
+ */
+function refreshWatchable(room) {
+  if (!room) return;
+  const next = room.hostAllowsWatch !== false && room.guestAllowsWatch !== false;
+  // Only when the decision actually changes: a refresh on a room that was already open must not
+  // send the host a counter message, or the host cannot tell a real change from noise.
+  if (next === room.watchable) return;
+  room.watchable = next;
+  if (!next) endWatching(room, "watch_disabled");
+  notifyWatchCount(room);
+}
+
+/** The match is over or closed to spectators: tell everyone watching and clear their seats. */
+function endWatching(room, reason) {
+  if (!room || !room.observers) return;
+  for (const observer of room.observers) {
+    if (!observer) continue;
+    observer._roomCode = null;
+    observer._role = null;
+    sendWsJson(observer, { type: "watch_ended", reason: reason || "match_ended" });
+  }
+  room.observers.clear();
+  room.lastSnapshot = null;
+}
+
 function leaveRoom(ws, reason) {
+  // A spectator leaving is not a player leaving. Everything below this line deletes the room and
+  // tells the other player their opponent is gone; an observer's disconnect must do neither.
+  if (ws._role === "observer") {
+    detachObserver(ws, reason);
+    return;
+  }
   const code = ws._roomCode;
   if (!code) return;
   ws._roomCode = null;
@@ -675,6 +823,7 @@ function leaveRoom(ws, reason) {
   if (!room) return;
 
   const other = role === "host" ? room.guest : room.host;
+  endWatching(room, "match_ended");
   rooms.delete(code);
 
   if (other && other !== ws) {
@@ -695,6 +844,11 @@ function createMatchRoom(queueKey, game, pool, a, b) {
   if (!code) return false;
   if (a.ws) a.ws._matchmakingGame = null;
   if (b.ws) b.ws._matchmakingGame = null;
+  // Which of the two is the host is decided once, here, and the room remembers BOTH account ids:
+  // the two seats of a ranked room belong to the two accounts matchmaking paired, and to nobody
+  // else. Before this, the room held no ids at all and the six-digit code was the only thing a
+  // claimant had to know, so any account could take either seat (measured, test/token_binding.test.js).
+  const firstIsHost = crypto.randomInt(0, 2) === 0;
   rooms.set(code, {
     code,
     game,
@@ -705,9 +859,20 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     guest: null,
     guestName: "",
     createdAt: Date.now(),
-    pairedAt: 0
+    pairedAt: 0,
+    // Spectating is on by default; the host of a match can switch it off for that match.
+    watchable: true,
+    // Each player's own switch, sent with the connect message and defaulting to allowed. A room is
+    // watchable only when both say yes; refreshWatchable() is the only thing that combines them.
+    hostAllowsWatch: true,
+    guestAllowsWatch: true,
+    observers: new Set(),
+    lastSnapshot: null,
+    snapshotAt: 0,
+    // The two accounts this room was reserved for, in the seat each was told it has.
+    hostId: firstIsHost ? a.playerId : b.playerId,
+    guestId: firstIsHost ? b.playerId : a.playerId
   });
-  const firstIsHost = crypto.randomInt(0, 2) === 0;
   sendWsJson(a.ws, {
     type: "match_found",
     game,
@@ -1320,7 +1485,7 @@ async function handleHttp(req, res) {
       return;
     }
 
-    // --- Deck codes (public): save a deck under a short code, read it back on another device ---
+    // --- Deck share codes: public, because a code is all the other player needs ---
     if (req.method === "POST" && pathname === "/api/deck-codes/publish") {
       if (!checkRateLimit(req)) {
         writeJson(res, 429, { ok: false, error: "rate_limited" });
@@ -1332,40 +1497,37 @@ async function handleHttp(req, res) {
         writeJson(res, 400, { ok: false, error: "invalid_code" });
         return;
       }
-      const deck = sanitizePublishedDeck(body.deck);
+      const deck = sanitizeDeckPayload(body.deck);
       if (!deck) {
         writeJson(res, 400, { ok: false, error: "invalid_deck" });
         return;
       }
-      const name = sanitizeDeckName(body.name) || "Deck";
-      let publisherId = null;
-      try {
-        const who = await authenticateRequest(req);
-        if (who) publisherId = who.playerId;
-      } catch {
-        publisherId = null;
-      }
-      const created = await store.publishDeckCode({ code, name, deck, playerId: publisherId });
-      if (!created) {
+      const saved = await store.publishDeckCode({
+        code,
+        name: typeof body.name === "string" ? body.name : "",
+        deck
+      });
+      if (!saved) {
+        // The code is the primary key: a second deck can never take the same code.
         writeJson(res, 409, { ok: false, error: "code_taken" });
         return;
       }
-      writeJson(res, 200, { ok: true, code: created.code, name: created.name, createdAt: created.createdAt });
+      writeJson(res, 200, { ok: true, code: saved.code, name: saved.name, createdAt: saved.createdAt });
       return;
     }
 
     if (req.method === "GET" && pathname === "/api/deck-codes/get") {
-      const code = normalizeDeckCode(parsedUrl.searchParams.get("code"));
+      const code = normalizeDeckCode(parsedUrl.searchParams.get("code") || "");
       if (!code) {
         writeJson(res, 404, { ok: false, error: "code_not_found" });
         return;
       }
-      const saved = await store.getDeckCode(code);
-      if (!saved) {
+      const entry = await store.getDeckCode(code);
+      if (!entry) {
         writeJson(res, 404, { ok: false, error: "code_not_found" });
         return;
       }
-      writeJson(res, 200, { ok: true, code: saved.code, name: saved.name, deck: saved.deck });
+      writeJson(res, 200, { ok: true, code: entry.code, name: entry.name, deck: entry.deck });
       return;
     }
 
@@ -1397,6 +1559,23 @@ async function handleHttp(req, res) {
       }
       const updated = await store.updateDisplayName(me.playerId, displayName);
       writeJson(res, 200, { ok: true, player: publicPlayerSummary(updated, true, "self") });
+      return;
+    }
+
+    // The copy switch is a property of the account, not of one device: the relay has to hold it or
+    // it cannot refuse anything, and the other player's copy button has to read it from here.
+    if (req.method === "PATCH" && pathname === "/api/me/privacy") {
+      const body = await readJsonBody(req);
+      if (typeof body.allowCopy !== "boolean") {
+        writeJson(res, 400, { ok: false, error: "invalid_allow_copy" });
+        return;
+      }
+      const updated = await store.setAllowCopy(me.playerId, body.allowCopy);
+      if (!updated) {
+        writeJson(res, 404, { ok: false, error: "player_not_found" });
+        return;
+      }
+      writeJson(res, 200, { ok: true, allowCopy: updated.allowCopy !== false, player: publicPlayerSummary(updated, true, "self") });
       return;
     }
 
@@ -1688,7 +1867,28 @@ wss.on("connection", (ws) => {
       const code = ws._roomCode;
       if (!code) return;
       const room = rooms.get(code);
-      if (!room || !room.host || !room.guest) return;
+      if (!room) return;
+
+      // A spectator can never send. Not to the players and not to the other spectators: an observer
+      // that could write is a player with no seat, and one frame of its own would end the duel it is
+      // watching (an unknown packet type ends a session in duel_port_f.gd:2112). Dropped and counted.
+      if (ws._role === "observer") return;
+      if (!room.host || !room.guest) return;
+
+      // The host's spectator snapshot goes to the observers and nowhere else. The guest is a player
+      // client that would end its own duel on a type it does not know, so this frame must never
+      // reach it, and the relay is the only place that can promise that.
+      if (ws._role === "host" && (isPublicViewFrame(data) || isBeatFrame(data))) {
+        if (!room.watchable || roomObserverCount(room) === 0) return;
+        // Only a snapshot is worth keeping for a spectator who arrives later; a beat is about now.
+        if (isPublicViewFrame(data)) {
+          room.lastSnapshot = Buffer.from(data);
+          room.snapshotAt = Date.now();
+        }
+        sendToObservers(room, data);
+        return;
+      }
+
       const target = ws._role === "host" ? room.guest : room.host;
       if (target && target.readyState === WebSocket.OPEN) {
         try {
@@ -1879,10 +2079,6 @@ wss.on("connection", (ws) => {
         sendWsJson(ws, { type: "invite_error", code: "bad_request" });
         return;
       }
-      if (isInMatch(targetId)) {
-        sendWsJson(ws, { type: "invite_error", code: "target_in_match", targetId });
-        return;
-      }
       const sender = await store.getPlayerById(ws._presenceId);
       if (!sender) return;
       const existingRoom = rooms.get(roomCode);
@@ -1896,6 +2092,10 @@ wss.on("connection", (ws) => {
       const target = await store.getPlayerById(targetId);
       if (target && target.allCardsUnlocked && pool === "competitive") {
         sendWsJson(ws, { type: "invite_error", code: "target_sandbox_only", targetId });
+        return;
+      }
+      if (isInMatch(targetId)) {
+        sendWsJson(ws, { type: "invite_error", code: "target_in_match", targetId });
         return;
       }
       const fromName = sanitizeDisplayName(msg.fromName) || sender.displayName || sender.username || "Duelist";
@@ -1941,6 +2141,13 @@ wss.on("connection", (ws) => {
           sendWsJson(ws, { type: "error", code: "not_found", message: "Room not found" });
           return;
         }
+        // The room code is not the credential: this room was reserved for two accounts, and the
+        // host seat belongs to one of them. A claimant with a valid token for any other account (or
+        // with no verifiable token at all) is refused here, before it can take the seat.
+        if (!hostPlayerId || hostPlayerId !== reservedRoom.hostId) {
+          sendWsJson(ws, { type: "error", code: "not_your_room", message: "This room belongs to another match" });
+          return;
+        }
         if (reservedRoom.game !== game) {
           sendWsJson(ws, { type: "error", code: "game_mismatch", expectedGame: reservedRoom.game, message: "Game version mismatch" });
           return;
@@ -1956,6 +2163,8 @@ wss.on("connection", (ws) => {
         }
         reservedRoom.host = ws;
         reservedRoom.hostName = name;
+        reservedRoom.hostAllowsWatch = msg.allowWatch !== false;
+        refreshWatchable(reservedRoom);
         ws._playerId = hostPlayerId || null;
         ws._roomCode = claimCode;
         ws._role = "host";
@@ -1992,11 +2201,22 @@ wss.on("connection", (ws) => {
         guest: null,
         guestName: "",
         createdAt: Date.now(),
-        pairedAt: 0
+        pairedAt: 0,
+        watchable: true,
+        hostAllowsWatch: true,
+        guestAllowsWatch: true,
+        observers: new Set(),
+        lastSnapshot: null,
+        snapshotAt: 0
       });
-      ws._playerId = hostPlayerId || null;
       ws._roomCode = code;
       ws._role = "host";
+      ws._playerId = hostPlayerId || null;
+      const newRoom = rooms.get(code);
+      if (newRoom) {
+        newRoom.hostAllowsWatch = msg.allowWatch !== false;
+        refreshWatchable(newRoom);
+      }
       sendWsJson(ws, { type: "hosted", code, game, pool });
       return;
     }
@@ -2013,7 +2233,10 @@ wss.on("connection", (ws) => {
       const room = rooms.get(code);
       const hostReady = Boolean(room && room.host && room.host.readyState === WebSocket.OPEN);
       if (!room || (!room.reserved && !hostReady)) {
-        if (room) rooms.delete(code);
+        if (room) {
+          endWatching(room, "match_ended");
+          rooms.delete(code);
+        }
         sendWsJson(ws, { type: "error", code: "not_found", message: "Room not found" });
         return;
       }
@@ -2028,6 +2251,12 @@ wss.on("connection", (ws) => {
       const roomPool = room.pool === "sandbox" ? "sandbox" : "competitive";
       const guestPlayerId = ws._presenceId || verifyToken(String(msg.token || ""));
       const guestPlayer = guestPlayerId ? await store.getPlayerById(guestPlayerId) : null;
+      // Same rule on the other seat, and only for a room matchmaking reserved: a typed room code
+      // between friends stays open to whoever holds the code, which is what a private room is.
+      if (room.reserved && (!guestPlayerId || guestPlayerId !== room.guestId)) {
+        sendWsJson(ws, { type: "error", code: "not_your_room", message: "This room belongs to another match" });
+        return;
+      }
       if (roomPool === "competitive" && guestPlayer && guestPlayer.allCardsUnlocked) {
         sendWsJson(ws, { type: "error", code: "unlocked_account_sandbox_only", expectedPool: "sandbox", message: "Unlocked accounts must play in Deck Testing server" });
         return;
@@ -2039,15 +2268,110 @@ wss.on("connection", (ws) => {
       }
       room.guest = ws;
       room.guestName = name;
-      ws._playerId = guestPlayerId || null;
+      // The guest's own switch counts too: being watched is about the guest's board as much as the
+      // host's, so one player saying no is enough to close the room to spectators.
+      room.guestAllowsWatch = msg.allowWatch !== false;
+      refreshWatchable(room);
       ws._roomCode = code;
       ws._role = "guest";
+      ws._playerId = guestPlayerId || null;
 
       if (room.host && room.host.readyState === WebSocket.OPEN) {
         room.pairedAt = Date.now();
         sendWsJson(room.host, { type: "ready", code, role: "host", pool: roomPool, opponent: room.guestName });
         sendWsJson(room.guest, { type: "ready", code, role: "guest", pool: roomPool, opponent: room.hostName });
       }
+      return;
+    }
+
+    // --- Spectators ---
+    if (msg.type === "watch") {
+      if (ws._role === "host" || ws._role === "guest") {
+        sendWsJson(ws, { type: "error", code: "bad_request", message: "A player cannot watch their own match" });
+        return;
+      }
+      if (ws._roomCode) leaveRoom(ws, "rewatch");
+      const code = normalizeCode(msg.code);
+      const room = code ? rooms.get(code) : null;
+      if (!room) {
+        sendWsJson(ws, { type: "error", code: "not_found", message: "Match not found" });
+        return;
+      }
+      if (!room.watchable) {
+        sendWsJson(ws, { type: "error", code: "watch_disabled", message: "This match is not open to spectators" });
+        return;
+      }
+      if (!room.observers) room.observers = new Set();
+      if (room.observers.size >= MAX_OBSERVERS_PER_ROOM) {
+        sendWsJson(ws, { type: "error", code: "watch_full", message: "Too many spectators on this match" });
+        return;
+      }
+      room.observers.add(ws);
+      ws._roomCode = code;
+      ws._role = "observer";
+      ws._watchName = sanitizeDisplayName(msg.name || "Spectator") || "Spectator";
+      const live = roomIsLive(room);
+      sendWsJson(ws, {
+        type: "watching",
+        code,
+        game: room.game,
+        host: room.hostName,
+        guest: room.guestName,
+        live,
+        count: room.observers.size,
+        // El visor necesita saber si este relevo manda latido: sin el, un silencio no se puede
+        // distinguir de un emisor muerto y toda partida tranquila pareceria congelada.
+        beat: true
+      });
+      // A spectator that arrives mid-match gets the board as it stands rather than an empty screen
+      // until the next card moves.
+      if (live && room.lastSnapshot) {
+        try {
+          ws.send(room.lastSnapshot, { binary: true });
+        } catch {
+          // Handled on socket close.
+        }
+      }
+      notifyWatchCount(room);
+      return;
+    }
+
+    if (msg.type === "unwatch") {
+      if (ws._role === "observer") detachObserver(ws, "left");
+      return;
+    }
+
+    if (msg.type === "watch_list") {
+      const matches = [];
+      for (const room of rooms.values()) {
+        if (!room.watchable || !roomIsLive(room)) continue;
+        matches.push({
+          code: room.code,
+          game: room.game,
+          pool: room.pool,
+          host: room.hostName,
+          guest: room.guestName,
+          watchers: roomObserverCount(room),
+          startedAt: room.pairedAt || room.createdAt
+        });
+      }
+      matches.sort((a, b) => b.startedAt - a.startedAt);
+      sendWsJson(ws, { type: "watch_list", matches: matches.slice(0, MAX_WATCH_LIST) });
+      return;
+    }
+
+    if (msg.type === "set_watchable") {
+      const code = ws._roomCode;
+      const room = code ? rooms.get(code) : null;
+      if (!room || ws._role !== "host") {
+        sendWsJson(ws, { type: "error", code: "bad_request", message: "Only the host of a room can set watchable" });
+        return;
+      }
+      // The settings switch and the in-match toggle are the same decision, so they write the same
+      // field: one path, one enforcement point.
+      room.hostAllowsWatch = Boolean(msg.watchable);
+      refreshWatchable(room);
+      sendWsJson(ws, { type: "watchable", watchable: room.watchable });
       return;
     }
 
@@ -2089,6 +2413,7 @@ const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms.entries()) {
     if ((!room.guest || !room.host) && now - room.createdAt > WAITING_ROOM_TTL_MS) {
+      endWatching(room, "expired");
       rooms.delete(code);
       for (const peer of [room.host, room.guest]) {
         if (!peer) continue;
