@@ -176,6 +176,54 @@ func _autoeend() -> void:
 	_check("en el umbral (%d cierres automaticos) el rival esta dado por colgado" % threshold,
 		s.opponent_stalled,
 		"opponent_stalled=false tras %d cierres automaticos (%.0f s), umbral=%d" % [s_autos, s_elapsed, threshold])
+	# Celdas del arreglo. Se leen con get() a proposito: contra el reloj de hoy los campos no
+	# existen y la celda tiene que salir ROJA, no romper el fichero al compilar.
+	# 1. El lado que se cierra solo CONCEDE al llegar al umbral: no puede reclamar la victoria.
+	var mine := OnlineTurnTimer.new()
+	_drive_my_auto_ends(mine, threshold)
+	_check("al umbral (%d cierres automaticos mios) concedo en vez de reclamar" % threshold,
+		mine.get("local_conceded") == true,
+		"local_conceded=%s tras %d cierres mios, auto_ends=%s" % [
+			str(mine.get("local_conceded")), threshold, str(mine.get("auto_ends"))])
+	# 2. El que espera solo gana si la reclamacion trae la evidencia de cierres automaticos.
+	var waiter := OnlineTurnTimer.new()
+	if waiter.has_method("note_opponent_auto_ends"):
+		waiter.call("note_opponent_auto_ends", threshold)
+	_check("el que espera gana cuando la reclamacion trae %d cierres automaticos" % threshold,
+		waiter.get("opponent_conceded") == true,
+		"opponent_conceded=%s" % str(waiter.get("opponent_conceded")))
+	# 3. Los dos al umbral es TABLAS: una conexion muerta no puede decidirse por quien llego antes.
+	var both := OnlineTurnTimer.new()
+	_drive_my_auto_ends(both, threshold)
+	if both.has_method("note_opponent_auto_ends"):
+		both.call("note_opponent_auto_ends", threshold)
+	_check("los dos al umbral es tablas, no una derrota", both.get("draw") == true,
+		"draw=%s" % str(both.get("draw")))
+	# 4. Pasar el turno es una ACCION: manda entrada y reinicia la cuenta. Un jugador presente no
+	#    puede perder por su propia paciencia.
+	var passing := OnlineTurnTimer.new()
+	_drive_my_auto_ends(passing, 1)
+	passing.step(STEP, 1, false, false, false, false, false)
+	passing.step(STEP, 0, false, false, false, false, false)
+	passing.step(STEP, 0, false, false, false, false, false)
+	var after_pass := int(passing.get("auto_ends")) if passing.get("auto_ends") != null else -1
+	_check("cerrar el turno con entrada reinicia la cuenta de cierres automaticos",
+		after_pass == 0, "auto_ends=%d tras un turno cerrado por accion" % after_pass)
 	_check("rival que solo cierra turnos acaba dado por colgado", t.opponent_stalled,
 		"opponent_stalled=false tras %d cierres automaticos en %.0f s, max stall_elapsed=%.1f < STALL_SEC=%.0f" % [
 			autos, elapsed, max_stall, OnlineTurnTimer.STALL_SEC])
+
+
+## Lleva mi propio turno a que expire `n` veces seguidas, sin entrada mia: el cierre automatico
+## manda el turno al rival un instante y lo devuelve, que es lo que hace la escena.
+func _drive_my_auto_ends(t: OnlineTurnTimer, n: int) -> void:
+	var done := 0
+	var guard := 0
+	while done < n and guard < 400000:
+		while not t.auto_ending and guard < 400000:
+			t.step(STEP, 0, false, false, false, false, false)
+			guard += 1
+		done += 1
+		t.step(STEP, 1, false, false, false, false, false)
+		t.step(STEP, 0, false, false, false, false, false)
+		guard += 2
