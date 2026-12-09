@@ -5752,6 +5752,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			dgd["tribs"] = int(act["tribs"])
 		var dgtxt: String = preload("res://scenes/duel/duel_dialog_text.gd").format(dgt if dgt != null else [], dgd, bool(act.get("keep_marks", false)))
 		_ran_keys["expect_text"] = true
+		print("  DIALOG_RAW :: %s" % str(preload("res://scenes/duel/duel_dialog_text.gd")._compose(dgt if dgt != null else [], dgd)))
 		print("  DIALOG_TEXT lang=%s msg=%d tribs=%s marks=%s :: %s" % [Assets.lang, int(act.get("msg", 2)), str(act.get("tribs", "-")), str(bool(act.get("keep_marks", false))), dgtxt])
 		for wt in (act.get("expect_text", sc.get("expect_text", [])) as Array):
 			_asserted += 1
