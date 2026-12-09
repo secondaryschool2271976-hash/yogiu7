@@ -45,6 +45,15 @@ Three hypotheses died on this question, kept here so nobody revives them:
   fuse. The experiment that seemed to refute it earlier was corrupted: it restored a value of 0 onto a field
   that was already 0, so it tested nothing. Invalid is not negative.
 
+## act.p and expect.p flip the same way, so a mismatched pair prints one player and asserts another
+
+Both are written in the adapter space and both are turned into the engine player by the same flip. That means
+`act.p = 1` with `expect.p0.*` compares two different engine players, and a cell can be GREEN while the line it
+prints says the opposite. Measured on `dsj_final_counts_monster_letters`: with `act.p = 1` the run printed
+`SANCT_FINAL final(p0)=0` and the cell was green with five claims asserted, because the expect read the player
+holding the letters. The rule: write `act.p` and `expect.pN` with the same N, and read the printed line back - if
+the print and the verdict disagree, the cell is the problem, not the engine.
+
 ## The spirit reader answers for a Spirit Message, not for the mark
 
 `pP.spirit.Z` used to ask only `is_spirit_monster`, which is the sanct mark on the zone plus "not the field zone".
