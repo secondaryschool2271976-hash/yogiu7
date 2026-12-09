@@ -638,8 +638,9 @@ static func _ashened_pred(_p: int, _self_z: int) -> Callable:
 ## Masked HERO Fountain (3707) clause 1: "You can reveal this card in your hand; Special Summon 1 'HERO' monster from
 ## your hand in Defense Position." "HERO" is CustomDuelOps.HERO_IDS, the curated list name_matches already resolves for
 ## the bare string "hero", so a card whose printed name merely contains the letters (Skyscraper 2 - Hero City 2646, A
-## Hero Emerges 3108) is not offered. 3707 is not in HERO_IDS, so it cannot summon itself; the id check below is belt
-## and braces for the day it is added.
+## Hero Emerges 3108) is not offered. 3707 IS in HERO_IDS (it was added to that list with Masked HERO Fountain's own
+## printed name as the evidence), so the id check below is what keeps it from summoning itself, and it is now
+## load-bearing rather than belt and braces. Masked HERO Fountain 3707 also joined MASKED_HERO_IDS on the same day.
 static func _fountain_hero_hand(duel, p: int) -> int:
 	var fh_pred := func(d, idx, _s) -> bool:
 		return idx != 0 and CustomDuelOps.raw_id(d, idx) != 3707 and CustomDuelOps.name_matches(d, idx, "hero")
