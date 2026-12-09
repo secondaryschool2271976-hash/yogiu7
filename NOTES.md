@@ -1307,3 +1307,4 @@ Every line below is measured unless it says otherwise. Anything marked unmeasure
 
 **Fixtures**
 - spellimm.json وخليتي HOR1/HOR2 مش بيطبّقوا Baou equip. ده تالت fixture مستعار الليلة يدّي verdict عن الـfixture بدل الكارت، يعني pattern مش سوء حظ: يا إما يتصلح يا إما يتكتب marker في أول الملف إنه مكسور.
+- ملاحظة ترتيب: ترتيب الكوميتات في اللوج مش الترتيب المقصود. hint-gap (05e1c58e) وملاحظات 11.82 (48d1ac9d) تحت 4 و5 و6 (f4af76e1، 11388300، 324f5d7b) لأن الكيو وقف عند الباتشات الناقصة. المحتوى واحد لأن مجموعات الملفات منفصلة، بس اللي بيقرا اللوج بعد ستة أسابيع مايستنتجش تسلسل غلط.
