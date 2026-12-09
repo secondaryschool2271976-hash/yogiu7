@@ -26,6 +26,11 @@ const IDS: Array[int] = [
 ]
 
 const TOON_MONSTERS_M1 := [2667, 2668, 2669, 2670, 2671, 2672]
+## The Toon monsters that print "If "Toon World" on the field is destroyed, destroy this card." MEASURED
+## 2026-12-09: searching every row of assets/cards/extra_cards.json for that clause returns exactly these five
+## ids, so this list is the printed text, not a guess. 2668 Toon Cyber Dragon is a Toon and is NOT here because it
+## does not print the clause, so destroying Toon World must not touch it.
+const TOON_DEATH_IDS := [2667, 2669, 2670, 2671, 2672]
 const SPIRIT_MONSTERS_M1 := [2675, 2700, 2701, 2703, 2730, 2732, 2733, 2735, 2763, 2767, 2768]
 const MILLENNIUM_ST_MONSTERS := [2578, 2586, 2601, 2633, 2634]
 const UNION_MONSTERS_M1 := [2690, 2692]
@@ -2425,6 +2430,15 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		954: # Toon World: every Toon that prints "If 'Toon World' on the field is destroyed, destroy this card."
+			# dies here, when Toon World is DESTROYED - not when it is absent, which is what the presence check in
+			# on_continuous_enforce used to act on. Both sides are swept because the printed text names the card on
+			# the field and has_toon_world has always been a both-players check; the id list is the clause list
+			# (TOON_DEATH_IDS), so 2668 Toon Cyber Dragon is not touched.
+			for tp in 2:
+				for tz in 5:
+					if CustomDuelOps.zone_id(duel, tp, tz) in TOON_DEATH_IDS:
+						CustomDuelOps.destroy_zone(duel, tp, tz)
 		2506: # Amulet Dragon: SS 1 Spellcaster from GY
 			if not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				# "You can target 1 Spellcaster monster in your GY": optional, the player picks the target.
@@ -2797,7 +2811,6 @@ static func on_continuous_enforce(duel) -> void:
 	# send, and tests/flag_write_check.gd (with tests/tools/check_flags.py) exempts this function by name.
 	# A flag set from a RESOLUTION - once, by the machine that ran it - does not belong here: that one goes
 	# through set_pflag_net / set_zflag_net so the other client learns it.
-	var has_toon_w = CustomDuelOps.has_toon_world(duel, -1)
 	# Mound of the Bound Creator (2619): los monstruos de Nivel 10 o mas no pueden ser objetivo
 	# ni destruidos por efectos de carta.
 	var mound_bound: bool = CustomDuelOps.has_faceup_id(duel, 0, 2619) or CustomDuelOps.has_faceup_id(duel, 1, 2619)
@@ -2873,9 +2886,11 @@ static func on_continuous_enforce(duel) -> void:
 					zf["spell_immune_opp"] = true
 			if CustomDuelOps.union_equipped_to(duel, pl, z, 2989): # Metallizing Parasite - Lunatite: the equipped monster ignores the OPPONENT's Spells
 				zf["spell_immune_opp"] = true
-			if cid in [2667, 2669, 2670, 2671, 2672] and not has_toon_w:
-				CustomDuelOps.destroy_zone(duel, pl, z)
-				continue
+			# The Toon self-destruct used to live here as `cid in [2667, 2669, 2670, 2671, 2672] and not has_toon_w`,
+			# i.e. "destroy when no face-up Toon World is anywhere". All five cards print a different trigger: "If
+			# 'Toon World' on the field is destroyed, destroy this card." Absence is not destruction (a Toon Normal
+			# Summoned with no Toon World was destroyed on the spot), so the rule now hangs on the destruction of
+			# Toon World itself, in on_destroyed (954).
 			if cid == 2602 and not has_field:
 				CustomDuelOps.destroy_zone(duel, pl, z)
 				continue
