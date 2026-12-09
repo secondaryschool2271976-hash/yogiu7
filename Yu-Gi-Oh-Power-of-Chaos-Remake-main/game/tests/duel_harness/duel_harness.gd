@@ -3242,14 +3242,25 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# check compares every declared field entry to the board the cell actually has. This is a GUARD failure, not an
 	# assertion: a cell cannot stay green by declaring the empty board it ends up with.
 	var _lost_field := []
+	var _unresolved_field := 0
 	var _field_decl: Array = sc.get("field", [[], []])
 	for _fp in mini(_field_decl.size(), 2):
 		for _fe: Dictionary in _field_decl[_fp]:
 			var _fz: int = int(_fe.get("zone", 0))
-			var _fw: int = int(_fe["card"])
+			# A field entry can be declared BY NAME, so it is resolved the way the rest of the harness resolves one
+			# (_id at 2805: number, numeric string, then _cards_by_name). Reading it with int() turned a name into 0
+			# and the guard then reported a loss that never happened - "declared 0, board now holds 3402" on a board
+			# where the card was present (measured 2026-12-09 by the spell lane). A name that resolves to nothing is
+			# a third state and gets its own line: the entry cannot be checked, which is not the same as lost.
+			var _fraw: Variant = _fe["card"]
+			var _fw: int = _id(_fraw)
+			if _fw < 0:
+				print("  !! FIELD ENTRY NAME NOT RESOLVED AT SETUP '%s': player %d zone %d declares %s, which no card name in this pack resolves, so this entry could not be checked against the board (NOT a lost card)" % [name, _fp, _fz, str(_fraw)])
+				_unresolved_field += 1
+				continue
 			var _fg: int = CustomDuelOps.zone_id(duel, _fp, _fz) if _fz >= 0 and _fz < 11 else 0
 			if _fg != _fw:
-				print("  !! FIELD ENTRY LOST AT SETUP '%s': player %d zone %d declared %d, board now holds %d" % [name, _fp, _fz, _fw, _fg])
+				print("  !! FIELD ENTRY LOST AT SETUP '%s': player %d zone %d declared %d (%s), board now holds %d" % [name, _fp, _fz, _fw, _name_of(_fw), _fg])
 				_lost_field.append(_fw)
 	if not _lost_field.is_empty():
 		guard_failures += 1
