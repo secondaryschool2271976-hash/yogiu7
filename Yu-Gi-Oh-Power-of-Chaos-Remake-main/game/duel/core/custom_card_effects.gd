@@ -767,9 +767,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 		# itself in _note_fusion_materials; a native Polymerization fusion reaches here and records nothing, so
 		# every reader of state["fused_ids"] (3215 Grandmerge's combined-Levels ATK, 3183 Wake Up's per-material
 		# bonus) summed an empty list and the clause contributed nothing. is_fusion_summon above is true for both
-		# routes (the engine sets zone bit 14; the custom path leaves a fusion check), which is why this is the one
-		# place that sees every fusion and nothing else. Guarded on the zone key so the custom path's own write,
-		# which also sets fused_normal and knight_bonus, is never reset to defaults by a second call.
+		# fusion routes (the engine sets zone bit 14; the custom path leaves a fusion check), and it is ALSO true
+		# for at least one summon that is not a fusion: measured on the 3687 tribute Special Summon, zone bit 14 is
+		# set with an empty fusion check, so this hook records an EMPTY list for a summon that fused nothing.
+		# Readers count materials, so empty and absent read the same and no clause changes; the empty entry is not
+		# a material record. That mis-marking is a defect of its own, filed separately, not fixed here.
+		# Guarded on the zone key so the custom path's own write, which also sets fused_normal and knight_bonus,
+		# is never reset to defaults by a second call.
 		if not (CustomDuelOps.state(duel).get("fused_ids", {}) as Dictionary).has(str(CustomDuelOps.zone_idx(duel, p & 1, z))):
 			CustomEffectsMonsters1._note_fusion_materials(duel, p & 1, z, cid)
 	if not flip_remote_skip:
