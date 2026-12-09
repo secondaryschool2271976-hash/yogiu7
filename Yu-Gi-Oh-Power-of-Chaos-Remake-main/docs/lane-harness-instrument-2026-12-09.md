@@ -434,3 +434,16 @@ identically. The open decision is the policy, not the code: when the declared an
 msg repeats, either reuse the last declared answer (and print that it was reused) or keep refusing. Reuse is
 what a player does; refusing is what a strict fixture wants. That choice should be made before the loop is
 built, because it changes what a cell means.
+
+### Repeating windows: the last answer is reused, with two guards
+
+958 Black Illusion Ritual and 1024 Soul Release ("up to 5") open the same dialog repeatedly; the declared
+`answers` list was consumed once and the run ended with the window open at `choice_steps=10`. The pump now
+reuses the last declared answer when the SAME msg id opens again, and prints
+`LIVE_CHOICE reused answer N for repeated msg M (k of 10 consecutive reuses)` so the log shows how many
+answers were synthesised. Guards: a NEW msg id is a new question and still needs its own declared answer,
+and after ten consecutive reuses the pump stops with
+`!! REPEATED WINDOW CAP: msg M opened 11 times in a row and the engine is not advancing` - an engine that
+keeps asking the same window is a finding about the effect and must not be swallowed by the reuse. Designate
+and accept windows are excluded: they must keep failing loudly, because their point is proving the engine
+asked.
