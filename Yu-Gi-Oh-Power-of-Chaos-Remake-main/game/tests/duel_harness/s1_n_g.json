@@ -1,0 +1,237 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 349 Dark-Piercing Light flips every face-down opponent monster face-up",
+   "note": "Printed text: Flip all of your opponent's face-down Monster Cards on the field face-up. P1 zone 0 is declared face-down (c=11).",
+   "hand": [
+    [
+     349
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 349,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 349,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.up.0": true
+   }
+  },
+  {
+   "name": "S1 N 347 Swords of Revealing Light flips the opponent's face-down monsters face-up",
+   "note": "Printed text: ... When this card is activated, opponent's face-down monsters are flipped face-up. Only the flip is asserted; the 3-turn attack lock needs a canatk read this lane does not score on native cards.",
+   "hand": [
+    [
+     347
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 347,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 347,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.up.0": true
+   }
+  },
+  {
+   "name": "S1 N 319 Stop Defense RETRY with answers declared and the opponent-side designate pick",
+   "note": "Retest of the cell that was held as UNMEASURED: the step now declares answers [0] and feeds a designate pick on P1's side (pick_p 1, pick_loc 0).",
+   "hand": [
+    [
+     319
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 319,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 319,
+      "frames": 260,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "pick_p": 1,
+      "pick_loc": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": true
+   }
+  },
+  {
+   "name": "S1 N 1043 Block Attack RETRY with answers declared and the opponent-side designate pick",
+   "note": "Same retest shape as 319.",
+   "hand": [
+    [
+     1043
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1043,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1043,
+      "frames": 260,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "pick_p": 1,
+      "pick_loc": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": false
+   }
+  },
+  {
+   "name": "S1 N 1009 De-Spell RETRY with answers declared and the opponent-side designate pick",
+   "note": "Same retest shape as 319; P1 zone 5 holds the only face-up Spell.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1009,
+      "frames": 260,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0,
+      "pick_p": 1,
+      "pick_loc": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  }
+ ]
+}

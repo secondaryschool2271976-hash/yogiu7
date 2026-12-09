@@ -99,7 +99,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 316 | Cyber Shield | equip | WORKS | s1_eq_j | no: Harpie Lady 1300->1800 and Sisters 1950->2450, control red |
 | 317 | Elegant Egotist | normal | UNMEASURED | no cell written in this pass | yes: chop3128.json |
 | 318 | Mystical Moon | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
-| 319 | Stop Defense | normal | UNMEASURED | s1_n_f | no: the target window is auto-answered (pending_list=1, SCRIPTED_WINDOWS n=1) so the switch never ran |
+| 319 | Stop Defense | normal | WORKS | s1_n_g | no: the monster switches to Attack; single legal target, window msg 102 engine-answered so the pick is forced |
 | 320 | Malevolent Nuzzler | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: field_fgate_joey_offline.json |
 | 321 | Violet Crystal | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
 | 322 | Book of Secret Arts | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: kitab_menu_core.json, kitab_menu_joey.json |
@@ -126,8 +126,8 @@ That file is not evidence about those cards either way; do not quote it.
 | 344 | Final Flame | normal | WORKS | s1_n_a..d | no |
 | 345 | Ookazi | normal | WORKS | s1_n_a..d | no |
 | 346 | Tremendous Fire | normal | WORKS | s1_n_a..d | no |
-| 347 | Swords of Revealing Light | normal | UNMEASURED | no cell written in this pass | yes: flip_blanks.json, flip_y1.json |
-| 349 | Dark-Piercing Light | normal | UNMEASURED | no cell written in this pass | no |
+| 347 | Swords of Revealing Light | normal | WORKS | s1_n_g | no: the face-down opponent monster flips face-up (the 3-turn attack lock is not scored) |
+| 349 | Dark-Piercing Light | normal | WORKS | s1_n_g | no: the face-down opponent monster flips face-up |
 | 651 | Magical Labyrinth | equip | UNMEASURED | s1_eq_probe4 | no: equip link lands (eq0=1 on Labyrinth Wall); tribute -> Wall Shadow not driven yet |
 | 652 | Warrior Elimination | normal | WORKS | s1_n_a..d | no |
 | 653 | Salamandra | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
@@ -166,7 +166,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 1006 | Blue Medicine | normal | WORKS | s1_n_a..d | no |
 | 1007 | Raimei | normal | WORKS | s1_n_a..d | no |
 | 1008 | Monster Reborn | normal | UNMEASURED | no cell written in this pass | yes: dtribe_2796.json, fd_optional_batch1.json |
-| 1009 | De-Spell | normal | UNMEASURED | s1_n_f | no: same target-window wall as 319 |
+| 1009 | De-Spell | normal | UNMEASURED | s1_n_g | no: the declared answer is still not consumed and the Spell survives; the S/T-zone target pick is not reaching the window |
 | 1010 | Pot of Greed | normal | WORKS | s1_n_a..d | yes: hero_rule2.json, negate_gates_5.json |
 | 1011 | Gravedigger Ghoul | normal | UNMEASURED | no cell written in this pass | no |
 | 1012 | Burning Spear | equip | WORKS | s1_probe_eq / s1_eq_a..i | yes: audit_half_a.json |
@@ -183,7 +183,7 @@ That file is not evidence about those cards either way; do not quote it.
 | 1039 | Restructer Revolution | normal | WORKS | s1_n_f | no: 1000 damage off a 5-card hand, control red |
 | 1040 | Fusion Sage | normal | UNMEASURED | no cell written in this pass | no |
 | 1042 | Sword of Deep-Seated | equip | WORKS | s1_probe_eq / s1_eq_a..i | no |
-| 1043 | Block Attack | normal | UNMEASURED | s1_n_f | no: same target-window wall as 319 |
+| 1043 | Block Attack | normal | WORKS | s1_n_g | no: the monster shifts to Defense; single legal target, window msg 136 engine-answered so the pick is forced |
 | 1046 | Germ Infection | equip | WORKS | s1_eq_m / s1_eq_m2 | no: fixture link + standby pass 1400->1100, control red; Machine exclusion UNMEASURED |
 | 1047 | Paralyzing Potion | equip | UNMEASURED | s1_eq_probe4 | no: equip links; the attack restriction needs a Battle Phase the route did not reach |
 | 1054 | Last Will | normal | UNMEASURED | no cell written in this pass | no |
@@ -367,3 +367,24 @@ route, not into FAILS. 655 Eternal Rest never ran: the fixture refused to place 
 separate look at `field` placement for p1 S/T zones before more cells depend on it.
 
 Lane total after these two files: **79 of 136 WORKS**.
+
+## The retry that unlocked the target-window cards (2026-12-09 22:42)
+
+`s1_n_g.json`, five cells. Declaring `answers: [0]` **and** feeding a designate pick on the opponent's side
+(`pick_p: 1`, `pick_loc: 0`) is what turned the held cells green:
+
+- 349 Dark-Piercing Light: the face-down opponent monster flips face-up. WORKS.
+- 347 Swords of Revealing Light: same flip measured. WORKS. Its 3-turn attack lock is NOT scored (it would need a
+  `canatk` read, a custom predicate on a native card).
+- 319 Stop Defense: the monster switches to Attack Position. WORKS.
+- 1043 Block Attack: the monster shifts to Defense Position. WORKS.
+- 1009 De-Spell: still RED - the declared answer is not consumed and the Spell survives, so the pick for an S/T
+  ZONE target is not reaching the window. UNMEASURED, cause named, not a card verdict.
+
+Read these two greens with their caveat: each cell's window (msg 102 for 319, msg 136 for 1043) was answered by the
+engine, not by the declared answer (`UNUSED DECLARATION ... 1 of 1 declared answers were never used`). The board
+change still happened, and with exactly one legal target the engine's pick and a player's pick cannot differ - but
+that is why the two cards have one legal target each and no second monster on the board. A cell with two candidates
+would need the real answer key, which stays a named gap for the instrument lane.
+
+Lane total: **83 of 136 WORKS.**
