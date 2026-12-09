@@ -344,6 +344,7 @@ card that measures what the existing handler actually does.
 | 2623 | Proto-Cyber Dragon | **MEASURED GREEN** - `deadlane_2623_proto_cyber_dragon.json` |
 | 2761 | Thunder Nyan Nyan | **MEASURED GREEN** via `summon_post`, static (section 11a) |
 | 2782 | Cave Dragon | **MEASURED GREEN** for the Normal Summon clause (section 11c); the attack clause needs the battle driver |
+| 2742 | Possessed Dark Soul | **MEASURED GREEN** - `deadlane_2742_possessed_dark_soul.json` (section 11d) |
 | 2665, 2723, 2761, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 | rest | queued, ladder-deck order |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
@@ -389,3 +390,22 @@ Printed: "This card's name becomes 'Cyber Dragon' while on the field." `deadlane
 cells: 2623 on P0's field asserts `p0.isnamed.0.cyber_dragon == true` (GREEN, asserted=1), and the same claim against
 2000 as the must-fail control (GREEN as a control). `--control`: `controls=1 caught=1 holes=0`. Declared static
 (`allow_static_expect`) because a name is not something the act changes.
+
+### 11d. 2742 Possessed Dark Soul - measured with a real board change
+
+Printed: "You can Tribute this face-up card; take control of all face-up Level 3 or lower monsters your opponent
+currently controls." Handler present at `custom_effects_monsters_1.gd:965` (and `:1630`).
+
+`deadlane_2742_possessed_dark_soul.json`, two cells. The act is
+`{"p":0,"kind":"activate","card":2742,"loc":"field","z":0,"dlg_ans":1}` - the pre-flight rejects the same act without
+`card` (PF17) and treats a missing `loc` as hand (PF16), which is worth knowing for any ignition effect on a face-up
+monster.
+
+| cell | board | what the run shows | verdict |
+| --- | --- | --- | --- |
+| main | P0 2742; P1 2555 (Level 3) + 2000 (Level 8) | `after: field={1: "2555@1000"} gy=[2742]` on P0 and `P1 field={1: "2000@3000"}` | GREEN, asserted=2 |
+| control | P0 2742; P1 2000 only | nothing is taken, both claims fail | GREEN as a control |
+
+`--control`: `controls=2 caught=2 holes=0`. This is a real delta, not a static claim: the Tribute, the change of
+controller, and the Level 8 monster staying put all move between the before and after lines.
+
