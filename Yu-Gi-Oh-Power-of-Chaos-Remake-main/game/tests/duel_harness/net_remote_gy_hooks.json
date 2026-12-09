@@ -55,7 +55,7 @@
    "expect": {
     "p1.hand.has:2507": false
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "NET 2504 Immortal Phoenix in the owner's GY, Ra sent from the field (remote owner): resolver Special Summons the Phoenix",
@@ -112,7 +112,7 @@
    "expect": {
     "p1.field.0": 0
    },
-   "expect_fail": true
+   "role": "control"
   },
   {
    "name": "NET 2534 Cyber Dragon Herz sent to GY, owner REMOTE: resolver asks the owner (one request packet)",
@@ -169,7 +169,7 @@
    "expect": {
     "p0.netreq": 0
    },
-   "expect_fail": true
+   "role": "control"
   }
  ]
 }
