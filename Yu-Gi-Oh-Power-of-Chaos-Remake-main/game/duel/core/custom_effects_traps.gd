@@ -609,9 +609,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2621: # Obliterate!!!
 			if loc == CustomDuelOps.LOC_GRAVE or bool(ctx.get("sent_to_gy", false)):
 				CustomDuelOps.mark_hopt(duel, p, 2621)
-				var gi = _find_in_gy(duel, p, CustomDuelOps.EXODIA_IDS)
-				if gi >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+				# The player picks the card (same choose_pile_then the activation path uses), not the first match.
+				var ob_gy_flt := func(d, idx, _i) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.EXODIA_IDS
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, ob_gy_flt, true, func(gi: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, gi))
 				return true
 			if CustomDuelOps.can_hopt(duel, p, 2621):
 				CustomDuelOps.mark_hopt(duel, p, 2621)

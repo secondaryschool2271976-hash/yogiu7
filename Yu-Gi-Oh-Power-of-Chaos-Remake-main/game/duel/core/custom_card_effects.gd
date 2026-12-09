@@ -1263,7 +1263,9 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect := f
 	# your GY to your hand" (once per turn, shared with its other effect).
 	if cid == 2621 and from_loc == CustomDuelOps.LOC_FIELD_ST and not CustomDuelOps.net_remote_owner(duel, p) \
 			and CustomDuelOps.can_hopt(duel, p, 2621) and CustomEffectsTraps._find_in_gy(duel, p, CustomDuelOps.EXODIA_IDS) >= 0:
-		resolve_chain_link(duel, p, 2621, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy": true})
+		# "You can": the player is asked, and the once-per-turn mark is taken only inside the resolution (a No takes nothing).
+		CustomDuelOps.ask_optional(duel, p, "Obliterate!!!: add 1 Forbidden One monster or Exodia card from your GY to your hand?", func() -> void:
+			resolve_chain_link(duel, p, 2621, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy": true}))
 	# Fuhma Shuriken (3096): "When this card is sent from the field to the Graveyard: inflict 700 damage to
 	# your opponent." The trigger is mandatory, so the damage is applied without a prompt.
 	if cid == 3096 and (from_loc == CustomDuelOps.LOC_FIELD_MONSTER or from_loc == CustomDuelOps.LOC_FIELD_ST) \
