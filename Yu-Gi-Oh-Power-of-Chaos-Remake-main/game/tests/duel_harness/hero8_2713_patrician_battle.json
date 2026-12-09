@@ -1,0 +1,93 @@
+{
+ "scenarios": [
+  {
+   "name": "2713 Patrician joey_battle: declared target is the 2000 ATK Patrician, and zone 1 holds an 81 (2400 ATK) that the card's rule prefers",
+   "hand": [
+    [
+     38
+    ],
+    [
+     2713,
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 38,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2713,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 38,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "record_only": true,
+   "record_reason": "engine gap, recorded not asserted: measured 2026-12-09 on d85a7dac, patrician_redirect writes the target (0xa57840 0x19 -> 0x819, dz bits 11-13 = 1) and the battle table then loops at the declaration, so the attack resolves to nothing: attacker survives, no damage, both defenders survive. Asserting the CURRENT outcome would pin the bug as expected behaviour, so the cell records it and the CONTROL below carries the claim. When the battle path is fixed this cell's log is the before-state."
+  },
+  {
+   "name": "CONTROL 2713: same board with a plain 2000 ATK monster (38) in zone 0 instead of Patrician - the battle resolves and both 2000 ATK monsters trade",
+   "hand": [
+    [
+     38
+    ],
+    [
+     38,
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 38,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 38,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 38,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p1.field.1": 81,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
