@@ -1144,6 +1144,12 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	if fld != null and typeof(fld) != TYPE_ARRAY:
 		_pf_rej(fname, sname, "field=%s" % str(fld).substr(0, 80), "field must be [[{card,zone,c}...],[...]]", "PF03")
 	elif typeof(fld) == TYPE_ARRAY:
+		# ---- PF30: a field array with one side. The loader reads field[0] and field[1]; with a single side the act
+		# aborts at runtime with "Invalid access of index '1' on a base object of type: 'Array'" and the cell is
+		# recorded ABORTED - neither green nor red, and nothing in the log says the fixture was the problem.
+		# Measured: 0 of 3,793 corpus cells carry this shape, so the rule is additive and changes no existing verdict.
+		if (fld as Array).size() < 2:
+			_pf_rej(fname, sname, "field has %d side(s)" % (fld as Array).size(), "field must carry BOTH sides, [[...],[]], even when one is empty: the loader reads field[0] and field[1], and a one-sided field aborts the act handler instead of measuring anything", "PF30")
 		for p in mini(2, (fld as Array).size()):
 			if typeof((fld as Array)[p]) != TYPE_ARRAY:
 				_pf_rej(fname, sname, "field[%d]=%s" % [p, str((fld as Array)[p]).substr(0, 60)], "row %d must be a list of entries" % p, "PF03")
