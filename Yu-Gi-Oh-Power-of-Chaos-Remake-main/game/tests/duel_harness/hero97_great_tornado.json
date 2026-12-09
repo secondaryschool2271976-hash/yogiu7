@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "name": "3250 Elemental HERO Great Tornado: Fusion Summoned through Fusion Gate from Avian 2555 (the Elemental HERO) + Luster Dragon #2 2711 (the WIND monster); the opponent's face-up Bladedge 3149 is halved from 2600 to 1300",
+   "note": "Clause 1 of 1 that can be driven here: 'If this card is Fusion Summoned: Halve the ATK and DEF of all face-up monsters your opponent currently controls.' The summon itself is the trigger, so the cell reads the opponent's ATK after the fusion resolves. Materials: 2555 is WIND as well as an Elemental HERO, so the second material 2711 is a plain WIND monster to keep the two halves of the recipe distinct. Printed ATK of 3250 is 2800 and is not asserted here, because the clause does not touch its own side.",
+   "hand": [
+    [
+     2555,
+     2711
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3250
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2711
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3250,
+    "p1.atk.0": 1300
+   }
+  },
+  {
+   "name": "3250 CONTROL: the same route with Flame Wingman 2559 (Avian 2555 + Burstinatrix 2557) leaves the opponent's Bladedge 3149 at 2600, so the halving in the cell above is 3250's clause and not the fusion flow",
+   "note": "The control for the clause: a different Fusion monster on the identical route with the identical opponent board. If Bladedge dropped here too, the 1300 above would prove nothing about 3250.",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 2559,
+    "p1.atk.0": 2600
+   }
+  }
+ ]
+}
