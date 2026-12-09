@@ -36,7 +36,13 @@
     "not_p0_field": [
      2678
     ]
-   }
+   },
+   "grave": [
+    [
+     2870
+    ],
+    []
+   ]
   },
   {
    "name": "2870 Pyramid Turtle: Yes, Deck list, pick Vampire Lord (the old auto-pick card: chosen on purpose, must still work)",
@@ -74,7 +80,13 @@
     "not_p0_field": [
      2941
     ]
-   }
+   },
+   "grave": [
+    [
+     2870
+    ],
+    []
+   ]
   },
   {
    "name": "2870 Pyramid Turtle: No -> nothing summoned, deck untouched",
@@ -108,7 +120,13 @@
      2678,
      2941
     ]
-   }
+   },
+   "grave": [
+    [
+     2870
+    ],
+    []
+   ]
   },
   {
    "name": "2702 Marauding Captain: Normal Summon, Yes, hand name list, pick Cyber Dragon Zwei (auto-pick was Drei)",
@@ -253,7 +271,13 @@
     "not_p0_field": [
      3133
     ]
-   }
+   },
+   "grave": [
+    [
+     3141
+    ],
+    []
+   ]
   },
   {
    "name": "2917 Hidden Spellbook: two GY picks in sequence (Red-Eyes Insight, True Name) go to Deck, Metamorphosis stays in GY",
@@ -443,7 +467,7 @@
     [],
     [
      {
-      "card": 2644,
+      "card": 2648,
       "zone": 5
      },
      {

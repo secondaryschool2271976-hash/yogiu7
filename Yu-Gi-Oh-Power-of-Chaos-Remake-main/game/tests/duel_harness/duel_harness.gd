@@ -286,7 +286,7 @@ var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left o
 
 ## Flags this file reads as --name=value. Anything else WITH a value is refused: a flag nobody reads is a lane
 ## believing it set something, and that is how `--game kaiba` (space form) ran every "Kaiba" cell as Yugi.
-const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump"]
+const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump", "cases"]
 ## Bare flags (presence only) that this file or its runners pass. --strict is the default and is accepted so
 ## corpus.sh keeps working; --control and --lenient are read by the runner below.
 const ARG_BARE_NAMES := ["control", "lenient", "strict", "refuse-unanswerable"]

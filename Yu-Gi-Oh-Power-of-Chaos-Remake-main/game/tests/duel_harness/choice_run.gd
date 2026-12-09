@@ -11,8 +11,31 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## "control":true expects the OLD behaviour (run the same file on the code without the fix): the case passes
 ## when the prompt never appears / the chosen card is NOT what ends up there.
 
+## ACT SHAPE, not product behaviour - read before writing a case for a destroyed trigger.
+##  - "destroyed" calls CustomCardEffects.on_destroyed and NOTHING else: it does not take the card out of
+##    its zone and does not put it in the GY. Any handler that defers until the grave (defer_until_grave:
+##    2870, 2903, 3141 ...) therefore never runs here and dies at the cap with
+##    "GRAVE WAIT DROPPED ... the card never reached the GY". A case for one of those cards must declare
+##    the destroyed card in "grave", which is the board a real battle destruction leaves behind.
+##  - Consequence beyond these cases: a cell anywhere that relies on this destroy op landing a card in the
+##    GY is measuring a board the product never reaches.
+## Mode-1 list windows: the on-screen window closes with the CLICKED ROW (scenes/duel/duel_list_window.gd
+## _pick -> answer = index -> list_close(index)) and finish_pile_pick reads idx = keep[that value]. A driver
+## that closes with a constant measures itself, not the card.
+## Negative controls: tests/duel_harness/choice_controls.json holds cases that MUST fail (their names start
+## with CONTROL-MUST-FAIL). Run it with --cases=res://tests/duel_harness/choice_controls.json; it must print
+## "2 cases, 2 failed". Anything green there means this driver can no longer tell a wrong claim from a right
+## one, and no green from this file means anything until it is fixed.
+
 func _run() -> void:
 	await get_tree().process_frame
+	_argv_parse()
+	if not _argv_problems.is_empty():
+		for p in _argv_problems:
+			print("  ARG REFUSED: ", p)
+		print("REFUSED: the run never started, so it produced no number (this driver reads only %s)" % str(ARG_VALUE_NAMES))
+		get_tree().quit(2)
+		return
 	var data := _arg("data")
 	var only := _arg("only")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_arg("cases", "res://tests/duel_harness/choice_cases.json")))
@@ -103,12 +126,14 @@ func _case(data: String, sc: Dictionary) -> bool:
 	var script: Array = sc.get("script", [])
 	var si := 0
 	var prompts := 0
-	for step in 30:
+	var quiet := 0
+	for step in 6000:
 		if not duel.dialog_open.is_empty():
 			var d: Dictionary = duel.dialog_open
 			prompts += 1
 			var verb := str(script[si]) if si < script.size() else "no"
 			si += 1
+			quiet = 0
 			print("  PROMPT dialog '%s' mode=%s opts=%s -> %s" % [str(d.get("literal", "")), str(d.get("declare_mode", "yes/no")), str(d.get("declare_options", "")), verb])
 			if d.get("declare_mode", "") == "list":
 				var opts: Array = d.get("declare_options", [])
@@ -130,6 +155,7 @@ func _case(data: String, sc: Dictionary) -> bool:
 			prompts += 1
 			var verb2 := str(script[si]) if si < script.size() else "pick:"
 			si += 1
+			quiet = 0
 			var keep: Array = lo.get("custom_pick", {}).get("keep", [])
 			var names := []
 			for k in keep.size():
@@ -143,11 +169,18 @@ func _case(data: String, sc: Dictionary) -> bool:
 			if hit < 0:
 				push_error("list entry not found: %d" % want2)
 				return false
-			duel.f407540(hit, 1)
-			duel.list_close(1)
+			duel.f4073a0(hit)
+			duel.list_close(hit)
 			duel.list_gone()
 		else:
-			break
+			# Nothing to answer right now: advance one frame so effects that deferred themselves
+			# (grave_wait, after_queue) get their turn; stop after a stretch of quiet frames.
+			if not duel.frame():
+				quiet += 1
+				if quiet > 3:
+					break
+			else:
+				quiet = 0
 	duel.run_until_idle(4000)  # tributes / destroys queued by the effect finish here
 	print("  prompts shown: %d, after: %s" % [prompts, _state(duel)])
 	var ok := true
