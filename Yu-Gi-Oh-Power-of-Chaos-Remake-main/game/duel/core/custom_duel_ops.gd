@@ -2955,11 +2955,6 @@ static func ss_lock_refuses(duel, p: int, cid: int) -> bool:
 		if kind == "heroic" or kind == "hero":
 			var hi: int = card_idx(duel, cid)
 			return hi == 0 or not name_matches(duel, hi, kind)
-		if kind == "valkyrie": # Valkyrie's Embrace (3909): "You cannot Special Summon monsters the turn you activate
-			# this card, except 'Valkyrie' monsters." A monster only, and the name test is the same substring lookup
-			# every other "Valkyrie" clause in the tree uses (Bifrost 3902, the 3903-3908 handlers).
-			var vi: int = card_idx(duel, cid)
-			return vi == 0 or not is_monster(duel, vi) or not name_matches(duel, vi, "valkyrie")
 	return false
 
 
