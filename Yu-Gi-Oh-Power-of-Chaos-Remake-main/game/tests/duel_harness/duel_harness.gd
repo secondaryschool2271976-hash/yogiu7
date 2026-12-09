@@ -5766,8 +5766,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "joey_menu":
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
 		var pi3: int = int(ctx["pile_i"])
+		# loc may be written as "hand" (what the fixtures say) or as the pile number 11; int("hand") is 0, which is why
+		# this branch printed no MENU line at all until 2026-12-09: pile_idx read pile 0, found nothing, and continued.
+		var jloc: int = 11 if str(act.get("loc", 11)) == "hand" else int(act.get("loc", 11))
 		for ep in [p, 1 - p]:
-			var eidx2: int = CustomDuelOps.pile_idx(eng, ep, int(act.get("loc", 11)), pi3)
+			var eidx2: int = CustomDuelOps.pile_idx(eng, ep, jloc, pi3)
 			if eidx2 == 0:
 				continue
 			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
