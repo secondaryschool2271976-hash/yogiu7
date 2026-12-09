@@ -488,11 +488,14 @@ One more, about the numbers. With long frame counts the frame pump plays turns b
 End Phase cell should keep its frames tight and assert `p0.hand.has:<id>` for an id the cell itself declared,
 rather than `p0.hand.count`, which counts the five filler Traps the opening deal puts in every hand.
 
-## The data pack has no dialog strings, no selection frames and no starter deck
+## The TRIMMED pack has no dialog strings, no selection frames and no starter deck
 
 Every cell that depends on a dialog string, on a selection candidate list, or on a selection window's frame
-image is running against data that does not contain them. Measured on 2026-12-09, on the trimmed pack this
-harness runs against (`--data=`):
+image is running against data that does not contain them. This is a property of the trimmed pack the harness
+is pointed at with `--data=`, NOT of the game's data: a full data directory carries all three (the UI lane's
+`data_real/data` has `common/db/dlg_eng.json` and the `yugi/duel/list/*.txt` list layouts), so a cell that fails
+for want of them is unjudgeable on this pack and judgeable on a full one. Measured on 2026-12-09 on the trimmed
+pack:
 
 - **`common/db/dlg_eng.json` does not exist**, and neither does any `dlg_<lang>.json`. `autoload/assets.gd:302`
   reads the dialog texts from that path and falls back to the same missing file, so a dialog opens with a
@@ -505,7 +508,9 @@ harness runs against (`--data=`):
   is missing." and sat at LP 0/0.
 
 So a window that opens and takes no input, a dialog with an empty message, and a client that will not start a
-duel are properties of the DATA here, not findings about a card or the engine. Before a red is read as a card
+duel are properties of THIS PACK, not findings about a card or the engine. Before a red is read as a card
+defect, ask which pack it was measured on: if the cell needed a dialog string or a selection window and the run
+used the trimmed pack, re-run it against a full data directory before anyone touches the card. Before a red is read as a card
 defect, check whether the thing that failed needs one of those three. If it does, the cell is unjudgeable on
 this pack: leave it named as an infrastructure gap rather than a defect, and do not spend a night driving a
 window that cannot work.
