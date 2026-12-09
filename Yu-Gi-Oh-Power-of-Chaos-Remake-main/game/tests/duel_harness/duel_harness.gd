@@ -3725,6 +3725,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				continue
 			pe_eq = pe_zone
 		CustomDuelOps.link_equip(eng, pep, pe_eq, pep, int(pe["tgt"]))
+		# "union": true marks the linked card as an ACTIVATED Union monster. link_equip writes the link only; the
+		# union_equipped zone flag is written by the Union's own activation resolution (custom_effects_monsters_2.gd:342),
+		# so without this a preequip fixture models a link nothing will ever consult - the rule in
+		# CustomDuelOps.union_substitute tests both. Printed, never silent.
+		if bool(pe.get("union", false)):
+			CustomDuelOps.set_zflag_net(eng, pep, pe_eq, "union_equipped", true)
+			print("  preequip eq=%d linked to P%d z%d as an ACTIVATED Union (union_equipped set)" % [pe_eq, pep, int(pe["tgt"])])
 		if bool(pe.get("attacked", false)):
 			CustomDuelOps.note_attacked(eng, pep, int(pe["tgt"]))
 			var pe_at: int = (JoeyMem.pl(pep) + 0x10) if CustomDuelOps.is_joey(eng) else (DuelMem.pl(pep) + 0x16)

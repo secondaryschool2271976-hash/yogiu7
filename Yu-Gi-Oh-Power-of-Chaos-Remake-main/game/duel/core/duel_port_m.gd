@@ -1328,6 +1328,14 @@ func _m_battle_immune(duel, p: int, z: int) -> bool:
 
 
 func _m_battle_destroy(owner: int, z: int, id: int, index: int, opponent: int, other_z: int, other_id: int, snapshot: int, dest: int, owner_bits: int) -> void:
+	# UNION SUBSTITUTION, and this is the only point on the battle route where it can be decided: the equip link is
+	# still in state["equip_links"] here and is GONE by the time the destroy commands run (this function removes the
+	# dying monster's equips), while the rule itself lives in CustomDuelOps.union_substitute because destroy_zone is the
+	# other caller. Measured 2026-12-09: at this entry the link {"0:5" -> target 0:0, card 2914} is present, and at the
+	# 0x7a destroy handler's step 3 the link map is empty - so a guard placed at the destroy handler, or only in
+	# destroy_zone's equip block, can never fire on the battle path.
+	if z < 5 and CustomDuelOps.union_substitute(self, owner & 1, z):
+		return
 	if other_id == 0x2f9: m.set_u8(DuelMem.pl(opponent) + 8, m.u8(DuelMem.pl(opponent) + 8) | 8)
 	if (id == 0x2da or id == 0x536) and s16(f5451f0(owner, z)) != -1:
 		f54e9e0(owner, z)

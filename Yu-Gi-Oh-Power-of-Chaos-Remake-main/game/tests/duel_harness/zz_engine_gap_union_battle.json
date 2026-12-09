@@ -1,0 +1,51 @@
+{
+  "scenarios": [
+    {
+      "name": "UNION-BATTLE (green after the fix): a Union-equipped monster killed in battle destroys the Union card instead and stays on the field.",
+      "note": "The rule existed only in CustomDuelOps.destroy_zone's equip block, and the battle route never reaches it: battle goes _m_battle_destroy (duel_port_m.gd:1330) -> f54cf50 -> command 0x7a -> f4054b0, while destroy_zone is the custom path. The act is battle_destroy, not battle_destroy_flow, on purpose: the flow act consumes the pending-destruction word unconditionally, so it would destroy the host whether or not the engine recorded it - a final-board assertion there cannot see the defect. Here the claim is the engine's own record: with the substitution the host is never recorded and the Union card dies instead, so zone 5 empties and 2914 is in the GY. Measured 2026-12-09: the link (0:5 -> target 0:0, card 2914) is present at _m_battle_destroy entry and GONE at the 0x7a handler's step 3, because that function removes the dying monster's equips - so a guard anywhere later cannot fire.",
+      "field": [
+        [
+          {
+            "card": 2937,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2914,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 1,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2937,
+        "p0.field.5": 0,
+        "p0.grave.has:2914": true
+      },
+      "allow_st_zone_monster": true
+    }
+  ]
+}
