@@ -736,3 +736,56 @@ them is called final.
   reach its own check. Both are fixture limits, and neither says anything about the card.
 
 **Lane tally at 23:22: 94 of 136 measured WORKS, 3 FAILS, 39 UNMEASURED each with a named cause.**
+
+## All five designate verdicts re-confirmed on 5451e4a6 (23:24-23:25)
+
+Harness taken as a file from release/next `67b6e838` (the instrument branch verbatim at 4b699c53), md5
+`5451e4a61073d1db9cb9d790d82feff5`, which fires the accept on the open-dialog state instead of a window-id list.
+Every cell below is unchanged from the run that produced its first green:
+
+| cell | file | on 5451e4a6 |
+| --- | --- | --- |
+| 1004 Remove Trap (back-row Trap) | `s1_n_p.json` | GREEN, 2 assertions |
+| 1004 control (no designate) | `s1_n_p.json` | failed as intended (`p1.field.5` stays 328) |
+| 1009 De-Spell (back-row Spell) | `s1_n_u.json` | GREEN, 2 assertions |
+| 1009 control (aimed at the monster) | `s1_n_v.json` | failed as intended (`p1.field.5` stays 305) |
+| 1023 Tribute to The Doomed | `s1_n_t.json` | GREEN, 2 assertions |
+| 1059 Share the Pain | `s1_n_u.json` | GREEN, 2 assertions |
+| 1072 Darkness Approaches | `s1_n_w.json` | GREEN, 3 assertions |
+
+So the S/T-zone accept does commit on this pin for 1004 and 1009, and spells-2's S/T-zone finding (1539, 1158) does
+not reproduce on these two cards. Those five verdicts are final on `5451e4a6`, not provisional.
+
+## Quick-Play and Continuous batch, and 1040 corrected: five more WORKS on 5451e4a6 (23:26-23:27)
+
+- **1040 Fusion Sage: WORKS** (corrected from UNMEASURED on fixture limits). The deck fixture does exist; the shape
+  was mine. `deck_top` is read as a PAIR - `sc.get("deck_top", [[], []])[p]` then `_ids(...)`
+  (`duel_harness.gd:3152`) - so `"deck_top": [[1003], []]` places Polymerization in the acting player's deck and
+  the search commits: `p0.hand.has:1003` true. A flat list or a single-row list makes `[p]` index an int and the
+  handler dies at 0.0s with `ABORTED: the handler died before any return`, which is what the first two attempts hit.
+- **1079 Mystical Space Typhoon: WORKS.** Same back-row designate shape as 1004/1009: 328 leaves p1 zone 5 and
+  lands in p1's grave.
+- **1075 Rush Recklessly: WORKS.** 40 Celtic Guardian's ATK 1400 reads 2100 after the designate.
+- **1076 The Reliable Guardian: WORKS**, with a control that fails as intended. DEF 1200 reads 1900. The first run
+  expected 2100 because I read the card's ATK as its DEF; the run's own `40@1400` state line and the pack's row
+  (atk 1400, def 1200) both say otherwise. Control: the same 1900 claim with the designate removed is rejected.
+- **954 Toon World: WORKS on the cost.** `p0.lp` 7000, the 1000 paid. Nothing else about the card is assertable
+  without a Toon monster in the pool.
+
+**Lane tally at 23:27: 99 of 136 measured WORKS, 3 FAILS, 34 UNMEASURED each with a named cause.**
+
+## The Ritual family's shape, first probe: 958 Black Illusion Ritual is a repeated dialog loop (23:28)
+
+`s1_r_a.json` on `5451e4a6`: hand 958 + 730 Relinquished + 23 Skull Servant (Level 1), Celtic Guardian in zone 0 so
+the summoned monster has a free zone. The card leaves the hand and then the ritual asks again and again:
+
+```
+PUMP GAP ... dialog #2 opened with no declared answer; answered 0 by default   (repeated)
+PUMP GAP ... a dialog/list window is still open after choice_steps=10
+```
+
+So the tribute selection is a **repeated dialog loop**, not one list window, and a single-entry `answers` list is
+consumed once while the card keeps asking. 958 stays UNMEASURED with that cause. The next attempt for any of the 15
+Ritual cards in the range needs either a repeated `answers` list long enough for the loop or the harness's
+`choice_steps` route, and that is worth settling once for the whole family rather than per card. The same shape
+probably covers 1024 Soul Release's "up to 5" loop, which showed the identical one-then-stop behaviour.
