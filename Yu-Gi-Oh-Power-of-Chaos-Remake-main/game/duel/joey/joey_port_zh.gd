@@ -111,6 +111,12 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 						var z := f56a030(p)
 						f5ba860((((p << 15 | (z & 255)) & 0xffffff1f | 0x20) << 16) | m.u16(0xa57802), m.u8(0xa5780e))
 				return _jh_done(1)
+			# Evil HERO Malicious Edge (3654): "If your opponent controls a monster, you can Tribute Summon this card
+			# face-up with 1 Tribute." The count is a fact about the board, so it is asked of the one requirement
+			# question instead of being read off the Level. A face-down Set keeps the printed count: the clause is
+			# for a Tribute Summon face-up, and set_card != 0 is that Set.
+			if set_card == 0 and CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index & 0xffff) & 0xffff) == 1:
+				return _jh_state(10)
 			return _jh_state(10 if level in [5, 6] else 1)
 		1:
 			if not _jh_cpu():
