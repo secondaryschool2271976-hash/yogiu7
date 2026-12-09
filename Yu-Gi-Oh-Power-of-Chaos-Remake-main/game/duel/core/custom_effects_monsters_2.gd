@@ -320,6 +320,10 @@ static func _cf_end_phase_return(duel, pl: int, z: int, cid: int) -> void:
 ## six monsters 3903-3908; membership is by internal id, never by the word in the name (the same trap the HERO lane
 ## recorded: a comment that says "there is no list" is a claim, and counting names is not counting handlers).
 const VALKYRIE_MONSTER_IDS: Array[int] = [3903, 3904, 3905, 3906, 3907, 3908]
+## Every "Valkyrie" CARD in the pool, monsters and Spells alike (3901 Ride of the Valkyries, 3909 Valkyrie's
+## Embrace). Valkyrie Erda's gate says "by the effect of a Valkyrie card", not "monster", so a Valkyrie Spell that
+## summons it qualifies. Membership is by internal id, never by the word in the name.
+const VALKYRIE_CARD_IDS: Array[int] = [3901, 3903, 3904, 3905, 3906, 3907, 3908, 3909]
 
 
 static func handles(cid: int) -> bool:
@@ -2159,6 +2163,11 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		CustomDuelOps.optional_effect(duel, p, 3628, func() -> void:
 			CustomDuelOps.set_pflag_net(duel, p, "disk_cmd_used", true)
 			CustomDuelOps.draw(duel, p, 2))
+	# Valkyrie Erda's GATE ("Special Summoned by the effect of a 'Valkyrie' card") is NOT written here. Measured on
+	# 2026-12-09: inside a chained summon - Monster Reborn revives Sigrun, Sigrun's trigger summons Erda - the
+	# hook-time read answers state=id cid=1008, the OUTER resolving card, so a gate read from summon_source at this
+	# hook names the wrong card. The flag is written by the Valkyrie card's own summon route instead, through
+	# note_valkyrie_summon, where the card that does the summoning is the code that is running.
 	if cid == 3904 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3904, 1):
 		# Valkyrie Sigrun clause 2: "If this card is Normal or Special Summoned: You can Special Summon 1 Level 8 or
 		# lower "Valkyrie" monster from your hand or GY." Slot 1; slot 0 is clause 1, the hand ignition, which is a
@@ -2179,7 +2188,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			CustomDuelOps.mark_hopt(duel, p, 3904, 1)
 			CustomDuelOps.choose_pile_then(duel, p, sig_src, sig_pred, true, func(sig_i: int) -> void:
 				if sig_i >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, sig_src, sig_i, p)))
+					note_valkyrie_summon(duel, p, CustomDuelOps.special_summon_from_pile(duel, p, sig_src, sig_i, p))))
 	if cid == 3903 and kind == "special" and CustomDuelOps.can_hopt(duel, p, 3903, 0):
 		# Valkyrie Sechste clause 1: "If this card is Special Summoned: You can Special Summon 1 "Valkyrie" monster
 		# from your Deck, except "Valkyrie Sechste"." Deck only, as printed; the excluded card is this one, so the
@@ -2193,7 +2202,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.mark_hopt(duel, p, 3903, 0)
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sec_pred, true, func(sec_i: int) -> void:
 					if sec_i >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, sec_i, p)
+						note_valkyrie_summon(duel, p, CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, sec_i, p))
 						CustomDuelOps.shuffle_deck(duel, p)))
 	if cid == 3907 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3907, 0):
 		# Valkyrie Zweite clause 1: "If this card is Normal or Special Summoned: You can target 1 face-up monster your
@@ -4656,6 +4665,41 @@ static func on_continuous_enforce(duel) -> void:
 				CustomDuelOps.state(duel).erase("chaos_neg")
 
 
+## Valkyrie Erda (3908): "While you control this card that was Special Summoned by the effect of a 'Valkyrie' card,
+## all face-up monsters your opponent controls lose 1000 ATK. Any card destroyed by battle or card effect that would be
+## sent to your opponent's GY is banished instead." Both clauses hang on the same gate, so the gate is one reader.
+## The flag is written by the summon hook (on_summon_or_flip) from summon_source, because the resolving card is gone by
+## the time a continuous pass or a destroy asks. A Normal Summon, a revival by Monster Reborn and a hand Special Summon
+## by anything that is not a Valkyrie card all leave the card unqualified.
+## The writer for Erda's gate: called by every "Valkyrie" card that Special Summons a monster, with the zone the
+## summon landed in. Keyed on the id in the zone rather than on the caller, so a Valkyrie card summoning anything
+## other than Erda sets nothing, and a second Valkyrie summoner added later only has to call this.
+static func note_valkyrie_summon(duel, p: int, z: int) -> void:
+	p &= 1
+	if z < 0 or z >= 5:
+		return
+	if CustomDuelOps.zone_id(duel, p, z) == 3908:
+		CustomDuelOps.set_zflag_net(duel, p, z, "erda_valk_src", 1)
+
+
+static func erda_qualifies(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5:
+		return false
+	if CustomDuelOps.zone_id(duel, p, z) != 3908 or not CustomDuelOps.is_face_up(duel, p, z):
+		return false
+	if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+		return false
+	return bool(CustomDuelOps.zflags(duel, p, z).get("erda_valk_src", false))
+
+
+static func erda_controlled(duel, p: int) -> bool:
+	for er_z in 5:
+		if erda_qualifies(duel, p, er_z):
+			return true
+	return false
+
+
 ## Elemental HERO Sunrise (3182): "Monsters you control gain 200 ATK for each different Attribute you control."
 ## A team-wide buff, so it is NOT inside modify_continuous: that one is only consulted for a card handles()
 ## accepts, and the monsters it must buff are base-pool cards (2555, 2556...) that no IDS list carries. This is
@@ -4679,6 +4723,11 @@ static func team_bonus(duel, p: int, z: int, _cid: int, out: Dictionary) -> void
 			sr_attrs.append(sa)
 	if sr_src and sr_attrs.size() > 0:
 		out["atk_delta"] = int(out.get("atk_delta", 0)) + 200 * sr_attrs.size()
+	# Valkyrie Erda (3908): "all face-up monsters your opponent controls lose 1000 ATK". Read here for the same reason
+	# Sunrise is: the monsters it lands on are the OPPONENT's and are usually in no IDS list, so modify_continuous
+	# (consulted only for a card handles() accepts) would never see them. eff_atk floors the result at 0.
+	if erda_controlled(duel, 1 - p):
+		out["atk_delta"] = int(out.get("atk_delta", 0)) - 1000
 
 
 ## ONE SUM, TWO CARDS. 3687 Dreadnought Master ("total original ATK of other 'Destiny HERO' monsters in your

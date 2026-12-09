@@ -3045,6 +3045,14 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 			if wi >= 0 and free_st_zone(duel, p) >= 0:
 				set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
 		optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), wedju_run)
+	# Valkyrie Erda (3908): "Any card destroyed by battle or card effect that would be sent to your opponent's GY is
+	# banished instead." A DESTINATION redirect, not a prevention: every protection above already decided the destroy,
+	# the engine's destroy primitive ran and the destroyed hooks fired. The card then leaves the GY for the banish pile
+	# through the shared retry, because the Core engine lands a battle-destroyed card in the GY after its destroyed
+	# hooks. The gate is the OPPONENT's qualifying Erda, so a card destroyed on Erda's own side still reaches its
+	# owner's GY, and a card that was never destroyed is untouched.
+	if CustomEffectsMonsters2.erda_controlled(duel, 1 - (p & 1)):
+		banish_destroyed_from_gy(duel, p & 1, cid)
 	process_pending_gy_banish(duel)
 	# Horus (3401..3404): a card you controlled left the field by an opponent's card effect.
 	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
