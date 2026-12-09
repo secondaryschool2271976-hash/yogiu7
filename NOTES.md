@@ -389,3 +389,8 @@ xvfb-run -a <godot> --rendering-driver opengl3 --audio-driver Dummy --path <repo
 - `deadlane_1350_megacyber` + `deadlane_1518_rock_spirit` + `deadlane_373_gate_guardian`: 6/6 GREEN، exit 0، وكل كارت معاه كنترول الرفض بتاعه.
 - `hero_lane3545_atk.json`: 4/4 GREEN (3216 من 2800 لـ3100 مع كنترول غير الهيرو، 3220 من 3100 لـ3400 مع كنترول سحر).
 - `hero_lane3545_atk_3211.json` + `group_c_2646_skyscraper2.json`: 3 GREEN و**1 RED**. الأخضر: 3211 بينزل 3800→3400 لما كارت يتشال وكنتروله 3000 ثابت، و2646 بتنشط وترجّع الهيرو المقتول بالمعركة. **الأحمر خلية قديمة مش كارت:** خلية "ALREADY-WORKING C-2646" بتلعب 2646 **من الإيد** وبتتوقع `can_activate == false` لما مفيش مارك قتل بالمعركة، والكود بقصد (`custom_effects_spells.gd:488`) بيستثني الإيد من الشرط (`loc != LOC_HAND`) عشان الكارت يبقى قابل للعب دايمًا من الإيد — فالخلية بتقيس سلوك ما قبل الإصلاح، والرن طبع `can_activate: true` و`resolved: true`.
+
+**انحدار الـinstrument اتقفل (2026-12-09):** بعد دمج `lane/harness-instrument-2026-12-09` عند `0f58aea7` (tip `release/next` = `2890694d`)، الهارنس بقى بيطبع md5 **`fc1bac949bb4447761e96353aec24538`**، و`pick_loc` رجع مع `pick_i` واتضاف لـ`KNOWN_KEYS`. الفحص اللي عملوه: صفر مفتاح كان مقروء في `cd955421` وضاع هنا، وأربعة اتضافوا — يعني خلية مكتوبة على أي من الشجرتين بتشتغل على الهارنس المدموج.
+- `lane3_3275_setroute.json`: **GREEN** للخلية وكنترولها، صفر سطور `UNKNOWN STEP KEY` (كانت الأحمر الأول في الباس).
+- `s1_eq_a.json` (عينة من خلايا spells-1): 301/302/303 كلهم GREEN.
+- الرن اتقطع بسقف الـ110 ثانية بعد 5 خلايا مقاسة، مش فشل — الـ`exit=124` بتاعي مش حكم.
