@@ -1814,21 +1814,6 @@ static func draw(duel, p: int, count: int) -> int:
 		duel.f54f470(p, actual)
 	if count > deck_n:
 		declare_win(duel, 1 - p)
-	# Heart of the Underdog (3120): si robas un Monstruo Normal en tu Draw Phase, roba 1 mas.
-	if actual > 0 and not bool(pflags(duel, p).get("underdog_busy", false)) \
-			and phase(duel) == PHASE_DP and turn_player(duel) == p \
-			and has_faceup_id(duel, p, 3120) and can_hopt(duel, p, 3120):
-		var hand_after := pile_count(duel, p, LOC_HAND)
-		var drew_normal := false
-		for i in range(hand_before, hand_after):
-			var hidx := pile_idx(duel, p, LOC_HAND, i)
-			if hidx != 0 and is_monster(duel, hidx) and is_normal_monster(duel, hidx):
-				drew_normal = true
-		if drew_normal:
-			mark_hopt(duel, p, 3120)
-			pflags(duel, p)["underdog_busy"] = true
-			draw(duel, p, 1)
-			pflags(duel, p)["underdog_busy"] = false
 	return actual
 
 

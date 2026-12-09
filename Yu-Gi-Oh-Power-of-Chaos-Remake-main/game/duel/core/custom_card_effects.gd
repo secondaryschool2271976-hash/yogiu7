@@ -1274,9 +1274,36 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect := f
 		CustomDuelOps.sync_visuals(duel)
 
 
+## Heart of the Underdog (3120): "si robas un Monstruo Normal en tu Draw Phase, puedes robar 1 carta mas". It is optional,
+## so it asks. At on_draw entry the drawn card is still the DECK TOP (measured: the hand holds only what was there before),
+## so the top `count` cards are read, not the hand. Once per turn via the hopt mark, set only on Yes; underdog_busy guards
+## the extra draw's own on_draw.
+static func _heart_of_the_underdog(duel, draw_p: int, count: int) -> void:
+	var p: int = draw_p & 1
+	if count <= 0 or bool(CustomDuelOps.pflags(duel, p).get("underdog_busy", false)):
+		return
+	if CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_DP or CustomDuelOps.turn_player(duel) != p:
+		return
+	if not CustomDuelOps.has_faceup_id(duel, p, 3120) or not CustomDuelOps.can_hopt(duel, p, 3120):
+		return
+	var drew_normal := false
+	for i in mini(count, CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK)):
+		var didx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, i)
+		if didx != 0 and CustomDuelOps.is_monster(duel, didx) and CustomDuelOps.is_normal_monster(duel, didx):
+			drew_normal = true
+	if not drew_normal:
+		return
+	CustomDuelOps.ask_optional(duel, p, "Heart of the Underdog: draw 1 more card?", func() -> void:
+		CustomDuelOps.mark_hopt(duel, p, 3120)
+		CustomDuelOps.pflags(duel, p)["underdog_busy"] = true
+		CustomDuelOps.draw(duel, p, 1)
+		CustomDuelOps.pflags(duel, p)["underdog_busy"] = false)
+
+
 static func on_draw(duel, draw_p: int, count: int) -> void:
 	if _cancel_skipped_draw(duel, draw_p, count):
 		return
+	_heart_of_the_underdog(duel, draw_p, count)
 	CustomEffectsMonsters1.on_draw(duel, draw_p, count)
 	# Pharaoh's Treasure (2856): la copia que se barajo boca arriba, al robarla, se manda al
 	# Cementerio y se recupera otra carta de alli.
