@@ -345,3 +345,29 @@ can fail, not that the target mattered.
   (Normal Spell: shuffle itself into the Deck, or take control of the monster it equips when put into play
   by Masked Beast Des Gardius). So the slot is not a deliberate hole - the entry exists and its text was
   never filled - and activating it is a no-op by the card's own text.
+
+### monster_attr witness table (measured 2026-12-09, `probe_attr_and_2887.json`)
+
+Read with `pP.attr.Z` (`CustomDuelOps.monster_attr`, custom_duel_ops.gd:997) on a plain board, values
+printed by a deliberate 99 expectation:
+
+| card | id | attribute read |
+| --- | --- | --- |
+| Dark Magician | 34 | 2 |
+| (monster 81) | 81 | 2 |
+| Celtic Guardian | 40 | 5 |
+| Feral Imp | 5 | 2 |
+
+So 34 and 81 are **not** attribute 1, which is why two copies of either left 3067 Ray of Hope's gate shut
+while the grave count read 2. A fixture for an attribute-1 card needs a monster that actually reads 1; the
+ids above are the witnesses for 2 and 5, and any other attribute must be measured the same way rather than
+assumed.
+
+### The designate feed answers any open dialog, and says so when the window is new
+
+`_designate_window_open` keys on `DESIGNATE_MSGS` plus a literal prefix, so a window outside that list
+(1421's return window, msg 235, whose literal loads empty) never got the accept and the engine answered it.
+While a designate pick is outstanding, any open dialog is now treated as the window and answered, and a
+window outside the list prints
+`!! DESIGNATE window msg=N is NOT in DESIGNATE_MSGS and its literal is '...': the feed answers it anyway`.
+That line is how the list gets extended from evidence instead of from the windows someone happened to see.
