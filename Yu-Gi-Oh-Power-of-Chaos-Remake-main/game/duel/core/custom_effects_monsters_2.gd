@@ -3922,18 +3922,19 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 								CustomDuelOps.shuffle_deck(duel, p))
 					# The destroyed card's own queued zone->GY move would take the summoned Zombie: wait until it is in the GY.
 					CustomDuelOps.defer_until_grave(duel, p, 2870, func() -> void: CustomDuelOps.optional_effect(duel, p, 2870, turtle_summon))
-		2877: # Kryuel: coin toss destroy 1 opp monster
+		2877: # Kryuel: "toss a coin and call it. If you call it right, destroy 1 monster on your opponent's side"
 			if by_battle:
-				# Second Coin Toss (2726) can only offer its re-roll if the consequence waits for the answer. Branching on a
-				# coin that is already decided is what made this site deaf to 2726: the offer is made inside coin_toss_then,
-				# and the destroy runs in the callback with whichever coin counts.
-				var kryuel_after_toss := func(coin: int) -> void:
-					if coin != 1:
+				# The card's printed text asks the player to CALL the face, so the call window comes first
+				# (coin_toss_call_then) and the branch is right/wrong (coin_call_right), not the raw face. The face
+				# the player called survives Second Coin Toss (2726): the re-roll is offered inside coin_toss_then and
+				# changes the coin, never the call, so the consequence still waits for the toss that counts.
+				var kryuel_after_toss := func(_coin: int) -> void:
+					if not CustomDuelOps.coin_call_right(duel):
 						return
 					var pick_run1098 := func(pick) -> void:
 						CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
 					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, pick_run1098)
-				CustomDuelOps.coin_toss_then(duel, p, kryuel_after_toss)
+				CustomDuelOps.coin_toss_call_then(duel, p, kryuel_after_toss)
 		2903: # Apprentice Magician: SS Lv<=2 Spellcaster FD DEF
 			if by_battle and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				# "You can Special Summon 1 Level 2 or lower Spellcaster from your Deck": optional, the player picks.
