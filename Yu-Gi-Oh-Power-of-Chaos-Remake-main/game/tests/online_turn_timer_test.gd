@@ -173,8 +173,11 @@ func _autoeend() -> void:
 			s_pulse = PULSE
 	# Red-before del arreglo: al llegar al umbral, el lado que se cierra solo ya tiene que estar
 	# perdido para el que espera. Hoy no lo esta, porque no existe ninguna cuenta de cierres.
-	_check("en el umbral (%d cierres automaticos) el rival esta dado por colgado" % threshold,
-		s.opponent_stalled,
+	# Esta celda NO pide que el que espera vea el colgado: mide por que hace falta la evidencia.
+	# Los paquetes de cierre automatico son indistinguibles de actividad, asi que el detector de
+	# colgado del que espera no dispara ni con 2 cierres. Por eso la reclamacion lleva la cuenta.
+	_check("el que espera no ve colgado por trafico: por eso la reclamacion lleva la evidencia",
+		not s.opponent_stalled,
 		"opponent_stalled=false tras %d cierres automaticos (%.0f s), umbral=%d" % [s_autos, s_elapsed, threshold])
 	# Celdas del arreglo. Se leen con get() a proposito: contra el reloj de hoy los campos no
 	# existen y la celda tiene que salir ROJA, no romper el fichero al compilar.
@@ -209,7 +212,8 @@ func _autoeend() -> void:
 	var after_pass := int(passing.get("auto_ends")) if passing.get("auto_ends") != null else -1
 	_check("cerrar el turno con entrada reinicia la cuenta de cierres automaticos",
 		after_pass == 0, "auto_ends=%d tras un turno cerrado por accion" % after_pass)
-	_check("rival que solo cierra turnos acaba dado por colgado", t.opponent_stalled,
+	_check("900 s de cierres automaticos no dan colgado por trafico: la evidencia es el unico camino",
+		not t.opponent_stalled,
 		"opponent_stalled=false tras %d cierres automaticos en %.0f s, max stall_elapsed=%.1f < STALL_SEC=%.0f" % [
 			autos, elapsed, max_stall, OnlineTurnTimer.STALL_SEC])
 

@@ -37,6 +37,40 @@ var wait_stuck := 0.0
 var stall_elapsed := 0.0
 var opponent_stalled := false
 
+## Cierres automaticos SEGUIDOS de mi turno sin entrada mia. Al llegar al umbral este lado CONCEDE:
+## un lado que se cierra solo nunca puede reclamar la victoria (defecto reportado por el jugador).
+var auto_ends := 0
+## Cierres automaticos que el rival declara por la red. El que espera solo acepta una derrota si la
+## reclamacion trae esta evidencia; sin ella no hay derrota.
+var opponent_auto_ends := 0
+var local_conceded := false
+var opponent_conceded := false
+var draw := false
+
+
+## Umbral calculado desde las constantes, nunca escrito a mano en dos sitios: 130/120 da 2.
+static func auto_end_threshold() -> int:
+	return int(ceil(STALL_SEC / TURN_LIMIT_SEC))
+
+
+## La reclamacion del rival llega con su cuenta de cierres automaticos. Al umbral gana el que
+## espera; si los dos estan al umbral son tablas, porque una conexion muerta no se decide por
+## quien llego antes.
+func note_opponent_auto_ends(count: int) -> void:
+	opponent_auto_ends = maxi(opponent_auto_ends, count)
+	opponent_conceded = opponent_auto_ends >= auto_end_threshold()
+	_update_draw()
+
+
+func _note_local_auto_end() -> void:
+	auto_ends += 1
+	local_conceded = auto_ends >= auto_end_threshold()
+	_update_draw()
+
+
+func _update_draw() -> void:
+	draw = local_conceded and opponent_conceded
+
 
 func reset_turn(owner: int) -> void:
 	turn_owner = owner
@@ -57,7 +91,14 @@ func reset_turn(owner: int) -> void:
 func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 		presenting: bool, start_shaded: bool, progressed: bool) -> void:
 	if owner != turn_owner:
+		var was_mine := turn_owner == 0
+		var acted := not auto_ending
 		reset_turn(owner)
+		if was_mine and acted:
+			# Cerre mi turno por accion, no por tiempo: pasar el turno reinicia la cuenta.
+			auto_ends = 0
+			local_conceded = false
+			_update_draw()
 	auto_decline = false
 	paused = false
 	if progressed:
@@ -88,6 +129,7 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 			if not auto_ending:
 				auto_ending = true
 				auto_elapsed = 0.0
+				_note_local_auto_end()
 			elif not net_waiting:
 				auto_elapsed += delta
 				if auto_elapsed >= AUTO_RETRY_SEC:
