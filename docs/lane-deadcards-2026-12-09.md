@@ -357,7 +357,7 @@ card that measures what the existing handler actually does.
 | 2731 | Frontier Wiseman | **FIXED + MEASURED** - the destruction half is written in `custom_effects_spells.gd` (section 11m) |
 | 2762 | Serpentine Princess | needs a return-from-field-to-Deck step; `seq`'s bounce returns to the hand |
 | 2777 | Twin-Headed Wolf | **DEAD CARD CONFIRMED BY CELL** - the FLIP resolves with a second Fiend out; needs a guard in the engine's flip dispatch (section 11o) |
-| 2700 | Asura Priest | cells exist in other fixtures; to be verified rather than assumed |
+| 2700 | Asura Priest | **IMPLEMENTED, UNMEASURED** - `max_attacks` returns 5 for it; no fixture on this branch has the card, and two attacks in one Battle Phase cannot be written (section 11p) |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
 
@@ -619,6 +619,33 @@ Two limits stated plainly:
 - **Shared path.** The arm sits on the shared Spell activation path. Any lane that merges this should re-run the spells
   lanes' equip cells; it can only fire when the target's controller has a face-up 2731 and the target is a Warrior-Type
   monster.
+
+### 11p. 2700 Asura Priest - implemented, and UNMEASURED for an instrument reason
+
+The table used to say "cells exist in other fixtures; to be verified rather than assumed". Verified, and that sentence
+was wrong for this branch: no fixture in `game/tests/duel_harness/` places card 2700 anywhere. Every occurrence of the
+number 2700 in the fixtures I checked (`st_attack_meta.json`, `deadlane_2710_2611_battle.json`, `p1_b27.json`,
+`c16_2902_noatk.json`, `hero19_missing4.json`, `zz_3916_dreadmaster.json`) is an ATK value, not a card id.
+
+**The clause is implemented.** "This card can attack all monsters your opponent controls once each" is read as an
+attack-count cap in `CustomEffectsMonsters1.max_attacks` (`custom_effects_monsters_1.gd:3184`), which returns 5 for
+`cid in [2546, 2676, 2700]` (`:3203`). So 2700 is not a dead card for this clause, and it needs no fix on the strength of
+the code.
+
+**What it is not: measured.** Two attacks in one Battle Phase cannot be written in this instrument. `st_native`'s
+`attack` op refuses unless the attacker's phase is a main phase 2 or 4 (`duel_harness.gd:9218`), and after the first
+attack the phase is 3 (Battle), so the second `attack` step guard-fails. The turn counter cannot be bumped between them
+either, because `next_turn` resets the per-turn attack bookkeeping that the clause is about. `max_attacks` also has no
+query key: `p0.canatk` reads `CustomCardEffects.can_attack`, which is the custom predicate, not this counter.
+
+**What would close it in one cell.** A query key `pN.maxatk.Z` reading
+`CustomEffectsMonsters1.max_attacks(duel, p, z, cid)`. Then: 2700 beside two opponent monsters reads 5, and a plain
+monster beside the same board reads 1 - one assertion, one control, no Battle Phase needed.
+
+**And the shape of the implementation, stated for whoever reads the number.** The cap is a flat 5, not the opponent's
+monster count, so with two opponent monsters the engine would still allow five declarations; the printed rule is "all
+monsters your opponent controls once each". In practice the extra declarations have no legal target, so the board cannot
+show the difference - but a cell that reads 5 is reading a cap, not the printed rule, and it should say so.
 
 ### 11o. 2777 Twin-Headed Wolf - dead card confirmed with a cell, and the hook it needs
 
