@@ -3041,6 +3041,30 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 	CustomLegendary.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
+	# Valkyrie Zweite clause 2: "After damage calculation, if this card battled: You can target 1 Continuous Spell
+	# in your GY; add it to your hand. You can only use each effect of 'Valkyrie Zweite' once per turn." The hook is
+	# on_damage_calc, not on_battle_end: it fires once per battle whatever the damage was, and both ids are still in
+	# their zones here, so a Zweite that loses the battle still has its identity. That is not the literal paper
+	# timing and it is written down as such. Slot 1 is this clause; slot 0 is the summon trigger.
+	for zw2_p in [atk_p, def_p]:
+		var zw2_z: int = atk_z if zw2_p == atk_p else def_z
+		if zw2_z < 0 or zw2_z >= 5 or CustomDuelOps.zone_id(duel, zw2_p, zw2_z) != 3907:
+			continue
+		if not CustomDuelOps.can_hopt(duel, zw2_p, 3907, 1):
+			continue
+		var zw2_any := false
+		for zw2_i in CustomDuelOps.pile_count(duel, zw2_p, CustomDuelOps.LOC_GRAVE):
+			if _is_continuous_spell_row(duel, CustomDuelOps.pile_idx(duel, zw2_p, CustomDuelOps.LOC_GRAVE, zw2_i)):
+				zw2_any = true
+				break
+		if zw2_any:
+			var zw2_owner: int = zw2_p
+			CustomDuelOps.optional_effect(duel, zw2_owner, 3907, func() -> void:
+				CustomDuelOps.choose_pile_then(duel, zw2_owner, CustomDuelOps.LOC_GRAVE, func(d, idx, _i) -> bool: return _is_continuous_spell_row(d, idx), true, func(pi: int) -> void:
+					if pi < 0:
+						return
+					CustomDuelOps.mark_hopt(duel, zw2_owner, 3907, 1)
+					CustomDuelOps.add_from_pile_to_hand(duel, zw2_owner, CustomDuelOps.LOC_GRAVE, pi)))
 	if acid == 3034 and def_z >= 0: # Mirage Knight
 		CustomDuelOps.add_battle_atk(duel, atk_p, atk_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)))
 	if dcid == 3034:
@@ -4815,6 +4839,26 @@ static func _is_normal_spell_row(duel, idx: int) -> bool:
 				return false
 			return str(db.call("card_subcategory", row)) == "normal"
 	return CustomDuelOps.csub(duel, idx) == 0
+
+
+## Continuous Spell, read the same way its Normal Spell sibling above is: the card row first, because csub() on a
+## monster returns its own bit pattern. When the row cannot be read the answer is NO rather than a guess at a subtype
+## bit: this clause adds a card to the hand, and a wrong yes would hand the player a Spell that is not continuous.
+## Every card in play comes from the DB row, so the fallback is a safety net and not a live path.
+static func _is_continuous_spell_row(duel, idx: int) -> bool:
+	if not CustomDuelOps.is_spell(duel, idx):
+		return false
+	if Engine.get_main_loop() != null:
+		var root = Engine.get_main_loop().get("root") as Node
+		var db = root.get_node_or_null("CardDB") if root != null else null
+		if db != null and db.has_method("by_id") and db.has_method("card_subcategory"):
+			var row = db.by_id(CustomDuelOps.raw_id(duel, idx))
+			if row.is_empty():
+				return false
+			if str(row.get("category", "")) != "spell":
+				return false
+			return str(db.call("card_subcategory", row)) == "continuous"
+	return false
 
 
 ## Every face-up Spell/Trap zone on either side, as {p, z}. Used by the "destroy 1 Spell/Trap on the field"
