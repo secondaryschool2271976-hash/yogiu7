@@ -1,0 +1,110 @@
+{
+ "note": "3120 Heart of the Underdog, second fixture. deck_top is APPENDED after cards the harness deals, so a single draw takes a filler card and 47 never moves - measured: at on_draw entry the deck top was 2521 with 47 one card below it. Drawing TWO cards (act n=2) takes 2521 and then 47, and p0.hand.has:47 is asserted in every arm so the cell proves a Normal Monster was actually drawn instead of assuming it. 47: internal_id 47, type_id 3, kind_bits 1, (kind_bits>>18)&3 == 0 - the exact test is_normal_monster uses - ATK 1000 level 3. The harness deals 6 into the hand. The printed trigger is the Draw Phase draw, the engine's own duel_decl.gd:1489 f54f470 -> CustomCardEffects.on_draw; 3120's only behavioural site was inside CustomDuelOps.draw, which no draw-phase draw calls, so the card adds nothing: POSITIVE is RED at 8 against 9 and NEGATIVE is RED on PUMP GAP because nothing asks. This file SUPERSEDES the cells in 0023.",
+ "scenarios": [
+  {
+   "name": "3120 CONTROL no Heart of the Underdog: two native draws, 47 (a Normal Monster) among them, hand 6 -> 8",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     47,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 2
+   },
+   "expect": {
+    "p0.hand.count": 8,
+    "p0.hand.has:47": true
+   }
+  },
+  {
+   "name": "3120 POSITIVE answers=[true]: 47 drawn in the Draw Phase, reveal it and draw 1 more -> 9",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3120,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     47,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 2
+   },
+   "expect": {
+    "p0.hand.count": 9,
+    "p0.hand.has:47": true
+   },
+   "answers": [
+    true
+   ]
+  },
+  {
+   "name": "3120 NEGATIVE answers=[false]: same draws, the reveal is declined -> 8, no extra card",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3120,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     47,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 2
+   },
+   "expect": {
+    "p0.hand.count": 8,
+    "p0.hand.has:47": true
+   },
+   "answers": [
+    false
+   ]
+  }
+ ]
+}
