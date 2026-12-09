@@ -1802,7 +1802,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			# engine's effect table has no row for it, so its flip moved nothing (measured on c3ee6246 with
 			# flip_nofixture.json: the Effect arm left 427 face-down and on the field).
 			if kind == "flip_summon" or kind == "flipped":
-				var bb_flt := func(_d, _pl, zz, idx): return zz < 5 and idx != 0 and not CustomDuelOps.is_face_up(duel, _pl, zz)
+				# "on the opponent's side of the field" is the whole target: the filter used to accept any face-down
+				# monster on EITHER side, so with only its own face-down Effect Monster the Beetle flipped and destroyed
+				# its controller's monster (measured). The self-skip below stays for the flip_summon order.
+				var bb_flt := func(_d, pl, zz, idx): return pl == opp and zz < 5 and idx != 0 and not CustomDuelOps.is_face_up(duel, pl, zz)
 				CustomDuelOps.choose_zone_then(duel, p, bb_flt, true, true, func(pick: Dictionary) -> void:
 					var bp: int = int(pick["p"])
 					var bz: int = int(pick["z"])
