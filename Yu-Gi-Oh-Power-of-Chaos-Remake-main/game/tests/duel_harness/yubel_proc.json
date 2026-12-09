@@ -1,9 +1,10 @@
 {
  "scenarios": [
   {
-   "name": "A1 3231 Yubel - Terror Incarnate in the GY through the plain Special Summon primitive (a Monster Reborn route): 'cannot be Special Summoned by other ways' - refused, it stays in the GY.",
+   "name": "A1 3231: the primitive is proven to RUN in this cell by summoning Avian 2555 first (a real board change), then 3231 is offered to the same primitive and refused - it stays in the GY.",
    "gy_post": [
     [
+     2555,
      3231
     ],
     []
@@ -14,6 +15,12 @@
     "cases": [
      {
       "do": "pile",
+      "card": 2555,
+      "loc": "grave",
+      "p": 0
+     },
+     {
+      "do": "pile",
       "card": 3231,
       "loc": "grave",
       "p": 0
@@ -21,14 +28,16 @@
     ]
    },
    "expect": {
-    "p0.field.0": 0,
+    "p0.field.0": 2555,
+    "p0.field.1": 0,
     "p0.grave.has:3231": true
    }
   },
   {
-   "name": "A2 3234 Yubel - The Ultimate Nightmare in the GY through the same primitive: refused, it stays in the GY.",
+   "name": "A2 3234: the primitive is proven to RUN in this cell by summoning Avian 2555 first (a real board change), then 3234 is offered to the same primitive and refused - it stays in the GY.",
    "gy_post": [
     [
+     2555,
      3234
     ],
     []
@@ -39,6 +48,12 @@
     "cases": [
      {
       "do": "pile",
+      "card": 2555,
+      "loc": "grave",
+      "p": 0
+     },
+     {
+      "do": "pile",
       "card": 3234,
       "loc": "grave",
       "p": 0
@@ -46,7 +61,8 @@
     ]
    },
    "expect": {
-    "p0.field.0": 0,
+    "p0.field.0": 2555,
+    "p0.field.1": 0,
     "p0.grave.has:3234": true
    }
   },
