@@ -1,0 +1,159 @@
+{
+ "scenarios": [
+  {
+   "name": "SEED-1234-a: Zorc's die, rng_seed 1234",
+   "record_only": true,
+   "record_reason": "seed determinism proof: the board Zorc's die leaves is the datum; no claim declared",
+   "rng_seed": 1234,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 1411,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0
+   }
+  },
+  {
+   "name": "SEED-1234-b: Zorc's die, rng_seed 1234",
+   "record_only": true,
+   "record_reason": "seed determinism proof: the board Zorc's die leaves is the datum; no claim declared",
+   "rng_seed": 1234,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 1411,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0
+   }
+  },
+  {
+   "name": "SEED-13-a: Zorc's die, rng_seed 13",
+   "record_only": true,
+   "record_reason": "seed determinism proof: the board Zorc's die leaves is the datum; no claim declared",
+   "rng_seed": 13,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 1411,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0
+   }
+  },
+  {
+   "name": "SEED-13-b: Zorc's die, rng_seed 13",
+   "record_only": true,
+   "record_reason": "seed determinism proof: the board Zorc's die leaves is the datum; no claim declared",
+   "rng_seed": 13,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 1411,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0
+   }
+  },
+  {
+   "name": "SEED-1-a: Zorc's die, rng_seed 1",
+   "record_only": true,
+   "record_reason": "seed determinism proof: the board Zorc's die leaves is the datum; no claim declared",
+   "rng_seed": 1,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 1411,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0
+   }
+  }
+ ]
+}
