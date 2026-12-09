@@ -45,6 +45,25 @@ Three hypotheses died on this question, kept here so nobody revives them:
   fuse. The experiment that seemed to refute it earlier was corrupted: it restored a value of 0 onto a field
   that was already 0, so it tested nothing. Invalid is not negative.
 
+## THE MUTATION STEP: a green that cannot be shown red is not a green (2026-12-09)
+
+Any assertion that is new or changed gets inverted once, and the report names the exact line the inversion produced. A green that has never been shown to be able to be red is a green nobody should rely on. This is the one check the instrument cannot do for the cell author, so it belongs to the author.
+
+The worked example, from the Horus lane. Three cells asserted `p0.hand.count`, and the count sat on five filler cards plus the declared ones plus the act's delta: the number was right for the wrong reason. The three were replaced with named-card claims, `p0.hand.has:81` true, `p0.hand.has:3402` true, and `p0.hand.has:3402` false in the decline arm. Each was then inverted, and each inversion printed its own line:
+
+    expected p0.hand.has:81 == false, got true
+    expected p0.hand.has:3402 == false, got true
+    expected p0.hand.has:3402 == true, got false
+
+The other six cells in the same file stayed green under the same mutation, which is the second half of the proof: the change was scoped to the three cells that carried the count.
+
+A hand count is almost never a good claim. Prefer naming the card that must arrive or must not arrive, because a count over a board that already holds filler cards is a number that can be right while the cell measures nothing.
+
+Two shapes that look like a claim and are not, both measured on 2026-12-09:
+
+- `expect_text` is read ONLY by the `battle_damage` branch. Declared on any other act it produces a guard, not a measurement: "expect_text declared but the branch that reads it never ran, so the claim was never evaluated (a declared claim that never runs is not a pass)". The guard is doing its job; the declaration is silently inapplicable outside that one branch, so "I declared the text and it went green" would be wrong.
+- The fix for an inapplicable assertion is to give the cell something that can actually change, not to declare a key that satisfies the instrument. The same lane moved its delta into the board so the claim became a card arriving or not arriving, and let the act's print ride along as the record: "SSPRIM pile 2555.0 ret=0" then "SSPRIM pile 3231.0 ret=-1" in the same cell, which proves the primitive runs before the refusal is measured.
+
 ## act.p and expect.p flip the same way, so a mismatched pair prints one player and asserts another
 
 Both are written in the adapter space and both are turned into the engine player by the same flip. That means
