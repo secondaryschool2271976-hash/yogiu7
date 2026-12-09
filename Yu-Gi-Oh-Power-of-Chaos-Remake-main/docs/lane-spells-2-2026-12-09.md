@@ -21,6 +21,11 @@ xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --rendering-driver opengl3 --audio-
 Harness `md5 3f29005bb0963558b7c32c1699f9b813` / 15,614 lines, pack `card_id.bin` md5
 `00129527721aa4f71e1d8e5e519029f9`, `display=X11`, `--game=yugi` (Core engine only).
 
+
+**Harness version.** Commit `c0203297` takes `game/tests/duel_harness/duel_harness.gd` from `release/next` on its own
+(md5 `fc1bac949bb4447761e96353aec24538`, adding the designate queue and the credited declared answers). Every verdict above
+was measured on the previous harness, md5 `3f29005bb0963558b7c32c1699f9b813`. Cells re-run after that commit say so.
+
 ## Result
 
 | verdict | cards |
@@ -451,3 +456,18 @@ by the card.
 The instrument need is therefore: a way to answer a second consecutive dialog inside one activation. 1213 Mystic Box needs
 exactly the same thing (two designates in one activation), so it is one capability for both cards, and neither should be
 called a defect until it exists.
+
+## Update 8: harness upgraded, and the designate queue is not yet enough for 1550 or 1213
+
+`c0203297` moves this lane onto the merged harness from `release/next` (md5 `fc1bac94`), so the designate queue exists
+here now. Re-running the two cells on it (`sp2_b22.json`):
+
+- **1550 Dragonic Attack**: the queue does fire - `DESIGNATE window msg=101 literal='Designate the monster that you
+  wish to equip.' -> clicking p0 loc0 i0` - but the same run still ends with `PROMPT LEFT OPEN ... msg 101` and the ATK
+  flat at 1400. The harness also printed `card 65535` for that coordinate, so the click is aimed at p0's monster zone 0
+  through a lookup that reads it as empty. This needs the instrument lane, not another cell of mine.
+- **1213 Mystic Box**: both entries of the queue clicked (`msg=148` twice, the second on `p1 loc0 i0 (card 3097)`), and
+  p1's 81 was not destroyed. Same shape: the clicks land, the window does not close.
+
+Both stay UNMEASURED with "designate queue fires but does not close the window (harness fc1bac94)". The cells are
+committed and ready to re-run when that is fixed.
