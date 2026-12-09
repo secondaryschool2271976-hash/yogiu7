@@ -360,6 +360,34 @@ static func set_lp(duel, p: int, value: int) -> void:
 	_net_send_lp(duel, p)
 
 
+## The effect-damage window. Custom effect damage (a custom Spell's resolve, a custom burn) never passes through the
+## engine's chain, so a trap whose gate is `effect_damage_incoming` was never offered: 2798 Trap of Board Eraser and
+## 2875 Barrel Behind the Door both resolved AFTER the damage they exist to stop and stayed armed for the next
+## unrelated damage. The window opens here, at the one place every custom effect damage goes through, and before the
+## flags below are read - so the trap sets its flag while the damage is still pending, and the flag is spent on the
+## damage it was activated for. One trap answers one damage; a resolved trap goes to the GY here because this path
+## has no engine chain entry to send it.
+static func _open_effect_damage_window(duel, p: int, amount: int) -> void:
+	var st = state(duel)
+	if bool(st.get("in_damage_window", false)):
+		return
+	st["in_damage_window"] = true
+	var ctx: Dictionary = {"event": "effect_damage_incoming", "recv_p": p, "dmg": amount, "is_trap": true}
+	for z in range(5, 10):
+		var idx: int = zone_idx(duel, p, z)
+		if idx == 0 or is_face_up(duel, p, z):
+			continue
+		var cid: int = raw_id(duel, idx)
+		if cid == 0 or not CustomCardEffects.handles(cid):
+			continue
+		if not CustomCardEffects.can_activate(duel, p, cid, LOC_FIELD_ST, z, ctx):
+			continue
+		CustomCardEffects.resolve_chain_link(duel, p, cid, LOC_FIELD_ST, z, ctx)
+		send_zone_to_gy(duel, p, z)
+		break
+	st["in_damage_window"] = false
+
+
 static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 	p &= 1
 	if amount <= 0:
@@ -367,6 +395,11 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 	var pf = pflags(duel, p)
 	if not is_battle and int(pf.get("no_effect_damage_turn", 0)) == turn_number(duel):
 		return 0
+	# The window opens BEFORE the flags are read: a trap activated for this damage sets its flag here, and the flag
+	# checks below spend it on this damage rather than on the next one.
+	if not is_battle:
+		_open_effect_damage_window(duel, p, amount)
+		pf = pflags(duel, p)
 	# Trap of Board Eraser (2798): niega el proximo dano de efecto que iba a recibir el jugador.
 	if not is_battle and bool(pf.get("negate_next_effect_damage", false)):
 		set_pflag_net(duel, p, "negate_next_effect_damage", false)

@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "2798 WINDOW: Ookazi 2695 deals 800 to p1 who has Trap of Board Eraser SET - the trap must answer before the damage, so p1 stays at 8000, p0 discards 1, the trap is spent and its flag is cleared",
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2798,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.hand.count": 5,
+    "p1.grave.has:2798": true,
+    "p1.pflag.negate_next_effect_damage": false
+   },
+   "note": "The card's promise: the damage is negated and the opponent discards 1 at random. Before the fix the trap was never offered at all - CustomDuelOps.damage applied the damage and then read the flag, so p1.lp fell to 7200, the trap stayed SET and nothing was discarded. The flag expect is `false`, not 0: set_pflag_net writes a bool, and a cell that writes 0 reds on the type while the behaviour is right."
+  },
+  {
+   "name": "2875 WINDOW: the same Ookazi against a SET Barrel Behind the Door - the 800 is inflicted on the activator instead, so p0 falls to 7200 and p1 stays at 8000",
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2875,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.lp": 7200,
+    "p1.lp": 8000,
+    "p1.grave.has:2875": true,
+    "p1.pflag.reflect_effect_damage_once": false
+   },
+   "note": "The same window, the other card: 2875 does not negate, it redirects, and the redirect only happens if the trap answers before the damage lands. One fix serves both because both gate on the same event and both are answered at the same place."
+  },
+  {
+   "name": "2798 CONTROL: the same Ookazi with nothing set on p1's field - the 800 lands, so the probe reads both values and the window is not what stops it",
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p1.pflag.negate_next_effect_damage": 0
+   },
+   "note": "The control: with no trap the damage lands and the flag was never written, so it reads the int 0. This is the arm that says the 8000 above is the trap's doing and not the instrument's."
+  }
+ ]
+}
