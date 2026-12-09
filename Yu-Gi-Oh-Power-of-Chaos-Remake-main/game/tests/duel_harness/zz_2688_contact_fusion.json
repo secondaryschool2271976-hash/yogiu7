@@ -1,0 +1,113 @@
+{
+ "scenarios": [
+  {
+   "name": "2688 XYZ-Dragon Cannon: contact fusion from the Extra Deck - 2686 + 2690 + 2692 are banished and 2688 arrives in zone 3",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2688
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2688,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2688,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.3": 2688,
+    "p0.banish.has:2686": true,
+    "p0.banish.has:2690": true,
+    "p0.banish.has:2692": true,
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.field.2": 0
+   },
+   "note": "2688 contact fusion, the three-material case. The route is the Extra Deck one: 2688 in the fusion pile, action 10 with pile_loc 12, and the three materials on my field. The card text says the summon is \"by banishing the above cards you control\", so the expect asserts the whole procedure: 2688 arrives in zone 3 and all three materials leave their zones into the banish pile. A cell that only asserted the arrival would pass on a summon that left the materials behind."
+  },
+  {
+   "name": "CONTROL 2688: same fusion claiming all three materials stayed on the field - must go red",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2688
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2688,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2688,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2686,
+    "p0.field.1": 2690,
+    "p0.field.2": 2692,
+    "p0.banish.has:2688": false
+   },
+   "note": "The control for the cell above: same board, same route, with the material claim flipped. It says all three materials are still in their zones and that nothing was banished. This control is SUPPOSED to fail; if it passes, the summon never consumed its materials and the green beside it proves nothing about the procedure."
+  }
+ ]
+}
