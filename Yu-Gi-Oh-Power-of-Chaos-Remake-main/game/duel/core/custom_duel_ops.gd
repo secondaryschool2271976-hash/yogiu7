@@ -2397,7 +2397,23 @@ static func orichalcos_destroy_protect(duel, p: int, z: int) -> bool:
 
 static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) -> bool:
 	p &= 1
-	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+	# Spell/Trap zones: this gate used to return here without looking, so the two S/T-zone protections below were
+	# registered where only destroy_zone reads them. Widening the whole gate to S/T would make every monster flag
+	# (indest_effect, spell_immune, ...) apply to a Spell or Trap, so only the two card rules are asked here and
+	# nothing else. Measured on this tree (harness md5 7aedd965, /tmp/data card_id.bin 0012952772): 3915 vs Harpie's
+	# Feather Duster 671 and 2729 vs Heavy Storm 1061 were both destroyed before this branch and both held after it,
+	# with a plain filler 2522 in another zone dying in each cell and a no-protection control cell.
+	if z >= 5 and z <= 10:
+		if zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+			return false
+		# The Seal of Orichalcos (3915): "once per turn, this card cannot be destroyed by card effects". The rule and
+		# the turn's use are destroy_zone's, so both paths spend the same once-per-turn.
+		if orichalcos_destroy_protect(duel, p, z):
+			return true
+		# Fusion Sword Murasame Blade (2729): "while equipped to a monster, this card cannot be destroyed by card
+		# effects". Read off the id in the zone, the same way destroy_zone reads it, so the two paths cannot drift.
+		return z <= 9 and zone_id(duel, p, z) == 2729
+	if z < 0 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
 		return false
 	# La inmunidad la da Dark Sanctuary mientras esta en el campo: con la marca puesta y el campo
 	# vacio la carta seguia siendo inmune a un efecto nativo (ds_neg b1).
@@ -2427,6 +2443,26 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	var src_type: int = int(ns.get("type", -1)) if ns is Dictionary else -1
 	# "Cannot be destroyed by Spell/Trap effects" stops only a Spell/Trap source, not a native monster effect.
 	if bool(zf.get("indest_st_effect", false)) and (src_type < 0 or src_type == 0x15 or src_type == 0x16):
+		return true
+	# Four protections destroy_zone reads and this gate did not, so a native Spell destroyed a card that prints them.
+	# Measured on this tree (harness md5 7aedd965, data /tmp/data card_id.bin 0012952772): 3036 vs Raigeki 336 and vs
+	# Dark Hole 335, a Normal monster under 3004 vs Raigeki, and 3512 vs Raigeki were all destroyed before this block
+	# and all four held after it, with 2504 as the control that already held in the same run.
+	# D. D. Dragon (3036): "cannot be destroyed by Spell/Trap effects that do not target it". Whether the resolving
+	# native card targets comes from its own printed text (NATIVE_NONTARGET_REMOVERS), the list King's Sarcophagus
+	# already uses, never from the resolver - the native path does not record a targeting bit.
+	if bool(zf.get("nontarget_st_immune", false)) and (src_type == 0x15 or src_type == 0x16) \
+			and src_cid in CustomEffectsHorus.NATIVE_NONTARGET_REMOVERS:
+		return true
+	# Blaze Cannon (2517) and the Ra revived by Ancient Chant: unaffected by other cards' effects until that turn ends.
+	if int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
+		return true
+	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects", read off the id in the zone.
+	if zone_id(duel, p, z) == 3512 and not is_skill_drain_active(duel):
+		return true
+	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
+	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
+			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
 		return true
 	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
 
