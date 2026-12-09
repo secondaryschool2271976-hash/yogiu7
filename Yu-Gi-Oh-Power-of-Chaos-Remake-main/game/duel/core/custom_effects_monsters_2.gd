@@ -4058,6 +4058,25 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	turn_p &= 1
 	var opp = 1 - turn_p
 	var t = CustomDuelOps.turn_number(duel)
+	# 3704 Destiny HERO - Double Dude: "During your Standby Phase, if this card is in your GY: You can Special Summon
+	# 2 "Double Dude Tokens" (Warrior/DARK/Level 4/ATK 1000/DEF 1000) to your side of the field. You cannot Special
+	# Summon other monsters the turn you activate this effect." Optional, so it is offered and the answer decides.
+	# The pack carries no card row for a Double Dude Token (only Ojama Token 1924 exists), so the two tokens follow
+	# Cobra Jar (2882): token slot 0 with the printed 1000/1000 and a zone flag naming them. Their Type, Attribute and
+	# Level are the slot's, NOT the printed Warrior/DARK/Level 4, so any effect that reads Type, Attribute or Level
+	# of these tokens reads the slot's. The printed lock ("you cannot Special Summon other monsters the turn you
+	# activate this effect") is NOT implemented: special_locked only reads cannot_summon_until_turn, colosseum_blocks
+	# and Horus, and a per-card summon lock would be a new engine mechanism invented for one card.
+	if not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.free_monster_zone(duel, turn_p) >= 0 \
+			and CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3704) >= 0 \
+			and CustomDuelOps.can_hopt(duel, turn_p, 3704, 1):
+		CustomDuelOps.optional_effect(duel, turn_p, 3704, func() -> void:
+			CustomDuelOps.mark_hopt(duel, turn_p, 3704, 1)
+			for dd_i in 2:
+				var dd_z: int = CustomDuelOps.spawn_token(duel, turn_p, 0, false, 1000, 1000)
+				if dd_z < 0:
+					break
+				CustomDuelOps.set_zflag_net(duel, turn_p, dd_z, "double_dude_token", true))
 	# 3627 Destiny HERO - Departed: "During your Standby Phase, if this card is in your Graveyard: Special Summon it
 	# in face-up Attack Position to your opponent's side of the field." Mandatory, so no dialog. Its two banish riders
 	# ("destroyed by battle: banish it instead" and "a card effect would send it from the hand or Deck: banish it
