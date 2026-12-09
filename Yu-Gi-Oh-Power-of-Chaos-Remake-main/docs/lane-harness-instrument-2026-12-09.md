@@ -311,3 +311,20 @@ act level, default 1, `-1` disables) picks the value. No cell needs `dlg_ans` fo
   declares the wrong literal reds a working card.
 * **A designate window needs no `dlg_ans`.** The feed sends the accept itself (section 12); a cell that
   declares `dlg_ans` gets `AUTO-ANSWERED PROMPT` on its verdict line even when the card resolved.
+
+### More readers that red a working card
+
+* `grave.has:ID` returns a **bool** (true), not 1. A numeric expectation reds a card that worked.
+* `pP.atkpos.Z` is a bool like `zflag`; `pP.pflag.NAME` returns 1. Three shapes now: bool, bool, 1.
+* **Card names come from the run, not from memory.** Every log prints `cards: ["<id>=<name>"]` for the
+  cards a cell deals; a row written from an assumed name can measure a different card than it claims
+  (id 1550 is Dragonic Attack in this pack, not Premature Burial).
+* **ST_EQ's `atk0` is live.** It calls `eff_atk` -> the engine's `f546470(p, z, out)` recompute
+  (`custom_duel_ops.gd:1136`), so an equip link that grants ATK shows in the same line
+  (`eq0=1 link0=500 atk0=1100 base0=800` on the 1422 cell). No cache to refresh, no recompute op.
+
+### The control shape for a designate card
+
+Aim the SAME board's designate at a different legal target, and the cell must fail because the effect did
+not happen - not because the window was left open. A control that only drops `designate` proves the cell
+can fail, not that the target mattered.
