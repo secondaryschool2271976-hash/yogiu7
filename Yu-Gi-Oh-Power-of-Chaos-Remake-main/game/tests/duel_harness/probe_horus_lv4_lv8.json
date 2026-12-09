@@ -1,0 +1,313 @@
+{
+ "_note": "Horus LV4 (2591) and LV8 (2593) measured on release/next 7a657b81 with harness md5 3ea89229c7191a36c5c2b79b4a2b7d50 and the README data pack (card_id.bin md5 00129527721aa4f71e1d8e5e519029f9). Written 2026-12-09 for the user's question about Horus LV8.",
+ "scenarios": [
+  {
+   "name": "HORUS-LV4-A: Change of Heart 1027 cannot take control of Horus LV4 2591 (printed: control of this face-up card cannot switch)",
+   "note": "Printed text of 2591 (assets/cards/extra_cards.json, internal_id 2591): 'Control of this face-up card cannot switch.' The Spell is shown to have resolved by p0.grave.has:1027, so a green here cannot be a Spell that never ran. RED before the fix: change_control (custom_duel_ops.gd:3893) gates on the cannot_switch_control zone flag and nothing in the tree wrote that flag for 2591 (the only writer was 3408 Heart of the Blue-Eyes, custom_effects_horus.gd:743), so the Spell took 2591 and p0.field.0 read 2591. The fix is the one line for cid 2591 in CustomEffectsMonsters1.on_continuous_enforce, beside the 2592 spell_immune line.",
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2591,
+    "p0.field.0": 0,
+    "p0.grave.has:1027": true
+   }
+  },
+  {
+   "name": "HORUS-LV4-A CONTROL: the same Spell takes the non-protected Gaia 37, so the cell above is about 2591",
+   "note": "Identical board, hand and act; only the target's id changes. If this ever reads red the instrument (target pick or frames) is wrong, not the card.",
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "HORUS-LV4-B: LV4 2591 destroys a monster by battle, then in the End Phase it sends itself to the GY and Special Summons Horus LV6 2592 from the Deck",
+   "note": "Printed text of 2591. The battle is driven through the harness's own hooks: a real destroy step with by_battle, then on_battle_end with def_destroyed, which is the hook that arms evolve_ready_turn (custom_effects_monsters_1.gd:2438), then the End Phase tick that runs on_end_phase (same file, 2828-2836). The LV6 is declared on top of p0's Deck, so the arrival can only come from there. The pump step answers the 'you can' question inside the act instead of at cell end.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2592
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2591,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "battle": true
+     },
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "def_destroyed": true
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 5
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.0": 2592,
+    "p0.grave.has:2591": true,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "HORUS-LV4-B CONTROL: the same battle and End Phase with no LV6 anywhere in the hand or Deck leaves 2591 on the field",
+   "note": "Control for the cell above: the only change is that 2592 is not in the Deck, so the evolve has nothing to summon. 2591 staying is the claim; it proves the arrival above came from the Deck and not from a card that was already there.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2591,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "battle": true
+     },
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "def_destroyed": true
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 5
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "allow_static_expect": true,
+   "expect": {
+    "p0.field.0": 2591,
+    "p0.grave.has:2591": false
+   }
+  },
+  {
+   "name": "HORUS-LV8-A: LV8 2593 negates the activation of a Spell (a real chain link is written, and its negate bit flips)",
+   "note": "Printed text of 2593: 'when a Spell Card is activated: You can negate the activation, and if you do, destroy it.' The act writes a REAL chain link (act.chain_entry: P1's card in zone 0) the way the engine's own activation writes it, so negate_chain_entry has something live to mark; the claim is the entry's negate bit (query chainneg.0), 0 before the act and 1 after. Gate: custom_effects_monsters_1.gd:836-837 (is_spell), body :1202-1216 with destroy_neg true for 2593.",
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2593,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "chainneg.0": true
+   }
+  },
+  {
+   "name": "HORUS-LV8-A CONTROL: the same link declared as a TRAP activation is not negated",
+   "note": "Control for the cell above: the only change is is_spell false, i.e. the card being activated is a Trap. 2593's printed clause names Spell Cards, so the negate bit must stay 0. Nothing moves by design, which is what allow_static_expect declares.",
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2593,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": false,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "chainneg.0": false
+   }
+  }
+ ]
+}

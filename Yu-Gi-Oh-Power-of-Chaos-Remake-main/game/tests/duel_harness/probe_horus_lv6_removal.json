@@ -42,7 +42,7 @@
     "p1.field.0": 2592,
     "p0.field.0": 0
    },
-   "_why": "Both fields empty means the native destroy path ignored spell_immune (native_effect_destroy_blocked, custom_duel_ops.gd:2108, reads indest_* and the Horus/Yubel/Wiseman helpers but not spell_immune). p1.field.0 empty while p0.field.0 is still 37 means the Spell never resolved and this cell measured nothing."
+   "note": "Both fields empty means the native destroy path ignored spell_immune (native_effect_destroy_blocked, custom_duel_ops.gd:2108, reads indest_* and the Horus/Yubel/Wiseman helpers but not spell_immune). p1.field.0 empty while p0.field.0 is still 37 means the Spell never resolved and this cell measured nothing."
   },
   {
    "name": "DH335 CONTROL (non-immune): Gaia 37 in the same seat is destroyed",
@@ -84,7 +84,7 @@
    "expect": {
     "p1.field.0": 0
    },
-   "_why": "Same board and same card, only the immunity differs. This is what makes the arm above a statement about 2592."
+   "note": "Same board and same card, only the immunity differs. This is what makes the arm above a statement about 2592."
   },
   {
    "name": "CoH1027 vs LV6 2592: control does not change",
@@ -122,9 +122,10 @@
    },
    "expect": {
     "p1.field.0": 2592,
-    "p0.field.0": 0
+    "p0.field.0": 0,
+    "p0.grave.has:1027": true
    },
-   "_why": "Controller after a control effect is decided in duel_port_g.gd f54c6e0 (FUN_0054c6e0): it reads the tag-3 link's card id and never an immunity flag. 2504 passes the equivalent cell because the engine refuses control of a Divine-Beast type by itself; 2592 is a Dragon, so nothing refuses it today."
+   "note": "Controller after a control effect is decided in duel_port_g.gd f54c6e0 (FUN_0054c6e0): it reads the tag-3 link's card id and never an immunity flag. 2504 passes the equivalent cell because the engine refuses control of a Divine-Beast type by itself; 2592 is a Dragon, so nothing refuses it today. ADDED 2026-12-09: p0.grave.has:1027, because the two field keys alone were UNMEASURED (they already held before the act, so the cell was asserting the board it set up); the Spell landing in the GY is what shows it resolved and was refused."
   },
   {
    "name": "CoH1027 CONTROL (non-immune): Gaia 37 changes controller",
@@ -164,7 +165,7 @@
     "p0.field.0": 37,
     "p1.field.0": 0
    },
-   "_why": "Live control. If this arm is red the instrument is wrong (target pick or frames), not the card."
+   "note": "Live control. If this arm is red the instrument is wrong (target pick or frames), not the card."
   }
  ]
 }

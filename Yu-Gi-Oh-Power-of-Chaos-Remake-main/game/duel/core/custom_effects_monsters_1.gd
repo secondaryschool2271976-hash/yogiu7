@@ -2958,6 +2958,15 @@ static func on_continuous_enforce(duel) -> void:
 				zf["indest_battle"] = true
 			if cid == 2993 or (cid == 2592 and not CustomDuelOps.is_skill_drain_active(duel)): # Kay'est / Horus LV6: unaffected by any Spell effect
 				zf["spell_immune"] = true
+			# Horus LV4 2591: "Control of this face-up card cannot switch." Registered nowhere before this pass did it:
+			# the only writer of cannot_switch_control was 3408 Heart of the Blue-Eyes (custom_effects_horus.gd:743),
+			# so Change of Heart took 2591 like any other monster (measured 2026-12-09: p0.field.0 read 2591 after
+			# the Spell resolved). Written here, per zone, so a copy placed by ANY route carries it, and the zone key
+			# is cleared when the zone empties, so it cannot outlive the card. The key is NOT in CONT_PASS_OWNED on
+			# purpose: custom_effects_horus.gd:743 and custom_effects_monsters_2.gd:4690 write it too, so a blanket
+			# clear here could take away a grant those sites made for another card in another zone.
+			if cid == 2591:
+				zf["cannot_switch_control"] = true
 			zf.erase("spell_immune_opp") # opponent's Spells only: recomputed every enforce
 			if cid == 3906: # Valkyrie Brunhilde: "unaffected by your opponent's Spell effects". Set here, in the same pass
 				# that erases the flag above, so the flag cannot outlive the card and no other reader has to know about it.

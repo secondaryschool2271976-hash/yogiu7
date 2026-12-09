@@ -1101,3 +1101,31 @@ curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/release
    **القرار لصاحب الشغل:** (أ) تشيل/تنقل الملفات دي من الفرع، وده معناه تاج جديد على شجرة نضيفة؛ (ب) توسّع قائمة السياسة لو الدوكس دي المفروض تبقى عامة. **مفيش حاجة اتعملت الليلة.**
    **مش بيوقف** بناء الأندرويد ولا نشر `v1.3.10`.
 2. **2773 Burst Breath** (`68a05a3a` على فرع traps-2: البوابة والاختيار على Pyro بدل Dragon، مقيس الاتجاهين عند الفرع): **مايتدمجش في شجرة متشحنة الليلة**؛ محتاج رن على الـpin الكانوني الأول. في طابور 09:00.
+
+> **ملاحظة ترقيم:** الفرع كتب القسم ده برقم 11.71، والرقم ده محجوز لقسم المتفرج/الدكة فوق، فاتسجل هنا **11.75** من غير ما يتغير أي محتوى.
+> **ملاحظة pin:** كل الرن اللي تحت على الهارنس **`3ea89229`** و`release/next` = `7a657b81`. الـpin الكانوني دلوقتي **`a878c9c8`**، والرن اللي بعده في 11.76.
+### 11.75 هورس LV4/LV6/LV8 — مقاسين على `7a657b81`، وLV4 طلع فيه عيب حقيقي واتصلح
+
+**الـpin:** `release/next` = **`7a657b81`**، الهارنس **`3ea89229c7191a36c5c2b79b4a2b7d50`** (16,127 سطر)، وباك البيانات من لينك الـREADME (`card_id.bin` md5 **`00129527721aa4f71e1d8e5e519029f9`**، `common/duel/yugi_image.bin` md5 **`e7c4a51257d1382cf6342e4c1aae3e8d`**). كل خلية تحت اتشغلت بوصفة 11.10 (`xvfb-run -a`, `--rendering-driver opengl3 --audio-driver Dummy`, `--game=yugi`, `--data=/tmp/data`).
+
+**الملفات الجديدة:** `game/tests/duel_harness/probe_horus_lv4_lv8.json` (6 خلايا) و`probe_horus_lv6_skilldrain.json` (5 خلايا). كل خلية معاها كنترول.
+
+**LV6 2592 — إصلاح `9e4eb1f6` بيثبت (مقاس):**
+- **HORUS-LV6-SD-A** GREEN: Skill Drain 2644 بيتفعّل من اليد، وبعده Change of Heart 1027 → **التحكم بيتغيّر** (p0.field.0 = 2592) والسحر بيروح المقبرة. ده اللي الإصلاح غيّره.
+- **SD-A CONTROL** GREEN: نفس الخطوتين بـRoyal Decree 1033 (بينفي الفخاخ مش تأثيرات الوحوش) → 2592 بيفضل مكانه والسحر بيترفض.
+- **HORUS-LV6-SD-B** GREEN: علم `spell_immune` متبذّر على الزون (الحالة اللي العيب كان بيسيبها) + Skill Drain وشّه لفوق + `end_phase` (بينادي `on_phase_tick` اللي بينتهي بـ`on_continuous_enforce`) → الـpass بيسحب العلم والتحكم بيتغيّر.
+- **الخلايا بتفرّق فعلًا:** على worktree من `7a657b81` بحلقة `CONT_PASS_OWNED` متشالة (سلوك ما قبل `9e4eb1f6`)، **SD-A وSD-B بقوا RED**. يعني الخلايا بتقيس الإصلاح، مش بتعدّي معاه وبدونه.
+- **`probe_horus_lv6_removal.json`: 4/4 GREEN** (Dark Hole مايدمّرش 2592 + كنترول Gaia بيموت؛ Change of Heart ماياخدش 2592 + كنترول Gaia بيتاخد). **إصلاحين في الملف:** `_why` اتحوّل لـ`note` (الهارنس بيرفض أي مفتاح مش بيقراه، وكان ده بيعمل RED لكل الخلايا بحجة `UNDECLARED GUARD`)، و`p0.grave.has:1027` اتضاف لخلية الـCoH لأن مفتاحين المجال لوحدهم طلعوا UNMEASURED (القيمة كانت موجودة قبل الـact).
+- **`probe_horus_guard.json`: 2/2 GREEN** (Bottomless Trap Hole لسه بيشيل 2592 — مصدر فخ مبيتمنعش بعلم السحر؛ وDark Hole بيسيب 2592).
+
+**LV4 2591 — عيب حقيقي، اتصلح في نفس الدفعة:** النص «Control of this face-up card cannot switch». **مفيش أي كاتب لعلم `cannot_switch_control` لـ2591** (الكاتب الوحيد كان 3408 Heart of the Blue-Eyes, `custom_effects_horus.gd:743`)، والـChange of Heart الأصلي بيوصل من البوابة `f55b030` في `duel_port_i.gd` اللي كانت بتسأل `native_spell_immune` بس — مش `change_control`. **مقاس قبل الإصلاح: RED** (p0.field.0 = 2591، يعني السحر خد الوحش). الإصلاح تلات حاجات:
+1. `custom_effects_monsters_1.gd` (الـpass المستمر): `if cid == 2591: zf["cannot_switch_control"] = true` جانب سطر 2592. **مش** في `CONT_PASS_OWNED` بالقصد، لأن المفتاح ليه كاتبين تانيين (3408 و`custom_effects_monsters_2.gd:4690`) فمسحه هنا ممكن ياخد منحة حد تاني.
+2. `custom_duel_ops.gd`: هيلبر جديد **`control_switch_blocked(duel,p,z)`** بيقرا العلم **و**البطاقة اللي في الزون (نفس تقسيم `spell_immune_at` / `spell_immune_from_card`، لأن الـengine بيسوّي من غير ما يشغّل الـpass)، و`change_control` بقى بينادي الهيلبر ده بدل قراءة العلم لوحده.
+3. `duel_port_i.gd` `f55b030`: البوابة الأصلية بقت بتسأل `control_switch_blocked` جانب فحص المناعة.
+**بعد الإصلاح:** HORUS-LV4-A GREEN (2591 بيفضل مع صاحبه، والسحر بيروح المقبرة) والكنترول Gaia GREEN (التحكم بيتغيّر) — نفس الخلية RED على `7a657b81` بدون التلات سطور.
+
+**الرفع (LV4→LV6، LV6→LV8) GREEN:** الخلية بتعمل destroy حقيقي `by_battle`، وبعدها `on_battle_end` بـ`def_destroyed` (اللي بيسلّح `evolve_ready_turn`, `custom_effects_monsters_1.gd:2438`)، وبعدها tick الـEnd Phase (`:2828-2836`) بـ`pump` بيرد سؤال «ممكن» جوه الـact. **الكنترول:** نفس المعركة بدون البطاقة التالية في اليد/الديك → الوحش بيفضل (يعني اللي وصل جه من الديك فعلًا).
+
+**LV8 2593 — GREEN:** إلغاء تفعيل سحر بـchain link حقيقي (`act.chain_entry`) و`chainneg.0` بيتقلب 0→1، و`destroy_neg` true فالبطاقة بتتدمر. **الكنترول:** نفس اللينك متعرّف كتفعيل فخ (`is_spell: false`) → مش بيتلغي.
+**اللي لسه مش مقيس على LV8:** شرط «لازم تتحكم فيه وشّه لفوق للتفعيل والحل» (مفيش خلية)، وسلوك Joey (`native_resolving_entry` بيرجع -1 هناك).
+**`probe_horus_immunity_auras.json`:** اترنّت، و3/3 طلعوا **UNMEASURED-as-written** — كل خلية فيهم static بطبعها (الكنترول المفروض يقرا 2600/1200 قبل وبعد)، فمحتاجة `allow_static_expect` قبل ما تبقى حكم. `probe_horus_immunity_routes.json` لسه محتاج رن.

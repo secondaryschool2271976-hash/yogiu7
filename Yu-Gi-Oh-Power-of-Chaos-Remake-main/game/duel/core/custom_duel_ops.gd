@@ -3898,7 +3898,7 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 	var to_z: int = forced_z if (forced_z >= 0 and forced_z < 5 and zone_idx(duel, to_p, forced_z) == 0) else reserve_free_monster_zone(duel, to_p)
 	if to_z < 0:
 		return -1
-	if bool(zflags(duel, from_p, from_z).get("cannot_switch_control", false)):
+	if control_switch_blocked(duel, from_p, from_z):
 		return -1
 	var cid: int = zone_id(duel, from_p, from_z)
 	var was_face = is_face_up(duel, from_p, from_z)
@@ -6527,6 +6527,20 @@ static func native_spell_immune(duel, p: int, z: int) -> bool:
 		return true
 	var sp := native_spell_source_p(duel)
 	return sp >= 0 and bool(zf.get("spell_immune_opp", false)) and sp == 1 - (p & 1)
+
+
+## "Control of this face-up card cannot switch" (2591 Horus the Black Flame Dragon LV4, 3408 Heart of the Blue-Eyes).
+## Two reads on purpose: the zone flag for the paths that run after on_continuous_enforce has visited the zone, and the
+## card standing in the zone for the engine's own resolution, which does not run that pass - the same split
+## spell_immune_at / spell_immune_from_card already uses. Before this existed the flag had exactly one writer
+## (custom_effects_horus.gd:743, for 3408) and nothing at all for 2591, so Change of Heart took LV4 like any monster
+## (measured 2026-12-09, probe_horus_lv4_lv8.json HORUS-LV4-A: p0.field.0 read 2591 after the Spell resolved).
+static func control_switch_blocked(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	if bool(zflags(duel, p & 1, z).get("cannot_switch_control", false)):
+		return true
+	return zone_id(duel, p & 1, z) == 2591 and is_face_up(duel, p & 1, z)
 
 
 ## Spell immunity (shared check): "unaffected by Spell effects" (flag spell_immune) or "unaffected by your opponent's Spell effects"

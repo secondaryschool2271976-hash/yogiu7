@@ -653,6 +653,11 @@ func f55b030(a: int) -> int:
 		# "Unaffected by Spell effects": a native Spell (Change of Heart) must not link it to the other side.
 		if CustomDuelOps.native_spell_immune(self, p & 1, z):
 			return 0
+		# "Control of this face-up card cannot switch" (2591 Horus LV4, 3408 Heart of the Blue-Eyes): the same link is
+		# what carries a control change, and this engine path never reaches CustomDuelOps.change_control, so the gate
+		# has to be asked here too. Measured 2026-12-09 before it: Change of Heart took 2591 (probe_horus_lv4_lv8.json).
+		if CustomDuelOps.control_switch_blocked(self, p & 1, z):
+			return 0
 		if effect_card_id(index) == 0x4b1 and (m.u16(zone + 6) & 3) == 1:
 			issue((0x8000 if p != 0 else 0) | 0x80, z, 0, 0)
 			f54eed0(p, index, z)
