@@ -4181,16 +4181,17 @@ static func on_end_phase(duel, turn_p: int) -> void:
 									CustomDuelOps.state(duel)["yubel_own_destroy"] = [3230, CustomDuelOps.turn_number(duel)]
 									CustomDuelOps.destroy_zone(duel, yu_p, yu_z))
 		# Red-Eyes Wyvern (3142): in your End Phase, if you did not Normal Summon/Set, banish it from the
-		# GY to Special Summon a "Red-Eyes" monster from the GY, except "Red-Eyes B. Chick".
+		# GY to Special Summon a "Red-Eyes" monster from the GY. The current official text has no exclusion for
+		# "Red-Eyes B. Chick" (3136); the old print did and the engine carried it until 2026-12-09.
 		if pl == turn_p and CustomDuelOps.can_hopt(duel, pl, 3142) and not CustomDuelOps.normal_summon_used(duel, pl) and CustomDuelOps.free_monster_zone(duel, pl) >= 0 and not CustomDuelOps.is_necrovalley_active(duel):
 			var wy_gi: int = CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_GRAVE, 3142)
-			if wy_gi >= 0 and CustomDuelOps.choose_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.raw_id(d, idx) != 3142 and CustomDuelOps.raw_id(d, idx) != 3136) >= 0:
+			if wy_gi >= 0 and CustomDuelOps.choose_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.raw_id(d, idx) != 3142) >= 0:
 				var wy_run: Callable = func() -> void:
 					CustomDuelOps.mark_hopt(duel, pl, 3142)
 					var wy_self: int = CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_GRAVE, 3142)
 					if wy_self >= 0:
 						CustomDuelOps.banish_from_pile(duel, pl, CustomDuelOps.LOC_GRAVE, wy_self)
-					var wy_t: int = CustomDuelOps.choose_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.raw_id(d, idx) != 3136)
+					var wy_t: int = CustomDuelOps.choose_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes"))
 					if wy_t >= 0:
 						CustomDuelOps.special_summon_from_pile(duel, pl, CustomDuelOps.LOC_GRAVE, wy_t, pl, true, false)
 				if not CustomDuelOps.ask_optional(duel, pl, CustomDuelOps.effect_prompt(duel, 3142), wy_run):
