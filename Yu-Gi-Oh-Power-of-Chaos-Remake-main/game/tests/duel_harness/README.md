@@ -1426,3 +1426,22 @@ once. The case that forced this: a card-by-card scan matched on filenames and ca
 measured by a deferral test. The file that actually drives the clause is `yubel_battle.json`, named after the
 card family, and it holds three cards, two of which the same scan filed elsewhere. The coverage was there the
 whole time and the scan reported it missing.
+
+## `list_close_capture` (opt-in, default off)
+
+A scenario key. Off by default, and with it off no existing cell's behaviour changes: the close still makes the
+same two `f540d80` calls, no frames are pumped after it, and `closed` is read from the same field it was read
+from before (which does not exist, so it prints -1).
+
+With it on, the duel keeps the choice it accepted on the close (`duel_base.gd` `list_close_choice`, read from
+`0xa16178` between the answer call and the closing call that zeroes it), the pick line prints that value, and the
+harness pumps 120 frames after the close so the engine can open whatever comes next.
+
+What it settled: on 2545 and 2539 the engine does accept the row - `closed=0`, the first row - so the list
+machinery is not broken. The spell still stays in hand and the field stays empty, which puts the fault after the
+pick, not in it.
+
+## Why a unique-pair fusion cell proves nothing about the pick machinery
+
+The reason the unique-pair cells pass is that they never open a window at all: one valid pair resolves with no
+list and no dialog, so a green there says nothing about the pick machinery.

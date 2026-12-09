@@ -12321,13 +12321,26 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
 		for _c in n_rows:
 			duel.f407540(_c, 0)
+		# Opt-in `list_close_capture` (scenario key, default off): the close hands a real value back and the engine
+		# gets the frames it needs after it. Off by default, so every existing cell takes exactly the path it took
+		# before - the same two f540d80 calls, no frames, `closed` read from the same place.
+		var _cap: bool = bool(sc.get("list_close_capture", false))
+		if _cap:
+			duel.set("capture_list_close", true)
+			duel.set("list_close_choice", -1)
 		if int(duel.list_open.get("mode", 0)) == 1 and duel.has_method("f4073a0"):
 			duel.f4073a0(row)
 			duel.list_close(row)
 		else:
 			duel.f407540(row, 1)
 			duel.list_close(1)
-		var _lclosed: Variant = duel.get("answer")
+		if _cap:
+			var _uic = _ui_owner(duel)
+			for _f in 120:
+				_uic.frame()
+				if duel.list_open.is_empty():
+					break
+		var _lclosed: Variant = duel.get("list_close_choice") if _cap else duel.get("answer")
 		_log_list_closed(int(_lclosed) if _lclosed != null else -1)
 		if not duel.list_open.is_empty() and duel.has_method("list_gone"):
 			duel.list_gone()
