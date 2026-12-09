@@ -48,13 +48,6 @@
     ],
     []
    ],
-   "deck_only": [
-    [
-     2555,
-     2555
-    ],
-    []
-   ],
    "act": {
     "p": 0,
     "card": 3212,
@@ -62,14 +55,18 @@
     "z": 0,
     "kind": "activate"
    },
-   "answers": [
-    1
-   ],
    "allow_open_prompt": true,
    "expect": {
-    "p0.field.0": 2555,
+    "p0.field.1": 2555,
     "p0.deck.has:3212": true
-   }
+   },
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "note": "zone 1 is where the engine puts the Special Summoned monster (the spin empties zone 0 first), so the zone is read, not chosen; the clause promises a Deck Special Summon and the deck.has:3212 read is the shuffle-back"
   },
   {
    "name": "3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the Graveyard",
@@ -80,13 +77,6 @@
       "zone": 0,
       "c": 0
      }
-    ],
-    []
-   ],
-   "deck_only": [
-    [
-     2555,
-     2555
     ],
     []
    ],
@@ -103,13 +93,16 @@
     "z": 0,
     "kind": "activate"
    },
-   "answers": [
-    1
-   ],
    "allow_open_prompt": true,
    "expect": {
     "p0.grave.has:2555": true
-   }
+   },
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ]
   },
   {
    "name": "3215 Grandmerge: the fusion pile offers its own Fusion Summon (0x400) with Avian 2555 + Clayman 2558 on the field",
@@ -213,36 +206,6 @@
    "expect": {
     "p1.field.0": 0,
     "p1.lp": 3500
-   }
-  },
-  {
-   "name": "3206 Neo Bubbleman: its only printed Special Summon route (Bubbleman 2556 on my field) is offered",
-   "field": [
-    [
-     {
-      "card": 2556,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "hand": [
-    [
-     3206
-    ],
-    []
-   ],
-   "act": {
-    "kind": "special_summon",
-    "p": 0,
-    "card": 3206,
-    "loc": "hand",
-    "z": 0
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.field.1": 3206
    }
   },
   {

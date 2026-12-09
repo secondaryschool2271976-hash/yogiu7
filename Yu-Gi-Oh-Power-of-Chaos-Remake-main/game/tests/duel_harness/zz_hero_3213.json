@@ -28,22 +28,36 @@
    ],
    "first": 0,
    "act": {
-    "kind": "st_native",
+    "kind": "ai_battle",
     "p": 0,
-    "card": 2521,
-    "steps": [
-     {
-      "op": "next_turn",
-      "n": 2
-     },
-     {
-      "op": "p_attack",
-      "p": 0,
-      "z": 0,
-      "dz": 0,
-      "frames": 80
-     }
-    ]
+    "card": 3213,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 16,
+     "len": 10
+    },
+    "list_ans": 0
    },
    "expect": {
     "p1.lp": 6200,

@@ -688,6 +688,39 @@ deck to be found. The Brain Controller cell uses that shape, with a control cell
 stays empty and the card stays in the deck when the effect does not search. Measured: before the act hand=[] and
 deck=15, after hand=[2522] and deck=14.
 
+## `deck_top` keeps a card in the deck when the fixture has NO `deck_only`
+
+Measured 2026-12-09 on harness 07e1d288, seed 1234, `--game=yugi`, on the two cells that search the Deck
+(3212 Spirit of Neos and 3214 Prisma):
+- `deck_only [[2555,2555]]` plus a field entry for 3212: before the act `hand=[3212,2555,2555] deck=0
+  decktop=0`. The deal took the whole three-card list, so both Deck searches found nothing and both cells
+  printed PUMP GAP.
+- `deck_top [[2555]]` and NO `deck_only`: before the act `hand=[2521,2522,2521,2522,2521,2522] deck=36
+  decktop=2555`. The filler deck survives the deal and the declared card sits on top of it, so a Deck search
+  finds it. Both cells GREEN with the same expects and no assert touched.
+So the two keys are alternatives, not a pair: `deck_only` replaces the deck and the deal then eats it, while
+`deck_top` places the card on top of the filler deck after the deal. The `clear_hand` recipe in the section
+above is the third way, and the one to use when a fixture needs `deck_only` for some other reason.
+
+## A cell that reads a static value still needs an act, or it can never go red
+
+A cell that only declares `expect` and no `act` is refused as `NO EXPECTATION REGISTERED: act kind '?' declared
+an expect and returned without checking one, so this cell cannot go red`, and it also costs an
+`UNDECLARED GUARD`. Measured 2026-12-09 on the four static-ATK cells written for 3200 and 3216: all four came
+back RED with that pair of lines and an unchanged board, and adding `"act": {"p": 0, "kind": "hold", "frames": 2}`
+turned all four GREEN with no other edit. So a static read (an ATK, a name lookup, a zone count) needs the
+`hold` act to have a route to check. This is the same class as PROMPT LEFT OPEN and PUMP GAP: the instrument
+refuses quietly and the verdict reads like a card that failed.
+
+## A clause that resolves on activation must not declare `answers`
+
+3212 and 3214 both resolve from the activation itself and open no prompt. With `answers: [1]` declared the
+harness printed `PUMP GAP ... 1 of 1 declared answers were never used`, counted that guard as a failure event,
+and both cells came back RED **while the board showed the effect had worked**: after the act `decktop=3212` and
+`field={1:"2555@1000"}` on 3212, `gy=[2555]` on 3214. Removing `answers` from those two cells made both GREEN
+with no other change. A PUMP GAP on an auto-resolving clause is the cell's own declaration being wrong, not the
+card: read the `after:` line before calling it a card fault.
+
 ## "PROMPT LEFT OPEN" means the cell was never told what to press - not that the card failed
 
 An act that opens an activation prompt needs its answer in the cell (`answers: [1]` for "Activate the effect of
