@@ -802,3 +802,13 @@ that answer at cell end.
 - Hand activation of an Equip Spell resolves if and only if the card is in the custom equip switch; a native equip's
   designate window cannot be answered.
 - A hand-count claim is only trustworthy when checked against the deck, because the deck is where the draws come from.
+
+## Route for the two opponent-side equips (reported by the spells-1 lane, not yet measured here)
+
+2897 Raregold Armor and 2924 Metalsilver Armor were left as gaps because they restrict what the OPPONENT may do and this
+lane had no cross-side drive. The spells-1 lane reports the shape: declare `answers: [0]` and feed a designate pick with
+`pick_p 1, pick_loc 0`. Its caveat travels with it and matters more than the keys: where the engine answers rather than
+the declared answer, keep exactly ONE legal target on the board, so the engine's pick and a player's pick cannot differ.
+
+Recorded here so the next run starts from the shape instead of re-deriving it. Not measured by this lane, so neither card
+moves out of the gap list on the strength of this note alone.
