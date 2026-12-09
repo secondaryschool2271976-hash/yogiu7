@@ -1176,3 +1176,57 @@ curl -sS https://api.github.com/repos/secondaryschool2271976-hash/yogiu7/release
 - **مقاس على `e470cc85`:** `probe_horus_lv4_lv8` **6/6 GREEN** (LV4-A والكنترول، LV4-B والكنترول، LV8-A والكنترول)؛ `probe_horus_lv6_skilldrain` **4 من 5 GREEN** (SD-A، SD-A CONTROL، SD-B، LV6-C)؛ `probe_horus_lv6_removal` **1 من 4 GREEN** (ذراع DH335). **الباقي اتقطع على سقف الـ80/95 ثانية بتاعي (exit 124) — مش أحمر.**
 - **الـsmoke على نفس التيب:** `lane_hi_sendgy_2769` + `coffin_seller_2860` → **6/6 GREEN asserted+18، `EXIT code=0`، TIMING CLEAN**. (`probe_1004_accept_ab` + `ab2769` آخر رن ليهم على `2b759fc8` بنفس الهارنس `a878c9c8`، كلهم خضرا ما عدا AB2 اللي UNMEASURED بطبع الخلية.)
 - **مستني رن:** خلية skilldrain الخامسة + تلات خلايا `probe_horus_lv6_removal` الباقيين، و`probe_horus_immunity_routes.json` (لسه ماترنّش)، و`probe_horus_immunity_auras.json` (3/3 UNMEASURED-as-written ومحتاجة `allow_static_expect`).
+
+### 11.78 ليلة 2026-12-09/10 — كل اللي اتكشف واللي بيتعمل واللي لسه مفتوح (طلب صاحب الشغل بالصوت، 00:59)
+
+# Night of 2026-12-09 into 2026-12-10 - what was found, what is being worked on
+
+Written 01:00 EET at his request ("سجل كل الملاحظات والحاجات اللي اكتشفتها والحاجات اللي انت بتعملها والحاجات اللي انت شغال عليها في ملف النوتس").
+
+Every line below is measured unless it says otherwise. Anything marked unmeasured is unmeasured.
+
+## Shipped
+
+- **1.4.1 is on the update feed.** Version `1.4.1-ʂĦαdow-android`, version_code `96855787`, tag `v1.4.1` = `fefcea0b`. Verified on the raw URL the device reads, and in game three ways: a 1.4.1 player sees 1.4.1 as current, a 1.3.10 player is offered it, and the withdrawn build installs over instead of refusing.
+- What 1.4.1 carries: an open prompt with no clock now has a timer that ends it (`PROMPT_GRACE_SEC := 100.0`), plus the three earlier fixes.
+
+## Found and measured tonight
+
+- **The chain prompt cannot name the card at stake, and it is not a display bug.** The prompt is dlg-table entry 8: `@2%s@0 is activated. @3Chain@0 another card?` - one substitution, the activator's name, and no slot for the target. Measured through the game's own composer (`DuelDialogText.format`) against the real 4315-entry `dlg_eng.json` with the build in Arabic: `إعصار الفضاء الغامض يتم تفعيلها. Chain another card?`. There is also no presentation primitive that carries a target: `highlight_card` is the animation for command 0x1e, not a target marker. So the fix is the chain context handing the target to the prompt.
+- **Arabic dialogs are NOT half translated - this was my error, recorded because it was told to him and withdrawn.**
+  A lane measured the composer with `DuelDialogText.format(dialogs, data, false)`, marks stripped, and concluded that every mid-sentence coloured word falls through to English. The real duel does not call it that way: `normal_duel.gd:1066` (`_dialog_text`) calls it with `keep_marks` true, and only the window strips the marks afterwards for drawing. With marks kept the translator matches the marked phrase and the line comes out fully Arabic: `إعصار الفضاء الغامض يتم تفعيلها. سلسلة بطاقة أخرى؟`. There is no English fragment on the player's path and no table or ordering change is needed. Told him and corrected it in the same conversation.
+
+- **The coin is never shown.** For the coin-toss cards the toss happens in code and no coin is ever displayed. Four cards affected, Fiend Comedian among them, and the fault is not in the card.
+- **The three-tribute path consumes one pick per Tribute PLUS one.** State 96 is a pick state, not terminal: three picks park the summon forever, a fourth completes it. Consequence: `god_core_pick.json` and the three cells in `god_nonegate_a.json` were red because the cell stopped one pick short, not because the god cards are broken. Blast radius counted: 4 claim cells in 2 files, plus one record cell that asserts nothing.
+- **A control cell was asserting a board that contradicts the card's own text.** The Axe Raider control in `god_core_pick.json` expected the set Bottomless Trap Hole never to resolve. The engine was right; the expects were the defect. Rebuilt to `p0.banish.has:77`, `p0.field.0 0`, `p1.grave.has:2521` - green.
+- **The .ydc exemption let an imported deck skip the collection prune.** Deleted, with the flag cleared on revert. Commit `cc0b25e2` cut from `v1.4.1`, patch md5 `dff1671fa6b8770102a5c9be6d685a85`. Five-arm red/green pair: legitimate import unchanged 40->40, unowned deck 40->0 on patched vs 40 kept on v1.4.1, flag cleared, ordinary revert undisturbed, and f8ae51ba's top-up still holds.
+- **The unlock revert package is ported to v1.4.1 and measured.** 37 assertions, 0 fails. He keeps every copy he owned before the unlock and every copy he earned on top of it; only the copies that appeared by themselves come off. Joey's full set is cleared in the same pass. Account-side revert marker built so a second device cannot push the grant back. Residual, measured: a build older than this one can still push its unlocked list and the relay accepts it - closing that would refuse a legitimately earned fourth copy, so it is left open and this build becomes the floor for online play.
+- **Online input: nothing measured shows a press being lost.** The pointer dispatches identical events in solo, host and guest; `_input` sets the press online with a frame number; the step loop hands `bits=512` to the engine at `normal_duel.gd:604`. The modes diverge at `:551-553` - offline returns before the stepping loop with the flag held, online forces `steps = 1` and spends the flag in that frame. Open question, being measured: does that forced step advance the engine, or is the press spent on a step the engine did not ask for.
+- **Horus.** Eight cards in the pool, all present. The four "of Horus" monsters (Imsety, Hapi, Duamutef, Qebehsenuef) are measured working. The four Black Flame cards (Boss, LV4, LV6, LV8) are present with handler arms that can be pointed at line by line, but not shown reached - present-but-unproven. Note: `custom_effects_horus.gd` handles 3400-3408, NOT the Black Flame cards, which live in `custom_effects_monsters_1.gd` and `custom_duel_ops.gd`.
+- **Valkyrie.** 43 clause rows across 14 cards. 8 landed (3902, 3906 x3, 3907 x3, 3914 clause 1). 35 left, of which 3 need engine work and 8 have no code at all. The uncomfortable number: almost no clause in the set has been shown able to fail, because every control is a different board rather than the same cell with the clause deleted.
+- **The mobile press is a canvas-scaled pointer, not a native touch.** Confirmed again while chasing the selection complaint.
+
+## Being worked on right now
+
+- **Level Up! (3130)** - does the game ask which LV monster to send when two are legal. He says it picks at random. One cell with two candidates; a declared pick that raises no window is itself the answer.
+- **Nothing on Arabic translation.** The sweep was cancelled when the finding behind it was withdrawn. The only thing still worth having is whether any string is genuinely half translated through the real call (`keep_marks` true), which nobody has measured.
+- **The target prompt** - hot-seat run that produces the chain prompt through the engine, then the captured text on 1.3.7 and 1.3.10. 1.3.5 cannot be checked out: there is no such tag.
+- **The engine-boundary measurement** for online input - per-frame `executed` and `cursor_action` after a press, both modes, plus outgoing ops.
+- **Skyscraper** - not yet measured on 1.3.7. The field-spell lane owns it.
+
+## Still open from earlier, unchanged tonight
+
+- Hand-trap activation online, waiting on his device test.
+- Duel timer: the idle opponent wins on expiry.
+- Deck import silently re-homing a card by its own kind.
+- 57 duplicate card rows in the database.
+- The 125 dead cards that print an effect with no handler.
+- Six engine gaps that block whole classes of card.
+- Cloud save sync reworked onto something every player can use.
+- `set_allow_copy` wiping `Online.profile` when the relay answers without a player object - this one blocks any relay deploy.
+
+## Harness
+
+- Pin moved to `53cd715d` @15,703 (`88ccb8f1`, JSON gate) and then to `2c353399` @15,703 (`b335c004`, the `pump_entries=` rename).
+- `pump_entries=` now says what it counts: it counts entries into the pick pump, not answers delivered. Delivery is credited in six places and shows in the `credited_*` fields.
+- The three-tribute pick rule is going into the harness README beside the fusion `picks` note.
