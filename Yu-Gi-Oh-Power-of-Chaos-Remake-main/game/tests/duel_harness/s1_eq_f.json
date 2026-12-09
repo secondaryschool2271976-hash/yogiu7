@@ -1,0 +1,243 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 321 Violet Crystal on 35 (1500/1200) -> 1800/1500, linked to p0 z0",
+   "hand": [
+    [
+     321
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 35,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 321,
+    "steps": [
+     {
+      "op": "set",
+      "card": 321
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.def.0": 1500,
+    "p0.field.5": 321
+   },
+   "note": "Printed text: A Zombie-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 322 Book of Secret Arts on 1 (800/2000) -> 1100/2300, linked to p0 z0",
+   "hand": [
+    [
+     322
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 322,
+    "steps": [
+     {
+      "op": "set",
+      "card": 322
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1100,
+    "p0.def.0": 2300,
+    "p0.field.5": 322
+   },
+   "note": "Printed text: A Spellcaster-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 323 Invigoration on 2 (1200/1000) -> 1600/800, linked to p0 z0",
+   "hand": [
+    [
+     323
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 323,
+    "steps": [
+     {
+      "op": "set",
+      "card": 323
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1600,
+    "p0.def.0": 800,
+    "p0.field.5": 323
+   },
+   "note": "Printed text: An EARTH monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points."
+  },
+  {
+   "name": "S1 EQ 324 Machine Conversion Factory on 123 (1700/1400) -> 2000/1700, linked to p0 z0",
+   "hand": [
+    [
+     324
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 123,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 324,
+    "steps": [
+     {
+      "op": "set",
+      "card": 324
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2000,
+    "p0.def.0": 1700,
+    "p0.field.5": 324
+   },
+   "note": "Printed text: A Machine-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 EQ 321 Violet Crystal on 35 (1500/1200) -> 1800/1500, linked to p0 z0",
+   "hand": [
+    [
+     321
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 35,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 321,
+    "steps": [
+     {
+      "op": "set",
+      "card": 321
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500
+   },
+   "note": "Printed text: A Zombie-Type monster equipped with this card increases its ATK and DEF by 300 points.",
+   "expect_fail": true
+  }
+ ]
+}

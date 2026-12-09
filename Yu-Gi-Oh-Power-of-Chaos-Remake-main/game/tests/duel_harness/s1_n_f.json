@@ -1,0 +1,268 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 319 Stop Defense turns the opponent's Defense Position monster to Attack Position",
+   "note": "Printed text: Select 1 of your opponent's monsters and switch it to Attack Position. P1 zone 0 is declared in defense (c=1); the only legal target is that monster.",
+   "hand": [
+    [
+     319
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 319,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 319,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": true
+   }
+  },
+  {
+   "name": "S1 N 1043 Block Attack shifts the opponent's monster to Defense Position",
+   "note": "Printed text: Select 1 of your opponent's monsters and shift it to Defense Position.",
+   "hand": [
+    [
+     1043
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1043,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1043,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": false
+   }
+  },
+  {
+   "name": "S1 N 655 Eternal Rest destroys every monster equipped with an Equip Card",
+   "note": "Printed text: Destroys all monsters equipped with Equip Cards. P1's Celtic Guardian carries a linked equip in zone 5 (preequip), so it must be destroyed and the unequipped monster in zone 1 must survive.",
+   "hand": [
+    [
+     655
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 5,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 655,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 655,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 5
+   },
+   "preequip": [
+    {
+     "p": 1,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  },
+  {
+   "name": "S1 N 1039 Restructer Revolution: 200 damage per card in the opponent's hand",
+   "note": "Printed text: Inflict 200 points of damage to your opponent's Life Points for each card in your opponent's hand. P1's hand is the 5 opening fillers, so 1000 damage: 8000 -> 7000.",
+   "hand": [
+    [
+     1039
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1039,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1039,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "S1 N 1009 De-Spell destroys 1 Spell Card on the field",
+   "note": "Printed text: Destroys 1 Spell Card on the field. P1 zone 5 holds a face-up Spell, the only legal target.",
+   "hand": [
+    [
+     1009
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 305,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1009,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1009,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "S1 CONTROL (must fail) 1039 must not leave P1 at full LP",
+   "note": "Printed text: Inflict 200 points of damage to your opponent's Life Points for each card in your opponent's hand. P1's hand is the 5 opening fillers, so 1000 damage: 8000 -> 7000.",
+   "hand": [
+    [
+     1039
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1039,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1039,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "expect_fail": true
+  }
+ ]
+}

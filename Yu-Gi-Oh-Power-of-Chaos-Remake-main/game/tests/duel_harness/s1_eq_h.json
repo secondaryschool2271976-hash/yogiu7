@@ -1,0 +1,243 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 1012 Burning Spear on 67 (1800/1500) -> 2200/1300, linked to p0 z0",
+   "hand": [
+    [
+     1012
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 67,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1012,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1012
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2200,
+    "p0.def.0": 1300,
+    "p0.field.5": 1012
+   },
+   "note": "Printed text: A FIRE monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points."
+  },
+  {
+   "name": "S1 EQ 1013 Gust Fan on 6 (1400/1200) -> 1800/1000, linked to p0 z0",
+   "hand": [
+    [
+     1013
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 6,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1013,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1013
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.def.0": 1000,
+    "p0.field.5": 1013
+   },
+   "note": "Printed text: A WIND monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points."
+  },
+  {
+   "name": "S1 EQ 1042 Sword of Deep-Seated on 40 (1400/1200) -> 1900/1700, linked to p0 z0",
+   "hand": [
+    [
+     1042
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1042,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1042
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900,
+    "p0.def.0": 1700,
+    "p0.field.5": 1042
+   },
+   "note": "Printed text: A Monster Card equipped with this card increases its ATK and DEF by 500 points.  When this card is sent to the Graveyard, place it"
+  },
+  {
+   "name": "S1 EQ 1058 Ring of Magnetism on 40 (1400/1200) -> 900/700, linked to p0 z0",
+   "hand": [
+    [
+     1058
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1058,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1058
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 900,
+    "p0.def.0": 700,
+    "p0.field.5": 1058
+   },
+   "note": "Printed text: This card can only be equipped to a monster on your side of the field. The monster equipped with this card decreases its ATK and D"
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 EQ 1012 Burning Spear on 67 (1800/1500) -> 2200/1300, linked to p0 z0",
+   "hand": [
+    [
+     1012
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 67,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1012,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1012
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "Printed text: A FIRE monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points.",
+   "expect_fail": true
+  }
+ ]
+}

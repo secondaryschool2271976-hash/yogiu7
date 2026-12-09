@@ -1,0 +1,147 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 1060 Stim-Pack on 40 (1400/1200) -> 2100/1200, linked to p0 z0",
+   "hand": [
+    [
+     1060
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1060,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1060
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2100,
+    "p0.def.0": 1200,
+    "p0.field.5": 1060
+   },
+   "note": "Printed text: A monster equipped with this card increases its ATK by 700 points. Its ATK is then decreased by 200 points at each of its Standby "
+  },
+  {
+   "name": "S1 EQ 667 Bright Castle on 1 (800/2000) -> 1500/2000, linked to p0 z0",
+   "hand": [
+    [
+     667
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 667,
+    "steps": [
+     {
+      "op": "set",
+      "card": 667
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 2000,
+    "p0.field.5": 667
+   },
+   "note": "Printed text: Increases the ATK of all LIGHT monsters by 700 points. "
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 EQ 1060 Stim-Pack on 40 (1400/1200) -> 2100/1200, linked to p0 z0",
+   "hand": [
+    [
+     1060
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1060,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1060
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "note": "Printed text: A monster equipped with this card increases its ATK by 700 points. Its ATK is then decreased by 200 points at each of its Standby ",
+   "expect_fail": true
+  }
+ ]
+}

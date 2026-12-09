@@ -1,0 +1,309 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 344 Final Flame: {\"p1.lp\": 7400}",
+   "hand": [
+    [
+     344
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 344,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 344,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7400
+   },
+   "note": "Printed text: Inflicts 600 points of Direct Damage to your opponent's Life Points."
+  },
+  {
+   "name": "S1 N 345 Ookazi: {\"p1.lp\": 7200}",
+   "hand": [
+    [
+     345
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 345,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 345,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7200
+   },
+   "note": "Printed text: Inflicts 800 points of Direct Damage to your opponent's Life Points."
+  },
+  {
+   "name": "S1 N 346 Tremendous Fire: {\"p1.lp\": 7000, \"p0.lp\": 7500}",
+   "hand": [
+    [
+     346
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 346,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 346,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p0.lp": 7500
+   },
+   "note": "Printed text: Inflicts 1000 points of Direct Damage to your opponent's Life Points and 500 points of Direct Damage to your Life Points."
+  },
+  {
+   "name": "S1 N 1007 Raimei: {\"p1.lp\": 7700}",
+   "hand": [
+    [
+     1007
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1007,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1007,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7700
+   },
+   "note": "Printed text: Decrease your opponent's Life Points by 300 points."
+  },
+  {
+   "name": "S1 N 335 Dark Hole: {\"p0.field.0\": 0, \"p1.field.0\": 0}",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 335,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   },
+   "note": "Printed text: Destroys all monsters on the field."
+  },
+  {
+   "name": "S1 N 336 Raigeki: {\"p1.field.0\": 0, \"p0.field.0\": 40}",
+   "hand": [
+    [
+     336
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 336,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.field.0": 40
+   },
+   "note": "Printed text: Destroys all of your opponent's monsters on the field."
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 N 344 Final Flame: {\"p1.lp\": 7400}",
+   "hand": [
+    [
+     344
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 26,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 344,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 344,
+      "frames": 220,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "note": "Printed text: Inflicts 600 points of Direct Damage to your opponent's Life Points.",
+   "expect_fail": true
+  }
+ ]
+}

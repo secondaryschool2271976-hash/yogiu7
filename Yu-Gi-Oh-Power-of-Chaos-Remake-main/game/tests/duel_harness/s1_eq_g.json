@@ -1,0 +1,243 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 325 Raise Body Heat on 10 (1750/2030) -> 2050/2330, linked to p0 z0",
+   "hand": [
+    [
+     325
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 10,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 325,
+    "steps": [
+     {
+      "op": "set",
+      "card": 325
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2050,
+    "p0.def.0": 2330,
+    "p0.field.5": 325
+   },
+   "note": "Printed text: A Dinosaur-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 326 Follow Wind on 12 (1200/1400) -> 1500/1700, linked to p0 z0",
+   "hand": [
+    [
+     326
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 12,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 326,
+    "steps": [
+     {
+      "op": "set",
+      "card": 326
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1700,
+    "p0.field.5": 326
+   },
+   "note": "Printed text: A Winged Beast-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 327 Power of Kaishin on 69 (1200/1400) -> 1500/1700, linked to p0 z0",
+   "hand": [
+    [
+     327
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 69,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 327,
+    "steps": [
+     {
+      "op": "set",
+      "card": 327
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1700,
+    "p0.field.5": 327
+   },
+   "note": "Printed text: An Aqua-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 653 Salamandra on 67 (1800/1500) -> 2500/1500, linked to p0 z0",
+   "hand": [
+    [
+     653
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 67,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 653,
+    "steps": [
+     {
+      "op": "set",
+      "card": 653
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2500,
+    "p0.def.0": 1500,
+    "p0.field.5": 653
+   },
+   "note": "Printed text: A FIRE monster equipped with this card increases its ATK by 700 points."
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 EQ 325 Raise Body Heat on 10 (1750/2030) -> 2050/2330, linked to p0 z0",
+   "hand": [
+    [
+     325
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 10,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 325,
+    "steps": [
+     {
+      "op": "set",
+      "card": 325
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1750
+   },
+   "note": "Printed text: A Dinosaur-Type monster equipped with this card increases its ATK and DEF by 300 points.",
+   "expect_fail": true
+  }
+ ]
+}

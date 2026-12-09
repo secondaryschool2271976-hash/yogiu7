@@ -1,0 +1,258 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 N 663 Eternal Draught destroys every Fish-Type monster on the field",
+   "note": "Printed text: Destroys all Fish-Type monsters on the field. A Fish-Type normal monster on each side; both must leave the field.",
+   "hand": [
+    [
+     663
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 59,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 59,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 663,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 663,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "S1 N 1001 Fissure destroys the opponent's face-up monster with the lowest ATK",
+   "note": "Printed text: Destroys 1 opponent's face-up monster with the lowest ATK. P1 holds 5 (1300) in zone 0 and 26 (1200) in zone 1, so zone 1 must empty and zone 0 must survive.",
+   "hand": [
+    [
+     1001
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 26,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1001,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1001,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 5
+   }
+  },
+  {
+   "name": "S1 N 967 Shield & Sword swaps original ATK and DEF: 40 reads 1200/1400",
+   "note": "Printed text: For 1 turn, each face-up monster's original ATK becomes their original DEF and vice-versa. Celtic Guardian prints 1400/1200, so it must read 1200/1400.",
+   "hand": [
+    [
+     967
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 967,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 967,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1200,
+    "p0.def.0": 1400
+   }
+  },
+  {
+   "name": "S1 N 1064 Curse of Fiend turns every Attack Position monster to Defense Position",
+   "note": "Printed text: Changes the battle positions of all Attack Position monsters on the field to Defense Position and vice-versa.",
+   "hand": [
+    [
+     1064
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1064,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1064,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": false
+   }
+  },
+  {
+   "name": "S1 N 1080 Giant Trunade returns every Spell and Trap on the field to its owner's hand",
+   "note": "Printed text: Returns all Spell and Trap Cards on the field to the respective owner's hands. 335 sits face down in p0 zone 5 and must come back to the hand.",
+   "hand": [
+    [
+     1080
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 335,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1080,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1080,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:335": true,
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "S1 CONTROL (must fail) 1001 Fissure must not leave the 1200 monster alive",
+   "note": "Printed text: Destroys 1 opponent's face-up monster with the lowest ATK. P1 holds 5 (1300) in zone 0 and 26 (1200) in zone 1, so zone 1 must empty and zone 0 must survive.",
+   "hand": [
+    [
+     1001
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 26,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1001,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1001,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 26
+   },
+   "expect_fail": true
+  }
+ ]
+}

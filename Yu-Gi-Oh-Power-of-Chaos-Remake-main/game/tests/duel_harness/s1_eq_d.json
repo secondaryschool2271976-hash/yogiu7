@@ -1,0 +1,243 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 309 Vile Germs on 179 (800/1000) -> 1100/1300, linked to p0 z0",
+   "hand": [
+    [
+     309
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 309,
+    "steps": [
+     {
+      "op": "set",
+      "card": 309
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1100,
+    "p0.def.0": 1300,
+    "p0.field.5": 309
+   },
+   "note": "Printed text: A Plant-Type monster equipped with this card increases its ATK and DEF by 300 points. The equip link is printed by the harness itself (ST_EQ eq0=1 link0=500 after the activation); p0.equip_link.5 reads the CUSTOM link table, which a native equip does not write, so it is not the reader for this row."
+  },
+  {
+   "name": "S1 EQ 311 Silver Bow and Arrow on 89 (1800/2000) -> 2100/2300, linked to p0 z0",
+   "hand": [
+    [
+     311
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 89,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 311,
+    "steps": [
+     {
+      "op": "set",
+      "card": 311
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2100,
+    "p0.def.0": 2300,
+    "p0.field.5": 311
+   },
+   "note": "Printed text: A Fairy-Type monster equipped with this card increases its ATK and DEF by 300 points. The equip link is printed by the harness itself (ST_EQ eq0=1 link0=500 after the activation); p0.equip_link.5 reads the CUSTOM link table, which a native equip does not write, so it is not the reader for this row."
+  },
+  {
+   "name": "S1 EQ 312 Horn of Light on 40 (1400/1200) -> 1400/2000, linked to p0 z0",
+   "hand": [
+    [
+     312
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 312,
+    "steps": [
+     {
+      "op": "set",
+      "card": 312
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400,
+    "p0.def.0": 2000,
+    "p0.field.5": 312
+   },
+   "note": "Printed text: A monster equipped with this card increases its DEF by 800 points. When this card is sent from the field to the Graveyard, you can The equip link is printed by the harness itself (ST_EQ eq0=1 link0=500 after the activation); p0.equip_link.5 reads the CUSTOM link table, which a native equip does not write, so it is not the reader for this row."
+  },
+  {
+   "name": "S1 EQ 313 Horn of the Unicorn on 40 (1400/1200) -> 2100/1900, linked to p0 z0",
+   "hand": [
+    [
+     313
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 313,
+    "steps": [
+     {
+      "op": "set",
+      "card": 313
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2100,
+    "p0.def.0": 1900,
+    "p0.field.5": 313
+   },
+   "note": "Printed text: A monster equipped with this card increases its ATK and DEF by 700 points. When this card is sent from the field to the Graveyard, The equip link is printed by the harness itself (ST_EQ eq0=1 link0=500 after the activation); p0.equip_link.5 reads the CUSTOM link table, which a native equip does not write, so it is not the reader for this row."
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 EQ 309 Vile Germs on 179 (800/1000) -> 1100/1300, linked to p0 z0",
+   "hand": [
+    [
+     309
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 309,
+    "steps": [
+     {
+      "op": "set",
+      "card": 309
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "note": "Printed text: A Plant-Type monster equipped with this card increases its ATK and DEF by 300 points. The equip link is printed by the harness itself (ST_EQ eq0=1 link0=500 after the activation); p0.equip_link.5 reads the CUSTOM link table, which a native equip does not write, so it is not the reader for this row.",
+   "expect_fail": true
+  }
+ ]
+}

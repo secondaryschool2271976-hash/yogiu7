@@ -1,0 +1,147 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 316 Cyber Shield on Harpie Lady 61 (1300/1400) -> 1800/1400",
+   "note": "Printed text: Increases the ATK of either \"Harpie Lady\" or \"Harpie Lady Sisters\" by 500 points.",
+   "hand": [
+    [
+     316
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 316,
+    "steps": [
+     {
+      "op": "set",
+      "card": 316
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.def.0": 1400,
+    "p0.field.5": 316
+   }
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 EQ 316 Cyber Shield on Harpie Lady 61 (1300/1400) -> 1800/1400",
+   "note": "Printed text: Increases the ATK of either \"Harpie Lady\" or \"Harpie Lady Sisters\" by 500 points.",
+   "hand": [
+    [
+     316
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 316,
+    "steps": [
+     {
+      "op": "set",
+      "card": 316
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "S1 EQ 316 Cyber Shield on Harpie Lady Sisters 62 (1950/2100) -> 2450/2100",
+   "note": "The other named target of the same printed clause: 'either Harpie Lady or Harpie Lady Sisters'.",
+   "hand": [
+    [
+     316
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 62,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 316,
+    "steps": [
+     {
+      "op": "set",
+      "card": 316
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2450,
+    "p0.def.0": 2100,
+    "p0.field.5": 316
+   }
+  }
+ ]
+}

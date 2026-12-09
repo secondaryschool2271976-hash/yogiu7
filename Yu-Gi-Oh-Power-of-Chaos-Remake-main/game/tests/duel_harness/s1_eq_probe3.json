@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 962 7 Completed on machine Cyber Soldier 296 (1400/1200), answer 1",
+   "note": "Record only: what the ATK/DEF choice dialog does. Printed text: A Machine-Type monster equipped with this card increases either its ATK or DEF by 700 points.",
+   "record_only": true,
+   "record_reason": "probe: prints the post-act state and the dialog log so the asserting cell can name the branch the choice takes",
+   "hand": [
+    [
+     962
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 962,
+    "steps": [
+     {
+      "op": "set",
+      "card": 962
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "PROBE 1046 Germ Infection on non-machine 40, real equip route then the engine standby pass",
+   "note": "Record only: does the native standby handler drop ATK by 300? Printed text: ATK of a non Machine-Type monster equipped with this card is decreased by 300 at each of its Standby Phases.",
+   "record_only": true,
+   "record_reason": "probe: which of the two standby routes carries the drain, if either",
+   "hand": [
+    [
+     1046
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1046,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1046
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     },
+     {
+      "op": "standby_probe",
+      "p": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "PROBE 1046 Germ Infection preequipped (zone 5 -> zone 0) then one custom standby tick",
+   "note": "Record only: the fixture link plus CustomCardEffects.on_phase_tick(PHASE_SP), the route a custom handler would read.",
+   "record_only": true,
+   "record_reason": "probe: the custom standby route on a fixture link",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1046,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   }
+  }
+ ]
+}
