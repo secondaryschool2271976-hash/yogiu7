@@ -488,6 +488,26 @@ One more, about the numbers. With long frame counts the frame pump plays turns b
 End Phase cell should keep its frames tight and assert `p0.hand.has:<id>` for an id the cell itself declared,
 rather than `p0.hand.count`, which counts the five filler Traps the opening deal puts in every hand.
 
+## A fusion with more than one valid pair asks; a fusion with one does not
+
+Measured on 2545 Dark Paladin and 2569 Elemental HERO Thunder Giant:
+
+- **One valid pair in hand.** Polymerization resolves and the Fusion Summon happens with no window and no prompt
+  at all. The engine takes the only pair there is.
+- **More than one valid pair.** A list window opens, and its entries are the FUSION MONSTER ids, not the
+  materials (`LIST ENTRIES [2545,0,0,0,0] rows=1` with two Dark Magicians in hand; `[2569] rows=1` with three
+  Elemental HEROes in hand). A dialog follows the list pick. So the engine does not pick silently when there is a
+  choice, and the player is the one who picks the fusion monster. What the dialog asks, and whether a material
+  pick follows it, is not driven yet: a plain yes leaves the summon unfinished, and the dialog is not a declare
+  dialog (`declare_picks` is never consumed).
+
+**The trap that makes a lane go and fix a card that was never broken.** A fusion cell whose hand holds more than
+one valid pair and which declares no `list_picks` and no dialog answer gets row 0 and answer 0 by default: the
+list takes its first row, the dialog is declined, the fusion is cancelled and the spell returns to the deck. The
+card then reads as not working. It is a green-that-tests-nothing in reverse, a red that tests nothing. This cost
+the 2596 King of the Swamp cell its first attempt: the red looked like a broken substitute clause and was really
+the harness declining a dialog the card had opened.
+
 ## act kind "end_phase_tick": every EP claim here is a handler-tick claim
 
 The engine never advances from M2 into the End Phase under the frame pump, so no cell in this harness can prove an
