@@ -347,10 +347,10 @@ card that measures what the existing handler actually does.
 | 2742 | Possessed Dark Soul | **MEASURED GREEN** - `deadlane_2742_possessed_dark_soul.json` (section 11d) |
 | 2721 | Gray Wing | **MEASURED GREEN** - `deadlane_2721_gray_wing.json` (section 11e); the double attack itself is unmeasured |
 | 2730 | Fushi No Tori | **MEASURED GREEN** - spirit return via `seq` (section 11g) |
-| 2712 | Airknight Parshath | **MEASURED GREEN** for the battle-damage draw (section 11h); piercing unmeasured |
+| 2712 | Airknight Parshath | **MEASURED GREEN** for the draw and for piercing (sections 11h, 11k) |
 | 2611 | Millennium Scorpion | **FIXED + MEASURED**: the arm added 500, the print says 300 (section 11i) |
 | 2710 | Lesser Fiend | **MEASURED GREEN** - the monster it destroys is banished (section 11j) |
-| 2723 | Spear Dragon | **MEASURED GREEN** for the position change (section 11h); piercing needs a DEF-position defender |
+| 2723 | Spear Dragon | **MEASURED GREEN** for the position change and for piercing (sections 11h, 11k) |
 | 2665, 2723, 2761, 2611, 2700, 2710, 2731, 2782, 2730, 2742, 2762, 2701, 2712, 2721, 2739, 2777 | rest | queued, ladder-deck order |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
@@ -480,9 +480,23 @@ Battle shape (from `bdf_2883_falcos_deck.json`): `st_native` steps `next_turn n:
 
 So Parshath draws on battle damage and Spear Dragon really does change to Defence Position after attacking.
 
-UNMEASURED for both: the piercing clause itself. It needs the defender in Defence Position, and the fixture places
-monsters in Attack Position; a cell that declares a DEF-position defender needs a placement key the harness does not
-have yet (or a card whose own effect puts it in Defence first).
+### 11k. The piercing clauses - measured with a Defence-position defender
+
+The defender's position is the field entry's `c` byte: `c: 0` face-up Attack, `c: 1` face-up Defence, `c: 11`
+face-down Defence (the recipe from the hero-2534 lane's doc, which also warns that the state line prints the face-up
+bit but not the position, so the position has to be proved by the damage number).
+
+`deadlane_2712_2723_piercing_def.json`, 2555 in Defence Position (`c: 1`, 1000 DEF), attacked by a 1900 ATK monster:
+
+| cell | claim | result |
+| --- | --- | --- |
+| 2712 Airknight Parshath | `p1.lp == 7100` (1900 - 1000 = 900 piercing), `p1.grave.has:2555`, `p0.hand.count == 7` | GREEN, asserted=3 |
+| control: 37 Gaia (2300, no piercing) on the same board | `p1.lp == 7100` must fail | GREEN as a control, `got 8000` - no piercing, no damage |
+| 2723 Spear Dragon | `p1.lp == 7100`, `p1.grave.has:2555` | GREEN, asserted=2 |
+
+`--control`: `controls=5 caught=5 holes=0`. My first attempt claimed 6900 because I assumed 2555's DEF was 800; the run
+said 7100 and 2555's DEF is 1000. The lesson is the same one the hero lane wrote: the number is the proof, so the
+number has to be read off the card, not guessed.
 
 ### 11i. 2611 Millennium Scorpion - a real card bug, found by the cell, fixed
 
