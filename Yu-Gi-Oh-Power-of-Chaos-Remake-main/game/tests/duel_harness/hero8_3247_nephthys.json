@@ -1,0 +1,127 @@
+{
+ "note": "3247 Hand of Nephthys (Tribute this card + 1 other monster, SS 2630 from hand or Deck). Control has only the card itself, so a single Tribute is all that is available.",
+ "scenarios": [
+  {
+   "name": "3247 A: 2 materials on field, Phoenix 2630 in hand: both Tributed, Phoenix arrives from hand",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2630": false,
+    "p0.grave.has:3247": true,
+    "p0.grave.has:37": true,
+    "p0.field.2": 2630,
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.deck.count": 37
+   }
+  },
+  {
+   "name": "3247 B: 2 materials on field, Phoenix 2630 on top of Deck: Phoenix arrives from the Deck, Deck count -1",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3247": true,
+    "p0.grave.has:37": true,
+    "p0.field.2": 2630,
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.deck.count": 36
+   },
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3247 CONTROL: only ONE Tribute available (3247 alone): cannot activate, Phoenix stays in hand, nothing tributed",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:2630": true,
+    "p0.grave.has:3247": false,
+    "p0.field.0": 3247,
+    "p0.field.2": 0,
+    "p0.deck.count": 36
+   }
+  }
+ ]
+}
