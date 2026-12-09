@@ -724,3 +724,37 @@ after which nothing else opens and 40 stays in the GY. So the accept closing 235
 
 **1539 on the state-check harness: unchanged.** The accept closes msg 166 on p1's face-up S/T (`flags=0x02`) and the card still does not return to the hand, so the Spell/Trap-zone target split from Update 19 stands.
 
+## Update 21: one-line close-out for every Normal Spell still unmeasured in this lane
+
+Written so the table can be closed without re-deriving each card. Each line names the exact reason the instrument cannot measure it today, from the card's own text and the routes this lane has proved. None of these is a card verdict.
+
+| card | why it has no measurement |
+|---|---|
+| 1205 Exchange | needs both hands revealed and one pick from each; there is no opponent-hand list driver (same gap as 1070 Confiscation, named by the instrument lane). |
+| 1220 Soul Exchange | designate an opponent's monster, then use it as a Tribute in place of your own, and skip the Battle Phase. Needs a Tribute-summon path after the pick; not attempted. |
+| 1248 Makiu | the first step is a name/Type selection ("Summoned Skull or any Thunder-Type monster") that opens no readable window, then a mass destroy by DEF. Summoned Skull's id would come from the pack index; the selection has no route. |
+| 1312 Cold Wave | the whole card is a restriction on activating or Setting S/T. A refusal is not a claim the instrument can assert: there is no expect-fail route for a legality refusal, so nothing distinguishes "the port enforces it" from "the reader cannot see it". |
+| 1318 Insect Imitation | Tribute a monster, then search the Deck by Level. Needs a tribute pick and a deck list window; neither route exists here. |
+| 1414 Chosen One | three declared cards and a random pick by the opponent; opponent-choice gap. |
+| 1545 Bait Doll | forces a face-down Trap to activate, and only applies when its timing is legal. Needs a Trap on p1's side with a legal timing; not attempted. |
+| 1551 Spirit Elimination | Continuous; substitutes a field monster when a GY monster is banished. Needs a banish-out-of-GY event, i.e. event synthesis (the same class as 2887 Rope of Life). |
+| 2548 Dimension Fusion Destruction | needs an Armityle in the Extra Deck and its listed materials banished; no extra-deck fixture in this lane. |
+| 2549 Boss Evolution | Tribute plus an original-name/Type condition; needs the named monster and a tribute pick. |
+| 2607 Metamorphosis | Tribute 1 monster, then Special Summon a Fusion of the same Level from the Extra Deck; extra-deck fixture. |
+| 2608 Millennium Ankh | shows 5 Forbidden One pieces from hand, Deck and/or field, then Extra Deck summon; other lanes hold cells for it, this lane has no extra-deck fixture. |
+| 2615 Miracle Fusion | HERO materials in field/GY plus an Extra Deck target; other lanes hold cells, no fixture here. |
+| 2654 / 2655 / 2656 Legendary Dragons | each needs the matching Fusion Monster in the Extra Deck; other lanes hold cells, no fixture here. |
+| 2704 Double Snare | needs a face-up card with a Trap-negating effect on the field to destroy; that specific board was never built in this lane. |
+| 2716 After the Struggle | fires on monsters that took part in damage calculation, at the End Phase. Needs a real battle and a real End Phase in one act; the same gap as 1230 and 1548. |
+| 2727 Fengsheng Mirror | looks at the opponent's hand and discards a Spirit monster from it; opponent-hand gap. |
+| 2736 Puppet Magic of Dark Ruler | two targets, a Fiend in the GY and face-up monsters whose Levels sum to its Level; pile targets are not board zones, so the designate route does not reach the first one. |
+| 2752 Magic Reflector | targets a face-up Spell you control; Spell/Trap-zone targets close the window and never apply (Update 19), so this card cannot be measured until that is fixed. |
+| 2789 The Secret of the Bandit | triggers on Battle Damage to you; battle gap. |
+| 2793 Book of Life | targets a Zombie in your GY and a monster in the opponent's GY; both are pile targets, which the designate route cannot name. |
+| 2831 Question | the opponent names the bottom monster of your GY; opponent-choice gap. |
+| 2834 Timidity | a restriction on destroying Set S/T; no observable change to assert. |
+
+Two more that are closed elsewhere in this doc: 1421 needs a battle-shaped cell (Update 20), and 1230 needs an act that activates a card and then runs real turns (Update 18).
+
+The class counts behind those lines, so the parent can route them: opponent-hand or opponent-choice windows (1205, 1414, 2727, 2831), pile targets rather than board zones (2736, 2793), Spell/Trap-zone targets that the accept does not commit (2752), Extra Deck fixtures (2548, 2607, 2608, 2615, 2654, 2655, 2656, 2549), a real battle in the same act (2716, 2789), event synthesis (1551), a legality-refusal route (1312), and cards whose whole text is a restriction (2834).
+
