@@ -1,6 +1,195 @@
 {
- "_note": "MEASUREMENT, not a fix. 627 Witch's Apprentice, printed text from cards.json verbatim: \"As long as this card remains face-up on the field, increase the ATK of all DARK monsters by 500 points and decrease the ATK of all LIGHT monsters by 400 points.\" Continuous while face-up, both sides of the field, ATK only. No code in game/duel names 627; the dispatch found by reading the data image is the six-row attribute table at 0x59e3e8 (duel_port_c.gd:799-804 inside f546470, the stat routine), and row 1 of that table is card 627 with light -400 / dark +500. This cell is the witness for that reading. Every cell declares allow_static_expect: a continuous ATK modifier is computed on read, so the expected value holds before any act and an unchanged value IS the claim. The control is the same query on the same board with 627 absent.",
+ "_note": "MEASUREMENT, not a fix. 627 Witch's Apprentice, printed text from cards.json verbatim: \"As long as this card remains face-up on the field, increase the ATK of all DARK monsters by 500 points and decrease the ATK of all LIGHT monsters by 400 points.\" Continuous, face-up, ATK only, both sides. No source literal names 627: the dispatch is the six-row attribute-modifier table at 0x59e3e8 (duel_port_c.gd:799-804 inside f546470, read again at duel_port_g.gd:337-338), and row 1 of that table is card 627 with light -400 / dark +500. Every probe here declares allow_static_expect because a continuous modifier is computed on read, and each one names the MUTANT cell earlier in this file that zeroes row 1's card id: no mutant, no green. The five MUTANT cells are applied by the harness itself (mutant.mem), not by an operator with a copy of the data dir.",
  "scenarios": [
+  {
+   "name": "MUTANT for probe 1: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e3f8] u16 <- 0, the card-id word of row 1 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses probe 1's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891064,
+      2,
+      0
+     ]
+    ],
+    "note": "row 1 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 1050
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT for probe 2: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e3f8] u16 <- 0, the card-id word of row 1 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses probe 2's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891064,
+      2,
+      0
+     ]
+    ],
+    "note": "row 1 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 57,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 800,
+    "p0.def.1": 200
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT for probe 3: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e3f8] u16 <- 0, the card-id word of row 1 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses probe 3's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891064,
+      2,
+      0
+     ]
+    ],
+    "note": "row 1 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 512,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1250,
+    "p0.def.1": 1600
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT for probe 4: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e3f8] u16 <- 0, the card-id word of row 1 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses probe 4's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891064,
+      2,
+      0
+     ]
+    ],
+    "note": "row 1 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 57,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p1.atk.0": 800
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT for probe 5: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e3f8] u16 <- 0, the card-id word of row 1 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses probe 5's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891064,
+      2,
+      0
+     ]
+    ],
+    "note": "row 1 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 627,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 512,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p1.atk.0": 1250
+   },
+   "expect_fail": true
+  },
   {
    "name": "627 PROBE: face-up, its own ATK reads 550 printed + 500 (it is DARK and 'all DARK monsters' includes itself)",
    "field": [
@@ -21,7 +210,8 @@
    "expect": {
     "p0.atk.0": 1050
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for probe 1: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of"
   },
   {
    "name": "627 PROBE: Kuriboh 57 (DARK, 300) beside it reads 300 + 500, and its DEF 200 is untouched",
@@ -49,29 +239,8 @@
     "p0.atk.1": 800,
     "p0.def.1": 200
    },
-   "allow_static_expect": true
-  },
-  {
-   "name": "627 CONTROL: the same Kuriboh with no 627 on the field reads its printed 300",
-   "field": [
-    [
-     {
-      "card": 57,
-      "zone": 1,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "kind": "m2_phase",
-    "which": "standby"
-   },
-   "expect": {
-    "p0.atk.1": 300
-   },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for probe 2: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of"
   },
   {
    "name": "627 PROBE: Guardian of the Throne Room 512 (LIGHT, 1650) beside it reads 1650 - 400, and its DEF 1600 is untouched",
@@ -99,29 +268,8 @@
     "p0.atk.1": 1250,
     "p0.def.1": 1600
    },
-   "allow_static_expect": true
-  },
-  {
-   "name": "627 CONTROL: the same LIGHT monster with no 627 on the field reads its printed 1650",
-   "field": [
-    [
-     {
-      "card": 512,
-      "zone": 1,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "kind": "m2_phase",
-    "which": "standby"
-   },
-   "expect": {
-    "p0.atk.1": 1650
-   },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for probe 3: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of"
   },
   {
    "name": "627 PROBE, OPPONENT SIDE: his DARK monster reads 300 + 500 - 'all DARK monsters' is not 'your DARK monsters'",
@@ -149,7 +297,8 @@
    "expect": {
     "p1.atk.0": 800
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for probe 4: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of"
   },
   {
    "name": "627 PROBE, OPPONENT SIDE: his LIGHT monster reads 1650 - 400, both sides again",
@@ -177,10 +326,51 @@
    "expect": {
     "p1.atk.0": 1250
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for probe 5: row 1 of the 0x59e3e8 table zeroed at 0x59e3f8, so the same board must read the base - this is the control the static green below is only allowed to exist because of"
   },
   {
-   "name": "627 CONTROL, OPPONENT SIDE: his LIGHT monster with no 627 anywhere reads 1650",
+   "name": "627 RECORD (base, no claim): 57 Kuriboh alone reads its printed 300",
+   "field": [
+    [
+     {
+      "card": 57,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "record_only": true,
+   "record_reason": "base reading with no 627 on the board: the claim it supports is made by the probe cell whose mutant twin goes red, and this cell only prints the number"
+  },
+  {
+   "name": "627 RECORD (base, no claim): 512 Guardian of the Throne Room alone reads its printed 1650",
+   "field": [
+    [
+     {
+      "card": 512,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "record_only": true,
+   "record_reason": "base reading with no 627 on the board: the claim it supports is made by the probe cell whose mutant twin goes red, and this cell only prints the number"
+  },
+  {
+   "name": "627 RECORD (base, no claim): HIS 512 alone reads 1650",
    "field": [
     [],
     [
@@ -196,10 +386,8 @@
     "kind": "m2_phase",
     "which": "standby"
    },
-   "expect": {
-    "p1.atk.0": 1650
-   },
-   "allow_static_expect": true
+   "record_only": true,
+   "record_reason": "base reading with no 627 on the board: the claim it supports is made by the probe cell whose mutant twin goes red, and this cell only prints the number"
   }
  ]
 }

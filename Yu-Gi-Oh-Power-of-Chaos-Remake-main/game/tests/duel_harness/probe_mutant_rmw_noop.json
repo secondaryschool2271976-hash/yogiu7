@@ -1,0 +1,36 @@
+{
+ "_note": "RMW NO-OP witness: clear the low 12 bits of an S/T zone entry that is already zero. The mutation changes nothing, so it must be a FAILURE with 'MUTANT CHANGED NOTHING' charged to the run - not a quiet pass. Address is decimal (JSON has no hex): 0xa11c40 = 10558528.",
+ "scenarios": [
+  {
+   "name": "RMW NO-OP: clear bits on an empty zone entry - must be a FAILURE with 'changed nothing'",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10558528,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 800
+   }
+  }
+ ]
+}
