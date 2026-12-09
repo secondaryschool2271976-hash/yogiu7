@@ -1,5 +1,12 @@
 # Lane: dead cards (125 / Class A) — 2026-12-09
 
+> **Read this before believing any negative result in this file.** This branch was cut from `cd955421`, so it contains
+> only the fixes that were on that commit plus this lane's own. "This card does nothing" measured here means nothing
+> until the census says the fix is not on another lane's branch. 3275 Bubble Blaster is the worked example: it read 800
+> on every probe here, and its handler has been in `custom_effects_spells.gd` since the spells-3 lane (merged to
+> `release/next` at `3e108f91`, which measured ST_EQ eq0=1, 800 -> 1600, control stays 800). My branch's copy of that
+> file contains zero references to 3275. Confirm on `release/next`, not here.
+
 Scope: NOTES section 10's "125 cards whose text claims an effect and have no code", the list it points at
 (`dead-cards-0c33c416.md`), a prioritised table, and the simplest implementations with cells.
 
@@ -110,8 +117,12 @@ cannot tell "no handler" from "the handler runs at activation"; and the activati
 so I cannot show from that run that the equip resolved and was linked at all. Neither probe is a cell I would call a
 card defect on its own.
 
-Ownership: 3275 is an Equip Spell, so its handler belongs in `duel/core/custom_effects_spells.gd`, which is not this
-lane's file (`custom_effects_monsters_1.gd` is). Routed rather than implemented.
+**Resolution (2026-12-09, after the probes):** there is no defect. 3275's handler lives in
+`duel/core/custom_effects_spells.gd` on the spells-3 lane, which measured it green on the trusted equip route (ST_EQ
+eq0=1, ATK 800 -> 1600, control stays 800) and merged it to `release/next` at `3e108f91`. Checked by source: that
+branch's copy of the file lists 3275 in its IDS and carries a `name_matches(..., "elemental hero bubbleman")` guard for
+it; this branch's copy has zero references. So my three probes measured a tree that never had the handler, which is
+exactly what the note at the top of this file warns about. Nothing is owed here and nothing was implemented.
 
 ## 3. Measured: 1350 The Fiend Megacyber was genuinely dead, and is implemented
 
