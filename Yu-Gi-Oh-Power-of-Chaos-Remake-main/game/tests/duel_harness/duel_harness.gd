@@ -8777,9 +8777,45 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# instead. A dialog carrying custom_yes is a card's own prompt and is never cleared - only the engine's.
 			print("  HARNESS cleared a pre-existing engine dialog: ", str(duel.dialog_open).substr(0, 120))
 			duel.dialog_open = {}
+		# SUMMON-SOURCE WATCH (2026-12-09): the tri-state reader can only see "unknown" from INSIDE a native resolution,
+		# because state["native_src"] is erased when the resolution returns. The engine calls this Callable from the
+		# monster placement primitive (duel_prims.gd f5422b0), after the zone is written; nothing installs it in a game.
+		# Cleared on entry and after the read, so a watch from one cell can never answer for another.
+		var _ss_caps: Array = []
+		CustomDuelOps.summon_source_watch = Callable()
 		for stp in act.get("steps", []):
 			var sop: String = str(stp["op"])
 			var spp: int = int(stp.get("p", p))
+			if sop == "watch_summon_source":
+				_ss_caps.clear()
+				CustomDuelOps.summon_source_watch = func(_wd, _wp, _wz):
+					var _ws: Dictionary = CustomDuelOps.summon_source(_wd, _wp, _wz)
+					_ss_caps.append({"p": _wp, "z": _wz, "state": str(_ws.get("state", "")), "cid": int(_ws.get("cid", 0))})
+					var _wst: Dictionary = CustomDuelOps.state(_wd)
+					print("  SUMMON_SOURCE_INSIDE p=%d z=%d state=%s cid=%d placed_id=%d native_src=%s resolving=%s" % [_wp, _wz, str(_ws.get("state", "")), int(_ws.get("cid", 0)), CustomDuelOps.zone_id(_wd, _wp, _wz), str(_wst.get("native_src", null) != null), str((_wst.get("resolving_card", null) is Dictionary))])
+				print("  SUMMON_SOURCE watch installed")
+				continue
+			if sop == "expect_summon_source":
+				var _we: Dictionary = stp.get("expect", {})
+				if _ss_caps.is_empty():
+					print("  !! SUMMON_SOURCE the watch never fired, so this step has nothing to assert about the resolution")
+					failures += 1
+					guard_failures += 1
+					CustomDuelOps.summon_source_watch = Callable()
+					continue
+				var _wc: Dictionary = _ss_caps[_ss_caps.size() - 1]
+				print("  SUMMON_SOURCE INSIDE-READ p=%d z=%d state=%s cid=%d (%d read(s))" % [int(_wc["p"]), int(_wc["z"]), str(_wc["state"]), int(_wc["cid"]), _ss_caps.size()])
+				for _wk in ["state", "cid"]:
+					if _we.has(_wk):
+						_asserted += 1
+						_asserted_claim += 1
+						_sc_checks += 1
+						var _wok: bool = (int(_wc[_wk]) == int(_we[_wk])) if _wk == "cid" else (str(_wc[_wk]) == str(_we[_wk]))
+						if not _wok:
+							failures += 1
+							print("  !! SUMMON_SOURCE inside %s=%s, expected %s" % [_wk, str(_wc[_wk]), str(_we[_wk])])
+				CustomDuelOps.summon_source_watch = Callable()
+				continue
 			if eng.invoke_log != null and not eng.invoke_log.is_empty():
 				print("  INVOKE_LOG ", ",".join(eng.invoke_log.map(func(a): return "%x" % a)))
 			eng.invoke_log = [] if bool(stp.get("log_invoke", false)) else null

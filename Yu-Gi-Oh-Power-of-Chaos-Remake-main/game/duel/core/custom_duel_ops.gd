@@ -2329,11 +2329,23 @@ static func end_battle_phase(duel, effect_p: int) -> bool:
 ## empty wherever it was missed, and a cell on the wired path would not see the miss. One of those 27 sites must
 ## NOT stamp even if someone later does stamp: net_apply_zone_move (custom_duel_ops.gd:4837) replays the other
 ## machine's already-resolved move, so a source written there would name the replayer instead of the summoner.
+## ONE registration point for the reader, for a test that has to read it from INSIDE a native resolution - the only
+## moment the answer is "unknown" rather than "none", because the native window (state["native_src"]) is erased when
+## the resolution returns. Nothing in the game installs it: it is empty in every normal duel, and the placement
+## primitive only asks whether it is valid. A test that installs it must clear it again when it is done.
+static var summon_source_watch: Callable = Callable()
+
+
 static func summon_source(duel, p: int, z: int) -> Dictionary:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
 		return {"state": "none", "cid": 0}
 	var st: Dictionary = state(duel)
+	# The record first: a native summon is placed after its own window has closed, so the zone flag is the only place
+	# its source survives to the gain point (written at duel_port_f invoke_original, consumed at f5422b0).
+	var rec: int = int(zflags(duel, p, z).get("summoned_by", 0))
+	if rec > 0:
+		return {"state": "id", "cid": rec}
 	var rc: Variant = st.get("resolving_card", null)
 	if rc is Dictionary and int((rc as Dictionary).get("cid", 0)) > 0:
 		return {"state": "id", "cid": int((rc as Dictionary).get("cid", 0))}

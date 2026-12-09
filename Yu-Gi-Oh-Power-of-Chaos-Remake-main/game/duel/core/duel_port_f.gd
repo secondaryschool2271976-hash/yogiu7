@@ -1707,6 +1707,16 @@ func f53ca00() -> int:
 			# different link than the one being typed. native_chain_ids is cleared when the engine moves the pending
 			# links into the resolution block, so the destroy gate cannot recover this from there.
 			nat_st["native_src"] = {"p": m.u16(entry + 2) & 1, "type": ctype(m.u16(entry) & 0xfff), "cid": CustomDuelOps.raw_id(self, m.u16(entry) & 0xfff)}
+			# Instrument only (silent unless a test installed the watch): names the moment the native window opens, so a
+			# reader that reports "none" at a zone gain can be told apart from a gain that happened outside the window.
+			# SUMMON SOURCE RECORD: the intent is written HERE, while the information exists, because the zone gain for a
+			# native Special Summon happens after this window has closed (measured 2026-12-09: Monster Reborn 1008
+			# reviving 3908 places the monster with native_src already erased, so a gain-point derivation answers "none"
+			# for a summon that did happen). Unlike native_src this is NOT restored/erased here: the placement primitive
+			# consumes it (duel_prims.gd f5422b0), and only for the player it names, so a stale record cannot answer.
+			nat_st["native_intent"] = {"p": int((nat_st["native_src"] as Dictionary).get("p", 0)), "cid": int((nat_st["native_src"] as Dictionary).get("cid", 0)), "entry": int(entry)}
+			if CustomDuelOps.summon_source_watch.is_valid():
+				print("  NATIVE_WINDOW_OPEN cid=%d p=%d type=0x%x" % [int((nat_st["native_src"] as Dictionary).get("cid", 0)), int((nat_st["native_src"] as Dictionary).get("p", 0)), int((nat_st["native_src"] as Dictionary).get("type", 0))])
 			# A Spell-stat refusal (custom_duel_ops.native_spell_stat_refuse) belongs to one resolution only.
 			nat_st.erase("native_spell_refused_entry")
 			nat_st.erase("native_spell_refused_amount")

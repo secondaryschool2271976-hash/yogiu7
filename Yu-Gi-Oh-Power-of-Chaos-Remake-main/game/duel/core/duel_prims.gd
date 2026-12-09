@@ -593,6 +593,18 @@ func f5422b0(p: int, z: int, entry_addr: int, a4: int, a5: int) -> int:
 		m.set_u16(flags, m.u16(flags) & ~(1 << (z & 0x1f)))
 	if f541ce0(f401a70(m.u16(entry_addr) & 0xfff)) != 0:
 		m.set_u8(zone + 0x8e, m.u8(zone + 0x8e) | 8)
+	# SUMMON SOURCE RECORD, consumed at the gain: the first monster placement for the player the pending native intent
+	# names takes that card as its source, and the intent is cleared so it can never answer for a later summon. A
+	# replayed move (net_apply_zone_move) has no pending intent, so it writes nothing and cannot name the replayer.
+	var _si: Variant = CustomDuelOps.state(self).get("native_intent", null)
+	if _si is Dictionary and int((_si as Dictionary).get("p", -1)) == (p & 1):
+		CustomDuelOps.zflags(self, p & 1, z)["summoned_by"] = int((_si as Dictionary).get("cid", 0))
+		CustomDuelOps.state(self).erase("native_intent")
+	# TEST HOOK, read-only: one registration point for CustomDuelOps.summon_source, called AFTER the zone is written
+	# because the reader answers "none" for an empty zone. This is the only moment a native summoner is visible as
+	# "unknown": state["native_src"] is erased when the resolution returns. Empty in every normal duel.
+	if CustomDuelOps.summon_source_watch.is_valid():
+		CustomDuelOps.summon_source_watch.call(self, p & 1, z)
 	return 0
 
 
