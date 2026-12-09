@@ -1,0 +1,106 @@
+{
+ "_note": "RED ARM for 3299 Parallel World Fusion, one of the eight HERO/Neos spells with no handler on 7ca0ecf9 (id in no module IDS, zero references in duel/). Text: 'Fusion Summon 1 \"Elemental HERO\" Fusion Monster from your Extra Deck, by shuffling your banished Fusion Materials listed on it into your Deck. You cannot Special Summon monsters except by this card's effect, during the turn you activate this card.' Recipe 2563 Neos Kluger = Neos (2561) + Yubel (3230), the pool's only Neos Fusion with two concrete ids. The materials start banished, so the observable is: they leave the banished pile and the Fusion lands. The 'you cannot Special Summon except by this effect this turn' clause has no reader in this instrument and is not asserted here - named as a gap, not measured.",
+ "scenarios": [
+  {
+   "name": "3299 Parallel World Fusion OFFERED: Neos Kluger in the Extra Deck with both materials banished",
+   "hand": [
+    [
+     3299
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2561,
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3299,
+    "loc": "hand",
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true
+  },
+  {
+   "name": "3299 Parallel World Fusion EFFECT: the two banished materials are shuffled back and Neos Kluger (2563) lands",
+   "hand": [
+    [
+     3299
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2561,
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "list_picks": [
+     0
+    ],
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3299,
+      "loc": "hand",
+      "resolve": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2563,
+    "p0.banish.count": 0
+   }
+  },
+  {
+   "name": "3299 NEGATIVE: only one of the two materials is banished, so the card must not be offered",
+   "hand": [
+    [
+     3299
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2561
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3299,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

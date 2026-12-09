@@ -1,0 +1,121 @@
+{
+ "_note": "RED ARM for 3236 Skydive Scorcher, one of the eight HERO/Neos spells with no handler on 7ca0ecf9. Text: 'Target 1 \"Elemental HERO\" Fusion Monster you control; destroy as many monsters your opponent controls as possible, with ATK higher than that monster's, then inflict damage to your opponent equal to the highest original ATK among those destroyed monsters.' A cell for this card already exists at tests/duel_harness/hero19_b.json:180 (Nova Master vs Blue-Eyes 2620, expects p1.field.0 = 0 and p1.lp = 3500); this file adds the shape that cell does not have - two opponent monsters, one above and one below the target's ATK - so the 'higher than that monster's' filter is what decides, not 'destroy them all'. Both must RED before the handler exists.",
+ "scenarios": [
+  {
+   "name": "3236 Skydive Scorcher OFFERED: an Elemental HERO Fusion of mine (Nova Master 3213) and two opponent monsters",
+   "hand": [
+    [
+     3236
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3236,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "3236 Skydive Scorcher EFFECT: only the opponent's HIGHER-ATK monster dies and the burn is its original ATK",
+   "hand": [
+    [
+     3236
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3236,
+      "loc": "hand",
+      "resolve": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 1,
+    "p1.lp": 3500
+   }
+  },
+  {
+   "name": "3236 NEGATIVE: no Elemental HERO Fusion on my field, so the card must not be offered",
+   "hand": [
+    [
+     3236
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3236,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

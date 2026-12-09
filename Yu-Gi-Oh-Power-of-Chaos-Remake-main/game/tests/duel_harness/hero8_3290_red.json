@@ -1,0 +1,89 @@
+{
+ "_note": "RED ARM for 3290 Miracle Contact, the first of the eight HERO/Neos spells with no handler (measured statically on 7ca0ecf9: the id is in no module IDS and appears nowhere in duel/, so the router never offers it). Text: 'Shuffle into the Deck, from your hand, field, or GY, the Fusion Materials that are listed on an \"Elemental HERO\" Fusion Monster that lists \"Elemental HERO Neos\" as Fusion Material, then Special Summon that Fusion Monster from your Extra Deck.' Recipe used: 2563 Elemental HERO Neos Kluger = Neos (2561) + Yubel (3230), the pool's only Neos Fusion whose two materials are concrete ids. Materials start in the hand, so the shuffle is visible as hand cards leaving and the Fusion landing. Must RED before the handler exists and GREEN after.",
+ "scenarios": [
+  {
+   "name": "3290 Miracle Contact OFFERED: Neos Kluger in the Extra Deck with both materials in hand",
+   "hand": [
+    [
+     3290,
+     2561,
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3290,
+    "loc": "hand",
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true
+  },
+  {
+   "name": "3290 Miracle Contact EFFECT: the two hand materials are shuffled back and Neos Kluger (2563) lands",
+   "hand": [
+    [
+     3290,
+     2561,
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "list_picks": [
+     0
+    ],
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3290,
+      "loc": "hand",
+      "resolve": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2563
+   }
+  },
+  {
+   "name": "3290 NEGATIVE: Neos Kluger in the Extra Deck but neither material anywhere, so the card must not be offered",
+   "hand": [
+    [
+     3290
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3290,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

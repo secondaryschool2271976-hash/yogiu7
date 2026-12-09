@@ -1,0 +1,113 @@
+{
+ "_note": "RED ARM for 3285 Hero Flash!!, one of the eight HERO/Neos spells with no handler on 7ca0ecf9. Text: 'Banish \"H - Heated Heart\", \"E - Emergency Call\", \"R - Righteous Justice\" and \"O - Oversoul\" from your Graveyard; Special Summon 1 \"Elemental HERO\" Normal Monster from your Deck. All \"Elemental HERO\" Normal Monsters you currently control can attack your opponent directly this turn.' All four named cards are in the pool and implemented: 3615 H - Heated Heart, 3155 E - Emergency Call, 3309 R - Righteous Justice, 3298 O - Oversoul. The effect cell asserts three things at once: the four leave the GY (banish 4), Avian (2555, a Normal Elemental HERO) comes out of the Deck, and it may attack directly (the harness reads direct attacks with pN.direct.Z).",
+ "scenarios": [
+  {
+   "name": "3285 Hero Flash!! OFFERED: all four named cards in my GY and a Normal Elemental HERO in the Deck",
+   "hand": [
+    [
+     3285
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3615,
+     3155,
+     3309,
+     3298
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3285,
+    "loc": "hand",
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true
+  },
+  {
+   "name": "3285 Hero Flash!! EFFECT: the four are banished, Avian (2555) is Special Summoned and may attack directly",
+   "hand": [
+    [
+     3285
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3615,
+     3155,
+     3309,
+     3298
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3285,
+      "loc": "hand",
+      "resolve": true
+     }
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.banish.count": 4,
+    "p0.direct.0": true
+   }
+  },
+  {
+   "name": "3285 NEGATIVE: one of the four named cards is missing from my GY, so the card must not be offered",
+   "hand": [
+    [
+     3285
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3615,
+     3155,
+     3309
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3285,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

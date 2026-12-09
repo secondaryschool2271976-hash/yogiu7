@@ -1,0 +1,26 @@
+{
+ "_note": "RED ARM for 3282 Feather Shot, one of the eight HERO/Neos spells with no handler on 7ca0ecf9 (it appears only in tests/hero36_add_test.gd, a table of id/passcode/name, so nothing dispatches it). Text: 'Target 1 face-up \"Elemental HERO Avian\" you control; during this turn, that target can attack a number of times equal to the number of monsters you control when this card resolves, but cannot attack directly, and other monsters you control cannot attack this turn.' The facility for the attack count already exists and is read (custom_effects_monsters_1.gd:3031-3038 reads multi_atk_n/multi_atk_n_turn), but this instrument cannot read a zone flag, so the cells assert the readable half: the OTHER monster cannot attack (p0.canatk.1 false) while Avian still can (p0.canatk.0 true). The attack-count half is named as unmeasured, not skipped.",
+ "scenarios": [
+  {
+   "name": "3282 Feather Shot OFFERED: a face-up Avian (2555) of mine plus another monster",
+   "hand": [[3282], []],
+   "field": [[{"card": 2555, "zone": 0, "c": 0}, {"card": 2557, "zone": 1, "c": 0}], []],
+   "act": {"p": 0, "card": 3282, "loc": "hand", "kind": "activate"},
+   "expect_can": true
+  },
+  {
+   "name": "3282 Feather Shot EFFECT: the other monster can no longer attack, Avian still can",
+   "hand": [[3282], []],
+   "field": [[{"card": 2555, "zone": 0, "c": 0}, {"card": 2557, "zone": 1, "c": 0}], []],
+   "act": {"p": 0, "kind": "p16_steps", "steps": [{"op": "activate", "card": 3282, "loc": "hand", "resolve": true}]},
+   "expect": {"p0.canatk.1": false, "p0.canatk.0": true}
+  },
+  {
+   "name": "3282 NEGATIVE: no face-up Avian on my field, so the card must not be offered",
+   "hand": [[3282], []],
+   "field": [[{"card": 2557, "zone": 0, "c": 0}], []],
+   "act": {"p": 0, "card": 3282, "loc": "hand", "kind": "activate"},
+   "expect_can": false
+  }
+ ]
+}

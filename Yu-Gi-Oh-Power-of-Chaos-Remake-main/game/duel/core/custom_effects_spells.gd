@@ -20,7 +20,8 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900, 3915
+	3615, 3697, 3698, 3900, 3915,
+	3236, 3282, 3284, 3285, 3290, 3299
 ]
 
 
@@ -483,6 +484,19 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return _rj_count(duel, p) >= 1 and not _rj_targets(duel, p, z).is_empty()
 	if cid == 3314: # Wrath of Neos: needs a face-up "Elemental HERO Neos" you control
 		return CustomDuelOps.count_faceup_id(duel, p, 2561) > 0
+	if cid == 3290: # Miracle Contact: a Neos-material "Elemental HERO" Fusion in the Extra Deck whose materials are in my hand, field or GY
+		return not _mcontact_targets(duel, p).is_empty()
+	if cid == 3299: # Parallel World Fusion: an "Elemental HERO" Fusion whose materials are all banished
+		return not _pw_targets(duel, p).is_empty()
+	if cid == 3236: # Skydive Scorcher: a face-up "Elemental HERO" Fusion of mine to target
+		return not _sky_hero_zones(duel, p).is_empty()
+	if cid == 3284: # Generation Next: my LP are lower, and a Deck or GY monster fits the difference; once per turn
+		var gn_gap: int = _gn_gap(duel, p)
+		return CustomDuelOps.can_hopt(duel, p, 3284, 1) and gn_gap > 0 and not _gn_candidates(duel, p, gn_gap).is_empty()
+	if cid == 3285: # Hero Flash!!: all four named cards in my GY, and a Normal "Elemental HERO" in the Deck
+		return _hf_four_in_gy(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _hf_deck_normals(duel, p).is_empty()
+	if cid == 3282: # Feather Shot: a face-up "Elemental HERO Avian" of mine
+		return CustomDuelOps.count_faceup_id(duel, p, 2555) > 0
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -970,6 +984,31 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		CustomDuelOps.discard_cost(duel, p, func() -> void:
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(mr_i: int) -> void:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mr_i)))
+		return true
+	if cid == 3290: # Miracle Contact: shuffle the materials from hand, field or GY into the Deck, then Special Summon
+		CustomDuelOps.mark_hopt(duel, p, 3290, 1)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _mcontact_targets(d, p).has(CustomDuelOps.raw_id(d, idx)), true, func(fi: int) -> void:
+			_mcontact_fuse(duel, p, fi))
+		return true
+	if cid == 3299: # Parallel World Fusion: Fusion Summon by shuffling the banished materials into the Deck
+		CustomDuelOps.mark_hopt(duel, p, 3299, 1)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _pw_targets(d, p).has(CustomDuelOps.raw_id(d, idx)), true, func(fi: int) -> void:
+			_pw_fuse(duel, p, fi))
+		return true
+	if cid == 3236: # Skydive Scorcher: the opponent's monsters with ATK above my Fusion's, then burn for their ATK
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_extra_deck_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, false, func(pick) -> void:
+			_sky_scorch(duel, p, int(pick["z"])))
+		return true
+	if cid == 3284: # Generation Next: add to hand or Special Summon 1 monster that fits the LP difference
+		CustomDuelOps.mark_hopt(duel, p, 3284, 1)
+		_gn_resolve(duel, p)
+		return true
+	if cid == 3285: # Hero Flash!!: banish the four, Special Summon a Normal Elemental HERO, then direct attacks
+		_hf_resolve(duel, p)
+		return true
+	if cid == 3282: # Feather Shot: the target's attack count, and every other monster of mine locked out of attacking
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) == 2555, true, false, func(pick) -> void:
+			_fs_grant(duel, p, int(pick["z"])))
 		return true
 	match cid:
 		1532: # Skull Lair: elige el monstruo a destruir; su Nivel N = monstruos a desterrar del Cementerio
@@ -3046,3 +3085,293 @@ static func _mallet_finish(duel, p: int, chosen: Array) -> void:
 		shuf += 1
 	CustomDuelOps.shuffle_deck(duel, p)
 	CustomDuelOps.draw_replicated(duel, p, shuf)
+
+
+## ---- Miracle Contact (3290), Parallel World Fusion (3299), Skydive Scorcher (3236), Generation Next (3284),
+## ---- Hero Flash!! (3285), Feather Shot (3282) ----------------------------------------------------------------
+## Six pool cards (assets/cards/extra_cards.json) that had no handler anywhere in duel/: the router in
+## custom_card_effects.gd reads this module's IDS, so with no entry they were never offered, not even refused.
+
+
+## Fusion Material sources for recipe `fid` from exactly the zones the card names. Returns
+## [[kind, zone-or-pile index, card index, key], ...] with kind 0 field / 1 hand / 2 GY / 3 banished, or [] when the
+## recipe cannot be paid. Field first (zones do not move), then hand, GY and banished pile from the top down, so taking
+## one material never shifts one still to come.
+static func _hero_sources(duel, p: int, fid: int, use_field: bool, use_hand: bool, use_gy: bool, use_banish: bool) -> Array:
+	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+	if recipe.is_empty():
+		return []
+	var out: Array = []
+	var used: Array = []
+	var first_idx: int = 0
+	for spec: int in recipe:
+		var found: Array = []
+		if use_field:
+			for zz in 5:
+				var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
+				var zkey: String = "z:%d" % zz
+				if zx != 0 and not (zkey in used) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx, spec, true, first_idx):
+					found = [0, zz, zx, zkey]
+					break
+		if found.is_empty() and use_hand:
+			for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+				var cx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, i)
+				var hkey: String = "h:%d" % i
+				if not (hkey in used) and _miracle_match(duel, cx, spec, false, first_idx):
+					found = [1, i, cx, hkey]
+					break
+		if found.is_empty() and use_gy:
+			for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+				var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+				var gkey: String = "g:%d" % gi
+				if not (gkey in used) and _miracle_match(duel, gx, spec, false, first_idx):
+					found = [2, gi, gx, gkey]
+					break
+		if found.is_empty() and use_banish:
+			for bi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) - 1, -1, -1):
+				var bx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_BANISH, bi)
+				var bkey: String = "b:%d" % bi
+				if not (bkey in used) and _miracle_match(duel, bx, spec, false, first_idx):
+					found = [3, bi, bx, bkey]
+					break
+		if found.is_empty():
+			return []
+		used.append(found[3])
+		if first_idx == 0:
+			first_idx = int(found[2])
+		out.append(found)
+	return out
+
+
+## Miracle Contact (3290): "an 'Elemental HERO' Fusion Monster that lists 'Elemental HERO Neos' as Fusion Material".
+## Neos is 2561, and the pool's Extra Deck rows that list it are 2563, 2564, 3220 and 3262.
+static func _mcontact_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		if not (fid in CustomDuelOps.ELEMENTAL_HERO_IDS):
+			continue
+		var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+		if not (2561 in recipe):
+			continue
+		if not _hero_sources(duel, p, fid, true, true, true, false).is_empty():
+			out.append(fid)
+	return out
+
+
+## "Shuffle into the Deck, from your hand, field, or GY": the materials go back to the Deck, they are not sent to the GY.
+static func _mcontact_fuse(duel, p: int, fi: int) -> void:
+	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+	var srcs: Array = _hero_sources(duel, p, fid, true, true, true, false)
+	if srcs.is_empty():
+		return
+	var hands: Array = []
+	var gys: Array = []
+	for src: Array in srcs:
+		match int(src[0]):
+			0: CustomDuelOps.spin_zone(duel, p, int(src[1]))
+			1: hands.append(int(src[1]))
+			_: gys.append(int(src[1]))
+	hands.sort()
+	hands.reverse()
+	for hi: int in hands:
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, int(hi), p, CustomDuelOps.LOC_DECK)
+	gys.sort()
+	gys.reverse()
+	for gi: int in gys:
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, int(gi), p, CustomDuelOps.LOC_DECK)
+	CustomDuelOps.shuffle_deck(duel, p)
+	var sfi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+	if sfi < 0:
+		return
+	# "then Special Summon that Fusion Monster from your Extra Deck, ignoring its Summoning conditions": this is a
+	# Special Summon and NOT a Fusion Summon, so no record_fusion_check is stamped (a card that "must be Fusion
+	# Summoned" is exactly the card this effect is allowed to cheat out).
+	CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p, true, false, -1, true)
+
+
+## Parallel World Fusion (3299): an "Elemental HERO" Fusion whose materials are all banished.
+static func _pw_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		if not (fid in CustomDuelOps.ELEMENTAL_HERO_IDS):
+			continue
+		if not _hero_sources(duel, p, fid, false, false, false, true).is_empty():
+			out.append(fid)
+	return out
+
+
+## "by shuffling your banished Fusion Materials listed on it into your Deck": a real Fusion Summon this time, so the
+## check is recorded. The card's other clause ("You cannot Special Summon monsters except by this card's effect, during
+## the turn you activate this card") has no reader in the engine: named gap, see the rig notes.
+static func _pw_fuse(duel, p: int, fi: int) -> void:
+	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+	var srcs: Array = _hero_sources(duel, p, fid, false, false, false, true)
+	if srcs.is_empty():
+		return
+	var bans: Array = []
+	var mat_idxs: Array = []
+	for src: Array in srcs:
+		bans.append(int(src[1]))
+		mat_idxs.append(int(src[2]))
+	bans.sort()
+	bans.reverse()
+	for bi: int in bans:
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_BANISH, int(bi), p, CustomDuelOps.LOC_DECK)
+	CustomDuelOps.shuffle_deck(duel, p)
+	var sfi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+	if sfi < 0:
+		return
+	CustomDuelOps.record_fusion_check(duel, p, fid, mat_idxs)
+	CustomDuelOps.state(duel)["mf_keep"] = true
+	CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p)
+	CustomDuelOps.state(duel)["mf_keep"] = false
+
+
+## Skydive Scorcher (3236): the face-up "Elemental HERO" Fusion Monsters I control, as zone numbers.
+static func _sky_hero_zones(duel, p: int) -> Array:
+	var out: Array = []
+	for zz in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.is_extra_deck_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+			out.append(zz)
+	return out
+
+
+## "destroy as many monsters your opponent controls as possible, with ATK higher than that monster's, then inflict damage
+## equal to the highest original ATK among those destroyed monsters in the Graveyard" - or their combined original ATK
+## when a "Skyscraper" (2645) is in my Field Zone. Original ATK is read off the card index before the destroy, because
+## the card is in the Graveyard by the time the burn is worked out.
+static func _sky_scorch(duel, p: int, z: int) -> void:
+	var opp: int = 1 - (p & 1)
+	var tgt_atk: int = CustomDuelOps.eff_atk(duel, p, z)
+	var zones: Array = []
+	var atks: Array = []
+	for zz in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, opp, zz)
+		if idx != 0 and CustomDuelOps.eff_atk(duel, opp, zz) > tgt_atk:
+			zones.append(zz)
+			atks.append(CustomDuelOps.base_atk(duel, idx))
+	if zones.is_empty():
+		return
+	var sky_idx: int = CustomDuelOps.zone_idx(duel, p, CustomDuelOps.LOC_FIELD_SPELL)
+	var sky: bool = sky_idx != 0 and CustomDuelOps.raw_id(duel, sky_idx) == 2645
+	var burn: int = 0
+	for a: int in atks:
+		burn = (burn + a) if sky else maxi(burn, a)
+	for zz: int in zones:
+		CustomDuelOps.destroy_zone(duel, opp, int(zz))
+	if burn > 0:
+		CustomDuelOps.damage(duel, opp, burn)
+
+
+## Generation Next (3284): the LP difference the card measures.
+static func _gn_gap(duel, p: int) -> int:
+	var opp: int = 1 - (p & 1)
+	return maxi(0, CustomDuelOps.get_lp(duel, opp) - CustomDuelOps.get_lp(duel, p))
+
+
+## "1 'Elemental HERO' monster, 'Kuriboh' monster, or 'Neo-Spacian' monster from your Deck or GY, with ATK less than or
+## equal to the difference in LPs". Returns [[loc, pile index], ...] Deck first, then GY from the top down.
+static func _gn_candidates(duel, p: int, gap: int) -> Array:
+	var out: Array = []
+	for loc: int in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
+		for i in range(CustomDuelOps.pile_count(duel, p, loc) - 1, -1, -1):
+			var idx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+			if idx == 0 or not CustomDuelOps.is_monster(duel, idx) or CustomDuelOps.is_extra_deck_monster(duel, idx):
+				continue
+			if CustomDuelOps.base_atk(duel, idx) > gap:
+				continue
+			var cid: int = CustomDuelOps.raw_id(duel, idx)
+			if not (cid in CustomDuelOps.ELEMENTAL_HERO_IDS or CustomDuelOps.name_matches(duel, idx, "kuriboh") or cid in ExtraCardEffects.NEOSPACIAN_IDS):
+				continue
+			out.append([loc, i])
+	return out
+
+
+## "Add to your hand, or Special Summon": the player picks, so the Summon is asked for and the hand is the other arm.
+## With no free monster zone there is nothing to ask about. The "you cannot activate cards with the same name as that
+## card for the rest of this turn" clause has no reader in the engine: named gap, see the rig notes.
+static func _gn_resolve(duel, p: int) -> void:
+	var gap: int = _gn_gap(duel, p)
+	if gap <= 0:
+		return
+	var cands: Array = _gn_candidates(duel, p, gap)
+	if cands.is_empty():
+		return
+	var loc: int = int(cands[0][0])
+	var pi: int = int(cands[0][1])
+	if CustomDuelOps.free_monster_zone(duel, p) < 0:
+		CustomDuelOps.add_from_pile_to_hand(duel, p, loc, pi)
+		return
+	var nm: String = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, loc, pi)))
+	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استدعِ %s استدعاءً خاصًا بدل إضافته إلى يدك؟" % nm, "¿Invocar especialmente a %s en vez de añadirlo a la mano?" % nm, "Special Summon %s instead of adding it to your hand?" % nm), func() -> void:
+		CustomDuelOps.special_summon_from_pile(duel, p, loc, pi, p), func() -> void:
+			CustomDuelOps.add_from_pile_to_hand(duel, p, loc, pi))
+
+
+## Hero Flash!! (3285): the four cards it names, in my Graveyard.
+const HERO_FLASH_IDS := [3615, 3155, 3309, 3298]
+
+
+static func _hf_four_in_gy(duel, p: int) -> bool:
+	for want: int in HERO_FLASH_IDS:
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, want) < 0:
+			return false
+	return true
+
+
+## The "Elemental HERO" Normal Monsters in my Deck, as pile indices.
+static func _hf_deck_normals(duel, p: int) -> Array:
+	var out: Array = []
+	for i in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) - 1, -1, -1):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, i)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.is_normal_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+			out.append(i)
+	return out
+
+
+static func _hf_resolve(duel, p: int) -> void:
+	var gys: Array = []
+	for want: int in HERO_FLASH_IDS:
+		var gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, int(want))
+		if gi < 0:
+			return
+		gys.append(gi)
+	gys.sort()
+	gys.reverse()
+	for gi: int in gys:
+		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(gi))
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.is_normal_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, func(di: int) -> void:
+		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p)
+		CustomDuelOps.shuffle_deck(duel, p)
+		_hf_direct(duel, p))
+
+
+## "All 'Elemental HERO' Normal Monsters you currently control can attack your opponent directly this turn": the monster
+## this card just summoned is one of them, so the stamp is applied after the Summon, not before.
+static func _hf_direct(duel, p: int) -> void:
+	var t: int = CustomDuelOps.turn_number(duel)
+	for zz in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.is_normal_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+			CustomDuelOps.set_zflag_net(duel, p, zz, "direct_atk_turn", t)
+
+
+## Feather Shot (3282): "can attack a number of times equal to the number of monsters you control when this card resolves,
+## but cannot attack directly, and other monsters you control cannot attack this turn". The count rides multi_atk_n, which
+## CustomEffectsMonsters1.max_attacks reads before its hardcoded id arms; the locks ride the two turn stamps the attack
+## gate and can_direct_attack already read.
+static func _fs_grant(duel, p: int, z: int) -> void:
+	var t: int = CustomDuelOps.turn_number(duel)
+	var mine: int = 0
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0:
+			mine += 1
+	CustomDuelOps.set_zflag_net(duel, p, z, "multi_atk_n", maxi(1, mine))
+	CustomDuelOps.set_zflag_net(duel, p, z, "multi_atk_n_turn", t)
+	CustomDuelOps.set_zflag_net(duel, p, z, "cannot_direct_turn", t)
+	for zz in 5:
+		if zz != z and CustomDuelOps.zone_idx(duel, p, zz) != 0:
+			CustomDuelOps.set_zflag_net(duel, p, zz, "cannot_attack_turn", t)
