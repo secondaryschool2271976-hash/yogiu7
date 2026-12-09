@@ -1861,8 +1861,19 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 						CustomDuelOps.record_lp_paid(duel, p, pay)
 						CustomDuelOps.add_stat_mod(duel, p, z, pay, pay, false)
 					CustomDuelOps.optional_effect(duel, p, 2501, ra_pay)
-		2503: # Sphere Mode: shift to owner at next turn EP
-			CustomDuelOps.schedule_delayed(duel, t + 1, CustomDuelOps.PHASE_EP, p, 2503, "return_sphere", {"z": z, "orig_p": 1 - p})
+		2503: # Sphere Mode: arrives on the side its Tributes came from, then shifts to its owner at the next turn EP
+			var sp_side: int = int(CustomDuelOps.state(duel).get("sphere_side", p & 1))
+			CustomDuelOps.state(duel).erase("sphere_side")
+			var sp_z: int = z
+			var sp_p: int = p & 1
+			if sp_side != (p & 1):
+				# "Normal Summon to that side of the field": the engine summons on the summoner's side, so the card
+				# moves to the side its three Tributes came from. It returns to its owner, which is the summoner.
+				var sp_moved: int = CustomDuelOps.change_control(duel, p, z, sp_side, false)
+				if sp_moved >= 0:
+					sp_z = sp_moved
+					sp_p = sp_side
+			CustomDuelOps.schedule_delayed(duel, t + 1, CustomDuelOps.PHASE_EP, sp_p, 2503, "return_sphere", {"z": sp_z, "orig_p": p & 1})
 		2506: # Amulet Dragon: banish Spells from GYs +100 each
 			if kind == "special" and not CustomDuelOps.is_necrovalley_active(duel):
 				var ban = 0

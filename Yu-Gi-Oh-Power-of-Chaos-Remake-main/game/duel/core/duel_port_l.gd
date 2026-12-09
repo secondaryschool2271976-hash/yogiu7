@@ -1327,6 +1327,14 @@ func _l_tribute_mask() -> int:
 	var p := m.u8(0xa1340f) & 1
 	var own := 0xf0 << (p << 4)
 	if CustomCardEffects.tribute_any_side(self, p, cards.id_of(m.u16(0xa13404)) & 0xffff):
+		# "3 Tributes from either side of the field to Normal Summon to that side of the field": the FIRST
+		# Tribute chooses the side, and the remaining picks are offered only that side's monsters. Before any
+		# pick both sides are open; a card not listed above never gets here and keeps its own zones.
+		# The side the first Tribute came from, recorded in state 4: the packed word 0xa13406 changes shape on the
+		# second pick, so it cannot be decoded here.
+		var side_st: Variant = CustomDuelOps.state(self).get("sphere_side", -1)
+		if int(side_st) >= 0:
+			return 0xf0 << (int(side_st) << 4)
 		return own | (0xf0 << ((1 - p) << 4))
 	return own
 
@@ -1338,6 +1346,7 @@ func _l_tribute_pick() -> bool:
 
 ## Cuadro Si/No de los sacrificios (DAT_005ad288 = mensaje 1, DAT_005ad28c = mensaje 2).
 func _l_tribute_question(msg_addr: int, state: int, p: int) -> void:
+	CustomDuelOps.state(self).erase("sphere_side")
 	f5417e0(m.u32(msg_addr))
 	if msg_addr == 0x5ad28c:
 		var req: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(m.u16(0xa13404)) & 0xffff)
@@ -1468,6 +1477,10 @@ func f56e6e0(mode: int, alternate: int) -> int:
 					m.set_u8(0xa1340d, 12)
 					return 0
 				m.set_u16(0xa13406, ((cur_p & 0xff) << 8) | (cur_i & 0xff))
+				# "3 Tributes from either side ... to that side of the field": the first Tribute fixes the side the
+				# card is Normal Summoned to. Remembered here because the second pick overwrites the packed word.
+				if CustomCardEffects.tribute_any_side(self, p, cards.id_of(index) & 0xffff):
+					CustomDuelOps.state(self)["sphere_side"] = cur_p & 1
 				f465720(cur_p, cur_loc + cur_i)
 				_l_summon_step()
 			return 0
