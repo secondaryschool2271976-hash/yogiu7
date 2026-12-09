@@ -9645,7 +9645,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if _strict: failures += 1
 			duel.auto_answer = sa_auto
 			var sf2_ans := {"ai": 0, "li": 0}   # answers already consumed DURING the resolution (see _pump_live)
-			for sf2 in int(stp.get("frames", 200)):
+			# ANSWER TAIL: consume the declared answer INSIDE the act. Measured by the spells-2 lane 2026-12-09 on 1550 and
+			# 1213: the cells declared the answer three different ways and every one ended with "WINDOW ANSWERED AT CELL
+			# END: 1 answer(s) consumed by the end-of-cell pump, not by the act" - the card's window opens after the step's
+			# frames have run out, so the end-of-cell pump answers it when there is no resolution left to feed. What
+			# separates those two from 300/1422/1160 is that they must DO something after the pick (attach itself, swap
+			# control), not just link and add ATK. So a step that still has declared work unconsumed when its frames run
+			# out keeps running, frame by frame, through the same feed and the same _pump_live, up to answer_tail_frames
+			# (default 120) - and says which consumer took the answer.
+			var sf2_frames: int = int(stp.get("frames", 200))
+			var sf2_tail_max: int = int(stp.get("answer_tail_frames", 120)) if sa_declared else 0
+			var sf2_tail_used: int = 0
+			var sf2: int = 0
+			while sf2 < sf2_frames:
 				# some resolutions need a cursor pick (e.g. 650 Kunai asks which of your
 				# monsters to boost): feed a zone click when the step asks for one.
 				var spk := {}
@@ -9708,7 +9720,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_decl_consumed_dlg += 1
 						_designate_fed = 0
 						print("  DESIGNATE consumed msg=%d -> p%d zone %d: the window closed after the click" % [int(ddone.get("msg", -1)), int(ddone.get("p", -1)), int(ddone.get("z", -1))])
-					elif _designate_fed >= int(stp.get("designate_frames", 30)):
+					elif sf2 >= sf2_frames - 1:
+						# FEED UNTIL THE STEP ENDS, NOT FOR 30 FRAMES. The pick used to retire on a frame count alone, so a
+						# window that opens late in the resolution (Remove Trap's does) found the click already withdrawn:
+						# measured 2026-12-09 on 1004 with a face-up spell in p1 z5, the feed printed "fed 30 frame(s)" at
+						# frame 30 and the spell was still there at the end of a 200-frame step.
 						_designate_clicking = false
 						_designate_picks.pop_front()
 						_designate_used += 1
@@ -9741,6 +9757,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if ssn != slast:
 					print("  ST_NATIVE f%d %s" % [sf2, ssn])
 					slast = ssn
+				sf2 += 1
+				if sf2_tail_max > 0:
+					var sa_ans: Array = stp.get("answers", sc.get("answers", []))
+					var sa_picks: Array = stp.get("list_picks", sc.get("list_picks", []))
+					var sa_left: bool = not sa_ans.is_empty() or not sa_picks.is_empty()
+					if sa_left and sf2 >= sf2_frames and sf2_tail_used < sf2_tail_max:
+						if sf2_tail_used == 0:
+							print("  ANSWER TAIL: at frame %d the step still holds %d answer(s), %d pick(s), %d designate(s): extending the act so the window is answered inside it, not at cell end" % [sf2, sa_ans.size(), sa_picks.size(), _designate_picks.size()])
+						sf2_frames += 1
+						sf2_tail_used += 1
+					elif not sa_left and sf2_tail_used > 0:
+						print("  ANSWER TAIL: consumed inside the act at frame %d (%d extra frame(s)); the end-of-cell pump has nothing left to answer" % [sf2, sf2_tail_used])
+						sf2_tail_used = 0
+						sf2_tail_max = 0
+					elif sa_left and sf2_tail_used >= sf2_tail_max:
+						print("  ANSWER TAIL: %d extra frame(s) and the step still holds %d answer(s), %d pick(s), %d designate(s): the end-of-cell pump will take them" % [sf2_tail_used, sa_ans.size(), sa_picks.size(), _designate_picks.size()])
+						sf2_tail_max = 0
 			if not _designate_picks.is_empty():
 				print("  !! DESIGNATE %d declared designate pick(s) were never consumed: no designate window opened for them, so the click this cell declared never happened" % _designate_picks.size())
 				guard_failures += 1
