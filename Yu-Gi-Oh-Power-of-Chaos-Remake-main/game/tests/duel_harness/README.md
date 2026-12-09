@@ -531,17 +531,16 @@ that array): **91** "Select from the list a Fusion Monster that you wish to Spec
 monsters that you wish to use as Fusion material", **93** "Select 3 monsters that you wish to use as Fusion
 material". So the engine asks the player to choose the materials, two or three of them, after the monster.
 
-**Why a multi-pair fusion cell still cannot pass.** The list row tap registers correctly (`LIST PICK row=0
-row_card=2545`) and the engine does accept the row: with `list_close_capture` on, the pick line prints `closed=0`,
-the value the engine itself put in `0xa16178` for that pick. What was written here before - that the close
-returns `-1` - was never a measurement: `closed` was read from `duel.get("answer")`, a field that does not exist
-on the duel, so the line printed the absence of a field on every pick, including the ones that resolve. The
-engine accepts the pick and the fusion still does not complete: the msg-91 dialog stays open, the spell returns
-to the deck (`deck 37` before, `deck 38` after, `gy` empty) instead of resolving (`deck 37` with 1003 in the
-`gy`), so the fault is in what the fusion effect reads after the close, not in the list machinery. Every fusion
-that needs a choice - more than one valid pair, or a three-material fusion - is still unmeasured, and the red is
-the instrument's. Cancelled before resolution is not "materials not found": the deck and graveyard counts tell
-them apart.
+**Why a multi-pair fusion cell looked like it could not pass.** The list row tap registers, the engine accepts
+the row (`closed=0` under `list_close_capture`), and the close hands the value back - but the cell then has to
+TAP THE MATERIALS IN THE HAND, and a cell that declares no `picks` never does. The engine asks which monsters to
+use (message 92 for two, 93 for three), nothing taps them, the activation is cancelled, the spell stays in hand
+and the fusion pile keeps its card. Measured, on the same tip, with the picks declared: 2545 with two Dark
+Magicians in hand is GREEN, and the graveyard shows that the copy the taps chose is the copy that was used;
+2539 with three Cyber Dragons is GREEN. So the family was never broken, it was never driven.
+
+**What that means for the 258.** A fusion cell in those 82 files that declares no `picks` is UNMEASURED, not
+red. The count of 258 is still a count of cell shapes; what changes is the label, and the label was wrong before.
 
 **The trap that makes a lane go and fix a card that was never broken.** A fusion cell whose hand holds more than
 one valid pair and which declares no `list_picks` and no dialog answer gets row 0 and answer 0 by default: the
@@ -1449,10 +1448,3 @@ pick, not in it.
 The reason the unique-pair cells pass is that they never open a window at all: one valid pair resolves with no
 list and no dialog, so a green there says nothing about the pick machinery.
 
-## The 258 fusion cells are still unexplained
-
-The count stands and so does the warning: 258 cells in 82 files touch a fusion, and the pump is not the reason
-they are red. Two suspects were eliminated with evidence - the pick reaches the engine with the row that was
-tapped (`f540d80` real implementation, `answer=0` for row 0), and nothing is left open after the close
-(`dialog_open={}`, `list_open=false`). The fault sits in the effect path after the list, and until that is read
-the family is unexplained: no claim is made that the fault is in the cells.
