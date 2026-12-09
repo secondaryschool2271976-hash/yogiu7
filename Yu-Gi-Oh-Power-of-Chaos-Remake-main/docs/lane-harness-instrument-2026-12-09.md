@@ -170,3 +170,70 @@ Note for the next lane that adds a key: scenario-level keys are checked against 
 while step keys are checked against a set derived from the file's own reads (`ACT/STEP KEYS: N handled keys`
 in the log). That asymmetry is why a deleted step key reads as `UNKNOWN STEP KEY` while an implemented
 scenario key can still be rejected as unknown (`opd_seed`).
+
+## 11. The designate click frame: what the slot readout actually said (2026-12-09)
+
+The designate feed printed `raw_id` from `CustomDuelOps.raw_id(eng, eng.f5419b0(p, loc, i))`. `f5419b0`
+returns the slot's **address** (`0xa1195c + (loc + i) * 0x94 + side`, `duel/core/duel_prims.gd:130`) and
+`raw_id` masks its argument with `& 0xfff` before `id_of()` (`duel/core/custom_duel_ops.gd:796`), so the
+print masked the address and reported `raw_id=65535` for **every** slot, full or empty. The spells-1 lane
+read that as "the click lands on an empty slot". It was the print, not the board.
+
+The print now reads the slot entry itself:
+
+```
+DESIGNATE click frame (timeout): slot p0 loc0 i0 entry=0x0000c006 idx=6 id=261 flags=0x03
+DESIGNATE click frame (timeout): slot p0 loc0 i0 entry=0x0000c01d idx=29 id=179 flags=0x02
+DESIGNATE click frame (timeout): slot p0 loc0 i0 entry=0x0000c061 idx=97 id=40 flags=0x03
+```
+
+`entry` is the raw `u32` at the slot address, `idx = entry & 0xfff` is the card index the engine's own
+selection filter reads, `id` is that index mapped to a card id, and `flags = m.u8(addr + 6)` is the zone
+flags (bit 2 face-up, bit 1 position). The `card` field the feed hands `set_frame_input` is now the card
+**index** (`f541a90`), not the address. The click itself never depended on that field: the engine reads the
+hover words `set_frame_input` writes (`0xa161a4/a8/ac`, `duel/core/duel_base.gd:268`).
+
+### A set S/T card cannot be designated by the msg-101 window
+
+`f568ac0` (`duel/core/duel_port_l.gd:530`) accepts a pick through `f57a060(0xe000e0)`, and the back-row
+branch of `f579630` (`duel/core/duel_port_n.gd:293`) requires, for a face-**down** card, the mask bit
+`2 << shift` (shift 0 for p0, 16 for p1). `0xe000e0` carries only the face-up bits (`0xe`, and `0xe0000`
+for p1), so the window can only ever take a **face-up** S/T card. A lane that points a designate at a set
+trap will see the window stay open to the end of the cell no matter which `loc`/`i` it clicks: that is the
+engine's target filter, not the harness's addressing. Read `flags & 2` in the printout above before
+concluding the click missed.
+
+## 12. Consuming a declared answer inside the act (2026-12-09)
+
+The spells-2 lane measured 1550 and 1213 three ways (answers at scenario level, answers plus list_picks on
+the act and on the step, designate on the step) and every one ended with `WINDOW ANSWERED AT CELL END: 1
+answer(s) consumed by the end-of-cell pump, not by the act`. Their window opens after the step's frames have
+run out, so the end-of-cell pump answers it when there is no resolution left to feed. 300/1422/1160 go green
+because their pick only links and adds ATK; 1550 has to attach itself and 1213 has to swap control.
+
+Two changes, both inside the `st_native` step loop:
+
+* **ANSWER TAIL.** A step that declares answers or picks and still holds them when its frames run out keeps
+  running through the same feed and the same `_pump_live`, up to `answer_tail_frames` (default 120), and says
+  which consumer took it: `ANSWER TAIL: consumed inside the act at frame N`. If the budget runs out first it
+  says so and leaves the rest to the end-of-cell pump, so a cell never silently reads the aftermath.
+* **THE DESIGNATE CLICK IS FED FOR THE WHOLE STEP.** It used to retire after `designate_frames` (30) frames
+  counted from the first feed, so a window that opens late in the resolution found the click already
+  withdrawn. It now retires when an observed window closes, or on the step's last frame.
+
+### Card ids in a cell are `internal_id`, not `index`
+
+`cards.json` rows carry both. The duel and every cell speak `internal_id`: 1004 is Remove Trap (a spell),
+328 is Dragon Capture Jar (a trap), 305 is Insect Armor with Laser Cannon, 1422 is Lightning Blade. The
+`index` column is a file position: index 1004 is Mountain, index 328 is Thousand Dragon. A cell written from
+the index column declares a different card than its name says, and the pre-flight names it `PF-PACK UNNAMED`
+when the id exists in neither column.
+
+### A face-up Trap cannot be designated by the msg-107 window
+
+`0x6b` (107) is opened only at `duel/core/duel_port_k.gd:1035` (f565aa0) and accepts a pick through mask
+`0x60006` plus filter `f550490`. A face-up Trap fails twice: `f579630`'s z==5 branch needs mask bit
+`8 << shift` when the card's type is 21 (`0x60006` carries only the face-down bit and the face-up non-trap
+bit), and `f550490` (`duel/core/duel_port_g.gd:1064`) returns 0 outright when `flags & 2` and
+`ctype(index) == 0x15`. A cell that aims this window at a face-up Trap will watch it stay open for the whole
+step, which is the engine's rule and not a missed click.
