@@ -4,6 +4,9 @@ extends RefCounted
 ## across both Core (Duel / DuelMem) and Joey (JoeyEngine / JoeyMem).
 
 const IDS: Array[int] = [
+	1350, # The Fiend Megacyber (native id): the whole printed effect is the Special Summon condition below.
+	1518, # The Rock Spirit (native id): Special Summon by banishing 1 EARTH monster from the GY.
+	373, # Gate Guardian (native id): Special Summon by Tributing Sanga of the Thunder, Kazejin and Suijin.
 	2500, 2501, 2502, 2503, 2504, 2505, 2506, 2508, 2509, 2510,
 	2511, 2512, 2513, 2514, 2515, 2516, 2518, 2519, 2523, 2524,
 	2525, 2526, 2527, 2528, 2531, 2532, 2533, 2534, 2535, 2536,
@@ -221,6 +224,25 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_BEUD, true) >= 0
 		2531: # Cyber Dragon: only opp controls monster
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.count_monsters(duel, opp, false) > 0
+		373: # Gate Guardian: "can only be Special Summoned by offering 'Sanga of the Thunder', 'Kazejin' and
+			# 'Suijin' on your side of the field as a Tribute." All three must be face-up on the field: the printed
+			# text names the field, not the hand or the GY. Nothing named this id in game/duel/ before this arm.
+			return loc == CustomDuelOps.LOC_HAND \
+				and CustomDuelOps.find_zone_of_id(duel, p, 370, true) >= 0 \
+				and CustomDuelOps.find_zone_of_id(duel, p, 371, true) >= 0 \
+				and CustomDuelOps.find_zone_of_id(duel, p, 372, true) >= 0
+		1518: # The Rock Spirit: "can only be Special Summoned by removing 1 EARTH monster in your Graveyard from
+			# play." EARTH is attribute 5 (custom_effects_traps.gd:1741 records the pool-wide order). Nothing named
+			# this id anywhere in game/duel/ before this arm; the harness answered can_special_summon=false with an
+			# EARTH monster sitting in the Graveyard (deadlane_1518_rock_spirit.json, red before, green after).
+			return loc == CustomDuelOps.LOC_HAND and _find_attr_in_gy(duel, p, 5) >= 0
+		1350: # The Fiend Megacyber: "If your opponent has 2 or more monsters than you have on the field, you can
+			# summon this card without offering any Tributes." The printed text is the DIFFERENCE, not a count of the
+			# opponent's monsters, so 3 against 1 is not enough. It was absent from the tree (no module named the id)
+			# and the harness answered can_special_summon=false with the opponent three monsters up:
+			# deadlane_probe_ss.json, red before this arm, green after it, same board and pack.
+			return loc == CustomDuelOps.LOC_HAND \
+				and CustomDuelOps.count_monsters(duel, opp, false) - CustomDuelOps.count_monsters(duel, p, false) >= 2
 		2535: # Cyber Dragon Nachster: discard 1 other monster
 			# "You can only use each effect of 'Cyber Dragon Nachster' once per turn": two effects, two keys. This is the
 			# discard effect and it takes slot 1; the GY revive at the 2535 branch of on_summon_or_flip keeps slot 0. With
@@ -425,9 +447,20 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			CustomDuelOps.tribute_zone(duel, p, CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_BEUD, true))
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			return z
-		2531, 2556, 2668:
+		2531, 2556, 2668, 1350:
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			return z
+		373: # Gate Guardian: the three named monsters are the cost and leave the field before the card lands.
+			for gg_req in [370, 371, 372]:
+				CustomDuelOps.tribute_zone(duel, p, CustomDuelOps.find_zone_of_id(duel, p, gg_req, true))
+			var gg_z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			return gg_z
+		1518: # The Rock Spirit: the cost is paid first (banish 1 EARTH from the GY), then the card lands.
+			var rs_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			var rs_r: int = _pay_gy_attr_banish(duel, p, [5], rs_fin)
+			if rs_r != 0:
+				return -1
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2535: # Nachster
 			var n_pred := func(d, idx, s): return s != slot and CustomDuelOps.is_monster(d, idx)
 			var di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, n_pred, false)

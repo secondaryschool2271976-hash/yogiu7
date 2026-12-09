@@ -1,0 +1,88 @@
+{
+ "scenarios": [
+  {
+   "name": "1350 The Fiend Megacyber, opponent 3 monsters up against 0: printed 'can summon this card without offering any Tributes', so the gate answers true AND the card lands on the field",
+   "lang": "e",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 2,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1350,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1350,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "note": "The hand is not asserted: the fixture deals filler into it, so a hand count measures the deal and not the summon. The zone is the claim: the card left the hand and landed on the field.",
+   "expect": {
+    "p0.field.0": 1350
+   }
+  },
+  {
+   "name": "CONTROL 1350: opponent only 1 monster up, the clause does not cover it, the summon is refused and the zone stays empty",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1350,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1350,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "note": "Same board with the difference at one instead of two. can_special_summon must answer false; nothing else is claimed, because the summon is refused before any board change."
+  }
+ ]
+}
