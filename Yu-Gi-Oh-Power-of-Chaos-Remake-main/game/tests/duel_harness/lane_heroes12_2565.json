@@ -1,0 +1,16 @@
+{"scenarios":[
+ {"name":"2565 Elemental HERO Shining Flare Wingman: +300 ATK for each Elemental HERO in the GY - 2555 reaches the GY, ATK 2500 -> 2800",
+  "note":"modify_continuous (custom_effects_monsters_1.gd:3026) adds 300 per id in ELEMENTAL_HERO_IDS in the owner's GY. The act sends 2555 Avian from the field to the GY, so the value CHANGES during the act (a static read would be UNMEASURED under the NO DELTA guard). Same shape as hero3262_brave_neos.json.",
+  "field":[[{"card":2565,"zone":0,"c":0},{"card":2555,"zone":1,"c":0}],[]],
+  "hand":[[],[]],
+  "act":{"kind":"st_native","p":0,"steps":[{"op":"send_gy","p":0,"z":1}]},
+  "expect":{"p0.grave.has:2555":true,"p0.atk.0":2800}
+ },
+ {"name":"CONTROL 2565: a non-HERO (81) sent to the GY must not raise the ATK - the 2800 claim must go RED",
+  "field":[[{"card":2565,"zone":0,"c":0},{"card":81,"zone":1,"c":0}],[]],
+  "hand":[[],[]],
+  "act":{"kind":"st_native","p":0,"steps":[{"op":"send_gy","p":0,"z":1}]},
+  "expect":{"p0.grave.has:81":true,"p0.atk.0":2800},
+  "expect_fail":true
+ }
+]}

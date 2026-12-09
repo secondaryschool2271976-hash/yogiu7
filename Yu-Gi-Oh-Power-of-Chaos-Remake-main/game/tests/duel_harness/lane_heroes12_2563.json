@@ -1,0 +1,16 @@
+{"scenarios":[
+ {"name":"2563 Elemental HERO Neos Kluger burns the opponent for the ATK of the monster it battles (2557, 1200) inside the damage window: p1 8000 -> 6800",
+  "note":"The clause is in on_damage_calc (custom_effects_monsters_1.gd:2256, 'acid == 2563 and def_z >= 0 -> damage(def_p, eff_atk(def_p, def_z))'), so act kind damage_calc is the hook's own entry. The run prints DC before/after, so the LP move is the window's and not a permanent stat.",
+  "field":[[{"card":2563,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "hand":[[],[]],
+  "act":{"p":0,"kind":"damage_calc","ap":0,"az":0,"dp":1,"dz":0},
+  "expect":{"p1.lp":6800}
+ },
+ {"name":"CONTROL 2563 absent: attacker 81 (2400) against the same defender must not burn - the 6800 claim must go RED",
+  "field":[[{"card":81,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "hand":[[],[]],
+  "act":{"p":0,"kind":"damage_calc","ap":0,"az":0,"dp":1,"dz":0},
+  "expect":{"p1.lp":6800},
+  "expect_fail":true
+ }
+]}

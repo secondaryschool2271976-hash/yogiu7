@@ -1,0 +1,40 @@
+{"scenarios":[
+ {"name":"PROBE 2560 Polymerization fusion + Favorite add",
+  "hand":[[1003,2555,2557],[]],
+  "fusion":[[2560],[]],
+  "deck_top":[[3217],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "answers":[1],"list_picks":[0,0],
+  "expect":{"p0.field.any:2560":true,"p0.hand.has:3217":true}
+ },
+ {"name":"PROBE 3146 Polymerization fusion 2556+2558",
+  "hand":[[1003,2556,2558],[]],
+  "fusion":[[3146],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "answers":[1],"list_picks":[0,0],
+  "expect":{"p0.field.any:3146":true}
+ },
+ {"name":"PROBE 2564 Polymerization fusion 2561+3638",
+  "hand":[[1003,2561,3638],[]],
+  "fusion":[[2564],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "answers":[1],"list_picks":[0,0],
+  "expect":{"p0.field.any:2564":true,"p0.atk.0":3350}
+ },
+ {"name":"PROBE 2569 Polymerization fusion 2555+2557, opp 2 cards",
+  "hand":[[1003,2555,2557],[]],
+  "fusion":[[2569],[]],
+  "field":[[],[{"card":81,"zone":0,"c":0},{"card":81,"zone":1,"c":0}]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "answers":[1],"list_picks":[0,0],
+  "expect":{"p0.field.any:2569":true}
+ }
+]}

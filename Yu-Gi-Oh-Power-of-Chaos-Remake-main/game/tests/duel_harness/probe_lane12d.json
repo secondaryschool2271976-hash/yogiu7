@@ -1,0 +1,35 @@
+{"scenarios":[
+ {"name":"PROBE 2556 Bubbleman SS when it is the only card in hand, then draw 2",
+  "hand":[[2556],[]],"clear_hand":true,
+  "deck_top":[[2555,2557],[]],
+  "act":{"p":0,"card":2556,"loc":"hand","kind":"special_summon"},
+  "expect_can":true,"answers":[1],
+  "expect":{"p0.field.any:2556":true,"p0.hand.has:2555":true,"p0.hand.has:2557":true}
+ },
+ {"name":"PROBE 2556 CONTROL: two cards in hand, the summon must be refused",
+  "hand":[[2556,2555],[]],"clear_hand":true,
+  "act":{"p":0,"card":2556,"loc":"hand","kind":"special_summon"},
+  "expect_can":false,
+  "expect":{"p0.hand.has:2556":true,"p0.field.any:2556":false}
+ },
+ {"name":"PROBE 2559 Flame Wingman burn on battle destroy",
+  "field":[[{"card":2559,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "act":{"kind":"battle_destroy","p":0,"ap":0,"az":0,"dp":1,"dz":0,"loc":"field"},
+  "expect":{"p1.grave.has:2557":true,"p1.lp":5900}
+ },
+ {"name":"PROBE 2559 CONTROL: non-Flame-Wingman attacker 81, battle damage only",
+  "field":[[{"card":81,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "act":{"kind":"battle_destroy","p":0,"ap":0,"az":0,"dp":1,"dz":0,"loc":"field"},
+  "expect":{"p1.grave.has:2557":true,"p1.lp":6800}
+ },
+ {"name":"PROBE 3145 Steam Healer heals the destroyed monster's ATK",
+  "field":[[{"card":3145,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "act":{"kind":"battle_destroy","p":0,"ap":0,"az":0,"dp":1,"dz":0,"loc":"field"},
+  "expect":{"p1.grave.has:2557":true,"p0.lp":9200}
+ },
+ {"name":"PROBE 3145 CONTROL: 2559 attacker, no heal",
+  "field":[[{"card":2559,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "act":{"kind":"battle_destroy","p":0,"ap":0,"az":0,"dp":1,"dz":0,"loc":"field"},
+  "expect":{"p0.lp":8000}
+ }
+]}

@@ -1,0 +1,130 @@
+{
+ "scenarios": [
+  {
+   "name": "2569 Elemental HERO Thunder Giant - Voltic Thunder: Fusion Summoned while the opponent controls more cards, its optional 'destroy all other cards on the field' takes both of the opponent's 81s",
+   "note": "Printed text: 'If this card is Fusion Summoned: You can destroy all other cards on the field if your opponent controls more cards than you do.' The arm is in on_summon_or_flip (custom_effects_monsters_1.gd:2007, kind == 'special' and total_field_cards(opp) > total_field_cards(p)). Board: Polymerization 1003 + 2555 Avian + 2557 Burstinatrix fuse into 2569 (recipe 9001+9003), so after the summon p0 holds 1 card and p1 holds 2 - the condition is satisfied by the board and not by a flag. The drive is hero3687_c.json's real-Polymerization shape. LIMIT, stated: the 'Activate the effect of Elemental HERO Thunder Giant - Voltic Thunder?' window is answered by the ENGINE in this route (AUTO-ANSWERED PROMPT in the log), so the cell proves the clause fires and clears the opponent's field, not that a player tapped the optional. The optional window consumes the declared answers [1] (a 0 there declines it and the field survives - measured: without the declaration this cell went RED with p1.grave.has:81 false).",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2569
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2569": true,
+    "p1.grave.has:81": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "CONTROL 2569: the same Fusion Summon with the opponent's field EMPTY (the opponent does not control more cards) must not nuke anything - the grave claim must go RED",
+   "note": "The other half of the condition: with p1 holding no cards, total_field_cards(opp)=0 is not greater than p0's 1, so the clause must not fire. The claim is the positive cell's p1.grave.has:81, and nothing of the opponent's is on the field to be destroyed, so a pass here would mean the cell is reading the fusion, not the clause. The optional window consumes the declared answers [1] (a 0 there declines it and the field survives - measured: without the declaration this cell went RED with p1.grave.has:81 false).",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2569
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2569": true,
+    "p1.grave.has:81": true
+   },
+   "expect_fail": true,
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

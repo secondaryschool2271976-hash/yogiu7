@@ -1,0 +1,20 @@
+{"scenarios":[
+ {"name":"2562 Elemental HERO Neos Alius counts as 'Elemental HERO Neos' on the field: 3222 Aqua Neos is contact-fused from 2562 + 3241 Aqua Dolphin",
+  "note":"Printed text: 'This card's name becomes Elemental HERO Neos while it is on the field or in the GY.' The contact-fusion recipe for 3222 is [[2561,2562],[3241,3246]] (custom_effects_monsters_2.gd:187), so a board holding 2562 instead of 2561 exercises the name clause and nothing else. Driven the way hero19_a.json drives the six Neos contact fusions: special_summon from the fusion pile with the materials on the field. The arrival is claimed zone-free (field.any) and the material is claimed gone from the field.",
+  "field":[[{"card":2562,"zone":0,"c":0},{"card":3241,"zone":1,"c":0}],[]],
+  "hand":[[],[]],
+  "fusion":[[3222],[]],
+  "act":{"kind":"special_summon","p":0,"card":3222,"loc":"fusion","z":0},
+  "expect_can":true,
+  "expect":{"p0.field.any:3222":true,"p0.field.any:2562":false,"p0.field.any:3241":false}
+ },
+ {"name":"CONTROL 2562 absent: the same board with 2555 Avian instead of Neos Alius must NOT produce 3222",
+  "note":"Avian is an Elemental HERO but is not Neos, and the recipe accepts only 2561/2562 in the Neos slot. The claim is the positive cell's arrival claim, so it must go RED.",
+  "field":[[{"card":2555,"zone":0,"c":0},{"card":3241,"zone":1,"c":0}],[]],
+  "hand":[[],[]],
+  "fusion":[[3222],[]],
+  "act":{"kind":"special_summon","p":0,"card":3222,"loc":"fusion","z":0},
+  "expect":{"p0.field.any:3222":true},
+  "expect_fail":true
+ }
+]}
