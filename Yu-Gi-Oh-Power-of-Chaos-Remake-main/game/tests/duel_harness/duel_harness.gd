@@ -2310,6 +2310,8 @@ func _run() -> void:
 		var _ua_before: int = _unasserted_guards
 		var _ig_before: int = _instrument_guards
 		_ctl_broken_this_cell = false
+		_ctl_designed_red = false
+		_ctl_designed_events = 0
 		if _is_synthetic_question(sc):
 			_synthetic_cells.append(_sc_name)
 		if bool(sc.get("hook_only", false)):
@@ -2455,6 +2457,14 @@ func _run() -> void:
 				print("  !! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a guard): no check of its own failed, so this control cannot detect a wrong result (guard failures kept: %d)" % got_guard)
 			else:
 				_excluded += got_check
+				# The exclusion above is what makes a false-expect cell a pass: its own failing check is taken back
+				# out of `failures`. For a cell that is ALSO role="control" that erasure is wrong in the other
+				# direction: the designed red is exactly the red the role exists to show, and with the failures gone
+				# `_cell_red` is false, so the role branch below read CONTROL BROKEN and the cell landed in no bucket
+				# (census "-1 cell(s)"). Keep the count so the role accounting can see the designed red.
+				_ctl_designed_events += got_check
+				if _cell_role == "control":
+					_ctl_designed_red = true
 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
 		if _no_dialog and not _no_dialog_consulted:
 			printerr("!! UNREAD DECLARATION: 'expect_no_dialog' is set but act kind '%s' never charges a dialog answer, so the declaration was never consulted and proved nothing" % str(sc.get("act", {}).get("kind", "?")))
@@ -2559,8 +2569,9 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
 			_cell_bucket(_sc_name, "controls_broken")
-		elif _cell_role == "control" and _cell_red:
+		elif _cell_role == "control" and (_cell_red or _ctl_designed_red):
 			_cell_bucket(_sc_name, "control")
+			# Only events still in `failures` are subtracted at the exit code; a designed red is already out of it.
 			_role_control_fail_events += failures - fail_before
 			_sc_role_control += 1
 			_role_controls[_sc_name] = true
@@ -2582,8 +2593,13 @@ func _run() -> void:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
 			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
-		elif _cell_role == "control" and _cell_red:
-			_cell_verdict = "CONTROL (goes RED as designed: this cell exists to prove the claim beside it can fail - %d failure event(s), not a card finding)" % (failures - fail_before)
+		elif _ctl_broken_this_cell:
+			# The mirror of the bug above: a broken control bumps `failures`, so it IS red here, and the control
+			# branch below printed CONTROL on the CELL line while the diagnostic above said CONTROL BROKEN and the
+			# bucket said controls_broken. The verdict line now agrees with both.
+			_cell_verdict = "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)"
+		elif _cell_role == "control" and (_cell_red or _ctl_designed_red):
+			_cell_verdict = "CONTROL (goes RED as designed: this cell exists to prove the claim beside it can fail - %d failure event(s), not a card finding)" % ((failures - fail_before) + _ctl_designed_events)
 		elif _cell_role == "control":
 			_cell_verdict = "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)"
 		elif _cell_weak_reason != "" and not _cell_red:
@@ -10382,6 +10398,9 @@ var _sc_passed := 0
 # it must never sit in judged_rejected - a lane reading that number has to be able to tell a card from a harness.
 var _sc_ctl_broken := 0
 var _ctl_broken_this_cell := false
+# A role="control" cell whose own failing check was taken back out by expect_fail: the designed red the role needs.
+var _ctl_designed_red := false
+var _ctl_designed_events := 0
 # RECORD-ONLY cells (2026-12-06). A cell that RECORDS what the engine did and declares no claim any counter can judge:
 # the whole st_native family (decision: it drives the native S/T action handler, so it records, it does not judge) and
 # every cell whose fixture says "record_only". It is not a pass, not a rejection and not debt, so it gets its own bucket
@@ -10402,8 +10421,10 @@ var _cell_record_reason := ""
 var _sc_weak := 0
 var _cell_weak_reason := ""
 # ROLE CONTROLS (parent ruling 2026-12-09): a cell whose expects are DESIGNED to fail, so a red is the expected
-# outcome and a green is the defect. expect_fail is NOT this lever - it inverts the cell (measured on the lane tree:
-# a control cell marked expect_fail read GREEN while its expects still failed). role: "control" buckets a red as
+# outcome and a green is the defect. expect_fail inverts the cell, and on a role="control" cell the two used to
+# disagree: the exclusion took the designed failure out of `failures`, so the role read CONTROL BROKEN and the cell
+# entered no bucket (measured on the lane tree: a control cell marked expect_fail read GREEN while its expects still
+# failed). `_ctl_designed_red` carries the excluded count to the role accounting. role: "control" buckets a red as
 # CONTROL and a green as CONTROL BROKEN, and a control's failure events never make the run exit non-zero.
 var _sc_role_control := 0
 var _sc_role_control_broken := 0
