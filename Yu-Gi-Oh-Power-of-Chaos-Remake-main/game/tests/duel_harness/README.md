@@ -2066,11 +2066,18 @@ answer or a later turn is unreachable rather than green, and from the outside "u
 
 The absences below are measured. Each blocks a class of card, not a card:
 
-- **Advance time.** No act enters a turn or a phase transition. `next_turn` writes the turn counter without passing
-  through a phase; `engine_standby` with `from_phase 1` sat at phase 1 for 240 frames; `auto_turn` on p0 for 300
-  frames left the decktop unchanged and never fired the prompt it charged. Blocks every on-draw trigger, every
-  "during your third Standby Phase", every delayed expiry (615 Hourglass of Courage doubling on a later Standby is
-  one instance). See "Writing the phase byte does not enter a phase".
+- **Advance to a later turn.** A single phase CAN be entered by an op that both sets the phase and drives the
+  engine: the act kind `draw_standby` with `set_phase 0` is a real Draw Phase, reaching a native draw through
+  f54f470 into `CustomCardEffects.on_draw`. Four fixtures already do it - hero8_3120_ask.json,
+  sm_lv4_counters.json, sm_lv4_counters_joey.json and oc_3120_lang_ar.json (whose own name says "37 drawn in the
+  Draw Phase") - so a reader who doubts the claim can open one and watch it happen. Setting a byte is not the same
+  as driving the machine: "Writing the phase byte does not enter a phase" is a statement about the byte, and it is
+  not evidence that a phase cannot be reached.
+  What the corpus cannot do is advance a TURN. Three drivers were measured and all three fail at that, not at
+  entering a phase: `next_turn` writes the turn counter without passing through a phase; `engine_standby` with
+  `from_phase 1` sat at phase 1 for 240 frames; `auto_turn` on p0 for 300 frames left the decktop unchanged and
+  never fired the prompt it charged. So the class is "three turns later" - every delayed expiry, 615 Hourglass of
+  Courage's doubling on a later Standby is one instance - and a single on-draw trigger is NOT in it.
 - **Activate a native Spell with a target through the engine's own flow.** `p16_steps`' `source` and `spell` ops
   fire the custom hooks with a synthetic effect source, and `net_spell` runs `CustomEffectsSpells.resolve`, the
   custom module. A cell built there measures the fixture author's synthesis, not the port. Blocks every
@@ -2082,6 +2089,10 @@ The absences below are measured. Each blocks a class of card, not a card:
   earlier: LP unchanged, no attack. Blocks every player-side trap and every optional answer the human would give.
 - **A fourth class, if one is found.** This list is what has been measured, not what exists. Add here when an act
   kind turns out to be unable to reach something a card needs, and say which op was tried and how it failed.
+
+Before adding a class to this list, grep the corpus for a cell that already does it. Twice on 2026-12-09 a "cannot be
+reached" claim turned out to be "nobody looked in the right fixture" - the Draw Phase was reachable all along through
+`draw_standby` + `set_phase 0`, and the class that survived was the narrower one about turns.
 
 Related, and the same failure in the DATA rather than the instrument: base ATK/DEF comes from `card_prop.bin`
 indexed through `card_intid.bin`/`card_id.bin`, which covers only the 1115 rows in `card_id.bin`. Cards 2555 and
