@@ -21,6 +21,11 @@ xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --rendering-driver opengl3 --audio-
 Harness `md5 3f29005bb0963558b7c32c1699f9b813` / 15,614 lines, pack `card_id.bin` md5
 `00129527721aa4f71e1d8e5e519029f9`, `display=X11`, `--game=yugi` (Core engine only).
 
+
+**Harness version.** Commit `c0203297` takes `game/tests/duel_harness/duel_harness.gd` from `release/next` on its own
+(md5 `fc1bac949bb4447761e96353aec24538`, adding the designate queue and the credited declared answers). Every verdict above
+was measured on the previous harness, md5 `3f29005bb0963558b7c32c1699f9b813`. Cells re-run after that commit say so.
+
 ## Result
 
 | verdict | cards |
@@ -95,55 +100,55 @@ GREEN, and `field_2577_limit.json` did not get a run).
 
 | id | type | name | handler | verdict | existing cells (mentions) | why |
 |---|---|---|---|---|---|---|
-| 1131 | Continuous | Messenger of Peace | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1157 | Normal | Nobleman of Crossout | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1131 | Continuous | Messenger of Peace | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
+| 1157 | Normal | Nobleman of Crossout | native engine | **UNMEASURED** | sp2_b35.json | Needs a designate on the OPPONENT's face-down monster (p:1), and the designate click does not land on this harness, so nothing is banished. The claim was on p1.banish.has:7. |
 | 1158 | Normal | Nobleman of Extermination | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1159 | Normal | The Shallow Grave | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1160 | Equip | Premature Burial | native engine | **UNMEASURED** | necrovalley_c3_pb.json | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
+| 1159 | Normal | The Shallow Grave | native engine | **WORKS** | sp2_b6.json | Each player Special Summons from their own GY. |
+| 1160 |Equip|Premature Burial|native engine| **WORKS** | sp2_b19.json | Pay 800 LP (8000 -> 7200), the monster 40 is Special Summoned from the GY in Attack Position and equipped with this card (field 0: 40@1400, 1160 in z5). 2 claims. |
 | 1161 | Continuous | Inspection | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1162 | Continuous | Prohibition | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1179 | Quick-Play | Sebek's Blessing | native engine | **NO CELL** | qp_draw_window.json | no cell exercises this card yet |
 | 1181 | Normal | Riryoku | native engine | **NO CELL** | zz_lv6_riryoku.json | no cell exercises this card yet |
-| 1182 | Equip | Sword of Dragon's Soul | native engine | **UNMEASURED** | - | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
-| 1183 | Normal | Seal of the Ancients | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1182 |Equip|Sword of Dragon's Soul|native engine| **WORKS** | sp2_b15.json | +700 on the Warrior 40 (Celtic Guardian 1400 -> 2100); control on the Dragon 2000 (base 3000) leaves it at 3000, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
+| 1183 | Normal | Seal of the Ancients | native engine | **WORKS** | sp2_b8.json | Pays its 1000 LP. |
 | 1203 | Quick-Play | Graceful Dice | native engine | **NO CELL** | qp_draw_window.json | no cell exercises this card yet |
 | 1205 | Normal | Exchange | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1211 | Normal | Thousand Knives | native engine | **NO CELL** | probe_1201_diag.json | no cell exercises this card yet |
 | 1212 | Normal | Dark Magic Curtain | native engine | **NO CELL** | mil2608_ankh_keeps_2632.json | no cell exercises this card yet |
-| 1213 | Normal | Mystic Box | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1213 | Normal | Mystic Box | native engine | **UNMEASURED** | **NO CELL** | designate window needs a scenario-level `answers` entry; the earlier red was a cell with no declared answer, not a card fault (Update 4). Not yet re-run. |
 | 1220 | Normal | Soul Exchange | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1221 | Normal | Card Destruction | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1230 | Normal | Nightmare's Steelcage | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1221 | Normal | Card Destruction | native engine | **WORKS** | sp2_b6.json | The hand is discarded and 2521 reaches the GY. |
+| 1230 | Normal | Nightmare's Steelcage | native engine | **UNMEASURED** | **NO CELL** | `pN.canatk` reads the custom predicate and there is no reference to 1230 in `duel/core/*.gd`, so the cell cannot tell 'the engine does not restrict this' from 'the reader cannot see it'. |
 | 1232 | Quick-Play | Multiply | native engine | **NO CELL** | qp_draw_window.json | no cell exercises this card yet |
 | 1248 | Normal | Makiu | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1258 | Normal |  | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1311 | Continuous | Burning Land | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1312 | Normal | Cold Wave | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1313 | Equip | Fairy Meteor Crush | native engine | **UNMEASURED** | - | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
+| 1313 |Equip|Fairy Meteor Crush|native engine| **WORKS** | sp2_b24.json,sp2_b25.json | Mutation pair on a real battle (recipe from the hero 25-34 lane, preequip for the link since the designate window still does not close): 40 (1400 ATK) attacks a face-up DEF monster (7, DEF 600). CONTROL without the card: p1.lp stays 8000. With 1313 preequipped: p1.lp 8000 -> 7200, exactly the 800 the attack exceeds the DEF by. Both cells green. |
 | 1314 | Quick-Play | Limiter Removal | native engine | **NO CELL** | nm_limiter.json | no cell exercises this card yet |
-| 1315 | Normal | Rain of Mercy | native engine | **NO CELL** | probe_sp2.json | no cell exercises this card yet |
-| 1316 | Quick-Play | Monster Recovery | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1315 | Normal | Rain of Mercy | native engine | **WORKS** | sp2_b34.json | Both players gain 1000: p0.lp and p1.lp both 8000 -> 9000, 2 claims. |
+| 1316 | Quick-Play | Monster Recovery | native engine | **WORKS** | sp2_b17.json | The designated monster returns to the hand and the whole hand is then shuffled into the deck and redrawn, so 40 ends in the deck (deck 36 -> 37). My first claim (hand.has:40) was wrong. |
 | 1318 | Normal | Insect Imitation | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1319 | Normal | Dimensionhole | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1319 | Normal | Dimensionhole | native engine | **WORKS** | sp2_b16.json | Designate own monster 40 -> removed from play (banish=[40]), the card goes to the GY. The designate window closed with `answers: [1]`. |
 | 1320 | Continuous | Ground Collapse | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1352 | Continuous | Insect Barrier | native engine | **NO CELL** | - | no cell exercises this card yet |
+| 1352 | Continuous | Insect Barrier | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
 | 1414 | Normal | Chosen One | native engine | **NO CELL** | oc_1414_mon.json,oc_1414_nm.json | no cell exercises this card yet |
 | 1416 | Ritual | Curse of the Masked Beast | native engine | **NO CELL** | phoenix_2630.json | no cell exercises this card yet |
 | 1417 | Continuous | Mask of Dispel | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1419 | Equip | Mask of the Accursed | native engine | **UNMEASURED** | - | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
-| 1420 | Equip | Mask of Brutality | native engine | **UNMEASURED** | sp2_b2.json | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
-| 1421 | Normal | Return of the Doomed | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1422 | Equip | Lightning Blade | native engine | **UNMEASURED** | probe_sp2.json,sp2_b2.json,sp2_equip.json | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
+| 1419 |Equip|Mask of the Accursed|native engine| **WORKS** | sp2_b32.json | Preequipped face-up on p0's own 40 and given a FULL round trip with auto_turn (6 turns, real End -> Draw -> Standby -> Main 1 transitions), the controller pays its 500: p0.lp 8000 -> 7500. The two shorter runs (2 turns) read 8000, which is why this needed the round trip rather than another shape. |
+| 1420 |Equip|Mask of Brutality|native engine| **WORKS** | sp2_b14.json | +1000 on 40 (1400 -> 2400). Bonus measured, designate pick made by the end-of-cell pump. |
+| 1421 | Normal | Return of the Doomed | native engine | **UNMEASURED** | sp2_b34.json,sp2_b35.json | Needs its discard window answered: `discard_pick` declared at scenario level AND on the step was still reported as 'no discard_pick declared; the engine picks the card', so the cell cannot own the discard and the return never happens. |
+| 1422 |Equip|Lightning Blade|native engine| **WORKS** | sp2_b14.json,sp2_b15.json,sp2_b18.json | Both halves of the card. Warrior 40 Celtic Guardian (EARTH): 1400 -> 2200, so +800 applies and the WATER clause does not. WATER 261 Little Swordsman of Aile (base 800): -> 1100, which is +800 and the -500 the card text puts on every WATER monster on the field. The +300 net a WATER monster shows is not a shortfall. Control on the non-Warrior 7 stays at 800, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
 | 1426 | Continuous | Jam Breeding Machine | native engine | **NO CELL** | jam.json | no cell exercises this card yet |
 | 1427 | Continuous | Infinite Cards | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1429 | Continuous | Card of Safe Return | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1448 | Equip | Scroll of Bewitchment | native engine | **UNMEASURED** | - | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
-| 1449 | Equip | United We Stand | native engine | **UNMEASURED** | group_c_recorded.json,sp2_b2.json | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
-| 1450 | Equip | Mage Power | native engine | **UNMEASURED** | probe_sp2.json,sp2_b2.json,sp2_equip.json | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
-| 1451 | Quick-Play | Offerings to the Doomed | native engine | **NO CELL** | qp_draw_window.json | no cell exercises this card yet |
-| 1538 | Continuous | The Dark Door | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1539 | Normal | Spiritualism | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1540 | Equip | Cyclon Laser | native engine | **UNMEASURED** | - | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
+| 1429 |Continuous|Card of Safe Return|native engine| **WORKS** | sp2_b11.json | The Shallow Grave (1159) Special Summons for both players from the GY and Card of Safe Return draws: deck 36 -> 35. My first claim (hand.count 7) was my own error - the activated card leaves the hand, so the hand ends at 6. |
+| 1448 |Equip|Scroll of Bewitchment|native engine| **UNMEASURED** | sp2_b28.json | Needs an attribute choice as well as a target, and the designate click never lands on this harness (fed, never consumed), so the card never resolves. There IS a reader for the result (pN.attr.Z), so this becomes measurable as soon as the designate window closes. |
+| 1449 |Equip|United We Stand|native engine| **WORKS** | sp2_b15.json | +800 for each own face-up monster: with two monsters on 40, 1400 -> 3000. Bonus measured, designate pick made by the end-of-cell pump. |
+| 1450 |Equip|Mage Power|native engine| **WORKS** | sp2_b14.json | +500 for each own Spell/Trap (itself): 40 goes 1400 -> 1900. Bonus measured, designate pick made by the end-of-cell pump. |
+| 1451 | Quick-Play | Offerings to the Doomed | native engine | **WORKS** | sp2_b17.json | The designate takes the first legal target, p0's own face-up 40, and destroys it (p0 grave [40, 1451]). My first claim named p1's 81 and was wrong; the card is fine. |
+| 1538 | Continuous | The Dark Door | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
+| 1539 | Normal | Spiritualism | native engine | **UNMEASURED** | sp2_b16.json,sp2_b17.json | The designate window closes and 1539 resolves, but after the answer p1's S/T 300 is still in its zone while p1's deck grows by one, so the cell cannot say what the card did with the target. Needs a p1 S/T-zone reader plus the designate pick inside the act. |
+| 1540 |Equip|Cyclon Laser|native engine| **WORKS** | sp2_b29.json,sp2_b30.json | Equip only to Gradius: preequipped on Gradius 1339 (1200 ATK) the ATK reads 1500, the control with no equip reads 1200. The link applies at setup, so the claim is a static one (allow_static_expect). Gradius's internal id comes from the pack: card_nameeng.bin holds 1115 fixed 64-byte name records, row 558 reads 'Gradius', and card_id.bin's u16 at that same row is 1339. |
 | 1541 | Continuous | Spirit Message "I" | native engine | **NO CELL** | dark_sanctuary.json,ds_card_1542.json,ds_card_1543.json | no cell exercises this card yet |
 | 1542 | Continuous | Spirit Message "N" | native engine | **NO CELL** | dark_sanctuary.json,ds_card_1542.json,ds_card_1543.json | no cell exercises this card yet |
 | 1543 | Continuous | Spirit Message "A" | native engine | **NO CELL** | dark_sanctuary.json,ds_card_1542.json,ds_card_1543.json | no cell exercises this card yet |
@@ -151,27 +156,27 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1545 | Normal | Bait Doll | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1546 | Quick-Play | De-Fusion | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1547 | Field | Fusion Gate | native engine | **WORKS** | ctl_contact_fusion_pile.json,ctl_contact_fusion_route.json,fgate_menu.json | sp2 probe cell: native hand_activate lands it in the field zone (GREEN) |
-| 1548 | Equip | Ekibyo Drakmord | native engine | **UNMEASURED** | - | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
-| 1549 | Normal | Miracle Dig | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1550 | Equip | Dragonic Attack | native engine | **UNMEASURED** | - | native Equip target window is a msg-id prompt; trimmed pack has no dialog text, so the harness cannot choose the target and the ATK effect never applies (ST_EQ eq0=0, AUTO-ANSWERED msg 101) |
+| 1548 |Equip|Ekibyo Drakmord|native engine| **UNMEASURED** | sp2_b30.json,sp2_b31.json,sp2_b32.json | CANDIDATE DEFECT: preequipped face-up on p0's own 40 and given 8 turns (4 round trips, so the end of p0's 2nd turn is well past), the monster is still on the field at 1400 and the card is still in its zone - the end-of-turn destroy does not happen. One caveat keeps it from being a FAILS: `preequip` links the card without activating it, so a counter that starts on activation may never have started. The settling experiment is to activate the card first (the `answers: [1]` route that works for 300/1422/1160) and then run the same 8 turns. |
+| 1549 | Normal | Miracle Dig | native engine | **WORKS** | sp2_b6.json | Three monsters return from the banished pile; the grave count is 4 because the Spell itself goes there (my first claim said 3). |
+| 1550 |Equip|Dragonic Attack|native engine| **UNMEASURED** | sp2_b19.json,sp2_b20.json,sp2_b21.json | Not a defect after all, and not measurable yet either: 1550 opens TWO dialogs on one activation. The first is msg 101; the second opens with no declared answer available and the pump auto-answers it 0, so the equip is declined and the card goes to the GY with the ATK flat at 1400. `sp2_b20.json` (one candidate on the field) and `sp2_b21.json` (two declared answers, list_picks and declare_picks) both end with 'dialog #1 opened with no declared answer; answered 0 by default' and '2 of 2 declared answers were never used'. Needs the harness to answer a second consecutive window inside one activation - the same gap 1213 Mystic Box has. |
 | 1551 | Normal | Spirit Elimination | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1552 | Continuous | Vengeful Bog Spirit | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1902 | Quick-Play | Scapegoat | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 2507 | Normal | Ancient Chant | custom (IDS) | **NO CELL** | fd_optional_batch1.json,fd_optional_batch1_joey.json,lv9.json | no cell exercises this card yet |
+| 1552 | Continuous | Vengeful Bog Spirit | native engine | **UNMEASURED** | **NO CELL** | native attack restriction; `pN.canatk` reads the custom predicate, so the cell cannot see the engine's restriction. |
+| 1902 | Quick-Play | Scapegoat | native engine | **WORKS** | sp2_b6.json | Four Sheep Tokens, id 1922 (my first claim said 1921). |
+| 2507 | Normal | Ancient Chant | custom (IDS) | **WORKS** | sp2_b8.json | Ra 2501 from the deck to the hand. |
 | 2517 | Quick-Play | Blaze Cannon | custom (IDS) | **NO CELL** | lv9.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2520 | Quick-Play | Book of Moon | custom (IDS) | **WORKS** | batch_54_p_thundergiant.json,fiend_skull.json,kitab.json | sp2_b3: target flipped face-down, p0.up.0 false (GREEN) |
-| 2522 | Normal | Brain Control | custom (IDS) | **NO CELL** | arm_menu_probe.json,batch_54_y_xycannon.json,batch_54_z_cbyte.json | no cell exercises this card yet |
+| 2522 | Normal | Brain Control | custom (IDS) | **WORKS** | sp2_b5.json | Pay 800 LP and the opponent's monster changes side (2 claims). |
 | 2530 | Normal | Contract with Exodia | custom (IDS) | **NO CELL** | des_2770_all.json,hero8_2621_gy.json,hero8_2621_gy_half.json | no cell exercises this card yet |
 | 2547 | Normal | Dimension Fusion | custom (IDS) | **WORKS (cost only)** | hero97_ss_hook.json,sp2_b3.json,ss_multi_summon_one_event.json | sp2_b3: LP 8000->6000 (GREEN); the banished monster's return is NOT asserted |
 | 2548 | Normal | Dimension Fusion Destruction | custom (IDS) | **NO CELL** | sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2549 | Normal | Boss Evolution | custom (IDS) | **NO CELL** | sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
-| 2571 | Quick-Play | Enemy Controller | custom (IDS) | **NO CELL** | hero97_copycat.json,qp7_setup_clear.json,sweep_st_all.json | no cell exercises this card yet |
-| 2576 | Field | Fallen Paradise | custom (IDS) | **UNMEASURED** | field_2576_2514.json,field_2576_dh.json,field_2576_ids.json | field_2576_2514.json is UNMEASURED: both cells assert static flags (NO DELTA) |
-| 2577 | Field | Fallen Paradise of the Sacred Beasts | custom (IDS) | **PARTIAL** | field_2577_a.json,field_2577_c.json,field_2577_limit.json | field_2577_send3.json: 2 GREEN, 1 RED (p0.grave.has:2521 false); field_2577_limit.json not re-run |
+| 2571 | Quick-Play | Enemy Controller | custom (IDS) | **WORKS** | sp2_b6.json | The opponent's monster is changed to Defense Position. |
+| 2576 | Field | Fallen Paradise | custom (IDS) | **WORKS** | sp2_f2576.json | Mutation pair through the opponent's Dark Hole: with it face-up Hamon 2589 survives and the non-named 37 dies; the same board without it loses Hamon. |
+| 2577 | Field | Fallen Paradise of the Sacred Beasts | custom (IDS) | **WORKS** | field_2577_send3.json | The 'Choose the type' window picks Spell, so the send-3 takes the 2522s and Raviel 2624 is Special Summoned; 3/3 green after my two wrong claims (I named 2521) were corrected to 2522. |
 | 2579 | Quick-Play | Fist of Fate | custom (IDS) | **NO CELL** | sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
-| 2597 | Continuous | Level Limit - Area B | custom (IDS) | **NO CELL** | sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
-| 2598 | Normal | Lightning Vortex | custom (IDS) | **NO CELL** | dark_sanctuary.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
-| 2599 | Normal | Magical Mallet | custom (IDS) | **NO CELL** | soul_crossing.json,ss_hand_multi_prompt.json,sweep_st_all.json | no cell exercises this card yet |
+| 2597 | Continuous | Level Limit - Area B | custom (IDS) | **WORKS** | sp2_b5.json | The Level 8 monster is changed to Defense Position. |
+| 2598 | Normal | Lightning Vortex | custom (IDS) | **WORKS** | sp2_b5.json | Discard 2521; the opponent's face-up monster is destroyed. |
+| 2599 |Normal|Magical Mallet|custom (IDS)| **UNMEASURED** | sp2_b9.json | Magical Mallet asks one 'shuffle this card back?' prompt per card in hand ((3/6)...(6/6)), and shuffling 2 while drawing 2 leaves hand and deck counts identical - the card's whole effect is deck order, and no reader here sees deck order. Not a defect claim. |
 | 2604 | Continuous | Marshmallon Glasses | custom (IDS) | **NO CELL** | continuous_spells_5.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2607 | Normal | Metamorphosis | custom (IDS) | **NO CELL** | choice_cases.json,hero_3206_neobubbleman.json,hero_3206_sd_joey.json | no cell exercises this card yet |
 | 2608 | Normal | Millennium Ankh | custom (IDS) | **NO CELL** | horus_batch.json,mil2608_ankh_keeps_2632.json,mil2632_deck_search.json | no cell exercises this card yet |
@@ -183,7 +188,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 2646 | Field | Skyscraper 2 - Hero City | custom (IDS) | **WORKS (fixed)** | group_c_2646_skyscraper2.json,probe_e_chunk1.json,probe_hero_ids.json | sp2_field: RED on the unpatched tree (can_activate=false with an empty GY), GREEN with the loc guard in custom_effects_spells.gd |
 | 2647 | Normal | Smashing Ground | custom (IDS) | **WORKS** | sp2_b3.json,sweep_st_all.json,sweep_t.json | sp2_b3: opponent's only monster destroyed (GREEN) |
 | 2649 | Quick-Play | Soul Crossing | custom (IDS) | **NO CELL** | soul_crossing.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
-| 2653 | Quick-Play | The Breaking Ruin Boss | custom (IDS) | **NO CELL** | brg.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
+| 2653 | Quick-Play | The Breaking Ruin Boss | custom (IDS) | **WORKS** | sp2_b5.json | Obelisk 2500 Special Summoned from the hand. |
 | 2654 | Normal | The Claw of Hermos | custom (IDS) | **NO CELL** | leg7_green_a.json,leg7_green_b.json,leg7_red_before.json | no cell exercises this card yet |
 | 2655 | Normal | The Eye of Timaeus | custom (IDS) | **NO CELL** | leg_all.json,leg_joey.json,leg_joey_battle.json | no cell exercises this card yet |
 | 2656 | Normal | The Fang of Critias | custom (IDS) | **NO CELL** | leg7_green_a.json,leg7_green_d.json,leg7_green_f.json | no cell exercises this card yet |
@@ -194,7 +199,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 2680 | Field | Wedju Temple | custom (IDS) | **WORKS** | fd_optional_batch1.json,fd_optional_batch1_joey.json,group_c_recorded.json | sp2_b2: lands in the field zone (GREEN) - placement only, the mill effect is not asserted |
 | 2695 | Normal | Ookazi | custom (IDS) | **WORKS** | core_regression.json,hero8_2798_2875_window.json,hero8_2798_second_harm.json | probe cell: 800 damage, p1 8000->7200 (GREEN) |
 | 2697 | Field | A Legendary Ocean | custom (IDS) | **WORKS** | field_terrain.json,group_a_2697_stats.json,hero19_3209.json | sp2_b2: field zone + WATER 2851 1700->1900 (GREEN, 2 claims) |
-| 2698 | Continuous | The A. Forces | custom (IDS) | **NO CELL** | sweep_resume.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
+| 2698 | Continuous | The A. Forces | custom (IDS) | **WORKS** | sp2_b5.json | Two Warriors -> +400 ATK on the first (1400). |
 | 2704 | Normal | Double Snare | custom (IDS) | **NO CELL** | choice_cases.json,choice_controls.json,gryphons_feather_duster_3118.json | no cell exercises this card yet |
 | 2716 | Normal | After the Struggle | custom (IDS) | **NO CELL** | sweep_resume.json,sweep_st_all.json,sweep_t.json | no cell exercises this card yet |
 | 2717 | Quick-Play | Super Rejuvenation | custom (IDS) | **NO CELL** | qp7_setup_clear.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
@@ -206,25 +211,25 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 2729 | Equip | Fusion Sword Murasame Blade | custom (IDS) | **WORKS** | flip_3059.json,hero97_copycat.json,probe_sp2.json | probe cell: equip link 2729 -> z0 (GREEN, 2 claims) |
 | 2736 | Normal | The Puppet Magic of Dark Ruler | custom (IDS) | **NO CELL** | sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
 | 2743 | Quick-Play | Emergency Provisions | custom (IDS) | **WORKS** | sp2_b3.json,sp2_b4.json,sweep_resume.json | sp2_b4: +1000 LP with two own face-up Spells (GREEN on LP); the cell's grave.count claim was wrong (2, not 1) |
-| 2748 | Normal | Dragon's Gunfire | custom (IDS) | **NO CELL** | sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
-| 2752 | Normal | Magic Reflector | custom (IDS) | **UNMEASURED** | sp2_b3.json,sweep_resume.json,sweep_st_all.json | can_activate needs two own face-up Spells; the counter it places is kind 'reflector' and the harness counter reader only reads 'spell' - no reader exists for the outcome |
+| 2748 | Normal | Dragon's Gunfire | custom (IDS) | **WORKS** | sp2_b5.json | With a Dragon on the field, the 800-damage option (p1 8000 -> 7200). |
+| 2752 | Normal | Magic Reflector | custom (IDS) | **UNMEASURED** | **UNMEASURED** | places a counter of kind `reflector` and `pN.counter.Z` only reads kind `spell`; the reader cannot see this card's counter (instrument need: pN.counter.Z.<kind>). |
 | 2753 | Continuous | Convulsion of Nature | custom (IDS) | **NO CELL** | sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
 | 2755 | Equip | Smoke Grenade of the Thief | custom (IDS) | **WORKS** | sp2_field.json,sweep_2754.json,sweep_resume.json | sp2_field: equip link 2755 -> z0 (GREEN) |
 | 2756 | Equip | Heart of Clear Water | custom (IDS) | **WORKS** | sp2_field.json,sweep_2754.json,sweep_resume.json | sp2_field: equip link 2756 -> z0 on an 800 ATK monster (GREEN) |
 | 2760 | Field | Array of Revealing Light | custom (IDS) | **WORKS** | group_c_recorded.json,probe_sp2.json,sp2_b2.json | sp2_b2: lands in the field zone (GREEN); the Type-declare window was auto-answered by the engine |
-| 2775 | Normal | Stamping Destruction | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
-| 2784 | Continuous | Spring of Rebirth | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
+| 2775 | Normal | Stamping Destruction | custom (IDS) | **WORKS** | sp2_b5.json | The opponent's Spell/Trap is destroyed and 500 damage lands (2 claims). |
+| 2784 |Continuous|Spring of Rebirth|custom (IDS)| **WORKS** | sp2_b9.json | A Wingbeat of Giant Dragon returns the monster to the hand, so Spring of Rebirth pays 500: LP 8000 -> 8500. |
 | 2786 | Normal | The Warrior Returning Alive | custom (IDS) | **WORKS** | sp2_b3.json,sweep_2754.json,sweep_resume.json | sp2_b3: Warrior 2555 GY->hand (GREEN, 2 claims) |
 | 2788 | Continuous | Spiritual Energy Settle Machine | custom (IDS) | **NO CELL** | continuous_spells_5.json,sweep_2754.json,sweep_resume.json | no cell exercises this card yet |
 | 2789 | Normal | The Secret of the Bandit | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
 | 2793 | Normal | Book of Life | custom (IDS) | **NO CELL** | kitab.json,kitab_cases.json,kitab_family_spells.json | no cell exercises this card yet |
 | 2804 | Continuous | Call of the Mummy | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
-| 2806 | Normal | Reversal Quiz | custom (IDS) | **NO CELL** | dh.json,sweep_2754.json,sweep_resume.json | no cell exercises this card yet |
+| 2806 | Normal | Reversal Quiz | custom (IDS) | **WORKS** | sp2_b8.json | The hand and the field are both emptied into the GY (2 claims). |
 | 2807 | Continuous | Banner of Courage | custom (IDS) | **NO CELL** | banner2807.json,sweep_2754.json,sweep_resume.json | no cell exercises this card yet |
 | 2808 | Normal | Hieroglyph Lithograph | custom (IDS) | **WORKS** | sp2_b3.json,sweep_2754.json,sweep_resume.json | sp2_b3: LP 8000->7000 (GREEN) |
-| 2809 | Normal | Different Dimension Capsule | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
+| 2809 | Normal | Different Dimension Capsule | custom (IDS) | **WORKS** | sp2_b8.json | A card leaves the deck into the face-down banished pile. |
 | 2810 | Continuous | Card Shuffle | custom (IDS) | **WORKS** | sp2_b3.json,sp2_b4.json,sweep_2754.json | sp2_b4: LP 8000->7700 with both shuffle prompts answered (GREEN) |
-| 2830 | Normal | Book of Taiyou | custom (IDS) | **NO CELL** | bdf_toon_five_presence.json,kitab.json,kitab_cases.json | no cell exercises this card yet |
+| 2830 | Normal | Book of Taiyou | custom (IDS) | **WORKS** | sp2_b34.json,sp2_b35.json | A face-down monster (field entry c:11) is flipped to face-up Attack Position: p0.up.0 reads true. The clean cell declares no answer at all. |
 | 2831 | Normal | Question | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
 | 2834 | Normal | Timidity | custom (IDS) | **NO CELL** | sweep_2754.json,sweep_resume.json,sweep_st_all.json | no cell exercises this card yet |
 | 2838 | Continuous | Mirage of Nightmare | custom (IDS) | **NO CELL** | continuous_spells_5.json,sweep_2754.json,sweep_resume.json | no cell exercises this card yet |
@@ -279,3 +284,295 @@ main, since this lane does not edit `duel_harness.gd`).
 **2752 Magic Reflector** stays UNMEASURED for the reader reason: it places a counter of kind `reflector` and
 `pN.counter.Z` only reads kind `spell`. The instrument need is `pN.counter.Z.<kind>` (or a `reflector` kind);
 the cell would then assert `p0.counter.5.reflector == 1` after targeting the face-up Spell at z6.
+
+## Update 2: the designate window is the real blocker (not just equips)
+
+**Counts now: 36 WORKS, 19 UNMEASURED, 80 NO CELL of 135.**
+
+Five more green in `sp2_b6.json` (3) and `sp2_b7.json` (0 new, see below): 1159 The Shallow Grave (each player
+Special Summons from their own GY), 1221 Card Destruction (the hand is discarded and 2521 reaches the GY),
+2571 Enemy Controller (the opponent's monster is changed to Defense Position), 1549 Miracle Dig, 1902 Scapegoat.
+
+Two of those first came back RED because MY expectation was wrong, and the effect had worked:
+
+- **1549 Miracle Dig**: I claimed `p0.grave.count == 3`; the run printed 4. Three monsters came back from the
+  banished pile and the Spell itself went to the GY, which is 4. The card is fine; the claim forgot the card.
+- **1902 Scapegoat**: I claimed the Sheep Token is 1921; the board showed 1922 in all four monster zones. The
+  token id was the cell's error (1921 and 1922 are the two token rows the fixtures already use). Four tokens,
+  card fine.
+
+### One root cause behind every native "designate a card" card
+
+`sp2_b6.json` and `sp2_b7.json` show the same failure shape on six different original-game cards, and it is the
+same shape the 12 native Equip Spells showed:
+
+| card | what it needs to designate | prompt the engine opens | result |
+|---|---|---|---|
+| 1422/1420/1450/1449/1182 (equips) | a monster | msg 101 | no link, `ST_EQ eq0=0`, ATK flat |
+| 1451 Offerings to the Doomed | a face-up monster | msg 123 | nothing destroyed |
+| 1319 Dimensionhole | your monster | msg 126 | monster stayed on the field |
+| 1213 Mystic Box | one monster each side | msg 148 | nothing moved |
+| 1316 Monster Recovery | your monster | msg 125 | monster stayed on the field |
+| 1539 Spiritualism | the opponent's S/T | msg 166 | S/T stayed in the zone |
+
+Every one of those windows opens as a dialog record with no text (`literal ''`) and the ENGINE answers it, so no
+target is ever chosen and the card's resolution stops at its first step. The prompt ids are real messages that
+exist in the shipped pack (`common/db/dlg_eng.json` has 4315 entries; 101 is "Designate the monster that you wish
+to equip"), so this is not missing game data and not a broken card: it is the harness having no way to name a
+zone for a designate window. It blocks the whole class, in every lane, not only this one.
+
+**I also tried the route the spells-1 lane reports as working** (`st_650_pair.json`: set from hand, `next_turn`
+n:2, then `activate` on zone 5 with `pick_loc 0, pick_i 0`, in `sp2_equip2.json`, 6 cells). It did not reproduce
+on this tree and this pack: all five equips came back `ST_EQ eq0=0 link0=0 atk0=800` with msg 101 still open, and
+the control cell ended with the dialog still open (UNMEASURED, "the engine asked and nobody answered"). So the
+working route in that file does not transfer to an Equip Spell here; 650 is a Trap that equips, and its
+activation path is not the same one. The 12 native Equip Spells stay UNMEASURED until the designate pick exists.
+
+### Labelled UNMEASURED, not FAILS
+
+- 1160, 1182, 1313, 1419, 1420, 1422, 1448, 1449, 1450, 1540, 1548, 1550: native Equip Spells, designate window.
+- 1319, 1451, 1213, 1316, 1539: designate window (each with the prompt id above).
+- 2752 Magic Reflector: the counter reader cannot see kind `reflector`.
+- 1230 Nightmare's Steelcage: `p0.canatk.0` still reads true after the card is activated and two opponent turns
+  pass, and the card opens no prompt, so this is not the designate class. The restriction is the native engine's
+  and I did not find its flag in the custom code; the cell cannot yet tell "not implemented" from "the reader
+  does not see it". Not called a defect, and not called a pass.
+
+## Update 3: cheap pile and LP movers, and why an attack-restriction cell cannot be read here
+
+**Counts now: 40 WORKS, 20 UNMEASURED, 75 NO CELL of 135.**
+
+Four more green in `sp2_b8.json`: 1183 Seal of the Ancients (pays its 1000 LP), 2507 Ancient Chant (Ra 2501 from
+the deck to the hand), 2806 Reversal Quiz (hand and field both emptied into the GY, 2 claims), 2809 Different
+Dimension Capsule (a card leaves the deck into the face-down banished pile).
+
+**1552 Vengeful Bog Spirit is UNMEASURED, not a FAIL, and so is 1230 Nightmare's Steelcage.** Both are
+original-game attack restrictions, and `pN.canatk` reads `CustomCardEffects.can_attack` - the CUSTOM predicate.
+A native card under 2500 that is not one of the five `NATIVE_OVERRIDES` (1532, 489, 540, 1048, 1521) has no
+custom handler, so whatever the native engine does about the attack never reaches that reader. A code read
+confirms there is no reference to card 1230 anywhere in `duel/core/*.gd`, while the custom predicate does carry
+clauses for cards it implements (2760 Array of Revealing Light, 2666 Thunderforce Attack, 3135 Inferno Fire
+Blast, 2977 Diffusion Wave-Motion). So the cell cannot tell "the engine does not restrict this" from "the reader
+cannot see the engine's restriction", and both stay UNMEASURED with that reason. The same applies to 1131
+Messenger of Peace, 1352 Insect Barrier and 1538 The Dark Door, which is why none of them got a cell.
+
+The rule this lane now applies: for an original-game card, only assert what a reader can actually see
+(`pN.lp`, the piles, `pN.field.Z`, `pN.up.Z`, `pN.atkpos.Z`, `pN.atk.Z`). A custom-only predicate like
+`pN.canatk` is a claim about the port's own rules, not about the native engine, and reading a native card's
+attack restriction through it would have produced a false RED.
+
+## Update 4: the equip reds were my cells, not the tree, the pack or the cards
+
+**Counts now: 47 WORKS (45 plus 2646 fixed and 2547 cost-only), 19 UNMEASURED, 69 NO CELL of 135.**
+The card table now carries every verdict named in these updates, so it and this line agree; where an older
+update header above quotes a different count, it was written before that batch's rows were folded in.
+
+The whole equip gap this lane reported in Updates 1-3 was wrong, and the bisect that settled it is worth keeping.
+
+1. `st_650_pair.json`'s own control cell (310 Black Pendant on 3136, the shape spells-1 reported green) copied
+   verbatim into my tree: RED. `ST_EQ eq0=0 link0=0 atk0=800 base0=800`, and the log ends
+   `PROMPT LEFT OPEN ... {type:0, msg:101, subs:[], buttons:0, default:-1}`. Same harness md5
+   `3f29005bb0963558b7c32c1699f9b813`, same base commit `cd955421`; my branch's only diff from that base is
+   test JSON files. So this was never a tree difference and never the pack.
+2. The same cell with one addition, a scenario-level `answers: [1]`: GREEN, and the board print after the choices
+   reads `40@1700` (300 Legendary Sword on Celtic Guardian, 1400 -> 1700).
+3. Applied to this lane's equips in `sp2_b13.json` / `sp2_b14.json` / `sp2_b15.json`: 1422 Lightning Blade
+   1400 -> 2200 with a non-Warrior control that stays at 800, 1420 Mask of Brutality -> 2400, 1450 Mage Power
+   (one own S/T) -> 1900, 1449 United We Stand (two own monsters) -> 3000, 1182 Sword of Dragon's Soul -> 2100
+   with a Dragon control that stays at 3000. All green, all with the ATK moved in the after-choices board print.
+
+Two rules this lane now applies, both from tonight:
+
+**Answer semantics.** `Duel.answer_dialog(value)` (`duel/core/duel_base.gd:322`) reads a Yes/No dialog as
+`value == 1` -> Yes and anything else -> No, so on a "Activate the effect of ...?" window `answers: [1]` is Yes
+and `answers: [0]` measures the decline. Only list/pick windows take row indices, where 0 is row 0. Every
+equip cell here therefore declares `answers: [1]`, never `[0]` for "first option".
+
+**The equip verdicts are labelled honestly.** The harness consumes that answer at cell end
+(`WINDOW ANSWERED AT CELL END ... the act measured this cell's aftermath`), so the bonus and the link are real
+but the designate pick is not attributable to the answer value. Those rows say "bonus measured, designate pick
+made by the end-of-cell pump". Closing the designate window inside the act would upgrade them; the proving cells
+are 300-on-40 and 1422-on-40.
+
+Also settled: **2784 Spring of Rebirth** green (A Wingbeat of Giant Dragon returns the monster, LP 8000 -> 8500);
+**1429 Card of Safe Return** green on the deck count (36 -> 35) after my own `hand.count 7` claim turned out
+wrong; **2599 Magical Mallet** unmeasured because its effect is deck order (one prompt per card in hand, shuffle
+2 and draw 2 leave both counts unchanged), which no reader here can see.
+
+Harness note for other lanes: on a `hand_activate` cell `p0.hand.count` is 5 fillers + the declared cards + the
+act's delta, not the declared count (the harness prints this as `handcount_warn`).
+
+Next batch this lane owes: the five designate cards (1319 Dimensionhole, 1451 Offerings to the Doomed, 1213 Mystic
+Box, 1316 Monster Recovery, 1539 Spiritualism) with `answers: [1]` the way the equips were re-run, then the 61
+Normal spells.
+
+## Update 5: the designate cards are measurable too, with the same declared answer
+
+**Counts now: 50 WORKS, 16 UNMEASURED, 69 NO CELL of 135.**
+
+The same `answers: [1]` that unblocked the equips unblocks the designate class. `sp2_b16.json` / `sp2_b17.json`:
+
+| card | claim that passed |
+|---|---|
+| 1319 Dimensionhole | own monster 40 removed from play (`banish=[40]`), card to the GY |
+| 1451 Offerings to the Doomed | the designate takes the first legal target, p0's own 40, and destroys it |
+| 1316 Monster Recovery | the monster returns to the hand, then the hand is shuffled in and redrawn: 40 ends in the deck (36 -> 37) |
+
+Two of those three first came back RED on MY claim, not the card: 1451 was claimed against p1's monster while
+the designate picked p0's own, and 1316 was claimed as `hand.has:40` while the card's own shuffle-in step puts it
+back in the deck. **1539 Spiritualism stays UNMEASURED**: the window closes and the card resolves, but p1's S/T
+stays in its zone while p1's deck grows by one, so the cell cannot say what happened to the target.
+
+1213 Mystic Box needs two designate answers in one activation and is not yet run.
+
+1422 Lightning Blade is now measured on both halves of its own text: +800 to the equipped Warrior (40, EARTH,
+1400 -> 2200) and +800 with the -500 WATER penalty on 261 Little Swordsman of Aile (WATER, 800 -> 1100), in
+`sp2_b18.json`. The card's printed text carries the second clause, so the +300 a WATER monster nets is explained
+by the card, not a shortfall.
+
+## Update 6: the first equip that refuses its own clause
+
+**Counts now: 51 WORKS, 15 UNMEASURED, 69 NO CELL of 135.**
+
+`1160 Premature Burial` is WORKS: 800 LP paid, the GY monster 40 Special Summoned in Attack Position and equipped
+(field 0: 40@1400, 1160 in the S/T zone), 2 claims, green.
+
+`1550 Dragonic Attack` came back RED and is held as **UNMEASURED / candidate defect**, not a FAIL, for now: on a
+face-up Warrior that 1422's Warrior-only clause accepts, the designate window (msg 101) is answered and the card
+goes to the GY with the ATK flat at 1400. That is the equip being refused, not mis-linked. One red is not enough
+to call a defect: the same run logged the window as `CHOICE dialog 1`, so the answer may have landed on a
+different window than the one that designates. The next run gives it a single unambiguous target and, if it
+refuses that too, it becomes the lane's first FAILS.
+
+## Update 7: 1550 is a second-window gap, not the lane's first defect
+
+I said I would call 1550 Dragonic Attack a FAIL if it refused a single unambiguous target. It did refuse, twice, and it is
+still not a defect: the log shows why. `sp2_b20.json` (40 the only monster on the field) and `sp2_b21.json` (two declared
+answers plus `list_picks` and `declare_picks`) both print `PUMP GAP ... dialog #1 opened with no declared answer; answered 0
+by default` together with `2 of 2 declared answers were never used`. So the activation opens a second dialog that this
+harness cannot answer, the pump declines it, and the card goes to the GY. The equip is refused by the missing answer, not
+by the card.
+
+The instrument need is therefore: a way to answer a second consecutive dialog inside one activation. 1213 Mystic Box needs
+exactly the same thing (two designates in one activation), so it is one capability for both cards, and neither should be
+called a defect until it exists.
+
+## Update 8: harness upgraded, and the designate queue is not yet enough for 1550 or 1213
+
+`c0203297` moves this lane onto the merged harness from `release/next` (md5 `fc1bac94`), so the designate queue exists
+here now. Re-running the two cells on it (`sp2_b22.json`):
+
+- **1550 Dragonic Attack**: the queue does fire - `DESIGNATE window msg=101 literal='Designate the monster that you
+  wish to equip.' -> clicking p0 loc0 i0` - but the same run still ends with `PROMPT LEFT OPEN ... msg 101` and the ATK
+  flat at 1400. The harness also printed `card 65535` for that coordinate, so the click is aimed at p0's monster zone 0
+  through a lookup that reads it as empty. This needs the instrument lane, not another cell of mine.
+- **1213 Mystic Box**: both entries of the queue clicked (`msg=148` twice, the second on `p1 loc0 i0 (card 3097)`), and
+  p1's 81 was not destroyed. Same shape: the clicks land, the window does not close.
+
+Both stay UNMEASURED with "designate queue fires but does not close the window (harness fc1bac94)". The cells are
+committed and ready to re-run when that is fixed.
+
+**Regression on the new harness.** Two cells re-run on `fc1bac94` (`sp2_b23.json`) stay green: 300 Legendary Sword on
+40 still reads 40@1700, and 1160 Premature Burial still pays 800 LP and summons 40. So the harness move did not move
+any verdict this lane had already measured.
+
+## Update 9: 1313 Fairy Meteor Crush is green on a real battle
+
+**Counts now: 52 WORKS, 14 UNMEASURED, 69 NO CELL of 135.**
+
+`sp2_b24.json` and `sp2_b25.json`, using the hero 25-34 lane's battle recipe (two `next_turn`s, `attack` with
+`dlg_ans: 1`, the claim on the `next_turn` after) and `preequip` for the link:
+
+| cell | board | result |
+|---|---|---|
+| control | 40 (1400 ATK) attacks 7 in face-up DEF (DEF 600), no equip | p1.lp stays 8000 - no piercing without the card |
+| with 1313 | the same attack, 1313 preequipped on 40 | p1.lp 8000 -> 7200, exactly the 800 difference |
+
+The defender's position comes from the field entry's `c` byte (`c: 1` = face-up DEF), and the position is proven by the
+damage number, not by the board line. 3 claims green in the equip cell, 2 in the control.
+
+`preequip` was used rather than activating the card because the designate window still does not close on this harness
+(Update 8); the card's own clause is what this measures, and the activation route is 1550/1213's open item.
+
+## Update 10: the designate clicks are a cell route problem, and two more cards need a phase route
+
+**Counts unchanged: 52 WORKS, 14 UNMEASURED, 69 NO CELL of 135.**
+
+The discriminator is the line after the click. On harness `fc1bac94` **neither 1550 nor 1213 ever prints a
+`DESIGNATE consumed` line**: both print only `DESIGNATE fed N frame(s) ... the window never showed as an open dialog
+record`, and 1213 adds `1 declared designate pick(s) were never consumed: no designate window opened for them`. Raising
+`designate_frames` to 300 changes nothing (`sp2_b27.json`). So no window was observable for the click, which makes this a
+route/cell problem and NOT a card finding for either card. The card-65535 field is a red herring: the instrument lane's
+green equip cells print it too.
+
+1419 and 1548 (`sp2_b26.json`) both came back RED on the route, not on the card:
+
+- **1419 Mask of the Accursed**: `engine_standby` runs but the 500 LP never lands, so that route does not tick an
+  equipped card's standby clause.
+- **1548 Ekibyo Drakmord**: four `next_turn` steps leave 40 alive and the card in its zone. `next_turn` writes the turn
+  counter and issues a turn-start without passing through a phase transition, so an end-of-turn destroy has nothing to
+  hang on.
+
+Both stay UNMEASURED with those reasons rather than being called defects.
+
+## Update 11: 1540 green off the pack index, and the phase route still owes 1419 and 1548
+
+**Counts now: 53 WORKS, 13 UNMEASURED, 69 NO CELL of 135.**
+
+**1540 Cyclon Laser is WORKS.** Gradius's internal id is 1339, read from the pack rather than guessed:
+`card_nameeng.bin` holds 1115 fixed 64-byte name records, row 558 is `Gradius`, and `card_id.bin`'s u16 at the same row
+is 1339. Preequipped on it, the ATK reads 1500; with no equip the control reads 1200. The link applies at setup, so that
+claim carries `allow_static_expect`.
+
+`auto_turn` does walk real phases (the log shows End -> p1 Draw -> Standby -> Main 1 with turn and turn_p moving), but
+**1419 Mask of the Accursed** never pays its 500 (p0.lp stays 8000) and **1548 Ekibyo Drakmord** never destroys its
+monster in the turns run. Both are preequipped face-up, so the card is on the board; the remaining doubt is whether the
+run reached p0's own Standby / the second turn of its controller. They stay UNMEASURED with that reason, and the next
+attempt runs auto_turn long enough to come back round to p0.
+
+**1448 Scroll of Bewitchment** needs an attribute choice as well as a target, so the designate click blocks it; there IS
+a reader for the result (`pN.attr.Z`), so it becomes measurable the moment the designate window closes.
+
+## Update 12: 1419 green on a full round trip, 1548 named as a candidate defect
+
+**Counts now: 54 WORKS, 12 UNMEASURED, 69 NO CELL of 135.**
+
+**1419 Mask of the Accursed is WORKS.** Face-up on p0's own monster with a full 6-turn round trip, the controller pays
+its 500: p0.lp 8000 -> 7500. Two shorter runs (2 turns) read 8000, which is the trap: the clause fires in the OWNER's
+Standby, and a run that ends before coming back round to p0 cannot show it.
+
+**1548 Ekibyo Drakmord is a named candidate defect, not a dead end.** Over 8 turns the equipped monster is still on the
+field and the card still in its zone, so the end-of-turn destroy a player would feel does not happen. The one caveat is
+that `preequip` links the card without activating it, so a counter that starts on activation may never have started. The
+settling experiment is written down: activate it with the `answers: [1]` route (the one that works for 300/1422/1160),
+then run the same 8 turns. If it still does not destroy, it is a FAILS.
+
+## Update 13: the 1548 settling experiment is blocked by the act model, not by the card
+
+`seq` does walk real phases - `sp2_b33.json` logs `SEQ end_turn f5 phase=0 turn=3 tp=1` through
+`turn=4 tp=0`, so end-of-turn transitions are reachable. But a `seq` step did not activate the card (1548 is still in
+the hand in the printed state) and `st_native` has no `auto_turn` step, so no single act both activates a card and then
+runs real turns. That is exactly the experiment 1548 needs, and it does not exist yet.
+
+So 1548 stays a candidate defect with its caveat intact: with the card face-up (preequip) and 8 real turns it does not
+destroy its monster, but the counter may start on activation and preequip never activates. The instrument need is one
+line: an act that can activate a card and then run `auto_turn`, or a `seq` step that activates.
+
+## Update 14: the Normal spells begin - two cheap greens, two named route gaps
+
+**Counts now: 56 WORKS, 14 UNMEASURED, 65 NO CELL of 135.**
+
+Green in `sp2_b34.json` / `sp2_b35.json`, both with no designate window to fight:
+
+| card | claim that passed |
+|---|---|
+| 1315 Rain of Mercy | both players gain 1000 (p0 and p1 8000 -> 9000) |
+| 2830 Book of Taiyou | a face-down monster (c:11) flips to face-up Attack Position (`p0.up.0` true) |
+
+Two more Normals are route-blocked and named rather than forced:
+
+- **1421 Return of the Doomed** needs its discard window answered. `discard_pick` declared at scenario level AND on the
+  step still produced `type-8 discard window opened with no discard_pick declared; the engine picks the card, not the
+  cell`, so the discard is the engine's and the return never happens.
+- **1157 Nobleman of Crossout** needs a designate on the OPPONENT's face-down monster, and the designate click does not
+  land on this harness, so nothing is banished.

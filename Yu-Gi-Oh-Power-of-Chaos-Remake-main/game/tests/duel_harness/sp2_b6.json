@@ -1,0 +1,444 @@
+{
+ "scenarios": [
+  {
+   "name": "1159 The Shallow Grave: each player Special Summons a monster from their GY face-down",
+   "hand": [
+    [
+     1159
+    ],
+    []
+   ],
+   "grave": [
+    [
+     7
+    ],
+    [
+     2000
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1159,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1159,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 7,
+    "p1.field.0": 2000
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1221 Card Destruction: both hands are discarded, 2521 reaches the GY",
+   "hand": [
+    [
+     1221,
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1221,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1221,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2521": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1319 Dimensionhole: the monster leaves the field for the banished pile",
+   "hand": [
+    [
+     1319
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1319,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1319,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.banish.has:2000": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1451 Offerings to the Doomed: destroys the face-up monster",
+   "hand": [
+    [
+     1451
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1451,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1451,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1539 Spiritualism: the opponent's S/T goes back to their hand",
+   "hand": [
+    [
+     1539
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1539,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1539,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.hand.has:2521": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1549 Miracle Dig: 5 banished monsters -> 3 return to the GY",
+   "hand": [
+    [
+     1549
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1549,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1549,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 3
+   },
+   "banish": [
+    [
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1902 Scapegoat: 4 Sheep Tokens 1921 on the field",
+   "hand": [
+    [
+     1902
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1902,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1902,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 1921,
+    "p0.field.3": 1921
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1213 Mystic Box: the opponent's monster is destroyed and my monster changes side",
+   "hand": [
+    [
+     1213
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1213,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1213,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 7
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1230 Nightmare's Steelcage: the monster on the field cannot attack",
+   "hand": [
+    [
+     1230
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1230,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1230,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.canatk.0": false
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2571 Enemy Controller: change the opponent's monster to Defense Position",
+   "hand": [
+    [
+     2571
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2571,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.atkpos.0": false
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

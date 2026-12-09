@@ -1,0 +1,120 @@
+{
+ "scenarios": [
+  {
+   "name": "1550 Dragonic Attack with the designate queue: 40 on p0 z0 -> +500 ATK",
+   "hand": [
+    [
+     1550
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1550,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1550
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900
+   }
+  },
+  {
+   "name": "1213 Mystic Box with the designate queue: p0's 40 and p1's 81 -> 81 destroyed",
+   "hand": [
+    [
+     1213
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1213,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1213
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       },
+       {
+        "p": 1,
+        "z": 0
+       }
+      ],
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:81": true
+   }
+  }
+ ]
+}

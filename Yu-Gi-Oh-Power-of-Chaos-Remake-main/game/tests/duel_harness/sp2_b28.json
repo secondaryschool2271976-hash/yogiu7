@@ -1,0 +1,120 @@
+{
+ "scenarios": [
+  {
+   "name": "1540 Cyclon Laser preequipped on Gradius 1339: read the ATK (probe, no claim yet)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1540,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  },
+  {
+   "name": "1540 CONTROL: Gradius 1339 with no equip (probe, no claim yet)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "1448 Scroll of Bewitchment activated on 40 with a designate and one answer (probe)",
+   "hand": [
+    [
+     1448
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1448
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "designate_frames": 300,
+      "frames": 300
+     }
+    ]
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

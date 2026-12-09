@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "1548 settling: ACTIVATE it (answers [1] route) then real end-of-turn steps via seq",
+   "hand": [
+    [
+     1548
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1548,
+      "p": 0
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "card": 1548,
+      "z": 5,
+      "p": 0,
+      "answers": [
+       1
+      ],
+      "pick_loc": 0,
+      "pick_i": 0
+     },
+     {
+      "op": "end_turn",
+      "p": 0
+     },
+     {
+      "op": "end_turn",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:40": true
+   }
+  }
+ ]
+}
