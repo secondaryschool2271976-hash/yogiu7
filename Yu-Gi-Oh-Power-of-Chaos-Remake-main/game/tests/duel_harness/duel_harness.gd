@@ -185,6 +185,13 @@ var _sc_kind: String = ""
 var _ans_declared: int = 0
 var _ans_consumed: int = 0
 var _auto_answered_cells: Array[String] = []
+## Windows the cell logged, in order, with the identity of each, plus how many of each kind a DECLARED answer actually
+## decided. The accusation is resolved at cell end from these two facts: a window counts as the engine's choice only if
+## the pump consumed no declared answer for it. Counting rather than a boolean matters - a cell that declares ONE answer
+## for a card that asks TWO prompts delivered the first and not the second, and a per-cell flag would call both delivered.
+var _accuse_pending: Array = []
+var _decl_consumed_dlg: int = 0
+var _decl_consumed_list: int = 0
 var _cell_answers_declared: bool = false
 ## STAGE 1, per window kind: a declaration answers a dialog or a list, and the reporter fires per kind. The single
 ## boolean above silenced every prompt in a cell, of either kind, once anything was declared anywhere - so a cell
@@ -2286,6 +2293,9 @@ func _run() -> void:
 		_sc_unmeasured = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
+		_accuse_pending.clear()
+		_decl_consumed_dlg = 0
+		_decl_consumed_list = 0
 		_ans_declared = 0
 		_ans_consumed = 0
 		_cell_answers_declared = false
@@ -2523,6 +2533,7 @@ func _run() -> void:
 				_sc_unmeasured_count += 1
 				_unmeasured_cells.append(_sc_name)
 				print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
+		_resolve_accusations()
 		if _ans_declared > 0 or _ans_consumed > 0:
 			print("  ANSWERS kind=%s declared=%d consumed=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
 	# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
@@ -9958,15 +9969,47 @@ func _name_of(id: int) -> String:
 func _note_prompt(kind: String) -> void:
 	if _sc_allow_open:
 		return
-	if kind == "list" and _decl_list:
-		return
-	if kind != "list" and _decl_dlg:
-		return
-	_auto_answered += 1
-	_auto_answered_total += 1
-	if not _auto_answered_cells.has(_sc_cur):
-		_auto_answered_cells.append(_sc_cur)
-	print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): this cell declares no answer, so the ENGINE answered it - the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, kind])
+	# NO KEY-BASED GUARD HERE ANY MORE. The old test suppressed the notice when the cell declared any answer key, and the
+	# stage-1 reporter narrowed it to _decl_dlg / _decl_list - which do not contain "answers" and so accused a delivered
+	# answer. Both are wrong for the same reason: the question is not which key the cell named, it is whether the pump
+	# consumed a declared answer for this window. That is decided at cell end in _resolve_accusations.
+	# DEFER THE DECISION TO CELL END. This runs as the window OPENS (the rising-edge watcher in _process and
+	# _log_prompt), so nothing has been consumed yet and the only honest thing to record here is which window it was.
+	# "Did a declared answer decide it" is known only after the pump has run, and that is what _resolve_accusations
+	# asks at the end of the cell.
+	var _ident: String = ""
+	if not _prompt_log.is_empty():
+		var _pe: Dictionary = _prompt_log.back()
+		if str(_pe.get("k", "")) == "dlg":
+			_ident = "msg %s literal '%s'" % [str(_pe.get("msg", "")), str(_pe.get("text", ""))]
+		else:
+			_ident = "list loc %s mode %s" % [str(_pe.get("loc", "")), str(_pe.get("mode", ""))]
+	_accuse_pending.append({"kind": kind, "ident": _ident})
+
+
+## Decide, at the end of a cell, which logged windows were really the engine's choice. A window of a kind whose
+## declared answer the pump consumed is NOT an accusation: the answer arrived, whatever key carried it. Windows are
+## credited in the order they opened, which is the order the pump answers them in - so a cell that declares one answer
+## for two prompts gets one delivery and one accusation, instead of both or neither.
+func _resolve_accusations() -> void:
+	var _used_dlg: int = 0
+	var _used_list: int = 0
+	for _ac in _accuse_pending:
+		var _k: String = str(_ac.get("kind", ""))
+		if _k == "list":
+			if _used_list < _decl_consumed_list:
+				_used_list += 1
+				continue
+		else:
+			if _used_dlg < _decl_consumed_dlg:
+				_used_dlg += 1
+				continue
+		_auto_answered += 1
+		_auto_answered_total += 1
+		if not _auto_answered_cells.has(_sc_cur):
+			_auto_answered_cells.append(_sc_cur)
+		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): %s - no declared answer was consumed for this window, so the ENGINE answered it and the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, _k, str(_ac.get("ident", ""))])
+	_accuse_pending.clear()
 
 
 func _log_prompt(target, kind: String) -> void:
@@ -11955,6 +11998,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			var a: int = int(ans[ai]) if ai < ans.size() else (1 if (implicit_decl or implicit_id) else 0)
 			if ai < ans.size():
 				ai += 1
+				_decl_consumed_dlg += 1  # a declared answer decided this dialog: credit it, do not accuse the engine for it
 			elif not implicit_decl and not implicit_id:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
 			print("  CHOICE dialog %d: literal=%s keys=%s msg=%s" % [a, str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(ui.dialog_open.get("msg", ""))])
@@ -11962,6 +12006,8 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			_answer(ui, a)
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
+			if li < picks.size():
+				_decl_consumed_list += 1  # same credit on the list side
 			if li >= picks.size():
 				_pump_gap(sc, "list window #%d opened with no declared list_picks entry; row 0 was picked by default" % (li + 1))
 			var n_rows: int = int(ui.f4073e0())  # real UI returns the row count (int); the earlier .size() only worked on the stub
