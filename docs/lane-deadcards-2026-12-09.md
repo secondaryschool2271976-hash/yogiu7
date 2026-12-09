@@ -357,7 +357,7 @@ card that measures what the existing handler actually does.
 | 2731 | Frontier Wiseman | **FIXED + MEASURED** - the destruction half is written in `custom_effects_spells.gd` (section 11m) |
 | 2762 | Serpentine Princess | needs a return-from-field-to-Deck step; `seq`'s bounce returns to the hand |
 | 2777 | Twin-Headed Wolf | **DEAD CARD CONFIRMED BY CELL** - the FLIP resolves with a second Fiend out; needs a guard in the engine's flip dispatch (section 11o) |
-| 2700 | Asura Priest | **IMPLEMENTED, UNMEASURED** - `max_attacks` returns 5 for it; no fixture on this branch has the card, and two attacks in one Battle Phase cannot be written (section 11p) |
+| 2700 | Asura Priest | **IMPLEMENTED, UNMEASURED** - `max_attacks` returns 5 for it; no fixture on this branch has the card, and two attacks in one Battle Phase cannot be written. Low-severity deviation: the cap is 5, the text says "all monsters" (section 11p) |
 
 ### 11a. 2761 Thunder Nyan Nyan - measured through `summon_post`, as a declared static claim
 
@@ -642,10 +642,14 @@ query key: `p0.canatk` reads `CustomCardEffects.can_attack`, which is the custom
 `CustomEffectsMonsters1.max_attacks(duel, p, z, cid)`. Then: 2700 beside two opponent monsters reads 5, and a plain
 monster beside the same board reads 1 - one assertion, one control, no Battle Phase needed.
 
-**And the shape of the implementation, stated for whoever reads the number.** The cap is a flat 5, not the opponent's
-monster count, so with two opponent monsters the engine would still allow five declarations; the printed rule is "all
-monsters your opponent controls once each". In practice the extra declarations have no legal target, so the board cannot
-show the difference - but a cell that reads 5 is reading a cap, not the printed rule, and it should say so.
+**Card deviation, LOW severity, recorded and NOT fixed: the cap is 5, the text says "all monsters".**
+`max_attacks` returns a flat 5 for 2700 (`custom_effects_monsters_1.gd:3203`), while the printed text is "This card can
+attack all monsters your opponent controls once each". Below six opposing monsters the two agree, because a monster with
+no legal target cannot declare an attack and the surplus declarations are inert. At six or more, the flat cap is one
+attack short: the sixth monster is never attacked, so the card does something the text does not say. A fix means
+returning the opponent's monster count instead of 5 for this id, which also touches 2546 and 2676 if they share the
+line, so it needs its own arm and its own cell. It is an edge case and not a change for this pass; it is written here so
+it is not rediscovered as a surprise.
 
 ### 11o. 2777 Twin-Headed Wolf - dead card confirmed with a cell, and the hook it needs
 
