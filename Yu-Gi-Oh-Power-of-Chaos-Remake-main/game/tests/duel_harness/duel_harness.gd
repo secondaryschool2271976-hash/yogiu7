@@ -164,7 +164,14 @@ var _blocked_keys := {}
 var _all_blocked_cell: bool = false   # this cell's every expect key was BLOCKED-BY-ENGINE: no claim was tested, so no GREEN
 var _sc_unmeasured: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
 var _sc_unmeasured_count: int = 0
-var _sc_unmeasured_instrument: bool = false  # true when the reason is the INSTRUMENT's own guard, not an unanswered prompt     # cells that came back UNMEASURED this run (its own third state, never a pass, never a card finding)
+var _sc_unmeasured_instrument: bool = false
+## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
+## A cell whose every claim already held before the act asserts the board it set up, not a change - the commonest
+## vacuous green in the corpus, and it needs no allowance: activate a card on an empty zone, declare "p0.lp": 8000,
+## and the cell reads GREEN asserted+1 with nothing measured.
+var _pre_expect: Dictionary = {}
+var _no_delta_keys: Array[String] = []
+var _sc_unmeasured_nodelta: bool = false   # true when the reason is "every claim already held before the act"  # true when the reason is the INSTRUMENT's own guard, not an unanswered prompt     # cells that came back UNMEASURED this run (its own third state, never a pass, never a card finding)
 var _unmeasured_cells: Array[String] = []
 ## INSTRUMENT guards raised so far: the harness itself says the thing did not happen (an unknown act kind, a budget
 ## blowout, a refused zone read, a stalled effect, a partly blocked claim, an act that never asserted, a setup step that
@@ -213,7 +220,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2195,6 +2202,9 @@ func _run() -> void:
 		var fail_before := failures
 		_sc_unmeasured = ""
 		_sc_unmeasured_instrument = false
+		_pre_expect.clear()
+		_no_delta_keys.clear()
+		_sc_unmeasured_nodelta = false
 		var guard_before := guard_failures
 		var _ga_before := guards_absorbed
 		var _pg_before: int = _pump_gap_guards
@@ -2402,6 +2412,29 @@ func _run() -> void:
 			_sc_unmeasured_count += 1
 			_unmeasured_cells.append(_sc_name)
 			print("  == UNMEASURED '%s': %s. An allowance cannot buy a measurement the instrument never made." % [_sc_name, _sc_unmeasured])
+		# NO DELTA, second half. Every claim held, and every one of them already held before the act: the cell asserts
+		# the board it set up. That is UNMEASURED unless the fixture declares the value static (allow_static_expect: true,
+		# or a list of the keys that are meant to be unchanged) - the declaration is the whole mechanism, so a cell that
+		# legitimately asserts something unchanged says so, and everything else stops passing by accident.
+		var _ex_n: int = _pre_expect.size()
+		if _ex_n > 0 and _no_delta_keys.size() == _ex_n and failures == fail_before and _sc_unmeasured == "":
+			var _static_decl: Variant = sc.get("allow_static_expect", false)
+			var _covered: bool = false
+			if _static_decl is bool:
+				_covered = bool(_static_decl)
+			elif _static_decl is Array:
+				_covered = true
+				for _dk in _no_delta_keys:
+					if not ((_static_decl as Array).has(_dk)):
+						_covered = false
+			if _covered:
+				print("  .. NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s)" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)])
+			else:
+				_sc_unmeasured = "every asserted key already held its expected value before the act (%d of %d: %s) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
+				_sc_unmeasured_nodelta = true
+				_sc_unmeasured_count += 1
+				_unmeasured_cells.append(_sc_name)
+				print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
 		# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
@@ -2455,7 +2488,7 @@ func _run() -> void:
 		elif _cell_weak_reason != "" and not _cell_red:
 			_cell_verdict = "WEAK (asserted, but its own declaration says the claim cannot catch a defect: %s - not a pass, not a card finding)" % _cell_weak_reason
 		elif _sc_unmeasured != "":
-			_cell_verdict = ("UNMEASURED (%s - not a pass, not a card finding)" % _sc_unmeasured) if _sc_unmeasured_instrument else ("UNMEASURED (the engine asked and nobody answered: %s - not a pass, not a card finding)" % _sc_unmeasured)
+			_cell_verdict = ("UNMEASURED (%s - not a pass, not a card finding)" % _sc_unmeasured) if (_sc_unmeasured_instrument or _sc_unmeasured_nodelta) else ("UNMEASURED (the engine asked and nobody answered: %s - not a pass, not a card finding)" % _sc_unmeasured)
 		elif _ua_here > 0:
 			_cell_verdict = "NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)"
 		elif _cell_red:
@@ -2601,7 +2634,7 @@ func _run() -> void:
 	print("== SPEED TOTAL cells=%d proc_boot=%dms create=%dms start=%dms apply=%dms setup_idle=%dms act=%dms total=%dms%s" % [int(_sp_tot["cells"]), _t_proc, int(_sp_tot["create"]), int(_sp_tot["start"]), int(_sp_tot["apply"]), int(_sp_tot["setup"]), int(_sp_tot["act"]), int(_sp_tot["total"]), (" | timing=CONTENDED" if _timing_contended else "")])
 	print("== CELL BUDGET over_budget=%d idle_calls=%d idle_frames=%d" % [_cells_over, _idle_calls, _idle_frames])
 	if _sc_unmeasured_count > 0:
-		print("== UNMEASURED (the engine asked and nobody answered - not a pass, not a card finding): %d cell(s): %s" % [_sc_unmeasured_count, ", ".join(_unmeasured_cells)])
+		print("== UNMEASURED (not a pass, not a card finding; the per-cell line names the reason - an unanswered prompt, the instrument, the pack, or no delta): %d cell(s): %s" % [_sc_unmeasured_count, ", ".join(_unmeasured_cells)])
 	print("== HARNESS md5=%s lines=%d elapsed=%.1fs%s (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0, (" CONTENDED" if _timing_contended else "")])
 	# A file whose cell certifies a HOOK rather than a card prints its scope at the TOP of the trailer. A limitation
 	# that lives only in a comment or a fixture note gets cited as the real proof by the next person in a hurry.
@@ -3822,6 +3855,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if _pafter != _pset:
 			failures += 1
 			print("  !! SET_PHASE the phase byte reads %d after asking for %d, so the act below would run in the wrong phase" % [_pafter, _pset])
+	# NO DELTA, first half: what does every declared expect key read BEFORE the act? Taken here, after setup and
+	# before the act dispatches, so the comparison at check time is "did the act change this", not "is this true".
+	# A key the reader itself refuses (a guard is raised) is left out of the snapshot: its own guard already says it,
+	# and snapshotting it would charge the same guard twice.
+	_pre_expect.clear()
+	_no_delta_keys.clear()
+	var _ex_pre: Dictionary = sc.get("expect", {}) if typeof(sc.get("expect")) == TYPE_DICTIONARY else {}
+	for _pk in _ex_pre:
+		if _is_blocked_key(str(_pk)):
+			continue
+		var _gf0: int = guard_failures
+		var _pv: Variant = _query(duel, str(_pk))
+		if guard_failures != _gf0:
+			continue
+		_pre_expect[str(_pk)] = _pv
 	var act_kind: String = str(act.get("kind", "activate"))
 	# AN ACT KIND THIS INSTRUMENT DOES NOT IMPLEMENT IS A FAILURE, NOT A GUARD. Unknown kinds used to fall through to
 	# the generic path, so the cell ran no act and then checked its expects against the SETUP board - a setup assertion
@@ -11994,6 +12042,9 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 			bad += 1
 			if loud:
 				print("  !! expected%s %s == %s, got %s" % [" (CONTROL, must fail)" if _in_control else "", key, want, got])
+		elif loud and not _in_control and _pre_expect.has(str(key)) and _same(_pre_expect[str(key)], got):
+			# The claim holds AND it already held before the act: the act did not produce this value.
+			_no_delta_keys.append(str(key))
 	return bad
 
 
