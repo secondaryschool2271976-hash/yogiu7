@@ -627,3 +627,10 @@ Two notes from the same runs: Pandemonium's first clause held in passing (with i
 payment did not happen, LP stayed 8000, where the same board without it went to 7500), which is a second clause worth
 its own cell; and declaring a Field Spell with `"c": 1` puts it on the field FACE-DOWN (`10: "3078(fd)"`), which silently
 disables every trigger that needs it face-up. Declare it with no `c` flag.
+
+## RULE (fixture, will silently cost a verdict): in an S/T or Field zone, the face-up bit is set only at `c == 0`
+
+A card declared in a Spell/Trap or Field zone with `"c": 1` is placed FACE-DOWN. The run prints it as `10: "3078(fd)"`
+and every trigger that needs the card face-up is dead, with no error and no warning: the cell then reads as "the card
+did nothing". Declare such a card with no `c` flag (or `c: 0`). This lane lost a 3078 attempt to it; the instrument
+lane reports the same fact from the other side, so it is worth assuming it has cost other lanes verdicts they never saw.
