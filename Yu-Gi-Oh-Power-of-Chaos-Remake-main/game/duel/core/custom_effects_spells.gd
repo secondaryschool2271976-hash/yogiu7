@@ -21,7 +21,7 @@ const IDS: Array[int] = [
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
 	3615, 3697, 3698, 3900, 3915, 3902,
-	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699
+	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
 ]
 
 
@@ -540,6 +540,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.can_hopt(duel, p, 3185, 1) and not _he_deck_monsters(duel, p).is_empty()
 	if cid == 3699: # Dark Calling: a Dark-Fusion-only Fusion in the Extra Deck whose materials are in my hand and/or GY
 		return not _dc_targets(duel, p).is_empty()
+	if cid == 3700: # Dark Fusion: a Fiend Fusion in the Extra Deck whose materials are in my hand or on my field
+		return not _df_targets(duel, p).is_empty()
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -1060,6 +1062,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3282: # Feather Shot: the target's attack count, and every other monster of mine locked out of attacking
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) == 2555, true, false, func(pick) -> void:
 			_fs_grant(duel, p, int(pick["z"])))
+		return true
+	if cid == 3700: # Dark Fusion: the materials go from the hand or the field to the GY, then a real Fusion Summon
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _df_sources(d, p, CustomDuelOps.raw_id(d, idx)).size() == 2, true, func(fi: int) -> void:
+			_df_fuse(duel, p, fi))
 		return true
 	if cid == 3699: # Dark Calling: banish the materials from the hand and/or the GY, then Fusion Summon with "Dark Fusion"
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _dc_sources(d, p, CustomDuelOps.raw_id(d, idx)).size() == 2, true, func(fi: int) -> void:
@@ -3683,3 +3689,93 @@ static func _dc_fuse(duel, p: int, fi: int) -> void:
 	CustomDuelOps.state(duel)["mf_keep"] = true
 	CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p)
 	CustomDuelOps.state(duel)["mf_keep"] = false
+
+
+## Dark Fusion (3700): "Fusion Summon 1 Fiend Fusion Monster from your Extra Deck, using monsters from your hand or field
+## as Fusion Material. Your opponent cannot target it with card effects this turn." Race numbering is this tree's, not
+## the printed bitmask: Fiend is race 3 (see CustomDuelOps.monster_race). The recipe comes from EXTRA_FUSION_RECIPES when
+## the pool lists it and from DARK_FUSION_RECIPES when it does not, so the two Evil HERO Fusions Dark Calling already
+## needed are legal targets here without a second table. A recipe that is not all concrete ids is skipped rather than
+## guessed at.
+static func _df_recipe(fid: int) -> Array:
+	var rec: Array = DARK_FUSION_RECIPES.get(fid, [])
+	if rec.is_empty():
+		rec = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+	for spec in rec:
+		if typeof(spec) != TYPE_INT:
+			return []
+	return rec
+
+
+## One entry per material: [loc, index, card_idx], loc 0 = a field zone index and 1 = a hand index. The Graveyard and the
+## Deck are NOT sources here: that is Dark Calling's (3699) clause, and the negative cell checks it.
+static func _df_sources(duel, p: int, fid: int) -> Array:
+	var recipe: Array = _df_recipe(fid)
+	if recipe.size() != 2:
+		return []
+	var out: Array = []
+	var used: Array = []
+	var first_idx: int = 0
+	for spec: int in recipe:
+		var found: Array = []
+		for zz in 5:
+			var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
+			if zx != 0 and not (("z:%d" % zz) in used) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx, spec, true, first_idx):
+				found = [0, zz, zx]
+				used.append("z:%d" % zz)
+				break
+		if found.is_empty():
+			for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+				var hx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
+				if not (("h:%d" % hi) in used) and _miracle_match(duel, hx, spec, false, first_idx):
+					found = [1, hi, hx]
+					used.append("h:%d" % hi)
+					break
+		if found.is_empty():
+			return []
+		if first_idx == 0:
+			first_idx = int(found[2])
+		out.append(found)
+	return out
+
+
+static func _df_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi)
+		var fid: int = CustomDuelOps.raw_id(duel, fidx)
+		if CustomDuelOps.monster_race(duel, fidx) != 3:
+			continue
+		if _df_sources(duel, p, fid).size() == 2:
+			out.append(fid)
+	return out
+
+
+static func _df_fuse(duel, p: int, fi: int) -> void:
+	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+	var srcs: Array = _df_sources(duel, p, fid)
+	if srcs.size() != 2:
+		return
+	var hand_ids: Array = []
+	var mat_idxs: Array = []
+	for src: Array in srcs:
+		mat_idxs.append(int(src[2]))
+		if int(src[0]) == 0:
+			CustomDuelOps.send_zone_to_gy(duel, p, int(src[1]))
+		else:
+			hand_ids.append(int(CustomDuelOps.raw_id(duel, int(src[2]))))
+	for hid: int in hand_ids:
+		var hgi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, hid)
+		if hgi >= 0:
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hgi, p, CustomDuelOps.LOC_GRAVE)
+	var sfi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+	if sfi < 0:
+		return
+	CustomDuelOps.record_fusion_check(duel, p, fid, mat_idxs)
+	CustomDuelOps.state(duel)["mf_keep"] = true
+	var df_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p)
+	CustomDuelOps.state(duel)["mf_keep"] = false
+	# "Your opponent cannot target it with card effects this turn": the engine's own per-zone flag for that, the one
+	# NET_FLAG_KEYS lists, set on the zone the monster actually landed in.
+	if df_z >= 0:
+		CustomDuelOps.set_zflag_net(duel, p, df_z, "untargetable_until_turn", CustomDuelOps.turn_number(duel))
