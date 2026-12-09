@@ -10271,7 +10271,18 @@ func _designate_window_open(duel, eng) -> bool:
 	var dv: Variant = duel.get("dialog_open")
 	if typeof(dv) != TYPE_DICTIONARY or (dv as Dictionary).is_empty():
 		return false
-	if int((dv as Dictionary).get("msg", -1)) in DESIGNATE_MSGS:
+	var _dmsg: int = int((dv as Dictionary).get("msg", -1))
+	if _dmsg in DESIGNATE_MSGS:
+		return true
+	# THE LIST OF 8 WAS FAR TOO SHORT. The pack's own text names about sixty designate windows - 95..168, including
+	# msg 107 "Designate the Spell card that you wish to destroy" and msg 129 "Select 1 face-up Trap card for
+	# destruction", which is exactly what the spells-1 lane hit on 1004/1009: the window opened, the feed did not
+	# recognise it, and the pump answered it. The text is the authority, not a hand-written list: a window whose
+	# loaded literal starts with "Designate" or "Select 1 ... for destruction" is a designate window.
+	var _dlit: String = str((dv as Dictionary).get("literal", "")).strip_edges()
+	if _dlit == "":
+		_dlit = _dlg_pack_text(_dmsg).strip_edges()
+	if _dlit.begins_with("Designate") or (_dlit.begins_with("Select 1") and _dlit.find("for destruction") >= 0):
 		return true
 	return int(eng.get("ui_target_selection_mask")) != 0
 
