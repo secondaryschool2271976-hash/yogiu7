@@ -313,7 +313,10 @@ func _run() -> void:
 		if part.begins_with("P1 "): p1 = part
 	var p0_ok := p0.find("z0:1520") >= 0
 	var p1_ok := p1.find("z0:81") >= 0
-	var box_ok: bool = seen or not hs
+	# A box that was never seen is a FAILURE, whatever the seat. The old form, `seen or not hs`, made the check
+	# vacuous in the default (non hot-seat) configuration: the cell reported PASS on runs where no box appeared.
+	# This cell is the red arm for the missing prompt on 1520; it must stay RED until a prompt exists.
+	var box_ok: bool = seen
 	for p in 2:
 		for z in 3:
 			if CustomDuelOps.zone_id(d, p, z) != 0:
