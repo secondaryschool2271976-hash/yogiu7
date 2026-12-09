@@ -9634,6 +9634,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  DESIGNATE window msg=%d literal='%s' -> clicking p%d loc%d i%d (card %d)" % [int(_designate_last["msg"]), _dlg_pack_text(int(_designate_last["msg"])), dsp, dsl, dsi, int(_designate_last["card"])])
 					elif _designate_clicking and not dwin:
 						_designate_clicking = false
+						# THE SLOT AS IT READ ON THE CLICK FRAME. "aimed at an empty slot" and "aimed at the right slot and the
+						# engine refused it" used to print identically (both showed card 65535 from the earlier frame), which
+						# cost the spells-2 lane a night on 1550 and 1213. 65535 here means the slot really was empty on the
+						# frame the window closed; a real id means the click landed on that card and the engine still declined.
+						print("  DESIGNATE click frame: slot p%d loc%d i%d raw_id=%d (%s)" % [dsp, dsl, dsi, CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi)), "empty slot on this frame" if CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi)) == 0xffff else "the card was under the cursor"])
 						var ddone: Dictionary = _designate_last
 						_designate_picks.pop_front()
 						_designate_used += 1
@@ -9645,6 +9650,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_designate_picks.pop_front()
 						_designate_used += 1
 						_designate_fed = 0
+						print("  DESIGNATE click frame (timeout): slot p%d loc%d i%d raw_id=%d" % [dsp, dsl, dsi, CustomDuelOps.raw_id(eng, eng.f5419b0(dsp, dsl, dsi))])
 						print("  DESIGNATE fed %d frame(s) of click to p%d loc%d i%d (card %d): the window never showed as an open dialog record (the port closes it inside one frame), so the click is the evidence, not a held window" % [int(stp.get("designate_frames", 30)), dsp, dsl, dsi, int(CustomDuelOps.raw_id(eng, dcard))])
 				# picks: [{"f": frame, "p": p, "loc": loc, "i": index}] click one cursor target on that frame only
 				for spick in stp.get("picks", []):
