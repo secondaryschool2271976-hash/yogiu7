@@ -763,6 +763,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	var fusion_summoned: bool = z >= 0 and z < 5 and CustomDuelOps.is_fusion_summon(duel, p & 1, z, cid)
 	if fusion_summoned:
 		CustomDuelOps.set_zflag_net(duel, p & 1, z, "fusion_summoned", true)
+		# The materials of THIS fusion, recorded once for every route. The custom 4/5-material path records them
+		# itself in _note_fusion_materials; a native Polymerization fusion reaches here and records nothing, so
+		# every reader of state["fused_ids"] (3215 Grandmerge's combined-Levels ATK, 3183 Wake Up's per-material
+		# bonus) summed an empty list and the clause contributed nothing. is_fusion_summon above is true for both
+		# routes (the engine sets zone bit 14; the custom path leaves a fusion check), which is why this is the one
+		# place that sees every fusion and nothing else. Guarded on the zone key so the custom path's own write,
+		# which also sets fused_normal and knight_bonus, is never reset to defaults by a second call.
+		if not (CustomDuelOps.state(duel).get("fused_ids", {}) as Dictionary).has(str(CustomDuelOps.zone_idx(duel, p & 1, z))):
+			CustomEffectsMonsters1._note_fusion_materials(duel, p & 1, z, cid)
 	if not flip_remote_skip:
 		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
