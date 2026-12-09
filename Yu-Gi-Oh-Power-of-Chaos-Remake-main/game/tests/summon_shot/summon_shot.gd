@@ -94,6 +94,8 @@ func _make_world() -> void:
 		vp.queue_free()
 		vp = null
 	duel = Duel.create(data_dir, game)
+	if OS.get_environment("SHOT_IDENT") == "1":
+		print("SHOTIDENT requested=%s loaded_image=%s rules_game=%s native_version=%s" % [game, str(duel.loaded_image_path), str(duel.rules_game) if "rules_game" in duel else "?", str(duel.native_version) if "native_version" in duel else "?"])
 	duel.apply_scenario({"hands": [[40, 81, 2500, 2694], []], "field": [[], []], "grave": [[], []], "lp": []})
 	var decks: Array[Dictionary] = []
 	for p in 2:
