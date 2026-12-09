@@ -177,8 +177,17 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $isTag = $env:GITHUB_REF -like 'refs/tags/v*'
           $tag = if ($isTag) { $env:GITHUB_REF_NAME } else { 'latest-build' }
+          # The version the player sees on the download page, from the same counter the build used. The fixed
+          # name stays published beside it: links to PowerOfChaos-Android.apk must not turn into a 404.
+          $apkName = ""
+          try { $apkName = (& python game/tools/version_scheme.py --apk-name).Trim() } catch { $apkName = "" }
+          if ([string]::IsNullOrWhiteSpace($apkName)) { throw "version_scheme.py --apk-name returned nothing; refusing to publish an unversioned asset" }
+          $apkVersioned = Join-Path $env:RUNNER_TEMP "android/$apkName"
+          Copy-Item -Path (Join-Path $env:RUNNER_TEMP "android/PowerOfChaos-Android.apk") -Destination $apkVersioned -Force
+          Write-Host "Android asset name: $apkName (fixed name PowerOfChaos-Android.apk kept as well)"
           $files = @(
             (Join-Path $env:RUNNER_TEMP "android/PowerOfChaos-Android.apk"),
+            $apkVersioned,
             (Join-Path $env:RUNNER_TEMP "android/PowerOfChaos-Android.apk.sha256"),
             (Join-Path $env:RUNNER_TEMP "android/ANDROID_RELEASE.json")
           )
