@@ -133,7 +133,7 @@ GREEN, and `field_2577_limit.json` did not get a run).
 | 1419 |Equip|Mask of the Accursed|native engine| **UNMEASURED** | - | equip designate window (prompt 101) needs a scenario-level `answers` entry; the earlier reds on this card were cells with no declared answer, not a card or tree fault (Update 4). Not yet re-run. |
 | 1420 |Equip|Mask of Brutality|native engine| **WORKS** | sp2_b14.json | +1000 on 40 (1400 -> 2400). Bonus measured, designate pick made by the end-of-cell pump. |
 | 1421 | Normal | Return of the Doomed | native engine | **NO CELL** | - | no cell exercises this card yet |
-| 1422 |Equip|Lightning Blade|native engine| **WORKS** | sp2_b14.json,sp2_b15.json | Warrior-only +800 on 40 (1400 -> 2200); control on the non-Warrior 7 leaves it at 800. Bonus measured, designate pick made by the end-of-cell pump. |
+| 1422 |Equip|Lightning Blade|native engine| **WORKS** | sp2_b14.json,sp2_b15.json,sp2_b18.json | Both halves of the card. Warrior 40 Celtic Guardian (EARTH): 1400 -> 2200, so +800 applies and the WATER clause does not. WATER 261 Little Swordsman of Aile (base 800): -> 1100, which is +800 and the -500 the card text puts on every WATER monster on the field. The +300 net a WATER monster shows is not a shortfall. Control on the non-Warrior 7 stays at 800, so the Warrior-only clause is real. Bonus measured, designate pick made by the end-of-cell pump. |
 | 1426 | Continuous | Jam Breeding Machine | native engine | **NO CELL** | jam.json | no cell exercises this card yet |
 | 1427 | Continuous | Infinite Cards | native engine | **NO CELL** | - | no cell exercises this card yet |
 | 1429 |Continuous|Card of Safe Return|native engine| **WORKS** | sp2_b11.json | The Shallow Grave (1159) Special Summons for both players from the GY and Card of Safe Return draws: deck 36 -> 35. My first claim (hand.count 7) was my own error - the activated card leaves the hand, so the hand ends at 6. |
@@ -419,3 +419,8 @@ back in the deck. **1539 Spiritualism stays UNMEASURED**: the window closes and 
 stays in its zone while p1's deck grows by one, so the cell cannot say what happened to the target.
 
 1213 Mystic Box needs two designate answers in one activation and is not yet run.
+
+1422 Lightning Blade is now measured on both halves of its own text: +800 to the equipped Warrior (40, EARTH,
+1400 -> 2200) and +800 with the -500 WATER penalty on 261 Little Swordsman of Aile (WATER, 800 -> 1100), in
+`sp2_b18.json`. The card's printed text carries the second clause, so the +300 a WATER monster nets is explained
+by the card, not a shortfall.
