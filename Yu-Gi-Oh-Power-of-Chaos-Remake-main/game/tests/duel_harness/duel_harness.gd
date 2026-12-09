@@ -8367,6 +8367,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var ebp_to: int = int(CustomDuelOps.phase(eng))
 				print("  STEP end_battle_phase p=%d from=%d ret=%s phase=%d | %s" % [ebp_p, ebp_from, str(ebp_ret), ebp_to, _state(eng)])
 				if step.has("expect_ret"):
+					_cov_note_asserted("act.end_battle_phase.ret")
 					_asserted += 1
 					_asserted_claim += 1
 					_sc_checks += 1
@@ -8374,6 +8375,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						failures += 1
 						print("  !! STEP end_battle_phase ret=%s, expected %s" % [str(ebp_ret), str(bool(step["expect_ret"]))])
 				if step.has("expect_phase"):
+					_cov_note_asserted("act.end_battle_phase.phase")
 					_asserted += 1
 					_asserted_claim += 1
 					_sc_checks += 1
@@ -11344,6 +11346,21 @@ func _count_declared(sc: Dictionary) -> void:
 		if str(a.get("kind", "")) == "set_phase":
 			_cov_declared += 1
 			_cov_forms.append("act.set_phase.read_back")
+		# end_battle_phase inside p16_steps (2026-12-10): the step asserts on expect_ret and expect_phase and
+		# neither is in the generic act list above, so both cells of zz_engine_gap_battle_phase read COVERAGE
+		# DECLARED UNDERCOUNTED (declared 1, asserted 3) - a count disagreement about the instrument, not a card
+		# verdict. Declared once per step that carries the key, named exactly as the assert site records it, so the
+		# print can name the claim rather than report a number.
+		if str(a.get("kind", "")) == "p16_steps":
+			for _ebp_st in (a.get("steps", []) as Array):
+				if typeof(_ebp_st) != TYPE_DICTIONARY:
+					continue
+				if str((_ebp_st as Dictionary).get("op", "")) != "end_battle_phase":
+					continue
+				for _ebk in ["expect_ret", "expect_phase"]:
+					if (_ebp_st as Dictionary).has(_ebk):
+						_cov_declared += 1
+						_cov_forms.append("act.end_battle_phase." + str(_ebk).substr(7))
 		# dialog_text (2026-12-09): the composed-sentence act asserts on expect_text, a scenario-level list of
 		# substrings, so its claims have to be counted here or the pre-flight refuses the cell as PF27.
 		if str(a.get("kind", "")) == "dialog_text" and sc.has("expect_text"):
