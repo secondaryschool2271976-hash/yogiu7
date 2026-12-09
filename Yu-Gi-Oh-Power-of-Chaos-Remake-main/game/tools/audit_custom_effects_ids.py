@@ -13,7 +13,8 @@
 import re, sys, glob, os
 ROUTING_FUNCS = {'can_activate', 'resolve', 'can_special_summon', 'special_summon', 'can_normal_summon'}
 
-base = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'duel', 'core')
+_pos = [a for a in sys.argv[1:] if not a.startswith('--')]
+base = _pos[0] if _pos else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'duel', 'core')
 mods = {}
 for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
     name = os.path.basename(f)
@@ -23,21 +24,22 @@ for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
     # the figure this tool exists to report, so strip #... before extracting. The fusion-key merge is printed as its
     # own figure instead of being added in, for the same reason: it is a different population.
     ids_body = re.sub(r'#[^\n]*', '', m.group(1)) if m else ''
-    ids = set(int(x) for x in re.findall(r'\b(\d{3,4})\b', ids_body)) if m else set()
+    ids = set(int(x) for x in re.findall(r'\b(\d{1,4})\b', ids_body)) if m else set()
     fusion_ids = set()
     h = re.search(r'static func handles\(cid: int\) -> bool:(.*?)\n\n', src, re.S)
-    extra = set(int(x) for x in re.findall(r'cid == (\d{3,4})', h.group(1))) if h else set()
+    extra = set(int(x) for x in re.findall(r'cid == (\d{1,4})', h.group(1))) if h else set()
     cf = re.search(r'const CONTACT_FUSION_RECIPES\s*:?=\s*\{(.*?)\n\}', src, re.S)
     ids_list = len(ids)   # the const IDS block itself, before the fusion merge
     fusion_new = 0
     if cf:
-        fusion_ids = set(int(x) for x in re.findall(r'^\s*(\d{3,4})\s*:', cf.group(1), re.M))
+        fusion_ids = set(int(x) for x in re.findall(r'^\s*(\d{1,4})\s*:', cf.group(1), re.M))
         fusion_new = len(fusion_ids - set(range(0))) - len(fusion_ids & ids) if False else len(fusion_ids - ids)
         ids |= fusion_ids
-    refs = set(int(x) for x in re.findall(r'cid == (\d{3,4})', src))
+    refs = set(int(x) for x in re.findall(r'cid == (\d{1,4})', src))
+    refs.discard(0)   # a switch label 0 is a table index, not a card id
     for arr in re.findall(r'cid in \[([^\]]*)\]', src):
-        refs |= set(int(x) for x in re.findall(r'\b(\d{3,4})\b', arr))
-    for lab in re.findall(r'^\t\t(\d{3,4}):', src, re.M):
+        refs |= set(int(x) for x in re.findall(r'\b(\d{1,4})\b', arr))
+    for lab in re.findall(r'^\t\t(\d{1,4}):', src, re.M):
         refs.add(int(lab))
     # Per-function attribution (second pass). Only the functions the router reaches through handles() count as a loss.
     routing = {}
@@ -45,10 +47,11 @@ for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
     parts = re.split(r'\nstatic func (\w+)\(', src)
     for i in range(1, len(parts), 2):
         fn, body = parts[i], parts[i + 1]
-        named = set(int(x) for x in re.findall(r'cid == (\d{3,4})', body))
+        named = set(int(x) for x in re.findall(r'cid == (\d{1,4})', body))
+        named.discard(0)
         for arr in re.findall(r'cid in \[([^\]]*)\]', body):
-            named |= set(int(x) for x in re.findall(r'\b(\d{3,4})\b', arr))
-        for lab in re.findall(r'^\t\t(\d{3,4}):', body, re.M):
+            named |= set(int(x) for x in re.findall(r'\b(\d{1,4})\b', arr))
+        for lab in re.findall(r'^\t\t(\d{1,4}):', body, re.M):
             named.add(int(lab))
         if fn in ROUTING_FUNCS:
             for n in named:
@@ -88,3 +91,86 @@ for name, d in mods.items():
 print(f"routing-loss total: {loss_total}")
 hook_only = sorted(set().union(*[d['hooks'] for d in mods.values()]) - set().union(*[set(d['routing']) for d in mods.values()]) - allreach)
 print(f"hook-only ids with no route (informational, they dispatch by event): {len(hook_only)}")
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2026-12-09: CLASS C PASS. The passes above answer one question: can the ROUTER reach this id. A card can be reached
+# outside the router. The engine calls a module helper at one specific moment - has_pierce at damage calculation,
+# normal_tribute_requirement_state when a tribute is counted, max_attacks when attacks are counted - and a card named
+# only inside such a helper works in exactly that situation and silently not in any other. Measured case: 3654 Evil HERO
+# Malicious Edge has no IDS row and no EFFECT_TABLE row, both printed clauses are implemented, and every "no handler"
+# test calls it dead. The passes above file its arms under "hook-only" because they are not routing functions, which
+# reads as legitimate. It is not the same thing: an `on_*` function is called by the engine on an event and needs no
+# route, while a helper runs only where something happens to call it. This pass separates the two and prints the call
+# sites, so the next audit does not rediscover these by hand.
+HOOK_PREFIX = 'on_'
+named_in = {}     # id -> set of (module file, function that names it)
+for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
+    mod = os.path.basename(f)
+    src = re.sub(r'#[^\n]*', '', open(f, encoding='utf-8').read())
+    parts2 = re.split(r'\nstatic func (\w+)\(', src)
+    for i in range(1, len(parts2), 2):
+        fn, body = parts2[i], parts2[i + 1]
+        got = set(int(x) for x in re.findall(r'cid == (\d{1,4})', body))
+        got.discard(0)
+        for arr in re.findall(r'cid in \[([^\]]*)\]', body):
+            got |= set(int(x) for x in re.findall(r'\b(\d{1,4})\b', arr))
+        for lab in re.findall(r'^\t\t(\d{1,4}):', body, re.M):
+            got.add(int(lab))
+        for n in got:
+            named_in.setdefault(n, set()).add((mod, fn))
+
+# Call sites of every function, production code only, so a HELPER-ONLY id can name the moment it runs.
+callers = {}
+for p in glob.glob(os.path.join(base, '..', '**', '*.gd'), recursive=True):
+    if '/tests/' in p:
+        continue
+    for ln, line in enumerate(open(p, encoding='utf-8', errors='ignore').read().split('\n'), 1):
+        code = line.split('#')[0]
+        if re.match(r'\s*(static )?func ', code):
+            continue
+        for m2 in re.finditer(r'\b([a-z_][a-z0-9_]*)\s*\(', code):
+            callers.setdefault(m2.group(1), []).append('%s:%d' % (os.path.relpath(p, os.path.join(base, '..', '..')), ln))
+
+
+def classify(cid):
+    if cid in allreach:
+        return 'ROUTED', ''
+    if cid not in named_in:
+        return 'NOWHERE', ''
+    fns = sorted(named_in[cid])
+    # ONE hook arm is enough: an on_* function is called by the engine on its event and needs no route, so a card with a
+    # hook arm works even when it is missing from IDS. Only a card with NO hook arm and NO route runs solely where a
+    # helper happens to be called - that is Class C. Measured both ways: 3184 has on_battle_end and on_destroyed beside
+    # its has_pierce arm and works; 3654 and 3704 have nothing but a helper arm and do not.
+    if any(fn.startswith(HOOK_PREFIX) for _, fn in fns):
+        return 'HOOK-ONLY', ', '.join('%s:%s' % x for x in fns)
+    ev = []
+    for mod, fn in [x for x in fns if not x[1].startswith(HOOK_PREFIX)]:
+        sites = callers.get(fn, [])
+        ev.append('%s:%s called from %s' % (mod, fn, ', '.join(sites[:5]) if sites else 'nothing'))
+    return 'HELPER-ONLY', ' | '.join(ev)
+
+
+print("")
+print("CLASS C, HELPER-ONLY (named outside the router and outside every event hook, so the clause runs only where that")
+print("helper is called: this is the shape a 'no handler' audit mislabels as dead):")
+c_count = 0
+for cid in sorted(named_in):
+    cls, ev = classify(cid)
+    if cls == 'HELPER-ONLY':
+        c_count += 1
+        print(f"    {cid}  {ev}")
+print(f"helper-only ids: {c_count}")
+
+for a in sys.argv[1:]:
+    if a.startswith('--ids='):
+        want = sorted(set(int(x) for x in re.findall(r'\b(\d{1,4})\b', open(a.split('=', 1)[1], encoding='utf-8').read())))
+        print("")
+        print(f"CLASSIFY {len(want)} id(s) from {a.split('=', 1)[1]} (ROUTED = the router asks it; HOOK-ONLY = an event")
+        print("hook names it; HELPER-ONLY = only a helper the engine calls at one moment names it; NOWHERE = no code).")
+        tally = {}
+        for cid in want:
+            cls, ev = classify(cid)
+            tally[cls] = tally.get(cls, 0) + 1
+            print(f"    {cid:5d}  {cls:11s} {ev[:200]}")
+        print("counts: " + ', '.join(f"{k}={v}" for k, v in sorted(tally.items())))
