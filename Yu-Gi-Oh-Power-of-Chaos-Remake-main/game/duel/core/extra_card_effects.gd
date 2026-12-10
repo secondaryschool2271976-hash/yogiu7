@@ -92,6 +92,7 @@ const EXTRA_FUSION_RECIPES := {
 	# materials with Polymerization was offered no target at all. Measured 2026-12-11: the list window never offered
 	# 3280 and the first material stayed on the field.
 	3280: [2555, 2557], # Elemental HERO Flame Wingman: "Elemental HERO Avian" + "Elemental HERO Burstinatrix"
+	3281: [3280, 2566], # Elemental HERO Shining Flare Wingman: "Elemental HERO Flame Wingman" + "Elemental HERO Sparkman"
 	3213: [SPEC_HERO, SPEC_FIRE], # Elemental HERO Nova Master: "1 \"Elemental HERO\" monster + 1 FIRE monster"
 	# 3200 and 3204 are the DARK and LIGHT members of the same printed shape 3213 (FIRE), 3250 (WIND), 3267 (EARTH)
 	# and 3260 (WATER) already have rows for. Both were unsummonable by any route: no row in EXTRA_FUSION_RECIPES,

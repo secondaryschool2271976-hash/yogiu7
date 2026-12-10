@@ -1,0 +1,174 @@
+{
+ "scenarios": [
+  {
+   "name": "3281 FGATE ROUTE CHECK: Fusion Gate route, Avian 2555 face-up at p0 zone 0 + Burstinatrix 2557 in hand -> Inferno Wing 3653 (a recipe already in the table) lands and both materials are banished",
+   "note": "Driven through the Fusion Gate route (act kind fgate2), one material face-up on the controller's field and the other in hand, because the hand-action menu route cannot fuse a field material (separate route defect). allow_open_prompt is declared: the summoned monster opens a window after it lands and that window is not the thing under test - the board is asserted before it.",
+   "allow_open_prompt": true,
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3653
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3653,
+    "p0.banish.has:2555": true,
+    "p0.banish.has:2557": true
+   }
+  },
+  {
+   "name": "3281 Shining Flare Wingman CLAIM: Fusion Gate route, Flame Wingman 3280 face-up at p0 zone 0 + Sparkman 2566 in hand -> Shining Flare Wingman 3281 lands and both materials are banished",
+   "note": "Driven through the Fusion Gate route (act kind fgate2), one material face-up on the controller's field and the other in hand, because the hand-action menu route cannot fuse a field material (separate route defect). allow_open_prompt is declared: the summoned monster opens a window after it lands and that window is not the thing under test - the board is asserted before it.",
+   "allow_open_prompt": true,
+   "field": [
+    [
+     {
+      "card": 3280,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2566
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3281
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3280,
+    "loc": "field",
+    "kind": "fgate2",
+    "taps": [
+     3280,
+     2566
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3281,
+    "p0.banish.has:3280": true,
+    "p0.banish.has:2566": true
+   }
+  },
+  {
+   "name": "3281 Shining Flare Wingman CLAIM with the card itself: Fusion Gate 1547 face-up at p0 zone 10, Flame Wingman 3280 at p0 zone 0 + Sparkman 2566 in hand -> 3281 still lands",
+   "note": "Driven through the Fusion Gate route (act kind fgate2), one material face-up on the controller's field and the other in hand, because the hand-action menu route cannot fuse a field material (separate route defect). allow_open_prompt is declared: the summoned monster opens a window after it lands and that window is not the thing under test - the board is asserted before it.",
+   "allow_open_prompt": true,
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     },
+     {
+      "card": 3280,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2566
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3281
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3280,
+    "loc": "field",
+    "kind": "fgate2",
+    "taps": [
+     3280,
+     2566
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3281,
+    "p0.banish.has:3280": true
+   }
+  },
+  {
+   "name": "3281 FALSIFIER: Flame Wingman 3280 + Burstinatrix 2557 is not the Shining Flare Wingman recipe, so p0.field.0 must NOT be 3281 - this cell has to go RED",
+   "note": "Control cell: it is the claim beside it with one material swapped, so it shows the claim can fail.",
+   "allow_open_prompt": true,
+   "role": "control",
+   "field": [
+    [
+     {
+      "card": 3280,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3281
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3280,
+    "loc": "field",
+    "kind": "fgate2",
+    "taps": [
+     3280,
+     2557
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3281
+   }
+  }
+ ]
+}
