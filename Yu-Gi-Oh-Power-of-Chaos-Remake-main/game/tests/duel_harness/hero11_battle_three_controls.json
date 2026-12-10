@@ -1,0 +1,202 @@
+{
+ "scenarios": [
+  {
+   "name": "3202 NEGATIVE ARM, A LOSING BATTLE ON p0's SEAT: against a NON-WATER 2400 the printed 2300 loses - 3202 is destroyed and p0 takes 100 (p0.lp 8000 -> 7900)",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "This is the other half of 3202's clause, and it is a real losing battle on the human seat: 2511 Armed Dragon LV5, WIND, atk 2400, Attack Position. The +1000 is WATER-only, so 2300 loses: 3202 is destroyed, p0.lp 7900, the defender survives and p1.lp stays 8000. p0 never takes the AI branch at duel_port_m.gd:1674-1690, so the declaration is fought and this verdict is the battle's, not the engine's AI's. The WATER arm is the sibling cell in hero11_battle_three.json. Two next_turn steps (turn 0 has no Battle Phase). allow_open_prompt because the attack op passes the engine's 'to Battle Phase?' window (msg 0xe5) and duel_harness.gd:10167-10169 credits no declared key on that branch.",
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7900,
+    "p1.lp": 8000,
+    "p0.grave.has:3202": true,
+    "p0.field.0": 0,
+    "p1.field.0": 2511
+   }
+  },
+  {
+   "name": "3184 CONTROL: the witness's assertion on a board with NO piercing clause - Millennium Golem (atk 2000, vanilla) destroys the same DEF 1000 monster, so p1.lp 7000 MUST NOT hold",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "PAIR to the 3184 witness. Same 2000 ATK, same 2572 Exiled Force in Defense Position, no piercing clause: the defender is destroyed and p1.lp stays 8000. The expect below is the witness's number, so a red here is the designed outcome and it is what proves the witness's 7000 came from the card. Two next_turn steps (turn 0 has no Battle Phase). allow_open_prompt because the attack op passes the engine's 'to Battle Phase?' window (msg 0xe5) and duel_harness.gd:10167-10169 credits no declared key on that branch.",
+   "role": "control",
+   "field": [
+    [
+     {
+      "card": 2609,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2572,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p1.grave.has:2572": true
+   }
+  },
+  {
+   "name": "3654 CONTROL: the witness's assertion on a board with NO piercing clause - Millennium Golem destroys Don Turtle (DEF 1200), so p1.lp 6600 MUST NOT hold",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "PAIR to the 3654 witness: same 3088 Don Turtle in Defense Position, an attacker with no piercing clause, destroyed with no damage. The expect is the witness's number, so a red is the designed outcome. Two next_turn steps (turn 0 has no Battle Phase). allow_open_prompt because the attack op passes the engine's 'to Battle Phase?' window (msg 0xe5) and duel_harness.gd:10167-10169 credits no declared key on that branch.",
+   "role": "control",
+   "field": [
+    [
+     {
+      "card": 2609,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6600,
+    "p1.grave.has:3088": true
+   }
+  },
+  {
+   "name": "3202 CONTROL: the witness's assertion against a NON-WATER 2400 - the +1000 is WATER-only, so p1.lp 7100 and the defender's destruction MUST NOT hold",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "PAIR to the 3202 witness: the same attacker against 2511 Armed Dragon LV5 (WIND, 2400). The expect below is the witness's claim, so a red here is the designed outcome and it is what proves the WATER battle was won by the clause. Two next_turn steps (turn 0 has no Battle Phase). allow_open_prompt because the attack op passes the engine's 'to Battle Phase?' window (msg 0xe5) and duel_harness.gd:10167-10169 credits no declared key on that branch. The 2617 destruction assertion is dropped from this arm: 2617 is not on the control board, so the fixture validator refuses it (PF20) and its red would name no cause. The witness's LP number and the surviving attacker are the two keys that must not hold.",
+   "role": "control",
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7100,
+    "p0.grave.has:3202": false
+   }
+  }
+ ]
+}
