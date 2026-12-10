@@ -1,0 +1,24 @@
+{
+ "scenarios": [
+  {
+   "name": "R-OP instrument: an st_native step naming an op that does not exist refuses the cell and stops the act, instead of falling through to the next step and producing a verdict",
+   "lang": "e",
+   "field": [[{"card": 3188, "zone": 0, "c": 0}], []],
+   "deck_top": [[2521], []],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {"op": "next_turn", "n": 2, "phase": 2},
+     {"op": "position", "p": 0, "z": 0},
+     {"op": "attack", "p": 0, "z": 0, "dz": -1, "frames": 165, "script_attack_windows": true}
+    ]
+   },
+   "auto_answer": -1,
+   "answers": [0],
+   "card": 3188,
+   "expect": {"p1.lp": 6000}
+  }
+ ]
+}

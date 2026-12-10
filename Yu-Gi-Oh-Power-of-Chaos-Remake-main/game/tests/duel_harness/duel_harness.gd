@@ -188,6 +188,11 @@ var _sc_refused_guard: String = ""
 ## GREEN with "UNCONSUMED DECLARATION (COUNT ONLY, nothing charged)" and the run exited 0 under --strict. A cell whose
 ## declared choice no window exercised measured nothing about the player's choice, so it is a third outcome, refused.
 var _sc_refused_decl: String = ""
+## R-OP (parent ruling 2026-12-10): an st_native step whose op does not exist ran nothing, so the act stopped
+## there and the cell is refused. It used to raise a guard and CONTINUE to the next step, so the act drove
+## whatever state the previous step left and the cell still got a verdict - a 3188 cell whose "position" step
+## did not exist attacked at full ATK and was read as "the halving does not fire".
+var _sc_refused_op: String = ""
 var _sc_unmeasured_count: int = 0
 var _sc_unmeasured_instrument: bool = false
 ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
@@ -2647,6 +2652,7 @@ func _run() -> void:
 		_sc_checks = 0
 		_ran_keys.clear()
 		_act_refused = false
+		_sc_refused_op = ""
 		_sc_wrong_dialect = false
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
 		_sc_cur = _sc_name
@@ -3300,6 +3306,12 @@ func _run() -> void:
 			# voice as R-AA/R-SENT/R-GA, so == REFUSED cells=N and the exit code see it without a second mechanism.
 			_refused_cells[_sc_name] = "R-DU :: %s" % _sc_refused_decl
 			_cell_bucket(_sc_name, "refused")
+		if _sc_refused_op != "":
+			# R-OP: an st_native step named an op that does not exist, so nothing ran and the act stopped. Registered
+			# in the same voice as R-DU/R-AA/R-SENT/R-GA: == REFUSED cells=N and the exit code see it, nothing charged.
+			# The BUCKET is set in the elif chain below, not here: bucketing here and letting the red/passed chain run
+			# afterwards bucketed the same cell twice (DOUBLE BUCKET), and a second bucket is a finding.
+			_refused_cells[_sc_name] = "R-OP :: %s" % _sc_refused_op
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
 		elif _cell_record_reason != "":
@@ -3309,6 +3321,8 @@ func _run() -> void:
 			_record_cells[_sc_name] = _cell_record_reason
 			if _cell_red:
 				_sc_record_red += 1
+		elif _sc_refused_op != "":
+			_cell_bucket(_sc_name, "refused")
 		elif _ua_here > 0:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
@@ -3344,6 +3358,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
 		elif _sc_refused_decl != "":
 			_cell_verdict = "REFUSED (R-DU: %s - a declared choice no window consumed, so the cell measured nothing about it)" % _sc_refused_decl
+		elif _sc_refused_op != "":
+			_cell_verdict = "REFUSED (R-OP: %s - neither a pass nor a card finding)" % _sc_refused_op
 		elif _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
@@ -10815,12 +10831,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 				continue
 			else:
-				print("  !! ST_NATIVE unknown op ", sop, " in '", name, "': the step ran nothing")
-				# META_SELFTEST_PATCH_0005: one guard, one failure. This pair was written twice, so a single bad step
-				# read guards=2 failed=2 in the trailer and over-reported failure_events.
-				_guard_raise("st-native-unknown-op")
-				failures += 1
-				continue
+				# PARENT RULING 2026-12-10: an unknown op REFUSES the cell and stops the act here. It used to raise a
+				# guard and then continue, so the act went on driving whatever state the previous step left and the
+				# cell still produced a verdict - a step that ran nothing must never leave a verdict behind.
+				print("  !! ST_NATIVE unknown op '%s' in '%s': the step ran nothing, so the act stops here and this cell is REFUSED (R-OP) - no fall-through to the next step and no verdict." % [sop, name])
+				_sc_refused_op = "op '%s' is not an st_native op, so the step ran nothing and the act stopped there" % sop
+				_act_refused = true
+				# The handler returned ON PURPOSE, by rule: _sc_ok must be true or the ABORTED rule (which exists to catch
+				# a GDScript error that killed the handler) charges this cell a second time for a refusal it already has.
+				_sc_ok = true
+				return
 			# drive the handler to completion (re-entrant, one step per frame) while answering prompts
 			if stp.get("dbg", false):
 				print("  ST_DBG pre-call action=", (eng.m.u32(0xa13408) >> 2) & 0xf, " loc=", eng.m.u8(0xa1340f) >> 1, " p=", eng.m.u8(0xa1340f) & 1, " z=", eng.m.u8(0xa13410), " index=", eng.m.u16(0xa13404), " zoneflag=%x" % eng.m.u8(DuelMem.zone(spp, eng.m.u8(0xa13410) + 5) + 6))
@@ -15045,7 +15065,7 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 			# stopped it already failed the cell and named the cause. Evaluating the expect here would measure the empty
 			# board the fixture failed to load, and adding ACT DID NOT ASSERT plus its guard on top counted one setup
 			# failure as three events and two guards. Print it and stop: not measured is not a verdict.
-			print("  !! ACT NEVER RAN: '%s' stopped at setup (the guard above names the cause); its expect is NOT evaluated - measuring the setup board is not a verdict, and the guard already failed the cell once." % name)
+			print("  !! ACT NEVER RAN: '%s' stopped at setup (the cause is printed above); its expect is NOT evaluated - measuring the setup board is not a verdict, and the guard already failed the cell once." % name)
 			return
 		_late_checks += 1
 		_cell_late += 1
