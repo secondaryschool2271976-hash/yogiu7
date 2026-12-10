@@ -581,7 +581,8 @@ Files: st_native.json (default game), st_native_kaiba.json.
 ### Where a window on an st_native act can be owned (measured 2026-12-10)
 
 A step's `frames` ARE the driver: the handler is re-entered once per frame by `eng.f53a400()` inside the step loop
-(`duel_harness.gd:9497-9530`). Ending a step's budget early does not leave a window open after the act. It leaves the
+(`duel_harness.gd:9892-9907` on release/1.4.1 at 34917606, `sret = eng.f53a400()` at :9906). Ending a step's budget
+early does not leave a window open after the act. It leaves the
 act INCOMPLETE, and idling afterwards does not finish it, because `_idle` runs duel frames and a duel frame does not
 re-enter the handler. Measured on the 3628 Disk Commander / Monster Reborn board at `frames: 30` and at `frames: 200`,
 each run twice, once with a post-act pump declared and once without: all four cells read `p0.field.0 = 0` and the
@@ -596,10 +597,12 @@ So only two kinds of window can survive an `st_native` act's steps, and neither 
   act option that reaches them is `tick_after`, not a post-act answer pass.
 
 The other half costs a run before anyone sees it: a step that declares only `dlg_ans` / `list_ans` / `ui_ans` does NOT
-make the prompt interactive. `sa_declared` is `stp.has("answers") or stp.has("list_picks")` (`duel_harness.gd:9489`),
-and with `auto_answer` left at 0 the port answers its own prompt, so the declared answer is never consumed and the cell
-reports `credited_dlg=0` next to `AUTO-ANSWERED PROMPT` lines. Declare `answers` / `list_picks` on the step, or
-`auto_answer: -1` on the act, when the question itself is what the cell measures.
+make the prompt interactive. `sa_declared` (`duel_harness.gd:9920` on release/1.4.1 at 34917606) counts SEVEN keys, not
+two - `answers`, `list_picks`, `designate`, `discard_pick`, `declare_picks`, `pick_ids`, `pile_picks` - and with
+`auto_answer` left at 0 the port answers its own prompt, so the declared answer is never consumed and the cell reports
+`credited_dlg=0` next to `AUTO-ANSWERED PROMPT` lines. A reader who takes a two-key version of that list as complete
+writes a cell with one of the five newer keys, believes it declares an answer, and gets the same false green. Declare
+one of the seven on the step, or `auto_answer: -1` on the act, when the question itself is what the cell measures.
 
 ### Same-turn rule for set traps (st_native)
 The guard against activating a trap on the turn it was set lives in the UI menu
