@@ -350,6 +350,12 @@ func name_of(internal_id: int, lang := "") -> String:
 	return text(card, "names", lang) if card else "?"
 
 
+## Filling a language field: leave the key out when there is no text, and never write null.
+## A missing key falls through to English in the line below. A key present with null returns null
+## here, and str(null) prints "<null>" on the card panel instead of any text.
+## A null is also invisible to a coverage check that counts absent keys: the card scores as covered
+## while showing nothing. The 231 extra cards with no Spanish description are missing the key, which
+## is the safe shape; copy that rather than "completing" the field with a null.
 func text(card: Dictionary, field: String, language := "") -> String:
 	if language == "":
 		language = Assets.text_language()
