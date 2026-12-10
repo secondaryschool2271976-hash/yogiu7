@@ -1,11 +1,13 @@
 {
  "scenarios": [
   {
-   "name": "0 IS BLUE-EYES: a blue-eyes search on the instance whose card id is 0 answers YES (it draws), and an EMPTY zone still answers NO",
+   "name": "0 IS NOT A BLUE-EYES: a blue-eyes search on the instance whose card id is 0 answers NO (nothing is drawn), and an EMPTY zone still answers NO",
    "lang": "e",
    "phase": 2,
    "hand": [
-    [],
+    [
+     1255
+    ],
     []
    ],
    "hand_exact": true,
@@ -15,12 +17,13 @@
     "card": 0,
     "substr": "blue-eyes",
     "draw_if_match": true,
-    "hand_expected": true,
+    "hand_expected": false,
     "empty_expected": false
    },
    "expect": {
     "p0.hand.count": 1
-   }
+   },
+   "note": "RE-CUT 2026-12-10 (second pass): 0 is an empty zone, not a card, and it sat in BLUE_EYES_IDS (custom_duel_ops.gd:68). The claim is now '0 is NOT a Blue-Eyes'. The hand starts with ONE unrelated card (1255) so hand.count has a DELTA: it stays 1 when the search answers NO, and becomes 2 if the predicate wrongly matches and draws. Proven able to move both ways on the same bytes - with 0 restored in the list the cell goes RED ('NAME_PROBE hand_matches=true but the cell declared false', hand.count 2 vs 1), with 0 removed it is GREEN asserted+1. draw_if_match stays true so a wrong match is drawn and visible."
   },
   {
    "name": "CONTROL: the same probe on a card that IS in another archetype (81 Red-Eyes, substr red-eyes) also answers YES, so the probe is not a constant no",
