@@ -56,8 +56,8 @@
    }
   },
   {
-   "name": "3628 clause 2 is once per DUEL, not once per turn: a second revival on a later turn draws nothing",
-   "note": "Two Monster Reborns, a turn boundary before each, and 3628 sent back to the GY in between, so the second revival is on turn 4 - a LATER turn than the first. The opening hand is 6 cards: minus two played Reborns = 4, plus the one draw of 2 = 6. A per-turn implementation would draw on the second revival too and land on 8, so this cell fails for per-turn and passes for per-duel. The log shows a dialog for the first revival and none for the second. THIS CELL IS THE CONTROL FOR THE ONCE-PER-DUEL FLAG. A separate 'flag pre-set' control cell was built and measured and deliberately NOT shipped, because the harness cannot express 'no window opened' for an st_native act (see the README gap of that name); the missing cell is a documented harness limitation, not an omission, and the property it would have proved is proved here instead by the later-turn revival. DISPLAY MODE: xvfb (X11), answers declared.",
+   "name": "3628 clause 2 (delta form): the card starts in the GY, is revived on turn 3 (draws 2), sent back, and revived AGAIN on turn 5 - the second revival lands it on the field and draws NOTHING",
+   "note": "Restructured so the claim has a delta: the opening field is EMPTY, so p0.field.0 0 -> 3628 can only hold if the second revival actually resolved. hand.count 6 is the once-per-DUEL half: two Reborns leave 4 in hand and only one draw of 2 happens; a per-turn implementation would land on 8. dlgseen is NOT used - measured at 5 on the old form because Monster Reborn's target pick is a dialog too, so it cannot express 'no window on the second revival'.",
    "hand": [
     [
      1008,
@@ -66,12 +66,7 @@
     []
    ],
    "field": [
-    [
-     {
-      "card": 3628,
-      "zone": 0
-     }
-    ],
+    [],
     []
    ],
    "act": {
@@ -82,12 +77,6 @@
     "phase": 2,
     "auto_answer": -1,
     "steps": [
-     {
-      "op": "send_gy",
-      "z": 0,
-      "p": 0,
-      "frames": 60
-     },
      {
       "op": "next_turn",
       "n": 2,
@@ -129,7 +118,13 @@
    "expect": {
     "p0.field.0": 3628,
     "p0.hand.count": 6
-   }
+   },
+   "grave": [
+    [
+     3628
+    ],
+    []
+   ]
   }
  ],
  "_note": "3628 Disk Commander clause 2. The once-per-Duel limit is proved by cell 2: the second revival is on turn 4, a later turn than the first, and its log carries a dialog for the first revival and none for the second. A separate 'flag pre-set' control cell was measured and then removed, not because it failed the card but because the harness cannot express it: with the flag spent and an answer declared, the answer goes unused (the prompt never opens, hand stays 5) and the unused declaration is a hard PUMP GAP red, while declaring expect_no_dialog with no answer is reported UNREAD for an st_native act. Both measurements are in the lane log /tmp/c_dc2_e.log and /tmp/c_dc2_f.log. DISPLAY MODE: xvfb (X11), answers declared."
