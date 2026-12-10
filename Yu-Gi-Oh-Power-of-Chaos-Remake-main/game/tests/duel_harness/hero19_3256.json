@@ -2,6 +2,7 @@
  "scenarios": [
   {
    "name": "3256 Masked HERO Furnace clause 1: reveal in hand, add Polymerization 1003 from the Deck, then discard the picked card (route: hand ignition, can_activate + resolve)",
+   "note": "One declared list pick, not two: the Deck holds a single legal search target (one legal candidate opens no window, by the standing rule), so the only window this card opens is the discard. The old declaration [0, 1] spent its first pick on that discard window and chose slot 0 - Furnace itself - which is why the card landed in the GY and the expected discard never did.",
    "hand": [
     [
      3256,
@@ -24,7 +25,6 @@
     "phase": 2
    },
    "list_picks": [
-    0,
     1
    ],
    "allow_open_prompt": true,
@@ -65,6 +65,7 @@
   },
   {
    "name": "3256 with Mask Change 3697 in the Deck: the search finds it now that the row exists (was inert for want of a row)",
+   "note": "One declared list pick, not two: the Deck holds a single legal search target (one legal candidate opens no window, by the standing rule), so the only window this card opens is the discard. The old declaration [0, 1] spent its first pick on that discard window and chose slot 0 - Furnace itself - which is why the card landed in the GY and the expected discard never did.",
    "hand": [
     [
      3256,
@@ -87,7 +88,6 @@
     "phase": 2
    },
    "list_picks": [
-    0,
     1
    ],
    "allow_open_prompt": true,
