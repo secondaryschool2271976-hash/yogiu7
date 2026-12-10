@@ -1,0 +1,162 @@
+extends SceneTree
+## Launcher gear panel geometry after the card code row left it: four cases, a 600 and a 1080 high
+## canvas, each one with and without an unlock snapshot. Run it twice, once per layout:
+##
+##   godot --headless --path game -s res://tests/launcher_settings_panel_layout_test.gd
+##   godot --headless --path game -s res://tests/launcher_settings_panel_layout_test.gd -- --mobile-controls=true
+##
+## What it holds down, so the arithmetic is not re-done by hand each time:
+## - the panel is one row shorter than the 604 (desktop) / 614 (phone) it was with the card code
+##   row, and one row pitch taller while a revert row exists, and it always fits the canvas;
+## - the last drawn row never crosses the footer separator and never leaves a dead band above it;
+## - the card code row is gone and the revert row answers only while SaveData.has_unlock_snapshot();
+## - the revert row's name at 16 px fits the label column, and the button's own label
+##   ("Restore my collection" from 1.4.1) at 12 px fits inside the button 1.4.1 sized for it, in
+##   Arabic, Spanish and English.
+##
+## The canvas height is asserted before anything is measured from it: if the root window refuses the
+## size, the run says so instead of measuring 800x600 four times and passing.
+## Exit code 1 on any failed check.
+
+var _fail := 0
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _check(name: String, ok: bool, detail := "") -> void:
+	print("%s %s%s" % ["ok  " if ok else "FAIL", name, "" if ok else " -> " + detail])
+	if not ok:
+		_fail += 1
+
+
+func _run() -> void:
+	var save: Node = root.get_node("/root/SaveData")
+	var controls: Node2D = load("res://scenes/launcher/launcher_controls.gd").new()
+	root.add_child(controls)
+	await process_frame
+	controls._open_panel(true)
+	var mobile: bool = controls._mobile_controls()
+	print("LAYOUT mode=%s base_pitch=%.0f row_top=%.0f screen=%s" % [
+		"mobile" if mobile else "desktop", controls._base_pitch(), controls._row_top(), str(controls._screen())])
+	var had: bool = save.data.has("pre_unlock")
+	var kept = save.data.get("pre_unlock")
+
+	# The card code lives on the main screen: the panel has neither its row nor its rect helper.
+	_check("the panel carries no card code row",
+		not controls.has_method("_code_row") and not controls.has_method("_code_rect"))
+
+	for height in [600, 1080]:
+		root.size = Vector2i(1152, height)
+		root.content_scale_size = Vector2i(540, height)
+		await process_frame
+		_check("%d high: the canvas really is %d high" % [height, height],
+			is_equal_approx(controls._screen().y, float(height)), str(controls._screen()))
+		for snapshot in [false, true]:
+			if snapshot:
+				save.data["pre_unlock"] = {}
+			else:
+				save.data.erase("pre_unlock")
+			var label := "%d/%s" % [height, "snapshot" if snapshot else "no snapshot"]
+			var panel: Rect2 = controls._panel_rect()
+			var last: int = controls._last_row()
+			var last_rect: Rect2 = controls._row_rect(last)
+			var sep: float = panel.end.y - 40.0
+			var gap := sep - last_rect.end.y
+			_check("%s: panel fits the canvas" % label,
+				panel.size.y > 0.0 and panel.size.y <= float(height) - 4.0, str(panel))
+			_check("%s: last row (%d) ends above the footer separator" % [label, last],
+				last_rect.end.y <= sep, "%s vs %.1f" % [str(last_rect), sep])
+			_check("%s: no dead band above the separator (gap %.1f)" % [label, gap],
+				gap >= 8.0 and gap <= 30.0, "%.1f" % gap)
+			_check("%s: last row is the backup row%s" % [label, " plus the revert row" if snapshot else ""],
+				last == controls._backup_row() + (1 if snapshot else 0), str(last))
+			if snapshot:
+				var revert: Rect2 = controls._revert_rect()
+				var answer: String = controls._hit(revert.get_center())
+				_check("%s: the revert row answers a press" % label, answer == "revert_unlock", answer)
+				_check("%s: the revert row sits inside the panel" % label,
+					panel.has_point(revert.position) and panel.has_point(revert.end), str(revert))
+			else:
+				var below: Vector2 = controls._control_rect(controls._backup_row() + 1).get_center()
+				var answer: String = controls._hit(below)
+				_check("%s: no revert row to press" % label, answer != "revert_unlock", answer)
+			if height == 1080:
+				var want: float = (614.0 if mobile else 604.0) if snapshot else (584.0 if mobile else 573.0)
+				_check("%s: panel is %.0f px tall" % [label, want],
+					is_equal_approx(panel.size.y, want), "%.1f" % panel.size.y)
+
+	# Neither state is clamped at 1080, so the difference is the revert row and nothing else.
+	root.size = Vector2i(1152, 1080)
+	await process_frame
+	save.data.erase("pre_unlock")
+	var without: float = controls._panel_rect().size.y
+	save.data["pre_unlock"] = {}
+	var with_snapshot: float = controls._panel_rect().size.y
+	_check("the revert row costs exactly one row pitch",
+		is_equal_approx(with_snapshot - without, controls._base_pitch()), "%.1f" % (with_snapshot - without))
+
+	# 0041: the revert control is the whole control column, the same shape as the Reset row above it.
+	var rev_box: Rect2 = controls._revert_rect()
+	var ctrl_box: Rect2 = controls._control_rect(controls._revert_row())
+	_check("the revert control is the whole control column",
+		is_equal_approx(rev_box.position.x, ctrl_box.position.x) and is_equal_approx(rev_box.size.x, ctrl_box.size.x),
+		"%s vs %s" % [str(rev_box), str(ctrl_box)])
+
+	# 0042: on a canvas narrower than the nominal panel the frame has to stay on screen.
+	var screen_now: Vector2 = controls._screen()
+	var panel_now: Rect2 = controls._panel_rect()
+	_check("the panel keeps a frame on a %.0f wide canvas" % screen_now.x,
+		panel_now.position.x >= controls.PANEL_MARGIN - 0.5 and panel_now.end.x <= screen_now.x - controls.PANEL_MARGIN + 0.5,
+		"%s on %s" % [str(panel_now), str(screen_now)])
+
+	# The widest selector value has to leave air before its chevrons, which sit 16 px in from the
+	# control box edges. On a narrow canvas this is what the panel's inner padding was eating.
+	var sel_box: Rect2 = controls._option_rect(5)
+	for text in ["Modern (Arab Duelists)", "Moderno (Arab Duelists)"]:
+		var sw := -1.0
+		if controls._font != null:
+			sw = controls._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var air := sel_box.size.x / 2.0 - 16.0 - sw / 2.0
+		print("SELECTOR %s at 16 px = %.1f px wide, air to chevron %.1f px" % [text, sw, air])
+		_check("selector value \"%s\" leaves air from its chevrons" % text, sw > 0.0 and air >= 6.0, "%.1f" % air)
+
+	# The revert label is drawn at 12 px inside the button 1.4.1 sized for it, so what has to hold is
+	# that the label fits that box, in the state where the box exists.
+	var box: Rect2 = controls._revert_rect()
+	var room: float = box.size.x - 8.0
+	print("REVERT BUTTON %.1f px wide, label room %.1f px" % [box.size.x, room])
+	for text in ["استعادة مجموعتي", "Restaurar colección", "Restore my collection"]:
+		var width := -1.0
+		if controls._font != null:
+			width = controls._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		# The numbers are printed whether the check passes or fails: a report that says "116 px in
+		# 119 px" is worth more than one that says the label is close to the edge.
+		print("LABEL %s at 12 px = %.1f px wide, room %.1f px" % [text, width, room])
+		_check("label \"%s\" fits the revert box" % text, width > 0.0 and width <= room,
+			"%.1f in %.1f - a width of 0 means the font did not resolve, not that the label is narrow" % [width, room])
+
+	# The row label names the row and is drawn at 16 px from x+36, so it has to clear the control box
+	# at CONTROL_X. Same rule: a zero width is a font failure, not a narrow label.
+	var label_room: float = controls.CONTROL_X - 36.0 - 8.0
+	print("ROW LABEL room %.1f px" % label_room)
+	for text in ["إلغاء فتح البطاقات", "Revertir desbloqueo", "Revert unlock"]:
+		var width := -1.0
+		if controls._font != null:
+			width = controls._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		print("ROW LABEL %s at 16 px = %.1f px wide, room %.1f px" % [text, width, label_room])
+		_check("row label \"%s\" fits its column" % text, width > 0.0 and width <= label_room,
+			"%.1f in %.1f - a width of 0 means the font did not resolve, not that the label is narrow" % [width, label_room])
+		# The rule above asks for 8 px of air; this is the fact the air is there to protect.
+		_check("row label \"%s\" stays clear of the control column" % text,
+			width > 0.0 and 36.0 + width <= controls.CONTROL_X,
+			"%.1f ends at %.1f, column starts at %.1f" % [width, 36.0 + width, controls.CONTROL_X])
+
+	if had:
+		save.data["pre_unlock"] = kept
+	else:
+		save.data.erase("pre_unlock")
+	controls.queue_free()
+	print("launcher settings panel layout: %d failed" % _fail)
+	quit(1 if _fail > 0 else 0)

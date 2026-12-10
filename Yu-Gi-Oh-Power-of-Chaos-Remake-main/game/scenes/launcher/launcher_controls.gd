@@ -7,7 +7,6 @@ extends Node2D
 signal changed
 signal exit_requested
 signal update_requested
-signal card_code_requested
 signal github_repo_requested
 var update_available := false
 ## Lo que el pie reserva abajo (release_footer.bottom_offset). El boton de actualizaciones se
@@ -45,6 +44,8 @@ const OUTLINE := DialogTheme.OUTLINE
 const CYAN := DialogTheme.CYAN
 const CYAN_SOFT := DialogTheme.CYAN_SOFT
 const PANEL_SIZE := Vector2(560, 588)
+const PANEL_MARGIN := 12.0      # aire entre el panel y el borde del lienzo cuando no cabe entero
+const PANEL_INSET := 4.0        # aire entre las filas y el borde interior del panel
 const ROW_TOP := 82.0             # primera fila bajo la cabecera del panel
 const ROW_PITCH := 43.0
 const CONTROL_X := 224.0          # columna de valores, alineada en todas las filas
@@ -244,11 +245,12 @@ func _settings_center() -> Vector2:
 	return Vector2(MARGIN + RADIUS, _screen().y - MARGIN - RADIUS)
 
 
-## Alto del panel segun su contenido: el alto de siempre mas la linea de aviso del modo. El pie
-## (separador y nota de traducciones) cuelga del borde inferior del panel, asi que al crecer el
-## panel el pie baja con el y no puede chocar con la ultima fila.
+## Alto del panel segun su contenido: una fila menos que antes (el codigo de carta se canjea desde
+## el boton de la pantalla principal), mas la fila de revertir cuando existe copia, mas la linea de
+## aviso del modo. El pie (separador y nota de traducciones) cuelga del borde inferior del panel, asi
+## que al crecer el panel el pie baja con el y no puede chocar con la ultima fila.
 func _panel_content_height() -> float:
-	return (590.0 if _mobile_controls() else 580.0) + ASPECT_HINT_PITCH
+	return (560.0 if _mobile_controls() else 549.0) + (_base_pitch() if _has_revert_row() else 0.0) + ASPECT_HINT_PITCH
 
 
 ## Alto maximo que cabe en el lienzo; si el contenido lo supera, solo entonces se aprieta el paso de fila.
@@ -256,8 +258,12 @@ func _panel_max_height() -> float:
 	return _screen().y - 4.0
 
 
+## Ancho del panel: su tamano nominal, salvo que el lienzo sea mas estrecho, y entonces el ancho del
+## lienzo menos un margen por lado. Con 560 fijos sobre un lienzo de 548 el marco se salia por los dos
+## bordes y el panel parecia correr de canto a canto sin marco; el marco es lo que lo separa del fondo.
 func _panel_rect() -> Rect2:
-	var panel_size := Vector2(560, minf(_panel_content_height(), _panel_max_height()))
+	var width := minf(PANEL_SIZE.x, _screen().x - PANEL_MARGIN * 2.0)
+	var panel_size := Vector2(width, minf(_panel_content_height(), _panel_max_height()))
 	return Rect2((_screen() - panel_size) / 2.0, panel_size)
 
 
@@ -265,12 +271,17 @@ func _row_top() -> float:
 	return 58.0 if _mobile_controls() else 62.0
 
 
+## Paso de fila con el que se dibuja el panel cuando cabe entero.
+func _base_pitch() -> float:
+	return 30.0 if _mobile_controls() else 31.0
+
+
 func _row_pitch() -> float:
-	var base := 30.0 if _mobile_controls() else 31.0
+	var base := _base_pitch()
 	var over := _panel_content_height() - _panel_max_height()
 	if over <= 0.0:
 		return base
-	return base - over / float(_code_row() + 1)
+	return base - over / float(_last_row() + 1)
 
 
 func _mobile_controls() -> bool:
@@ -289,27 +300,36 @@ func _backup_row() -> int:
 	return _reset_row() + 1
 
 
-func _code_row() -> int:
-	return _reset_row() + 2
+## La fila de revertir solo existe si hay copia de la coleccion anterior al codigo de
+## desbloqueo. El codigo de carta ya no tiene fila: se canjea desde el boton de la pantalla
+## principal, que abre el mismo dialogo.
+func _has_revert_row() -> bool:
+	return SaveData.has_unlock_snapshot()
+
+
+func _revert_row() -> int:
+	return _backup_row() + 1
+
+
+## Ultima fila que el panel dibuja hoy: la navegacion y el paso de fila terminan aqui.
+func _last_row() -> int:
+	return _revert_row() if _has_revert_row() else _backup_row()
 
 
 func _repo_row() -> int:
-	return _reset_row() + 3
+	return _last_row() + 1
 
 
-## Fila Codigo de carta: canjear; a un lado, pequeno, el boton para revertir el
-## desbloqueo por codigo, solo si hay copia de la coleccion anterior. No cambia el
-## resto del panel: reparte la misma fila, como Partida/Importar .pck.
-func _code_rect(choice: String) -> Rect2:
-	var box := _control_rect(_code_row())
-	if not SaveData.has_unlock_snapshot():
-		return box if choice == "card_code" else Rect2()
-	# Wide enough to say what it does. A 96 px box with an 11 pt label read as a stray icon at the
-	# bottom of the panel, which is why a player who needed it never found it.
-	var width := clampi(int(box.size.x * 0.42), 120, maxi(120, int(box.size.x) - 90))
-	if choice == "revert":
-		return Rect2(box.end.x - width, box.position.y, width, box.size.y)
-	return Rect2(box.position, Vector2(box.size.x - width - 6.0, box.size.y))
+## Fila Revertir: el control ocupa toda la columna de valores, la misma forma que la fila Reset de
+## arriba, asi que la fila se lee como rotulo a la izquierda y un solo objeto a la derecha.
+##
+## 1.4.1 dibujaba aqui una pastilla del 42% del ancho (suelo 120 px) con la etiqueta centrada y sin
+## recorte. Cabia la etiqueta arabe (107 px en 119) y no cabia la espanola (134) ni la inglesa (147):
+## las palabras se salian por los dos extremos redondeados y la pastilla desaparecia detras de ellas,
+## con lo que la fila se leia como una sola linea de texto. Un porcentaje que hoy encaja hay que
+## reajustarlo el dia que entre otra lengua; el ancho de la columna no.
+func _revert_rect() -> Rect2:
+	return _control_rect(_revert_row())
 
 
 ## Recursos por paquete .pck: Importar .pck sustituye el paquete (p. ej. para añadir Kaiba).
@@ -347,18 +367,23 @@ func _close_center() -> Vector2:
 
 
 ## Fila completa del panel: 0 = musica, 1..5 = selectores.
+## El marco va fuera del panel y el relleno dentro, asi que el relleno es lo que se aprieta cuando el
+## lienzo es estrecho: 18/14 px de relleno dejaban la columna de valores en 268 px sobre un lienzo de
+## 548 y el valor mas largo del panel ("Modern (Arab Duelists)") tocaba sus chevrones. Con 4 px la
+## columna vuelve a 292 sin mover el marco ni la columna de rotulos, que en espanol ya va justa.
 func _row_rect(row: int) -> Rect2:
 	var r := _panel_rect()
 	var pitch := _row_pitch()
 	var extra := ASPECT_HINT_PITCH if row > SLIDERS else 0.0
-	return Rect2(r.position.x + 18, r.position.y + _row_top() + row * pitch + extra, r.size.x - 36, pitch - 6)
+	return Rect2(r.position.x + PANEL_INSET, r.position.y + _row_top() + row * pitch + extra,
+			r.size.x - PANEL_INSET * 2.0, pitch - 6)
 
 
 ## Caja de valor de una fila, con la misma columna y anchura para musica y selectores.
 func _control_rect(row: int) -> Rect2:
 	var line := _row_rect(row)
 	var x := _panel_rect().position.x + CONTROL_X
-	return Rect2(x, line.get_center().y - 14.5, line.end.x - 14 - x, 29)
+	return Rect2(x, line.get_center().y - 14.5, line.end.x - PANEL_INSET - x, 29)
 
 
 func _slider_rect(row := 0) -> Rect2:
@@ -372,10 +397,8 @@ func _option_rect(row: int) -> Rect2:
 
 func _hit(pos: Vector2) -> String:
 	if panel_open:
-		if _code_rect("revert").has_point(pos):
+		if _has_revert_row() and _revert_rect().has_point(pos):
 			return "revert_unlock"
-		if _code_rect("card_code").has_point(pos):
-			return "card_code"
 		for choice in ["export_save", "import_save", "import_ydc", "export_ydc"]:
 			if _backup_rect(choice).has_point(pos):
 				return choice
@@ -476,12 +499,8 @@ func _input(event: InputEvent) -> void:
 				_focused_row = _backup_row()
 				_backup_choice = "export_ydc"
 				open_ydc_export()
-			"card_code":
-				_focused_row = _code_row()
-				_open_panel(false)
-				card_code_requested.emit()
 			"revert_unlock":
-				_focused_row = _code_row()
+				_focused_row = _revert_row()
 				_request_revert()
 			"menu":
 				pointer_mode = "menu"
@@ -509,9 +528,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_open_panel(false)
 	elif event.is_action_pressed("ui_up"):
-		_focused_row = wrapi(_focused_row - 1, 0, _code_row() + 1)
+		_focused_row = wrapi(_focused_row - 1, 0, _last_row() + 1)
 	elif event.is_action_pressed("ui_down"):
-		_focused_row = wrapi(_focused_row + 1, 0, _code_row() + 1)
+		_focused_row = wrapi(_focused_row + 1, 0, _last_row() + 1)
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		var step := -1 if event.is_action_pressed("ui_left") else 1
 		if _focused_row < SLIDERS:
@@ -524,9 +543,8 @@ func _input(event: InputEvent) -> void:
 			var choices := ["export", "import", "ydc", "export_ydc"]
 			_backup_choice = choices[wrapi(choices.find(_backup_choice) + step, 0, choices.size())]
 	elif event.is_action_pressed("ui_accept"):
-		if _focused_row == _code_row():
-			_open_panel(false)
-			card_code_requested.emit()
+		if _focused_row == _revert_row() and _has_revert_row():
+			_request_revert()
 		elif _focused_row == _backup_row():
 			if _backup_choice == "import":
 				_request_import_save()
@@ -896,6 +914,8 @@ func _confirm_revert() -> void:
 	queue_redraw()
 	if ok and is_instance_valid(Online) and Online.is_logged_in():
 		_push_reverted_collection()
+	# Sin copia, la fila de revertir deja de existir: el foco vuelve a la ultima fila real.
+	_focused_row = mini(_focused_row, _last_row())
 
 
 ## The account's stored collection has to match the reverted save, or the next session merges the
@@ -1123,8 +1143,6 @@ func _track_tooltip(point: Vector2) -> void:
 			if _row_rect(row).has_point(point):
 				key = SLIDER_KEYS[row] if row < SLIDERS else OPTION_KEYS[row - SLIDERS]
 				break
-		if key == "" and _row_rect(_code_row()).has_point(point):
-			key = "card_code"
 	elif key == "outside":
 		key = ""
 	if key != _tip_key:
@@ -1301,15 +1319,12 @@ func _draw_panel() -> void:
 	_round_rect(ydc_exp_box, STONE, 7, GOLD if ydc_exp_hot else Color(CYAN, 0.35))
 	var ydc_exp_label := "Export .ydc"
 	_label_mid(ydc_exp_label, ydc_exp_box.get_center() - Vector2(_font.get_string_size(ydc_exp_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x / 2.0, 0), 10, GOLD_LIGHT)
-	var code_box := _code_rect("card_code")
-	var code_hot := _hover == "card_code" or _focused_row == _code_row()
-	_label_mid(_tr("كود البطاقة", "Código de carta", "Card code"), Vector2(r.position.x + 36, code_box.get_center().y), 16, CYAN_SOFT)
-	_round_rect(code_box, Color(0.08, 0.22, 0.34, 0.92), 7, GOLD if code_hot else Color(CYAN, 0.55))
-	var code_label := _tr("أدخل كود البطاقة…", "Canjear código…", "Enter card code…")
-	_label_mid(code_label, code_box.get_center() - Vector2(_font.get_string_size(code_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 2.0, 0), 15, Color.WHITE if code_hot else GOLD_LIGHT)
-	if SaveData.has_unlock_snapshot():
-		var revert_box := _code_rect("revert")
-		var revert_hot := _hover == "revert_unlock"
+	if _has_revert_row():
+		var revert_box := _revert_rect()
+		var revert_hot := _hover == "revert_unlock" or _focused_row == _revert_row()
+		# La fila lleva su nombre a la izquierda, como todas las del panel: el rotulo dice de que es
+		# la fila y el boton dice que hace al pulsarlo.
+		_label_mid(_tr("إلغاء فتح البطاقات", "Revertir desbloqueo", "Revert unlock"), Vector2(r.position.x + 36, revert_box.get_center().y), 16, GOLD_LIGHT)
 		_round_rect(revert_box, Color(0.24, 0.04, 0.07), 7, GOLD if revert_hot else Color(GOLD, 0.35))
 		var revert_label := _tr("استعادة مجموعتي", "Restaurar colección", "Restore my collection")
 		_label_mid(revert_label, revert_box.get_center() - Vector2(_font.get_string_size(revert_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2.0, 0), 12, GOLD_LIGHT)

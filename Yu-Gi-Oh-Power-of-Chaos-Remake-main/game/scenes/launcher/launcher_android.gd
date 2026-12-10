@@ -143,7 +143,6 @@ func _ready() -> void:
 		Game._save_pending_changes()
 		get_tree().quit())
 	_controls.update_requested.connect(func() -> void: _release_footer.open_update())
-	_controls.card_code_requested.connect(_open_card_code)
 	_release_footer.bottom_offset = 32.0
 	_controls.footer_reserve = _release_footer.bottom_offset
 	add_child(_release_footer)
