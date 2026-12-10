@@ -15121,6 +15121,42 @@ func _turn_watch(data: String, sc: Dictionary) -> void:
 		print("  !! TW DEFECT op14 leaves a *_turn flag in the sender's numbering: skip_mp1_turn stored %d, expected %d (sender %d, receiver %d). The op23 translation never ran: op14 put the key in the holder first and the op23 receive path drops a key it already has (custom_duel_ops.gd:4646)." % [got_legacy, expect_norm, val, wB])
 		failures += 1
 
+	# --- the four keys that ALSO travel by CustomDuelOps.net_send_flag ---
+	# net_send_flag (custom_duel_ops.gd:1641) sends op 14 for a pflag and op 13 for a zflag through _net_flag_send,
+	# which has NO name form and NO sender turn - unlike set_pflag_net / set_zflag_net, which also send op 23 carrying
+	# the key name and the sender's turn. All four of these keys are in NET_FLAG_KEYS, so the op-23 path would norm
+	# them; the op-13/14 path cannot. PREDICTION, written before the run: each of the four arrives RAW (stored == the
+	# sender's value), and the receiver's own reader - which compares against its own turn_number() - then reads false
+	# on the turn the sender thinks it wrote. Measured on release/1.4.1 at 51671d0a: 4 of 4 RAW, with skip_mp1_turn
+	# (dual-carried) and a name-only probe key both NORMED in the same run as the control.
+	# THE ZONE TRAP, and a run that forgets it will look like a mechanism that is not firing: a zflag key lands
+	# NOWHERE while the zone is empty - both player slots read ABSENT - so the cell needs a card in the sender's zone
+	# (turn_watch_zone.json puts 2557 in p0 zone 0) before the op-13 half can be read at all. The pflag half needs no
+	# such board.
+	if bool(sc.get("tw_four_keys", false)):
+		for fk in ["no_battle_damage_turn", "no_effect_damage_turn", "unaffected_until_turn", "blaze_cannon_turn"]:
+			var fz: int = -1 if str(fk).begins_with("no_") else 0
+			var before: int = int(CustomDuelOps.pflags(db, 1).get(fk, -99)) if fz < 0 else int(CustomDuelOps.zflags(db, 1, 0).get(fk, -99))
+			CustomDuelOps.net_send_flag(da, 0, fz, str(fk), val)
+			for i in 4:
+				da.frame()
+				db.frame()
+			var stored: int = int(CustomDuelOps.pflags(db, 1).get(fk, -99)) if fz < 0 else int(CustomDuelOps.zflags(db, 1, 0).get(fk, -99))
+			var verdict := "NORMED" if stored == expect_norm else ("RAW sender numbering" if stored == val else "UNEXPECTED/ABSENT")
+			print("  TW NET_SEND_FLAG %s z=%d before=%d stored=%d expected_norm=%d sender=%d -> %s" % [str(fk), fz, before, stored, expect_norm, val, verdict])
+			if stored == val:
+				print("  !! TW FOUR KEY %s arrives in the SENDER's numbering via net_send_flag (op %d, no name form): stored %d, translated would be %d" % [str(fk), 13 if fz >= 0 else 14, stored, expect_norm])
+			else:
+				print("  !! TW FOUR KEY PREDICTION FAILED for %s: stored %d is not the sender value %d - the op-13/14 path normed it after all" % [str(fk), stored, val])
+		# the player-visible half, on the pflag key the damage path reads (custom_duel_ops.gd:506)
+		var pa_read: bool = int(CustomDuelOps.pflags(da, 0).get("no_effect_damage_turn", 0)) == int(CustomDuelOps.turn_number(da))
+		var pb_read: bool = int(CustomDuelOps.pflags(db, 1).get("no_effect_damage_turn", 0)) == int(CustomDuelOps.turn_number(db))
+		print("  TW FOUR KEY READER no_effect_damage_turn: A says protected=%s (turn %d) | B says protected=%s (turn %d) -> %s" % [
+			str(pa_read), int(CustomDuelOps.turn_number(da)), str(pb_read), int(CustomDuelOps.turn_number(db)),
+			"AGREE" if pa_read == pb_read else "DIVERGE on the same turn - the two clients disagree about the card's protection"])
+		if pa_read != pb_read:
+			print("  !! TW FOUR KEY VISIBLE: the owner's client says the effect damage is prevented this turn and the peer's says it is not")
+
 ## The card-level demonstration of the turn-number defect. Tribute Doll (2892) resolves
 ## `CustomDuelOps.set_zflag_net(duel, p, mz, "cannot_attack_turn", t)` (custom_effects_spells.gd:1777) with
 ## `t = turn_number(duel)` taken at resolve (:693), and `can_attack` denies the attack only while
