@@ -5214,6 +5214,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	if act_kind == "card_action":
+		# Core only. The dispatch below calls f53a400, the game's own card-action entry, which exists on the Core
+		# engine classes (duel_decl.gd:382, duel_port_f.gd:108) and NOT on NativeSessionEngine. Run against a Joey
+		# session the act died at its first call with "Invalid call. Nonexistent function 'f53a400' in base
+		# 'RefCounted (NativeSessionEngine)'", and because the abort lands before any expectation is registered the
+		# six reds that followed read like a card defect for hours. Refuse the act by name instead.
+		if CustomDuelOps.is_joey(eng):
+			print("  !! NOT MEASURABLE ON THIS ENGINE: CARD_ACTION calls f53a400, which has no native implementation on Joey - the cell fails here and this is not a card finding")
+			not_measurable += 1
+			_guard_raise("not-measurable-on-this-engine-cardaction")
+			failures += 1
+			_sc_ok = true
+			return
 		# Field card-menu dispatch, ported from the flip-census-b88 line (their card_action act kind,
 		# 62951c4 / 6f389d0): set the menu fields the way the UI does and call f53a400, the game's own
 		# card-action entry. action 1 with the field location is the position change / flip (f56ffe0).
