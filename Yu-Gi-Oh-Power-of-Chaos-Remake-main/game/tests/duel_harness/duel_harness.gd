@@ -15856,10 +15856,11 @@ func _turn_watch(data: String, sc: Dictionary) -> void:
 	# net_send_flag (custom_duel_ops.gd:1641) sends op 14 for a pflag and op 13 for a zflag through _net_flag_send,
 	# which has NO name form and NO sender turn - unlike set_pflag_net / set_zflag_net, which also send op 23 carrying
 	# the key name and the sender's turn. All four of these keys are in NET_FLAG_KEYS, so the op-23 path would norm
-	# them; the op-13/14 path cannot. PREDICTION, written before the run: each of the four arrives RAW (stored == the
-	# sender's value), and the receiver's own reader - which compares against its own turn_number() - then reads false
-	# on the turn the sender thinks it wrote. Measured on release/1.4.1 at 51671d0a: 4 of 4 RAW, with skip_mp1_turn
-	# (dual-carried) and a name-only probe key both NORMED in the same run as the control.
+	# them; the op-13/14 path cannot. UNTIL THE FIX the four arrived RAW (stored == the sender's value) and the
+	# receiver's own reader - which compares with == against its own turn_number() - read false on the turn the sender
+	# thinks it wrote: measured 4 of 4 RAW on release/1.4.1 at 51671d0a, and again on 0ff58794 through the single-key
+	# A/B cell net_raw_send.json. THE FIX IS IN (net_send_flag now sends the name form the setters send), so this cell
+	# now EXPECTS NORMED for all four.
 	# THE ZONE TRAP, and a run that forgets it will look like a mechanism that is not firing: a zflag key lands
 	# NOWHERE while the zone is empty - both player slots read ABSENT - so the cell needs a card in the sender's zone
 	# (turn_watch_zone.json puts 2557 in p0 zone 0) before the op-13 half can be read at all. The pflag half needs no
@@ -15875,10 +15876,10 @@ func _turn_watch(data: String, sc: Dictionary) -> void:
 			var stored: int = int(CustomDuelOps.pflags(db, 1).get(fk, -99)) if fz < 0 else int(CustomDuelOps.zflags(db, 1, 0).get(fk, -99))
 			var verdict := "NORMED" if stored == expect_norm else ("RAW sender numbering" if stored == val else "UNEXPECTED/ABSENT")
 			print("  TW NET_SEND_FLAG %s z=%d before=%d stored=%d expected_norm=%d sender=%d -> %s" % [str(fk), fz, before, stored, expect_norm, val, verdict])
-			if stored == val:
-				print("  !! TW FOUR KEY %s arrives in the SENDER's numbering via net_send_flag (op %d, no name form): stored %d, translated would be %d" % [str(fk), 13 if fz >= 0 else 14, stored, expect_norm])
+			if stored == expect_norm:
+				print("  TW FOUR KEY %s NORMED on the peer: stored %d is the translated value (sender %d, peer turn %d)" % [str(fk), stored, val, wB])
 			else:
-				print("  !! TW FOUR KEY PREDICTION FAILED for %s: stored %d is not the sender value %d - the op-13/14 path normed it after all" % [str(fk), stored, val])
+				print("  !! TW FOUR KEY %s REGRESSED: stored %d, expected the translated %d (sender %d) - net_send_flag is writing the sender's numbering again" % [str(fk), stored, expect_norm, val])
 		# the player-visible half, on the pflag key the damage path reads (custom_duel_ops.gd:506)
 		var pa_read: bool = int(CustomDuelOps.pflags(da, 0).get("no_effect_damage_turn", 0)) == int(CustomDuelOps.turn_number(da))
 		var pb_read: bool = int(CustomDuelOps.pflags(db, 1).get("no_effect_damage_turn", 0)) == int(CustomDuelOps.turn_number(db))
@@ -15895,8 +15896,8 @@ func _turn_watch(data: String, sc: Dictionary) -> void:
 	# unconditionally. MEASURED on release/1.4.1 at 51671d0a: the first half was WRONG (the op-23 path repairs a key
 	# op 14 put there: 2 -> 3), the second half held (3 -> 2). So the pair is ORDER-DEPENDENT, last writer wins, and the
 	# two writers disagree about the numbering: the setter's order happens to end on op 23, and any op-14 write for the
-	# same key that lands after it puts the peer back to the sender's numbering. That is why the cheap fix was not
-	# taken and why the durable shape is the one the code's own comment at :4171 asks for - op 23 alone for *_turn keys.
+	# same key that lands after it puts the peer back to the sender's numbering. THE FIX THAT LANDED IS THE DURABLE SHAPE
+	# this note pointed at - net_send_flag now sends op 23 alone - so BOTH orders below must converge to NORMED.
 	if bool(sc.get("tw_idem", false)):
 		var ik := "no_effect_damage_turn"
 		CustomDuelOps.pflags(db, 1).erase(ik)
@@ -15910,8 +15911,8 @@ func _turn_watch(data: String, sc: Dictionary) -> void:
 			da.frame()
 			db.frame()
 		var a_both: int = int(CustomDuelOps.pflags(db, 1).get(ik, -99))
-		print("  TW IDEM order op14 then op23: after_op14=%d after_op23=%d expected_norm=%d -> %s" % [a_raw, a_both, expect_norm,
-			"NORMED" if a_both == expect_norm else ("STILL RAW - the op23 path dropped the key op14 had already put there" if a_both == val else "UNEXPECTED")])
+		print("  TW IDEM order net_send_flag then setter: after_send=%d after_setter=%d expected_norm=%d -> %s" % [a_raw, a_both, expect_norm,
+			"NORMED" if a_both == expect_norm else ("STILL RAW - a raw write survived the setter" if a_both == val else "UNEXPECTED")])
 		CustomDuelOps.pflags(db, 1).erase(ik)
 		CustomDuelOps.set_pflag_net(da, 0, ik, val)
 		for i in 4:
@@ -15923,8 +15924,8 @@ func _turn_watch(data: String, sc: Dictionary) -> void:
 			da.frame()
 			db.frame()
 		var b_raw: int = int(CustomDuelOps.pflags(db, 1).get(ik, -99))
-		print("  TW IDEM order op23 then op14: after_op23=%d after_op14=%d expected_norm=%d -> %s" % [b_set, b_raw, expect_norm,
-			"NORMED" if b_raw == expect_norm else ("BACK TO RAW - op14 overwrote the translated value" if b_raw == val else "UNEXPECTED")])
+		print("  TW IDEM order setter then net_send_flag: after_setter=%d after_send=%d expected_norm=%d -> %s" % [b_set, b_raw, expect_norm,
+			"NORMED" if b_raw == expect_norm else ("BACK TO RAW - the bypass overwrote the translated value" if b_raw == val else "UNEXPECTED")])
 
 ## The card-level demonstration of the turn-number defect. Tribute Doll (2892) resolves
 ## `CustomDuelOps.set_zflag_net(duel, p, mz, "cannot_attack_turn", t)` (custom_effects_spells.gd:1777) with
@@ -16108,35 +16109,62 @@ func _net_raw_send(data: String, sc: Dictionary) -> void:
 		failures += 1
 		return
 	var key: String = str(sc.get("raw_key", "no_battle_damage_turn"))
-	var translated: int = t_b + (t_a - t_a)
-	CustomDuelOps.pflags(da, 0).erase(key)
-	CustomDuelOps.pflags(db, 1).erase(key)
-	CustomDuelOps.pflags(db, 0).erase(key)
-	CustomDuelOps.net_send_flag(da, 0, -1, key, t_a)
+	# raw_from 0 = the host writes (A -> B), 1 = the guest writes (B -> A). The receiver is p1 on its own
+	# machine in both directions, because decksB swaps the players.
+	var raw_from: int = int(sc.get("raw_from", 0))
+	var snd: Duel = da if raw_from == 0 else db
+	var rcv: Duel = db if raw_from == 0 else da
+	var t_s: int = t_a if raw_from == 0 else t_b
+	var t_r: int = t_b if raw_from == 0 else t_a
+	var translated: int = t_r + (t_s - t_s)
+	CustomDuelOps.pflags(snd, 0).erase(key)
+	CustomDuelOps.pflags(rcv, 1).erase(key)
+	CustomDuelOps.pflags(rcv, 0).erase(key)
+	CustomDuelOps.net_send_flag(snd, 0, -1, key, t_s)
 	for i in 8:
 		da.frame()
 		db.frame()
-	var raw_b: int = int(CustomDuelOps.pflags(db, 1).get(key, -1))
-	if raw_b < 0:
-		raw_b = int(CustomDuelOps.pflags(db, 0).get(key, -1))
-	print("  NR window f%d | A raw=%d turn_number=%d | B raw=%d turn_number=%d" % [f_used, da.m.u16(0xa133f0), t_a, db.m.u16(0xa133f0), t_b])
-	print("  NR net_send_flag sent %s=%d (sender turn %d); the peer holds %d, the translated value is %d" % [key, t_a, t_a, raw_b, translated])
-	CustomDuelOps.pflags(da, 0).erase(key)
-	CustomDuelOps.pflags(db, 1).erase(key)
-	CustomDuelOps.pflags(db, 0).erase(key)
-	CustomDuelOps.set_pflag_net(da, 0, key, t_a)
+	var raw_r: int = int(CustomDuelOps.pflags(rcv, 1).get(key, -1))
+	if raw_r < 0:
+		raw_r = int(CustomDuelOps.pflags(rcv, 0).get(key, -1))
+	print("  NR window f%d | A raw=%d turn_number=%d | B raw=%d turn_number=%d | sender=%s" % [f_used, da.m.u16(0xa133f0), t_a, db.m.u16(0xa133f0), t_b, "host" if raw_from == 0 else "guest"])
+	print("  NR net_send_flag sent %s=%d (sender turn %d); the peer holds %d, the translated value is %d" % [key, t_s, t_s, raw_r, translated])
+	CustomDuelOps.pflags(snd, 0).erase(key)
+	CustomDuelOps.pflags(rcv, 1).erase(key)
+	CustomDuelOps.pflags(rcv, 0).erase(key)
+	CustomDuelOps.set_pflag_net(snd, 0, key, t_s)
 	for i in 8:
 		da.frame()
 		db.frame()
-	var set_b: int = int(CustomDuelOps.pflags(db, 1).get(key, -1))
-	if set_b < 0:
-		set_b = int(CustomDuelOps.pflags(db, 0).get(key, -1))
-	print("  NR set_pflag_net sent %s=%d; the peer holds %d, the translated value is %d" % [key, t_a, set_b, translated])
-	var raw_diff: bool = raw_b != translated
-	var set_diff: bool = set_b != translated
-	print("  NR VERDICT net_send_flag=%s setter=%s | %s" % ["DIVERGES" if raw_diff else "clean", "DIVERGES" if set_diff else "clean", ("RED: net_send_flag leaves the peer at %d where the setter leaves %d (translated %d)" % [raw_b, set_b, translated]) if raw_diff else "no divergence at this window"])
+	var set_r: int = int(CustomDuelOps.pflags(rcv, 1).get(key, -1))
+	if set_r < 0:
+		set_r = int(CustomDuelOps.pflags(rcv, 0).get(key, -1))
+	print("  NR set_pflag_net sent %s=%d; the peer holds %d, the translated value is %d" % [key, t_s, set_r, translated])
+	var raw_diff: bool = raw_r != translated
+	var set_diff: bool = set_r != translated
+	print("  NR VERDICT net_send_flag=%s setter=%s | %s" % ["DIVERGES" if raw_diff else "clean", "DIVERGES" if set_diff else "clean", ("RED: net_send_flag leaves the peer at %d where the setter leaves %d (translated %d)" % [raw_r, set_r, translated]) if raw_diff else "no divergence at this window"])
 	if raw_diff:
 		failures += 1
+
+	# The two NON-_turn keys net_send_flag also carries: no_battle_dmg_to_controller (spells.gd:1547, 2548) and
+	# divine_evolved (spells.gd:1556, 2549). Both are in NET_FLAG_KEYS and _net_flag_turn_norm leaves a non-_turn
+	# value untouched, so the VALUE cannot change - the question is whether the NAME form lands where the raw op 13
+	# landed, on the same zone of the same peer. Run this with the fix in and with it out and compare the two lines:
+	# measured on 0ff58794, both keys land at 1 on the peer BOTH ways.
+	var zz: int = int(sc.get("raw_zone", tc_zone))
+	for ek in sc.get("raw_extra", []):
+		var ekey := str(ek)
+		CustomDuelOps.zflags(da, 0, zz).erase(ekey)
+		CustomDuelOps.zflags(db, 1, zz).erase(ekey)
+		CustomDuelOps.zflags(db, 0, zz).erase(ekey)
+		CustomDuelOps.net_send_flag(da, 0, zz, ekey, 1)
+		for i in 8:
+			da.frame()
+			db.frame()
+		var ev: int = int(CustomDuelOps.zflags(db, 1, zz).get(ekey, -99))
+		if ev < 0:
+			ev = int(CustomDuelOps.zflags(db, 0, zz).get(ekey, -99))
+		print("  NR EXTRA %s z=%d -> the peer holds %d (want 1)" % [ekey, zz, ev])
 
 func _turn_echo(data: String, sc: Dictionary) -> void:
 	ran += 1

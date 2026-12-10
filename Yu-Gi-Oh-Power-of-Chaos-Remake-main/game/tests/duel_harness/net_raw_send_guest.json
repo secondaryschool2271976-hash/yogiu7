@@ -1,0 +1,25 @@
+{
+ "scenarios": [
+  {
+   "name": "RED ARM guest->host: no_battle_damage_turn through net_send_flag vs set_pflag_net, guest writes, two Core clients",
+   "kind": "net_raw_send",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "tc_zone": 0,
+   "tc_frames": 6000,
+   "record_only": true,
+   "record_reason": "measurement of a flag the card writes and of both engines' can_attack answer for the same monster; it asserts the peer stores the translated value and that both machines decide alike, and declares no card-value claim",
+   "raw_key": "no_battle_damage_turn",
+   "tc_tp": 0,
+   "raw_from": 1
+  }
+ ]
+}
