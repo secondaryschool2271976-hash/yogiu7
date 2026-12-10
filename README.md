@@ -91,3 +91,7 @@ In the report, say for each mode whether it was run, how (harness scenario, full
   - `1`: LIGHT (ضوء) | `2`: DARK (ظلام) | `3`: WATER (ماء) | `4`: FIRE (نار) | `5`: EARTH (أرض) | `6`: WIND (رياح) | `7`: DIVINE (إلهي)
 - **الفصائل (`CustomDuelOps.monster_race`):**
   - `1`: Dragon | `2`: Zombie | `3`: Fiend | `4`: Pyro | `5`: Sea Serpent | `6`: Rock | `7`: Machine | `8`: Fish | `9`: Dinosaur | `10`: Insect | `11`: Beast | `12`: Beast-Warrior | `13`: Plant | `14`: Aqua | `15`: Warrior | `16`: Winged Beast | `17`: Fairy | `18`: Spellcaster | `19`: Thunder | `20`: Reptile | `24` (`0x18`): Divine-Beast
+
+## Ready-made ladder decks and their validator (2026-12-10)
+
+`game/tools/build_new_ladder_decks.py` composes the 96 ready-made ladder decks in `game/assets/decks/new_ladder.json`, and `tests/new_ladder_validate.tscn` checks them in the client. The validator reports fails=26 against the merged pack: 24 are ORIG for original ladder deck files that are not in the pack, and 2 are PICK failures that also fail on the base registry. Neither is evidence of a broken pack.
