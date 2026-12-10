@@ -2645,6 +2645,8 @@ func _run() -> void:
 		var _a_before: int = _asserted
 		var _g_before: int = guard_failures
 		_scenario(data, sc)
+		if _arg("rng-witness", "0") != "0":
+			_rng_witness(_cur, "after-cell", _sc_name)
 		# DECLARE_PICKS VERDICT, once per scenario and only here. A declaration nothing ever asked for is a cell that
 		# cannot go red, so it must be reported - but only after the act and every pump have had their chance, or a
 		# window that opens later (Legend of Heart's once-per-turn) is named unused before it exists. The pump used to
@@ -3399,6 +3401,27 @@ func _filler() -> PackedInt32Array:
 	for i in 40:
 		out.append(2521 + (i % 2))
 	return out
+
+
+## RNG WITNESS (--rng-witness=1): the effect RNG's state at two named instants, so "the declared seed does not
+## determine the toss" is two numbers on a page instead of an inference. custom_rng is a per-duel MsvcRand
+## (custom_duel_ops.gd:1975) and reseeds counts how many times reseed_custom_rand has overwritten it from
+## (turn, phase) inside this cell. Off by default: a corpus log is unchanged unless the flag is given.
+## THE CELL NAME IS A PARAMETER AND NOT READ FROM A MEMBER: the harness keeps it in a local inside the cell loop
+## (`var _sc_name := ...`), which a method cannot see - a first cut of this witness named _sc_name directly and the
+## whole script failed to parse. Each call site passes the name it already holds.
+func _rng_witness(duel, tag: String, sc_name: String) -> void:
+	if duel == null:
+		print("  RNG WITNESS [%s] cell=%s no duel" % [tag, sc_name])
+		return
+	var st: Dictionary = CustomDuelOps.state(duel)
+	var r: Variant = st.get("custom_rng", null)
+	var hold: String = "unset" if r == null else str(int(r.holdrand))
+	var t: int = CustomDuelOps.turn_number(duel)
+	var ph: int = -1
+	if not (duel is JoeyPresentationAdapter):
+		ph = (int(duel.m.u8(0xa133f2)) >> 1) & 7
+	print("  RNG WITNESS [%s] cell=%s holdrand=%s turn=%d phase=%d reseeds=%d pin=%s" % [tag, sc_name, hold, t, ph, int(st.get("rng_reseeds", 0)), str(st.get("rng_pin", "none"))])
 
 
 func _scenario(data: String, sc: Dictionary) -> void:
@@ -4494,6 +4517,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomDuelOps.discard_hand_slot(eng, chp_e, 0, 0)
 		print("  CLEAR_HAND scenario p%d (engine p%d) -> %s" % [chp, chp_e, _state(eng).substr(0, 140)])
 	var p: int = int(act.get("p", 0))
+	if _arg("rng-witness", "0") != "0":
+		_rng_witness(duel, "before-act", name)
 	if sc.has("rng_seed"):
 		# Siembra el generador de efectos (custom_rand) para que la tirada de dado del escenario sea conocida.
 		# No sustituye la tirada: dice_roll sigue siendo el unico camino, solo con la secuencia sembrada.
