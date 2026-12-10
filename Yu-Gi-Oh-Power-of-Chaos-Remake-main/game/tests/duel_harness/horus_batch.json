@@ -94,7 +94,7 @@
    "list_picks": [
     0
    ],
-   "_note": "resolving green, not a picking green - the effect chose its own card, the log prints UNUSED DECLARATION with no list window"
+   "note": "resolving green, not a picking green - the effect chose its own card, the log prints UNUSED DECLARATION with no list window"
   },
   {
    "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
