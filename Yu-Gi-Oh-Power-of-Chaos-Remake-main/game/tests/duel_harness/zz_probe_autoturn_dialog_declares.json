@@ -1,0 +1,31 @@
+{
+ "scenarios": [
+  {
+   "name": "AUTOTURN-DLG-DECLARES: an auto_turn cell that answers the engine's own dialog declares that answer",
+   "note": "Instrument for the auto_turn declaration path (parent order 2026-12-11). Same board as sechste_cells SEC-B; the act is auto_turn with dlg_ans 1, so the dialog branch runs and the engine's Yes/No offer is answered from inside the turn flow. WHAT IT INSTRUMENTS IS THE ANSWERS LINE, not the verdict: without the auto_turn declaration patch the cell is REFUSED (R-AA) with 'declared answers=0, consumed dlg=0' even though a dialog was answered; with it the same cell prints declared_answers>0 and credited_dlg>0 (measured 0 -> 1011 before patch 30 collapsed the re-offer loop, 0 -> 7 after it). WHY ITS EXPECT IS RED: the card's own claim is p1.grave.count 2, and this route reaches only 1 - the ignition body lives in CustomEffectsMonsters2.resolve, which the harness never enters (NOTES 11.105.1). The cell therefore reads RED for the card and that RED is not a card finding; it becomes measurable only when the chain is reachable from the harness.",
+   "field": [
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 1200,
+    "dlg_ans": 1,
+    "list_ans": 0,
+    "watch_p": 1,
+    "watch_z": 0
+   },
+   "expect": {
+    "p1.grave.count": 2
+   }
+  }
+ ]
+}
