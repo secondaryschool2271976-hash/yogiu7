@@ -837,7 +837,7 @@ func _draw_kaiba_option(rect: Rect2, index: int) -> void:
 		var size := Vector2(glow.get_width(), glow.get_height() / 6)
 		draw_texture_rect_region(glow, Rect2(center - size / 2, size), Rect2(0, frame * size.y, size.x, size.y))
 	var planet := _tex("planet")
-	if planet:
+	if planet and glow:
 		var q := maxi(counter - 128, 0) if counter > 0 else 256
 		var cell := Vector2(planet.get_width() / 12, planet.get_height())
 		var scaled: Vector2 = _blend.at(["planet", index], Vector2(DuelVisualMath.trunc_div((DuelVisualMath.trunc_div(DuelVisualMath.cos_fx(q / 2), 64) + 256) * int(cell.x), 256), int(cell.y) * q / 256))

@@ -2310,6 +2310,7 @@ func _draw_swap_composition(canvas: CanvasItem) -> void:
 				Rect2((int(command.value)-1)*pitch, 0, pitch, strip.get_height()), tint)
 			continue
 		var texture := _script_tex("kaban_swap", int(command.index))
+		if texture == null: continue
 		if game == "kaiba" and command.has("group"):
 			var numbers: Array = commands.filter(func(op: Dictionary) -> bool: return op.kind == "number" and op.group == command.group)
 			if not numbers.is_empty():
@@ -3004,7 +3005,7 @@ func _move_card(zone: String, index: int, dest: int) -> void:
 func _open_sort(at := Vector2(-1, -1)) -> void:
 	var bg := _script_tex("filter", 0)
 	var pos := Vector2(800 - 31 - 385, 32)
-	if at.x >= 0:
+	if at.x >= 0 and bg != null:
 		pos = Vector2(int(at.x) - bg.get_width() / 2, int(at.y) - bg.get_height() / 2)
 	var d := PocDialog.new(bg, pos)
 	d.cancel_id = "cancel"
@@ -3032,7 +3033,8 @@ func _open_sort(at := Vector2(-1, -1)) -> void:
 	if at.x >= 0 and preload("res://core/duel_input.gd").pointer_motion(game):
 		# 45fff0 (opcion DAT_005aed20+0xef5, activa por defecto)
 		var first: Texture2D = _script_tex(SORT_BUTTONS[0][1], 0)
-		_glide = {"from": _mouse, "delta": pos + SORT_POS.get(game, SORT_POS.yugi)[0] + first.get_size() / 2.0 - _mouse,
+		var first_half := first.get_size() / 2.0 if first != null else Vector2.ZERO
+		_glide = {"from": _mouse, "delta": pos + SORT_POS.get(game, SORT_POS.yugi)[0] + first_half - _mouse,
 				"k": 0, "at": _mouse}
 
 
