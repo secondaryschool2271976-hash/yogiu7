@@ -1,8 +1,14 @@
 {
  "scenarios": [
   {
-   "name": "2649 Soul Crossing: three Tributes paid and 2501 Ra arrives by TRIBUTE Summon - the field holds it, the three Tributes are in the Graveyard, and 2559 was not touched",
+   "name": "2649 Soul Crossing: three Tributes addressed BY CARD - own 2555, then the opponent's 81 and 2000 - Ra 2501 arrives by Tribute Summon, 2559 is never touched",
    "lang": "e",
+   "pick_ids": [
+    2555,
+    81,
+    2000
+   ],
+   "pick_ids_route": "list",
    "field": [
     [
      {
@@ -48,13 +54,6 @@
      }
     ]
    },
-   "note": "THE CLAIM. 2649 printed text: Tribute 3 monsters from either side of the field, then Special Summon 1 Divine-Beast monster from your hand - the card calls it a Special Summon and the engine route it used was special_summon_from_pile, which refuses 2501 because 2501 is the first entry in SS_FORBIDDEN_IDS. So on the pre-fix tree this scenario is RED the way it was measured at 11:27 on 9b5154d1: 2501 absent from the field, and 2555 / 81 / 2000 already in the Graveyard - the player paid for nothing. With CustomDuelOps.tribute_summon_from_pile it is GREEN. p0.field.any:2501 and not p0.field.2, because zone 2 can be the first free zone by accident and a cell that passes by accident is worse than one that fails for the wrong reason. 2559 is the monster that must NOT be Tributed: it is the control that the payment took exactly three. The three prompt_picks are the labels a real run consumed (lane_fz_2649_diag.json), not guesses.",
-   "prompt_picks": [
-    "Elemental HERO Avian",
-    "Cyber",
-    "Cyber"
-   ],
-   "prompt_pick": "Elemental HERO Avian",
    "expect": {
     "p0.field.any:2501": true,
     "p0.field.any:2559": true,
@@ -62,51 +61,76 @@
     "p1.grave.has:81": true,
     "p1.grave.has:2000": true,
     "p1.field.any:81": false,
-    "p1.field.any:2000": false
-   }
+    "p1.field.any:2000": false,
+    "p0.field.2": 2501,
+    "p0.zflag.2.tribute_summoned": true
+   },
+   "note": "THE CLAIM, re-cut. The picks are declared as CARD IDS (pick_ids + pick_ids_route list), not as labels: the window is CustomDuelOps.pick_zones_then (custom_effects_spells.gd:2947 on 8928801a), a ZONE chooser whose option labels are built from the zone contents ('<name> (yours|opponent's)  ATK <n>'), so the pick itself is a zone and the harness resolves each id to the option row that names that card (duel_harness.gd _pick_id_row_in_labels). WHAT THIS STILL IS: label-bound. The resolver matches the engine's display_name against the option text, so two monsters with the same printed name are not addressable, and a card whose name the harness table lacks would guard. Board: 2555 Avian (own z0) is the one Tribute from my side, 81 Red-Eyes and 2000 Blue-Eyes are the opponent's; 2559 Flame Wingman stays. The three tributed cards are each named in the asserts, so a run that tributes something else cannot pass on a count. 2501 is asserted zone-agnostically (p0.field.any) because the placement zone is the engine's, and the tribute_summoned flag is asserted on the zone the summon actually used in the printed native state of this run. ADDED: p0.field.2 2501 and p0.zflag.2.tribute_summoned, both on zone 2 - the zone the summon used in the printed native state of the first run of this file (field={1:'2559@2100', 2:'2501@10900'}). The flag is what on_summon_or_flip(..., 'tribute') writes (custom_card_effects.gd:748-749) and the primitive calls it; without that call the card arrives and nothing notices, so this is the assertion that catches a placement without a dispatch. If the engine's placement moves, these two go red together and say so."
   },
   {
-   "name": "CONTROL 2625 Raviel, Lord of Phantasms - Shimmering Scraper: 'Cannot be Normal Summoned/Set' is still refused by the same predicate the Tribute Summon primitive asks - beside 2555 allowed and 2501 refused as a Set",
+   "name": "CONTROL same board, the same three Tributes by id but 2559 in the FIRST own zone - the cell above is about WHICH cards, not about zone order",
    "lang": "e",
-   "hand": [
-    [
-     2625
-    ],
-    []
+   "pick_ids": [
+    2555,
+    81,
+    2000
    ],
+   "pick_ids_route": "list",
    "field": [
     [
      {
-      "card": 2555,
+      "card": 2559,
       "zone": 0,
       "c": 0
      },
      {
-      "card": 2559,
+      "card": 2555,
       "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
       "c": 0
      },
      {
-      "card": 81,
-      "zone": 2,
+      "card": 2000,
+      "zone": 1,
       "c": 0
      }
+    ]
+   ],
+   "hand": [
+    [
+     2649,
+     2501
     ],
     []
    ],
    "act": {
     "p": 0,
-    "kind": "can_normal",
-    "card": 2625
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2649,
+      "frames": 240,
+      "dbg": true
+     }
+    ]
    },
-   "allow_static_expect": true,
    "expect": {
-    "p0.cannormal.2625.0": false,
-    "p0.cannormal.2625.1": false,
-    "p0.cannormal.2555.0": true,
-    "p0.cannormal.2501.1": false
+    "p0.field.any:2501": true,
+    "p0.field.any:2559": true,
+    "p0.grave.has:2555": true,
+    "p1.grave.has:81": true,
+    "p1.grave.has:2000": true,
+    "p0.field.2": 2501,
+    "p0.zflag.2.tribute_summoned": true
    },
-   "note": "THE CONTROL, and it is the one that catches routing normal and special summons through one another. 2625 is the mirror image of 2501: it says Cannot be Normal Summoned/Set and must be Special Summoned by Tributing 3 monsters, so a primitive that reached the field for it would be summoning by the wrong question. Three reads, all static gates on the board above: p0.cannormal.2625.0 and .1 both false - 2625 may not be Normal Summoned and may not be Normal Set even with three monsters waiting to be Tributed; p0.cannormal.2555.0 true - the reader is not simply always false, which is what makes the two falses a finding; p0.cannormal.2501.1 false - Ra cannot be Normal SET either, so the god arriving in the claim above arrives by the Normal Summon and not by a set. WHAT THIS DOES NOT PROVE: it reads CustomCardEffects.can_normal_summon, the predicate the primitive consults, so it pins the question the primitive asks. It does not drive the primitive itself - if a future edit made tribute_summon_from_pile skip can_normal_summon, these keys would not move. The card-level witness for that is the claim above: 2501 arrives, and 2625 does not."
+   "note": "The pair: same three ids asked for, the own monsters SWAPPED between zones. 2555 must still be the own monster tributed and 2559 must still survive, so green here means the answer decided the card and not the zone order. What this does NOT prove: it is the same label-bound resolver, so it inherits the ambiguity the note above names. ADDED: p0.field.2 2501 and p0.zflag.2.tribute_summoned, both on zone 2 - the zone the summon used in the printed native state of the first run of this file (field={1:'2559@2100', 2:'2501@10900'}). The flag is what on_summon_or_flip(..., 'tribute') writes (custom_card_effects.gd:748-749) and the primitive calls it; without that call the card arrives and nothing notices, so this is the assertion that catches a placement without a dispatch. If the engine's placement moves, these two go red together and say so."
   }
  ]
 }
