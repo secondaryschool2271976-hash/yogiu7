@@ -1301,6 +1301,84 @@ static func display_name(_duel, cid: int) -> String:
 	return str(db.name_of(cid))
 
 
+## Copy bindings (2026-12-10): a zone holding a COPIER whose field-activated effects are dispatched under another
+## card's id. Legendary Knight Hermos (3502) wrote this for itself first; Neo-Spacian Dark Panther (3243) is the
+## second copier, so the table and the predicates live here, in the module both readers already call.
+##   key    - the zone flag holding the copied card id
+##   until  - the zone flag holding the last turn the binding may be live
+##   expiry - "turn": live while turn_number(duel) <= until (Hermos: "until the End Phase of your next turn")
+##            "end_phase": live only for the turn it was written, and SWEPT by clear_end_phase_copy_bindings at the
+##            End Phase (Dark Panther: "until the End Phase"). The sweep is the mechanism; the same-turn comparison in
+##            copy_binding is the second line, so a key that survives a missed sweep is unreadable rather than live.
+const COPY_BINDINGS := {
+	3502: {"key": "hermos_copy_cid", "until": "hermos_copy_until", "expiry": "turn"},
+	3243: {"key": "panther_copy_cid", "until": "panther_copy_until", "expiry": "end_phase"},
+}
+
+
+## The binding live on zone z as {cid, until, expiry}, or {} when the zone holds no copier or its copy has expired.
+## The zone's OWN card decides whether a copier is there at all, so a binding left behind by an earlier card cannot be
+## read by the next monster to stand in that zone.
+static func copy_binding(duel, p: int, z: int) -> Dictionary:
+	p &= 1
+	if z < 0 or z > 4:
+		return {}
+	var here: int = zone_id(duel, p, z)
+	if here <= 0 or not COPY_BINDINGS.has(here):
+		return {}
+	var spec: Dictionary = COPY_BINDINGS[here]
+	var zf: Dictionary = zflags(duel, p, z)
+	var target: int = int(zf.get(str(spec["key"]), 0))
+	if target <= 0 or target == here:
+		return {}
+	var until: int = int(zf.get(str(spec["until"]), -1))
+	var live: bool = turn_number(duel) <= until if str(spec["expiry"]) == "turn" else turn_number(duel) == until
+	if not live:
+		return {}
+	return {"cid": target, "until": until, "expiry": str(spec["expiry"])}
+
+
+## Writes a copy binding on the zone's current copier. ALWAYS clear-then-set: both keys are erased first, so no reader
+## can see a new target under an old expiry or the reverse, and there is no per-card refresh rule for anyone to guess.
+static func set_copy_binding(duel, p: int, z: int, target_cid: int, until: int) -> void:
+	p &= 1
+	var here: int = zone_id(duel, p, z)
+	if here <= 0 or not COPY_BINDINGS.has(here):
+		return
+	var spec: Dictionary = COPY_BINDINGS[here]
+	clear_copy_binding(duel, p, z)
+	set_zflag_net(duel, p, z, str(spec["key"]), target_cid)
+	set_zflag_net(duel, p, z, str(spec["until"]), until)
+
+
+## Erases every copier's binding on the zone. Writing the flags on a zone that holds no copier is inert, which is what
+## lets the leave-the-field case lean on the zone-flag clear instead of a special path here.
+static func clear_copy_binding(duel, p: int, z: int) -> void:
+	p &= 1
+	if z < 0 or z > 4:
+		return
+	for c in COPY_BINDINGS.keys():
+		var spec: Dictionary = COPY_BINDINGS[c]
+		set_zflag_net(duel, p, z, str(spec["key"]), 0)
+		set_zflag_net(duel, p, z, str(spec["until"]), -1)
+
+
+## End Phase: every "end_phase" binding on a zone that still holds its copier stops here. A binding whose copier left
+## the field is already gone - zone flags are erased with the zone - and a "turn" binding is left to its comparison,
+## except that an already-expired one is erased rather than left for a later same-turn read.
+static func clear_end_phase_copy_bindings(duel) -> void:
+	for p in 2:
+		for z in 5:
+			if zone_id(duel, p, z) <= 0:
+				continue
+			var b: Dictionary = copy_binding(duel, p, z)
+			if b.is_empty():
+				clear_copy_binding(duel, p, z)
+				continue
+			if str(b["expiry"]) == "end_phase":
+				clear_copy_binding(duel, p, z)
+
+
 static func name_matches(duel, idx: int, substr: String) -> bool:
 	var cid = raw_id(duel, idx)
 	if cid <= 0:
@@ -1319,18 +1397,19 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 				if zone_idx(duel, _nb_p, _nb_z) == idx and is_face_up(duel, _nb_p, _nb_z):
 					cid = 2556
 					break
-	# Legendary Knight Hermos (3502): "this card's name becomes that card's name" for the duration. A live copy
-	# therefore outranks name_ov and the printed id, because a temporary transformation replaces the name outright
-	# while it is active; name_ov is a standing "always treated as" identity and resumes when the copy expires.
-	# The predicate is the same one CustomLegendary.hermos_name_cid (:479) applies - repeated here rather than called,
-	# because custom_legendary.gd already calls into this file and a call back would close a cycle.
-	for _hc_p in 2:
-		for _hc_z in 5:
-			if zone_idx(duel, _hc_p, _hc_z) == idx:
-				var _hc_zf: Dictionary = zflags(duel, _hc_p, _hc_z)
-				var _hc_cid: int = int(_hc_zf.get("hermos_copy_cid", 0))
-				if _hc_cid > 0 and _hc_cid != 3502 and turn_number(duel) <= int(_hc_zf.get("hermos_copy_until", -1)):
-					cid = _hc_cid
+	# A COPY BINDING (Hermos 3502, Dark Panther 3243): "this card's name becomes that card's name" for the duration. A
+	# live copy therefore outranks name_ov and the printed id, because a temporary transformation replaces the name
+	# outright while it is active; name_ov is a standing "always treated as" identity and resumes when the copy
+	# expires. The predicate is copy_binding above - the same one CustomLegendary.copied_effect_cid applies to
+	# dispatch - so the name a card is matched by and the effect it dispatches cannot disagree. (It used to be a
+	# second, hand-copied predicate here, because custom_legendary.gd calls into this file and a call back would have
+	# closed a cycle; moving the predicate into this file is what removed the duplicate.)
+	for _cb_p in 2:
+		for _cb_z in 5:
+			if zone_idx(duel, _cb_p, _cb_z) == idx:
+				var _cb: Dictionary = copy_binding(duel, _cb_p, _cb_z)
+				if not _cb.is_empty():
+					cid = int(_cb["cid"])
 	var low = substr.to_lower()
 	# Exxod Fires of Rage (3405) is always treated as an "Exodd" and "Obliterate!!!" card.
 	if cid == 3405 and (low == "obliterate" or low == "exodd"):

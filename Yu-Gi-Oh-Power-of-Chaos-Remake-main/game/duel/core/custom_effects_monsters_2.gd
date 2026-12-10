@@ -37,6 +37,9 @@ const IDS: Array[int] = [
 	# pick 1 monster, destroy it and burn 500 if my biggest ATK covers it, otherwise take 500. Same clause on both
 	# cards, one code path, so a divergence between them cannot happen by accident.
 	3244, # Neo-Spacian Grand Mole: Damage Step, return both itself and the monster it battles to the hand
+	3243, # Neo-Spacian Dark Panther: Normal Summon trigger, copy the name and the field-activated effects of 1 face-up
+	# monster the opponent controls (a COPY BINDING, CustomDuelOps.COPY_BINDINGS). Triggered and continuous effects are
+	# NOT copied - Hermos's scope, inherited deliberately. Expiry "end_phase", swept in this file's on_end_phase.
 	3240, # Neo-Spacian Glow Moss: attack or be attacked, the opponent draws 1 and the drawn card's type picks
 	# the arm (Monster ends the Battle Phase, Trap changes this card to Defense Position, Spell is a NAMED GAP: no
 	# retarget primitive at declaration). The draw and the type read are measured; the Monster arm needs BOTH
@@ -2214,6 +2217,35 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3243 and kind == "normal":
+		# Neo-Spacian Dark Panther: "When this card is Normal Summoned: You can target 1 face-up monster your opponent
+		# controls; this card's name becomes that monster's name, also it gains that monster's effects." The copy is a
+		# COPY BINDING: can_activate and resolve_chain_link are dispatched under the copied id through
+		# CustomLegendary.copied_effect_cid, and name_matches reads the same predicate, so the name and the effect
+		# cannot disagree. SCOPE, stated rather than implied: triggered and continuous effects of the copied card are
+		# NOT copied - that is Hermos's scope and this card inherits it instead of widening it. EXPIRY: "until the End
+		# Phase" is expiry "end_phase", swept by clear_end_phase_copy_bindings at the top of this file's on_end_phase.
+		var dp_self_z: int = z
+		var dp_flt := func(d, pl, zz, idx) -> bool:
+			return pl == opp and zz >= 0 and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz)
+		if CustomDuelOps.is_skill_drain_active(duel):
+			return
+		if CustomDuelOps.collect_matching_zones(duel, dp_flt).is_empty():
+			return
+		var dp_on_pick := func(pick: Dictionary) -> void:
+			if CustomDuelOps.zone_idx(duel, p, dp_self_z) == 0 or CustomDuelOps.zone_id(duel, p, dp_self_z) != 3243:
+				return
+			var dp_tgt: int = CustomDuelOps.zone_id(duel, int(pick["p"]), int(pick["z"]))
+			if dp_tgt > 0:
+				CustomDuelOps.set_copy_binding(duel, p, dp_self_z, dp_tgt, CustomDuelOps.turn_number(duel))
+		CustomDuelOps.optional_text(duel, p, CustomDuelOps.lang_text(
+				"نسخ اسم وتأثيرات وحش مكشوف للخصم؟",
+				"¿Copiar el nombre y los efectos de un monstruo boca arriba del rival?",
+				"Copy the name and effects of 1 face-up monster your opponent controls?"), func() -> void:
+			if CustomDuelOps.zone_idx(duel, p, dp_self_z) == 0 or CustomDuelOps.zone_id(duel, p, dp_self_z) != 3243:
+				return
+			CustomDuelOps.choose_zone_then(duel, p, dp_flt, false, false, dp_on_pick,
+					CustomDuelOps.lang_text("اختر وحشا مكشوفا للخصم", "Elige un monstruo boca arriba del rival", "Choose 1 face-up monster your opponent controls")))
 	if cid == 3916 and kind == "special":
 		# Destiny HERO - Dreadmaster clause 2: "After this card is Special Summoned, for the rest of this turn,
 		# 'Destiny HERO' monsters you control cannot be destroyed, also you take no battle damage from battles
@@ -4621,6 +4653,10 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 
 static func on_end_phase(duel, turn_p: int) -> void:
 	turn_p &= 1
+	# Copy bindings with the "end_phase" expiry stop here (3243 Dark Panther: "until the End Phase"). Both routes reach
+	# this hook - CustomCardEffects.on_phase_tick's PHASE_EP branch and the harness's st_native end_phase step - so the
+	# cell and production clear at the same place. The SWEEP ends the copy; no cell may rely on a turn comparison.
+	CustomDuelOps.clear_end_phase_copy_bindings(duel)
 	var t = CustomDuelOps.turn_number(duel)
 	for pl in 2:
 		for z in range(4, -1, -1):

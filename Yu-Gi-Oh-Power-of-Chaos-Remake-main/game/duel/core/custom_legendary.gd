@@ -437,15 +437,21 @@ static func on_targeted_for_attack(duel, def_p: int, def_z: int, cid: int) -> vo
 		CustomDuelOps.optional_text(duel, def_p, _txt("%s: تغيير الاسم إلى وحش تأثير من المقبرة؟" % _name(duel, cid), "%s: take the name of an Effect Monster in your GY?" % _name(duel, cid)), zrun)
 
 
-## Legendary Knight Hermos: while the copy lasts, its field-activated effects are the copied monster's (activate and resolve
-## are dispatched under the copied id). Triggered and continuous effects of the copied card are not copied.
+## A copier's field-activated effects are the copied monster's (activate and resolve are dispatched under the copied
+## id). Triggered and continuous effects of the copied card are NOT copied, and that is a stated limit, not an
+## accident: this function is consulted at exactly two places - CustomCardEffects.can_activate and resolve_chain_link -
+## and no trigger or continuous hook asks it. Legendary Knight Hermos (3502) wrote the mechanism for itself; Neo-Spacian
+## Dark Panther (3243) is the second copier and the table lives in CustomDuelOps.COPY_BINDINGS, so neither card owns it.
 static func copied_effect_cid(duel, p: int, cid: int, loc: int, z: int) -> int:
-	if cid != KH or loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z > 4:
+	if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z > 4:
 		return cid
-	if CustomDuelOps.zone_id(duel, p & 1, z) != KH or _suppressed(duel, p & 1, z):
+	p &= 1
+	if _suppressed(duel, p, z):
 		return cid
-	var nm: int = hermos_name_cid(duel, p & 1, z)
-	return nm if nm != KH and nm > 0 else cid
+	if cid != CustomDuelOps.zone_id(duel, p, z):
+		return cid
+	var b: Dictionary = CustomDuelOps.copy_binding(duel, p, z)
+	return int(b["cid"]) if not b.is_empty() else cid
 
 
 ## The card id whose name a Knight Hermos currently has (its own, or the copied monster's while the effect lasts).
@@ -752,7 +758,13 @@ static func _opp_cards(duel, p: int) -> Array:
 ## "If this card is Special Summoned: Target 1 other face-up monster on the field; equip this card to it."
 ## The pick is the player's; an empty board offers nothing.
 static func _hermos_equip_on_summon(duel, p: int, z: int, cid: int) -> void:
-	if z < 0 or z > 4 or CustomDuelOps.zone_id(duel, p, z) != cid or _suppressed(duel, p, z):
+	if z < 0 or z > 4 or _suppressed(duel, p & 1, z):
+		return
+	# The guard asks "is the zone's card, AS DISPATCHED, this effect?" - not "is the zone's card literally 3502". The
+	# equality it replaces (zone_id(...) != cid) answered false for every copier zone: a Dark Panther carrying a Hermos
+	# binding is 3243 in the zone and 3502 as an effect, so the handler returned without a print, without a fail, and
+	# without doing anything. A guard that silently does nothing is the failure mode this row exists for.
+	if copied_effect_cid(duel, p & 1, CustomDuelOps.zone_id(duel, p & 1, z), CustomDuelOps.LOC_FIELD_MONSTER, z) != cid:
 		return
 	var flt := func(d, pl, zz, idx) -> bool:
 		return pl == p and zz < 5 and zz != z and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz)
