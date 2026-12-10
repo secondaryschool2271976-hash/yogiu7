@@ -4469,6 +4469,21 @@ static func seat_is_human(duel, p: int) -> bool:
 	return bool(duel.human_answers(p))
 
 
+## True when `pl`'s zone `z` cannot be chosen as a target by a chooser on side `owner_p`: the
+## untargetable / untargetable_until_turn zone flags that Obelisk (2500) and Sphere Mode (2503) set
+## for their controller's opponent (custom_effects_monsters_1.gd:2863). ONE reader, so the chooser and
+## the "are there any candidates at all" check in pick_zones_then cannot disagree - they did, and a
+## multi-pick card whose only match was untargetable reported a question open with no question shown.
+static func zone_untargetable_for(duel, owner_p: int, pl: int, z: int, tn := -1) -> bool:
+	if pl == (owner_p & 1):
+		return false
+	var zf_t := zflags(duel, pl, z)
+	var now: int = turn_number(duel) if tn < 0 else tn
+	if int(zf_t.get("untargetable_until_turn", -1)) >= now:
+		return true
+	return bool(zf_t.get("untargetable", false))
+
+
 static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := true, target_opp := true) -> Dictionary:
 	var sides: Array = [1 - (owner_p & 1), owner_p & 1] if target_opp else [owner_p & 1, 1 - (owner_p & 1)]
 	# Efecto que dice "en el campo" y lo resuelve la CPU: no puede caer sobre su propio lado. Si la fila del
@@ -4488,8 +4503,7 @@ static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := 
 				continue
 			# Mayakashi Metamorphosis (2605): el monstruo elegido no puede ser objetivo ese turno.
 			# Obelisk (2500) y Sphere Mode (2503): el rival no puede elegirlos como objetivo de efectos.
-			var zf_t := zflags(duel, pl, z)
-			if pl != (owner_p & 1) and (int(zf_t.get("untargetable_until_turn", -1)) >= tn or bool(zf_t.get("untargetable", false))):
+			if zone_untargetable_for(duel, owner_p, pl, z, tn):
 				continue
 			# Metalsilver Armor (2924): contra su controlador solo se puede elegir el monstruo equipado.
 			if pl != (owner_p & 1) and z < 5:
@@ -4795,7 +4809,9 @@ static func pick_zones_then(duel, p: int, pred: Callable, n: int, target_opp: bo
 		return not ([pl, zz] in taken) and bool(pred.call(d, pl, zz, idx))
 	# Solo se comprueba que queden candidatas: choose_zone marca el objetivo del efecto y dispara Mirror Force
 	# Dragon (2616), y una Ofrenda no es un objetivo.
-	if collect_matching_zones(duel, flt).is_empty():
+	var flt_chk := func(d, pl, zz, idx) -> bool:
+		return not zone_untargetable_for(d, p, pl, zz) and bool(flt.call(d, pl, zz, idx))
+	if collect_matching_zones(duel, flt_chk).is_empty():
 		on_done.call(chosen)
 		return bool(pending[0])
 	var answered: Array = [false]
