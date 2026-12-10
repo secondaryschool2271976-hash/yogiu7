@@ -1,0 +1,208 @@
+{
+ "_note": "Magic Reflector (2752, c61844784), printed: \"Target 1 face-up Spell Card you control; place 1 counter on it. If it would ever be destroyed, remove the counter instead.\" The rule and the counter are destroy_zone's (custom_duel_ops.gd), and the native gate did not ask it: a native Spell that destroys S/T removed the protected card with the counter still on it. These cells drive a real Heavy Storm 1061 through the native hand_activate path. Cell 1 places the counter and the Spell must survive with a plain 2522 filler dying beside it; cell 2 is the same board with no counter, which must die - that is the arm; cell 3 casts a SECOND Storm after the first, so the card must die once the counter is spent, which is what makes cell 1 a spend and not a permanent immunity. The counter is placed by the counter step (kind reflector), the same counter kind the card writes.",
+ "scenarios": [
+  {
+   "name": "2752 CUSTOM PATH SPENT: a second destroy_zone destroys it - the counter was spent, not immunity",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2930,
+      "zone": 5
+     },
+     {
+      "card": 2522,
+      "zone": 6
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 1,
+    "steps": [
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 5,
+      "kind": "reflector",
+      "n": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "2752 NATIVE PATH: a native Heavy Storm cannot destroy a Spell carrying the reflector counter - it survives, the plain filler dies",
+   "hand": [
+    [],
+    [
+     1061
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2930,
+      "zone": 5
+     },
+     {
+      "card": 2522,
+      "zone": 6
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 1061,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1061,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240
+     }
+    ],
+    "counters": [
+     {
+      "p": 0,
+      "z": 5,
+      "kind": "reflector",
+      "n": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2930,
+    "p0.field.6": 0
+   }
+  },
+  {
+   "name": "2752 NATIVE PATH SPENT: a second native Heavy Storm destroys it - the counter was spent, not immunity",
+   "hand": [
+    [],
+    [
+     1061,
+     1061
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2930,
+      "zone": 5
+     },
+     {
+      "card": 2522,
+      "zone": 6
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 1061,
+    "phase": 2,
+    "auto_answer": -1,
+    "counters": [
+     {
+      "p": 0,
+      "z": 5,
+      "kind": "reflector",
+      "n": 1
+     }
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1061,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240
+     },
+     {
+      "op": "hand_activate",
+      "card": 1061,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "2752 NATIVE PATH ARM: the same board with no reflector counter - the Spell dies with the filler",
+   "hand": [
+    [],
+    [
+     1061
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2930,
+      "zone": 5
+     },
+     {
+      "card": 2522,
+      "zone": 6
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 1061,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1061,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.5": 0,
+       "p0.field.6": 0
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.6": 0
+   }
+  }
+ ]
+}

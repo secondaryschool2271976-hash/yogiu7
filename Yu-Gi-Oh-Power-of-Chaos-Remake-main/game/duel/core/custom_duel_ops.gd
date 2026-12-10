@@ -2613,7 +2613,18 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 			return true
 		# Fusion Sword Murasame Blade (2729): "while equipped to a monster, this card cannot be destroyed by card
 		# effects". Read off the id in the zone, the same way destroy_zone reads it, so the two paths cannot drift.
-		return z <= 9 and zone_id(duel, p, z) == 2729
+		if z <= 9 and zone_id(duel, p, z) == 2729:
+			return true
+		# Magic Reflector (2752): a Spell carrying the reflector counter is not destroyed; the counter is removed
+		# instead. destroy_zone has spent that counter since the rule was written; this gate never asked it, so a
+		# NATIVE destroyer (Heavy Storm 1061 through f54e250, and every other native Spell/Trap effect) destroyed a
+		# Spell the custom path saved. Measured on this tree (harness add46f6a8, card_id 0012952772): the custom path
+		# holds and spends (zz_immunity_2752_reflector CUSTOM PATH SPENT), the native path destroyed the same board
+		# (NATIVE PATH, red before this line), and the same board with no counter dies on both paths (NATIVE PATH ARM).
+		if get_counter(duel, p, z, "reflector") > 0:
+			add_counter(duel, p, z, "reflector", -1)
+			return true
+		return false
 	if z < 0 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
 		return false
 	# La inmunidad la da Dark Sanctuary mientras esta en el campo: con la marca puesta y el campo
