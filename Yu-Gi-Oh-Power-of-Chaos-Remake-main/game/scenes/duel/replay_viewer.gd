@@ -777,9 +777,10 @@ func _advance_hands(delta: float) -> bool:
 	if _duel == null: return false
 	var changed := _sync_hand_layout()
 	_hand_clock += NativeClock.ticks(delta)
+	# El panel revela por reloj, una vez por fotograma: el tope de ticks no estira el texto.
+	_description.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.advance(delta)
 	while _hand_clock >= 1:
 		_hand_clock -= 1
-		_description.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.step()
 		_tick_preview_hover()
 		# Joey levanta la carta que queda bajo el puntero quieto cuando la mano se recoloca
 		# (cotejo del duelo completo, 25-10-2026: tras invocar, la siguiente sube sin mover el raton).

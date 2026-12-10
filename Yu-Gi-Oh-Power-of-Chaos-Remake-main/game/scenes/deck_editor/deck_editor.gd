@@ -2654,9 +2654,10 @@ func _draw_rect_selection() -> void:
 func _process(delta: float) -> void:
 	if _swap: _swap_transition.advance(delta)
 	_clock += NativeClock.ticks(delta)
+	# El panel revela por reloj, una vez por fotograma: el tope de ticks no estira el texto.
+	_detail.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.advance(delta)
 	while _clock >= 1.0:
 		_clock -= 1.0
-		_detail.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.step()
 		_blend.tick()
 		_native_tick()
 	_blend.fraction = _clock
