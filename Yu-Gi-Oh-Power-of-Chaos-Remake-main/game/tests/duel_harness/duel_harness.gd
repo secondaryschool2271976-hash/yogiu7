@@ -210,6 +210,10 @@ var _auto_answered_cells: Array[String] = []
 ## the pump consumed no declared answer for it. Counting rather than a boolean matters - a cell that declares ONE answer
 ## for a card that asks TWO prompts delivered the first and not the second, and a per-cell flag would call both delivered.
 var _accuse_pending: Array = []
+var _credit_log: Array = []                # one row per applied declared value: {key, sig}. The ledger names the
+                                           # WINDOW an answer landed on, not only that one was consumed (2026-12-10).
+var _wrong_window_n: int = 0               # ANSWER SPENT ON ANOTHER WINDOW lines this run (print-only so far)
+var _wrong_window_charged: int = 0         # cells charged ANSWER SPENT ON ANOTHER WINDOW in this run
 var _decl_consumed_dlg: int = 0
 var _decl_consumed_list: int = 0
 var _cell_answers_declared: bool = false
@@ -2419,6 +2423,7 @@ func _run() -> void:
 		_accuse_pending.clear()
 		_decl_consumed_dlg = 0
 		_decl_consumed_list = 0
+		_credit_log.clear()
 		_ans_declared = 0
 		_ans_consumed = 0
 		_cell_answers_declared = false
@@ -2686,12 +2691,23 @@ func _run() -> void:
 				_sc_unmeasured_count += 1
 				_unmeasured_cells.append(_sc_name)
 				print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
-		_resolve_accusations()
+		# ONE QUESTION, N PENDING WINDOWS (parent ruling 2026-12-10). _ask_optional_ui appends a queue entry on every
+		# caller frame while a question is unanswered, so one clause entry can queue 121 identical windows and each
+		# declared answer spends itself on the next copy. Counted by signature and PRINT-ONLY: a second identical
+		# question can be legitimate, and only the count tells the two apart.
+		var _sig_n: Dictionary = {}
+		for _acd in _accuse_pending:
+			var _sg: String = str((_acd as Dictionary).get("sig", ""))
+			_sig_n[_sg] = int(_sig_n.get(_sg, 0)) + 1
+		for _sg in _sig_n.keys():
+			if int(_sig_n[_sg]) > 2:
+				print("  !! ONE QUESTION, %d PENDING WINDOWS in '%s': %s opened %d times in this cell; the caller re-issues its question while it is unanswered, and each declared answer spends itself on the next copy" % [int(_sig_n[_sg]), _sc_cur, _sg, int(_sig_n[_sg])])
+		_resolve_accusations(_cur)
 		if _ans_declared > 0 or _ans_consumed > 0:
 			# `consumed` counts answers DELIVERED on any route; the verdict is decided by the credited counters below,
 			# which _resolve_accusations reads. They disagree whenever a route delivers an answer without crediting it,
 			# and the old line showed only the first - which made a live false notice look fixed for hours. Print both.
-			print("  ANSWERS kind=%s declared=%d consumed=%d credited_dlg=%d credited_list=%d%s" % [_sc_kind, _ans_declared, _ans_consumed, _decl_consumed_dlg, _decl_consumed_list, "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+			print("  ANSWERS kind=%s declared=%d consumed=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_kind, _ans_declared, _ans_consumed, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
 		# The flag set by the resolution loop only covers cells that go through it, so the audit reads the SCENARIO: a
 		# cell that declares no answers/list_picks/declare_picks/pick_ids anywhere lets the port answer its windows,
 		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
@@ -9660,7 +9676,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var dmsg: int = int(duel.dialog_open.get("msg", -1))
 						if dcurph == 3 and dmsg == 0xdf:
 							_log_prompt(duel, "dlg")
-							_decl_consumed_dlg += 1
+							_credit_declared("answers", _window_sig(duel, "dlg"))
 							droute_seen = true
 							print("  ST_NATIVE direct_attack answers msg 0xdf literal='%s' YES as this cell's declaration" % _dlg_pack_text(0xdf))
 							_answer(duel, 1)
@@ -9810,12 +9826,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							if (eng.m.u16(0xa16092) & 0xc0) != 0:
 								var wk: int = eng.m.u16(0xa1608a) & 0x3f
 								if stp.has("win_kinds"):
-									_decl_consumed_dlg += 1
+									_credit_declared("win_kinds", _window_sig(duel, "dlg"))
 								_answer(duel, 1 if wk in win_kinds else 0)
 							else:
 								# end our turn (1 = advance); the CPU turn then runs natively
 								if stp.has("end_ans"):
-									_decl_consumed_dlg += 1
+									_credit_declared("end_ans", _window_sig(duel, "dlg"))
 								_answer(duel, int(stp.get("end_ans", 1)))
 						elif curph != 3:
 							# "to Battle Phase?" -> 0 = Battle
@@ -10122,7 +10138,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var ddone: Dictionary = _designate_last
 						_designate_picks.pop_front()
 						_designate_used += 1
-						_decl_consumed_dlg += 1
+						_credit_declared("designate", _window_sig(duel, "dlg"))
 						_designate_fed = 0
 						print("  DESIGNATE consumed msg=%d -> p%d zone %d: the window closed after the click" % [int(ddone.get("msg", -1)), int(ddone.get("p", -1)), int(ddone.get("z", -1))])
 					elif sf2 >= sf2_frames - 1:
@@ -10748,11 +10764,37 @@ func _designate_window_open(duel, eng) -> bool:
 ## picker :12989/:12995). The act-level and step-level routes applied the cell's own dlg_ans / dlg_answer / list_ans and
 ## credited nothing, so a window the CELL answered was charged AUTO-ANSWERED and the cell read red - or green - on an
 ## accusation about the instrument. Credited only where the value is applied, never on the declaration alone.
-func _credit_declared(key: String) -> void:
-	if key in DECL_DLG_KEYS:
+## The identity of the window a value was applied to, in the SAME words the accusation uses, so a credit and an
+## accusation can be compared instead of counted. This is the fix for "answers [1] was consumed by dialog #2 while the
+## prompt under test stayed open": declared == consumed cannot see that, a signature can (2026-12-10).
+func _window_sig(target, shape: String) -> String:
+	if target == null:
+		return "%s:unknown" % shape
+	if shape == "dlg":
+		var dv: Variant = target.get("dialog_open")
+		if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
+			return "dlg:msg=%d/type=%d" % [int((dv as Dictionary).get("msg", -1)), int((dv as Dictionary).get("type", -1))]
+		return "dlg:none"
+	var lv: Variant = target.get("list_open")
+	if typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty():
+		return "list:loc=%d/mode=%d" % [int((lv as Dictionary).get("loc", -1)), int((lv as Dictionary).get("mode", -1))]
+	return "list:none"
+
+
+const CREDIT_ROW_DLG_KEYS := ["pick_ids", "declare_picks"]   # keys that pick a ROW of a declare dialog: dlg counter
+
+
+func _credit_declared(key: String, sig: String = "") -> void:
+	if key in CREDIT_ROW_DLG_KEYS or key in DECL_DLG_KEYS:
 		_decl_consumed_dlg += 1
 	elif key in DECL_LIST_KEYS:
 		_decl_consumed_list += 1
+	else:
+		_decl_consumed_dlg += 1
+	if sig == "":
+		sig = "unknown"
+	_credit_log.append({"key": key, "sig": sig})
+	print("   CREDIT %s landed on %s" % [key, sig])
 
 
 ## Single choke point for answering a dialog, so every route is counted the same way.
@@ -10777,7 +10819,7 @@ func _answer(target, v: int, src: String = "") -> void:
 			hp_id[0] = row
 			print("   PICK_ID tap row %d for card %d (%s) of %d option(s) %s" % [row, want_id, want_name, opts_id.size(), str(opts_id).substr(0, 160)])
 			_pick_ids.pop_front()
-			_decl_consumed_dlg += 1  # the cell named this card and the tap took its row: credit it, same rule as declare_picks
+			_credit_declared("pick_ids", _window_sig(target, "dlg"))  # the cell named this card and the tap took its row
 	if not _dlg.is_empty() and _dlg.has("declare_holder") and not _declare_picks.is_empty():
 		var hp: Array = _dlg["declare_holder"]
 		var nopts: int = (_dlg.get("declare_options", []) as Array).size()
@@ -10799,7 +10841,7 @@ func _answer(target, v: int, src: String = "") -> void:
 				# AUTO-ANSWERED and _check_expect printed UNCONSUMED DECLARATION on cells whose measured value tracked
 				# the row they declared. Measured 2026-12-09 on 2737 declare_picks [0]: lp 7300 and atk 1600 both
 				# following row 0, credited_dlg=0, cell RED on two instrument lines and nothing else.
-				_decl_consumed_dlg += 1
+				_credit_declared("declare_picks", _window_sig(target, "dlg"))
 	# TYPE 8 is the engine's own hand-selection window: it has no buttons, and closing it with a number moves no
 	# card. The selection is a board click, so it is made here before the window is answered.
 	if not _dlg.is_empty() and int(_dlg.get("type", -1)) == 8:
@@ -10812,7 +10854,7 @@ func _answer(target, v: int, src: String = "") -> void:
 		_answer_type8(target, who)
 		return
 	if src != "":
-		_credit_declared(src)
+		_credit_declared(src, _window_sig(target, "dlg"))
 	_log_prompt(target, "dlg")
 	_dlg_seen += 1
 	target.answer_dialog(v)
@@ -11052,31 +11094,69 @@ func _note_prompt(kind: String) -> void:
 			_ident = "msg %s literal '%s'" % [str(_pe.get("msg", "")), str(_pe.get("text", ""))]
 		else:
 			_ident = "list loc %s mode %s" % [str(_pe.get("loc", "")), str(_pe.get("mode", ""))]
-	_accuse_pending.append({"kind": kind, "ident": _ident})
+	var _sig: String = ""
+	if not _prompt_log.is_empty():
+		var _sp: Dictionary = _prompt_log.back()
+		if str(_sp.get("k", "")) == "dlg":
+			_sig = "dlg:msg=%d/type=%d" % [int(_sp.get("msg", -1)), int(_sp.get("type", -1))]
+		else:
+			_sig = "list:loc=%d/mode=%d" % [int(_sp.get("loc", -1)), int(_sp.get("mode", -1))]
+	_accuse_pending.append({"kind": kind, "ident": _ident, "sig": _sig})
 
 
 ## Decide, at the end of a cell, which logged windows were really the engine's choice. A window of a kind whose
 ## declared answer the pump consumed is NOT an accusation: the answer arrived, whatever key carried it. Windows are
 ## credited in the order they opened, which is the order the pump answers them in - so a cell that declares one answer
 ## for two prompts gets one delivery and one accusation, instead of both or neither.
-func _resolve_accusations() -> void:
-	var _used_dlg: int = 0
-	var _used_list: int = 0
+func _resolve_accusations(duel = null) -> void:
+	# MATCH BY WINDOW, NOT BY SHAPE (2026-12-10). The old rule handed out credits in open order per kind, so an answer
+	# spent on dialog #2 paid for dialog #1: declared == consumed stayed true while the window under test was never
+	# answered - the shape the engine-gaps lane hit on 3641 clause 2 ("answers [1] consumed by dialog #2, the prompt
+	# still open"). A credit now names the window it landed on, and only a credit that NAMES this window pays for it.
+	var _used: Array = []
 	for _ac in _accuse_pending:
 		var _k: String = str(_ac.get("kind", ""))
-		if _k == "list":
-			if _used_list < _decl_consumed_list:
-				_used_list += 1
+		var _sig: String = str(_ac.get("sig", ""))
+		var _hit: int = -1
+		for _ci in _credit_log.size():
+			if _ci in _used:
 				continue
-		else:
-			if _used_dlg < _decl_consumed_dlg:
-				_used_dlg += 1
-				continue
+			if str((_credit_log[_ci] as Dictionary).get("sig", "")) == _sig:
+				_hit = _ci
+				break
+		if _hit >= 0:
+			_used.append(_hit)
+			continue
+		var _elsewhere: String = ""
+		for _ci in _credit_log.size():
+			if not (_ci in _used):
+				_elsewhere = str((_credit_log[_ci] as Dictionary).get("sig", ""))
+				break
+		if _elsewhere != "":
+			# PRINT-ONLY in this commit: it names the mis-credit instead of leaving it to be inferred from counts, and
+			# it is counted so the population can be measured before anything is charged for it.
+			_wrong_window_n += 1
+			print("  !! ANSWER SPENT ON ANOTHER WINDOW in '%s' (%s): this window (%s) has no declared answer of its own, and a declared answer landed on %s instead - declared==consumed cannot see this" % [_sc_cur, _k, _sig, _elsewhere])
 		_auto_answered += 1
 		_auto_answered_total += 1
 		if not _auto_answered_cells.has(_sc_cur):
 			_auto_answered_cells.append(_sc_cur)
 		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): %s - no declared answer was consumed for this window, so the ENGINE answered it and the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, _k, str(_ac.get("ident", ""))])
+	# A CREDIT WHOSE WINDOW IS STILL OPEN (parent ruling 2026-12-10). The 3641 clause-2 board was answered four times,
+	# credited four times, and the question was STILL open: each declared answer bought one more re-ask. A credit that
+	# names a window which is still open at cell end did not answer it, so it is charged by name. allow_open_prompt
+	# stays out: there the open window IS the thing under test.
+	if duel != null and not _sc_allow_open and not _credit_log.is_empty():
+		var _still: Array = []
+		if typeof(duel.get("dialog_open")) == TYPE_DICTIONARY and not (duel.dialog_open as Dictionary).is_empty():
+			_still.append(_window_sig(duel, "dlg"))
+		if typeof(duel.get("list_open")) == TYPE_DICTIONARY and not (duel.list_open as Dictionary).is_empty():
+			_still.append(_window_sig(duel, "list"))
+		for _r in _credit_log:
+			if str((_r as Dictionary).get("sig", "")) in _still:
+				failures += 1
+				_wrong_window_charged += 1
+				print("  !! CREDITED BUT STILL OPEN in '%s': the declared %s was credited to %s and that window is STILL OPEN at cell end, so the credit resolved nothing - the answer bought a re-ask, not an answer" % [_sc_cur, str((_r as Dictionary).get("key", "")), str((_r as Dictionary).get("sig", ""))])
 	_accuse_pending.clear()
 
 
@@ -13148,13 +13228,13 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 		# _resolve_accusations charged the engine for a window the cell answered, and a zone-menu cell ("Choose an
 		# opponent Monster Zone", logged as kind dlg) printed three AUTO-ANSWERED lines beside three declare lines.
 		# Credited only here, after the row is applied, never on the declaration alone.
-		_decl_consumed_dlg += 1
+		_credit_declared("list_picks", _window_sig(duel, "dlg"))
 	else:
 		print("   %s list row=%d of %d declared=%s" % [route, row, n, str(rows)])
 		_sc_list_text = str(duel.list_open)
 		duel.list_close(row)
 		duel.list_gone()
-		_decl_consumed_list += 1
+		_credit_declared("list_picks", _window_sig(duel, "list"))
 	return true
 
 
@@ -13310,7 +13390,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			var a: int = int(ans[ai]) if ai < ans.size() else (1 if (implicit_decl or implicit_id) else 0)
 			if ai < ans.size():
 				ai += 1
-				_decl_consumed_dlg += 1  # a declared answer decided this dialog: credit it, do not accuse the engine for it
+				_credit_declared("answers", _window_sig(ui, "dlg"))  # a declared answer decided this dialog
 			elif not implicit_decl and not implicit_id:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
 			print("  CHOICE dialog %d: literal=%s keys=%s msg=%s" % [a, str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(ui.dialog_open.get("msg", ""))])
@@ -13319,7 +13399,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
 			if li < picks.size():
-				_decl_consumed_list += 1  # same credit on the list side
+				_credit_declared("list_picks", _window_sig(ui, "list"))  # same credit on the list side
 			if li >= picks.size():
 				_pump_gap(sc, "list window #%d opened with no declared list_picks entry; row 0 was picked by default" % (li + 1))
 			var n_rows: int = int(ui.f4073e0())  # real UI returns the row count (int); the earlier .size() only worked on the stub
@@ -14387,7 +14467,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# Credit a declared row the way the answer pass does: this route consumes the declaration too, and without
 		# the credit _resolve_accusations accuses the engine for a window the cell had already answered.
 		if had_row:
-			_decl_consumed_dlg += 1
+			_credit_declared("declare_picks", _window_sig(duel, "dlg"))
 		# declare_options are the option LABELS ("Dragon", "Zombie", ...) and the picker's buttons carry the
 		# id: for a type/name declare that is row+1 (RACE_IDS starts at 1, Dragon=1). int("Zombie") is 0, which
 		# is why a naive int() here declares nothing.
@@ -14415,7 +14495,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 				_answer(duel, 1)
 				return
 			picks.pop_front()
-			_decl_consumed_dlg += 1  # the declared row decided this cycling picker: credit it
+			_credit_declared("list_picks", _window_sig(duel, "list"))  # the declared row decided this cycling picker
 			cnt["dstep"] = 0
 			print("  LIVE_CHOICE declare Yes for row %d of '%s'" % [want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
 			_live_seen.append("dialog#%d=Yes(row %d)" % [ai + 1, want_row])
@@ -14427,7 +14507,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		var had_a: bool = not ans.is_empty()
 		var a: int = int(ans.pop_front()) if had_a else 0
 		if had_a:
-			_decl_consumed_dlg += 1  # a declared answer decided this custom dialog: credit it, do not accuse the engine
+			_credit_declared("answers", _window_sig(duel, "dlg"))  # a declared answer decided this custom dialog
 		# REUSE THE LAST ANSWER FOR THE SAME WINDOW, WITH TWO GUARDS. Measured by the spells-1 lane 2026-12-09: 958 Black
 		# Illusion Ritual and 1024 Soul Release ("up to 5") open the same dialog repeatedly, the declared answers list is
 		# consumed once, and the run ends with the window still open at choice_steps=10. Reuse is what a player does; the
@@ -14442,7 +14522,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 				a = int(cnt.get("last_ans", 0))
 				had_a = true
 				cnt["reuse"] = d_reuse + 1
-				_decl_consumed_dlg += 1
+				_credit_declared("answers", _window_sig(duel, "dlg"))
 				print("  LIVE_CHOICE reused answer %d for repeated msg %d (%d of 10 consecutive reuses)" % [a, dmsg_r, d_reuse + 1])
 			elif dmsg_r == d_prev and d_reuse >= 10:
 				print("  !! REPEATED WINDOW CAP: msg %d opened %d times in a row and the engine is not advancing; reuse stops here and this window is left open. That is a finding about the effect, not a fixture problem." % [dmsg_r, d_reuse + 1])
@@ -14464,7 +14544,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		var had_p: bool = not picks.is_empty()
 		var row: int = int(picks.pop_front()) if had_p else int(stp.get("list_ans", 0))
 		if had_p:
-			_decl_consumed_list += 1  # same credit on the list side, at the route that answers a live window
+			_credit_declared("list_picks", _window_sig(duel, "list"))  # same credit, at the route that answers a live window
 		if not had_p and not stp.has("list_ans"):
 			_pump_gap(sc, "pile list opened with no declared list_picks entry; row 0 picked by default")
 		cnt["li"] = li + 1
@@ -14520,7 +14600,7 @@ func _close_list_like_window(duel, stp: Dictionary) -> void:
 	if stp.has("list_pick") and int(duel.list_open.get("mode", 0)) == 1:
 		duel.f4073a0(int(stp["list_pick"]))
 	if stp.has("list_ans"):
-		_credit_declared("list_ans")
+		_credit_declared("list_ans", _window_sig(duel, "list"))
 	duel.list_close(int(stp["list_ans"]))
 ## Special Summon audit: monster zones as "p:z" -> "id:face" (engine player numbering).
 func _ss_zones(eng) -> Dictionary:
