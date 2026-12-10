@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "NOHANDLER 3901 handled: Ride of the Valkyries",
+   "hand": [
+    [
+     3901
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3901,
+    "loc": "hand",
+    "kind": "core_menu",
+    "phase": 2
+   },
+   "expect": {
+    "p0.hand.has": 3901
+   }
+  },
+  {
+   "name": "NOHANDLER 3912 handled: Nibelung's Treasure",
+   "hand": [
+    [
+     3912
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3912,
+    "loc": "hand",
+    "kind": "core_menu",
+    "phase": 2
+   },
+   "expect": {
+    "p0.hand.has": 3912
+   }
+  },
+  {
+   "name": "NOHANDLER 2000 vanilla: no handler expected",
+   "hand": [
+    [
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2000,
+    "loc": "hand",
+    "kind": "core_menu",
+    "phase": 2
+   },
+   "expect": {
+    "p0.hand.has": 2000
+   }
+  },
+  {
+   "name": "NOHANDLER 3179 blind spot: CustomOjama.handles",
+   "hand": [
+    [
+     3179
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3179,
+    "loc": "hand",
+    "kind": "core_menu",
+    "phase": 2
+   },
+   "expect": {
+    "p0.hand.has": 3179
+   }
+  }
+ ]
+}
