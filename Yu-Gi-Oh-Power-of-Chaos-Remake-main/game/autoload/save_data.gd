@@ -231,7 +231,10 @@ func mark_seen(internal_id: int) -> void:
 
 
 static func is_playable_card(cid: int) -> bool:
-	if cid <= 0:
+	# NO CARD is a negative id. Card id 0 is Blue-Eyes White Dragon in this pack, so `cid <= 0` reported the classic
+	# Blue-Eyes as unplayable and the deck editor, the .ydc import and the ready-made decks all skipped it. The two
+	# lines below are the engine's own emptiness test: CardDB.by_id decides, and it answers empty for -1.
+	if cid < 0:
 		return false
 	var card := CardDB.by_id(cid)
 	if card.is_empty():

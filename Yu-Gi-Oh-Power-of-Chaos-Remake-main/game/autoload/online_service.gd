@@ -677,7 +677,11 @@ func _build_collection_payload() -> Dictionary:
 		for key: Variant in raw_col.keys():
 			var id: int = int(str(key))
 			var copies: int = int(raw_col[key])
-			if id <= 0 or copies <= 0:
+			# NO CARD is a negative id; card id 0 is Blue-Eyes White Dragon in this pack, and `id <= 0` dropped it
+			# from the payload so it never appeared in the player's online collection. This is a LOCAL filter, not a
+			# wire rule: the payload is a JSON dict keyed by id strings and the receiving side (save_data's merge)
+			# copies whatever keys it gets, so an unupdated client stores "0" and shows Blue-Eyes like any other id.
+			if id < 0 or copies <= 0:
 				continue
 			col[str(id)] = mini(copies, 99)
 			if is_instance_valid(CardDB):

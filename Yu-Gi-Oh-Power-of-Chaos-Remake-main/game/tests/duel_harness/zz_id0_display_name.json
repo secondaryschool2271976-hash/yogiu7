@@ -1,0 +1,26 @@
+{
+ "scenarios": [
+  {
+   "name": "0 IS BLUE-EYES: display_name(0) returns a name, not an empty string",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "display_card": 0,
+    "display_nonempty": true,
+    "draw_if_named": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  }
+ ]
+}

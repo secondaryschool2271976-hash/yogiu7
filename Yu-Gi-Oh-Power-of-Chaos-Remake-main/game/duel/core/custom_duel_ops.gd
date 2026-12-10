@@ -1403,7 +1403,14 @@ static func card_name(duel, cid: int) -> String:
 ## Nombre para mostrar en listas y preguntas, en el idioma de la interfaz (arabe en modo arabe).
 ## card_name() devuelve el nombre en ingles para comparar; este es solo para el jugador.
 static func display_name(_duel, cid: int) -> String:
-	if cid <= 0 or Engine.get_main_loop() == null:
+	# NO CARD is -1, the sentinel the callers already use (`cid if cid >= 0 else zone_id(...)`,
+	# custom_card_effects.gd:1535/1719/1753/1761, and battle_damage_final's atk_cid < 0). It used to be cid <= 0,
+	# which returned "" for Blue-Eyes White Dragon - card id 0 - so the card had no name in any list or question.
+	# Callers that pass an EMPTY zone's id read zone_id() = 0 and would now show Blue-Eyes for a zone nobody is in;
+	# the two that do that (custom_effects_monsters_1.gd:331, custom_effects_spells.gd:2306) are both behind a
+	# face-up or a declared-candidate guard, so the empty case never reaches here. Any new caller must check its
+	# index, not its id.
+	if cid < 0 or Engine.get_main_loop() == null:
 		return ""
 	var root = Engine.get_main_loop().get("root") as Node
 	var db = root.get_node_or_null("CardDB") if root != null else null

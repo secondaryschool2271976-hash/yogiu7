@@ -1,0 +1,29 @@
+{
+ "scenarios": [
+  {
+   "name": "0 IS BLUE-EYES: the online collection payload carries card id 0",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "collection_probe": {
+     "0": 3,
+     "2521": 2
+    },
+    "collection_has0_expected": true,
+    "draw_if_present": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  }
+ ]
+}

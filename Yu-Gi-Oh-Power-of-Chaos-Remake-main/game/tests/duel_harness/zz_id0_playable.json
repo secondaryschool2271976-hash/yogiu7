@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "0 IS BLUE-EYES: SaveData.is_playable_card(0) is true, so the deck editor does not call the card unplayable",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "playable_card": 0,
+    "playable_expected": true,
+    "draw_if_playable": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "CONTROL: is_playable_card on a card id that does not exist (-1) is still false",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "playable_card": -1,
+    "playable_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 0
+   }
+  }
+ ]
+}
