@@ -2824,3 +2824,21 @@ fixtures lose their time. Measured on 2026-12-10, one core, xvfb:
 So a 3-cell file can legitimately need ~150s, and a run that cannot finish one
 is a finding about that cell, not a reason to raise the cap. The 2505 tail is
 the same board built the same expensive way in all three cells.
+
+## A printed value with no base is two values: `a13406` is HEX and it is a packed pair (2026-12-10)
+
+`a13406` is `m.u16(0xa13406)`, printed with `%x` by the pick trace at `duel_harness.gd:6827`
+(`PICK %d fr=%d st %d -> %d a114a8=%x a13408=%x a13406=%x`). It is HEX, and it is two fields in one word:
+
+- **low byte** = the first zone the Tribute window has already been paid for
+- **high byte** = the second
+
+So `a13406=100` in a log is `0x0100` - low `0x00` (zone 0), high `0x01` (zone 1) - and **not** decimal 100. A lane
+read it as decimal for an hour and concluded that the 0x60 guard was rejecting a legitimate pick. The guard was
+rejecting a genuine duplicate: the same board with a third, distinct zone pays, sets 0x61 and summons. A value read
+in the wrong base produced a conclusion about the engine from a number that never existed.
+
+**The rule.** Any cell, debug line or README sentence that prints or compares a packed register says which base it
+is in and what each field means. Where the line already exists and lanes grep it (as here), the base is named once
+in this section and every cell that quotes the value says "hex" beside it. `a114a8` and `a13408` on the same line are
+hex too, and `a13408` carries the cursor action in bits 2-5 - read as decimal it is a different number entirely.
