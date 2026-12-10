@@ -11020,12 +11020,17 @@ func _log_list_pick(target, row: int, row_card: int) -> void:
 
 
 ## The value the window closed with, written onto the newest list entry once the click has gone through.
-func _log_list_closed(v: int) -> void:
+func _log_list_closed(v: int, captured := false) -> void:
 	for i in range(_prompt_log.size() - 1, -1, -1):
 		var e2: Dictionary = _prompt_log[i]
 		if str(e2.get("k", "")) == "list":
 			e2["closed"] = v
-			print("   LIST PICK loc=%s row=%s row_card=%s closed=%d (row = what the tap asked the window for, closed = what the window returned: they disagree on a hit-area offset or on a pick swap)" % [str(e2.get("loc", -1)), str(e2.get("row", -1)), str(e2.get("row_card", -1)), v])
+			e2["closed_captured"] = captured
+			# `closed` is a measurement ONLY when it was captured, and this line says which it is. `row` is always
+			# what the tap asked the window for. A captured value is the row the engine accepted; -1 is the absence
+			# of a capture and nothing else - it is not a close value and it is not evidence that the pick failed.
+			var _why: String = ("captured: list_close recorded the row the engine accepted before the closing call zeroed it" if captured else "NOT CAPTURED: nothing recorded the close, so -1 here is a placeholder and not a measurement - set \"list_close_capture\": true to record it")
+			print("   LIST PICK loc=%s row=%s row_card=%s closed=%d (%s)" % [str(e2.get("loc", -1)), str(e2.get("row", -1)), str(e2.get("row_card", -1)), v, _why])
 			return
 
 
@@ -13179,6 +13184,13 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			_choices_seen.append("list:%d" % row)
 			for _c in ui.f4073e0():
 				ui.f407540(_c, 0)
+			# Opt-in `list_close_capture` (scenario key, default off), the same wiring _pump_live uses: turn the
+			# engine flag on and clear the field before the close, so a value read afterwards is this pick's and
+			# never a leftover from an earlier one.
+			var _cap: bool = bool(sc.get("list_close_capture", false))
+			if _cap:
+				ui.set("capture_list_close", true)
+				ui.set("list_close_choice", -1)
 			if row < 0:
 				# No row clicked (forced close). The shipped forced-close branch (scenes/duel/normal_duel.gd,
 				# mode 1 with a custom_pick) marks the pick dict ("no_click") = true and closes with 0;
@@ -13204,13 +13216,21 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			# para que el callback de la eleccion corra (pagar el coste y seguir con el efecto).
 			if not ui.list_open.is_empty() and ui.has_method("list_gone"):
 				ui.list_gone()
-			# `closed` IS A KNOWN GAP, and this line no longer pretends otherwise. There is no `answer` member on the
-			# duel, so ui.get("answer") was structurally null and this printed -1 on every pick - a value that read
-			# as a measurement that had been taken. The close value cannot be read here either: list_open is already
-			# cleared inside list_close. list_close computes the value for f540d80, so returning it is free, but
-			# that is an engine change and it is parked until there is a quiet hour. Until then closed stays -1 and
-			# the LIST PICK line's other fields (row, row_card, open_ids) are the ones to trust.
-			_log_list_closed(-1)
+			# `closed` IS A MEASUREMENT ONLY WHEN IT WAS CAPTURED, and this line reports which it is. With
+			# `list_close_capture` on, the engine's list_close records the row it accepted (0xa16178) before the
+			# closing call zeroes it, and that value is read here - the same capture _pump_live and expect_list_closed
+			# use. The field was reset to -1 before the close above, and this pump never closes with -1, so a -1 here
+			# means nothing was recorded. With the key off the line prints -1 marked NOT CAPTURED: it used to print
+			# -1 unconditionally, and a lane built a card defect on that number once. Captured value: evidence.
+			# -1: the absence of a capture, nothing more.
+			var _closed_v: int = -1
+			var _captured: bool = false
+			if _cap:
+				var _cv: Variant = ui.get("list_close_choice")
+				if _cv != null and int(_cv) != -1:
+					_closed_v = int(_cv)
+					_captured = true
+			_log_list_closed(_closed_v, _captured)
 		_idle(ui, 600)
 	_ans_used = ai
 	_pick_used = li
@@ -14289,7 +14309,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 				if duel.list_open.is_empty():
 					break
 		var _lclosed: Variant = duel.get("list_close_choice") if _cap else duel.get("answer")
-		_log_list_closed(int(_lclosed) if _lclosed != null else -1)
+		_log_list_closed(int(_lclosed) if _lclosed != null else -1, _cap and _lclosed != null and int(_lclosed) != -1)
 		if not duel.list_open.is_empty() and duel.has_method("list_gone"):
 			duel.list_gone()
 		return
