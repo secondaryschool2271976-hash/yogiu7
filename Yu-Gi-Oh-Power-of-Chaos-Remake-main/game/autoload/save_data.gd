@@ -164,7 +164,9 @@ static func _count_deck_cards(deck: Variant, usage: Dictionary) -> void:
 			continue
 		for raw: Variant in (ids as Array):
 			var cid := int(raw)
-			if cid > 0:
+			# Id 0 es una carta (Blue-Eyes): con `cid > 0` el dike contaba cero usos de ella y la
+			# regla de "3 copias por carta anadida" podia quitarle una copia que el dike usa.
+			if cid >= 0:
 				usage[cid] = int(usage.get(cid, 0)) + 1
 
 

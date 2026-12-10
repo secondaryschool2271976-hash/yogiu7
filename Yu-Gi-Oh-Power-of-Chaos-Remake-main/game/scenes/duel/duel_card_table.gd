@@ -248,15 +248,20 @@ func fusion_material(p: int, loc: int, i: int) -> Dictionary:
 	return field[p][z] if z >= 0 and z < field[p].size() else {}
 
 
+## El indice que significa "aqui no hay carta" en esta vista. 0 es la fila centinela del paquete
+## (card_id.bin: ids[0] == 0xffff), asi que el valor es correcto; el nombre es lo que faltaba, para que
+## el siguiente lector no tenga que averiguar de que 0 se trata.
+const NO_CARD_INDEX := 0
+
 ## Indice de carta del objeto (-1 sin objeto, 0 objeto sin carta), como lee el motor +0x10.
 func object_index(duel: Duel, p: int, loc: int) -> int:
 	if loc in PILES:
 		var top := int(piles[p][loc]["top"])
-		return duel.cards.index_of(top) if int(piles[p][loc]["count"]) > 0 and top >= 0 else 0
+		return duel.cards.index_of(top) if int(piles[p][loc]["count"]) > 0 and top >= 0 else NO_CARD_INDEX
 	if loc < 0 or loc >= 11: return -1
 	var obj: Dictionary = field[p][loc]
 	if obj.is_empty(): return -1
-	return duel.cards.index_of(int(obj["card"])) if int(obj["card"]) >= 0 else 0
+	return duel.cards.index_of(int(obj["card"])) if int(obj["card"]) >= 0 else NO_CARD_INDEX
 
 
 ## D03: parte inmovil en campo de410030. +14/+18 gobiernan411300;

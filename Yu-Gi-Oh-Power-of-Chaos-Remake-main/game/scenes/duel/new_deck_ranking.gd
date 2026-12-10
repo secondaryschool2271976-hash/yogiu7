@@ -80,7 +80,7 @@ static func invalid_ids(deck: Dictionary, tables: CardTables) -> Array[int]:
 		for raw in deck.get(zone, []):
 			var cid := int(raw)
 			var card: Dictionary = CardDB.by_id(cid)
-			if card.is_empty() or int(card.get("pack", 0)) & 7 == 0 or not CardDB.has_card_art(card) or tables.index_of(cid) == 0:
+			if card.is_empty() or int(card.get("pack", 0)) & 7 == 0 or not CardDB.has_card_art(card) or tables.index_of_exact(cid) < 0:  # index_of() contesta NOT_FOUND, nunca 0
 				if not bad.has(cid):
 					bad.append(cid)
 	return bad

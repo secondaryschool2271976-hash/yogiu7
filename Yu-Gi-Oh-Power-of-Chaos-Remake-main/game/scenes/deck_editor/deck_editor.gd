@@ -849,7 +849,8 @@ func _refresh_add_card_button() -> void:
 	if _add_card_btn == null:
 		return
 	var card_id := _selected_trunk_id
-	var can_show = (not _swap) and (_modal == null) and card_id > 0 and int(_detail_card.get("internal_id", -1)) == card_id
+	# Id 0 es una carta (Blue-Eyes): con `card_id > 0` el panel de detalle no la mostraba.
+	var can_show = (not _swap) and (_modal == null) and card_id >= 0 and int(_detail_card.get("internal_id", -1)) == card_id
 	_add_card_btn.visible = can_show
 	if can_show:
 		var card := CardDB.by_id(card_id)

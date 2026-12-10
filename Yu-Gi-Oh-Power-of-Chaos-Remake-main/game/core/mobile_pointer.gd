@@ -709,7 +709,9 @@ func _show_at(point: Vector2) -> void:
 		y_cursor += row_step * rows + 4.0
 	_action_label.size = Vector2(w - 16.0, 24.0)
 	var card_id: int = _preview_duel_card(point) if _touch_card.begins_with("duel:") else -1
-	var card_title: String = CardDB.name_of(card_id) if card_id > 0 else ""
+	# card_id es -1 cuando no hay carta, asi que >= 0: con `> 0` un Blue-Eyes bajo el dedo no
+	# tenia titulo y el menu caia en el texto generico en vez de nombrar la carta.
+	var card_title: String = CardDB.name_of(card_id) if card_id >= 0 else ""
 	_action_label.text = card_title if card_title != "" and card_title != "?" else _ui_label("choose_action")
 	_menu_cancel.text = _ui_label("cancel")
 	var cancel_h := maxf(38.0 if is_deck_editor else 42.0, ceilf(_menu_cancel.get_combined_minimum_size().y) + 4.0)

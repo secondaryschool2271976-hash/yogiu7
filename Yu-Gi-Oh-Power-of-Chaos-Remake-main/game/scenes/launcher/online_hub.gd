@@ -2875,7 +2875,8 @@ func _entries_from_deck(deck: Dictionary) -> Array[int]:
 			continue
 		for id: Variant in (list as Array):
 			var cid: int = int(id)
-			if cid > 0:
+			# Id 0 es una carta (Blue-Eyes): con `cid > 0` el dike online se quedaba sin ella.
+			if cid >= 0:
 				out.append(cid)
 	out.sort()
 	return out
@@ -2962,7 +2963,8 @@ func _profile_cards(p: Dictionary, is_self: bool) -> Dictionary:
 			continue
 		for id: Variant in (list as Array):
 			var cid: int = int(id)
-			if cid > 0:
+			# Id 0 es una carta (Blue-Eyes): con `cid > 0` el dike online se quedaba sin ella.
+			if cid >= 0:
 				out[cid] = int(out.get(cid, 0)) + 1
 	return out
 

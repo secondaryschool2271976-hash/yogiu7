@@ -5911,7 +5911,9 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 					# Core: el comando del motor (f54e730) ya llega por 0xf041; aqui solo el estado personalizado.
 					# La carta de equipo activada desde la mano llega al rival con el id de relleno de la mano oculta:
 					# sin su id real el calculo de ATK/DEF (extra_card_effects, equipos) no encuentra el bonus. Se revela aqui.
-					if cid > 0 and zone_id(duel, fp, floc) != cid and duel.cards.index_of(cid) != 0:
+					# `cid > 0` dejaba fuera a Blue-Eyes (id 0) y `index_of(...) != 0` no guardaba nada:
+					# index_of() nunca devuelve 0, contesta NOT_FOUND. Las dos mitades se arreglan juntas.
+					if cid >= 0 and zone_id(duel, fp, floc) != cid and duel.cards.index_of_exact(cid) >= 0:
 						var zrev: int = DuelMem.zone(fp, floc)
 						duel.m.set_u16(zrev, (duel.m.u16(zrev) & 0xf000) | (duel.cards.index_of(cid) & 0xfff))
 					st["equip_links"]["%d:%d" % [fp, floc]] = {"target_p": tp, "target_z": tz9, "card_id": cid, "equip_spell": is_spell(duel, zone_idx(duel, fp, floc))}
