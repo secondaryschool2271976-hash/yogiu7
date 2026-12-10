@@ -510,6 +510,7 @@ func _refresh_resume_button() -> void:
 
 
 func _resume_duel() -> void:
+	_close_hub_for_bar()
 	if _leaving or _resume_summary.is_empty():
 		return
 	_leaving = true
@@ -672,21 +673,46 @@ func _style_feature_button(btn: Button, bg: Color, bg_hover: Color, accent: Colo
 		btn.add_theme_stylebox_override(state, mbox)
 
 
+## The bottom edge of the control bar (y = 0..62 in _layout), measured from the controls that are
+## actually drawn so a taller button moves the edge with it.
+func _bar_bottom() -> float:
+	var bottom := 62.0
+	if _online_button != null and _online_button.visible:
+		bottom = maxf(bottom, _online_button.position.y + _online_button.size.y + 4.0)
+	if _language != null and _language.visible:
+		bottom = maxf(bottom, _language.position.y + _language.size.y + 4.0)
+	if _avatar != null and _avatar.visible:
+		bottom = maxf(bottom, _avatar.position.y + _avatar.size.y + 4.0)
+	return bottom
+
+
+## A press on the control bar closes an open hub panel first and then does what the press meant, in
+## the same press. Closing and acting are one step on purpose: a live bar over an open panel that only
+## closes, or only acts, leaves the panel floating over whatever the press opened.
+func _close_hub_for_bar() -> void:
+	if _online_hub != null and is_instance_valid(_online_hub) and _online_hub.has_method("close_all"):
+		if bool(_online_hub.call("is_open")):
+			_online_hub.call("close_all")
+
+
 func _open_startup_login() -> void:
 	if _leaving:
 		return
 	if is_instance_valid(Online) and not Online.is_logged_in() and not Online.startup_prompt_dismissed:
 		var hub := _ensure_online_hub()
 		if hub != null:
+			hub.call("set_backdrop_top", _bar_bottom())
 			hub.call("open_login", "")
 
 
 func _open_online_account() -> void:
 	if _leaving:
 		return
+	_close_hub_for_bar()
 	var hub := _ensure_online_hub()
 	if hub == null:
 		return
+	hub.call("set_backdrop_top", _bar_bottom())
 	if is_instance_valid(Online) and Online.is_logged_in():
 		hub.call("open_hub", "profile")
 	else:
@@ -722,6 +748,7 @@ func _refresh_avatar() -> void:
 
 
 func _open_profile() -> void:
+	_close_hub_for_bar()
 	if _leaving or _profile_panel == null or not is_instance_valid(_profile_panel):
 		return
 	_profile_panel.call("open_panel")
@@ -737,6 +764,7 @@ func _open_account_login() -> void:
 
 
 func _open_online_mode() -> void:
+	_close_hub_for_bar()
 	if _leaving:
 		return
 	var hub := _ensure_online_hub()
@@ -924,6 +952,7 @@ func _select_language_code(code: String) -> void:
 
 
 func _open_language_modal() -> void:
+	_close_hub_for_bar()
 	if _leaving:
 		return
 	if _lang_modal == null or not is_instance_valid(_lang_modal):

@@ -27,6 +27,9 @@ const CARDS_PER_PAGE := 36
 const ONLINE_GAMES := ["yugi", "kaiba"]
 
 var _backdrop := ColorRect.new()
+## Bottom edge of the launcher's control bar, in this layer's coordinates. The dim starts here so the
+## bar stays live while the login panel is open. The launcher sets it before opening the panel.
+var _backdrop_top := 0.0
 var _login_panel := PanelContainer.new()
 var _picker_panel := PanelContainer.new()
 var _hub_panel := PanelContainer.new()
@@ -845,6 +848,10 @@ func _ready() -> void:
 	_backdrop.color = Color(0.012, 0.015, 0.045, 0.86)
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# The dim starts below the launcher's control bar, never over it: a launcher button under an open
+	# panel cannot be pressed, and the player learns to press an empty spot first. The launcher tells
+	# us where the bar ends; until it does, the bar is zero and the dim covers everything.
+	_backdrop.offset_top = _backdrop_top
 	_backdrop.hide()
 	add_child(_backdrop)
 
@@ -923,6 +930,13 @@ func _fit_panels_to_viewport() -> void:
 		_dm_panel.custom_minimum_size = Vector2(minf(520.0, vp.x - 28.0), minf(440.0, vp.y - 40.0))
 	if is_instance_valid(_invite_panel) and _invite_panel.visible:
 		_center_invite_panel()
+
+
+## Where the dim starts. Called by the launcher with the bottom edge of its control bar.
+func set_backdrop_top(px: float) -> void:
+	_backdrop_top = maxf(0.0, px)
+	if _backdrop != null:
+		_backdrop.offset_top = _backdrop_top
 
 
 func is_open() -> bool:
