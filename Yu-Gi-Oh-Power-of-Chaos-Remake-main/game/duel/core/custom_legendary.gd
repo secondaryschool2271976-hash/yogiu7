@@ -598,7 +598,9 @@ static func _finish_banish(duel, p: int, picked_idx: Array) -> void:
 ## Legend of Heart). Names are distinct because each Knight is a different card.
 static func on_knight_of_destiny_destroyed(duel, p: int, by_battle: bool) -> void:
 	p &= 1
-	if not by_battle or CustomDuelOps.is_skill_drain_active(duel):
+	# The card is destroyed by battle and in the Graveyard when this resolves, so it is not a face-up monster and Skill
+	# Drain has nothing to negate. The gate was on the trigger, not on a continuous effect.
+	if not by_battle:
 		return
 	if _knight_cands(duel, p, []).is_empty() or CustomDuelOps.free_monster_zone(duel, p) < 0:
 		return

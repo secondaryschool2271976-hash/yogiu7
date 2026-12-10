@@ -139,7 +139,10 @@ static func _ojama_in_pile(duel, p: int, loc: int) -> Array:
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool) -> void:
 	if cid != BLUE or not by_battle:
 		return
-	if CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
+	# Ojama Blue (3252): "If this card is destroyed by battle and sent to the Graveyard: You can add 2 'Ojama' cards
+	# with different names from your Deck to your hand." The card is in the Graveyard when the trigger resolves, so it
+	# is not a face-up monster and Skill Drain has nothing to negate here.
+	if CustomDuelOps.net_remote_owner(duel, p):
 		return
 	if _ojama_in_pile(duel, p, CustomDuelOps.LOC_DECK).is_empty():
 		return
@@ -170,8 +173,9 @@ static func ojamagic_sent_to_gy(duel, p: int, from_loc: int) -> void:
 		return
 	# Ojamagic is a SPELL. Skill Drain negates the effects of face-up monsters and has no business here; the drain term
 	# that used to sit in this gate is why the three Ojamas were never added while Skill Drain was face up.
-	# MEASURED 2026-12-10, drain_spell_effects_probe arm 5. The gate in on_destroyed above is a MONSTER's effect and
-	# keeps its drain term: removing that one too turns arm 5 green and arm 8 red in the same file.
+	# MEASURED 2026-12-10, drain_spell_effects_probe arm 5. The gate in on_destroyed above is NOT a monster's effect:
+	# Ojama Blue is in the Graveyard when its trigger applies, so Skill Drain cannot reach it (class C2) and that gate
+	# goes in the same commit. drain_spell_effects_probe arms 8 and 15 now assert the add with and without the drain.
 	if CustomDuelOps.net_remote_owner(duel, p):
 		return
 	var added := 0

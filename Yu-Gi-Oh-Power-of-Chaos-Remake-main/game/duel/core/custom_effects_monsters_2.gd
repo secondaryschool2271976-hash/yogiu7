@@ -4236,7 +4236,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 		3512: # Timaeus the Knight of Destiny: destroyed by battle -> may Special Summon 3 Legendary Knights
 			CustomLegendary.on_knight_of_destiny_destroyed(duel, p, by_battle)
 		3187: # Elemental HERO Shadow Mist: sent to the GY -> the player may add 1 "HERO" monster from the Deck to the hand
-			if CustomDuelOps.can_hopt(duel, p, 3187) and not CustomDuelOps.is_skill_drain_active(duel):
+			# Sent to the GY is the trigger: the card is in the Graveyard when this resolves, so it is not a face-up
+			# monster and Skill Drain has nothing to negate. A2 removed this gate; the 3187 "Change" lift (1d593d17)
+			# rewrote this branch and put it back, which is why the class census has to be re-run after a rewrite.
+			if CustomDuelOps.can_hopt(duel, p, 3187):
 				# (except another copy of this card). The player picks: choose_pile_then, never the scored pick, because the
 				# text gives the choice to the player.
 				var sm_flt := func(d, idx, _s) -> bool:

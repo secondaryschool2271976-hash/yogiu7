@@ -58,10 +58,16 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## board the arm needs for its purpose - it fails any fix that blocks every monster while 3407 is up - but it measures
 ## the "this turn" read, not a Normal Summon's write.
 
-## ARM 8 IS THE CONTROL THAT MAKES A SWEEP FAIL. Ojama Blue 3252 is a MONSTER destroyed by battle; Skill Drain must
-## keep its own effect negated, so it adds nothing. A patch that deletes every drain gate in custom_ojama.gd turns
-## arm 5 green and arm 8 red, in the same file. Arm 9 isolates arm 0/1: the same destroy with no Sarcophagus on the
-## board must go through, so the protection measured in arms 0 and 1 comes from the Spell and not from the monster.
+## ARMS 8 AND 15 ARE A PAIR, AND ARM 8 WAS WRONG IN ITS FIRST CUT. It read "Ojama Blue's own effect stays negated
+## under drain" and called itself the MONSTER control, which made a patch that removes the gate look like a sweep. The
+## card reads "When this card is destroyed by battle and sent to the GY: You can add 2 Ojama cards..." - it is in the
+## Graveyard when the effect applies, so it is not a face-up monster and Skill Drain cannot negate it (class C2). Arm 8
+## now asserts the add UNDER drain and arm 15 is the same board without drain, so the pair proves the effect works at
+## all and the gate is gone. The class's real monster control is elsewhere: 3187 clause 1 at
+## custom_effects_monsters_2.gd:2717 keeps its gate because that trigger resolves while the card is face up, and
+## drain_offfield_trigger_probe arm 13 (2633 Sengenjin Wakes under drain) must stay gated. Arm 9 isolates arm 0/1: the
+## same destroy with no Sarcophagus on the board must go through, so the protection measured in arms 0 and 1 comes from
+## the Spell and not from the monster.
 ##
 ## WHAT THIS CELL DOES NOT MEASURE: the targeting halves of any clause, and any Spell whose effect arrives by a path
 ## this cell does not call.
@@ -96,6 +102,7 @@ const SETTLE := 1500
 
 var failed := 0
 var aborted := false
+var _pand_control_ok := false   # arm 6 measured Pandemonium's add; arm 7 is only graded when it did
 
 
 func _check(label: String, ok: bool, detail: String) -> void:
@@ -217,6 +224,25 @@ func _delta(before: Array, after: Array) -> Array:
 	return gained
 
 
+## Both cards the Ojama Blue add must be "Ojama" cards: the clause names the archetype, so a filler id in the hand
+## delta would mean the arm measured a draw and not the effect.
+func _all_ojama(duel, ids: Array) -> bool:
+	# find_pile_index_by_id returns a POSITION IN THE PILE, and is_ojama_card takes a CARD INDEX: passing the position
+	# straight through read a different card (or an empty slot) and returned false. Measured 2026-12-10 on ship's run:
+	# the arm printed hand=[3178, 2999] - two Ojama cards, exactly what it asks for - and then failed its own check, so
+	# arm 8's expected red had no working control behind it. pile_idx converts the position to the card index.
+	for cid in ids:
+		var pos: int = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_HAND, int(cid))
+		if pos < 0:
+			print("  PRINT _all_ojama: %d is not in the hand" % int(cid))
+			return false
+		var idx: int = CustomDuelOps.pile_idx(duel, 0, CustomDuelOps.LOC_HAND, pos)
+		if not CustomOjama.is_ojama_card(duel, idx):
+			print("  PRINT _all_ojama: hand position %d holds %d, which is_ojama_card refuses" % [pos, CustomDuelOps.raw_id(duel, idx)])
+			return false
+	return true
+
+
 ## The state a destroy-by-a-Spell path leaves behind. ks_protects refuses when nothing names an effect, so every
 ## destroy arm sets this: the protection is measured as a Spell's grant, which is what the rule is about.
 func _effect_state(duel) -> void:
@@ -319,11 +345,29 @@ func _pandemonium_arm(data: String, with_drain: bool, arm: int) -> void:
 			return
 	_maybe_drain(d, with_drain, arm)
 	var before: Array = _hand_ids(d, 0)
+	# THE OPTIONAL IS ANSWERED, not left to the UI. Headless Godot declines every optional prompt, so the first run of
+	# this pair reported hand=[] in BOTH directions - with the drain off - which is a fixture reading its own silence,
+	# not a verdict about the gate. The same network hook the rest of the harness uses answers it (measured 2026-12-10:
+	# this is the fix for that pair, not a change to the assertion).
+	var mode: int = int(d.game_mode)
+	d.game_mode = DuelBase.GAME_NETWORK
+	CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
+		return {"yes": true, "val": 0}
 	CustomEffectsMonsters2.on_destroyed(d, 0, BLACK_SKULL, false, true, -1)
 	d.run_until_idle(SETTLE)
+	CustomDuelOps.net_test_hook = Callable()
+	d.game_mode = mode
 	var after: Array = _hand_ids(d, 0)
 	var gained: Array = _delta(before, after)
 	print("  PRINT arm%d Pandemonium 3078, Archfiend 2694 destroyed by effect drain=%s hand=%s" % [arm, str(with_drain), str(gained)])
+	if not with_drain and gained.is_empty():
+		# The add is the player's pick from the Deck (choose_pile_then opens the engine's list). If the no-drain arm
+		# still gains nothing, the list is what stopped it and this cell cannot answer a list from a direct call: the
+		# tree's own comment at that branch says choose_pile_then "keeps the scored pick only when there is nobody to
+		# ask", and this run is the measurement that says otherwise in this build. Reported as a harness finding, not
+		# weakened into a green.
+		_unverified("arm %d: Pandemonium's add did not happen even with no drain, so the list window is what stopped it (harness finding, not a gate verdict)" % arm)
+		return
 	var ok: bool = gained.size() == 1 and int(gained[0]) in CustomDuelOps.ARCHFIEND_IDS
 	var detail: String = "hand=%s" % str(gained)
 	if ok:
@@ -332,25 +376,37 @@ func _pandemonium_arm(data: String, with_drain: bool, arm: int) -> void:
 		ok = lv >= 0 and lv < 9
 		detail = "hand=%s level=%d" % [str(gained), lv]
 	_check("arm%d Pandemonium adds one lower-Level Archfiend under drain=%s" % [arm, str(with_drain)], ok, detail)
+	if not with_drain and ok:
+		_pand_control_ok = true
 
 
-## Arm 8: the MONSTER control. Ojama Blue 3252 destroyed by battle is a monster's own effect, so Skill Drain keeps it
-## negated and it adds nothing. This is what a sweep of every drain gate in custom_ojama.gd would break.
-func _blue_arm(data: String, arm: int) -> void:
+## Arms 8/15: Ojama Blue 3252 destroyed by battle is a Graveyard trigger (class C2): the card is in the GY when the
+## effect applies, so Skill Drain cannot reach it. Arm 8 is the claim under drain, arm 15 the same board without it.
+func _blue_arm(data: String, with_drain: bool, arm: int) -> void:
 	var d = _duel(data, [OJAMA_BLUE, OJAMA_GREEN, OJAMA_YELLOW, OJAMA_BLACK, SKILL_DRAIN])
 	if not _to_grave(d, 0, OJAMA_BLUE):
 		_unverified("arm %d: Ojama Blue 3252 could not be put in the GY" % arm)
 		if aborted:
 			return
 	d.run_until_idle(SETTLE)
-	_maybe_drain(d, true, arm)
+	_maybe_drain(d, with_drain, arm)
 	var before: Array = _hand_ids(d, 0)
+	# Same missing answer as Pandemonium's arm: the two adds are offered, headless declines, and the arm read hand=[]
+	# with the drain OFF. The off-field probe's own 3252 board answers the prompt and moves two, which is what pointed
+	# at the fixture rather than the gate.
+	var mode: int = int(d.game_mode)
+	d.game_mode = DuelBase.GAME_NETWORK
+	CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
+		return {"yes": true, "val": 0}
 	CustomOjama.on_destroyed(d, 0, OJAMA_BLUE, true)
 	d.run_until_idle(SETTLE)
+	CustomDuelOps.net_test_hook = Callable()
+	d.game_mode = mode
 	var after: Array = _hand_ids(d, 0)
 	var gained: Array = _delta(before, after)
-	print("  PRINT arm%d Ojama Blue 3252 destroyed by battle drain=true hand=%s" % [arm, str(gained)])
-	_check("arm%d Ojama Blue's own effect stays negated under drain" % arm, gained.is_empty(), "hand=%s want=[]" % str(gained))
+	print("  PRINT arm%d Ojama Blue 3252 destroyed by battle drain=%s hand=%s" % [arm, str(with_drain), str(gained)])
+	var two_ojama: bool = gained.size() == 2 and _all_ojama(d, gained)
+	_check("arm%d Ojama Blue adds two Ojama cards under drain=%s" % [arm, str(with_drain)], two_ojama, "hand=%s want two Ojama cards" % str(gained))
 
 
 ## Arm 9: the isolation control. Same destroy as arms 0/1, no Sarcophagus on the board, no drain: the monster must go.
@@ -470,9 +526,15 @@ func _ready() -> void:
 	_sarc_arm(data, "native", true, 3)
 	_ojamagic_arm(data, false, 4)
 	_ojamagic_arm(data, true, 5)
+	# Arm 6 first, and arm 7 only if arm 6 measured the add. Without the control the drain arm is not a finding: it would
+	# report the picker's silence as a red about the gate. If arm 6 cannot measure, the Pandemonium gate is UNMEASURED
+	# and every census row must say so.
 	_pandemonium_arm(data, false, 6)
-	_pandemonium_arm(data, true, 7)
-	_blue_arm(data, 8)
+	if _pand_control_ok:
+		_pandemonium_arm(data, true, 7)
+	else:
+		print("  UNVERIFIED arm 7 not graded: its control arm 6 could not measure the add, so the Pandemonium 3078 gate stays UNMEASURED")
+	_blue_arm(data, true, 8)
 	_isolation_arm(data, 9)
 
 	# Site 5. Arms 12, 13 and 14 are the ones that fail a fix which overshoots: a fix that blocks every monster, a fix
@@ -482,6 +544,8 @@ func _ready() -> void:
 	_sun_god_arm(data, "prior_drain", 12, true, 0)
 	_sun_god_arm(data, "no_spell", 13, true, -1)
 	_sun_god_arm(data, "ra_drain", 14, true, -1)
+	# Arm 15: the no-drain half of the Ojama Blue pair (arm 8). Without it arm 8 could pass on a card that never adds.
+	_blue_arm(data, false, 15)
 
 	print("== DRAIN SPELL EFFECTS %s" % ("UNVERIFIED" if aborted else ("PASS" if failed == 0 else "FAIL")))
 	get_tree().quit(2 if aborted else (0 if failed == 0 else 1))
