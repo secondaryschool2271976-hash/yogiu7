@@ -1,0 +1,26 @@
+{
+ "file": "turn_watch_idem.json",
+ "scenarios": [
+  {
+   "name": "turn_watch idempotency: the same key through op 14 and through the setter, in both orders",
+   "kind": "turn_watch",
+   "tw_turns": 4,
+   "tw_frames": 4000,
+   "tw_four_keys": false,
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "record_only": true,
+   "record_reason": "idempotency of the two flag write paths for one key: it prints what the peer holds after op 14 alone, after op 23 alone, and after each order of the pair, with the translated value as the reference. It declares no card-value claim.",
+   "note": "THE ORDER IS THE RESULT. Measured on release/1.4.1 at 51671d0a: op14-then-op23 converges (2 -> 3), op23-then-op14 does not (3 -> 2). The pair is last-writer-wins and the two writers disagree about the numbering, so routing a call site through the setter converges only because the setter's own order ends on op 23. Any op-14 write for the same key that lands later puts the peer back to the sender's numbering. The card in p0 zone 0 is kept so the same fixture can also be run with tw_four_keys on.",
+   "tw_idem": true
+  }
+ ],
+ "_note": "The four-key half of the *_turn replication defect. Two engines in one process over LoopT peers, using the shipping op 13/14/23 codec: the flag semantics are exercised, the relay transport is not."
+}

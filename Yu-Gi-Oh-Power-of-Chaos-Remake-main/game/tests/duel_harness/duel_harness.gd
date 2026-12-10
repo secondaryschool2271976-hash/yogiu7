@@ -15157,6 +15157,44 @@ func _turn_watch(data: String, sc: Dictionary) -> void:
 		if pa_read != pb_read:
 			print("  !! TW FOUR KEY VISIBLE: the owner's client says the effect damage is prevented this turn and the peer's says it is not")
 
+	# --- idempotency: both paths for the SAME key, in both orders ---
+	# The cheap fix on the table is to route net_send_flag's six call sites through set_pflag_net / set_zflag_net, which
+	# sends op 14 AND op 23 for one key. PREDICTION, written before the run: op14-then-op23 stays RAW, because the op-23
+	# receive path drops a key this machine already holds; and op23-then-op14 goes back to RAW, because op 14 writes
+	# unconditionally. MEASURED on release/1.4.1 at 51671d0a: the first half was WRONG (the op-23 path repairs a key
+	# op 14 put there: 2 -> 3), the second half held (3 -> 2). So the pair is ORDER-DEPENDENT, last writer wins, and the
+	# two writers disagree about the numbering: the setter's order happens to end on op 23, and any op-14 write for the
+	# same key that lands after it puts the peer back to the sender's numbering. That is why the cheap fix was not
+	# taken and why the durable shape is the one the code's own comment at :4171 asks for - op 23 alone for *_turn keys.
+	if bool(sc.get("tw_idem", false)):
+		var ik := "no_effect_damage_turn"
+		CustomDuelOps.pflags(db, 1).erase(ik)
+		CustomDuelOps.net_send_flag(da, 0, -1, ik, val)
+		for i in 4:
+			da.frame()
+			db.frame()
+		var a_raw: int = int(CustomDuelOps.pflags(db, 1).get(ik, -99))
+		CustomDuelOps.set_pflag_net(da, 0, ik, val)
+		for i in 4:
+			da.frame()
+			db.frame()
+		var a_both: int = int(CustomDuelOps.pflags(db, 1).get(ik, -99))
+		print("  TW IDEM order op14 then op23: after_op14=%d after_op23=%d expected_norm=%d -> %s" % [a_raw, a_both, expect_norm,
+			"NORMED" if a_both == expect_norm else ("STILL RAW - the op23 path dropped the key op14 had already put there" if a_both == val else "UNEXPECTED")])
+		CustomDuelOps.pflags(db, 1).erase(ik)
+		CustomDuelOps.set_pflag_net(da, 0, ik, val)
+		for i in 4:
+			da.frame()
+			db.frame()
+		var b_set: int = int(CustomDuelOps.pflags(db, 1).get(ik, -99))
+		CustomDuelOps.net_send_flag(da, 0, -1, ik, val)
+		for i in 4:
+			da.frame()
+			db.frame()
+		var b_raw: int = int(CustomDuelOps.pflags(db, 1).get(ik, -99))
+		print("  TW IDEM order op23 then op14: after_op23=%d after_op14=%d expected_norm=%d -> %s" % [b_set, b_raw, expect_norm,
+			"NORMED" if b_raw == expect_norm else ("BACK TO RAW - op14 overwrote the translated value" if b_raw == val else "UNEXPECTED")])
+
 ## The card-level demonstration of the turn-number defect. Tribute Doll (2892) resolves
 ## `CustomDuelOps.set_zflag_net(duel, p, mz, "cannot_attack_turn", t)` (custom_effects_spells.gd:1777) with
 ## `t = turn_number(duel)` taken at resolve (:693), and `can_attack` denies the attack only while
