@@ -2202,3 +2202,19 @@ Both of these produce rc=124 with no verdict, and they are not the same failure:
 If a log shows the banner and autoload errors, no harness line will ever print and nothing about the cell can be read
 from it. If it shows the guard and PACK lines, the harness is running and the next line tells you what it decided.
 
+
+## A display that disagrees with the game is not proof the display is broken
+
+Measured 2026-12-10 on the Ojama Country battle cell. The panel printed a monster's printed ATK/DEF while a real
+battle resolved with that same printed pair, so the display agreed with the battle and both disagreed with the card.
+A patch was cut to make the panel print the switched pair, and it was ordered off the release line once the battle
+was measured: the panel was reading the engine live, the battle was reading the engine live, and the missing piece
+was a 2008 card absent from the field-spell table inside `f546470` (a 2005 engine's table), not a broken display.
+
+- **A fix to a displayed value is not measured until the same run shows the displayed value AND the value the game
+  acts on.** A green arm proves the display moved, not that it moved to the right place. For a battle that means the
+  applied damage in the same run, with the attacker's internal id printed first so the arithmetic is anchored to a
+  monster the cell chose: if the attacker is not the one the formula assumes, the cell is INCONCLUSIVE, not green.
+- **Rig gap: the phase plates take no press past the automatic DP->M1 advance** (hover is detected, the press does
+  nothing). `--probe-phase=N` forces the cell (5 = EP) while the turn cycle and the CPU's own attack stay the
+  product's, so a battle cell can reach a real attack without driving the plates.
