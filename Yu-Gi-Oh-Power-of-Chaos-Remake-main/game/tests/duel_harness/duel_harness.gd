@@ -14314,8 +14314,11 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
 		# no window consumed is a third outcome, and the cell gets no verdict. The flag is kept as a no-op so existing
 		# invocations do not change meaning, and the line names the rule instead of a flag that did not charge it.
 		_sc_refused_decl = msg
-		if _strict_decl:
-			failures += 1
+		# ONE REFUSED KEY, ONE STATEMENT (measured 2026-12-10). The flag was documented as "kept as a no-op so
+		# existing invocations do not change meaning", but the charge above was still live: sechste_cells with
+		# --strict-decl printed the same two R-DU refusals with failure_events+1 on each (harness 1e82dd76 @18232)
+		# against failure_events+0 without it. A refused cell has no verdict, so the extra failure event measured
+		# nothing and only made the same key read as two findings. The refusal is the charge.
 		return
 	print("  !! PUMP GAP ", msg)
 	_guard_raise("pump-gap")
