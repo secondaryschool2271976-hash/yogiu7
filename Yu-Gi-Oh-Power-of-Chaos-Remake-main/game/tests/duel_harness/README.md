@@ -483,9 +483,9 @@ reading a cell:
 
 **A HEADLESS REFUSAL IS NOT A VERDICT, AND `xvfb-run` IS ON THIS RIG.** A cell that refuses with "needs a player
 answer and this run has no display" has not measured the card; it has measured the invocation. Six prompt cells went
-green the moment they were re-run under `xvfb-run -a`, refusal arms included. So the shape of a trustworthy run is: a
-cell that cannot start its subject reports RED or refuses BY NAME, and it never reports green - and the fix for a
-refusal is the invocation, not the cell.
+green the moment the dead-cards lane re-ran them under `xvfb-run -a`, refusal arms included - measured in that lane's
+run, not in this one. So the shape of a trustworthy run is: a cell that cannot start its subject reports RED or
+refuses BY NAME, and it never reports green - and the fix for a refusal is the invocation, not the cell.
 
 Optional prompts (`ask_optional` -> `optional_text` / `optional_one_of`) are NEVER queued when
 `DisplayServer.get_name() == "headless"` (custom_duel_ops.gd): the effect runs its automatic option instead. A
