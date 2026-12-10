@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "name": "3405 Exxod Fires of Rage GY effect through gy_activate: 'You can banish it, then activate 1 of these effects; - Add 1 Forbidden One monster from your Deck or GY to your hand' - the card banishes itself, the optional dialog is accepted, and Exodia 20 leaves the Deck for the hand",
+   "note": "The act is action 3 at loc 14. The resolution opens a yes/no dialog (optional_one_of) before anything happens, so the cell declares answers [1] - with no answer the pump answers 0 and the clause does nothing, which is what my first two cuts of this cell measured. The bullet choice then defaults to bullet 1. Exodia 20 starts in the Deck and nowhere else, so hand.has:20 true cannot be a coincidence. Deltas: grave.has:3405 false, banish.has:3405 true, hand.has:20 true.",
+   "grave": [
+    [
+     3405
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     20
+    ],
+    []
+   ],
+   "phase": 2,
+   "allow_open_prompt": true,
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3405,
+    "frames": 120
+   },
+   "expect": {
+    "p0.grave.has:3405": false,
+    "p0.banish.has:3405": true,
+    "p0.hand.has:20": true
+   }
+  }
+ ]
+}

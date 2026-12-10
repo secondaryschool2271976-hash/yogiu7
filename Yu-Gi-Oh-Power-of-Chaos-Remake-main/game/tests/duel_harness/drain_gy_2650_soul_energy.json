@@ -1,0 +1,13 @@
+{
+ "scenarios": [
+  {
+   "name": "2650 Soul Energy MAX!!! GY effect through gy_activate: 'During the Main or Battle Phase: You can banish this card from your GY; add 1 Obelisk the Tormentor from your Deck or GY to your hand' - so the card banishes itself and Obelisk 2500 leaves the Deck for the hand",
+   "note": "The act is action 3 at loc 14. The GY clause's only board change is the banish plus the search, and both are deltas the act causes: grave.has:2650 false, banish.has:2650 true, hand.has:2500 true, deck.has:2500 false. The Deck holds the only copy, so a GY-side search cannot mask a Deck-side failure.",
+   "grave": [[2650], []],
+   "deck_top": [[2500], []],
+   "phase": 2,
+   "act": {"kind": "gy_activate", "p": 0, "card": 2650, "frames": 120},
+   "expect": {"p0.grave.has:2650": false, "p0.banish.has:2650": true, "p0.hand.has:2500": true, "p0.deck.has:2500": false}
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "scenarios": [
+  {
+   "name": "2507 Ancient Chant GY effect through gy_activate: its GY clause is 'You can banish this card from your GY: If you Tribute Summon The Winged Dragon of Ra this turn, its original ATK/DEF become the combined original ATK/DEF of the monsters Tributed for its Summon' - so the card must leave the GY for the banishment and the turn flag must be set",
+   "note": "Driven through action 3 at loc 14 (the gy_activate act), the same path the click takes. The clause has no target and no board change beyond the banish, so the banishment IS the measurement: grave.has:2507 false and banish.has:2507 true are both deltas the act causes.",
+   "grave": [[2507], []],
+   "deck_top": [[2501], []],
+   "act": {"kind": "gy_activate", "p": 0, "card": 2507, "frames": 120},
+   "expect": {"p0.grave.has:2507": false, "p0.banish.has:2507": true}
+  }
+ ]
+}

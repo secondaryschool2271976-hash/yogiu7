@@ -146,6 +146,7 @@ const ACT_KINDS := [
 	"seq",
 	"set_activate_probe",
 	"soul_crossing",
+	"gy_activate",
 	"special_summon",
 	"ss_prims",
 	"ss_st_events",
@@ -4390,6 +4391,45 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_no_dialog = bool(act.get("expect_no_dialog", sc.get("expect_no_dialog", false)))
 	_no_dialog_consulted = false
 	_confirm_i = 0
+	if act_kind == "gy_activate":
+		# MINIMAL ACT for action 3 at loc 14: a Graveyard-activated cost. It writes the same four menu fields the
+		# click path writes (0xa13408 action, 0xa1340f player+loc, 0xa13410 z, 0xa13404 pile index) and then calls
+		# f53a400(), the one function that dispatches action 3 - so it reaches _m_gy_activate_slot through the real
+		# branch, not a parallel call that only looks the same. Legality is still the engine's: _m_gy_act_slots
+		# filters by GY_ACT_IDS and can_activate(..., LOC_GRAVE, {"pile_i": gi}), so an act on a card the engine
+		# would not offer prints candidates=[] and does nothing - the act cannot make a card legal.
+		var geng = duel.engine if duel is JoeyPresentationAdapter else duel
+		var gp: int = int(act.get("p", 0)) & 1
+		var gcard: int = _id(act.get("card", 0))
+		var gn: int = CustomDuelOps.pile_count(geng, gp, CustomDuelOps.LOC_GRAVE)
+		var gi_found: int = -1
+		for gi in range(gn):
+			if (geng.cards.id_of(CustomDuelOps.pile_idx(geng, gp, CustomDuelOps.LOC_GRAVE, gi)) & 0xffff) == gcard:
+				gi_found = gi
+				break
+		if gi_found < 0:
+			print("  !! gy_activate: card %d is not in p%d Graveyard (%d card(s) there)" % [gcard, gp, gn])
+			guard_failures += 1
+			failures += 1
+		else:
+			var gslots: Array = geng._m_gy_act_slots(gp)
+			print("  GY_ACTIVATE card=%d pile_i=%d candidates=%s" % [gcard, gi_found, str(gslots)])
+			geng.m.set_u32(0xa13408, (geng.m.u32(0xa13408) & 0xffffffc3) | (3 << 2))
+			geng.m.set_u8(0xa1340f, ((14 & 0x7f) << 1) | gp)
+			geng.m.set_u8(0xa13410, 0)
+			geng.m.set_u16(0xa13404, CustomDuelOps.pile_idx(geng, gp, CustomDuelOps.LOC_GRAVE, gi_found) & 0xffff)
+			var gret: int = geng.f53a400()
+			print("  GY_ACTIVATE f53a400 ret=%d" % gret)
+			for _gf in range(int(act.get("frames", 240))):
+				geng.f53a400()
+			# The resolution can open a pick (3504 Critias picks a Normal Trap from the Deck; 3405 Exxod asks which of
+			# its two bullets), and a declared answer consumed after the act returns is not a measurement of the act -
+			# the harness says so itself ("WINDOW ANSWERED AT CELL END"). Pump inside the act boundary, the same way
+			# the summon_trigger act does, so a GY clause that asks a question can still be owned by its own cell.
+			_pump_choices(duel, sc)
+		_check_expect(geng, sc)
+		_sc_ok = true
+		return
 	if act_kind == "wait_for":
 		# WAIT ON A PREDICATE, NOT A FRAME COUNT (patch 12c). Replaces "run_until_idle(4000) and hope"
 		# with a state condition, so a cell that resolves at frame 40 costs 40 frames and a cell that never

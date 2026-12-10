@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "grave": [
+    [
+     3504
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2715
+    ],
+    []
+   ],
+   "phase": 2,
+   "allow_open_prompt": true,
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3504,
+    "frames": 120
+   },
+   "expect": {
+    "p0.grave.has:3504": false,
+    "p0.banish.has:3504": true,
+    "p0.hand.has:2715": true
+   },
+   "name": "3504 Critias the Trap Dragon GY effect through gy_activate: 'You can banish this card from your GY; add 1 Normal Trap from your Deck to your hand' - the card banishes itself and Disappear 2715 leaves the Deck for the hand",
+   "list_picks": [
+    0
+   ],
+   "note": "The act is action 3 at loc 14. The search opens a pick over the Deck, so the cell declares list_picks [0] and the act now pumps that answer inside its own boundary - before this change the pick was consumed after the act returned and the harness flagged the cell as measuring its own aftermath. Deltas: grave.has:3504 false, banish.has:3504 true, hand.has:2715 true."
+  }
+ ]
+}
