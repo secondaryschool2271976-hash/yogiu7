@@ -23,7 +23,9 @@
     ]
    ],
    "expect": {
-    "p1.field.0": 0
+    "p1.field.0": 0,
+    "p0.grave.has:2797": true,
+    "p1.grave.has:2000": true
    },
    "act": {
     "p": 0,
@@ -43,7 +45,8 @@
      "p": 1,
      "z": 0
     }
-   }
+   },
+   "note": " STRENGTHENED: this cell now asserts the negating trap in the GY and the negated card in the GY, because `field.0: 0` alone cannot tell a negate from a link that resolved. The trap-in-GY assertion is the one that separates them. The ctx is hand-written by the fixture, so this measures the predicate and the resolve, not that a real chain emits that context."
   },
   {
    "name": "ALREADY-WORKING 2797: the link targets no S/T -> not activatable",
@@ -111,7 +114,9 @@
     ]
    ],
    "expect": {
-    "p1.field.0": 0
+    "p1.field.0": 0,
+    "p0.grave.has:2932": true,
+    "p1.grave.has:2000": true
    },
    "act": {
     "p": 0,
@@ -131,7 +136,8 @@
      "p": 1,
      "z": 0
     }
-   }
+   },
+   "note": " STRENGTHENED: this cell now asserts the negating trap in the GY and the negated card in the GY, because `field.0: 0` alone cannot tell a negate from a link that resolved. The trap-in-GY assertion is the one that separates them. The ctx is hand-written by the fixture, so this measures the predicate and the resolve, not that a real chain emits that context."
   },
   {
    "name": "ALREADY-WORKING 2932: the negated link is not a Spell -> not activatable",
@@ -276,8 +282,11 @@
     }
    },
    "expect": {
-    "p1.field.0": 0
-   }
+    "p1.field.0": 0,
+    "p0.grave.has:2799": true,
+    "p1.grave.has:2000": true
+   },
+   "note": " STRENGTHENED: this cell now asserts the negating trap in the GY and the negated card in the GY, because `field.0: 0` alone cannot tell a negate from a link that resolved. The trap-in-GY assertion is the one that separates them. The ctx is hand-written by the fixture, so this measures the predicate and the resolve, not that a real chain emits that context."
   },
   {
    "name": "ALREADY-WORKING 2799: the link targets a non-Zombie -> not activatable",

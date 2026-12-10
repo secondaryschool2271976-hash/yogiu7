@@ -1,0 +1,147 @@
+{
+ "scenarios": [
+  {
+   "name": "3014 Spell Vanishing CLAIM: 2 cards discarded as the cost, the Spell link negated and destroyed, and every copy of that Spell's name purged from the opponent's hand and Deck",
+   "note": "Printed text: 'Discard 2 cards from your hand. Negate the activation of a Spell Card and destroy it. Also, look at your opponent's hand and Deck and if you find any Spell Cards of the same name as the destroyed Spell Card, send all of them to the Graveyard.' This cell asserted nothing before it existed: all five cells that named 3014 were props (a MENU32 census row and four 'SWEEP ... set only' rows) with expect {}. The cost is two discards, so the fixture answers both picks; the negated card is 335 Dark Hole and the purge target is its own name, present once in the opponent's hand and once on top of the Deck, with 3613 in the hand as the control that must survive. The ctx is hand-written, so this measures the predicate and the resolve, not that a real chain emits that context.",
+   "field": [
+    [
+     {
+      "card": 3014,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    [
+     335,
+     3613
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3014,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "chain_cid": 335,
+     "target_card_id": 335,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    },
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0,
+     0
+    ],
+    "drive": 400
+   },
+   "expect": {
+    "p0.grave.has:3014": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:2557": true,
+    "p1.grave.has:7": true,
+    "p1.grave.has:335": true,
+    "p1.hand.has:335": false,
+    "p1.hand.has:3613": true,
+    "p1.deck.has:335": false
+   }
+  },
+  {
+   "name": "3014 CONTROL: only one card in hand, so the 2-card cost cannot be paid, the Spell is never negated and the opponent keeps every copy",
+   "note": "Same board and same route with one card in the hand instead of two. The printed cost is 'Discard 2 cards', so with one the activation must be refused: the trap stays set and the opponent's hand and Deck keep their copies. If this reads like the claim, the claim is not measuring the cost.",
+   "field": [
+    [
+     {
+      "card": 3014,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    [
+     335,
+     3613
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3014,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "chain_cid": 335,
+     "target_card_id": 335,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    },
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ],
+    "drive": 400
+   },
+   "expect": {
+    "p0.grave.has:3014": false,
+    "p0.field.5": 3014,
+    "p1.hand.has:335": true,
+    "p1.hand.has:3613": true,
+    "p1.deck.has:335": true
+   }
+  }
+ ]
+}

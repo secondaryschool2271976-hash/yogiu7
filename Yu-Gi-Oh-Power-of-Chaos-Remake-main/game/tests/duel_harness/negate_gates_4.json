@@ -133,7 +133,13 @@
       "c": 0
      }
     ],
-    []
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
    ],
    "act": {
     "p": 0,
@@ -163,8 +169,11 @@
    },
    "expect": {
     "p0.counter.0": 0,
-    "p1.field.0": 0
-   }
+    "p1.field.0": 0,
+    "p0.grave.has:2944": true,
+    "p1.grave.has:2000": true
+   },
+   "note": " STRENGTHENED AND REPAIRED: p1's field was EMPTY in this cell, so its `p1.field.0: 0` was true before the activation and the negate destroyed nothing. A real card now sits in the zone the chain entry names, and the cell asserts both cards land in the GY. The trap-in-GY assertion is what separates a negate from a resolved link."
   },
   {
    "name": "CONTROL 2944: one Spell Counter is not enough -> not activatable",
@@ -275,7 +284,7 @@
     ],
     [
      {
-      "card": 2000,
+      "card": 2555,
       "zone": 0,
       "c": 0
      }
@@ -310,8 +319,12 @@
    },
    "expect": {
     "p0.grave.has:335": true,
-    "p1.field.0": 0
-   }
+    "p1.field.0": 0,
+    "p0.grave.has:3040": true,
+    "p1.grave.has:2555": true,
+    "p1.lp": 7000
+   },
+   "note": " STRENGTHENED: the destroyed monster is now 2555 Avian, whose printed ATK is 1000, so the damage half of the text ('inflict damage equal to the destroyed monster's ATK') is asserted as p1.lp 7000 instead of being left unmeasured. Both cards are asserted in the GY as well."
   },
   {
    "name": "CONTROL 3040: a chain link that destroys no S/T cannot be answered by it -> not activatable",
@@ -394,8 +407,11 @@
    },
    "phase": 3,
    "expect": {
-    "p1.field.0": 0
-   }
+    "p1.field.0": 0,
+    "p0.grave.has:3102": true,
+    "p1.grave.has:2000": true
+   },
+   "note": " STRENGTHENED: this cell now asserts the negating trap in the GY and the negated card in the GY, because `field.0: 0` alone cannot tell a negate from a link that resolved. The trap-in-GY assertion is the one that separates them. The ctx is hand-written by the fixture, so this measures the predicate and the resolve, not that a real chain emits that context."
   },
   {
    "name": "CONTROL 3102: the same Trap outside the Battle Phase -> not activatable",
@@ -429,7 +445,12 @@
    },
    "phase": 0,
    "expect_can": false,
-   "skip_resolve": true
+   "skip_resolve": true,
+   "expect": {
+    "p0.field.5": 3102,
+    "p0.grave.has:3102": false
+   },
+   "note": " THE CONTROL NOW ASSERTS ITS OWN REFUSAL: the same Trap outside the Battle Phase stays set and never reaches the GY. Without this the cell could not show that the phase condition is enforced."
   }
  ]
 }

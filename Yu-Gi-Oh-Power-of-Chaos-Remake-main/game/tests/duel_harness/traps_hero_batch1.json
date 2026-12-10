@@ -38,10 +38,18 @@
      "is_trap": true,
      "chain_cid": 3102,
      "target_link": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
     }
    },
    "expect_can": true,
-   "expect": {}
+   "expect": {
+    "p0.grave.has:3283": true,
+    "p1.grave.has:7": true
+   },
+   "note": " THIS CELL ASSERTED NOTHING BEFORE (expect {}), so the clause had no measurement at all; the negative next to it was the only assertion in the family."
   },
   {
    "name": "HERO2 3283 Feather Wind ALREADY-WORKING: no Avian -> not legal",
