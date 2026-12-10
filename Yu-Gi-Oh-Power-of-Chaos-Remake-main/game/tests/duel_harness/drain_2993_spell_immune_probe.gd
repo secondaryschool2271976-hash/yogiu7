@@ -35,9 +35,21 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## EXPECTED LADDER, run as mutants rather than assumed:
 ##   today (884a95e1)     arms 1, 2, 6 red; 3, 4, 5 green
 ##   monsters_1 only      arm 1 red, arm 2 green, arm 6 red (the aura is still gated in extra_card_effects)
-##   duel_ops only        arm 1 green, arm 2 red, arm 6 red
+##   duel_ops only        arm 1 RED on the destroy (green only on its own unit assertion), arm 2 red, arm 6 red.
+##                        This row said "arm 1 green" until 2026-12-10 and that was WRONG - see the next block.
 ##   monsters_1 + ALO     arm 6 green
 ##   all three            all six green
+##
+## WHY THE duel_ops HALF ALONE CANNOT TURN ARM 1 GREEN: THE TWO READS ARE ORDERED. destroy_zone asks the FLAG first -
+## custom_duel_ops.gd:3013 reads spell_immune_at, which reads the zone flag - and only :3017 reads
+## spell_immune_from_card. So while monsters_1:3062 still writes the flag for 2993, the corrected function is never
+## consulted and the destroy is refused. Arm 1's unit assertion does flip to false on the duel_ops half alone, and the
+## PRINT line shows both facts side by side: destroyed=false, spell_immune_from_card=false. Fix the WRITER, not the read
+## that runs second.
+## MEASURED on this line: at 37cc688c (duel_ops only) arm 1 destroyed=false immune=false flag=true, arm 2 flag=true
+## atk=1000 def=1800, arm 6 1000/1800 - 3 of 6 green, the signature this paragraph describes. With the writer gated as
+## well (custom_effects_monsters_1.gd 2615f448) all six pass: arm 1 destroyed=true immune=false, arm 2 flag=null
+## atk=1200 def=2000, arm 6 1200/2000.
 ## The half-fix rows are the reason the unit assertion is in arm 2. If a runner only has the patched tree, run it; if
 ## it has the half-fix trees as well, run those and check the rows above.
 ##
