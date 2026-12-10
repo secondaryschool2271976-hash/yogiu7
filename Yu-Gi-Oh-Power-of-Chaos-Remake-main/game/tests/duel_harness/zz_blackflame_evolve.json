@@ -1,0 +1,172 @@
+{
+ "scenarios": [
+  {
+   "name": "2591 Horus LV4 evolves into 2592 in the End Phase with the evolve flag set",
+   "field": [
+    [],
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2592
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2591,
+    "loc": "field",
+    "z": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 1,
+      "frames": 240
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "evolve_ready_turn",
+      "value": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2592,
+    "p1.grave.has:2591": true
+   },
+   "note": "custom_effects_monsters_1.gd:2387 writes evolve_ready_turn for 2591 on a battle destroy; :2777-2786 reads it in on_end_phase (:2723) and _evolve_optional (:2606) sends 2591 to the GY and Special Summons 2592 from the Deck. The flag is seeded through act.zflag because the battle route needs on_battle_end. ROUTE NOTE: the monster sits on p1 and the End Phase hook runs for p1, because for the local player _ask_optional_ui (custom_duel_ops.gd:4349) opens a yes/no dialog that no st_native op answers - the two runs that left it on p0 printed the dialog open with this exact text ('Activate the effect of ...?'), which is the offer being REACHED, and this cell is the same arm executing."
+  },
+  {
+   "name": "COUNTERFACTUAL 2591: same End Phase, no evolve flag, Horus LV4 stays",
+   "field": [
+    [],
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2592
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2591,
+    "loc": "field",
+    "z": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 1,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2591,
+    "p1.grave.has:2591": false
+   },
+   "note": "Declared static: the claim is that nothing changes. The sibling cell above runs the identical board and End Phase with evolve_ready_turn seeded, where 2591 leaves zone 0 and 2592 arrives. EXEMPTION WITHDRAWN 2026-12-10: allow_static_expect was declared here and it could not be backed, so it is gone. The harness only records a mutation control for a cell that declares `mutant` (duel_harness.gd:2539-2540), and `mutant` is a raw memory write. There is no known address for the evolve_ready_turn zone flag this cell's sibling seeds through act.zflag, so a witness cannot be built without inventing one. Tried it the other way: a witness cell with the same board and the flag seeded, asserting this exact claim under expect_fail, DOES go red (measured 2026-12-10: 'CONTROL OK: false expectation failed as intended', 2 failed checks, both witnesses), and this cell still printed 'twin did not run red earlier in this file', because a witness without `mutant` is never entered in the mutant-red table. So this cell is honestly UNMEASURED: its claim holds before the act as well as after, and the thing that makes the claim meaningful is the sibling cell above, not this one. Do not re-add the exemption unless a real memory-write mutant on the flag exists."
+  },
+  {
+   "name": "2592 Horus LV6 evolves into 2593 in the End Phase with the evolve flag set",
+   "field": [
+    [],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2593
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2592,
+    "loc": "field",
+    "z": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 1,
+      "frames": 240
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "evolve_ready_turn",
+      "value": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2593,
+    "p1.grave.has:2592": true
+   },
+   "note": "The same :2777-2786 arm with cid 2592 -> 2593. This is 2593's arrival on the player path; 2593's own negate is measured in zz_blackflame_2592_2593.json. Same p1 route note as the 2591 cell."
+  },
+  {
+   "name": "COUNTERFACTUAL 2592: same End Phase, no flag, Horus LV6 stays",
+   "field": [
+    [],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2593
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2592,
+    "loc": "field",
+    "z": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 1,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2592,
+    "p1.grave.has:2592": false
+   },
+   "note": "Declared static. The sibling cell above is the same board with the flag seeded and measures 2592 leaving for 2593. EXEMPTION WITHDRAWN 2026-12-10: allow_static_expect was declared here and it could not be backed, so it is gone. The harness only records a mutation control for a cell that declares `mutant` (duel_harness.gd:2539-2540), and `mutant` is a raw memory write. There is no known address for the evolve_ready_turn zone flag this cell's sibling seeds through act.zflag, so a witness cannot be built without inventing one. Tried it the other way: a witness cell with the same board and the flag seeded, asserting this exact claim under expect_fail, DOES go red (measured 2026-12-10: 'CONTROL OK: false expectation failed as intended', 2 failed checks, both witnesses), and this cell still printed 'twin did not run red earlier in this file', because a witness without `mutant` is never entered in the mutant-red table. So this cell is honestly UNMEASURED: its claim holds before the act as well as after, and the thing that makes the claim meaningful is the sibling cell above, not this one. Do not re-add the exemption unless a real memory-write mutant on the flag exists."
+  }
+ ]
+}
