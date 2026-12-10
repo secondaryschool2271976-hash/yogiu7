@@ -4753,6 +4753,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if bool(act.get("decline_after_first", false)) and int(d7.get("type", 1)) == 1 and dlg7 > 0:
 					ans7 = 0
 				print("   CFS dlg it%d type=%s -> %d | %s" % [it7, str(d7.get("type", 1)), ans7, _state(eng)])
+				if int(d7.get("type", 1)) != 6 and act.has("dlg_ans"):
+					_credit_declared("dlg_ans")
 				duel.answer_dialog(ans7)
 				dlg7 += 1
 				continue
@@ -5924,7 +5926,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					es_sp_hits += 1
 				print("  ENGP f%d phase=%d turn=%d a133f2=0x%x atk=%d | %s" % [es_f, es_ph, CustomDuelOps.turn_number(eng), duel.m.u16(0xa133f2), CustomDuelOps.eff_atk(eng, es_p, es_z), _state(eng).substr(0, 120)])
 			if act.get("dlg", true) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-				_answer(duel, int(act.get("dlg_ans", 1)))
+				_answer(duel, int(act.get("dlg_ans", 1)), "dlg_ans")
 		print("  ENGP phases_seen=%s sp_entries=%d atk=%d" % [str(es_seen), es_sp_hits, CustomDuelOps.eff_atk(eng, es_p, es_z)])
 		_sc_ok = true
 		_check_expect(eng, sc)
@@ -6468,7 +6470,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if act.has("dlg_answer") and not answered and not duel.dialog_open.is_empty():
 						print("   DIALOG ", str(duel.dialog_open).substr(0, 160))
 						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
-						_answer(duel, int(act["dlg_answer"]))
+						_answer(duel, int(act["dlg_answer"]), "dlg_answer")
 						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
 						eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
 						answered = true
@@ -6479,7 +6481,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var extra := 0
 						while extra < 3 and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 							print("   DIALOG2 ", str(duel.dialog_open).substr(0, 160))
-							_answer(duel, int(act["dlg_answer"]))
+							_answer(duel, int(act["dlg_answer"]), "dlg_answer")
 							_idle(duel, 4000)
 							extra += 1
 						print("   post-answer st=%d %s" % [eng.m.u8(0xa1340d), _state(eng)])
@@ -6785,7 +6787,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if duel.get("dialog_open") == null or duel.dialog_open.is_empty():
 					break
 				print("   DIALOG ", str(duel.dialog_open).substr(0, 200), " -> answer ", int(act["dlg_answer"]))
-				_answer(duel, int(act["dlg_answer"]))
+				_answer(duel, int(act["dlg_answer"]), "dlg_answer")
 				print("   ANS_SLOT written a558b4=%d" % eng.m.u16(0xa558b4))
 				_idle(duel, 4000)
 				print("   ANS_SLOT after_run a558b4=%d" % eng.m.u16(0xa558b4))
@@ -6797,6 +6799,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 				if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 					print("   DIALOG ", str(duel.dialog_open).substr(0, 80))
+					_credit_declared("dlg_ans")
 					duel.answer_dialog(int(act.get("dlg_ans", 1)))
 			print("   ANSWERED ", _state(eng))
 		print("   AFTER ", _state(eng))
@@ -7554,7 +7557,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.frame()
 			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 				print("  JA DLG f%d %s" % [fr, str(duel.dialog_open).substr(0, 200)])
-				if act.has("dlg_ans"): _answer(duel, int(act["dlg_ans"]))
+				if act.has("dlg_ans"): _answer(duel, int(act["dlg_ans"]), "dlg_ans")
 			if duel.ui_pending.size() > 0 and fr < 400:
 				print("  JA f%d ui_pending=%s" % [fr, str(duel.ui_pending).substr(0, 200)])
 			var lj := "turn=0x%x a577fe=%d a579a2=%d | %s" % [eng.m.u16(JoeyMem.TURN), eng.m.u8(0xa577fe), eng.m.u8(0xa579a2), _state(eng)]
@@ -7770,7 +7773,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 				print("  JB DLG f%d %s" % [fr, str(duel.dialog_open).substr(0, 200)])
 				if act.has("dlg_ans"):
-					_answer(duel, int(act["dlg_ans"]))
+					_answer(duel, int(act["dlg_ans"]), "dlg_ans")
 			var ph := "turn=0x%x step=0x%x B=0x%x" % [eng.m.u16(0xa57800 if false else JoeyMem.TURN), eng.m.u16(0xa577fc), eng.m.u32(0xa57840)]
 			var st: String = _state(eng)
 			var line := ph + " | " + st
@@ -7856,12 +7859,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  AIB DLG f%d dialog=%s list=%s pending=%d" % [fr, str(duel.dialog_open.keys()), str(duel.list_open.keys()), duel.ui_pending.size()])
 				if act.has("dlg_ans") and not duel.dialog_open.is_empty():
 					print("   dialog f%d content: %s -> answer %d" % [fr, str(duel.dialog_open).substr(0, 200), int(act["dlg_ans"])])
-					_answer(duel, int(act["dlg_ans"]))
+					_answer(duel, int(act["dlg_ans"]), "dlg_ans")
 				elif not duel.dialog_open.is_empty() and fr < 3:
 					print("   dialog content: ", str(duel.dialog_open).substr(0, 200))
 				if act.has("list_ans") and not duel.list_open.is_empty() and not duel.list_open.get("closing", false):
 					print("   LIST f%d body: %s -> answer %d" % [fr, str(duel.list_open).substr(0, 400), int(act["list_ans"])])
 					_sc_list_text = str(duel.list_open)
+					_credit_declared("list_ans")
 					duel.list_close(int(act["list_ans"]))
 					duel.list_gone()
 			if act.has("picks"):
@@ -8943,8 +8947,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				last_state = st2
 				last_turn = tn
 			if not duel.dialog_open.is_empty() and bool(act.get("dlg_any", false)):
+				_credit_declared("dlg_ans")
 				duel.answer_dialog(int(act.get("dlg_ans", 1)))
 			if not duel.list_open.is_empty() and not duel.list_open.get("closing", false) and act.has("list_ans"):
+				_credit_declared("list_ans")
 				duel.list_close(int(act["list_ans"]))
 				duel.list_gone()
 		print("TR diag unported=%s dialog=%s list=%s ui_pending=%d phase_word=0x%x" % [str(duel.unported_calls.keys()), str(duel.dialog_open.get("msg", -1)), str(duel.list_open.keys()), duel.ui_pending.size(), eng.m.u16(0xa133f2)])
@@ -9254,6 +9260,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			var sop: String = str(stp["op"])
 			var spp: int = int(stp.get("p", p))
+			# PRINT-ONLY (parent ruling 2026-12-10): a step "expect" is read by the generic _check_expect(eng, stp) at
+			# the end of this loop body, so the ONLY way one escapes is a `continue` in the op branch above that call.
+			# `set` is the op with such a continue; no cell in the corpus puts an expect on it today, and the day one
+			# does this line says so instead of letting a claim that was never evaluated look like a result.
+			if typeof(stp) == TYPE_DICTIONARY and (stp as Dictionary).has("expect") and sop == "set":
+				print("  !! STEP EXPECT SWALLOWED: step op 'set' returns before the per-step expect check at the end of the loop, so this step's \"expect\" was never evaluated; declare the claim on a step that reaches the check, or on the cell")
 			if stp.has("designate"):
 				_designate_picks.clear()
 				_designate_fed = 0
@@ -9271,6 +9283,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				continue
 			if sop == "expect_summon_source":
 				var _we: Dictionary = stp.get("expect", {})
+				# PRINT-ONLY: this branch reads its own "expect" and then continues, before the generic per-step check.
+				# Saying so here turns a future reader's guess about a swallowed claim into a line.
+				if not _we.is_empty():
+					print("  STEP EXPECT READ HERE: op 'expect_summon_source' reads its own \"expect\" (keys %s) in this branch and returns before the generic per-step check; nothing is swallowed" % str(_we.keys()))
 				if _ss_caps.is_empty():
 					print("  !! SUMMON_SOURCE the watch never fired, so this step has nothing to assert about the resolution")
 					failures += 1
@@ -9651,7 +9667,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						elif dcurph != 3:
 							_answer(duel, int(stp.get("bp_ans", 0)))
 						elif stp.has("dlg_ans"):
-							_answer(duel, int(stp["dlg_ans"]))
+							_answer(duel, int(stp["dlg_ans"]), "dlg_ans")
 					if not duel.list_open.is_empty() and stp.has("list_ans"):
 						_close_list_like_window(duel, stp); duel.list_gone()
 					if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
@@ -9966,7 +9982,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
 					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
-					_answer(duel, int(stp["dlg_ans"]))
+					_answer(duel, int(stp["dlg_ans"]), "dlg_ans")
 				if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
 					duel.ui_answer(int(stp["ui_ans"]))
 				spre = eng.m.u8(0xa1340d)
@@ -10140,7 +10156,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
 					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
-					_answer(duel, int(stp["dlg_ans"]))
+					_answer(duel, int(stp["dlg_ans"]), "dlg_ans")
 				if stp.get("dbg", false) and sf2 < 6:
 					print("  ST_DBG f", sf2, " stage=", eng.frame_stage, " st16180=", eng.m.u8(0xa16180), " pend=", eng.m.u16(0xa15fc2), " chain=", eng.m.u16(0xa15fc0), " 15fce=", eng.m.u16(0xa15fce), " 13412=%x" % eng.m.u16(0xa13412), " ui=", str(duel.ui_pending).substr(0,80), " dlg=", str(duel.dialog_open).substr(0,80))
 				var ssn: String = _state(eng)
@@ -10726,8 +10742,22 @@ func _designate_window_open(duel, eng) -> bool:
 	return int(eng.get("ui_target_selection_mask")) != 0
 
 
+## CREDIT A DECLARED ANSWER WHERE IT IS APPLIED (2026-12-10). _resolve_accusations decides "did a declared answer
+## decide this window" from _decl_consumed_dlg / _decl_consumed_list, so every route that APPLIES a declared value has
+## to credit there. Five did (pump dialog :13151, pump list :13160, declare_picks :10688, pick_ids :10666, the route
+## picker :12989/:12995). The act-level and step-level routes applied the cell's own dlg_ans / dlg_answer / list_ans and
+## credited nothing, so a window the CELL answered was charged AUTO-ANSWERED and the cell read red - or green - on an
+## accusation about the instrument. Credited only where the value is applied, never on the declaration alone.
+func _credit_declared(key: String) -> void:
+	if key in DECL_DLG_KEYS:
+		_decl_consumed_dlg += 1
+	elif key in DECL_LIST_KEYS:
+		_decl_consumed_list += 1
+
+
 ## Single choke point for answering a dialog, so every route is counted the same way.
-func _answer(target, v: int) -> void:
+## `src` names the declared key that supplied the value; the credit lands where the value is applied, below.
+func _answer(target, v: int, src: String = "") -> void:
 	# A DECLARE dialog takes its candidate from the HOLDER array, not from the answer: the answer is always Yes and
 	# normal_duel.gd:986-999 writes `holder[0] = value` before `_answer_dialog(1)`. An answers array can therefore only
 	# ever pick row 0 (measured by the census lane on a hand-pile pick: answers [1,0,1] and [1,1] both took the first
@@ -10781,6 +10811,8 @@ func _answer(target, v: int) -> void:
 			who = int(target.m.u32(0xa161b0)) & 1
 		_answer_type8(target, who)
 		return
+	if src != "":
+		_credit_declared(src)
 	_log_prompt(target, "dlg")
 	_dlg_seen += 1
 	target.answer_dialog(v)
@@ -14480,6 +14512,8 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 func _close_list_like_window(duel, stp: Dictionary) -> void:
 	if stp.has("list_pick") and int(duel.list_open.get("mode", 0)) == 1:
 		duel.f4073a0(int(stp["list_pick"]))
+	if stp.has("list_ans"):
+		_credit_declared("list_ans")
 	duel.list_close(int(stp["list_ans"]))
 ## Special Summon audit: monster zones as "p:z" -> "id:face" (engine player numbering).
 func _ss_zones(eng) -> Dictionary:
