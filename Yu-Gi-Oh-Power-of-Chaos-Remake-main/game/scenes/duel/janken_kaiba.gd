@@ -18,6 +18,9 @@ func _middle_draw(v: int) -> void:
 	if v >= 256:
 		_blit(7, Vector2(X1, Y1))
 		for index in [33, 34]:
+			# Sin el arte de SELECT no hay tamano que deformar ni filas que desplazar.
+			if index >= _tex.size() or _tex[index] == null:
+				continue
 			var size := Vector2i(_tex[index].get_size())
 			var pos := Vector2(400 - size.x / 2, 300 - size.y / 2)
 			if v < 512:
@@ -57,6 +60,9 @@ func _button_blit(which: int, pos: Vector2, alpha: int) -> void:
 	if alpha < 256 or _state == 5: return
 	var selected := _button == which
 	var index := 36 + which * 3 + int(selected) + int(selected and (_draw_tick() & 16) != 0) # 445540.
+	# Sin el fotograma de la orbita no hay radio ni centro: el boton se dibuja sin orbita.
+	if index < 0 or index >= _tex.size() or _tex[index] == null:
+		return
 	var size := Vector2i(_tex[index].get_size())
 	var offset := Vector2i(_layout.position(index))
 	var radius := 300 - offset.y - size.y / 2 - Y0 if which == 0 else offset.y + size.y / 2 + Y2 - 300

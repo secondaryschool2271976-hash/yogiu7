@@ -158,10 +158,14 @@ func _ready() -> void:
 		# entre las cuatro, de modo que la ultima sigue terminando en el borde inferior del panel.
 		var dm: Dictionary = _menus["duel"]
 		var dpos: Vector2 = dm["base_pos"]
-		var dsize: Vector2 = (dm["base"] as Texture2D).get_size()
-		var head := 19.0
-		dm["rows_top"] = dpos.y + head
-		dm["row_h"] = (dsize.y - head) / float((dm["items"] as Array).size())
+		# Sin arte de panel no hay banda de cabecera que repartir: _drop_row ya devolvio el menu
+		# intacto, y pedirle get_size a un null tiraba la pantalla de titulo entera al construirla.
+		var dbase: Texture2D = dm["base"] as Texture2D
+		if dbase != null:
+			var dsize: Vector2 = dbase.get_size()
+			var head := 19.0
+			dm["rows_top"] = dpos.y + head
+			dm["row_h"] = (dsize.y - head) / float((dm["items"] as Array).size())
 	_ar_overlay.draw.connect(_draw_ar_menu_overlay)
 	_menu_root.add_child(_ar_overlay)
 	_level_strip = preload("res://scenes/title/duel_level_strip.gd").new()
@@ -846,7 +850,12 @@ func _retail_choose() -> void:
 ## si se esta usando el teclado; la opcion se elige en el tick siguiente por el destino.
 func _warp_to(index: int) -> void:
 	var m: Dictionary = _menus[_menu]
-	var height: int = m["frames"][0].get_height() / m["items"].size()
+	var frames: Array = m.get("frames", [])
+	# Sin fotograma de brillo no hay alto de fila que calcular (el mismo caso que _row_height y
+	# _row_rect ya tratan): el puntero se queda donde esta en vez de tirar el menu.
+	if frames.is_empty() or frames[0] == null or (m["items"] as Array).is_empty():
+		return
+	var height: int = frames[0].get_height() / m["items"].size()
 	PointerGlide.request(_mouse, Vector2(400, m["glow_pos"].y + (index + 1) * height - 1))
 
 
@@ -885,7 +894,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _menu == "" or _modal != null:
 		return
 	if event is InputEventMouseButton:
-		var over_panel := Rect2(_panel.position, _panel.texture.get_size()).has_point(event.position)
+		# El mismo rectangulo de reserva que usa _retail_input (:929): sin arte de panel el clic
+		# no se lee como "fuera del panel".
+		var panel_rect := Rect2(Vector2.ZERO, get_viewport_rect().size)
+		if _panel != null and _panel.texture != null:
+			panel_rect = Rect2(_panel.position, _panel.texture.get_size())
+		var over_panel := panel_rect.has_point(event.position)
 		if preload("res://core/touch_input.gd").outside(event, over_panel):
 			_back()
 			return
