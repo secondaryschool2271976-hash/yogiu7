@@ -2196,6 +2196,12 @@ func _run() -> void:
 	# start is paid once for the batch instead of once per file. Cell names are merged as they are; a
 	# duplicate name across files collides in the report, so keep names unique per batch.
 	var _paths: PackedStringArray = path.split(",", false)
+	# PER-FILE ACCOUNTING IN A MERGED RUN (2026-12-10). A merged run used to print ONE "FILE START path=a,b,c" and one
+	# FILE END, so a file's numbers could not be attributed and a slow file erased its neighbours' results: three good
+	# files and one cut file were indistinguishable from four cut files. The file each scenario came from is recorded
+	# here, in the merged order, and the run loop prints a START/END pair at every boundary it crosses.
+	var _file_of: Array = []
+	var _file_counts: Dictionary = {}
 	var parsed: Variant = null
 	if _paths.size() <= 1:
 		parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -2211,6 +2217,8 @@ func _run() -> void:
 			var _arr: Array = (_one as Dictionary)["scenarios"]
 			for _s in _arr:
 				(_merged["scenarios"] as Array).append(_s)
+				_file_of.append(_p)
+			_file_counts[_p] = _arr.size()
 			print("== FILE %s scenarios=%d (merged: one engine start for %d file(s))" % [_p, _arr.size(), _paths.size()])
 		parsed = _merged if _all_ok else null
 	if not parsed is Dictionary:
@@ -2273,7 +2281,17 @@ func _run() -> void:
 	_index_names()
 	# FILE START / FILE END: a run that is killed at an aggregate's per-file window leaves a START with no END, so
 	# the sweep has a line to score instead of inventing a red out of silence. One pair per invocation.
-	print("== FILE START path=%s scenarios=%d" % [path, (parsed["scenarios"] as Array).size()])
+	if _file_of.is_empty():
+		print("== FILE START path=%s scenarios=%d" % [path, (parsed["scenarios"] as Array).size()])
+	else:
+		# One pair PER FILE is printed by the run loop at each boundary; this line says what the group is, so a log
+		# whose run died mid-way still names every file it was supposed to reach.
+		print("== FILE START GROUP paths=%d scenarios=%d files=%s" % [_paths.size(), (parsed["scenarios"] as Array).size(), ",".join(_paths)])
+	var _file_now: String = ""
+	var _file_ran0: int = 0
+	var _file_fail0: int = 0
+	var _file_scfail0: int = 0
+	var _file_ended: Array[String] = []
 	_self_identity()
 	# LOAD-TIME VOCABULARY CHECK. A malformed expect field used to crash inside a prompt hook at run time, and a
 	# hook that dies disables the assertion while the effect under test runs anyway - a false green with extra
@@ -2372,7 +2390,20 @@ func _run() -> void:
 	var _declared: int = _declared_names.size()
 	var _seen: Array[String] = []
 	var _t_start: int = Time.get_ticks_msec()
+	var _sc_idx: int = 0
 	for sc: Dictionary in parsed.get("scenarios", []):
+		if not _file_of.is_empty():
+			var _f_here: String = str(_file_of[mini(_sc_idx, _file_of.size() - 1)])
+			if _f_here != _file_now:
+				if _file_now != "":
+					print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d failure_events=%d" % [_file_now, int(_file_counts.get(_file_now, 0)), ran - _file_ran0, _sc_failed - _file_scfail0, failures - _file_fail0])
+					_file_ended.append(_file_now)
+				print("== FILE START path=%s scenarios=%d (file %d of %d in this run)" % [_f_here, int(_file_counts.get(_f_here, 0)), _file_ended.size() + 1, _paths.size()])
+				_file_now = _f_here
+				_file_ran0 = ran
+				_file_fail0 = failures
+				_file_scfail0 = _sc_failed
+		_sc_idx += 1
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
 			# Recorded, not just printed: a deliberate --only run must stay green, so the cells it filtered
 			# out are counted separately from the cells that never ran at all.
@@ -2991,8 +3022,20 @@ func _run() -> void:
 	# "failed" in these two lines is the number of FAILURE EVENTS, not of failed scenarios: one cell can raise several
 	# (an expect, an undeclared guard, a late check). Read as a scenario count it invented "7 scenarios, 7 failed" out
 	# of six ok cells and one red. Both numbers are printed now, and the old phrase is kept so a grep still matches.
+	if not _file_of.is_empty():
+		if _file_now != "":
+			print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d failure_events=%d" % [_file_now, int(_file_counts.get(_file_now, 0)), ran - _file_ran0, _sc_failed - _file_scfail0, failures - _file_fail0])
+			_file_ended.append(_file_now)
+		var _file_missing: Array[String] = []
+		for _fp in _paths:
+			if not (_fp in _file_ended):
+				_file_missing.append(_fp)
+		print("== GROUP SUMMARY files=%d ended=%d missing=%d%s" % [_paths.size(), _file_ended.size(), _file_missing.size(), "" if _file_missing.is_empty() else " :: a file with no FILE END above is a file this run did not finish, and its numbers are NOT part of this run's totals: " + ",".join(_file_missing)])
 	print("== CHUNK declared=%d executed=%d failure_events=%d failed_scenarios=%d not_run=%d%s" % [_declared, ran, failures, _sc_failed, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
-	print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d" % [path, _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures])
+	if _file_of.is_empty():
+		print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d" % [path, _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures])
+	else:
+		print("== FILE END GROUP paths=%d declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d (per-file numbers are on the FILE END path= lines above)" % [_paths.size(), _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures])
 	print("== %d scenarios, %d failed (failure_events=%d, failed_scenarios=%d: one cell can raise several events)" % [ran, _sc_failed, failures, _sc_failed])
 	# THE FOUR BUCKETS, counted rather than added up from prose. executed = judged_passed + judged_rejected +
 	# not_judgeable + unasserted, and the last two are listed by cell so a lane never has to diff two runs to find
