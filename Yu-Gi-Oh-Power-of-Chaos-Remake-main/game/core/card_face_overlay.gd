@@ -248,12 +248,21 @@ static func _ink(face: Image, box: Rect2i) -> Color:
 
 
 ## Composite `text` into the face's box. Returns {"ok", "reason", "lines", "size", "box"}.
+##
+## A size that fails is not the end of the ladder. A paragraph taller than the box, glyphs that land outside it, or a
+## size where nothing could be drawn are all fixed by trying the next size down, so those attempts continue instead of
+## returning. 3073 is the measured case: its row spills at 9px and draws at 8px. Only a face whose box cannot be found
+## stops the ladder, because the box is a property of the image and no font size finds one.
+##
+## Nothing is written to `face` until a size is accepted: every attempt measures its glyphs first, and only the
+## accepted one flattens the box and blits. A caller that gets ok=false therefore gets its image back untouched.
 static func composite(face: Image, text: String, font: Font, direction: int) -> Dictionary:
 	var box: Rect2i = box_rect(face)
 	if box.size.x <= 0:
 		return {"ok": false, "reason": "no box found"}
 	var inner := Rect2i(box.position + Vector2i(PAD, PAD), box.size - Vector2i(PAD * 2, PAD * 2))
 	var ink: Color = _ink(face, box)
+	var last_reason := ""
 	for size_px in range(MAX_SIZE, MIN_SIZE - 1, -1):
 		var para := TextParagraph.new()
 		para.width = float(inner.size.x)
@@ -263,17 +272,18 @@ static func composite(face: Image, text: String, font: Font, direction: int) -> 
 		para.add_string(text, font, size_px)
 		var total := int(ceil(para.get_size().y))
 		if total > inner.size.y:
+			last_reason = "does not fit at %dpx" % size_px
 			continue
-		_flatten(face, box, box)
 		var ts := TextServerManager.get_primary_interface()
 		var span_top := 9999
 		var span_bottom := -1
 		var y0 := inner.position.y + maxi(0, (inner.size.y - total) / 2)
-		var drawn := 0
 		var y_pen := 0.0
 		var spacing: float = 0.0
 		if para.has_method("get_line_spacing"):
 			spacing = float(para.get_line_spacing())
+		# Measure first, draw later: an attempt abandoned below must leave the face exactly as it arrived.
+		var marks: Array = []
 		for li in para.get_line_count():
 			var lrid: RID = para.get_line_rid(li)
 			var lsz: Vector2 = para.get_line_size(li)
@@ -305,17 +315,21 @@ static func composite(face: Image, text: String, font: Font, direction: int) -> 
 				if at.x + src.size.x <= 0 or at.y + src.size.y <= 0 or at.x >= face.get_width() or at.y >= face.get_height():
 					pen.x += adv
 					continue
-				_blit_glyph(face, atlas, src, at, ink)
+				marks.append([atlas, src, at])
 				span_top = mini(span_top, at.y)
 				span_bottom = maxi(span_bottom, at.y + src.size.y)
-				drawn += 1
 				pen.x += adv
-		if drawn == 0:
-			return {"ok": false, "reason": "nothing drawn"}
+		if marks.is_empty():
+			last_reason = "nothing drawn"
+			continue
 		if span_bottom > box.position.y + box.size.y or span_top < box.position.y:
-			return {"ok": false, "reason": "spilled out of the box", "box": box}
+			last_reason = "spilled out of the box"
+			continue
+		_flatten(face, box, box)
+		for m in marks:
+			_blit_glyph(face, m[0], m[1], m[2], ink)
 		return {"ok": true, "reason": "", "lines": para.get_line_count(), "size": size_px, "box": box}
-	return {"ok": false, "reason": "does not fit at %dpx" % MIN_SIZE, "box": box}
+	return {"ok": false, "reason": last_reason if last_reason != "" else "does not fit at %dpx" % MIN_SIZE, "box": box}
 
 
 ## One glyph: the atlas region is a mask (alpha, or luminance when the atlas has no alpha channel).

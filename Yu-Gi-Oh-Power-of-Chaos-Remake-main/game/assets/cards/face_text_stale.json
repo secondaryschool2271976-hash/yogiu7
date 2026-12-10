@@ -1,12 +1,13 @@
 {
- "note": "The cards core/card_face_overlay.gd is allowed to composite: the ids tests/face_overlay_census.gd measured to draw INSIDE the face's own text box at a legible size. This list is the safety boundary, so it holds only measured cards: a card not on it keeps exactly the face it ships with today. The candidate set it was measured from is assets/cards/face_text_candidates.json and the 90 candidates left alone are in assets/cards/face_text_census.json with the reason.",
- "measured_at_base": "7ca0ecf9",
+ "note": "The cards core/card_face_overlay.gd is allowed to composite: the ids tests/face_overlay_census.gd measured to draw INSIDE the face's own text box at a legible size. This list is the safety boundary, so it holds only measured cards: a card not on it keeps exactly the face it ships with today.",
+ "measured_at_base": "7ca0ecf9, plus 2584 and 3073 measured at f9cb15a3",
  "ids": [
   2508,
   2520,
   2524,
   2530,
   2556,
+  2584,
   2629,
   2642,
   2696,
@@ -51,6 +52,7 @@
   3042,
   3069,
   3072,
+  3073,
   3093,
   3097,
   3118,
