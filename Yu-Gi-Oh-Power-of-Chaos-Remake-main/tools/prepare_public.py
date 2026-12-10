@@ -256,6 +256,11 @@ OWN_ASSETS |= {
     "game/assets/audio/response/joey.mp3",
     "game/assets/audio/response/kaiba.mp3",
     "game/assets/audio/response/yugi.mp3",
+    # The match-found cue (1357cfc6) plays two port-owned lines out of res:// in audio.gd, and the
+    # allowlist did not name them, so ship_check refused the tip. Named one by one like the response
+    # lines above: the allowlist stays a list of assets someone chose, never a wildcard.
+    "game/assets/audio/match_found/yugi.mp3",
+    "game/assets/audio/match_found/kaiba.mp3",
 }
 
 
