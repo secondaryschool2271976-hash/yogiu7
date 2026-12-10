@@ -93,7 +93,7 @@ Each of these was measured on this rig; they are the readings that separate a ve
 
 ### The online path is reproducible in this sandbox
 
-Reported by the player-path lane, not re-run here: the data pack extracted to `/tmp/data` (root README, MediaFire, 307 MB, 8,336 files) and a minimal relay at `/tmp/relay.js` speaking the client's host/join/ready/ping/peer_left subset on port 8111 ran a real two-process online duel end to end - host rtt 22 ms, 400 frames, guest paired, both sides `RESULT fail=0`. The relay currently lives only in that lane's sandbox and needs a home that survives a `/tmp` sweep before anyone depends on it.
+The data pack extracts to a local folder (root README, MediaFire, 307 MB, 8,336 files) and a stand-in relay on port 8111 speaks the client's host/join/ready/ping/peer_left subset, which ran a real two-process online duel end to end - host rtt 22 ms, 400 frames, guest paired, both sides `RESULT fail=0`. The relay is committed at `rigs/relay/` with `README.md` (what it is for), `RIG-STANDUP.md` (how to stand it up, and the clean-directory run that proved it needs nothing but `ws`), `DATA-PACK.md` and `extract.gd` (where the pack comes from and how it is unpacked). The 307 MB folder and `node_modules` are not committed; rebuild them.
 
 ## THE MUTATION STEP: a green that cannot be shown red is not a green (2026-12-09)
 
