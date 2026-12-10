@@ -1845,6 +1845,28 @@ static func reseed_custom_rand(duel, t: int, ph: int) -> void:
 	r.srand(0x5eed1234 ^ (t * 7919) ^ (ph * 104729))
 
 
+## The coin the card's text promises, drawn the way the native tossers draw it. The custom layer spent the toss in code
+## and told the presentation nothing, so a card reading "toss a coin" resolved with no coin on screen; the command only
+## ever came from the native issuers (duel_port_j.gd:675, :692 and :908 for one coin, :930 for a multi-flip, and the
+## battle coin at duel_port_m.gd:672). Operands are the native ones: `called` is the face the player named and `result`
+## the face that counts, both 1 = Heads and 0 = Tails; the third operand is the loc/zone the coin flies from (0 when the
+## toss belongs to no field card). Presentation only: it reads no state and spends no randomness, so a patched and an
+## unpatched run of the same seed toss the same coin.
+static func coin_present(duel, p: int, called: int, result: int, zone: int = 0) -> void:
+	duel.issue(((p & 1) << 15) | 0xe0, called, result, zone)
+
+
+## The multi-flip form of the same command: ONE 0xe1 carrying every flip as a bit, which is how the native three-flip
+## tosser issues it (duel_port_j.gd:930, `bits |= 1 << i` when the flip is not heads). The presentation reads the bits
+## as the coins' faces, so n flips are one command and never n commands.
+static func coin_present_flips(duel, p: int, flips: Array, zone: int = 0) -> void:
+	var bits: int = 0
+	for i in flips.size():
+		if int(flips[i]) == 0:
+			bits |= 1 << i
+	duel.issue(((p & 1) << 15) | 0xe1, 0, bits, zone)
+
+
 static func coin_toss(duel, p := 0) -> int:
 	var r = 0
 	if duel.rng != null:
@@ -1866,7 +1888,7 @@ static func coin_toss(duel, p := 0) -> int:
 ## OFFERED and only taken inside the yes callback. on_result gets the coin that counts (1 heads, 0 tails): it runs at
 ## once when nothing is asked, and later, when the answer arrives, when something is. So a caller whose consequence
 ## cannot wait for an answer must keep using coin_toss, which never re-rolls (see the note there).
-static func coin_toss_then(duel, p := 0, on_result := Callable()) -> void:
+static func coin_toss_then(duel, p := 0, on_result := Callable(), called := -1) -> void:
 	p &= 1
 	var r := 0
 	if duel.rng != null:
@@ -1875,6 +1897,7 @@ static func coin_toss_then(duel, p := 0, on_result := Callable()) -> void:
 		r = randi() & 1
 	var done := func(v: int) -> void:
 		state(duel)["last_coin"] = v # 1 = Heads, 0 = Tails
+		coin_present(duel, p, v if called < 0 else int(called), v)
 		if on_result.is_valid():
 			on_result.call(v)
 	state(duel)["last_coin"] = r
@@ -1904,7 +1927,7 @@ static func coin_toss_call_then(duel, p := 0, on_result := Callable()) -> void:
 	p &= 1
 	var called := func(token) -> void:
 		state(duel)["last_coin_call"] = int(token)
-		coin_toss_then(duel, p, on_result)
+		coin_toss_then(duel, p, on_result, int(token))
 	ask_pick(duel, p, lang_text("ارمِ العملة واختر الوجه", "Lanza la moneda y elige la cara", "Toss a coin and call it"),
 		[lang_text("صورة", "Cara", "Heads"), lang_text("كتابة", "Cruz", "Tails")], [1, 0], called)
 
@@ -1937,6 +1960,7 @@ static func coin_toss_n_then(duel, p := 0, n := 1, on_flips := Callable()) -> vo
 	var first: Array = roll.call()
 	var done := func(flips: Array) -> void:
 		state(duel)["last_coin"] = int(flips[flips.size() - 1]) # the last flip, for readers of the single-coin key
+		coin_present_flips(duel, p, flips)
 		if on_flips.is_valid():
 			on_flips.call(flips)
 	state(duel)["last_coin"] = int(first[first.size() - 1])
@@ -5963,6 +5987,18 @@ static func ask_declare_race(duel, p: int, title: String, on_pick: Callable) -> 
 	return ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick))
 
 
+## True when this pick belongs to the offline CPU seat: player 1, not hot-seat, no network role. Such a seat is
+## never SHOWN a list - _ask_optional_ui declines to draw a question for it (local_side_ok is false for p1 without
+## hot_seat, so ask_optional returns false without asking) - so ask_pick has to answer the pick itself or the effect
+## that asked is dropped. Never true for p0, and never true for hot_seat, where the pick is a human's.
+static func _cpu_seat_answers_pick(duel, p: int) -> bool:
+	if not (duel is Duel):
+		return false
+	if (p & 1) == 0 or bool(duel.hot_seat):
+		return false
+	return net_role(duel, p) == ""
+
+
 static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false) -> bool:
 	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	if labels.size() != tokens.size() or labels.is_empty():
@@ -5975,6 +6011,16 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 		var only_yes := func() -> void:
 			on_pick.call(tokens[0])
 		return ask_optional(duel, p, "%s\n%s" % [title, str(labels[0])], only_yes, Callable(), {})
+	# A seat that is not the human in front of the screen is never shown this list: ask_optional declines to draw a
+	# question for it, so the pick has to be answered here or the effect that asked is dropped with nothing to do.
+	# MEASURED 2026-12-10, CPU-owned Fiend Comedian (2774): activation, chain closed, then no toss, no mill, no banish,
+	# deck 36 and grave 1 unchanged - the card resolved to nothing. Row 0 is that seat's policy everywhere else (it
+	# takes the first legal option and does not evaluate), so the same rule applies to a pick. The consequence to keep
+	# in mind: a CPU coin toss always calls the same face, so it is right or wrong by the coin and never by choice.
+	# Unreachable for p0 and for hot_seat, where the pick is a human's and is asked as before.
+	if _cpu_seat_answers_pick(duel, p):
+		on_pick.call(tokens[0])
+		return true
 	# Pantalla de lista tocable (card_name_picker.gd, modo "list"): el jugador toca la carta que quiere.
 	# Cerrar sin elegir = la primera (la eleccion automatica de siempre).
 	var holder: Array = [-1]

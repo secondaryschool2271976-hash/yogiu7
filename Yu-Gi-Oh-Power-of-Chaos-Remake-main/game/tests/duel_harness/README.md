@@ -2626,6 +2626,12 @@ which heading it anchored to, so the lane holding the tip can grep for that head
 the presentation frees every child each frame (_render -> _clear), so an overlay held as a node across frames is freed and never draws; build it inside the render pass.
 
 a clear deadline in milliseconds is a bound, not a schedule: 3000 ms cut a legitimate 5.96 s window on the slow rig, so the bound must clear the window at its slowest, not at its nominal 0.57 s.
+## Two instrument rules from the coin lane (2026-12-10)
+
+- A VERDICT LINE THAT PRINTS, FOLLOWED BY A TEARDOWN ABORT, IS A COMPLETE READING WITH AN UNUSABLE EXIT CODE. `custom_coin_present_probe` prints all three arms and its verdict, then the process dies at exit with `corrupted size vs. prev_size in fastbins` and rc=134. Measured discriminator on 9aabb9bf: a cell that runs no effect exits 0, a non-coin custom trap (2779, activated, resolved) exits 0, and a coin cell exits 134 - so the abort belongs to the coin path's teardown, not to the harness and not to the probe form. Read the printed lines as the verdict; never read rc alone when the log is long.
+- A CELL ABOUT THE CPU SEAT MUST NOT DECLARE `prompt_pick`. Declaring one installs the harness answer hook by switching the duel to `GAME_NETWORK` with p0 as the local player (`duel_harness.gd:3926-3932`). For p1 that makes `net_role` "remote" with no second machine to answer it, so the question the cell is about is never answered, in every configuration, and the cell silently measures a different game. The CPU seat's shape is "no declared pick": with the ask-pick CPU-row0 change `ask_pick` answers it itself, and without it nothing does.
+
+
 ## Known reds on this line (2026-12-10)
 
 A red that was put here on purpose has to be written down, or the next run on this line looks broken and someone re-diagnoses it
@@ -2643,6 +2649,16 @@ from scratch. One line each: what it asserts, why it is red, what closes it. A r
 - `res://tests/mode_screen_layout_cell.tscn`: 8 failed - the back button starts above the panel bottom for yugi/kaiba/joey in both
   the design and phone layouts, and joey's rows spill -26 past the cut panel's bottom edge. Reproduced with `duel_mode_screen.gd`
   reverted to its pre-patch blob, so it is not from the footer-band or difficulty-label work. Has its own row; nothing here fixes it.
+
+
+- Card 2774 Fiend Comedian, CPU seat (`custom_coin_present_probe` arm C, the no-declared-pick shape): on the shipped single-player
+  shape a CPU-owned Fiend Comedian resolves to NOTHING - no call-the-face question, no coin, no mill, no banish. Measured on
+  9aabb9bf: `last_coin=-1`, p1.deck 36 and p0.gy 5 untouched, where the same board for p0 tosses and either banishes (heads) or
+  mills five (tails). Cause: `_ask_optional_ui` declines to draw a question for p1 without `hot_seat` (`local_side_ok`), so
+  `ask_pick` returns false and `coin_toss_call_then` never tosses - the card is dropped instead of answered, and the player watches
+  the CPU play a card that does not work. Closes with the ask-pick CPU-row0 change, which lands beside this row: arm C's no-pick
+  cell is what proves that patch (ask-pick alone moves `last_coin` -1 -> 1 and runs the right-call branch, and the presentation
+  patch then adds the coin row `[32992, 1, 1, 0]`).
 
 
 ## hand_exact: declaring a hand of an exact size
