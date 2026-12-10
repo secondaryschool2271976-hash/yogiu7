@@ -9538,6 +9538,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# p_attack is a statement about the route and not about the card.
 				var input_declare: bool = sop == "p_attack"
 				var adecl_frames: int = 0
+				var adlg_seq: int = 0   # dlg_ans as a sequence: how many windows this step has answered
 				var alp_entry: int = eng.m.u8(0xa133f2)
 				print("  ST_NATIVE %s entry lp0=%d lp1=%d turn_p=%d phase=%d turn=%d sb=%d" % [sop, CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), alp_entry & 1, (alp_entry >> 1) & 7, eng.m.u16(0xa133f0), eng.m.u8(0xa133f4)])
 				var aframes: int = int(stp.get("frames", 200))
@@ -9609,7 +9610,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							# "to Battle Phase?" -> 0 = Battle
 							_answer(duel, int(stp.get("bp_ans", 0)))
 						elif stp.has("dlg_ans"):
-							_answer(duel, int(stp["dlg_ans"]))
+							var da_v: Variant = stp["dlg_ans"]
+							if typeof(da_v) == TYPE_ARRAY and not (da_v as Array).is_empty():
+								# dlg_ans AS A SEQUENCE (additive: an int keeps the old behaviour, one answer for every window). One value
+								# cannot answer two windows that need opposite answers, and 3248 Masked HERO Anki opens exactly that pair on
+								# one attack: the engine's "Attack directly?" (msg 0xdf, opened because the card may attack directly) needs
+								# NO so the battle is fought against the monster, and the card's own "add a Change Quick-Play Spell?" at
+								# battle end needs YES. Declared as a list the values are consumed in the order the windows open; the last
+								# value answers any further window. No existing fixture declares a list here.
+								var da_arr: Array = da_v
+								var da_val: int = int(da_arr[mini(adlg_seq, da_arr.size() - 1)])
+								print("  ST_NATIVE dlg_ans sequence #%d -> %d (of %s)" % [adlg_seq, da_val, str(da_arr)])
+								adlg_seq += 1
+								_answer(duel, da_val)
+							else:
+								_answer(duel, int(da_v))
 					if not duel.list_open.is_empty() and stp.has("list_ans"):
 						_close_list_like_window(duel, stp); duel.list_gone()
 					if not duel.ui_pending.is_empty() and stp.has("ui_ans"):

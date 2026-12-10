@@ -2460,6 +2460,11 @@ static func battle_damage_to(duel, recv_p: int, atk_p: int, atk_z: int, def_p: i
 	# Rod of the Mind's Eye (3079): el dano de batalla del monstruo equipado pasa a ser 1000.
 	if amount > 0 and equipped_with(duel, atk_p, atk_z, 3079):
 		return 1000
+	# Masked HERO Anki (3248): the battle damage of its DIRECT attack is halved, and this is the path that announces
+	# the amount (custom_card_effects.gd passes -1 for a direct attack). The applied damage is halved in
+	# battle_damage_final; the two must agree or a prompt offers a number the duel then does not take.
+	if amount > 0 and def_z < 0 and atk_z >= 0 and atk_z < 5 and zone_id(duel, atk_p, atk_z) == 3248 and not is_skill_drain_active(duel):
+		return (amount + 1) / 2
 	return amount
 
 
@@ -3268,6 +3273,14 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		if def_cid == 2733 and to_atk > 0:
 			to_atk = (to_atk + 1) / 2
 		if atk_cid == 2733 and to_def > 0:
+			to_def = (to_def + 1) / 2
+		# Masked HERO Anki (3248): "can attack directly, but when it does so using this effect, the battle damage
+		# inflicted to your opponent is halved." DIRECT ONLY. Two call conventions mark it: the prompt path
+		# (custom_card_effects.gd, battle_damage_to) passes -1, and the engine's own damage step (f574420 ->
+		# duel_port_m.gd) passes 5 - measured, with 0xa114c0 = 0x2836 (bit 0x4 = the direct route) on a real direct
+		# attack from this card. An ordinary attack arrives with def_z 0..4, so it keeps its full damage
+		# (zz_anki_3248_direct's control measures that).
+		if atk_cid == 3248 and (def_z < 0 or def_z >= 5) and to_def > 0:
 			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)
