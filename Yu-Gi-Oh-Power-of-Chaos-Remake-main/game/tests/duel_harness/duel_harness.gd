@@ -2663,8 +2663,9 @@ func _run() -> void:
 		# silent cards actually needs. Keyed on the NAME, because the claim is about the port's coverage, not about an
 		# outcome the act produces; checked against the same table the engine dispatches through, so a handler added
 		# later turns these cells red instead of leaving them green and stale.
+		var _nh_fail: int = 0
 		if _sc_name.begins_with("NOHANDLER "):
-			_nohandler_claim(sc, _sc_name)
+			_nh_fail = _nohandler_claim(sc, _sc_name)
 		_sp = {"t0": _t_sc}
 		_cell_over = false
 		_budget_red_charged = false
@@ -2813,7 +2814,10 @@ func _run() -> void:
 				print("  !! UNKNOWN KEY '%s' in scenario '%s' (typo of a real key; it would be ignored)" % [typo, _sc_name])
 				_guard_raise("unknown-key-s-in-scenario-s")
 				failures += 1
-		var fail_before := failures - _uk_fail
+		# THE NOHANDLER CHARGE LANDS BEFORE THIS BASELINE (the claim is about the dispatch table, not the act), so it
+		# is subtracted here the way _uk_fail is. Without this the cell printed "BUT A HANDLER CLAIMS IT" and still read
+		# GREEN with failure_events+0, and only the run-level EXIT went red - measured 2026-12-10 on nine audit cells.
+		var fail_before := failures - _uk_fail - _nh_fail
 		_sc_unmeasured = ""
 		_sc_refused_aa = ""
 		_sc_refused_sent = ""
@@ -14223,7 +14227,9 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 ## (custom_ojama.gd:28) and JoeyFlute.handles (joey_flute.gd:14) - so a card handled only there would be reported as
 ## unhandled. That case is named and asserts NOTHING, so the cell cannot read green on a claim the instrument cannot
 ## establish.
-func _nohandler_claim(sc: Dictionary, sc_name: String) -> void:
+## RETURNS the failures it charged (0 or 1) so the caller can subtract them from fail_before: this claim is checked
+## before the per-cell baselines are taken, and a charge that lands there is invisible to the cell's own verdict.
+func _nohandler_claim(sc: Dictionary, sc_name: String) -> int:
 	var act_d: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	var rest: String = sc_name.substr(10).strip_edges()
 	var id_txt: String = rest.split(" ")[0] if rest != "" else ""
@@ -14237,7 +14243,7 @@ func _nohandler_claim(sc: Dictionary, sc_name: String) -> void:
 	if cid <= 0:
 		failures += 1
 		print("  !! NOHANDLER WITH NO CARD ID in '%s': the name must start 'NOHANDLER <id>' and neither the name nor act.card carried an id" % sc_name)
-		return
+		return 1
 	var _blind: String = ""
 	if CustomOjama.handles(cid):
 		_blind = "CustomOjama.handles (custom_ojama.gd:28)"
@@ -14248,7 +14254,7 @@ func _nohandler_claim(sc: Dictionary, sc_name: String) -> void:
 		_asserted -= 1
 		_sc_checks -= 1
 		print("  !! NOHANDLER %d IS A BLIND SPOT in '%s': %s claims this card, and CustomCardEffects.handles does not aggregate that table - so 'no handler' cannot be established here and this cell asserts nothing about it" % [cid, sc_name, _blind])
-		return
+		return 0
 	# THE TABLE WAS CONSULTED: the claim was evaluated, whatever it concluded. Noted here rather than at entry, so a
 	# blind spot and a nameless cell do not read as evaluated when they asserted nothing.
 	_asserted_claim += 1
@@ -14256,8 +14262,9 @@ func _nohandler_claim(sc: Dictionary, sc_name: String) -> void:
 	if CustomCardEffects.handles(cid):
 		failures += 1
 		print("  !! NOHANDLER %d BUT A HANDLER CLAIMS IT in '%s': CustomCardEffects.handles(%d) is true, so the claim this cell's name makes is false - either a handler was added and the cell is stale, or the name carries the wrong id" % [cid, sc_name, cid])
-		return
+		return 1
 	print("  == NOHANDLER %d: no custom handler claims this card (CustomCardEffects.handles false; the two unaggregated tables CustomOjama/JoeyFlute were checked and do not claim it)" % cid)
+	return 0
 
 
 func _pump_choices_once(duel, sc: Dictionary) -> void:
