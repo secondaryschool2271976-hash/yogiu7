@@ -3500,6 +3500,25 @@ static func battle_side_has(duel, side_p: int, cid: int, atk_p: int, atk_z: int,
 	return false
 
 
+## Clock Tower Prison (3797) clause 2: "While there are 4 or more Clock Counters on this card, you do not take
+## any battle damage." This predicate is the whole of the card's clause 2 - 3797 has no other code in the tree.
+## Read LIVE from the card in the Field Zone and NOT cached in a flag: a stamp written by a continuous enforce
+## outlives its source for the rest of the turn when the Field Spell is destroyed mid-turn, and a cache nobody
+## clears reports a protection the player no longer has. The counters are read under both kind names in use -
+## "clock" for the card's own name and "spell" for the generic kind the other counter cards write - and the
+## larger is taken, so a counter placed by either path counts.
+## CALLED FROM battle_damage_final ONLY (two lines). That is deliberate: battle_damage has no caller in the tree,
+## so a gate hung there is a gate no battle reaches - measured, and that is how the first cut of this fix failed.
+static func clock_tower_no_battle_damage(duel, p: int) -> bool:
+	p &= 1
+	if not is_face_up(duel, p, 10):
+		return false
+	if zone_id(duel, p, 10) != 3797:
+		return false
+	var n: int = maxi(get_counter(duel, p, 10, "clock"), get_counter(duel, p, 10, "spell"))
+	return n >= 4
+
+
 ## Final battle damage for one battle: x = damage to the attacker's player `atk_p`, y = damage to `def_p`.
 ## Susa Soldier (2733) halves what it inflicts, Amazoness Swords Woman (2981) sends the damage its controller would
 ## take to the opponent, Amazoness Fighter (2945) stops the damage its controller would take.
@@ -3547,6 +3566,14 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 	if atk_cid == 2945:
 		res_a = 0
 	if def_cid == 2945:
+		res_d = 0
+	# Clock Tower Prison (3797) clause 2: the card protects its CONTROLLER, whichever side of the battle he is on,
+	# so both halves are zeroed for the protected player. This is the function the battle path actually reaches -
+	# duel_port_m.gd:1377 and joey_port_t.gd:383 are the only callers, and the older battle_damage helper has none.
+	# Not gated by Skill Drain: a Field Spell's continuous effect is not a monster effect on the field.
+	if res_a > 0 and clock_tower_no_battle_damage(duel, atk_p):
+		res_a = 0
+	if res_d > 0 and clock_tower_no_battle_damage(duel, def_p):
 		res_d = 0
 	return Vector2i(res_a, res_d)
 
