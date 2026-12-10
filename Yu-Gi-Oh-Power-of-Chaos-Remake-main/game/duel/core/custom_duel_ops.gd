@@ -2027,7 +2027,10 @@ static func coin_toss_then(duel, p := 0, on_result := Callable(), called := -1) 
 		if on_result.is_valid():
 			on_result.call(v)
 	state(duel)["last_coin"] = r
-	if r == 0 and has_faceup_id(duel, p, 2726) and can_opt(duel, p, 2726, 0):
+	# The re-roll is offered on EVERY toss, because the printed text is unconditional: "When a coin toss is
+	# performed, you can choose to redo the coin toss. (If the toss involved multiple coin flips, redo all of them.)
+	# You can only use the effect of "Second Coin Toss" once per turn." It used to be `if r == 0 and ...`, tails only.
+	if has_faceup_id(duel, p, 2726) and can_opt(duel, p, 2726, 0):
 		var reroll := func() -> void:
 			mark_opt(duel, p, 2726, 0)
 			var r2 := 0
