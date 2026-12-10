@@ -145,7 +145,7 @@
   },
   {
    "name": "SEC-B-CONTROL (green): the same activation with the once-per-turn slot already spent (hopt_seed) -> nothing is milled, so the 2 cards in SEC-B are the effect and not the activation.",
-   "note": "Control for SEC-B: identical board and act, with hopt_seed writing the same store mark_hopt writes for slot 1, so the once-per-turn gate must refuse the activation. The claim is the refusal itself, asserted with expect_can:false; the old form asserted p1.grave.count 0, which is true before the act and therefore unwitnessable - the harness said so in its own verdict line. This asserts the gate, not the mill; SEC-B's count is what proves the mill.",
+   "note": "Control for SEC-B: identical board and act, with hopt_seed writing the same store mark_hopt writes for slot 1, so the once-per-turn gate must refuse the activation. The claim is the refusal itself, asserted with expect_can:false; the old form asserted p1.grave.count 0, which is true before the act and therefore unwitnessable - the harness said so in its own verdict line. This asserts the gate, not the mill; SEC-B's count is what proves the mill. [probe 2026-12-10: answers [1] removed - a refused activation opens no window, so the declaration was an answer against nothing and R-DU refused the cell for it.]",
    "field": [
     [
      {
@@ -170,10 +170,7 @@
     "card": 3903,
     "loc": "field",
     "z": 0,
-    "settle": true,
-    "answers": [
-     1
-    ]
+    "settle": true
    },
    "expect_can": false
   }
