@@ -908,10 +908,12 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 				m.set_u32(out + 4, maxi(3000, _core_top_gy_stat_sum(duel, p, 3, false)))
 				m.set_u32(out + 8, maxi(3000, _core_top_gy_stat_sum(duel, p, 3, true)))
 		2505:
-			# Holactie the Creator of Light
-			var lp_stat = maxi(5000, m.u16(pl + DuelMem.P_LP))
-			m.set_u32(out + 4, lp_stat)
-			m.set_u32(out + 8, lp_stat)
+			# Holactie the Creator of Light: printed 5000/5000 and the card text carries no LP clause -
+			# its stats are fixed. The LP-scaled stat above belongs to Ra (2501); this arm used to read
+			# maxi(5000, controller LP), which is invisible below 5000 LP and showed an 8000 ATK Holactie
+			# to any player already above it. Written as the printed constant, the same style as 2664.
+			m.set_u32(out + 4, 5000)
+			m.set_u32(out + 8, 5000)
 		2506:
 			# Amulet Dragon: +100 ATK per Spell in both GYs
 			atk_add = (_core_gy_type(duel, p, 22) + _core_gy_type(duel, opp, 22)) * 100
@@ -1354,9 +1356,9 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 				m.set_u32(out + 4, maxi(3000, _joey_top_gy_stat_sum(duel, p, 3, false)))
 				m.set_u32(out + 8, maxi(3000, _joey_top_gy_stat_sum(duel, p, 3, true)))
 		2505:
-			var lp_stat = maxi(5000, m.u16(pl + JoeyMem.P_LP))
-			m.set_u32(out + 4, lp_stat)
-			m.set_u32(out + 8, lp_stat)
+			# See the Core arm: printed 5000/5000, no LP clause on this card. Fixed, not LP-scaled.
+			m.set_u32(out + 4, 5000)
+			m.set_u32(out + 8, 5000)
 		2506:
 			v[0] += (_joey_gy_type(duel, p, 22) + _joey_gy_type(duel, opp, 22)) * 100
 		2537:
