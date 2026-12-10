@@ -1,0 +1,71 @@
+{
+ "scenarios": [
+  {
+   "name": "ACCT-CLEAN (control): a cell that declares nothing and consumes nothing must read clean",
+   "note": "Reverse control for the accounting patch: declares nothing and consumes nothing, so it must carry no ANSWERS charge and no R-DU refusal. The expect is MOVING: 2561 reads 2500 on this board and 4500 once 3217 equips it with Fallen Paradise in the Field Zone. Two earlier versions asserted values that already held (p1.grave.count==0, then p0.atk.0==2500 with no field spell) and both read UNMEASURED - a control that asserts its own setup measures nothing.",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3217,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 4500
+   },
+   "hand": [
+    [
+     3217
+    ],
+    []
+   ]
+  },
+  {
+   "name": "ACCT-CHARGE (control): a declared list pick for a window that never opens must still be charged",
+   "note": "Reverse control for the accounting patch. The Yes/No answer is consumed by a real window; the list_picks [0] has no list anywhere in the cell, so it must be charged as an unconsumed declaration - a cell whose window never opens must not read clean.",
+   "field": [
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3903,
+    "loc": "field",
+    "z": 0,
+    "settle": true,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.grave.count": 2
+   }
+  }
+ ]
+}
