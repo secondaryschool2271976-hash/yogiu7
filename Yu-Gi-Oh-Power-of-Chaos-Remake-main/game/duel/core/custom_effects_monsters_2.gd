@@ -4057,10 +4057,14 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				var sm_flt := func(d, idx, _s) -> bool:
 					var hr: int = CustomDuelOps.raw_id(d, idx)
 					return CustomDuelOps.is_monster(d, idx) and hr != 3187 and (hr in CustomDuelOps.HERO_IDS)
-				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sm_flt, false, func(di: int) -> void:
-					if di >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
-						CustomDuelOps.shuffle_deck(duel, p))
+				var sm_add: Callable = func() -> void:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sm_flt, false, func(di: int) -> void:
+						if di >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
+							CustomDuelOps.shuffle_deck(duel, p))
+				# The text says "you can": the player is offered the add, not handed it. The CPU/net/replay path has no
+				# local choice, and ask_or_queue runs the body there, so those arms are unchanged.
+				CustomDuelOps.optional_effect(duel, p, 3187, sm_add)
 		3269: # Elemental HERO Flash: destroyed by battle and sent to the GY -> banish this card and 3 "Elemental HERO"
 			# monsters with different names from the GY, then add 1 Normal Spell from the GY to the hand.
 			# Normal Spell is read from the card row (CardDB.card_subcategory), never from a prop mask: csub() on this
