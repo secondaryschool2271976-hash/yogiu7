@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "2645 Skyscraper: an Elemental HERO attacking a HIGHER-ATK monster gains 1000 during damage calculation and wins",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "PLAYER PATH. Printed: 'If an \"Elemental HERO\" monster attacks a monster that has a higher ATK, the attacking monster gains 1000 ATK during damage calculation only.' Board: Avian 1000 attacks Opticlops 1800, so the 1000 is the only way the battle is won. Site: custom_card_effects.gd:1046-1055, the damage-calculation ATK bonus block. CLAIM: the defender is destroyed and its controller takes 200. SEAT, learned the hard way: the attacker is p0 and the turn reaches it with two next_turn steps (heat3615's shape). A losing declaration written for p1 (the CPU seat) lands and is then dropped by the engine's own turn logic - measured this run, a114c0=0x1 and no battle - while the same board with p0 attacking resolves (a114c0=0x32). That is the rig, not the card: see diag_2645_p0_losing.json.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2645,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2708": true,
+    "p1.lp": 7800,
+    "p0.lp": 8000,
+    "p0.grave.has:2555": false
+   }
+  },
+  {
+   "name": "2645 CONTROL: the same battle with Skyscraper off the board - the 1000-ATK attacker loses to the 1800",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "role": "control",
+   "note": "PAIR to the witness: same seat, same two turn steps, same attack, Field Spell removed. Without the 1000 the attacker loses: p0.grave.has:2555 true, p0.lp 7200, defender alive. A red is the designed outcome.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2708": true,
+    "p1.lp": 7800
+   }
+  }
+ ]
+}
