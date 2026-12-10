@@ -1,0 +1,88 @@
+{
+ "scenarios": [
+  {
+   "name": "3248 Anki CLAIM: it attacks DIRECTLY and the battle damage is HALVED - 2800 ATK deals 1400 (p1.lp 8000 -> 6600)",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "3248 Masked HERO Anki, atk 2800, p1's field empty. Without the clause a direct attack by a 2800 attacker deals 2800; the clause halves it, so p1.lp 6600 is the halved number and p1.lp 5200 is the unhalved one. The paired control is a 2800 attacker with no such clause. Empty opponent board forces the engine's own directness (f5431b0(1-p)==0 -> 0xa114c0 bit 4) and the battle machine opens 'Attack directly?' (msg 0xdf), which this op answers YES as the cell's own declaration (credited). Two next_turn steps: turn 0 has no Battle Phase.",
+   "field": [
+    [
+     {
+      "card": 3248,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "dlg_ans": 1,
+      "bp_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6600,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "3248 CONTROL: the witness's number on a 2800 attacker with NO halving clause - p1.lp 6600 MUST NOT hold",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "role": "control",
+   "note": "PAIR to the 3248 witness: 2544 Dark Magician of Chaos, the same 2800 ATK, no direct-attack clause, empty opponent board. A full direct attack deals 2800, so p1.lp 5200 and the witness's 6600 must not hold. A red here is the designed outcome. Empty opponent board forces the engine's own directness (f5431b0(1-p)==0 -> 0xa114c0 bit 4) and the battle machine opens 'Attack directly?' (msg 0xdf), which this op answers YES as the cell's own declaration (credited). Two next_turn steps: turn 0 has no Battle Phase.",
+   "field": [
+    [
+     {
+      "card": 2544,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "dlg_ans": 1,
+      "bp_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6600
+   }
+  }
+ ]
+}
