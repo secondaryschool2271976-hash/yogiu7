@@ -2264,21 +2264,26 @@ func _draw_swap() -> void:
 	if game in ["kaiba", "joey"]:
 		_draw_swap_composition(self)
 	elif game == "yugi":
-		var width := _script_tex("kaban_swap", 2).get_width()
-		var blend: NativeBlend = _swap_transition.blend
-		for layer in _swap_transition.layers(game, width):
-			var key := [_swap_transition.generation, layer.slot]
-			if layer.get("kind", "") == "alpha":
-				draw_rect(Rect2(layer.position, _script_tex("kaban_swap", 2).get_size()), Color(0, 0, 0, float(layer.alpha) / 255.0))
-				continue
-			if layer.get("kind", "") == "number":
-				var strip := _tex(_script("font").resource(layer.index))
-				if strip == null: continue
-				var pitch := 23 if layer.index == 12 else 21
-				draw_texture_rect_region(strip, Rect2(layer.position, Vector2(pitch, strip.get_height())), Rect2((layer.value - 1) * pitch, 0, pitch, strip.get_height()))
-				continue
-			draw_texture(_script_tex("kaban_swap", layer.index), blend.at(key + ["p"], layer.position),
-				Color(1, 1, 1, blend.at(key + ["a"], float(layer.alpha)) / 255.0))
+		# La flecha de intercambio es un fotograma del pack (kaban_swap, entrada 2). Sin el no hay
+		# composicion que dibujar; sin esta guarda cada fotograma levantaba
+		# "Cannot call method 'get_width' on a null value" en la linea de get_width.
+		var arrow_frame := _script_tex("kaban_swap", 2)
+		if arrow_frame != null:
+			var width := arrow_frame.get_width()
+			var blend: NativeBlend = _swap_transition.blend
+			for layer in _swap_transition.layers(game, width):
+				var key := [_swap_transition.generation, layer.slot]
+				if layer.get("kind", "") == "alpha":
+					draw_rect(Rect2(layer.position, arrow_frame.get_size()), Color(0, 0, 0, float(layer.alpha) / 255.0))
+					continue
+				if layer.get("kind", "") == "number":
+					var strip := _tex(_script("font").resource(layer.index))
+					if strip == null: continue
+					var pitch := 23 if layer.index == 12 else 21
+					draw_texture_rect_region(strip, Rect2(layer.position, Vector2(pitch, strip.get_height())), Rect2((layer.value - 1) * pitch, 0, pitch, strip.get_height()))
+					continue
+				draw_texture(_script_tex("kaban_swap", layer.index), blend.at(key + ["p"], layer.position),
+					Color(1, 1, 1, blend.at(key + ["a"], float(layer.alpha)) / 255.0))
 	elif index >= 0:
 		draw_texture(_script_tex("kaban_swap", index), buttons["swap_arrow"]["rect"].position)
 	_draw_top(self)
@@ -2286,7 +2291,12 @@ func _draw_swap() -> void:
 
 
 func _draw_swap_composition(canvas: CanvasItem) -> void:
-	var width := _script_tex("kaban_swap", 2).get_width()
+	# Kaiba y Joey pasan por aqui con la misma entrada 2 de kaban_swap: sin el fotograma no hay
+	# composicion, y sin esta guarda cada fotograma levantaba el mismo error de null.
+	var frame := _script_tex("kaban_swap", 2)
+	if frame == null:
+		return
+	var width := frame.get_width()
 	var commands: Array = _swap_transition.composition(game, width)
 	for command: Dictionary in commands:
 		if game == "kaiba" and command.kind == "number": continue
