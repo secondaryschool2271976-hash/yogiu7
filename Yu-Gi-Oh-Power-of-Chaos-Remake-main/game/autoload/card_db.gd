@@ -669,6 +669,12 @@ func card_texture(internal_id: int, mini := false, allow_defer := false) -> Text
 	return _face_overlay(internal_id, _card_texture_raw(internal_id, mini, allow_defer), mini)
 
 
+## Ultima cara real ya cargada, por id y tamano ("<id>:<mini>"). Una carga diferida
+## pendiente NO puede sustituir el marco vacio: se sigue dibujando esta hasta que la
+## nueva llegue. Son referencias a texturas que Assets ya tiene en cache, no VRAM nueva.
+var _last_good_face := {}
+
+
 func _card_texture_raw(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
 	var fallback := "common/mini/card_ura.png" if mini else "common/card/card_ura.png"
 	var card := by_id(internal_id)
@@ -705,15 +711,26 @@ func _card_texture_raw(internal_id: int, mini := false, allow_defer := false) ->
 	if rel == "":
 		_note_face_fallback(internal_id, "no candidate", str(candidates))
 		return _fallback_face_texture(card, mini)
+	var face_key := "%d:%d" % [internal_id, 1 if mini else 0]
 	if allow_defer:
 		var deferred := Assets.texture_card_deferred(rel, "")
-		if deferred == null:
-			_note_face_fallback(internal_id, "load failed (deferred):", rel)
-		return deferred if deferred != null else _fallback_face_texture(card, mini)
+		if deferred != null:
+			_last_good_face[face_key] = deferred
+			return deferred
+		# Pendiente no es lo mismo que sin arte: si la carga solo espera turno, se sigue
+		# dibujando la cara anterior. El marco vacio queda para cuando no hay nada que dibujar.
+		if Assets.card_defer_pending():
+			var held: Variant = _last_good_face.get(face_key, null)
+			if held != null:
+				return held as Texture2D
+		_note_face_fallback(internal_id, "load failed (deferred):", rel)
+		return _fallback_face_texture(card, mini)
 	var tex := Assets.texture(rel)
-	if tex == null:
-		_note_face_fallback(internal_id, "load failed:", rel)
-	return tex if tex != null else _fallback_face_texture(card, mini)
+	if tex != null:
+		_last_good_face[face_key] = tex
+		return tex
+	_note_face_fallback(internal_id, "load failed:", rel)
+	return _fallback_face_texture(card, mini)
 
 
 func group_of(card: Dictionary) -> Group:

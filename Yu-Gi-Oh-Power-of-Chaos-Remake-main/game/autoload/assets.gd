@@ -1030,7 +1030,25 @@ func original_card_back_texture(mini := false) -> Texture2D:
 	return _textures[path]
 
 
+## Diagnostico: >=0 fuerza el presupuesto por fotograma del cargador diferido
+## (max_per_frame). -1 deja el presupuesto de siempre. Lo usa la sonda
+## res://tests/zz_face_hold.gd para dejar la carga a medias a proposito.
+var card_defer_budget_override := -1
+
+
+## Verdadero cuando la ultima llamada a texture_card_deferred devolvio null solo
+## porque la carga esta pendiente (presupuesto del fotograma gastado). El que llama
+## distingue asi "todavia no" de "no hay arte", y puede seguir dibujando la cara
+## anterior en vez del marco vacio.
+var _card_defer_pending := false
+
+
+func card_defer_pending() -> bool:
+	return _card_defer_pending
+
+
 func texture_card_deferred(rel_path: String, fallback_rel_path: String, max_per_frame := 8, budget_usec := 7000) -> Texture2D:
+	_card_defer_pending = false
 	var custom_back := _override_card_back_texture(rel_path)
 	if custom_back != null:
 		return custom_back
@@ -1039,6 +1057,8 @@ func texture_card_deferred(rel_path: String, fallback_rel_path: String, max_per_
 	if OS.has_feature("mobile"):
 		max_per_frame = mini(max_per_frame, 4)
 		budget_usec = mini(budget_usec, 4500)
+	if card_defer_budget_override >= 0:
+		max_per_frame = card_defer_budget_override
 	var pack_info := _card_pack_lookup(rel_path)
 	if _card_pack_mirroring:
 		return texture(fallback_rel_path) if fallback_rel_path != "" else null
@@ -1064,6 +1084,8 @@ func texture_card_deferred(rel_path: String, fallback_rel_path: String, max_per_
 		_card_budget_loaded = 0
 		_card_budget_start_usec = Time.get_ticks_usec()
 	if _card_budget_loaded >= max_per_frame or (_card_budget_loaded > 0 and (Time.get_ticks_usec() - _card_budget_start_usec) >= budget_usec):
+		if fallback_rel_path == "":
+			_card_defer_pending = true
 		return texture(fallback_rel_path) if fallback_rel_path != "" else null
 	_card_budget_loaded += 1
 	if not pack_info.is_empty():

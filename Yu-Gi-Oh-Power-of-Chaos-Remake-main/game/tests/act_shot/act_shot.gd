@@ -34,6 +34,10 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Paths.data_dir = data_dir
 	Assets.reindex()
+	if mode == "hold":
+		await _hold()
+		get_tree().quit(0)
+		return
 	if mode == "sweep":
 		_sweep()
 		get_tree().quit(0)
@@ -172,6 +176,46 @@ func _run() -> void:
 			whole2.save_png(out_dir.path_join("full_%03d.png" % f))
 	print("ACTDONE presented=%d" % presented)
 
+func _hold() -> void:
+	duel = Duel.create(data_dir, game)
+	var decks: Array[Dictionary] = []
+	for p2 in 2:
+		var main := PackedInt32Array()
+		for id in [40, 81, 2694, 40, 474, 474]:
+			main.append(id)
+		while main.size() < 40:
+			main.append(2500)
+		decks.append({"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array([2694])})
+	duel.start_normal(decks, 0, 1234)
+	for w in 30:
+		duel.frame()
+	duel.apply_scenario({
+		"hands": [[40, 81, 2694, 40], [40, 81, 2694, 40]],
+		"field": [[{"zone": 2, "card": cid, "c": 0}], []],
+		"grave": [[474, 474], [474, 474]],
+		"lp": [6800, 8000],
+	})
+	print("HOLDSETUP gy1=%d" % duel.m.u8(DuelMem.pl(1) + 5))
+	var last_fc := -1
+	var last_fe := -1
+	var effs := []
+	for f in range(frames):
+		duel.m.set_u16(0xa16178, 1)
+		var fc: int = duel.m.u8(0xa133fc)
+		var fe: int = duel.m.u8(0xa133fe)
+		if fc != last_fc or fe != last_fe:
+			print("HOLDPHASE f=%d 0xa133fc=%d 0xa133fe=%d turn=%d" % [f, fc, fe, duel.m.u8(0xa133f2) & 1])
+			last_fc = fc
+			last_fe = fe
+		while _ev < duel.events.size():
+			var e: Dictionary = duel.events[_ev]
+			_ev += 1
+			if str(e.get("kind", "")) == "card_effect":
+				print("HOLDEFF f=%d card=%s loc=%s c=%s" % [f, str(e.get("card", -1)), str(e.get("loc", -1)), str(e.get("c", -1))])
+				effs.append(f)
+		duel.frame()
+	print("HOLDDONE frames=%d effects=%d ticks=%s" % [frames, effs.size(), str(effs)])
+
 func _sweep() -> void:
 	var d: Duel = Duel.create(data_dir, game)
 	var seen := {}
@@ -198,6 +242,11 @@ func _sweep() -> void:
 		if not found:
 			no_art.append(id)
 	print("SWEEP game=%s engine_ids=%d no_row=%d no_art=%d no_row_list=%s" % [game, n, no_row.size(), no_art.size(), str(no_row)])
+	var small := []
+	for id in range(0, 41):
+		var c3: Dictionary = CardDB.by_id(id)
+		small.append("%d:%s" % [id, "row" if not c3.is_empty() else "NOROW"])
+	print("SWEEPSMALL %s" % str(small))
 	print("SWEEPNOART n=%d first60=%s" % [no_art.size(), str(no_art.slice(0, 60))])
 	for id in no_art:
 		var c2: Dictionary = CardDB.by_id(id)
