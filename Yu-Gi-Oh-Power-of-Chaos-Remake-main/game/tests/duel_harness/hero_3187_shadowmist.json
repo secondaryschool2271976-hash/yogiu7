@@ -1,17 +1,26 @@
 {
  "scenarios": [
   {
-   "name": "3187 Shadow Mist: destroyed and sent to the GY -> add 1 HERO monster from the Deck to the hand",
-   "note": "Hook-level: the p16_steps 'ondestroyed' op calls CustomCardEffects.on_destroyed for 3187, which is the branch the clause lives in (custom_effects_monsters_2.gd, on_destroyed). The card is declared in the GY because that is where the clause finds it. FIFTH TELL, 2026-12-10: the card says 'you can', so the player must be OFFERED the add. The cell now asserts p0.dlgseen == 1 and answers yes; before the fix the resolver ran choose_pile_then directly and dlgseen read 0 (RED, got 0). The declared list_picks [0] was removed: deck_top holds ONE legal HERO, and by the standing rule one legal candidate opens no window, so that declaration could only ever produce a pump gap.",
-   "field": [
+   "name": "3187 destroyed by the engine's own destroy route: it lands in the GY and the landed clause-2 arm offers the add",
+   "hand": [
     [],
     []
    ],
-   "grave": [
+   "field": [
     [
-     3187
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
     ],
-    []
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
    ],
    "deck_top": [
     [
@@ -19,35 +28,98 @@
     ],
     []
    ],
+   "first": 0,
    "act": {
-    "kind": "p16_steps",
+    "kind": "st_native",
     "p": 0,
     "steps": [
      {
-      "op": "ondestroyed",
-      "card": 3187,
-      "by_battle": false
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 90,
+      "dlg_ans": 1
      }
     ],
-    "answers": [
-     1
-    ]
+    "auto_answer": -1
    },
    "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3187": true,
+    "p0.dlgseen": 1,
     "p0.hand.has:2555": true,
-    "p0.deck.has:2555": false,
-    "p0.dlgseen": 1
-   }
+    "p0.deck.has:2555": false
+   },
+   "answers": [
+    1
+   ]
   },
   {
-   "name": "3187 Shadow Mist ALREADY-WORKING: the same hook for a HERO with no add clause leaves the Deck alone",
-   "field": [
+   "name": "3187 SENT to the GY with the send_gy route - no destroy port runs, so this is the write site's own dispatch: the add is offered and one HERO comes out of the Deck",
+   "hand": [
     [],
     []
    ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 0,
+      "frames": 90,
+      "dlg_ans": 1
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3187": true,
+    "p0.dlgseen": 1,
+    "p0.hand.has:2555": true,
+    "p0.deck.has:2555": false
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3187 ALREADY-WORKING / seeded-in-GY control: 3187 already in the GY at setup, nothing sends it there this turn - no offer, Deck untouched",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
    "grave": [
     [
-     3206,
      3187
     ],
     []
@@ -58,21 +130,31 @@
     ],
     []
    ],
+   "first": 0,
    "act": {
-    "kind": "p16_steps",
+    "kind": "st_native",
     "p": 0,
     "steps": [
      {
-      "op": "ondestroyed",
-      "card": 3206,
-      "by_battle": false
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "frames": 90,
+      "dlg_ans": 1
      }
-    ]
+    ],
+    "auto_answer": -1
    },
    "expect": {
+    "p1.grave.has:2000": true,
+    "p0.grave.has:3187": true,
+    "p0.dlgseen": 0,
     "p0.hand.has:2555": false,
     "p0.deck.has:2555": true
-   }
+   },
+   "answers": [
+    1
+   ]
   }
  ]
 }

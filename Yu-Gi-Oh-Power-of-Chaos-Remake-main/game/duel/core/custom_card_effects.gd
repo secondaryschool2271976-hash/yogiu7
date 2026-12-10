@@ -352,6 +352,8 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 
 
 static func on_duel_reset(duel) -> void:
+	# A seed marker is keyed by a queue ordinal: a reset throws the queue away, so the marker must go with it.
+	CustomDuelOps.state(duel).erase("shadow_mist_gy_seeds")
 	CustomDuelOps.reset_duel(duel)
 
 

@@ -232,7 +232,12 @@ func _place_scenario_field() -> void:
 		used[p * 256 + found] = true
 		var entry := m.u32(deck + found * 4)
 		# El comando lleva el id de la carta en los 12 bits bajos (el manejador lo pasa a indice).
+		var queued := m.u16(DuelMem.QUEUE_COUNT)
 		enqueue((p << 15) | 0x67, (entry & 0xf000) | (f401a70(entry & 0xfff) & 0xfff), (entry >> 16) & 0xffff, 0)
+		# 0x67 also implements real Deck sends. Exclude only this setup command, not every 0x67.
+		if g[1] == 3187 and m.u16(DuelMem.QUEUE_COUNT) == queued + 1:
+			var seeds: Dictionary = CustomDuelOps.state(self).get_or_add("shadow_mist_gy_seeds", {})
+			seeds[executed + queued + 1] = true
 	_scenario_grave.clear()
 	for c in _scenario_field:
 		enqueue(c[0], c[1], c[2], c[3])

@@ -477,7 +477,10 @@ func f544e00(p: int) -> int:
 # --- Cementerio y excluidas -------------------------------------------------------------
 
 ## FUN_00544300: manda la carta al cementerio de su propietario.
-func f544300(entry_addr: int, destruction: Dictionary = {}) -> int:
+## `route` is supplied by the caller and names how the card got here. Only a caller that knows no port has run the
+## sent-to-the-Graveyard hooks for this card passes "send"; every other caller leaves it empty and the write site
+## dispatches nothing, so a destroyed card is never announced twice.
+func f544300(entry_addr: int, destruction: Dictionary = {}, route := "") -> int:
 	var entry := m.u32(entry_addr)
 	var owner := (entry >> 12) & 1
 	var q := owner * PS
@@ -496,7 +499,23 @@ func f544300(entry_addr: int, destruction: Dictionary = {}) -> int:
 	f541cb0(0xa12238 + n * 4 + q, entry_addr)
 	m.set_u8(0xa11948 + q, m.u8(0xa11948 + q) + 1)
 	if not destruction.is_empty():
-		CustomDuelOps.commit_core_battle_grave(self, destruction, owner, n)
+		CustomDuelOps.commit_core_grave(self, destruction, owner, n, "battle")
+		CustomDuelOps.flush_core_grave_callbacks(self)
+	elif route == "send" and cards.id_of(entry & 0xfff) == 3187 and game_mode == GAME_NORMAL and not commands_from_outside():
+		# A bare Graveyard write - the custom send_zone_to_gy, a pile move, a mill - reaches no port that calls
+		# on_destroyed for the card, so this write site supplies the record itself. The record carries its route
+		# and the callback the landed Shadow Mist clause-2 arm is reached through, so the clause keeps one body.
+		# The seed ordinal and the putback restore are consumed here, at the only call site that knows it is
+		# seeding or restoring (duel.gd _place_scenario_field, custom_duel_ops _put_core_gy_without_send).
+		var st := CustomDuelOps.state(self)
+		var seeds: Dictionary = st.get("shadow_mist_gy_seeds", {})
+		if not seeds.erase(executed) and not bool(st.get("shadow_mist_gy_restore", false)):
+			var gy_p: int = owner
+			var rec := {"id": "sm_gy_%d_%d" % [executed, owner], "cid": 3187, "route": "gy_write"}
+			rec["on_gy"] = func(_r: Dictionary) -> void:
+				CustomCardEffects.on_destroyed(self, gy_p, 3187, false, false, -1, -1, {})
+			CustomDuelOps.commit_core_grave(self, rec, owner, n, "gy_write")
+			CustomDuelOps.flush_core_grave_callbacks(self)
 	return 0
 
 

@@ -468,11 +468,15 @@ static func take_core_battle_grave(duel, ordinal: int) -> Dictionary:
 	return rec
 
 
-static func commit_core_battle_grave(duel, rec: Dictionary, owner: int, slot: int) -> void:
+## Commits a record for a card that has just LANDED in a Graveyard slot. `route` names how it got there ("battle",
+## "destroy", "gy_write", ...) so a consumer can tell a destroyed card from a sent or milled one; the record keeps it.
+static func commit_core_grave(duel, rec: Dictionary, owner: int, slot: int, route := "") -> void:
 	if raw_id(duel, pile_idx(duel, owner, LOC_GRAVE, slot)) != int(rec.cid):
 		return
 	rec["gy_owner"] = owner
 	rec["gy_slot"] = slot
+	if not rec.has("route"):
+		rec["route"] = route
 	if not rec.has("on_gy"):
 		return
 	var st := state(duel)
@@ -482,7 +486,12 @@ static func commit_core_battle_grave(duel, rec: Dictionary, owner: int, slot: in
 	ready.append(rec)
 
 
-static func run_core_battle_grave_callbacks(duel) -> void:
+## The old name, kept as a thin wrapper so a caller written against the battle-only version keeps working.
+static func commit_core_battle_grave(duel, rec: Dictionary, owner: int, slot: int) -> void:
+	commit_core_grave(duel, rec, owner, slot, "battle")
+
+
+static func run_core_grave_callbacks(duel) -> void:
 	if is_joey(duel):
 		return
 	var st := state(duel)
@@ -494,6 +503,19 @@ static func run_core_battle_grave_callbacks(duel) -> void:
 		var cb: Callable = rec.on_gy
 		rec.erase("on_gy")
 		cb.call(rec)
+
+
+## The old name, kept as a thin wrapper (see commit_core_battle_grave).
+static func run_core_battle_grave_callbacks(duel) -> void:
+	run_core_grave_callbacks(duel)
+
+
+## Ask now when the queue is free: a sent-to-the-GY trigger is defined by the event, so the player is asked when the
+## card lands. While a command batch is draining, the record waits for the next drain point instead of re-entering it.
+static func flush_core_grave_callbacks(duel) -> void:
+	if core_queue_busy(duel):
+		return
+	run_core_grave_callbacks(duel)
 
 
 static func release_core_battle_grave(duel, rec: Dictionary) -> void:
@@ -2484,7 +2506,10 @@ static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, 
 	else:
 		if not _core_take_pile_entry(duel, from_p, from_loc, i, tmp):
 			return 0
-		_core_put_pile_entry(duel, to_p, to_loc, tmp, to_bottom)
+		if from_loc == LOC_GRAVE and to_loc == LOC_GRAVE:
+			_put_core_gy_without_send(duel, to_p, tmp)
+		else:
+			_core_put_pile_entry(duel, to_p, to_loc, tmp, to_bottom)
 	net_rep_send_move(duel, 0, from_p, from_loc, i, to_p, to_loc, to_bottom, cid, 0, 0)
 	if to_loc == LOC_BANISH:
 		note_banished(duel, to_p, cid)
@@ -2724,7 +2749,9 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 		if cid >= 0x780 and cid < 2000:
 			duel.f54e250(p, z, 1)
 		else:
-			duel.f544300(tmp)
+			# No port announces this card's departure on this route (it is a send, not a destroy), so it names
+			# itself "send" and the write site dispatches the sent-to-the-Graveyard trigger for it.
+			duel.f544300(tmp, {}, "send")
 			duel.f54ca50(p, z, 1)
 			duel.f542c40(p, z)
 			if duel.has_method("present"):
@@ -3839,7 +3866,17 @@ static func put_limbo_entry_back(duel, p: int, loc: int, entry_addr: int) -> voi
 		_:
 			# GY, and the default: the card's owner comes from bit 12 of the entry, so an opponent's monster goes
 			# back to the opponent's Graveyard, which is where Monster Reborn took it from.
-			duel.f544300(entry_addr)
+			_put_core_gy_without_send(duel, (duel.m.u32(entry_addr) >> 12) & 1, entry_addr)
+
+
+## Restoring a failed Summon or repositioning a GY entry is not a send to the GY.
+static func _put_core_gy_without_send(duel, p: int, entry_addr: int) -> void:
+	var st := state(duel)
+	var prev := bool(st.get("shadow_mist_gy_restore", false))
+	st["shadow_mist_gy_restore"] = true
+	_core_put_pile_entry(duel, p, LOC_GRAVE, entry_addr)
+	if not prev:
+		st.erase("shadow_mist_gy_restore")
 
 
 ## --- "cannot Special Summon" locks, enforced where the card actually enters the field -------------------------
