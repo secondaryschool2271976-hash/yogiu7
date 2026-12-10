@@ -74,6 +74,8 @@ const SETTLE := 1500
 var failed := 0
 var aborted := false
 var asks: Array = []
+## Why the last _board() call returned null, printed with the arm that bailed.
+var _board_why := ""
 
 
 func _check(label: String, ok: bool, detail: String) -> void:
@@ -87,7 +89,12 @@ func _check(label: String, ok: bool, detail: String) -> void:
 ## A board this cell cannot build is UNVERIFIED (exit 2), never a red arm: a red arm means the rule was measured and
 ## failed, and an arm that could not be built measured nothing.
 func _unverified(why: String) -> void:
-	print("  UNVERIFIED %s" % why)
+	# THE CAUSE GOES ON THE LINE. A bare "could not be built" is an instrument hiding its own defect: nine arms bailed
+	# here and the log said nothing about why, so the arm read as a mystery rather than as a broken board builder.
+	if _board_why != "":
+		print("  UNVERIFIED %s :: %s" % [why, _board_why])
+	else:
+		print("  UNVERIFIED %s" % why)
 	aborted = true
 
 
@@ -112,16 +119,19 @@ func _locate(duel, p: int, cid: int) -> Array:
 
 ## One duel per arm. The deck is 40 filler Traps plus whatever this arm names, so a named card is never a filler and
 ## a deck search cannot satisfy itself by accident.
-func _duel(data: String, p0_extra: Array, p1_extra: Array = []) -> Variant:
+func _duel(data: String, p0_extra: Array, p1_extra: Array = [], p0_fusion: Array = []) -> Variant:
 	var mainc := _filler()
 	for c in p0_extra:
 		mainc.append(int(c))
 	var oppc := _filler()
 	for c in p1_extra:
 		oppc.append(int(c))
+	var p0_fus := PackedInt32Array()
+	for c in p0_fusion:
+		p0_fus.append(int(c))
 	var duel: Duel = Duel.create(data, "yugi")
 	duel.start_normal([
-		{"main": mainc, "side": PackedInt32Array(), "fusion": PackedInt32Array()},
+		{"main": mainc, "side": PackedInt32Array(), "fusion": p0_fus},
 		{"main": oppc, "side": PackedInt32Array(), "fusion": PackedInt32Array()},
 	], 0, 1234)
 	duel.run_until_idle(SETTLE)
@@ -131,21 +141,31 @@ func _duel(data: String, p0_extra: Array, p1_extra: Array = []) -> Variant:
 ## The board every arm starts from: Skill Drain face up on p1, asserted rather than assumed. A board where the drain
 ## did not arrive is not a board with no drain - it is a board that measures nothing, so it bails.
 func _board(data: String, with_drain: bool, p0_extra: Array) -> Variant:
+	_board_why = ""
 	var all: Array = p0_extra.duplicate()
-	if with_drain:
-		all.append(SKILL_DRAIN)
-	var duel: Variant = _duel(data, all, [])
+	# SKILL DRAIN IS DEALT TO THE SIDE THAT HAS TO HOLD IT. It used to be appended to p0's deck and then placed on p1,
+	# so _locate(duel, 1, SKILL_DRAIN) never found it and every drained arm bailed with "could not be built" and no
+	# cause. The card belongs to p1: the arm asks whether p1's Skill Drain negates p0's Spell.
+	var drain_side: Array = [SKILL_DRAIN] if with_drain else []
+	# THE EXTRA DECK IS SEEDED WITH THE FUSION THE ARM SUMMONS. It was left empty, so arms 1-3 could never find 3211 in
+	# LOC_FUSION and bailed at their own check - the second of the two causes behind nine silent bails.
+	var p0_fus: Array = [FUSION_MON] if p0_extra.has(FUSION_MON) else []
+	var duel: Variant = _duel(data, all, drain_side, p0_fus)
 	if duel == null:
+		_board_why = "Duel.create/start_normal returned null (p0 extras %s)" % str(p0_extra)
 		return null
 	if with_drain:
 		if _place_st_p(duel, 1, SKILL_DRAIN) < 0:
+			_board_why = "Skill Drain (2644) would not set face up in p1's S/T zone; _locate(p1) reads %s" % str(_locate(duel, 1, SKILL_DRAIN))
 			return null
 		duel.run_until_idle(SETTLE)
 	if CustomDuelOps.is_skill_drain_active(duel) != with_drain:
+		_board_why = "is_skill_drain_active() reads %s, wanted %s" % [str(CustomDuelOps.is_skill_drain_active(duel)), str(with_drain)]
 		return null
 	# A second blanket gate on the board would make the arm measure that gate instead of Skill Drain.
 	for other in [3400, 3004, 2846, 2619, 2576]:
 		if CustomDuelOps.has_faceup_id(duel, 0, other) or CustomDuelOps.has_faceup_id(duel, 1, other):
+			_board_why = "a second blanket gate (%d) is face up on the board, so this arm would measure that gate" % other
 			return null
 	return duel
 
@@ -237,10 +257,12 @@ func _seal_lock(data: String, with_drain: bool, with_seal: bool) -> Variant:
 		return null
 	if with_seal:
 		if _place_st_p(duel, 0, SEAL) < 0:
+			_board_why = "the Seal (3915) would not set face up in p0's Field zone; _locate(p0) reads %s" % str(_locate(duel, 0, SEAL))
 			return null
 		duel.run_until_idle(SETTLE)
 	var fi: int = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_FUSION, FUSION_MON)
 	if fi < 0:
+		_board_why = "%d is not in p0's Extra Deck (LOC_FUSION), so there is no fusion to summon and the lock cannot be tested" % FUSION_MON
 		return null
 	var z: int = CustomDuelOps.special_summon_from_pile(duel, 0, CustomDuelOps.LOC_FUSION, fi, 0, true, false, -1, true)
 	duel.run_until_idle(SETTLE)
