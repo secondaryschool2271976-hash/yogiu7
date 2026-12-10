@@ -3115,6 +3115,7 @@ func _run() -> void:
 			if int(_sig_n[_sg]) > 2:
 				print("  !! ONE QUESTION, %d PENDING WINDOWS in '%s': %s opened %d times in this cell; the caller re-issues its question while it is unanswered, and each declared answer spends itself on the next copy" % [int(_sig_n[_sg]), _sc_cur, _sg, int(_sig_n[_sg])])
 		var _win_n: int = _accuse_pending.size()   # windows this cell opened, read BEFORE the resolution clears it
+		var _win_sigs: Array = _accuse_pending.map(func(_a): return str((_a as Dictionary).get("sig", "")))
 		_resolve_accusations(_cur)
 		if _ans_declared > 0 or _ans_consumed > 0 or not _credit_log.is_empty():
 			# FOUR POPULATIONS, LABELLED AS FOUR (parent ruling 2026-12-10). These numbers are not one arithmetic and
@@ -3131,6 +3132,17 @@ func _run() -> void:
 			# (`filter_skipped` in the trailer), so position is a hint and never an identity: the name is here.
 			var _cred_any: int = _decl_consumed_dlg + _decl_consumed_list
 			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key(sc), _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+			# A CREDIT THAT NAMES NO WINDOW OF THIS CELL IS UNAMBIGUOUS: a value was applied to something and the cell
+			# cannot say what, so it is not a decision the cell measured. Charged by name, with the signature printed so
+			# the site can be found. (Before the DIALOG3 fix that route produced exactly this shape.)
+			var _orphan: Array = []
+			for _cr in _credit_log:
+				var _cs: String = str((_cr as Dictionary).get("sig", ""))
+				if not _win_sigs.has(_cs):
+					_orphan.append("%s->%s" % [str((_cr as Dictionary).get("key", "")), _cs])
+			if not _orphan.is_empty():
+				failures += 1
+				print("  !! ANSWERS CREDIT WITH NO WINDOW in '%s': %s landed on a window this cell never opened (windows=%d, sigs=%s) - the value was applied to something this cell cannot name, so it is not a decision it measured" % [_sc_cur, str(_orphan), _win_n, str(_win_sigs)])
 			if _cred_any > _win_n:
 				failures += 1
 				print("  !! ANSWERS IMPOSSIBLE in '%s': %d declared answer(s) landed as %d credit(s) against %d window(s) this cell opened - a credit that names no window of this cell cannot be a decision this cell made" % [_sc_cur, _declared_any_key(sc), _cred_any, _win_n])
@@ -5497,7 +5509,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# candidate list), so it is a loud failure instead of a silent row 0.
 		var _nd_ans: int = int(act.get("answer", -1))
 		var _nd_arr: Variant = act.get("answers", null)
-		_ans_consumed += 1
+		# FOLDED IN, NOT GUARDED (2026-12-10). This counted a consumption whether or not a window ever opened,
+		# which is how a cell that declares nothing prints consumed=1 (measured: 265 flip, declared=0 consumed=1).
+		# What it recorded - "this act supplied an answer" - is visible from the act's own keys, and a window that
+		# is really answered is counted by the credit that names it. A guarded increment would still lie when a
+		# window opens and is answered by a route that does not credit, so the counter goes rather than moves.
 		if _nd_ans < 0 and typeof(_nd_arr) == TYPE_ARRAY and not (_nd_arr as Array).is_empty():
 			_nd_ans = int((_nd_arr as Array)[0])
 		var _nd_ids: Array = act.get("pick_ids", sc.get("pick_ids", []))
@@ -5741,7 +5757,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  jplay f57edd0 retry -> %d" % jret3)
 		_idle(duel, 4000)
 		var jan: Array = (act.get("answers", []) as Array).duplicate()
-		_ans_consumed += 1
+		# FOLDED IN (2026-12-10): counted a consumption with no window precondition. See the net-hook site.
 		for _jg in int(act.get("frames", 60)):
 			duel.frame()
 			if not duel.dialog_open.is_empty():
@@ -7140,7 +7156,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						# false green this act shape has to be able to fail on.
 						if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 							print("   DIALOG3 fr=%d %s -> %d" % [fr, str(duel.dialog_open).substr(0, 160), int(act.get("dlg_answer", 1))])
-							_decl_consumed_dlg += 1
+							# CREDIT THE WINDOW THIS ROUTE ANSWERS (2026-12-10). This incremented the dlg credit and then answered the
+							# act's own dlg_answer WITHOUT appending to _credit_log, so the ledger could not name the window the credit
+							# went to: a Ra cell printed credited_dlg=2 with landed listing ONE row, and the same log printed that
+							# msg -1 window as AUTO-ANSWERED. Two contradicting statements about one window, nothing charged.
+							# _credit_declared does the increment and the ledger row together, so the counter is not bumped here.
+							# The window is read BEFORE the answer: _answer closes it and the signature would then read dlg:none.
+							_credit_declared("dlg_answer", _window_sig(duel, "dlg"))
 							_answer(duel, int(act.get("dlg_answer", 1)))
 							_idle(duel, 4000)
 						# Only re-enter the hand-action state machine while it is actually mid-action (step != 0).
@@ -9193,7 +9215,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# the cell ended on PROMPT LEFT OPEN with its declared answers never consumed. Keys: answers, list_picks.
 				var psc: Dictionary = sc.duplicate(true)
 				psc["answers"] = step.get("answers", sc.get("answers", []))
-				_ans_consumed += 1
+				# FOLDED IN (2026-12-10): a "pump" step may legitimately have nothing open, so this counted the step's
+				# existence rather than a decision. The window it does answer is credited, and the credit names it.
 				psc["list_picks"] = step.get("list_picks", sc.get("list_picks", []))
 				# The step before this one only QUEUES its prompt (resolve_chain_link); the window appears when the
 				# engine advances. Without this settle the pump looks at an empty window, answers nothing, and the
