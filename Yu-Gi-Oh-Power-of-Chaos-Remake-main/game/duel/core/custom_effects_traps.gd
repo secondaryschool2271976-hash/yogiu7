@@ -988,11 +988,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.advance_turn_counter_net(duel)
 			return true
 		3690: # Hero Medal: shuffle into the Deck, then draw 1
-			var hm_i: int = _find_in_gy(duel, p, [3690])
-			if hm_i >= 0:
-				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, hm_i, p, CustomDuelOps.LOC_DECK)
-				CustomDuelOps.shuffle_deck(duel, p)
-			CustomDuelOps.draw(duel, p, 1)
+			# The destroyed hook runs BEFORE the card reaches the GY (duel_port_e.gd:133-136), so searching the GY
+			# here found nothing and the shuffle never happened. The resolver is handed the card id, so defer to the
+			# GY arrival and finish there - the same pattern 3141, 2870 and 2903 use.
+			CustomDuelOps.defer_until_grave(duel, p, 3690, func() -> void:
+				var hm_i: int = _find_in_gy(duel, p, [3690])
+				if hm_i >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, hm_i, p, CustomDuelOps.LOC_DECK)
+					CustomDuelOps.shuffle_deck(duel, p)
+				CustomDuelOps.draw(duel, p, 1))
 			return true
 		2792: # Dark Coffin
 			# The opponent of the trap's owner selects and executes 1 of the 2 effects.
