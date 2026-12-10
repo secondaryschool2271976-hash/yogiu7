@@ -1774,6 +1774,40 @@ line numbers are that tree's and were not re-derived here):
   until no window is left; the log shows `LIVE_CHOICE dialog 1: ...` and then `LIVE_CHOICE list row 0 of 1 kind=custom`.
 - `record_only` together with an `expect` is rejected outright as "FIXTURE REJECTED (nothing measured)". That is
   intended: a record-only cell may not also claim an outcome, and the rejection is how the two are kept apart.
+  READ THE rc AND THE REJECTION LINES, NOT THE MASK OUTPUT. A key added to a record-only cell does not measure it, it
+  DISABLES it: the cell prints no verdict at all, so a sweep over many files reads it as a clean file. Ten cells
+  vanished that way in one sweep on 2026-12-10 before anyone noticed the rejections.
+
+## The mask keys: three readers, three states, and a trap that eats cells
+
+A `core_hand_action` calls `f53a400` directly and never reads the hand-menu mask (`duel_harness.gd:7046`), so a cell
+that normal-summons a card asserts nothing about whether the menu would have offered it. `expect_mask_has` /
+`expect_mask_not` state that separately.
+
+THREE READERS, THREE PRINT LABELS. Grep all three or a file's mask output reads as absent:
+
+- `CMENU` - the hand menu, acts `core_hand_action` and `core_menu`.
+- `ZMENU` - the zone menu, act `fmenu_zone` (print and assert around `:7310`).
+- `JZMENU` - the Joey zone menu, act `joey_menu` (`:7432`).
+
+The hand-menu bits: `0x1` Normal Summon, `0x10` Set, `0xc00` Special Summon. The zone menu uses its own bits (`0x8` is
+the ignition bit the Reactor Slime cells assert).
+
+THREE STATES FOR A CELL YOU ARE ABOUT TO KEY, and only the first belongs in a patch:
+
+- KEY - the cell already asserts something the act moves, and the mask states the summonability the act needs to happen
+  at all. This is the whole population worth adding.
+- STATIC - the mask is already what it must be when the cell starts, so no mask key can measure anything there. A
+  `expect_mask_not` on such a cell is NOT a claim: the harness reports UNMEASURED with "every asserted key already held
+  its expected value before the act". Measured on `ss_banish_cost`'s "cost only in opp gy" cell - UNMEASURED with no
+  mask key at all, UNMEASURED with `expect_mask_not`, and RED with the wrong `expect_mask_has`. The wrong key did not
+  measure the cell, it manufactured a red. The repair for a STATIC cell is never a flipped key; it is a key on
+  something the act moves.
+- NO KEY - the claim lives elsewhere (a `record_only` print, or another assertion shape). Leave it alone.
+
+A key placed by the act's action number rather than by what the cell claims is the same defect as a green that tests
+nothing, pointing the other way: `action 0 -> [1]` on a cell whose act card is a distractor asserts a bit the cell
+never needed, and reads a mask the distractor's own card produces.
 
 ## A single legal candidate means no prompt, so a pick test needs two
 
