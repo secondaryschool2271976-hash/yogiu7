@@ -62,3 +62,32 @@ loop exited immediately), and a flag that only the opponent's turn writes read 0
 turn. Before trusting a stop condition or an arm, ask what it reads when nothing has happened yet,
 and prefer a positive arm in the same run (a plain card beside the special one) over a remembered
 baseline.
+
+## 6. A Fusion Monster moved out of the main deck lands in the EXTRA DECK, by card type (2026-12-10)
+
+A cell that puts a Fusion Monster on the field by moving it deck -> hand and Special Summoning it
+from there never gets the card: `move_pile_card(deck, LOC_HAND)` on a Fusion returns and the card
+appears at LOC_FUSION (12), because the engine puts a card in its own pile by type. Measured on
+1b02ea0c, one deck built with all of them:
+
+| card | deck -> hand lands at |
+| --- | --- |
+| 3211 Magma Neos | LOC_FUSION 12 |
+| 3221 Storm Neos | LOC_FUSION 12 |
+| 3268 Nebula Neos | LOC_FUSION 12 |
+| 2501 Obelisk the Tormentor | LOC_HAND 11 |
+| 2561 Elemental HERO Neos | LOC_HAND 11 |
+
+3264 Cosmo Neos is the positive control and it never moved at all: it was already at LOC_FUSION 12
+when the deck was built, so the engine enforces the pile rather than the fixture redirecting it.
+
+The fixture that matches play: look in LOC_HAND first and LOC_FUSION second, and Special Summon
+from wherever the card actually is, with `ignore_conditions` - a Fusion cannot be Special Summoned
+from the Extra Deck by its own rules and this is a placement, not a summon. Both probes that
+needed it are `neospace_3292_ep_waiver_probe.gd` (arm 3 prints the pile) and the throwaway
+diagnostic this note replaces.
+
+Consequence for the data question: a Fusion Monster in a main deck is a fixture's doing, not a
+pack-data defect, and no Fusion can sit in the main deck in play. What is measured here is the
+engine's redirect on three Neos Fusions plus one that never left the Extra Deck - not all 891 pack
+rows against a pile column.
