@@ -101,9 +101,11 @@ func _merge_extra_cards() -> void:
 	effect_aliases.clear()
 	refused_extra_ids.clear()
 	if not FileAccess.file_exists(EXTRA_CARDS_PATH):
+		push_warning("card_tables: %s is missing - the duel runs without the extra card rows" % EXTRA_CARDS_PATH)
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(EXTRA_CARDS_PATH))
 	if not parsed is Dictionary:
+		push_warning("card_tables: %s did not parse as an object (%s) - the duel runs without the extra card rows" % [EXTRA_CARDS_PATH, type_string(typeof(parsed))])
 		return
 	var list: Variant = parsed.get("cards", [])
 	if not list is Array:

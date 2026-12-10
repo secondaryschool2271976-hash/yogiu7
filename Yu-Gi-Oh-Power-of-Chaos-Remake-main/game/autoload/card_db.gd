@@ -93,9 +93,11 @@ func _load_extra_pack() -> void:
 	_extra_props.clear()
 	_effect_aliases.clear()
 	if not FileAccess.file_exists(EXTRA_CARDS_PATH):
+		push_warning("card_db: %s is missing - no extra cards, no original art, no effect aliases" % EXTRA_CARDS_PATH)
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(EXTRA_CARDS_PATH))
 	if not parsed is Dictionary:
+		push_warning("card_db: %s did not parse as an object (%s) - no extra cards, no original art, no effect aliases" % [EXTRA_CARDS_PATH, type_string(typeof(parsed))])
 		return
 	var art_map: Variant = parsed.get("original_art", {})
 	if art_map is Dictionary:
@@ -632,6 +634,9 @@ func _face_is_stale(internal_id: int) -> bool:
 		if raw is Dictionary and raw.get("ids") is Array:
 			for id in raw["ids"]:
 				_face_stale[int(id)] = true
+		else:
+			# Silent here meant "the overlay draws nothing" looked exactly like "no card needs it".
+			push_warning("card_db: %s is missing or has no ids array (%s) - the face overlay draws nothing" % [FACE_STALE_PATH, type_string(typeof(raw))])
 	return _face_stale.has(internal_id)
 
 

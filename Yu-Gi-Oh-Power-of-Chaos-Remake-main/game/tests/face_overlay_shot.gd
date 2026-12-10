@@ -28,8 +28,17 @@ func _pair(cid: int, label: String) -> void:
 
 func _run() -> void:
 	var db: Node = root.get_node("/root/CardDB")
-	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cards/face_text_stale.json"))
-	var ids: Array = raw["ids"] if raw is Dictionary else []
+	var stale_text := FileAccess.get_file_as_string("res://assets/cards/face_text_stale.json")
+	if stale_text.strip_edges() == "":
+		printerr("SHOT REFUSED: assets/cards/face_text_stale.json is missing or empty")
+		quit(1)
+		return
+	var raw: Variant = JSON.parse_string(stale_text)
+	if not raw is Dictionary or not raw.get("ids") is Array or (raw["ids"] as Array).is_empty():
+		printerr("SHOT REFUSED: assets/cards/face_text_stale.json does not hold a non-empty ids array")
+		quit(1)
+		return
+	var ids: Array = raw["ids"]
 	# shortest text among the stale set, and the longest text that still fits
 	var shortest := -1
 	var shortest_len := 99999

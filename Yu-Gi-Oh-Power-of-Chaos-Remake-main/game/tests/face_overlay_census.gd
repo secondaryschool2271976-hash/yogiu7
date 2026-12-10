@@ -5,17 +5,39 @@ extends SceneTree
 ## reads) is exactly the set measured to draw: the list is the safety boundary, so it may not hold a card that was
 ## never measured to fit, and it may not miss one that was.
 ##   xvfb-run -a godot --path . --script res://tests/face_overlay_census.gd -- --data=... --storage=...
+##
+## Refuses with exit 1 and writes nothing when its input is missing, empty or unparseable, or when it
+## measured nothing while the shipping list holds ids. A census that runs on no input prints drawn=0 and
+## names every shipping id as drifted: it looks like a fresh result and is not one.
+
+const CANDIDATES_PATH := "res://assets/cards/face_text_candidates.json"
+const STALE_PATH := "res://assets/cards/face_text_stale.json"
+const CENSUS_PATH := "res://assets/cards/face_text_census.json"
+
 
 func _init() -> void:
 	_run.call_deferred()
+
+
+func _refuse(why: String) -> void:
+	printerr("CENSUS REFUSED: ", why)
+	printerr("CENSUS REFUSED: wrote nothing")
+	quit(1)
 
 func _run() -> void:
 	var db: Node = root.get_node("/root/CardDB")
 	var assets: Node = root.get_node("/root/Assets")
 	var ov = load("res://core/card_face_overlay.gd")
 	var font: Font = assets.ui_font()
-	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cards/face_text_candidates.json"))
-	var ids: Array = raw["ids"] if raw is Dictionary else []
+	var candidates_text := FileAccess.get_file_as_string(CANDIDATES_PATH)
+	if candidates_text.strip_edges() == "":
+		_refuse("%s is missing or empty, so there is no id to measure" % CANDIDATES_PATH)
+		return
+	var raw: Variant = JSON.parse_string(candidates_text)
+	if not raw is Dictionary or not raw.get("ids") is Array or (raw["ids"] as Array).is_empty():
+		_refuse("%s does not hold a non-empty ids array (parsed as %s)" % [CANDIDATES_PATH, type_string(typeof(raw))])
+		return
+	var ids: Array = raw["ids"]
 	var ok := 0
 	var drawn := []
 	var skipped := []
@@ -51,14 +73,24 @@ func _run() -> void:
 	for s in skipped:
 		print("CENSUS SKIP ", s)
 	# the list the overlay reads must be exactly the set that draws, or the boundary has drifted from the measurement
-	var stale_raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cards/face_text_stale.json"))
+	var stale_text := FileAccess.get_file_as_string(STALE_PATH)
+	if stale_text.strip_edges() == "":
+		_refuse("%s is missing or empty, so there is nothing to compare the measurement against" % STALE_PATH)
+		return
+	var stale_raw: Variant = JSON.parse_string(stale_text)
+	if not stale_raw is Dictionary or not stale_raw.get("ids") is Array:
+		_refuse("%s does not hold an ids array (parsed as %s)" % [STALE_PATH, type_string(typeof(stale_raw))])
+		return
 	var stale := []
-	if stale_raw is Dictionary:
-		for id in stale_raw["ids"]:
-			stale.append(int(id))
+	for id in stale_raw["ids"]:
+		stale.append(int(id))
 	var drawn_ids := []
 	for d in drawn:
 		drawn_ids.append(int(d["id"]))
+	# Nothing drawn against a list that ships ids is not a measurement, it is a census that read no text.
+	if drawn_ids.is_empty() and not stale.is_empty():
+		_refuse("drawn is empty while %s holds %d ids" % [STALE_PATH, stale.size()])
+		return
 	var extra := []
 	for id in stale:
 		if not drawn_ids.has(int(id)):
@@ -77,11 +109,11 @@ func _run() -> void:
 		"list_extra": extra,
 		"list_missing": missing,
 	}
-	var f := FileAccess.open("res://assets/cards/face_text_census.json", FileAccess.WRITE)
+	var f := FileAccess.open(CENSUS_PATH, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(out, " ", false))
 		f.close()
-		print("CENSUS WROTE assets/cards/face_text_census.json")
+		print("CENSUS WROTE ", CENSUS_PATH)
 	else:
 		print("CENSUS WROTE nothing: ", error_string(FileAccess.get_open_error()))
 	quit(0)
