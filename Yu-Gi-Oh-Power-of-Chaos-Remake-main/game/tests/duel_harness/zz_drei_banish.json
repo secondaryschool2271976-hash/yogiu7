@@ -19,7 +19,8 @@
     "kind": "field_banish",
     "p": 0,
     "z": 0,
-    "route": "engine"
+    "route": "engine",
+    "dest": "banish"
    },
    "confirm_answers": [
     true

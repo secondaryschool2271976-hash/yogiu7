@@ -16,6 +16,7 @@
     "p": 0,
     "z": 2,
     "route": "engine",
+    "dest": "banish",
     "then_end_phase": 0
    },
    "expect": {
