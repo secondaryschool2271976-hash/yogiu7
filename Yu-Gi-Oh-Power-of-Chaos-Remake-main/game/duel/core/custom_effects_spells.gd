@@ -1549,7 +1549,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						# Summoned with the effect of a 'Sacred Beast' card" - 2525 Calamity of the Sacred Beasts - Hamon,
 						# 2594 Inferno of the Sacred Beasts - Uria, 2595 Infinity of the Sacred Beasts - Raviel. This card is
 						# "Fallen Paradise of the Sacred Beasts", so it is the card those three point at. All six are in
-						# SACRED_BEAST_IDS (custom_duel_ops.gd:59), which is also what the draw clause below reads at :2571,
+						# SACRED_BEAST_IDS (custom_duel_ops.gd:59), which is also what the draw clause below reads at :1615
+						# (through _has_original_level_10_sacred_beast at :2819, which tests the same list at :2822),
 						# so the same card cannot be a Sacred Beast for one clause of this card and not for the other.
 						# 2513 Armityle the Chaos Phantasm stays OUT on purpose: "Must first be Special Summoned (from your
 						# Extra Deck) by banishing the above cards you control", so no effect can Special Summon it from

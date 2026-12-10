@@ -1,6 +1,9 @@
 extends "res://tests/duel_harness/duel_harness.gd"
-## QUESTION: Neo Space (3292) is a Field Spell in the pack with NO CODE behind it. Does its first printed clause
-## actually do anything when the card is face up in the Field Zone?
+## QUESTION: does Neo Space (3292) first printed clause - "Elemental HERO Neos" and every Fusion Monster that lists it
+## as material gain 500 ATK - actually do anything when the card is face up in the Field Zone?
+## ANSWER, MEASURED ON 59de7d65: yes. Arm 1 reads 3000/2000 with the card up and 2500/2000 without. This cell began
+## life as the red that was supposed to prove the card had no code; that reading was wrong and the run is what
+## corrected it.
 ##
 ## Printed text, from the pack at 59de7d65 (eng and ara; this card has no Spanish text):
 ##   eng "Elemental HERO Neos" and all Fusion Monsters that specifically list "Elemental HERO Neos" as a Fusion
@@ -17,7 +20,7 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ##
 ## ARMS
 ##   0  CONTROL   Neos on the field, no Neo Space           2500/2000   must pass on every tree
-##   1  CLAIM     Neo Space face up, Neos on the field      3000/2000   RED on the tip
+##   1  CLAIM     Neo Space face up, Neos on the field      3000/2000   GREEN on 59de7d65; RED in NV_3292EXPECT=bug
 ##   2  GUARD     Neo Space face up, a Warrior that is not Neos  1700/1600  (a fix that boosts everything fails here)
 ##   3  RECORD    Neo Space face up, Neos ALIUS 2562        2400/1300   (NOT a guard and NOT a green: this pins the
 ##                                                                     Gemini simplification - see the note below)
@@ -41,8 +44,15 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## field from the harness is its own setup and its own cell. Those are named, not passed.
 ##
 ## MODE: NV_3292EXPECT=bug|fixed (default fixed).
-##   bug    arm 1 expects 2500 - PASS means the hole reproduced on this tree.
-##   fixed  arm 1 expects 3000 - PASS means the aura is applied.
+##   bug    arm 1 expects 2500 and arm 3 expects 1900 - PASS means the aura is absent, which is the control that
+##          proves this cell can go red at all.
+##   fixed  arm 1 expects 3000 and arm 3 expects 2400 - PASS means the aura is applied.
+##
+## HASHES AND HISTORY: the census run that corrected the no-code reading was md5 82f570b19238058cf699a53b8ac954e3,
+## with arm 3 still written as a GUARD asserting 1900, so it came back RED on Alius. The header above was then
+## corrected and arm 3 rewritten as the RECORD, and the cell was re-measured after both changes - 4/4 GREEN in
+## mode=fixed, arm 1 and arm 3 FAIL in mode=bug, which is the control. This file cannot name its own md5; the commit
+## that carries it names the bytes that ran and the md5 of the file as committed.
 ##
 ## RUN:
 ##   NV_3292EXPECT=bug godot --headless --path game \
