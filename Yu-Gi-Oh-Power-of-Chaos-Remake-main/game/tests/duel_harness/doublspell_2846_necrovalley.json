@@ -26,10 +26,6 @@
     "p": 0,
     "loc": "hand",
     "phase": 2,
-    "list_picks": [
-     0,
-     0
-    ],
     "answers": [
      1
     ]
@@ -38,7 +34,7 @@
     "p1.grave.has:335": false,
     "p0.grave.has:335": true
    },
-   "note": "The card works when nothing stops it: it moves the borrowed Spell out of p1's GY, sets it, resolves it, and it ends in p0's GY."
+   "note": "The card works when nothing stops it: it moves the borrowed Spell out of p1's GY, sets it, resolves it, and it ends in p0's GY. R-DU (2026-12-10): the list_picks this cell declared had no list window to consume them (no list opens in this resolution), so they were removed; answers [1] stays because it is what makes the activation's Yes/No prompt interactive instead of engine-answered."
   },
   {
    "name": "DS-NECRO Necrovalley (2846) face up on p0: the card cannot be activated at all and Dark Hole stays in p1's Graveyard",
@@ -70,17 +66,10 @@
     "card": 2918,
     "p": 0,
     "loc": "hand",
-    "phase": 2,
-    "list_picks": [
-     0,
-     0
-    ],
-    "answers": [
-     1
-    ]
+    "phase": 2
    },
    "expect_can": false,
-   "note": "custom_effects_spells.gd:939 gates this card's can_activate on not is_necrovalley_active, so the clause is enforced one level above the unguarded set_st_from_pile call at :2319. The claim is can_activate=false under Necrovalley; the log's before/after lines carry the board (335 still in p1's GY, nothing moved), which is the observation rather than the assertion."
+   "note": "custom_effects_spells.gd:939 gates this card's can_activate on not is_necrovalley_active, so the clause is enforced one level above the unguarded set_st_from_pile call at :2319. The claim is can_activate=false under Necrovalley (expect_can). R-DU (2026-12-10): this cell declared list_picks and answers that no window could ever consume - the act is refused, so nothing opens - and the declarations were removed. The board observation (335 still in p1's GY) is carried by the log's before/after lines, not by an assertion, because a static expect would read as already-held."
   }
  ]
 }
