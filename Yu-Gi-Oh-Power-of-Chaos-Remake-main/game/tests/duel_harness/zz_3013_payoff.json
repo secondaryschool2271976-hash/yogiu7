@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "PAYOFF 3013 collision: target at GY index 0 (sr_own=0) must still be retrievable",
+   "hand": [
+    [
+     3013,
+     2984,
+     1003
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1547
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:2984": true,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:3013": false,
+    "p0.hand.has:1547": true
+   },
+   "note": "PAYOFF, COLLISION BOARD (target at GY index 0 = the activator's own hand index, sr_own=0). TWO reds in this cell and they measure different things. (1) p0.hand.has:1547 == false IS THE COLLISION: the GY candidate list printed LIST ENTRIES [[1003,2984]] rows=2, so the target at GY index 0 is absent from the offered list - sr_flt closes over sr_own, a HAND index (custom_effects_spells.gd:2522), and the same callable filters the GY at :2533. (2) p0.grave.has:3013 == false IS THE SEPARATE 3013-IN-GY CLAIM (the activator sent itself to the GY, and only one of the two discards landed): it is red in BOTH boards, so it is not the collision and it does not depend on the GY order. The control cell below carries (2) and not (1)."
+  },
+  {
+   "name": "PAYOFF 3013 control: the same target at GY index 1 must be retrievable",
+   "hand": [
+    [
+     3013,
+     2984,
+     1003
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2984,
+     1547
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:3013": false,
+    "p0.hand.has:1547": true
+   },
+   "note": "PAYOFF, CONTROL BOARD (the same target 1547 at GY index 1). The collision claim is GREEN here: LIST ENTRIES [[1547,1003,2984]] rows=3 offers the target and p0.hand.has:1547 is true. The only red left is the separate 3013-in-GY claim (p0.grave.has:3013 == false), which is red in both boards and is what makes this a control for the collision rather than a second copy of it. The pair is the measurement: same target, same hand, same act, same picks, one index apart in the GY."
+  }
+ ]
+}
