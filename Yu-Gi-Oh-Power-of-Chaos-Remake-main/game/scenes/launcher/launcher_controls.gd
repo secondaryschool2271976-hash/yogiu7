@@ -52,6 +52,7 @@ const CONTROL_X := 240.0          # columna de valores, alineada en todas las fi
 const PILL_H := 29.0              # alto del control de una fila
 const FOOTER_ROOM := 40.0         # pie del panel bajo la ultima fila: filete y linea de estado
 const ROW_AIR := 10.0             # aire minimo entre la ultima fila y el filete del pie
+const ROW_GAP := 6.0              # el rectangulo de una fila es este tanto mas bajo que el paso
 const KEY_STEP := 0.01            # one percent per key press (ui_left / ui_right)
 const SLIDERS := 3                # row 0 = music, row 1 = voices, row 2 = effects; selectors start after them
 const ASPECT_HINT_PITCH := 24.0   # aire extra bajo la fila del modo para su linea de aviso
@@ -254,7 +255,7 @@ func _settings_center() -> Vector2:
 ## aviso del modo. El pie (separador y nota de traducciones) cuelga del borde inferior del panel, asi
 ## que al crecer el panel el pie baja con el y no puede chocar con la ultima fila.
 func _panel_content_height() -> float:
-	return _row_top() + float(_last_row()) * _base_pitch() + (_base_pitch() - 6.0) \
+	return _row_top() + float(_last_row()) * _base_pitch() + (_base_pitch() - ROW_GAP) \
 			+ ASPECT_HINT_PITCH + _panel_air() + FOOTER_ROOM
 
 
@@ -304,7 +305,7 @@ func _row_pitch() -> float:
 
 ## Borde inferior de la ultima fila si el paso fuera el base.
 func _rows_bottom_at_base() -> float:
-	return _row_top() + float(_last_row()) * _base_pitch() + ASPECT_HINT_PITCH + (_base_pitch() - 6.0)
+	return _row_top() + float(_last_row()) * _base_pitch() + ASPECT_HINT_PITCH + (_base_pitch() - ROW_GAP)
 
 
 ## Primer movimiento de navegacion: elige la primera fila (abajo) o la ultima (arriba). A partir de
@@ -415,12 +416,15 @@ func _close_center() -> Vector2:
 ## lienzo es estrecho: 18/14 px de relleno dejaban la columna de valores en 268 px sobre un lienzo de
 ## 548 y el valor mas largo del panel ("Modern (Arab Duelists)") tocaba sus chevrones. Con 4 px la
 ## columna vuelve a 292 sin mover el marco ni la columna de rotulos, que en espanol ya va justa.
+## El rectangulo de la fila es mas bajo que el paso (ROW_GAP), y la pastilla de 29 es mas alta que el,
+## asi que sobresale media diferencia por arriba y por abajo: por eso el aire del pie se mide desde la
+## pastilla y no desde el rectangulo.
 func _row_rect(row: int) -> Rect2:
 	var r := _panel_rect()
 	var pitch := _row_pitch()
 	var extra := ASPECT_HINT_PITCH if row > SLIDERS else 0.0
 	return Rect2(r.position.x + PANEL_INSET, r.position.y + _row_top() + row * pitch + extra,
-			r.size.x - PANEL_INSET * 2.0, pitch - 6)
+			r.size.x - PANEL_INSET * 2.0, pitch - ROW_GAP)
 
 
 ## Caja de valor de una fila, con la misma columna y anchura para musica y selectores.

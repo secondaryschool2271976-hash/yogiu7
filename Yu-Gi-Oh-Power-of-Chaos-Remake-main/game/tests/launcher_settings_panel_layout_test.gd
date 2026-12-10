@@ -197,6 +197,20 @@ func _run() -> void:
 	# El alto del panel es la suma de sus partes, no un numero suelto que esconde el pie dentro. Los
 	# valores de abajo son los que el panel ya media en 0033: esta celda es la prueba de que el cambio
 	# no mueve nada, y falla si alguien vuelve a escribir una constante en lugar de la suma.
+	_check("the row gap is between 0 and one row pitch",
+		controls.ROW_GAP > 0.0 and controls.ROW_GAP < controls._base_pitch(), "%.1f" % controls.ROW_GAP)
+	for spec in [[540, 600], [560, 600], [720, 1280], [1280, 1024]]:
+		root.size = Vector2i(spec[0], spec[1])
+		root.content_scale_size = Vector2i(spec[0], spec[1])
+		await process_frame
+		await process_frame
+		var bad := []
+		for row in controls._last_row() + 1:
+			var h: float = controls._row_rect(row).size.y
+			if not is_equal_approx(h, controls._row_pitch() - controls.ROW_GAP):
+				bad.append("%d:%.2f" % [row, h])
+		_check("%dx%d: every row rect is one pitch less ROW_GAP" % [spec[0], spec[1]],
+			bad.is_empty(), str(bad))
 	_check("the panel air is between 0 and one row pitch",
 		controls._panel_air() > 0.0 and controls._panel_air() < controls._base_pitch(),
 		"%.1f" % controls._panel_air())
