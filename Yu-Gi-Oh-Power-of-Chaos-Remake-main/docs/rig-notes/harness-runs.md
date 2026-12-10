@@ -94,3 +94,14 @@ Two ways to get this wrong, both measured on 2026-12-10:
   `project.godot:33`. Re-run the import to completion and check its exit code before trusting any run after it.
 
 The four signatures are one cause. Check the import before you check the tree.
+
+## Two more ways a run can be read wrongly
+
+- **The per-cell verdict line is the only line that names its cell.** A trailer is a fact about a run, not about a
+  cell, and a `..` or `!!` line sits between two `== CELL` headers, so any grep that does not respect the boundaries
+  will attribute it to the wrong cell. Two lanes read a pass and a failure out of filtered greps within three
+  minutes of each other, in opposite directions, from the same output. Filter on `^== CELL` and read the block.
+- **A control is refused for a missing mutant; an evidence cell is not checked at all.** A cell that claims to
+  witness a specific commit or write can be green with the fix removed and nothing says so - measured, not
+  suspected: `hero3092_src_gy.json` was green on a tree with `e63de64c` reverted. If a cell exists to prove one
+  commit is load-bearing, revert that commit and watch it go red, or it is not evidence.
