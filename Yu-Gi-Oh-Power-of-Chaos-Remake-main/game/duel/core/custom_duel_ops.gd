@@ -2622,8 +2622,16 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		return true # Yubel - The Loving Defender Forever (3233): cannot be destroyed by card effects
 	if wiseman_protected(duel, p, z):
 		return true # Neos Wiseman (3296): cannot be destroyed by card effects
-	if is_skill_drain_active(duel):
-		return false
+	# Two protections here belong to SPELLS, not to monsters, so they are read before the Skill Drain gate below:
+	# Non-Spellcasting Area (3004) and King's Sarcophagus (3400) through ks_protects_native. Skill Drain negates the
+	# effects of face-up monsters, and this tree states the same rule at custom_card_effects.gd:1707: "a Spell effect,
+	# so Skill Drain does not apply".
+	var ns_src_early = state(duel).get("native_src", null)
+	var src_type_early: int = int(ns_src_early.get("type", -1)) if ns_src_early is Dictionary else -1
+	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
+	if src_type_early == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
+			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
+		return true
 	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
 	# Whether the removing card targets comes from its own printed text (CustomEffectsHorus.NATIVE_*_REMOVERS), not
 	# from the resolver. src_cid is 0 when the port cannot name the removing card: then the protection stays off.
@@ -2637,6 +2645,8 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
 	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
 		return true
+	if is_skill_drain_active(duel):
+		return false
 	var zf = zflags(duel, p, z)
 	if bool(zf.get("indest_effect", false)):
 		return true
@@ -2664,10 +2674,6 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		return true
 	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects", read off the id in the zone.
 	if zone_id(duel, p, z) == 3512 and not is_skill_drain_active(duel):
-		return true
-	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
-	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
-			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
 		return true
 	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
 
@@ -3213,13 +3219,15 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 			to_atk = (to_atk + 1) / 2
 		if atk_cid == 2733 and to_def > 0:
 			to_def = (to_def + 1) / 2
-	if drain:
-		return Vector2i(to_atk, to_def)
-	# Rod of the Mind's Eye (3079): battle damage the equipped monster inflicts becomes 1000.
+	# Rod of the Mind's Eye (3079) is an Equip SPELL, so Skill Drain does not touch it: read before the drain return
+	# below, which stays for the monsters under it (Neos Knight 2564, Amazoness Swords Woman 2981, Amazoness
+	# Fighter 2945). battle_damage_to (:2433) already reads this without a gate, so the two paths now agree.
 	if equipped_with(duel, atk_p, atk_z, 3079) and to_def > 0:
 		to_def = 1000
 	if def_z >= 0 and def_z < 5 and equipped_with(duel, def_p, def_z, 3079) and to_atk > 0:
 		to_atk = 1000
+	if drain:
+		return Vector2i(to_atk, to_def)
 	# Neos Knight (2564, c72926163 EFFECT_NO_BATTLE_DAMAGE): neither player takes damage from battles involving it.
 	if atk_cid == 2564 or def_cid == 2564:
 		return Vector2i(0, 0)
@@ -6341,7 +6349,9 @@ static func battle_side_flags(duel, p: int, z: int) -> Dictionary:
 
 
 static func _battle_negates(duel, owner_p: int, key: String) -> bool:
-	if is_skill_drain_active(duel):
+	# Wicked-Breaking Flamberge - Baou (3052) is an Equip SPELL, so Skill Drain does not negate it. Ultimate
+	# Obedient Fiend (2922) is a monster, so it does. The key decides which card is being asked about.
+	if key != "baou" and is_skill_drain_active(duel):
 		return false
 	var bn: Dictionary = state(duel).get("battle_now", {})
 	if bn.is_empty():
