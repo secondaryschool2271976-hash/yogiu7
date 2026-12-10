@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3187 Shadow Mist: destroyed and sent to the GY -> add 1 HERO monster from the Deck to the hand",
-   "note": "Hook-level: the p16_steps 'ondestroyed' op calls CustomCardEffects.on_destroyed for 3187, which is the branch the clause lives in (custom_effects_monsters_2.gd, on_destroyed). The card is declared in the GY because that is where the clause finds it.",
+   "note": "Hook-level: the p16_steps 'ondestroyed' op calls CustomCardEffects.on_destroyed for 3187, which is the branch the clause lives in (custom_effects_monsters_2.gd, on_destroyed). The card is declared in the GY because that is where the clause finds it. FIFTH TELL, 2026-12-10: the card says 'you can', so the player must be OFFERED the add. The cell now asserts p0.dlgseen == 1 and answers yes; before the fix the resolver ran choose_pile_then directly and dlgseen read 0 (RED, got 0). The declared list_picks [0] was removed: deck_top holds ONE legal HERO, and by the standing rule one legal candidate opens no window, so that declaration could only ever produce a pump gap.",
    "field": [
     [],
     []
@@ -29,16 +29,14 @@
       "by_battle": false
      }
     ],
-    "list_picks": [
-     0
+    "answers": [
+     1
     ]
    },
-   "list_picks": [
-    0
-   ],
    "expect": {
     "p0.hand.has:2555": true,
-    "p0.deck.has:2555": false
+    "p0.deck.has:2555": false,
+    "p0.dlgseen": 1
    }
   },
   {
