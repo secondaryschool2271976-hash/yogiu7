@@ -280,7 +280,12 @@ func _t(key: String) -> String:
 			"record_draws": return "تعادل"
 			"record_empty": return "لسه مفيش مباريات مسجّلة."
 			"record_stub": return "نموذج للشكل — محتاج سجل مباريات من السيرفر"
-			"copy_collection": return "انسخ مجموعته"
+			"copy_collection": return "انسخ دكه"
+			"copy_deck_name": return "نسخة دك"
+			"copy_deck_saved": return "اتحفظت باسم: %s — افتحها من محرر الدك"
+			"copy_deck_failed": return "مقدرتش أحفظ الدك"
+			"peer_deck_none": return "اللاعب ده لسه معندوش دك أونلاين"
+			"record_latest_n": return "آخر %d من %d"
 			"copy_denied": return "اللاعب ده قافل نسخ المجموعة"
 			"online_deck_title": return "ديك الأونلاين"
 			"activity_title": return "الشات العام"
@@ -475,7 +480,12 @@ func _t(key: String) -> String:
 			"record_draws": return "Empates"
 			"record_empty": return "Todavia sin partidas."
 			"record_stub": return "Muestra: falta el historial del servidor"
-			"copy_collection": return "Copiar su coleccion"
+			"copy_collection": return "Copiar su mazo"
+			"copy_deck_name": return "Mazo copiado"
+			"copy_deck_saved": return "Guardado como: %s - abrelo en el editor de mazos"
+			"copy_deck_failed": return "No se pudo guardar el mazo"
+			"peer_deck_none": return "Este jugador todavia no tiene mazo online"
+			"record_latest_n": return "Ultimas %d de %d"
 			"copy_denied": return "Este jugador no permite copiar"
 			"online_deck_title": return "Mazo online"
 			"activity_title": return "Actividad"
@@ -669,7 +679,12 @@ func _t(key: String) -> String:
 		"record_draws": return "Drawn"
 		"record_empty": return "No matches recorded yet."
 		"record_stub": return "Sample shape: needs the server match log"
-		"copy_collection": return "Copy their collection"
+		"copy_collection": return "Copy their deck"
+		"copy_deck_name": return "Deck copy"
+		"copy_deck_saved": return "Saved as: %s - open it in the deck editor"
+		"copy_deck_failed": return "Could not save the deck"
+		"peer_deck_none": return "This player has no online deck yet"
+		"record_latest_n": return "Latest %d of %d"
 		"copy_denied": return "This player does not allow copying"
 		"online_deck_title": return "Online deck"
 		"activity_title": return "Activity"
@@ -2827,12 +2842,16 @@ func _classify_collection(col: Dictionary) -> Dictionary:
 ## is forty entries, not thirty-eight. The list, the type counts and anything that hands the deck to
 ## another player all work from this, so a duplicate stays a duplicate the whole way through.
 func _profile_deck_entries() -> Array[int]:
-	var out: Array[int] = []
 	if not is_instance_valid(SaveData) or not (SaveData.data is Dictionary):
-		return out
-	var d: Dictionary = SaveData.online_deck()
+		return []
+	return _entries_from_deck(SaveData.online_deck())
+
+
+## A deck as entries, one per card, from the same three-zone shape the editor and the relay use.
+func _entries_from_deck(deck: Dictionary) -> Array[int]:
+	var out: Array[int] = []
 	for zone: String in ["main", "fusion"]:
-		var list: Variant = d.get(zone, [])
+		var list: Variant = deck.get(zone, [])
 		if not (list is Array):
 			continue
 		for id: Variant in (list as Array):
@@ -2944,11 +2963,40 @@ func _render_profile_contents() -> void:
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
 	var col: Dictionary = _profile_cards(p, is_self)
-	var deck_entries: Array[int] = _profile_deck_entries() if is_self else []
-	var deck_counts: Dictionary = _deck_breakdown(deck_entries) if is_self else {}
+	var deck_entries: Array[int] = []
+	if is_self:
+		deck_entries = _profile_deck_entries()
+	var peer_deck_val: Variant = p.get("deck", {})
+	var peer_deck: Dictionary = peer_deck_val if peer_deck_val is Dictionary else {}
+	var peer_entries: Array[int] = []
+	if not is_self:
+		peer_entries = _entries_from_deck(peer_deck)
+	var shown_entries: Array[int] = peer_entries
+	if is_self:
+		shown_entries = deck_entries
+	var deck_counts: Dictionary = _deck_breakdown(shown_entries)
+	# The counters are the player's record over every match the save holds, and the list below is a
+	# window onto it: the last five, and it says so in its own header. Counting only the five would
+	# print the record of the last five as if it were the record.
+	var log_rows: Array = Online.match_log() if (is_self and is_instance_valid(Online)) else []
+	if is_self and not log_rows.is_empty():
+		var lw := 0
+		var ll := 0
+		var ld := 0
+		for r_val: Variant in log_rows:
+			if r_val is Dictionary:
+				match int((r_val as Dictionary).get("result", 0)):
+					1: lw += 1
+					2: ll += 1
+					_: ld += 1
+		st = {"wins": lw, "losses": ll, "draws": ld}
+		p = p.duplicate()
+		p["stats"] = st
 	# Una coleccion cerrada no llega: el relevo no manda la lista. Decirlo es mejor que dibujar una
 	# galeria de ceros, que se lee como "este jugador no tiene cartas".
-	var col_hidden: bool = not is_self and not p.has("collection")
+	# A peer with a deck is not a peer with a closed collection: the deck is what the relay sends him,
+	# so the "nothing to show" line belongs only to the profile that has neither.
+	var col_hidden: bool = not is_self and not p.has("collection") and peer_entries.is_empty()
 	var breakdown: Dictionary = _classify_collection(col)
 
 	var hdr_box := PanelContainer.new()
@@ -3039,7 +3087,7 @@ func _render_profile_contents() -> void:
 	# copies, and keeps the catalogue total, which a deck has no place for.
 	var head_txt: String = ""
 	var type_src: Dictionary = breakdown
-	if is_self:
+	if is_self or not peer_entries.is_empty():
 		type_src = deck_counts
 		head_txt = "%s: %d" % [_t("online_deck_title"), int(deck_counts["total"])]
 	else:
@@ -3055,11 +3103,27 @@ func _render_profile_contents() -> void:
 		_t("f_trap"), int(type_src["trap"])
 	]
 	if col_hidden:
-		sum_lbl.text = _t("copy_denied")
+		# A peer's card area says which of the two it is: he closed it, or he has no online deck yet.
+		sum_lbl.text = _t("copy_denied") if not bool(p.get("allowCopy", false)) else _t("peer_deck_none")
 	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sum_lbl.add_theme_font_size_override("font_size", 12)
 	sum_lbl.add_theme_color_override("font_color", Color(0.95, 0.87, 0.65))
 	hdr_v.add_child(sum_lbl)
+
+	# Copying belongs to the deck, so the button sits with the deck and its count, not down in the
+	# record. No deck means no button: a button that refuses because there is nothing there is the same
+	# lie in a smaller font. With the switch off there is nothing to offer either.
+	if not is_self and bool(p.get("allowCopy", false)) and not peer_entries.is_empty():
+		var copy_row := HBoxContainer.new()
+		copy_row.add_theme_constant_override("separation", 8)
+		hdr_v.add_child(copy_row)
+		var cb := Button.new()
+		cb.text = _t("copy_collection")
+		cb.custom_minimum_size = Vector2(0, 40)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cb.add_theme_font_size_override("font_size", 14)
+		cb.pressed.connect(func() -> void: _copy_peer_deck(pname, peer_deck))
+		copy_row.add_child(cb)
 
 	if is_self:
 		var rn_row := HBoxContainer.new()
@@ -3101,8 +3165,8 @@ func _render_profile_contents() -> void:
 			_render_profile_contents())
 		flt_row.add_child(b)
 
-	if is_self:
-		_profile_card_ids = _filter_entries(deck_entries, _profile_filter)
+	if is_self or not peer_entries.is_empty():
+		_profile_card_ids = _filter_entries(shown_entries, _profile_filter)
 	else:
 		_profile_card_ids = _filter_card_ids(col, _profile_filter)
 	var total_pages: int = maxi(1, int(ceil(float(_profile_card_ids.size()) / float(CARDS_PER_PAGE))))
@@ -3129,8 +3193,9 @@ func _render_profile_contents() -> void:
 		scroll.add_child(grid)
 		for i in range(start_idx, end_idx):
 			var cid: int = _profile_card_ids[i]
-			var copies: int = 1 if is_self else int(col.get(str(cid), 1))
-			grid.add_child(_make_card_tile(cid, copies, not is_self))
+			var is_deck_list: bool = is_self or not peer_entries.is_empty()
+			var copies: int = 1 if is_deck_list else int(col.get(str(cid), 1))
+			grid.add_child(_make_card_tile(cid, copies, not is_deck_list))
 
 	if total_pages > 1:
 		var pager := HBoxContainer.new()
@@ -3210,6 +3275,8 @@ func _make_card_tile(card_id: int, copies: int, show_copies := true) -> Control:
 	var sl := Label.new()
 	if not show_copies:
 		sub_txt = sub_txt.replace(" · ×%d" % copies, "")
+		if sub_txt == "×%d" % copies:
+			sub_txt = ""
 	sl.text = sub_txt
 	sl.clip_text = true
 	sl.add_theme_font_size_override("font_size", 11)
@@ -4423,6 +4490,26 @@ func _load_avatar(btn: Button, url: String) -> void:
 	http.request(url)
 
 
+## The copy lands as a named deck in the copier's own list, named after whose deck it is. The deck they
+## are playing is not touched: making this one their online deck is one tap in the editor, and it is
+## theirs to take, not ours to take for them.
+func _copy_peer_deck(owner_name: String, deck: Dictionary) -> void:
+	var dir: String = Paths.save_dir.path_join("decks")
+	var base: String = "%s %s" % [_t("copy_deck_name"), owner_name]
+	var name: String = base.strip_edges()
+	var n: int = 2
+	while FileAccess.file_exists(dir.path_join(name + ".ydc")):
+		name = "%s %d" % [base.strip_edges(), n]
+		n += 1
+	if not Ydc.save(dir.path_join(name + ".ydc"), deck, SaveData.deck_file_header(true)):
+		_set_hub_status(_t("copy_deck_failed"), Color(1.0, 0.6, 0.5))
+		return
+	var mine: Dictionary = SaveData.data.get_or_add("user_imported_decks", {})
+	mine[name] = true
+	SaveData.save()
+	_set_hub_status(_t("copy_deck_saved") % name, Color(0.65, 0.95, 0.65))
+
+
 func _format_match_time(ts: int) -> String:
 	if ts <= 0:
 		return ""
@@ -4456,7 +4543,14 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 	head.add_theme_constant_override("separation", 10)
 	v.add_child(head)
 	var t := Label.new()
+	# A window onto the record, labelled as one: the counters above count every stored match, so a list
+	# that silently stops at five would read as the whole record.
+	var log_count: int = 0
+	if is_self and is_instance_valid(Online):
+		log_count = Online.match_log().size()
 	t.text = _t("record_title")
+	if log_count > 5:
+		t.text = "%s · %s" % [_t("record_title"), _t("record_latest_n") % [5, log_count]]
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.add_theme_font_override("font", Assets.ui_font(700))
 	t.add_theme_font_size_override("font_size", 17)
@@ -4507,26 +4601,3 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 			if row_val is Dictionary:
 				v.add_child(_match_row(row_val as Dictionary))
 
-	if not is_self:
-		var crow := HBoxContainer.new()
-		crow.add_theme_constant_override("separation", 10)
-		v.add_child(crow)
-		# The relay says whether copying is allowed (allowCopy). A relay that does not send the field
-		# also does not send the collection, so an unknown answer reads as no: a permission that
-		# defaults to yes when the answer is unknown draws an enabled button over nothing. This is not
-		# the switch's own default, which is the owner's call.
-		var allowed: bool = bool(p.get("allowCopy", p.get("allow_copy", false)))
-		var cb := Button.new()
-		cb.text = _t("copy_collection")
-		cb.custom_minimum_size = Vector2(200, 42)
-		cb.add_theme_font_size_override("font_size", 14)
-		cb.disabled = not allowed
-		crow.add_child(cb)
-		if not allowed:
-			var n := Label.new()
-			n.text = _t("copy_denied")
-			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			n.add_theme_font_size_override("font_size", 12)
-			n.add_theme_color_override("font_color", Color(0.95, 0.72, 0.55))
-			crow.add_child(n)

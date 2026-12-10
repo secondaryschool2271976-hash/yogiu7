@@ -395,10 +395,26 @@ func _decks_snapshot(with_stamps: bool) -> Dictionary:
 			active[g] = d
 	# Los borrados viajan con la copia: sin ellos la cuenta guarda el dike para siempre y la fusion de la
 	# sesion siguiente lo vuelve a escribir en el telefono.
+	# The deck online duels are played with is one deck, not one per edition, and it is not in any of the
+	# lists above: it travels here so the account holds the deck the player actually plays. A peer only
+	# ever sees this one, and only while the copy switch is on.
+	var online := {}
+	if is_instance_valid(SaveData) and not SaveData.data.is_empty():
+		var online_ids: Dictionary = _deck_ids(SaveData.online_deck())
+		if not _deck_empty(online_ids):
+			if with_stamps:
+				var online_marks: Dictionary = SaveData.data.get_or_add("deck_cloud", {})
+				var oh: String = JSON.stringify(online_ids, "", true)
+				var om: Dictionary = online_marks.get("online", {}) if online_marks.get("online") is Dictionary else {}
+				if str(om.get("h", "")) != oh:
+					om = {"h": oh, "t": int(Time.get_unix_time_from_system())}
+					online_marks["online"] = om
+				online_ids["updated"] = int(om["t"])
+			online = online_ids
 	var deleted := {}
 	if is_instance_valid(SaveData):
 		deleted = SaveData.deleted_deck_marks()
-	return {"items": items, "active": active, "deleted": deleted}
+	return {"items": items, "active": active, "online": online, "deleted": deleted}
 
 
 ## Brings the account's decks to this device. A named deck is written when it is missing here or the
@@ -409,6 +425,16 @@ func merge_cloud_decks(cloud: Variant) -> int:
 	if not (cloud is Dictionary) or not is_instance_valid(SaveData) or SaveData.data.is_empty():
 		return 0
 	var changed := 0
+	# The account's online deck is taken only while this device has none: it is the deck a player builds
+	# here, and a copy of it arriving from the account must never replace the one he is playing.
+	var cloud_online: Variant = (cloud as Dictionary).get("online", {})
+	if cloud_online is Dictionary and not (cloud_online as Dictionary).is_empty():
+		var here: Dictionary = _deck_ids(SaveData.online_deck())
+		if _deck_empty(here):
+			var incoming: Dictionary = _deck_ids(cloud_online)
+			if not _deck_empty(incoming):
+				SaveData.set_online_deck(incoming)
+				changed += 1
 	var dir: String = _deck_dir()
 	var items: Variant = (cloud as Dictionary).get("items", {})
 	var remote_deleted := {}
