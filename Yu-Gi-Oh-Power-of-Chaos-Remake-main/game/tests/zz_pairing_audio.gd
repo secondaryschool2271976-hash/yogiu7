@@ -4,10 +4,27 @@ extends Node
 ## -> real matchmaking against the relay given with --relay, and writes:
 ##   /tmp/pa-<role>.json  markers (ms), 20 ms RMS chunks, requested sounds in order
 ##   /tmp/pa-<role>.f32   the captured mix, mono float32
-## usage:
+## usage: the relay base is an http(s) URL, never ws:// - the presence socket is derived from it
+## by Lan.normalize_relay_url, so a ws:// base dies in login_guest with "Invalid URL scheme: 'ws://'"
+## and both clients then hang. The relay also needs a fixed SESSION_SECRET: without one it mints a
+## secret of its own, and a client whose token was signed by a different one fails inside
+## login_guest. Start it once, then run the two clients against the same base:
+##
+##   cd relay-server && PORT=8099 SESSION_SECRET=dev-only-secret setsid nohup node server.js \
+##     > /tmp/relay.log 2>&1 &
+##
 ##   xvfb-run -a godot --path game res://tests/zz_pairing_audio.tscn -- \
-##     --data=/tmp/gamedata --platform=android --relay=ws://127.0.0.1:8099 --role=host --out=/tmp/pa-host
-
+##     --data=/tmp/gamedata --platform=android --relay=http://127.0.0.1:8099 \
+##     --game=yugi --role=host --storage=/tmp/poc-host --out=/tmp/pa-host
+##   (the guest is the same line with --role=guest --storage=/tmp/poc-guest --out=/tmp/pa-guest,
+##    started about 5 s later; both need the same --relay and both storage dirs must be fresh)
+##
+## --game=yugi|kaiba picks the character whose cue is measured. Single-client checks:
+##   --cuelab=1  cue, a second cue while the first still plays, and the real handler with the hub
+##               closed; prints the music bus level before and after the duck
+##   --seam=1    seeks the launcher theme 6 s before its end and records the loop seam
+## Do not run it with --headless: the launcher refuses to build the online hub there, and the
+## probe then reports HUB_NULL instead of measuring anything.
 var _cap: AudioEffectCapture
 var _t0 := 0
 var _marks: Array = []
