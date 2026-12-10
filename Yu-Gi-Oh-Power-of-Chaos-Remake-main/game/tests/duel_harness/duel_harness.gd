@@ -3121,11 +3121,15 @@ func _run() -> void:
 			# FOUR POPULATIONS, LABELLED AS FOUR (parent ruling 2026-12-10). These numbers are not one arithmetic and
 			# reading them as one produced "declared=2 consumed=1 credited_dlg=2 credited_list=1" - three credits
 			# against two declarations. `declared_answers` is the length of the `answers` array only (:4167);
-			# `declared_any_key` counts every key family a declaration can arrive in; `consumed` is a route-local
-			# counter that three sites (:5259 net hook, :5503 jplay, :8955 p16 pump) increment without a window
-			# precondition, so it can move with nothing to consume (measured: 265 flip, declared=0 consumed=1);
-			# `credited_any_key` counts _credit_declared calls; `windows` is how many windows the cell actually
-			# opened. A credit that names no window of this cell cannot be a decision this cell made.
+			# `declared_any_key` counts every key family a declaration can arrive in; `consumed` counts declared
+			# entries APPLIED to a window - until 2026-12-10 it was incremented without a window precondition at
+			# three pump sites (the card_action pump, the native_flip_summon pump and _pump_choices_once), so it
+			# moved with nothing to consume: 265/1048/1521/1254 flip read declared=0 consumed=1 windows=0, and a
+			# flip that declared answers[1] and opened no window read declared=1 consumed=1 - suppressing the
+			# DECLARED AND NEVER READ suffix on a cell whose answer was never read. The sites are named by function
+			# now, because the line numbers this comment used to carry (:5259/:5503/:8955) pointed at unrelated
+			# code two bases later; `credited_any_key` counts _credit_declared calls; `windows` is how many windows
+			# the cell actually opened. A credit that names no window of this cell cannot be a decision this cell made.
 			# AND THE LINE NAMES ITS CELL (2026-12-10). It used to carry no identity, so a reader mapped four
 			# ANSWERS lines to four cell names BY POSITION and got every one of them wrong - the retraction that
 			# cost two lanes a day. Cells run in the order they are written in the file unless a filter skips some
@@ -3180,9 +3184,11 @@ func _run() -> void:
 		var _uc_lp: Variant = sc.get("list_picks", _uc_act.get("list_picks", []))
 		var _uc_dp: Variant = sc.get("declare_picks", _uc_act.get("declare_picks", []))
 		var _uc_picks: int = (0 if typeof(_uc_lp) != TYPE_ARRAY else (_uc_lp as Array).size()) + (0 if typeof(_uc_dp) != TYPE_ARRAY else (_uc_dp as Array).size())
-		# `_ans_consumed` is NOT the signal: it counts a supplied answer the pump popped even when no window ever
-		# opened (measured: a special_summon cell with answers [1] and no prompt read consumed=1, credited=0/0). The
-		# credited counters are the ones that mean a window was decided by the declaration.
+		# `_ans_consumed` is NOT the signal, and it no longer pretends to be: since 2026-12-10 it counts a declared
+		# entry APPLIED to a window (it used to count a pump pass with a dialog merely present, so a special_summon
+		# cell with answers [1] and no prompt read consumed=1, credited=0/0 - and it still can read 0 on a cell whose
+		# answer arrived through a route that never touches the `answers` array, which is why this count keys on the
+		# credits). The credited counters are the ones that mean a window was decided by the declaration.
 		if (_ans_declared + _uc_picks) > 0 and (_decl_consumed_dlg + _decl_consumed_list) == 0:
 			_unconsumed_decl_cells.append(_sc_name)
 			print("  == UNCONSUMED DECLARATION (COUNT ONLY, nothing charged): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
@@ -5620,11 +5626,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# the act does not reuse an entry). Before, this loop answered EVERY dialog with the scalar `answer`
 				# and the array was then reported unused. Without `answers` the scalar behaves exactly as before.
 				var ca_decl: Array = sc.get("answers", act.get("answers", []))
-				_ans_consumed += 1
 				var ca_val: int = int(act.get("answer", 1))
 				if typeof(ca_decl) == TYPE_ARRAY and not ca_decl.is_empty():
 					if _ans_used < ca_decl.size():
 						ca_val = int(ca_decl[_ans_used])
+						# COUNTED WHERE IT IS APPLIED (2026-12-10). This sat above the `if`, so a dialog answered with
+						# the scalar default - and a route that opened no dialog at all - both read consumed=1. The
+						# counter means "a declared answer was applied to a window"; the credited counters are what
+						# mean "a window was decided by a declaration".
+						_ans_consumed += 1
 					else:
 						_pump_gap(sc, "card_action dialog #%d opened with no declared answer; answered %d (the scalar) by default" % [_ans_used + 1, ca_val])
 					_ans_used += 1
@@ -5840,11 +5850,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 				if not duel.dialog_open.is_empty():
 					var nf_decl: Array = sc.get("answers", act.get("answers", []))
-					_ans_consumed += 1
 					var nf_val: int = int(act.get("answer", 1))
 					if typeof(nf_decl) == TYPE_ARRAY and not nf_decl.is_empty():
 						if _ans_used < nf_decl.size():
 							nf_val = int(nf_decl[_ans_used])
+							_ans_consumed += 1   # counted where it is applied, not where a dialog happens to be open
 						else:
 							_pump_gap(sc, "native_flip_summon (ui) dialog #%d opened with no declared answer; answered %d (the scalar) by default" % [_ans_used + 1, nf_val])
 						_ans_used += 1
@@ -14175,7 +14185,10 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 	# Las respuestas pueden venir en el escenario o dentro de act (las dos formas se usan ya).
 	var sc_act_c: Dictionary = sc.get("act", {})
 	var ans: Array = sc.get("answers", sc_act_c.get("answers", []))
-	_ans_consumed += 1
+	# NO COUNT HERE (2026-12-10). This increment sat above the early return, so every cell that reached the pump -
+	# including the four native_flip cells that never opened a window at all (dialog_open was an EMPTY dictionary,
+	# which passes the `== null` guard) - read consumed=1 with windows=0. It is now counted at the two places a
+	# declared value is actually applied, below.
 	var picks: Array = sc.get("list_picks", sc_act_c.get("list_picks", []))
 	# A pump cannot know which windows are still to come, so it does not judge `declare_picks` here. A cell whose
 	# declare dialog opens after this pump (Legend of Heart's once-per-turn, 5 Dec) was reported unused before the
@@ -14235,6 +14248,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			var a: int = int(ans[ai]) if ai < ans.size() else (1 if (implicit_decl or implicit_id) else 0)
 			if ai < ans.size():
 				ai += 1
+				_ans_consumed += 1   # a declared entry was applied to this window
 				_credit_declared("answers", _window_sig(ui, "dlg"))  # a declared answer decided this dialog
 			elif not implicit_decl and not implicit_id:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
@@ -14244,6 +14258,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
 			if li < picks.size():
+				_ans_consumed += 1   # a declared pick was applied to this window
 				_credit_declared("list_picks", _window_sig(ui, "list"))  # same credit on the list side
 			if li >= picks.size():
 				_pump_gap(sc, "list window #%d opened with no declared list_picks entry; row 0 was picked by default" % (li + 1))
