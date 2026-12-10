@@ -2,6 +2,10 @@ extends Node
 
 class EditorForGapCell:
 	extends "res://scenes/deck_editor/deck_editor.gd"
+	## The filter label's own hit is switched off here so the wheel can only reach the filter through the
+	## column union - that is the path this cell exists to test. The GAP assertion still reads
+	## `_button_at(gap) != ""`, and this override guarantees "" for "filter_label" only, so that clause is
+	## weakened rather than dead: it still bites if the point lands on an icon name.
 	func _button_at(pos: Vector2) -> String:
 		var name := super._button_at(pos)
 		return "" if name == "filter_label" else name
