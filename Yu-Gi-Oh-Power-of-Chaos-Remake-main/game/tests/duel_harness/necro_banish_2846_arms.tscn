@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/duel_harness/necro_banish_2846_arms.gd" id="1"]
+
+[node name="NecroBanish2846Arms" type="Node"]
+script = ExtResource("1")
