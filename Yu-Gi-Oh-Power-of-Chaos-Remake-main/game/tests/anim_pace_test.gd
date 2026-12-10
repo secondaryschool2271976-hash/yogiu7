@@ -75,5 +75,15 @@ func _ready() -> void:
 	_check("flip flight takes ceil(8 x FLIP_SLOW)=%d ticks, got %d" % [want_flip, t_flip], t_flip >= want_flip and t_flip <= want_flip + 1)
 	print("  draw flight: %d ticks = %.3f s at 30 Hz (back to the 1.4.1 value)" % [t_draw, t_draw / 30.0])
 	print("  flip flight: %d ticks = %.3f s at 30 Hz (kept at %.1f)" % [t_flip, t_flip / 30.0, DP.FLIP_SLOW])
+	# El dibujo ONLINE, medido en vez de razonado: la rama online de "move" toma la escala del
+	# mismo valor y la escena multiplica delta por ONLINE_MOVE_DELTA, asi que el reloj de pared
+	# tiene que coincidir con el offline. Sin esta fila, el cambio de ritmo online no lo mide nada.
+	var s_on_draw: float = DP.clock_scale_for(true, false, "move", "", DP._flip_like(draw_item))
+	var t_on_draw := _ticks(8, s_on_draw)
+	var s_on_flip: float = DP.clock_scale_for(true, false, "flip", "", true)
+	var t_on_flip := _ticks(8, s_on_flip)
+	_check("online draw scale x ONLINE_MOVE_DELTA == offline draw scale", is_equal_approx(s_on_draw * DP.ONLINE_MOVE_DELTA, 1.0 / DP.ANIM_SLOW))
+	print("  online draw flight: %d ticks = %.3f s at 30 Hz, %.3f s of wall clock after x ONLINE_MOVE_DELTA" % [t_on_draw, t_on_draw / 30.0, t_on_draw / 30.0 / DP.ONLINE_MOVE_DELTA])
+	print("  online flip flight: %d ticks = %.3f s at 30 Hz" % [t_on_flip, t_on_flip / 30.0])
 	print("ANIM PACE ", "PASS" if failed == 0 else "FAIL")
 	get_tree().quit(0 if failed == 0 else 1)
