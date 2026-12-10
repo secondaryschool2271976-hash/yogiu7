@@ -221,8 +221,9 @@ const CONTACT_FUSION_RECIPES := {
 ## Printed "During the End Phase: shuffle this card into the Extra Deck". Marine Neos (3228) and Shining Neos Wingman (3220)
 ## print no such line, so they are not here. Air Neos (3261), Cosmo Neos (3264) and Nebula Neos (3268) DO print it: they
 ## were left out of this list, and hero14_recipes_test.gd used to assert their absence, which held the gap shut.
-## Their own riders ("destroy all cards your opponent controls", "banish all cards face-down") are still unimplemented:
-## this list entry is the return only.
+## Their own riders ARE resolved - _cf_end_phase_return below destroys all cards the opponent controls for 3264 and
+## banishes all cards on the field face-down for 3268, after the spin succeeds. This list is only which cards the End
+## Phase returns at all. (It used to say the riders were unimplemented; stale, corrected 2026-12-10 on bec28405.)
 const CONTACT_FUSION_EP_RETURN := [3210, 3211, 3221, 3222, 3223, 3224, 3225, 3226, 3261, 3264, 3268]
 
 
@@ -629,15 +630,12 @@ static func _assault_side_monsters(duel, p: int) -> int:
 	return n
 
 
-## Heroic Challenger - Clasp Sword (3238) has ONE printed clause and it is dependent, so it is named here and left
-## unimplemented: "When this card is Special Summoned by the effect of a "Heroic Challenger" monster: You can add 1
-## "Heroic Challenger" monster from your Deck to your hand." The tree records nothing about WHICH effect summoned a
-## monster: a zone-gain hook sees the card arrive but not the effect that put it there, so the trigger cannot tell a
-## "Heroic Challenger" summon from any other Special Summon. Landing it needs summon provenance (the shape proposed:
-## write zflags["summoned_by"] from state["resolving_card"] at the zone-gain point, and clear resolving_card where
-## custom_card_effects.gd resets effect_source_p). No cell claims this clause, and the row's index/art are unaffected:
-## the card is in the pool with no effect, which is the honest state until the provenance field exists.
-## Independently measurable but NOT built here, because the whole clause hangs on that trigger.
+## Heroic Challenger - Clasp Sword (3238) IS implemented - see on_summon_or_flip below, which reads the summoning
+## card for the clause "Special Summoned by the effect of a "Heroic Challenger" monster". This block used to say the
+## tree records nothing about WHICH effect summoned a monster and that the card therefore had no effect. Both halves
+## were stale: the provenance exists in zflags["summoned_by"], written at the zone-gain point in duel_prims.gd, and
+## CustomDuelOps.summon_source reads it back as {"state": "id"|"unknown"|"none", "cid": <summoner>} (with
+## summoned_by_id as the name test). Corrected 2026-12-10 on bec28405.
 
 ## Masked HERO Dusk Crow (3249) clause 1 cost: a "HERO" monster in the GY to banish.
 static func _dusk_crow_gy(duel, p: int) -> int:
@@ -1426,8 +1424,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Heroic Challenger - Thousand Blades clause 1
 		# Discard the Heroic card FIRST (it is the cost), then summon, then turn this card to Defense. The restriction
 		# on Special Summoning for the rest of the turn is a named gap at can_activate above; clause 2 ("when you take
-		# damage while this card is in your GY") is a second named gap: there is no damage-taken trigger in this tree,
-		# only adjust_battle_damage_taken, which changes an amount instead of announcing that damage happened.
+		# damage while this card is in your GY") is a second named gap. What the tree HAS: on_battle_damage announces
+		# battle damage to a player and is dispatched from CustomCardEffects (3229 uses it), and effect damage carries
+		# the "effect_damage_incoming" event a trap gate can read. What it does NOT have is one hook that announces
+		# damage of ANY kind to a player, which is what this clause needs with the card sitting in the GY. This line
+		# used to say no damage-taken trigger exists at all; that was stale (corrected 2026-12-10 on bec28405).
 		if z < 0 or z >= 5:
 			return
 		var tb_z: int = z
@@ -1479,7 +1480,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# "You cannot Special Summon from the Extra Deck the turn you activate this effect, except "HERO" monsters"
 		# is NOT implemented: the tree has no Extra-Deck-only summon lock (same named gap as 3251's restriction).
 		# Clause 2 (Special Summon this card from the GY or hand when a non-FIRE "HERO" Fusion is Special Summoned) is
-		# NOT implemented either: it needs a hook on every HERO Fusion Special Summon, which no card here provides yet.
+		# NOT implemented, but NOT for want of a hook: the kind == "special" branch of CustomEffectsMonsters1's
+		# on_summon_or_flip runs on every Special Summon and already calls CustomFusionN.on_special_summon there, which
+		# is where a 3256 read belongs. This line used to say no card provides such a hook; that was stale (corrected
+		# 2026-12-10 on bec28405).
 		CustomDuelOps.mark_opt(duel, p, 3256, 0)
 		var fur_i: int = _furnace_deck_index(duel, p)
 		if fur_i < 0:

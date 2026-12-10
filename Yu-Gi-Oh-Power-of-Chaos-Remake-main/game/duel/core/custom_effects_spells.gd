@@ -1195,8 +1195,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		CustomDuelOps.mark_hopt(duel, p, 3186)
 		var dha_list: Array = _dha_gy_targets(duel, p)
 		# Printed text: "Special Summon 1 HERO Fusion Monster from your GY, ignoring its Summoning conditions."
-		# ignore_conditions=true (9th arg) is required: the Core guard at custom_duel_ops.gd:2464 refuses a
-		# bit-14 "Must be Fusion Summoned" entry such as 2559 Flame Wingman, and the card's own text overrides it.
+		# ignore_conditions=true (9th arg) is required: the Core guard in CustomDuelOps.special_summon_from_pile
+		# refuses a bit-14 "Must be Fusion Summoned" entry such as 2559 Flame Wingman, and the card's own text
+		# overrides it. (Named, not pinned to a line: the line this used to cite had moved on bec28405.)
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return idx in dha_list, true, func(dha_i: int) -> void:
 			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dha_i, p, true, false, -1, true))
 		return true
@@ -3907,10 +3908,13 @@ static func _nf_fuse(duel, p: int, fi: int) -> void:
 ## (3659) already uses, so a "Heroic" Spell such as Heroic Chance itself is not a legal pick: the word MONSTER in the
 ## text is the filter, and the negative cell is what proves the filter is there.
 ## NAMED GAP: the second clause ("If your LP are 500 or less: You can banish this card from your GY, then target 1
-## "Heroic" card in your GY; add it to your hand") is NOT implemented. It is an effect the player activates from the
-## Graveyard, and this engine only resolves a Graveyard card through an event trigger (the resolve_chain_link calls in
-## CustomCardEffects), never on the player's own initiative, so there is no hook to register it on. The once-per-turn
-## mark is written for the Deck effect only; the two effects have separate once-per-turn uses in the printed text.
+## "Heroic" card in your GY; add it to your hand") is NOT implemented. The reason is that nobody wrote it, not that
+## the engine cannot: a Graveyard ignition does resolve here - 3641 Destiny HERO - Celestial clause 2 is one, reached
+## through CustomCardEffects' resolve(duel, p, cid, loc, z, ctx) with loc == LOC_GRAVE, and the port offers GY
+## activation slots in duel_port_f.gd (_m_gy_activate_slot). This note used to say the engine only resolves a GY card
+## through an event trigger and that there was no hook to register the clause on; that was stale (corrected 2026-12-10
+## on bec28405). The once-per-turn mark is written for the Deck effect only; the two effects have separate
+## once-per-turn uses in the printed text.
 static func _he_deck_monsters(duel, p: int) -> Array:
 	var out: Array = []
 	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
