@@ -62,6 +62,8 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ##             (custom_duel_ops.gd:3346); the handler is CustomEffectsSpells._clock_tower_dreadmaster
 ##             (custom_effects_spells.gd:1029) via resolve()'s 3797 branch (:1743).
 ##
+## Arms 5 and 6 are release regressions: ordinary resolution never summons, and the Core Set offer
+## permits flipping the card without offering a face-up ignition. This scene uses Yugi; Joey is not measured.
 ## MODE: NV_3797EXPECT=bug|fixed (default fixed). bug expects arm 2 to fail.
 ##
 ## RUN:
@@ -257,6 +259,37 @@ func _ready() -> void:
         var ok4: bool = (z4 < 0) if mode == "bug" else (in_hand_before and z4 >= 0 and not in_hand_after)
         _check("arm 4 CLAUSE 3 Dreadmaster in the HAND -> it arrives and the hand copy is gone", ok4,
                 "in_hand_before=%s zone=%d in_hand_after=%s deck_has=%s mode=%s" % [str(in_hand_before), z4, str(in_hand_after), str(deck_has), mode])
+
+    # 5 ORDINARY ACTIVATION: run the real custom chain resolver with the context of an ordinary Field Spell
+    # activation rather than the destruction-only flag. The board deliberately has a legal Dreadmaster in Deck.
+    # With the 3797 resolve guard removed, this identical arm summons it, so a static board cannot pass by accident.
+    var normal: Variant = _board(data, 0)
+    if normal == null:
+        _bail("arm 5: ordinary activation board could not be built")
+    else:
+        var ready: bool = CustomDuelOps.find_pile_index_by_id(normal, 0, CustomDuelOps.LOC_DECK, DREADMASTER) >= 0
+        var handled: bool = CustomCardEffects.resolve_chain_link(normal, 0, CLOCK_TOWER, CustomDuelOps.LOC_FIELD_SPELL, FIELD_ZONE, {})
+        normal.run_until_idle(SETTLE)
+        var stays: bool = CustomDuelOps.find_pile_index_by_id(normal, 0, CustomDuelOps.LOC_DECK, DREADMASTER) >= 0
+        var za: int = _dreadmaster_zone(normal)
+        _check("arm 5 ORDINARY RESOLUTION Field Spell activation does not summon Dreadmaster", ready and handled and stays and za < 0,
+                "in_deck_before=%s handled=%s in_deck_after=%s dreadmaster_zone=%d" % [str(ready), str(handled), str(stays), za])
+
+    # 6 SET MENU: test the engine's face-down Field Zone descriptor, then test the same card face-up so the
+    # new registry row cannot make it offer a second, nonprinted ignition.
+    var setb: Variant = _board(data, 0)
+    if setb == null:
+        _bail("arm 6: face-down Field Spell board could not be built")
+    else:
+        var e: Variant = setb
+        var z_addr: int = DuelMem.zone(0, FIELD_ZONE)
+        var f: int = e.m.u16(z_addr + 6)
+        e.m.set_u16(z_addr + 6, f & ~2)
+        var down: int = e.f551cb0(0, FIELD_ZONE, 0)
+        e.m.set_u16(z_addr + 6, f)
+        var up: int = e.f551cb0(0, FIELD_ZONE, 0)
+        _check("arm 6 SET FIELD SPELL can activate while face-down, no face-up ignition", down == 1 and up == 0,
+                "face_down_offer=%d face_up_offer=%d" % [down, up])
 
     if unverified:
         print("== CLOCKTOWER 3797 UNVERIFIED")

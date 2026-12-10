@@ -34,7 +34,8 @@ const IDS: Array[int] = [
 	# Summon 1 'Destiny HERO' monster from your Deck (this is treated as a Special Summon with 'Clock Tower Prison')" -
 	# is NOT implemented. on_field_spell_destroyed below is still an empty dispatcher, so a destroyed Dark City summons
 	# nothing. Clauses 1 and 2 are reachable from this line; clause 3 is a separate gap and the card is not complete.
-	3798
+	3798,
+	3797, # Clock Tower Prison: ordinary placement and the existing destruction trigger.
 ]
 
 
@@ -703,6 +704,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return not _dc_targets(duel, p).is_empty()
 	if cid == 3700: # Dark Fusion: a Fiend Fusion in the Extra Deck whose materials are in my hand or on my field
 		return not _df_targets(duel, p).is_empty()
+	if cid == 3797: # Clock Tower Prison has no face-up ignition.
+		return loc == CustomDuelOps.LOC_HAND or (loc == CustomDuelOps.LOC_FIELD_SPELL and z == 10 and not CustomDuelOps.is_face_up(duel, p, z))
 	if cid == 3798: # Dark City at Midnight, clause 2
 		# PRINTED: "You can only use each of the following effects of 'Dark City at Midnight' once per turn. During
 		# your Main Phase, if this card was activated this turn: You can add 1 'Destiny HERO' monster or 1 card that
@@ -1805,7 +1808,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di), true)
 			return true
 		3797: # Clock Tower Prison, the summon half of clause 3 (the 4+ counter test is made at the trigger)
-			_clock_tower_dreadmaster(duel, p)
+			if bool(ctx.get("sent_to_gy_destroyed", false)):
+				_clock_tower_dreadmaster(duel, p)
 			return true
 		2622: # Obliterate!!! Blaze
 			var ez = -1
