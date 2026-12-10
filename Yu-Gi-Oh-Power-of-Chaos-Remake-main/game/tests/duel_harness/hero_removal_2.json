@@ -73,7 +73,7 @@
     "dp": 1,
     "dz": 0
    },
-   "expect": {
+   "expect": { "p0.dlgseen>=1": true,
     "p1.field.0": 73,
     "p1.grave.count": 0,
     "p0.field.0": 3670,

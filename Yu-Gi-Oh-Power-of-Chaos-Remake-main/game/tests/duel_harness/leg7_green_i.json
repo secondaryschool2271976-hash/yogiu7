@@ -111,7 +111,7 @@
      }
     ]
    },
-   "expect": {
+   "expect": { "p0.dlgseen>=1": true,
     "p0.field.0": 0,
     "p0.field.1": 0,
     "p0.field.2": 0,

@@ -1368,6 +1368,11 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		exp = raw_ex as Dictionary
 	for ek2 in exp.keys():
 		var q := str(ek2)
+		# A bound key ("p0.dlgseen>=1") is validated on its READER, not on the whole string: the bound is the
+		# evaluator's business (_bound/_bound_ok), the reader name is what this check is about.
+		var bnd_pf := _bound(q)
+		if not bnd_pf.is_empty():
+			q = str(bnd_pf["base"])
 		var parts := q.split(".")
 		if q.begins_with("chainneg."):
 			continue   # read by _query before the split (6885-6891): no p0/p1 head, and the key is legal
@@ -4329,7 +4334,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if _is_blocked_key(str(_pk)):
 			continue
 		var _gf0: int = guard_failures
-		var _pv: Variant = _query(duel, str(_pk))
+		var _pv: Variant = _query(duel, str(_bound(str(_pk)).get("base", _pk)))
 		if guard_failures != _gf0:
 			continue
 		_pre_expect[str(_pk)] = _pv
@@ -13613,13 +13618,16 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 				print("  ?? BLOCKED-BY-ENGINE %s == %s (%s; not a pass, not a card failure)" % [key, ex[key], ("capability %s is absent on this engine tree" % str(key).split(".")[1]) if _blocked_caps.has(str(key).split(".")[1]) else "this instrument has no reader for it"])
 			continue
 		_cov_note_asserted(str(key))
-		var got: Variant = _query(duel, str(key))
+		var bnd := _bound(str(key))
+		var qk: String = str(bnd.get("base", key))
+		var got: Variant = _query(duel, qk)
 		var want: Variant = ex[key]
-		if got == null or not _same(got, want):
+		var ok_here: bool = (got != null and _bound_ok(got, str(bnd["op"]), int(bnd["n"]))) if not bnd.is_empty() else (got != null and _same(got, want))
+		if not ok_here:
 			bad += 1
 			if loud:
 				print("  !! expected%s %s == %s, got %s" % [" (CONTROL, must fail)" if _in_control else "", key, want, got])
-		elif loud and not _in_control and _pre_expect.has(str(key)) and _same(_pre_expect[str(key)], got):
+		elif loud and not _in_control and _pre_expect.has(str(key)) and ((_bound_ok(_pre_expect[str(key)], str(bnd["op"]), int(bnd["n"])) if not bnd.is_empty() else _same(_pre_expect[str(key)], got))):
 			# The claim holds AND it already held before the act: the act did not produce this value.
 			_no_delta_keys.append(str(key))
 		elif loud and not _in_control and _pre_step.has(str(key)) and not _same(_pre_step[str(key)], got):
@@ -13627,6 +13635,34 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 			# coincides with the opening board is backed by a real measurement rather than by the setup.
 			_step_moved += 1
 	return bad
+
+
+## BOUND KEYS: "<reader>>=N", ">N", "<=N", "<N" (for example "p0.dlgseen>=1"). Exact equality cannot say
+## "the card asked at least once" without pinning a count the board decides, which is why six cells in the
+## already-held row had no positive key at all. The declared value is ignored for a bound key; write true.
+## Returns {} for an ordinary key, so every existing expect is untouched.
+func _bound(key: String) -> Dictionary:
+	for op in [">=", "<=", ">", "<"]:
+		var at := key.find(op)
+		if at > 0:
+			var n := key.substr(at + op.length()).strip_edges()
+			if n.is_valid_int():
+				return {"base": key.substr(0, at), "op": op, "n": int(n)}
+	return {}
+
+
+## True when a numeric reading satisfies the bound. A non-numeric reading never satisfies one: a bound that
+## silently passed on a null would be a green that tests nothing.
+func _bound_ok(v: Variant, op: String, n: int) -> bool:
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return false
+	var x := int(v)
+	match op:
+		">=": return x >= n
+		">": return x > n
+		"<=": return x <= n
+		"<": return x < n
+	return false
 
 
 ## "p0.spirit.0" -> true when its reader is one this instrument cannot implement on this tree.

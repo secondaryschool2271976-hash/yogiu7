@@ -144,6 +144,13 @@ After any edit meant to change what a cell declares, the PUMP GAP line has to ch
 
 "the effect was blocked" and "the effect never ran" produce the same board, so a must-not-happen arm that carries a positive key from the effect it is negating measures nothing. The honest verdict is UNMEASURED with that reason, and the proof that the arm is worth anything is the HOLDS sibling whose key does move. Worked example: `necrovalley_2846` cell 0 asserts a card stayed in the GY and a field slot is empty - both already true at setup and equally true if the card did nothing; cell 1 is the real measurement because `field.0` becomes 2555, which is not true at setup.
 
+**Bound keys.** An expect key may carry a bound instead of an exact value - `"p0.dlgseen>=1": true`, with `>=`,
+`>`, `<=` or `<` and an integer. The declared value is ignored for a bound key; write `true`. It exists because
+exact equality cannot say "the card asked at least once" without pinning a count the board decides, which is how
+six cells in the already-held row ended up with no positive key at all. A bound on a reader is a delta like any
+other: a bound that already held before the act comes back UNMEASURED rather than passing, and a non-numeric
+reading never satisfies a bound.
+
 ### A `pile_loc` cell's hand menu is BUILT AND EMPTY, not missing: the fusion-pile exemption is a mechanism
 
 Measured 2026-12-10 on harness `34a60d8e` @16,505, `xvfb-run -a --game=yugi`, scripted_windows=0. All EIGHT
