@@ -3135,7 +3135,14 @@ func _run() -> void:
 			# cost two lanes a day. Cells run in the order they are written in the file unless a filter skips some
 			# (`filter_skipped` in the trailer), so position is a hint and never an identity: the name is here.
 			var _cred_any: int = _decl_consumed_dlg + _decl_consumed_list
-			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key(sc), _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+			# A CELL MAY SAY ITS DECLARATION WAS A SAFETY NET. `allow_unconsumed` already carries that written reason for
+			# the UNCONSUMED DECLARATION count below; the suffix reads the same key instead of inventing a second flag.
+			# A control cell that declares answers:[1] so a stray prompt cannot hang it is doing the right thing when
+			# nothing is answered, and printing "<<< DECLARED AND NEVER READ" there taught readers to skim the marker
+			# past on the cells they trust most. The fact is kept, the alarm marker is not: allowed cells print it
+			# lowercase with the reason, so a grep for the marker still means "nobody said this was intended".
+			var _uc_ok: String = str(sc.get("allow_unconsumed", "")).strip_edges()
+			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key(sc), _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else ("  (declared and never read, allowed: %s)" % _uc_ok if _uc_ok != "" else "  <<< DECLARED AND NEVER READ")])
 			# A CREDIT THAT NAMES NO WINDOW OF THIS CELL IS UNAMBIGUOUS: a value was applied to something and the cell
 			# cannot say what, so it is not a decision the cell measured. Charged by name, with the signature printed so
 			# the site can be found. (Before the DIALOG3 fix that route produced exactly this shape.)
