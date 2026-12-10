@@ -51,6 +51,12 @@ var _replay_options := 0
 var _replay_seed := 0
 ## Duelo LAN (Game.duel_mode 3 con sesion activa).
 var _lan := false
+## Online peer build, kept in the gap between both monster rows.
+var _peer_pill: ColorRect
+var _peer_build: Label
+var _peer_local_stamp := ""
+var _peer_displayed_stamp := ""
+const PEER_STRIP_RECT := Rect2(355, 283, 340, 20)
 ## Card Effect Test Core: este dispositivo controla los dos lados del duelo normal.
 var _hot_seat := false
 ## Cartel de espera del rival en red (Joey 456360).
@@ -210,6 +216,21 @@ func _ready() -> void:
 	# fases, los cuadros y el panel de detalle. Estas etiquetas solo se usan si faltan datos.
 	_info.visible = false
 	_log.visible = false
+	_peer_local_stamp = BuildInfo.text().strip_edges()
+	_peer_pill = ColorRect.new()
+	_peer_pill.position = PEER_STRIP_RECT.position - Vector2(5, 2)
+	_peer_pill.size = PEER_STRIP_RECT.size + Vector2(10, 4)
+	_peer_pill.visible = false
+	_peer_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_peer_pill)
+	_peer_build = _label(PEER_STRIP_RECT.position, PEER_STRIP_RECT.size, 12)
+	_peer_build.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_peer_build.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_peer_build.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_peer_build.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_peer_build.text_direction = Control.TEXT_DIRECTION_RTL if Assets.lang == "a" else Control.TEXT_DIRECTION_LTR
+	_peer_build.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_peer_build.visible = false
 	_duel = _create_duel()
 	if _duel == null:
 		_log.text = "بيانات محرك المبارزة غير موجودة." if Assets.lang == "a" else ("Faltan los datos del motor de duelo." if Assets.lang == "s" else "Duel engine data is missing.")
@@ -1127,10 +1148,38 @@ func _collect_events() -> void:
 			if not pages.is_empty():
 				_text = "\n".join(pages)
 
+## Use the same full stamp sent to the relay. Matching just the numeric prefix hides
+## differences between builds from the same release. An old peer's missing stamp stays hidden.
+func _draw_peer_build(value: String) -> void:
+	var peer := value.strip_edges()
+	if _peer_build == null or peer == _peer_displayed_stamp:
+		return
+	_peer_displayed_stamp = peer
+	_peer_build.visible = not peer.is_empty()
+	_peer_pill.visible = _peer_build.visible
+	if peer.is_empty():
+		return
+	var different := not _peer_local_stamp.is_empty() and peer != _peer_local_stamp
+	# LTR isolate keeps the digits, punctuation and suffix in order inside Arabic copy.
+	var stamp := "\u2066%s\u2069" % peer
+	if Assets.lang == "a":
+		_peer_build.text = ("نسخة مختلفة: %s" if different else "نسخة الخصم: %s") % stamp
+	elif Assets.lang == "s":
+		_peer_build.text = ("Versión distinta: %s" if different else "Versión del rival: %s") % stamp
+	else:
+		_peer_build.text = ("Different build: %s" if different else "Opponent build: %s") % stamp
+	_peer_build.add_theme_color_override("font_color", Color(1.0, 0.81, 0.30) if different else Color(0.93, 0.93, 0.90))
+	_peer_pill.color = Color(0.19, 0.105, 0.025, 0.96) if different else Color(0.07, 0.08, 0.10, 0.86)
+
+
 func _redraw() -> void:
 	if _duel == null:
 		return
 	super._redraw()
+	if _lan and Lan.is_online():
+		# The relay client exposes an empty string when the ready message had no peer stamp.
+		var peer: Variant = Lan.get("peer_build")
+		_draw_peer_build(peer if peer is String else "")
 	for p in 2:
 		if _duel.m.u8(0xa11947 + p * DuelMem.PLAYER_SIZE) > 0:
 			_register_card(DuelGeometry.DECK[p], CARD_SIZE, p, 13, 0, 0, false)
