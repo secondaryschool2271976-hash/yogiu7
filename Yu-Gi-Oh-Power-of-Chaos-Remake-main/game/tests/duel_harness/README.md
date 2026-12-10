@@ -1147,6 +1147,14 @@ Three symptoms, in the order a cell writer meets them, and the fact behind each:
 - **`{"op": "end_phase"}` inside an act of kind `core_hand_action` changes nothing.** `end_phase` is a step of act
   kind `st_native` only; the `core_hand_action` act reads its own `action`/`picks` keys and runs no step list.
 - **`{"op": "native_flip_summon"}` inside `st_native` prints "unknown op".** `native_flip_summon` is an act kind,
+- **THE PHASE PANEL CANNOT ENTER MAIN PHASE 1, and no plate click will ever do it.** `f461350`
+  (`duel/core/duel_port_f.gd:2336`) returns 3 = main 1 to battle (gated by `f571d30`, which refuses while the turn
+  counter `0xa133f0` is 0), 4 = main 2 from battle, 5 = end of turn, otherwise -1. Every branch LEAVES main phase 1; none
+  arrives at it. The Draw Phase to Main Phase 1 transition is the engine's own turn flow, which is what `auto_turn` runs.
+  A monster-zone ignition therefore has to be issued from inside that turn: `act.mz_activate: {"z": <0..4 monster,
+  5..9 S/T>}` on an `auto_turn` act writes the same command block the `st_native activate` step writes, with
+  `LOC_FIELD_MONSTER` (0) and index z, and it refuses loudly (`MZ ACTIVATION NEVER ISSUED`) if no frame ever reads phase 2
+  with the cell's player to move. The `st_native activate` step itself still takes only z 5..9.
   not a step op.
 
 The route that works is act kind `st_native` with steps. `{"op": "core_summon", "card": <id>, "p": 0}` performs a

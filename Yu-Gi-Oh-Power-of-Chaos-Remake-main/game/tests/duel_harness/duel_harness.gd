@@ -9882,6 +9882,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var at_base: int = CustomDuelOps.eff_atk(eng, at_wp, at_wz)
 		var at_turn0: int = eng.m.u16(0xa133f0)
 		var at_stop_reason: String = "frames"
+		var at_mz_done: bool = false   # mz_activate fired once, on the first MP1 frame with the cell's player to move
 		print("  AT entry turn_p=%d turn=%d phase=%d state=%d atk=%d a133f2=0x%x" % [eng.m.u16(0xa133f2) & 1, eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u8(0xa16180), at_base, eng.m.u16(0xa133f2)])
 		_check_num("auto_turn.baseline_atk", sc.get("expect_baseline_atk", null), at_base)
 		for at_f in int(act.get("frames", 1200)):
@@ -9917,6 +9918,34 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  AT LIST f%d body=%s -> %d" % [at_f, str(duel.list_open).substr(0, 160), int(act.get("list_ans", 0))])
 				duel.list_close(int(act.get("list_ans", 0)))
 				duel.list_gone()
+			elif act.has("mz_activate") and not at_mz_done and at_tp == int(act.get("p", 0)) and at_ph == 2:
+				# MONSTER-ZONE ACTIVATION FROM INSIDE THE ENGINE'S OWN TURN (parent order 2026-12-10). This is the one
+				# route that can issue a monster-zone ignition at all: the st_native `activate` step only addresses S/T
+				# zones 5..9 (it refuses anything else), and the phase panel cannot ENTER Main Phase 1 - f461350 only
+				# ever LEAVES it (3 = M1->BP, 4 = BP->M2, 5 = end of turn), so a plate click is not a phase entry. The
+				# engine's own turn flow is, and that is this loop.
+				# ZONE-GENERIC ON z, not card-shaped: z 0..4 is the monster row (LOC_FIELD_MONSTER 0, index z), z 5..9 is
+				# the S/T row (LOC_FIELD_ST 5, index z-5), so one option covers both halves of the field.
+				var mz_opt: Dictionary = act["mz_activate"] if typeof(act["mz_activate"]) == TYPE_DICTIONARY else {}
+				var mz_z: int = int(mz_opt.get("z", 0))
+				var mz_p: int = int(act.get("p", 0))
+				var mz_loc: int = 0 if mz_z < 5 else 5
+				var mz_ix: int = mz_z if mz_z < 5 else mz_z - 5
+				var mz_idx: int = CustomDuelOps.zone_idx(eng, mz_p, mz_z)
+				if mz_idx == 0:
+					print("  !! MZ ACTIVATE: zone %d of P%d is empty, so there is no ignition to issue" % [mz_z, mz_p])
+					_guard_raise("mz-activate-empty-zone")
+					failures += 1
+					at_mz_done = true
+				else:
+					eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
+					eng.m.set_u8(0xa1340f, (mz_loc << 1) | (mz_p & 1))
+					eng.m.set_u8(0xa13410, mz_ix)
+					eng.m.set_u16(0xa13404, mz_idx)
+					eng.m.set_u8(0xa1340d, 0)
+					at_mz_done = true
+					print("  AT MZ activate p=%d z=%d id=%d loc=%d ix=%d phase=%d turn=%d a13408=0x%x" % [mz_p, mz_z, CustomDuelOps.zone_id(eng, mz_p, mz_z), mz_loc, mz_ix, at_ph, at_tn, eng.m.u32(0xa13408)])
+					duel.frame()
 			elif at_tp == 0 and at_ph == 3 and not act.get("attack", {}).is_empty():
 				# ATTACK STEP: the same input shape as the natural pick - the cursor over a zone (0xa161a4/a8/ac
 				# + ui_hover_card) with the click+confirm press 0x201 - first on the attacker's zone, then on the
@@ -10030,6 +10059,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						at_stop_reason = "phases"
 						print("  AT STOP phases %s all seen at frame %d" % [str(act["stop_when_phases"]), at_f])
 						break
+		if act.has("mz_activate") and not at_mz_done:
+			# REFUSE LOUDLY rather than quietly doing nothing: the option asked for a monster-zone activation and the
+			# engine never presented a Main Phase 1 frame with this cell's player to move.
+			print("  !! MZ ACTIVATION NEVER ISSUED: no frame in this act read phase 2 (Main Phase 1) with turn_p=%d, so the option did nothing - the cell must not read as if the ignition were declined" % int(act.get("p", 0)))
+			_guard_raise("mz-activate-never-issued")
+			failures += 1
 		print("  AT STOP reason=%s turns_seen=%d" % [at_stop_reason, eng.m.u16(0xa133f0) - at_turn0])
 		print("  AT seen=%s" % str(at_seen))
 		print("  AT phases_seen=%s" % str(at_phases))
