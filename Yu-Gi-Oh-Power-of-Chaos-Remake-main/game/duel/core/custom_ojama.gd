@@ -495,9 +495,14 @@ static func _normal_summon(duel, p: int, c: Dictionary) -> void:
 		if hj < 0:
 			return
 		CustomDuelOps.after_queue(duel, func() -> void:
-			var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, _find_idx(duel, p, CustomDuelOps.LOC_HAND, int(c["idx"])), p)
-			if sz >= 0:
-				CustomDuelOps.set_normal_summon_used(duel, p))
+			# A Normal Summon is not a Special Summon. This used to go through special_summon_from_pile, which is the
+			# same line 2649 Soul Crossing was wrong on; it was harmless here only because every monster this card can
+			# add happens to be Special Summonable, so the wrong gate never bit. Latent, not live - and now the same
+			# primitive as 2649, which consumes the Normal Summon slot itself.
+			var hi2: int = _find_idx(duel, p, CustomDuelOps.LOC_HAND, int(c["idx"]))
+			if hi2 < 0:
+				return
+			CustomDuelOps.tribute_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi2, p))
 	if int(c["need"]) == 0:
 		go.call()
 		return
