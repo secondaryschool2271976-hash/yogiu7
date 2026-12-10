@@ -31,6 +31,15 @@ func _check(name: String, ok: bool, detail := "") -> void:
 		_fail += 1
 
 
+## Filas que llevan el anillo de foco ahora mismo, preguntadas al mismo predicado que pinta.
+func _ringed_rows(controls: Node2D) -> Array:
+	var rows := []
+	for row in controls._last_row() + 1:
+		if controls._row_ringed(row):
+			rows.append(row)
+	return rows
+
+
 func _run() -> void:
 	var save: Node = root.get_node("/root/SaveData")
 	var controls: Node2D = load("res://scenes/launcher/launcher_controls.gd").new()
@@ -46,6 +55,19 @@ func _run() -> void:
 	# The card code lives on the main screen: the panel has neither its row nor its rect helper.
 	_check("the panel carries no card code row",
 		not controls.has_method("_code_row") and not controls.has_method("_code_rect"))
+
+	# El panel se abre sin fila elegida: ninguna fila lleva anillo hasta que la navegacion elige una.
+	# El anillo se pregunta por _row_ringed(), el mismo predicado que usa el dibujo, asi que la celda
+	# no puede pasar mirando algo distinto de lo que se pinta.
+	var ringed_on_open: Array = _ringed_rows(controls)
+	_check("the panel opens with no row focused", controls._focused_row == -1, str(controls._focused_row))
+	_check("no row carries the focus ring on open", ringed_on_open.is_empty(), str(ringed_on_open))
+	controls._step_focus(1)
+	var ringed_after: Array = _ringed_rows(controls)
+	_check("one navigation step focuses exactly one row", ringed_after.size() == 1, str(ringed_after))
+	_check("the row carrying the ring is the focused row",
+		ringed_after == [controls._focused_row], "%s vs %d" % [str(ringed_after), controls._focused_row])
+	controls._focused_row = -1
 
 	for height in [600, 1080]:
 		root.size = Vector2i(1152, height)

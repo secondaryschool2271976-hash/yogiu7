@@ -84,7 +84,8 @@ var panel_open := false
 var _icons := {}             # nombre -> {tex, offset} (offset = centrado optico medido)
 var _hover := ""             # "sound", "settings", "close", "slider", "mute"
 var _dragging := false
-var _focused_row := 0
+var _focused_row := -1            # -1 = ninguna fila elegida: el panel se abre sin anillo en
+                                  # ninguna fila; el primer movimiento de navegacion elige una
 var _time := 0.0
 var _tip_key := ""
 var _tip_point := Vector2.ZERO
@@ -296,6 +297,21 @@ func _row_pitch() -> float:
 ## Borde inferior de la ultima fila si el paso fuera el base.
 func _rows_bottom_at_base() -> float:
 	return _row_top() + float(_last_row()) * _base_pitch() + ASPECT_HINT_PITCH + (_base_pitch() - 6.0)
+
+
+## Primer movimiento de navegacion: elige la primera fila (abajo) o la ultima (arriba). A partir de
+## ahi envuelve como siempre.
+func _step_focus(step: int) -> void:
+	if _focused_row < 0:
+		_focused_row = 0 if step > 0 else _last_row()
+	else:
+		_focused_row = wrapi(_focused_row + step, 0, _last_row() + 1)
+
+
+## Anillo de la fila elegida: el dibujo y la celda de prueba preguntan lo mismo, para que la celda no
+## pueda pasar mirando otra cosa que lo que se pinta.
+func _row_ringed(row: int) -> bool:
+	return _focused_row == row
 
 
 func _mobile_controls() -> bool:
@@ -551,12 +567,15 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_open_panel(false)
 	elif event.is_action_pressed("ui_up"):
-		_focused_row = wrapi(_focused_row - 1, 0, _last_row() + 1)
+		_step_focus(-1)
 	elif event.is_action_pressed("ui_down"):
-		_focused_row = wrapi(_focused_row + 1, 0, _last_row() + 1)
+		_step_focus(1)
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		var step := -1 if event.is_action_pressed("ui_left") else 1
-		if _focused_row < SLIDERS:
+		if _focused_row < 0:
+			# Sin fila elegida no hay valor que cambiar: izquierda/derecha no eligen fila.
+			pass
+		elif _focused_row < SLIDERS:
 			nudge_volume(_focused_row, step)
 		elif _focused_row < _reset_row():
 			_cycle_option(_focused_row - SLIDERS, step)
@@ -1266,7 +1285,7 @@ func _draw_panel() -> void:
 	for row in OPTION_KEYS.size() + SLIDERS:
 		var line := _row_rect(row)
 		var hot: bool = _focused_row == row or _hover == keys[row] or (row < SLIDERS and _dragging and _drag_row == row)
-		if _focused_row == row:
+		if _row_ringed(row):
 			_round_rect(line, Color(CYAN, 0.08), 8)
 		_label_mid(names[row], Vector2(r.position.x + 36, line.get_center().y), 16, GOLD_LIGHT)
 		if row == SLIDERS:
