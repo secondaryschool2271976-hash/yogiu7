@@ -18,7 +18,7 @@ const Table := preload("res://scenes/duel/duel_card_table.gd")
 
 const ZONE := 2
 const FRAMES := 60
-const VARIANTS := ["gy_revive", "deck_by_id"]
+const VARIANTS := ["gy_revive", "deck_by_id", "place_then_detach"]
 
 var duel: Duel
 var viewer: Node2D
@@ -51,6 +51,15 @@ func _run(v: String) -> void:
 	var zone_bad := 0
 	var first_zone_bad := -1
 	var drawn_seen := {}
+	if v == "place_then_detach":
+		# The row's own candidate: the replacement is placed in zone 0, then the DESTROY's detach for
+		# the same zone arrives after it, so the zone stays marked. 120 frames.
+		_put_zone(0, 2501)
+		pres.reset(duel)
+		_engine_kill_zone(0, 2501)          # model: A gone to the GY, B in zone 0
+		pres.enqueue({"kind": "special", "p": 0, "zone": 0, "card": 2502, "flags": 2,
+				"special_by_id": true, "native_base_visible": true, "cmd": 1}, duel)
+		pres.enqueue({"kind": "field_detach", "p": 0, "zone": 0, "card": 2501}, duel)
 	if v == "deck_by_id":
 		_put_zone(0, 2501)
 		pres.reset(duel)
@@ -58,7 +67,7 @@ func _run(v: String) -> void:
 		pres.enqueue({"kind": "move", "p": 0, "card": 2501, "from": 0 | (0 << 1), "to": 0 | (DuelMem.LOC_GRAVE << 1), "reason": 0}, duel)
 		pres.enqueue({"kind": "special", "p": 0, "zone": 0, "card": 2502, "flags": 2,
 				"special_by_id": true, "native_base_visible": true, "cmd": 1}, duel)
-	else:
+	elif v == "gy_revive":
 		_give_gy()
 		pres.reset(duel)
 		_engine_take_gy(2, 2503)
@@ -66,15 +75,18 @@ func _run(v: String) -> void:
 				"from": 0 | (DuelMem.LOC_GRAVE << 1) | (2 << 5), "to": 0 | (ZONE << 1) | (1 << 15), "reason": 1, "cmd": 1}, duel)
 		pres.enqueue({"kind": "special", "p": 0, "zone": ZONE, "card": 2503, "flags": 2,
 				"native_base_visible": true, "cmd": 1}, duel)
-	for f in FRAMES:
+	var frames := 120 if v == "place_then_detach" else FRAMES
+	var max_ticks := 0
+	for f in frames:
 		pres.advance(1.0 / 30.0)
+		max_ticks = maxi(max_ticks, int(pres._field_mismatch_ticks))
 		viewer._redraw()
 		var drawn: Array = []
 		for tex in _drawn_textures():
 			var cid := _texture_card(tex)
 			if cid >= 0 and not drawn.has(cid): drawn.append(cid)
 		_zone_sprite_count = 0
-		_count_over(viewer, pres.zone(0, 0 if variant == "deck_by_id" else ZONE), func(v): return v)
+		_count_over(viewer, pres.zone(0, _zone()), func(v): return v)
 		var zone_sprites := _zone_sprite_count
 		var want := 1 if _model_zone_card() >= 0 else 0
 		if f < 14 or zone_sprites != want:
@@ -94,7 +106,9 @@ func _run(v: String) -> void:
 				if not _model_has(id): leftover += 1
 	print("DIAG %s sprites=%d textured=%d sample=%s" % [v, _count_nodes(viewer, true), _count_nodes(viewer, false), str(_sample(viewer))])
 	print("CELL %s frames=%d drawn_missing=%d first=%d leftover_after_effect=%d zone_sprite_bad=%d first=%d drawn_cards=%s model=%s"
-			% [v, FRAMES, missing, first, leftover, zone_bad, first_zone_bad, str(drawn_seen.keys()), _model_state()])
+			% [v, frames, missing, first, leftover, zone_bad, first_zone_bad, str(drawn_seen.keys()), _model_state()])
+	if v == "place_then_detach":
+		print("FINAL %s zone_sprite_holds_model=%s detached_has_zone=%s resync_max_ticks=%d zone=%d model=%d drawn=%s" % [v, str(_zone_holds_model()), str(pres.table.detached.has("0:0")), max_ticks, _zone_of_drawn(), _model_zone_card(), str(drawn_seen.keys())])
 	viewer.queue_free()
 	viewer = null
 	pres = null
@@ -124,7 +138,7 @@ func _texture_card(tex: Texture2D) -> int:
 
 ## Sprites over the measured zone that carry a known card face.
 func _sprites_over_zone() -> int:
-	var center: Vector2 = pres.zone(0, 0 if variant == "deck_by_id" else ZONE)
+	var center: Vector2 = pres.zone(0, _zone())
 	var n := 0
 	_count_over(viewer, center, func(v): return v)
 	return n
@@ -174,13 +188,43 @@ func _walk_sample(n: Node, out: Array) -> void:
 		_walk_sample(ch, out)
 
 
+## Card ids whose face is drawn over the measured zone (no lambdas: GDScript captures by value).
+func _zone_faces() -> Array:
+	var out: Array = []
+	_walk_zone(viewer, pres.zone(0, _zone()), out)
+	return out
+
+
+func _walk_zone(n: Node, center: Vector2, out: Array) -> void:
+	for c in n.get_children():
+		if (c is Sprite2D or c is TextureRect) and c.texture != null and c is Node2D:
+			if (c as Node2D).global_position.distance_to(center) < 60.0:
+				var id := _texture_card(c.texture)
+				if id >= 0 and not out.has(id): out.append(id)
+		_walk_zone(c, center, out)
+
+
+func _zone_holds_model() -> bool:
+	var want := _model_zone_card()
+	return want >= 0 and _zone_faces().has(want)
+
+
+func _zone_of_drawn() -> int:
+	var f := _zone_faces()
+	return -1 if f.is_empty() else int(f[0])
+
+
+func _zone() -> int:
+	return 0 if variant in ["deck_by_id", "place_then_detach"] else ZONE
+
+
 func _model_zone_card() -> int:
-	var o := Table.memory_zone(duel, 0, 0 if variant == "deck_by_id" else ZONE)
+	var o := Table.memory_zone(duel, 0, _zone())
 	return -1 if o.is_empty() else int(o["card"])
 
 
 func _model_state() -> String:
-	var z: int = 0 if variant == "deck_by_id" else ZONE
+	var z: int = _zone()
 	var o := Table.memory_zone(duel, 0, z)
 	var pile := Table.memory_pile(duel, 0, DuelMem.LOC_GRAVE)
 	return "zone=%d grave[count=%d top=%d]" % [-1 if o.is_empty() else int(o["card"]), int(pile["count"]), int(pile["top"])]

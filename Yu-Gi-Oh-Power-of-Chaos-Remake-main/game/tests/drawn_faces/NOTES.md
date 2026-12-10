@@ -23,13 +23,30 @@ nothing, which is why the renderer is part of the command and not a convenience.
 
 ## Measured on 87df8fe7, 60 frames per row
 
-    gy_revive    drawn_missing 0   leftover_after_effect 0   zone_sprite_bad 9   drawn [2502, 2503]
-    deck_by_id   drawn_missing 0   leftover_after_effect 0   zone_sprite_bad 9   drawn [2502, 2501]
+    gy_revive          drawn_missing 0   leftover_after_effect 0   zone_sprite_bad 9   drawn [2502, 2503]
+    deck_by_id         drawn_missing 0   leftover_after_effect 0   zone_sprite_bad 9   drawn [2502, 2501]
+    place_then_detach  drawn_missing 0   leftover_after_effect 0   zone_sprite_bad 0   drawn [2502, 2501]
 
 The 9 is frames 0-8 of each row: the zone is empty while the summon is in flight, then exactly
 one face appears and it is the card the model holds there (2503 in gy_revive, 2502 in deck_by_id).
 In deck_by_id the destroyed card 2501 is still drawn, but the model holds it in the GY pile, so
 it is not a ghost.
+
+## place_then_detach: the row's own candidate, and it is half true
+
+The candidate says the zone stays marked when the DESTROY's detach lands after the REPLACEMENT's
+place for the same zone, and that a lingering key switches off the idle resync. Driven in that
+order (special place for zone 0, then field_detach for zone 0) over 120 frames:
+
+    FINAL zone_sprite_holds_model=true  detached_has_zone=true  resync_max_ticks=0
+
+So both halves of the mechanism are real - the key stays set for all 120 frames and the resync's
+mismatch counter never leaves 0, because it will not run while table.detached is non-empty - and the
+visible defect is NOT: the zone still draws the model's card, because the place already put the
+object there and the detach deliberately does not touch the table.
+
+That makes it a dormant defect rather than the reported one: while that key is stuck, any later
+mismatch in that zone goes unrepaired for good. Worth its own row; not this one.
 
 ## What it does not cover
 
