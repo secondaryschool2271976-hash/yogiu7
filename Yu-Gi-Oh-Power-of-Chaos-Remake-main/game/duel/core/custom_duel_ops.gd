@@ -3575,6 +3575,9 @@ static func ss_route_ok(duel, cid: int) -> bool:
 ## 2691, 2744, 2866) and "from the GY the turn this card was sent to the GY" (3628, conditional, not listed here).
 ## Regenerate the absolute set with:
 ##   python3 -c "import json;rows=json.load(open('assets/cards/extra_cards.json'))['cards'];print([r['internal_id'] for r in rows if 'Cannot be Special Summoned.' in ((r.get('descriptions') or {}).get('eng') or '')])"
+## These sets are a FLOOR, not a census. The match is on the English wording, so a card that words the prohibition
+## differently is absent from them and stays summonable; a reader who takes the list as complete will call a card
+## legal because it is not in it. Absence here proves nothing - it only means the description did not match.
 const SS_FORBIDDEN_IDS := [2501, 2503, 2574, 2581, 2661, 2662, 2663, 2675, 2700, 2703, 2732, 2763, 2885, 3704]
 ## Cards that may be Special Summoned, but not out of the Graveyard.
 const SS_GY_FORBIDDEN_IDS := [2687, 2688, 2689, 2691, 2744, 2866]
