@@ -49,6 +49,8 @@ func _run() -> void:
 	launcher.set("_online_launch_prompt", null)
 	var availability: Button = launcher.get("_online_availability_button")
 	_check("launcher exposes availability control while signed out", is_instance_valid(availability))
+	Assets.lang = "a"
+	launcher.call("_refresh_online_button")
 	_check("control label matches Arabic offline state", availability.text == launcher.call("_availability_label"), availability.text)
 	Assets.lang = "e"
 	launcher.call("_refresh_online_button")
