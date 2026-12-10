@@ -157,6 +157,15 @@ func f53b960(list: int, code: int, extra: int) -> int:
 	var sc_cid: int = cards.id_of(sc_idx) & 0xffff
 	if sc_cid > 0 and CustomDuelOps.activation_locked(self, sc_pl) and not CustomDuelOps.is_divine_beast(self, sc_idx):
 		return 0  # Soul Crossing: el jugador ya activo su carta/efecto de este turno
+	var packed := ((((((code >> 16) & 0x1f) | ((code >> 25) << 6)) << 3) \
+			| ((code >> 21) & 7)) << 1) | ((code >> 31) & 1)
+	# Una carta que ya es un eslabon de esta cadena no puede volver a activarse dentro de ella. f551d40
+	# (duel_port_h.gd:137-143) responde eso para las dos listas, la pendiente y la activa. Solo se aplica a
+	# zonas del campo (z <= 10): una activacion desde el cementerio o la mano empaqueta otra ubicacion en los
+	# mismos bits, y un numero de zona que coincida por casualidad no debe negarla.
+	var sc_z: int = (packed >> 4) & 0x3f
+	if sc_z <= 10 and f551d40(sc_pl, sc_z):
+		return 0
 	var e: int
 	if list == 0:
 		e = 0xa15c00 + m.u16(0xa15fc2) * 0x14
@@ -165,8 +174,6 @@ func f53b960(list: int, code: int, extra: int) -> int:
 	m.set_u8(e + 4, m.u8(e + 4) & 0xe0)
 	m.set_u16(e, code)
 	m.set_u16(e + 6, extra)
-	var packed := ((((((code >> 16) & 0x1f) | ((code >> 25) << 6)) << 3) \
-			| ((code >> 21) & 7)) << 1) | ((code >> 31) & 1)
 	m.set_u16(e + 2, packed)
 	m.set_u16(e + 8, extra >> 16)
 	if list == 0:
