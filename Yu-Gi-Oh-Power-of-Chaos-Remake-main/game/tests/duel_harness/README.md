@@ -671,6 +671,21 @@ Sechste?'), one pick landing on `list:loc=-1/mode=1` card 3903 - four declaratio
 and the pump takes the last of them only because the registry never saw it. The fix for that shape is in the instrument,
 not in the cell: the declaration is correct and must not be moved to make the counter read zero.
 
+**Correction, later the same evening (parent ruling 2026-12-10 20:47).** The paragraph above says a cell with
+`pump_at_end` above zero is quotable when the credits account for every declaration. That was the ruling at the time
+and it is now narrower: **all four counters block a verdict.** A cell's verdict is not quotable if its own CELL line, or
+the run trailer, shows `unconsumed_decl > 0`, `decl_unused > 0`, `pump_at_end > 0`, or any `PUMP GAP` / `R-DU` line -
+whatever the exit code says. `pump_at_end` is included because an answer consumed by the end-of-cell pump was not
+consumed by the window the cell was measuring, which is the same defect as a declaration that was never spent at all.
+The fix belongs in the cell (spend the declaration in its own window) or in the instrument (file the window where the
+pump can see it), never in a more forgiving reader.
+
+**A gate that prints a warning and exits 0 is not a gate.** The harness used to name a rule and charge nothing:
+`--strict` printed `PUMP GAP (declared choice not exercised, NOT A PASS under --strict)` and then exited 0, because the
+charge lived under `_strict_decl`, which `--strict` does not set. Measured on one tree, same cell, explicit `--strict`:
+`rc=0`, three GREEN cells, `decl_unused=1` on the same trailer. A reader may not treat an exit code as the verdict; the
+counters and the `R-*` lines are the verdict, and the exit code is only one of the ways a run can be non-zero.
+
 The other half costs a run before anyone sees it: a step that declares only `dlg_ans` / `list_ans` / `ui_ans` does NOT
 make the prompt interactive. `sa_declared` (`duel_harness.gd:9920` on release/1.4.1 at 34917606) counts SEVEN keys, not
 two - `answers`, `list_picks`, `designate`, `discard_pick`, `declare_picks`, `pick_ids`, `pile_picks` - and with
