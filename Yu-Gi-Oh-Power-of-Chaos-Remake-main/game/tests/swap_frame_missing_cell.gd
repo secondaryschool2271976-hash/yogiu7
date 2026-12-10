@@ -17,8 +17,9 @@ extends Node
 ## THE GUARD (added after this arm was first run, 2026-12-10): `_draw_swap()` takes the frame into
 ## a local and only composes when it is not null, and `_draw_swap_composition()` returns early on a
 ## null frame. The red for the arm is the same tree before that guard (/tmp/w143red, 22dab6e3), the
-## same variant and the same cell: 70 null-call errors at :2267 on yugi and 70 at :2289 on kaiba,
-## against 0 and 0 with the guard in.
+## same variant and this same cell, 60-frame window: 70 null-call errors at :2267 on yugi and 70 at
+## :2289 on kaiba; with the guard in, the same two runs give 0 null-call errors, 0 SCRIPT ERROR and
+## 60 draws each, and the screen finishes instead of aborting mid-function.
 ##
 ## ARGUMENTS
 ##   --shots=DIR    save pictures there (the cell saves its own; it never uses --shot)
