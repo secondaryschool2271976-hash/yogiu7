@@ -25,6 +25,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	Assets.lang = "a"
 	Online.play_online_this_session = false
 	Online.force_launch_prompt = true
 	var launcher: Node = load("res://scenes/launcher/launcher.gd").new()

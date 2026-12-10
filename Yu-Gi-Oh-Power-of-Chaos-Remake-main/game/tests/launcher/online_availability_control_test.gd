@@ -16,11 +16,11 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	Assets.lang = "a"
 	Online.force_launch_prompt = true
 	var launcher: Node = load("res://scenes/launcher/launcher.gd").new()
 	get_tree().root.add_child(launcher)
 	await get_tree().process_frame
-	Assets.lang = "a"
 	var prompt: Node = launcher.get("_online_launch_prompt")
 	var no_button: Button
 	for button: Button in _buttons(prompt):
