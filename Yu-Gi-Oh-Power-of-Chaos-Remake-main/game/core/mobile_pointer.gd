@@ -1121,10 +1121,13 @@ func _scroll_control(node: Node, point: Vector2) -> Node:
 func _within_slop(point: Vector2) -> bool:
 	return (_scene_point(point) - _scene_point(_start)).length() < TAP_SLOP
 
-## Where a tap lands: the press point when the finger stayed inside the slop (it only jittered), so a roll onto the
-## next card never selects that card; otherwise the lift point, as before.
+## Where a tap lands: the PRESS point, unless the gesture became a scroll. TAP_SLOP is not the test,
+## because it is not the threshold that decides the gesture: a card in a duel ignores every move under
+## 32 px (see the move handler), so a thumb that drifts between 16 and 32 px is still making a tap -
+## and aiming it at the lift point put the tap on the neighbouring card. A real drag never reaches
+## here: the release branch takes `_drag_starting` first and drops at `_target`.
 func _tap_point() -> Vector2:
-	return _start if _within_slop(_target) else _target
+	return _target if _scrolling else _start
 
 func _scroll_drag(point: Vector2) -> bool:
 	if _scroll_kind == "" or not is_instance_valid(_scroll_node): return false
