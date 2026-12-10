@@ -511,6 +511,33 @@ reading a cell:
 - The engine's own activation flow: chain building, chain responses, timing windows, triggers firing from real
   summons or battles, UI prompts and animations.
 
+Two coverage blind spots, found 2026-12-10, both instrument facts and not card facts:
+
+- **No cell in the corpus had ever driven a losing battle from p1's seat, and any cell that does measures the AI.** On
+  p1's seat the battle machine does not fight the declaration: `duel_port_m.gd:1674-1690`, `f572340` state 2,
+  `if p != 0 and not hot_seat:` asks the engine's own AI (`f57eb90(0)`), and either cancels the attack (`0x8035`,
+  state back to 0, return 0) or fights the AI's own target from `0xa1344c`. A losing attack is one the AI declines, so
+  it reads as "the declaration landed and nothing happened"; a winning attack from the same seat resolves, which is why
+  a p1 witness can look clean. Measured both ways on one board: the same losing p1 attack cancelled with the flag
+  absent and resolved with `hot_seat: true` (`ST_NATIVE attack result lp0=8000 lp1=7200 a114c0=0x31 p0field0=2708
+  p1field0=0`). **Every p1-seat battle cell in the corpus therefore measures the AI's judgement, not the declaration,
+  unless the cell sets `hot_seat`.** p0 never takes that branch, so a p0-seat cell measures the declaration, and the
+  attacker's seat is part of what a battle cell declares.
+- **The corpus can only declare an attack from a main phase, so a second attack is not measurable at all.** Both
+  attack ops enter the Battle Phase themselves and then refuse to run from the phase they just entered: `attack`
+  (`duel_harness.gd:10076`) and `direct_attack` (`:9968`) both guard `ph2 != 2 and ph2 != 4`, which are `PHASE_M1` and
+  `PHASE_M2` (`duel/core/custom_duel_ops.gd:6-11`), while after one attack the phase register reads 3, `PHASE_BP`. That
+  3 is the engine's own advance, measured live (`direct_attack entry ... phase=2 turn=2`, then `direct_attack f5 ...
+  phase=3 turn=2` five frames later, before any declaration), and nothing on the attack route writes the phase bits: the
+  only `0xa133f2` phase writes in the harness belong to the `phase`, `turn` and menu steps (`:6288`, `:6655`, `:6848`,
+  `:6899`, `:6947`). `attack_declare` (`:5023`) is not a battle route, it calls `CustomCardEffects.on_attack_declare` and
+  idles. A second attack from inside the Battle Phase is legal in the game and no op can declare one, so a card whose
+  clause needs one cannot be measured by this rig at all: 3704's second attack is unmeasured for this reason, and it is
+  not red.
+- **A 300-frame attack step does not finish inside a 100 s call under llvmpipe.** Reported by the corpus lane,
+  2026-12-10, on the sweep files: the step runs past the per-call cap, the file comes back with no CELL line, and that
+  reads as a hang rather than as a slow cell. Run one file per call and treat a missing CELL line as unmeasured.
+
 ## Prompts need a display (xvfb), not headless
 
 `res://tests/level_line_with_tier_cell.tscn` is one of these: under `--headless` it never finishes and a lane loses time to a red that is only an invocation. Run it under xvfb with a display, the same way as a prompt cell.
