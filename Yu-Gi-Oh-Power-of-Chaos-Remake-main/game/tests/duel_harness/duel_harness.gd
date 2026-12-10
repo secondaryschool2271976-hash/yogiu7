@@ -4220,6 +4220,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_decl_dlg = true
 					if _ak in DECL_LIST_KEYS:
 						_decl_list = true
+	# FIX 2026-12-10: the per-cell prompt counters are reset BEFORE the pre-act snapshot below. They used to be
+	# cleared after it (after _check_act_kind_known), so p0.dlgseen / p0.listloc / p0.listcount read the PREVIOUS cell's
+	# value in the "before" snapshot and a live key was reported as already holding its expected value (UNMEASURED).
+	_dlg_seen = 0
+	_prompt_log = []
 	_pre_expect.clear()
 	_no_delta_keys.clear()
 	var _ex_pre: Dictionary = sc.get("expect", {}) if typeof(sc.get("expect")) == TYPE_DICTIONARY else {}
@@ -4269,9 +4274,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		failures += 1
 		return
 	_check_act_kind_known(act_kind)
-	_dlg_seen = 0
 	_auto_implicit = false
-	_prompt_log = []
 	_list_edge_logged = false
 	_no_dialog = bool(act.get("expect_no_dialog", sc.get("expect_no_dialog", false)))
 	_no_dialog_consulted = false
