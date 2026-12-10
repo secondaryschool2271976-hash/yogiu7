@@ -13352,6 +13352,24 @@ func _query(duel, q: String) -> Variant:
 				if parts[2].begins_with("has:"):
 					return st_hit
 				return null
+			# "fspell" IS THE FIELD SPELL ZONE, NOT A PILE (2026-12-10). LOC fspell=10 is a pile no fixture
+			# fills, so a Field Spell plainly in zone 10 read pN.fspell.has:false and pN.fspell.count 0 -
+			# measured RED in zz_fspell_zone_reader.json before this line existed. Read zone 10.
+			if parts[1] == "fspell":
+				var fs_n: int = 0
+				var fs_hit: bool = false
+				var fs_want: int = -1
+				if parts[2].begins_with("has:"):
+					fs_want = int(parts[2].substr(4))
+				if CustomDuelOps.zone_idx(duel, p, 10) != 0:
+					fs_n = 1
+					if fs_want >= 0 and CustomDuelOps.zone_id(duel, p, 10) == fs_want:
+						fs_hit = true
+				if parts[2] == "count":
+					return fs_n
+				if parts[2].begins_with("has:"):
+					return fs_hit
+				return null
 			var loc: int = LOC[parts[1]]
 			if parts[2] == "count":
 				return CustomDuelOps.pile_count(duel, p, loc)

@@ -1,0 +1,34 @@
+{
+ "scenarios": [
+  {
+   "name": "FIELD-SPELL ZONE READER (not a card cell): a Field Spell activated from the hand lands in zone 10 and reads as p0.fspell.has:3292 and p0.fspell.count 1",
+   "lang": "e",
+   "hand": [
+    [
+     3292
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3292,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.fspell.has:3292": true,
+    "p0.fspell.count": 1
+   },
+   "note": "THE FIELD-SPELL ZONE READER'S OWN CELL, with a DELTA so it measures rather than reads the board: the Field Spell starts in the hand, the activation puts it into zone 10, and both keys are false/0 before the act. It asserts nothing about the card's effect. Written BEFORE the reader was fixed: pN.fspell.count/pN.fspell.has fell through to the generic pile reader with LOC fspell=10, a pile no fixture fills, so a Field Spell plainly in zone 10 read count 0 and has:false. RED on that tree is the defect; GREEN after the reader reads zone 10. This is the zone the Skyscraper and Necrovalley work lives in, which is why a reader answering about the wrong pile matters here."
+  }
+ ]
+}
