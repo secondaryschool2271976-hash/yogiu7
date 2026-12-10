@@ -47,6 +47,8 @@ var google_auth_enabled := false
 var presence_connected := false
 ## Session-only answer to the launch prompt. No persistence: each launch asks again.
 var play_online_this_session := false
+## Test-only opt-in for asserting the launch prompt in a headless run.
+var force_launch_prompt := false
 var startup_prompt_dismissed := false
 var matchmaking_active := false
 var matchmaking_game := ""

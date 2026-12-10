@@ -194,7 +194,7 @@ func _ready() -> void:
 
 
 func _show_online_launch_prompt() -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" and not Online.force_launch_prompt:
 		return
 	_online_launch_prompt = CanvasLayer.new()
 	_online_launch_prompt.layer = 110
