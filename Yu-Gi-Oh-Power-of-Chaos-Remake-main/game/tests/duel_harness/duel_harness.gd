@@ -6399,7 +6399,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  !! core_hand_action REFUSED: the act declares neither pile_card nor a pile_i context, so it cannot address a card in pile %d - a guessed index would measure another card" % _ploc)
 			return
 		var cidx: int = CustomDuelOps.pile_idx(eng, p, _ploc, cpi)
-		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		# `turn_p` names the turn player the act runs in. Without it the act inherited whatever side the setup left as
+		# turn player, so a cell that summons FOR player 1 ran the summon in player 0's turn - the response pass then
+		# never offered the defender's Trap and the cell read "no window" for a reason that had nothing to do with a card.
+		var _hact_tp: int = int(act.get("turn_p", eng.m.u8(0xa133f2) & 1)) & 1
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | _hact_tp | (int(act.get("phase", 2)) << 1))
 		var cmask: int = eng.f570450(p, cpi, cidx)
 		print("  CMENU p=%d idx=%d id=%d lvl=%d skind=%d mask=0x%x normal=%s set=%s ss=%s" % [p, cidx, CustomDuelOps.raw_id(eng, cidx), (eng.f401a20(cidx) >> 25) & 0xf, eng.f541950(cidx), cmask, str((cmask & 1) != 0), str((cmask & 0x10) != 0), str((cmask & 0xc00) != 0)])
 		# expect_mask_has / expect_mask_not on the HAND menu (same keys and counting as the zone menu below). The mask
@@ -6517,10 +6521,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var st1: int = eng.m.u8(0xa1340d)
 						print("   PICK %d fr=%d st %d -> %d a114a8=%x a13408=%x a13406=%x" % [pi, fr, st0, st1, eng.m.u32(0xa114a8), eng.m.u32(0xa13408), eng.m.u16(0xa13406)])
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
-						if st1 != st0 or st1 == 0:
+						# A PICK IS CONSUMED ONLY WHEN THE STEP MOVED BECAUSE OF IT. State 6 detects a three-Tribute
+						# requirement and moves to 0x60 (the THIRD Tribute) WITHOUT taking the click that got it there,
+						# so advancing on any change spent the third pick on the pass-through and left the cell stalled at
+						# 0x60 with two tributes paid and the third never named - which reads exactly like a rules wall.
+						# Measured 2026-12-10 on 2500 (Obelisk), picks z0/z1/z2: `PICK 2 fr=2 st 6 -> 96` and then nothing.
+						var pass_through: bool = (st0 == 6 and st1 == 0x60)
+						if (st1 != st0 and not pass_through) or st1 == 0:
 							pi += 1
 							pk["_n"] = 1
 					elif answered and pi >= picks.size():
+						# A WINDOW THAT OPENS AFTER THE SUMMON IS ANSWERED HERE, inside the act boundary. The response
+						# pass runs after the last pick, so a set Trap's window appears 20+ frames after the tribute
+						# question, not on the frame the question is answered. Left open, it was answered at CELL END,
+						# which is AFTER this act's _check_expect - so a cell asserting "no window opened" read green on
+						# a tree where the window had opened and simply had not been answered yet. That is the exact
+						# false green this act shape has to be able to fail on.
+						if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+							print("   DIALOG3 fr=%d %s -> %d" % [fr, str(duel.dialog_open).substr(0, 160), int(act.get("dlg_answer", 1))])
+							_decl_consumed_dlg += 1
+							_answer(duel, int(act.get("dlg_answer", 1)))
+							_idle(duel, 4000)
 						# Only re-enter the hand-action state machine while it is actually mid-action (step != 0).
 						# A prompt issued by the native chain (a set trap held by the defender) leaves step 0, and
 						# re-entering f53a400 there re-ran the hand slot with a stale index and dropped the NEXT
@@ -9038,6 +9059,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var at_ans: int = int(act.get("dlg_ans", 1))
 				print("  AT DLG f%d msg=%s -> %d" % [at_f, str(duel.dialog_open.get("msg", -1)), at_ans])
 				at_dlg_msgs.append(int(duel.dialog_open.get("msg", -1)))
+				# LOGGED, not only printed: _prompt_log is what the dlg.* readers count, and this branch answers the
+				# engine directly (duel.answer_dialog) instead of going through _answer, so before this line an
+				# auto_turn cell had NO producer for "a window opened" and a "no prompt" claim here could not be
+				# falsified by the cell that made it.
+				_log_prompt(duel, "dlg")
 				duel.answer_dialog(at_ans)
 			elif at_lst:
 				duel.set_frame_input(0, 0, {}, -1)
