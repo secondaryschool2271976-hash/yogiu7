@@ -125,6 +125,40 @@ STAGE = OUT / f"v{CODE}-project"
 DATA = OUT / "spanish-data"
 
 
+# ERROR lines that are expected and harmless, matched on the message and never on a path: the
+# diagnostics name temp directories that change every build. An entry applies only when every
+# fragment of it appears in the line, and every line it lets through is printed as ALLOWED, so a
+# suppression is never silent and a new unexpected ERROR still stops the build.
+BENIGN_ERRORS = {
+    "missing audio table: this run boots without game data on purpose": (
+        "ERROR: audio: ",
+        "is missing; the native audio table stays empty",
+    ),
+}
+
+
+def allowed_error(line):
+    """Name of the BENIGN_ERRORS entry this log line matches, or None."""
+    for name, fragments in BENIGN_ERRORS.items():
+        if all(fragment in line for fragment in fragments):
+            return name
+    return None
+
+
+def log_problems(text):
+    """ERROR / SCRIPT ERROR lines in a run log, minus the ones BENIGN_ERRORS lets through."""
+    problems = []
+    for line in text.splitlines():
+        if "SCRIPT ERROR" not in line and "ERROR:" not in line:
+            continue
+        name = allowed_error(line)
+        if name:
+            print(f"ALLOWED: {line.strip()} - known benign, {name}", flush=True)
+        else:
+            problems.append(line)
+    return problems
+
+
 def run(command, log, cwd=None, bootstrap=False):
     result = subprocess.run(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
@@ -132,8 +166,10 @@ def run(command, log, cwd=None, bootstrap=False):
     except UnicodeDecodeError:
         text = result.stdout.decode("cp1252")
     (OUT / log).write_text(text, encoding="utf8")
-    if result.returncode or (not bootstrap and ("SCRIPT ERROR" in text or "ERROR:" in text)):
-        raise RuntimeError(f"{log}: {text[-5000:]}")
+    problems = [] if bootstrap else log_problems(text)
+    if result.returncode or problems:
+        detail = "".join(f"{line}\n" for line in problems[-20:])
+        raise RuntimeError(f"{log}: {detail}{text[-5000:]}")
     print("PASS", log, flush=True)
     return text
 
