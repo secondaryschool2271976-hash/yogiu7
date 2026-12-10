@@ -653,7 +653,8 @@ func _k_fusion_consume(e: int) -> int:
 		issue(_k_opcode(e, 0x5a), 0, i, 0)
 		m.set_u32(0xa0fb0c + cursor * 4, m.u32(_k_zone(p, i)) & 0xfff)
 		if s16(effect_card_id(m.u16(e))) == 0x60b:
-			f54e340(p, i, 1)
+			# Fusion Gate 1547 (0x60b): the Fusion Materials are removed from play, so this removal banishes.
+			f54e340(p, i, 1, DuelMem.REMOVE_BANISH)
 		else:
 			f54ec80(p, i)
 	return 100

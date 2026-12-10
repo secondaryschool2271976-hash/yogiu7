@@ -1686,7 +1686,9 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			else:
 				ok = f545e70(cur_p, cur_i) == int({0x5ec: 4, 0x5ed: 3, 0x5ee: 5, 0x5ef: 6}.get(effect_card_id(index), 0))
 			if ok and f579890() != 0:
-				f54e340(cur_p, cur_i, 0)
+				# Summon material off the field. Whether this material buries or is banished is not named in this
+				# patch, so it keeps the historical range rule explicitly rather than silently.
+				f54e340(cur_p, cur_i, 0, DuelMem.REMOVE_KEEP_RANGE)
 				_l_summon_step()
 			return 0
 		0x34, 0x37, 0x48, 0x3e:

@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "f54e340 DESTINATION, engine route: a real card removed through the engine's own field removal lands where the primitive decides, and today that is the banished pile",
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "route": "engine"
+   },
+   "expect": {
+    "p0.banish.has:2657": true,
+    "p0.grave.has:2657": false
+   },
+   "note": "2657 is a real card of this pack (internal ids run 1924..3916) with no prompt of its own, so the board is the primitive alone. f54e340 (duel_port_g.gd:604) picks its destination op from a card-id range: ids outside 1920..1999 get 0x7b/0x7c, which f548060/f548140 handle as field-to-BANISH. This cell states that behaviour so a change to it is visible: patch 1 (explicit destination intent, no default changed) must leave it green, and patch 2 (the no-intent default buries) must turn it red on both keys before this expectation is updated."
+  },
+  {
+   "name": "banish_zone CONTROL: the port's own banish primitive must keep banishing when the default changes - this is the arm that catches a range flip",
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "route": "custom"
+   },
+   "expect": {
+    "p0.banish.has:2657": true,
+    "p0.grave.has:2657": false
+   },
+   "note": "route custom is CustomDuelOps.banish_zone, a banish by definition, and after patch 1 it says so explicitly instead of inheriting the range rule. If a later change to f54e340's default, or a flip of the id-range test, starts burying cards here, this cell goes red and the port's banish primitive is broken. Green before patch 1, between the patches, and after patch 2."
+  }
+ ]
+}

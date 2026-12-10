@@ -601,14 +601,26 @@ func _g_find_list_command(p: int, id: int, count_offset: int, list_offset: int, 
 	return -1
 
 ## FUN_0054e340: excluye una carta del campo, distinguiendo fichas y modos.
-func f54e340(p: int, z: int, mode: int) -> int:
+## `dest` is the caller's intent (DuelMem.REMOVE_*). The op that decides the pile used to be chosen here alone, from
+## the card-id range, so a caller could not say where its card should go. REMOVE_KEEP_RANGE is that historical rule,
+## kept as the default so this parameter changes no behaviour; a caller that knows says REMOVE_BANISH or
+## REMOVE_GRAVE. The range rule in this pack sends every id outside 1920..1999 (that is, every card but 1924 Ojama
+## Token) to the banished pile - see the removal-destination row.
+func f54e340(p: int, z: int, mode: int, dest: int = DuelMem.REMOVE_KEEP_RANGE) -> int:
 	var zone := DuelMem.zone(p & 1, z)
 	var index := m.u16(zone) & 0xfff
 	if index == 0 or (m.u16(zone + 0x90) & 4) != 0:
 		return 0
 	m.set_u16(zone + 0x90, m.u16(zone + 0x90) | 4)
 	var id := effect_card_id(index)
-	var op := (0x7b if mode == 0 else 0x7c) if id < 0x780 or id > 1999 else 0x79
+	var op: int
+	match dest:
+		DuelMem.REMOVE_BANISH:
+			op = 0x7b if mode == 0 else 0x7c
+		DuelMem.REMOVE_GRAVE:
+			op = 0x79
+		_:
+			op = (0x7b if mode == 0 else 0x7c) if id < 0x780 or id > 1999 else 0x79
 	issue((0x8000 if p != 0 else 0) | op, z, 1, 0)
 	if z < 5:
 		f54ca50(p, z, 1)

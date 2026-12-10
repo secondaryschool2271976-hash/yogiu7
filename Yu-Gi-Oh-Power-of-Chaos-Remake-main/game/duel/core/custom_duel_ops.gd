@@ -3341,7 +3341,7 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	if is_joey(duel):
 		duel.f5778f0(p, z, 1 if face_down else 0)
 	else:
-		duel.f54e340(p, z, 1 if face_down else 0)
+		duel.f54e340(p, z, 1 if face_down else 0, DuelMem.REMOVE_BANISH)
 	clear_zone_state(duel, p, z)
 	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)

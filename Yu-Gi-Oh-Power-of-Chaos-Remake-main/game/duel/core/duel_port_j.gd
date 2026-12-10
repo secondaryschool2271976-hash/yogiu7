@@ -288,7 +288,8 @@ func f55df90(e: int) -> int:
 					m.set_u16(e + 14, m.u16(card) & 0xfff)
 					f54e640(target, z, 0)
 					f54ef30(target, m.u16(e + 14))
-					f54e340(target, z, 0)
+					# 1157/1158 (0x485/0x486): printed "destroy it and banish it from play", so this removal banishes.
+					f54e340(target, z, 0, DuelMem.REMOVE_BANISH)
 					var id: int = effect_card_id(m.u16(e)) & 0xffff
 					if id == 0x485 and ctype(m.u16(e + 14)) < 0x15:
 						var selected_id: int = effect_card_id(m.u16(e + 14))

@@ -762,8 +762,12 @@ func f555d00(e: int) -> int:
 func f555e20(e: int) -> int:
 	var p := m.u8(e + 8)
 	var z := m.u8(e + 9)
-	f54e340(m.u8(e + 6), m.u8(e + 7), 0)
-	f54e340(p, z, 0)
+	# The two stored targets of one descriptor. This is the removal a revival link uses when its card leaves the
+	# field, and the printed text of the cards that reach it says DESTROY - but the intent is not named in this
+	# patch: naming it here would move that board, and this patch moves nothing. It keeps the historical range rule
+	# and the next patch's default is what changes it.
+	f54e340(m.u8(e + 6), m.u8(e + 7), 0, DuelMem.REMOVE_KEEP_RANGE)
+	f54e340(p, z, 0, DuelMem.REMOVE_KEEP_RANGE)
 	return 0
 
 ## FUN_00555e60: retira objetivo visible y añade su carta como equipo.
