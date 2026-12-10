@@ -1656,6 +1656,17 @@ func _hub_status_alignment() -> HorizontalAlignment:
 	return HORIZONTAL_ALIGNMENT_LEFT
 
 
+## A single viewport for a tab's flowing content. Tabs that already size their
+## own lists keep their existing layout. The tab strip stays above this viewport.
+func _add_page_scroll() -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = "HubPageScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hub_content.add_child(scroll)
+	return scroll
+
+
 func _clear_hub_content() -> void:
 	for c in _hub_content.get_children():
 		c.queue_free()
@@ -2836,10 +2847,11 @@ func _open_profile_by_id(target_id: String) -> void:
 func _build_profile_view() -> void:
 	if _viewing_profile.is_empty() or str(_viewing_profile.get("playerId", Online.player_id)) == Online.player_id:
 		_viewing_profile = _merge_self_profile_with_local(_viewing_profile)
+	var page := _add_page_scroll()
 	_profile_container = VBoxContainer.new()
-	_profile_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_profile_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_profile_container.add_theme_constant_override("separation", 8)
-	_hub_content.add_child(_profile_container)
+	page.add_child(_profile_container)
 	_render_profile_contents()
 
 
@@ -3212,23 +3224,18 @@ func _render_profile_contents() -> void:
 	var start_idx: int = _profile_page * CARDS_PER_PAGE
 	var end_idx: int = mini(start_idx + CARDS_PER_PAGE, _profile_card_ids.size())
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_profile_container.add_child(scroll)
-
 	if _profile_card_ids.is_empty():
 		var emp := Label.new()
 		emp.text = _t("no_cards_yet")
 		emp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		scroll.add_child(emp)
+		_profile_container.add_child(emp)
 	else:
 		var grid := GridContainer.new()
 		grid.columns = 3
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_theme_constant_override("h_separation", 6)
 		grid.add_theme_constant_override("v_separation", 6)
-		scroll.add_child(grid)
+		_profile_container.add_child(grid)
 		for i in range(start_idx, end_idx):
 			var cid: int = _profile_card_ids[i]
 			var is_deck_list: bool = is_self or not peer_entries.is_empty()
@@ -3446,24 +3453,16 @@ func _ban_text() -> String:
 
 # --- Tab 5: Global World Chat & Private Friend DM Modal ---
 
-func _build_chat_view() -> void:
-	_build_chat_into(_hub_content)
-
-
-func _build_chat_into(parent: Control) -> void:
-	_global_chat_scroll = ScrollContainer.new()
-	_global_chat_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_global_chat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	parent.add_child(_global_chat_scroll)
-
+func _build_chat_into(body: VBoxContainer) -> void:
 	_global_chat_list = VBoxContainer.new()
 	_global_chat_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_global_chat_list.add_theme_constant_override("separation", 6)
-	_global_chat_scroll.add_child(_global_chat_list)
+	body.add_child(_global_chat_list)
 
+	# Keep the composer available while the activity and messages scroll together.
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
-	parent.add_child(bar)
+	_hub_content.add_child(bar)
 
 	_global_chat_input = LineEdit.new()
 	_global_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4262,24 +4261,21 @@ func _section_head(title: String, sub: String) -> VBoxContainer:
 
 
 func _build_activity_view() -> void:
+	_global_chat_scroll = _add_page_scroll()
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	_global_chat_scroll.add_child(body)
+
 	var feed := PanelContainer.new()
-	feed.custom_minimum_size = Vector2(0, 330)
 	feed.add_theme_stylebox_override("panel", _make_box(Color(0.055, 0.075, 0.17, 0.96), Color(DialogTheme.CYAN, 0.35), 10, 1, 10))
-	_hub_content.add_child(feed)
+	body.add_child(feed)
 	var fv := VBoxContainer.new()
 	fv.add_theme_constant_override("separation", 6)
 	feed.add_child(fv)
 	fv.add_child(_section_head(_t("activity_title"), _t("activity_sub")))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	fv.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
-	scroll.add_child(list)
-	list.add_child(_empty_line("chat_empty"))
-	_build_chat_into(_hub_content)
+	fv.add_child(_empty_line("chat_empty"))
+	_build_chat_into(body)
 
 
 func _feed_row(r: Variant) -> Control:
