@@ -9,9 +9,14 @@ extends Node
 ##   - a stall: a frame where neither position nor scale moved, with a moving frame on BOTH
 ##     sides of it. MEASURED BEFORE THE SUB-TICK DRAW: 1 (frame 6, mid fly-in, tick 4 drawn twice).
 ##     MEASURED AFTER: 0, steps 37.1 36.1 34.1 32.1 28.0 24.1 19.0 14.0. Asserted: == 0.
-##   - a pop: a scale change of 0.5 or more in one frame. Measured 1 (1.000 -> 0.250 between
-##     frames 8 and 9). Asserted: scale_pops >= 1.
-##   - motion window: the frames that moved at all. Measured 7 of 59. Asserted: moved <= 10.
+##   - a pop: a scale change of 0.5 or more in one frame. Measured 0 INSIDE THE FLIGHT: the one
+##     scale change in the window (1.000 -> 0.250 between frames 8 and 9) is the handover to the
+##     zone's placed card, a different object, so it is not a pop and not counted. Asserted:
+##     scale_pops == 0. (The earlier "1" and "7 of 59" were read off a 60-frame window in which
+##     only 9 frames carry the flying sprite at all; the other 51 are the placed card sitting
+##     still, which is what the effect looks like after the flight, not choppiness. Withdrawn.)
+##   - motion window: the frames that moved at all, counted inside the flight's own window.
+##     Measured 8 of 8 steps moved over 9 samples. Asserted: moved >= samples - 3.
 ## Second arm, "is it general": a flip runs at 1/FLIP_SLOW (0.4545) instead of 1/ANIM_SLOW (0.8), so
 ## if the cause is the fractional animation clock the duplicated draws must appear at the flip's own
 ## cadence. MEASURED BEFORE THE SUB-TICK DRAW: 18 advance() calls for 8 animation frames, 8 ticks,
