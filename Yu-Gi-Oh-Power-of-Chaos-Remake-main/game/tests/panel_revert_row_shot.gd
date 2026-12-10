@@ -2,14 +2,18 @@ extends Node
 ## Photographs the launcher settings panel with the revert row present, on a 540x960 canvas, so the
 ## row can be judged as a player sees it: the whole screen at viewing distance, dim included.
 ##
-##   godot --path game --resolution 1080x1920 res://tests/panel_revert_row_shot.tscn -- \
-##       --png=/downloads/press_neighbour/panel_540x960_ar.png --lang=a --mobile=true
+##   godot --path game res://tests/panel_revert_row_shot.tscn -- \
+##       --png=/downloads/panel_shots/phone_a.png --lang=a --mobile-controls=true --canvas=540x960
 ##
-## The canvas is forced with content_scale_size, not the window: a window resize alone leaves the
-## canvas at 800x600 and the measurement is of the wrong shape.
+## The canvas has to be forced two ways at once: the window size in pixels and content_scale_size.
+## content_scale_size alone left the canvas at 1200x960 (the project's window override) and the
+## phone shot was a desktop-shaped panel with mobile controls; a window resize alone leaves it at
+## 800x600. --mobile-controls=true is read by the panel itself (Paths.cmdline_value), not here, so
+## it has to be on the command line; --mobile is only kept for old invocations and does nothing.
 
 var _png := ""
 var _lang := "a"
+var _canvas := Vector2i(540, 960)
 var _mobile := false
 var _wait := 3.0
 var _t := 0.0
@@ -25,12 +29,19 @@ func _ready() -> void:
 			_lang = arg.trim_prefix("--lang=")
 		elif arg == "--mobile=true":
 			_mobile = true
+		elif arg.begins_with("--canvas="):
+			var parts := arg.trim_prefix("--canvas=").split("x")
+			if parts.size() == 2:
+				_canvas = Vector2i(int(parts[0]), int(parts[1]))
 		elif arg.begins_with("--wait="):
 			_wait = float(arg.trim_prefix("--wait="))
 	Assets.lang = _lang
 	Online.server_url = "http://127.0.0.1:9"
 	Online.startup_prompt_dismissed = true
-	get_tree().root.content_scale_size = Vector2i(540, 960)
+	# El lienzo se fija por los dos lados: la ventana en pixeles y el content_scale. Solo con el
+	# content_scale el lienzo se quedaba en 1200x960 y la foto era un panel de escritorio.
+	get_window().size = _canvas * 2
+	get_tree().root.content_scale_size = _canvas
 	SaveData.data["pre_unlock"] = {}
 	_menu = load("res://scenes/launcher/launcher.gd").new()
 	add_child(_menu)
@@ -55,7 +66,7 @@ func _process(delta: float) -> void:
 	controls._open_panel(true)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	print("SHOT canvas=%s mobile=%s lang=%s snapshot=%s" % [str(get_viewport().get_visible_rect().size),
+	print("SHOT canvas=%s want=%s mobile=%s lang=%s snapshot=%s" % [str(controls._screen()), str(_canvas),
 			str(controls._mobile_controls()), _lang, str(SaveData.has_unlock_snapshot())])
 	var panel: Rect2 = controls._panel_rect()
 	var rev: Rect2 = controls._revert_rect()

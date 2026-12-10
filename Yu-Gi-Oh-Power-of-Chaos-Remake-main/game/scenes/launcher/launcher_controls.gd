@@ -1285,17 +1285,21 @@ func _draw_panel() -> void:
 	var ydc_exp_hot := _hover == "export_ydc" or (_focused_row == _backup_row() and _backup_choice == "export_ydc")
 	_label_mid(_tr("نسخ احتياطي", "Respaldo", "Backup"), Vector2(r.position.x + 36, export_box.get_center().y), 16, GOLD_LIGHT)
 	_round_rect(export_box, STONE, 7, CYAN if export_hot else Color(CYAN, 0.35))
-	var export_label := _tr("حفظ الورق على جهازك", "Guardar al equipo", "Save cards to device")
+	var labels := backup_labels()
+	var export_label: String = labels[0]
 	_label_wrapped(export_label, export_box, 10, GOLD_LIGHT)
 	_round_rect(import_box, STONE, 7, CYAN if import_hot else Color(CYAN, 0.35))
-	var import_label := _tr("استرداد الورق من جهازك", "Cargar del equipo", "Load cards from device")
+	var import_label: String = labels[1]
 	_label_wrapped(import_label, import_box, 10, GOLD_LIGHT)
 	_round_rect(ydc_box, STONE, 7, GOLD if ydc_hot else Color(CYAN, 0.35))
-	var ydc_label := "Import .ydc"
-	_label_mid(ydc_label, ydc_box.get_center() - Vector2(_font.get_string_size(ydc_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x / 2.0, 0), 10, GOLD_LIGHT)
+	# Las cuatro pastillas de Respaldo envuelven su texto por palabras: a 10 px "Import .ydc" mide
+	# 65.0 y la pastilla 63.25 en el movil, asi que iba 1.75 px fuera de su borde. Envolver las dos
+	# de .ydc como las otras dos deja las cuatro a dos lineas y al mismo cuerpo, sin mover nada.
+	var ydc_label: String = labels[2]
+	_label_wrapped(ydc_label, ydc_box, 10, GOLD_LIGHT)
 	_round_rect(ydc_exp_box, STONE, 7, GOLD if ydc_exp_hot else Color(CYAN, 0.35))
-	var ydc_exp_label := "Export .ydc"
-	_label_mid(ydc_exp_label, ydc_exp_box.get_center() - Vector2(_font.get_string_size(ydc_exp_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x / 2.0, 0), 10, GOLD_LIGHT)
+	var ydc_exp_label: String = labels[3]
+	_label_wrapped(ydc_exp_label, ydc_exp_box, 10, GOLD_LIGHT)
 	if _has_revert_row():
 		var revert_box := _revert_rect()
 		var revert_hot := _hover == "revert_unlock" or _focused_row == _revert_row()
@@ -1344,6 +1348,14 @@ func option_values() -> Array:
 		back_label,
 		"العربية" if Assets.dub_lang() == "a" else "English"]
 	return values
+
+
+## Las cuatro etiquetas de la fila Respaldo, en el idioma activo. Getter de solo lectura, igual
+## que option_values(): el panel dibuja lo que devuelve y la celda mide lo que se dibuja.
+func backup_labels() -> Array:
+	return [_tr("حفظ الورق على جهازك", "Guardar al equipo", "Save cards to device"),
+		_tr("استرداد الورق من جهازك", "Cargar del equipo", "Load cards from device"),
+		"Import .ydc", "Export .ydc"]
 
 
 ## Selector: valor centrado entre dos chevrones que indican que se puede cambiar.
