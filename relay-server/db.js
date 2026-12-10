@@ -85,6 +85,16 @@ class JsonStore {
       this.state.meta[migrationKey] = "2026-12-10";
       this._persist();
     }
+    // Reverse the closed-by-default migration once. This opens all existing closed settings,
+    // including any a player chose after the earlier migration. Later changes are kept.
+    const reopenKey = "migration:allow_copy_reopened_2026_12_10";
+    if (!this.state.meta[reopenKey]) {
+      for (const p of Object.values(this.state.players)) {
+        if (p && typeof p === "object") p.allowCopy = true;
+      }
+      this.state.meta[reopenKey] = "2026-12-10";
+      this._persist();
+    }
   }
 
   async getMeta(key) {
@@ -142,9 +152,9 @@ class JsonStore {
       collection: {},
       stats: defaultStats(),
       allCardsUnlocked: false,
-      // Copying another player's deck starts closed. The owner opens it from the hub's settings tab;
+      // Copying another player's deck starts open. The owner closes it from the hub's settings tab;
       // a missing or unreadable value reads closed everywhere (see publicPlayerSummary in server.js).
-      allowCopy: false,
+      allowCopy: true,
       createdAt: now,
       lastSeenAt: now
     };
@@ -567,8 +577,8 @@ class PostgresStore {
       );
       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
-      ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT FALSE;
-      ALTER TABLE players ALTER COLUMN allow_copy SET DEFAULT FALSE;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE players ALTER COLUMN allow_copy SET DEFAULT TRUE;
       CREATE TABLE IF NOT EXISTS friendships (
         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
         player_b TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
@@ -670,6 +680,19 @@ class PostgresStore {
       )
       UPDATE players SET allow_copy = FALSE
       WHERE allow_copy = TRUE
+        AND EXISTS (SELECT 1 FROM applied)
+    `);
+    // Reverse the closed-by-default migration once. This opens all existing closed settings,
+    // including any a player chose after the earlier migration. Later changes are kept.
+    await this.pool.query(`
+      WITH applied AS (
+        INSERT INTO server_meta (key, value)
+        VALUES ('migration:allow_copy_reopened_2026_12_10', '2026-12-10')
+        ON CONFLICT (key) DO NOTHING
+        RETURNING key
+      )
+      UPDATE players SET allow_copy = TRUE
+      WHERE allow_copy = FALSE
         AND EXISTS (SELECT 1 FROM applied)
     `);
   }
