@@ -13143,11 +13143,18 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 		var dh: Array = decl_holder
 		dh[0] = row
 		_answer(duel, 1)
+		# CREDIT THE ROUTE'S OWN ROW (2026-12-10): this helper declares the row and hands it to the window, so the
+		# declared answer decided it - the same rule the pump credits at 13137/13146. Without this the settlement in
+		# _resolve_accusations charged the engine for a window the cell answered, and a zone-menu cell ("Choose an
+		# opponent Monster Zone", logged as kind dlg) printed three AUTO-ANSWERED lines beside three declare lines.
+		# Credited only here, after the row is applied, never on the declaration alone.
+		_decl_consumed_dlg += 1
 	else:
 		print("   %s list row=%d of %d declared=%s" % [route, row, n, str(rows)])
 		_sc_list_text = str(duel.list_open)
 		duel.list_close(row)
 		duel.list_gone()
+		_decl_consumed_list += 1
 	return true
 
 
