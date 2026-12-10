@@ -259,6 +259,9 @@ func f54c880(p: int, a: int, b: int, c: int) -> int:
 
 ## FUN_0054eed0: emite 0x72 con el id de la carta.
 func f54eed0(p: int, index: int, b: int) -> int:
+	if OS.get_environment("DIAG3224") != "":
+		var r72: int = f401a70(index)
+		print("DIAG3224 cmd72_issue p=%d raw_index=0x%x resolved_card=0x%x sentinel=%s" % [p, index, r72, str(r72 == 0xffff)])
 	issue((0x8000 if p != 0 else 0) | 0x72, f401a70(index), b, 0)
 	return 0
 

@@ -476,6 +476,8 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	# Carta que resuelve este eslabon (jugador, id y sitio). La necesita la negacion de los Archfiend para
 	# destruir la carta del rival cuando el motor no le da la entrada de la cadena.
 	st_src["resolving_card"] = {"p": p, "cid": cid, "loc": loc, "z": z}
+	if OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 dispatcher_resolve cid=%d p=%d loc=%d z=%d" % [cid, p, loc, z])
 	# Resoluciones en la Damage Step (p.ej. Bark of Dark Ruler 2737): Brain Controller (2523)
 	# no se dispara por los LP pagados en ellas.
 	var ds_ev: bool = str(ctx.get("event", "")) in ["damage_step", "damage_calc"]

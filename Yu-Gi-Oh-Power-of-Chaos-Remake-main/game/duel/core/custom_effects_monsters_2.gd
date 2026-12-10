@@ -1243,6 +1243,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	if cid == 3223 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Dark Neos: target 1 face-up Effect Monster; its effects are negated while you control this card
 		return CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_effect_monsters(duel).is_empty()
 	if cid == 3224 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Grand Neos: once per turn, target 1 monster the opponent controls and return it to the hand
+		if OS.get_environment("DIAG3224") != "":
+			print("DIAG3224 can_activate p=%d z=%d can_opt=%s faceup_opp=%d" % [p, z, str(CustomDuelOps.can_opt(duel, p, cid, z)), _faceup_monsters_of(duel, opp).size()])
 		return CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_monsters_of(duel, opp).is_empty()
 	if cid == 3225 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Chaos Neos: Main Phase 1, toss a coin 3 times
 		return CustomDuelOps.phase(duel) == 2 and CustomDuelOps.can_opt(duel, p, cid, z)
@@ -1804,6 +1806,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.state(duel)["darkneos"] = {"src_p": p, "src_z": z, "tgt_p": dn_p, "tgt_z": dn_z})
 		return
 	if cid == 3224 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Grand Neos
+		if OS.get_environment("DIAG3224") != "":
+			print("DIAG3224 resolve p=%d z=%d opp=%d" % [p, z, opp])
 		CustomDuelOps.mark_opt(duel, p, cid, z)
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool:
 			return pl == opp and zz < 5 and CustomDuelOps.zone_idx(d, pl, zz) != 0,

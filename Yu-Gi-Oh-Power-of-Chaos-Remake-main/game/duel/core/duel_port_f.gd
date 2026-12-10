@@ -979,6 +979,8 @@ func f53dbf0() -> int:
 
 ## FUN_0053d550: traslada efectos pendientes al bloque de resolucion.
 func f53d550() -> int:
+	if OS.get_environment("DIAG3224") != "" and (((m.u16(0xa15fce) & 1) | (m.u8(0xa15fd0) & 1)) != 0 or m.u16(0xa15fc2) != 0):
+		print("DIAG3224 transfer_route prep_bit=%d exec_bit=%d pending=%d" % [m.u16(0xa15fce) & 1, m.u8(0xa15fd0) & 1, m.u16(0xa15fc2)])
 	if (m.u16(0xa15fce) & 1) != 0:
 		return f53c2a0()
 	if (m.u8(0xa15fd0) & 1) != 0:
@@ -988,6 +990,8 @@ func f53d550() -> int:
 		# Kaiba (53fc20) devuelve el resultado de 53df70; Yugi devuelve 0.
 		var busy := f53b8b0()
 		return busy if rules_game != "yugi" else 0
+	if OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 chain_transfer count=%d" % count)
 	CustomDuelOps.clear_native_chain_cards(self)
 	m.set_u16(0xa15fc0, 0)
 	for i in count:
@@ -1377,6 +1381,8 @@ func _f_chain_advance(delta: int = 2) -> void:
 ## FUN_0053c2a0: prepara efectos, ofrece respuestas en prioridad y monta la cadena.
 func f53c2a0() -> int:
 	var state := m.u8(0xa15fce) >> 1
+	if OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 chain_resolve_pass state=%d links=%d idx=%d" % [state, m.u16(0xa15fc0), m.u8(0xa15fcf)])
 	if state == 0:
 		m.set_u16(0xa15fce, m.u16(0xa15fce) & 0xff)
 		_f_chain_advance()
@@ -1390,6 +1396,8 @@ func f53c2a0() -> int:
 			m.set_u32(0xa16080, 0)
 		if (m.u8(entry + 4) & 2) != 0:
 			m.set_u32(0xa16084, 0)
+		if OS.get_environment("DIAG3224") != "":
+			print("DIAG3224 link_resolve entry_cid=%d" % effect_card_id(m.u16(entry)))
 		f54eed0(m.u16(entry + 2) & 1, m.u16(entry), (m.u16(entry + 2) >> 4) & 0x3f)
 		m.set_u32(0xa15a44, m.u32(0xa15a44) & 0xfebfffff)
 		m.set_u16(0xa15fe4, 0)
@@ -1468,7 +1476,10 @@ func f53c2a0() -> int:
 		var player := m.u8(last + 2) & 1
 		if state == 12:
 			player = 1 - player
-		if f53bd50(last, player) == 0:
+		var _dret := f53bd50(last, player)
+		if OS.get_environment("DIAG3224") != "":
+			print("DIAG3224 s14_ret state=%d ret=%d s90=%d" % [state, _dret, m.u8(0xa16090)])
+		if _dret == 0:
 			return 1
 		if m.s8(0xa16092) < 0:
 			m.set_u16(0xa15fce, (m.u16(0xa15fce) & 0xff03) | 2)
@@ -1600,6 +1611,10 @@ func f53ca00() -> int:
 			var entry_idx := m.u16(entry)
 			var raw_id := cards.id_of(entry_idx) & 0xffff
 			var at := f56e540(entry_idx)
+			if OS.get_environment("DIAG3224") != "":
+				var diag_has_arm := CustomCardEffects.handles(raw_id)
+				var diag_branch := "native" if at >= 0 else ("custom" if diag_has_arm else "no_custom_arm")
+				print("DIAG3224 exec_entry raw_id=%d at=%d custom_arm_exists=%s branch=%s" % [raw_id, at, str(diag_has_arm), diag_branch])
 			m.set_u16(0xa15fd4, at) # ASM 53cb59: mov word ptr; 0xa15fd6 se conserva
 			if at < 0:
 				if CustomCardEffects.handles(raw_id):
@@ -2175,17 +2190,23 @@ func f53bd50(effect: int, p: int) -> int:
 				return 0
 			# Cuadro Si/No: mensaje 7 (monstruo) u 8 con el nombre de la carta (53fac0/401010).
 			var template := 7 if ((f401a20(m.u16(effect)) >> 20) & 31) < 0x15 else 8
+			if OS.get_environment("DIAG3224") != "":
+				print("DIAG3224 sino_open p=%d template=%d ans=%d" % [p, template, m.u16(0xa16178)])
 			dialog_format(template, [{"card": m.u16(effect)}])
 			f540d60(1, 0)
 			m.set_u8(0xa16090, 2)
 			return 0
 		2:
+			if OS.get_environment("DIAG3224") != "" and m.u16(0xa16178) != 0:
+				print("DIAG3224 sino_answered ans=%d" % m.u16(0xa16178))
 			if m.u16(0xa16178) != 0:
 				m.set_u16(0xa13408, m.u16(0xa13408) & 0xfffc)
 				m.set_u8(0xa16090, 10)
 				return 0
 			return 1
 		10:
+			if OS.get_environment("DIAG3224") != "":
+				print("DIAG3224 s10 f5407e0=%d a114a8=0x%x a13408=0x%x a1340a=0x%x" % [f5407e0(), m.u32(0xa114a8), m.u32(0xa13408), m.u16(0xa1340a)])
 			# 53bd50 caso 10: llama a 57a060 pero decide solo por el objeto bajo el cursor
 			# (5407e0); sin objeto, o con la tecla 2, borra la accion y el clic derecho vuelve
 			# a la pregunta Si/No (estado 1). Traza Frida 2026-10-08, comando 514.

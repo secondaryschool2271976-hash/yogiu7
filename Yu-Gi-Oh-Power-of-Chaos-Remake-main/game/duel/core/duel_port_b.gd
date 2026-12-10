@@ -178,10 +178,16 @@ func f53b960(list: int, code: int, extra: int) -> int:
 		CustomCardEffects.on_chain_link_added(self)
 	CustomDuelOps.note_activation(self, sc_pl, sc_cid)
 	var w := m.u16(e + 2)
+	if sc_cid == 3224 and OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 chain_link_added cid=%d pl=%d slot_word=0x%x list=%d" % [sc_cid, sc_pl, w, list])
 	if (w & 0x3f0) > 0xa0:
+		if sc_cid == 3224 and OS.get_environment("DIAG3224") != "":
+			print("DIAG3224 chain_link REFUSED at the 0x3f0 guard: w=0x%x" % w)
 		return w & 0x3f0
 	var at := 0xa119ec + (w & 1) * PS + ((w >> 4) & 0x3f) * 0x94
 	m.set_u8(at, m.u8(at) | 1)
+	if sc_cid == 3224 and OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 chain_link slot at=0x%x (the activation was ACCEPTED into the chain)" % at)
 	return at
 
 
@@ -229,6 +235,8 @@ func f540a70() -> int:
 ## FUN_00540d80: guarda la respuesta del dialogo (u16 en 0xa16178) y lleva el cursor a la
 ## posicion guardada en 0xa161a4/a8/ac.
 func f540d80(answer: int) -> int:
+	if OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 dlg_answer_set answer=%d" % answer)
 	m.set_u16(0xa16178, answer)
 	f53f7e0(m.u32(0xa161a4), m.u32(0xa161a8), m.u32(0xa161ac))
 	return 0

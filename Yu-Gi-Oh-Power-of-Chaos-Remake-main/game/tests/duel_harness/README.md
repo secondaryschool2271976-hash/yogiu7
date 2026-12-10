@@ -488,6 +488,13 @@ Cards are numeric internal ids or the English name of an extra card (ids 2500+).
 `expect`: queries such as `p1.lp`, `p0.field.0` (card id in zone), `p0.grave.has:81`, `p0.hand.count`.
 Duels start in Main Phase 1, turn 1; override with `"phase"`.
 
+The generic `kind: "activate"` route calls `CustomCardEffects` directly. It does not create an engine chain link,
+so a green in `hero_ign.json` proves the effect body on that setup, not menu selection or engine chain execution.
+`DIAG3224=1` enables local chain and dialog traces; leave it unset for ordinary runs. The `zone_tap` probe can
+reach the chain's response prompt but has not measured a complete player dialog click. The rig cannot reach this
+path, product status unknown. The separate `core_hand_action` `dlg_answer` helper sets `0xa13408 |= 2` by hand;
+that write is synthetic input, not evidence of what the player's button does.
+
 ### The phase field, by name
 
 `0xa133f2` bits 1-3 hold the phase. `custom_duel_ops.gd:6-11` names them: DP 0, SP 1, **M1 2**, BP 3, **M2 4**, EP 5.
