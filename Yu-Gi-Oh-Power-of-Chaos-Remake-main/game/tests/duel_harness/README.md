@@ -45,6 +45,43 @@ Three hypotheses died on this question, kept here so nobody revives them:
   fuse. The experiment that seemed to refute it earlier was corrupted: it restored a value of 0 onto a field
   that was already 0, so it tested nothing. Invalid is not negative.
 
+## A display that disagrees with the game is not proof the display is broken
+
+Measured 2026-12-10 on the Ojama Country battle cell. The panel printed a monster's printed ATK/DEF while a real
+battle resolved with that same printed pair, so the display agreed with the battle and both disagreed with the card.
+A patch was cut to make the panel print the switched pair, and it was ordered off the release line once the battle
+was measured: the panel was reading the engine live, the battle was reading the engine live, and the missing piece
+was a 2008 card absent from the field-spell table inside `f546470` (a 2005 engine's table), not a broken display.
+
+- **A fix to a displayed value is not measured until the same run shows the displayed value AND the value the game
+  acts on.** A green arm proves the display moved, not that it moved to the right place. For a battle that means the
+  applied damage in the same run, with the attacker's internal id printed first so the arithmetic is anchored to a
+  monster the cell chose: if the attacker is not the one the formula assumes, the cell is INCONCLUSIVE, not green.
+- **Rig gap: the phase plates take no press past the automatic DP->M1 advance** (hover is detected, the press does
+  nothing). `--probe-phase=N` forces the cell (5 = EP) while the turn cycle and the CPU's own attack stay the
+  product's, so a battle cell can reach a real attack without driving the plates.
+
+## The tell table: eleven lines that decide what a verdict means
+
+Each of these was measured on this rig; they are the readings that separate a verdict from an artefact.
+
+1. **An EOF-anchored hunk dies on the next append.** Anchor to a heading, not to the end of file.
+2. **A declared answer nobody consumes is a PUMP GAP, not a pass.** The trailer prints `declared=N consumed=M` for exactly this.
+3. **A red cell that says what it measures is worth more than a green that says nothing.**
+4. **Read what the log says the window OFFERED, not what ended up in the graveyard afterwards.** A resolved Spell always reaches the GY, so a graveyard line says nothing about a cost.
+5. **A RED cell with zero pump gaps and zero plain assertion failures is a SETUP GUARD, not a card.** Ten `horus_batch` cells went red on "FIELD ENTRY LOST AT SETUP" and were card findings to anyone reading only the red count.
+6. **"N reds over M complete files" counts red VERDICT LINES, not card defects.** The honest defect figure is the judged ledger.
+7. **An answer index is the position in THAT prompt's own button list, not a global yes or no.** Message 7 puts the activation at 0 and the decline at 1; H3407's own cost prompt came out NO on 0.
+8. **NEVER RAN and ran-and-found-nothing are different verdicts**, and the audit has to keep them apart.
+9. **EMPTY MODE MEANS OPT GATE.** The hook prints `mode=` from `extra.declare_mode`, and a yes/no gate carries none. Across every saved log: 26 prompt lines print `mode=list`, 2 distinct lines print an empty mode, both plain yes/no gates. An empty mode is not a malformed prompt.
+10. **THE PUMP-GAP NOUN DISCRIMINATES THE REPAIR.** "declared picks were never used" is a stale pick. "declared answers were never used" is a stale top-level `"answers": [1]` on a card that never asks a yes/no, so the activation assertion was always the measurement. Same line shape, opposite fixes.
+11. **A SWAP ARM IS JUDGED BY ITS SAME-SIDE SIBLING, never by itself.** Cells named `[SWAP: ... must fail]` carry `expect_fail` and `expect_guards` on purpose; read alone they look like red files with pump gaps.
+
+### Two repair shapes that are not interchangeable
+
+- **The one-candidate guard is real and measurable.** On 3181 Ojama Match a three-target pick opened two windows and took the third silently, with the option list shrinking from three to two. That single run proves the pick and the guard.
+- **`prompt_pick` repairs a cell that asserts an EFFECT OUTCOME. It cannot repair a cell that asserts the PROMPT SURFACE**, because the hook answers instead of the surface. Worked case: `prompt_which_twin` asserts `p0.dlgseen`, `dlgtext`, `listcount` and `listloc`, and every one collapses to nothing under the hook. Leave such a cell red and say why; a `prompt_pick` repair there deletes what the cell measures.
+
 ## THE MUTATION STEP: a green that cannot be shown red is not a green (2026-12-09)
 
 Any assertion that is new or changed gets inverted once, and the report names the exact line the inversion produced. A green that has never been shown to be able to be red is a green nobody should rely on. This is the one check the instrument cannot do for the cell author, so it belongs to the author.

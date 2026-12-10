@@ -50,3 +50,17 @@ A cell can carry two reasons; it is ranked by its worst. Full list with the reas
 ## Nothing in this list was run
 
 Every number above is a static read of the fixtures. None of it says a cell is wrong. It says which cells, by structure, cannot tell a working card from a broken one, so a reader knows where to look first.
+
+## `allow_static_expect`: 37 cells in 21 files
+
+37 cells in 21 files carry `allow_static_expect`, the bare boolean that says an unchanged value IS the claim. By act kind: `native_destroy` 9, `activate` 7, `p16_steps` 4, `field_stats` 4, `hold` 2, `st_native` 2, `ai_battle` 2, `field_banish` 2, and one each on `draw_standby`, `end_phase_tick`, `ctx_probe`, `summon_source_probe` and `prot`. They cluster in the protection rows, where a card that is NOT destroyed has no delta unless a filler dies beside it: `zz_seal_of_orichalcos_48179391` 5, `zz_battle_class_sources` 5, `zz_3916_dreadmaster` 3, `hero8_3247_nephthys` 3, which is 16 of the 37 in four files. Both Arabic-language cells carry one. Every use carries a one-line reason in the cell and there is no declared-exemption path.
+
+A plain `grep -c` over the same files says 52, because the string also appears inside `_note` text and reasons. 37 is the count of cells that DECLARE it - the next person will grep and get 52 and believe it.
+
+Regenerate with:
+
+```
+cd game/tests/duel_harness && jq -r '[.scenarios[]? | select(.allow_static_expect or (.act.allow_static_expect // false))] | length' *.json | awk '{s+=$1} END {print s" cells"}'
+```
+
+Blast radius behind these: nine files and 24 cells all green on 44f22540 with `custom_duel_ops.gd` the only modified file, none red, none unmeasured, and five of the cells being RECORD rather than unmeasured by their own declaration.
