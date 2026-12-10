@@ -276,6 +276,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict_decl := false   # OFF by default: an unused declared choice is its OWN outcome (decl_unused=), not a red. --strict-decl charges it again.
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
+var _guard_log: Array = []    # names of the guards raised, in order, so the count can be attributed (2026-12-10)
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
 ## THE KEYS THIS FILE ACTUALLY READS FROM act{} AND steps[] (2026-12-10), generated from every act.get/act[ ] and
 ## stp.get/stp[ ] in the file. The unknown-key check at the top of the cell reads the SCENARIO dict only, so a decorative
@@ -560,7 +561,7 @@ func _check_act_kind_known(kind: String) -> void:
 		if src.is_empty():
 			failures += 1
 			print("  !! ACT KIND REGISTRY UNAVAILABLE: this script's own source could not be read (own path '" + _self_path() + "'), so an act name with no handler cannot be caught and would fall through to the generic activate path")
-			guard_failures += 1
+			_guard_raise("act-kind-registry-unavailable-this-script")
 			# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 			_instrument_guards += 1
 			return
@@ -577,7 +578,7 @@ func _check_act_kind_known(kind: String) -> void:
 		# The defect this exists for: a cell names an act nobody implements, the name falls through to the generic
 		# activate path, that path asserts, and the cell reads green for a drive it never ran.
 		print("  !! UNKNOWN ACT KIND '%s': nothing in this file compares it, so it falls through to the generic activate path and the cell cannot measure what its name says" % kind)
-		guard_failures += 1
+		_guard_raise("unknown-act-kind-s-nothing-in")
 		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 		_instrument_guards += 1
 
@@ -599,7 +600,7 @@ func _key_registry() -> Dictionary:
 	if src.is_empty():
 		failures += 1
 		print("  !! KEY REGISTRY UNAVAILABLE: this script's own source could not be read (own path '" + _self_path() + "'), so an act/step key nothing reads cannot be caught and would be credited")
-		guard_failures += 1
+		_guard_raise("key-registry-unavailable-this-script-s")
 		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 		_instrument_guards += 1
 		return _known_keys
@@ -631,7 +632,7 @@ func _check_dict_keys(d: Dictionary, where: String, sc_name: String) -> void:
 		if reg.has(ks) or ks.begins_with("expect"):
 			continue
 		print("  !! UNKNOWN %s KEY '%s' in '%s': no code in this file reads it, so a gate it was meant to set was never set and this cell would be credited for a drive that did not happen" % [where, ks, sc_name])
-		guard_failures += 1
+		_guard_raise("unknown-s-key-s-in-s")
 		if _strict:
 			failures += 1
 
@@ -646,7 +647,7 @@ func _attack_declare_unread(act: Dictionary, sc: Dictionary) -> void:
 			continue
 		printerr("!! HARNESS: act kind attack_declare does not honour %s key '%s' in '%s': it reads p, z, dz and, before the dispatch, net; the key is applied only on the generic path this act returns before, so the declaration never ran and this cell would be credited for a gate nobody set - drop the key, or make the act honour it" % [_lvl, str(_k), _sc_cur])
 		_unhonoured_guards += 1
-		guard_failures += 1
+		_guard_raise("harness-act-kind-attack-declare-does")
 		failures += 1
 
 
@@ -2413,11 +2414,12 @@ func _run() -> void:
 		# green, run red"). The amounts charged here are subtracted from the baselines below, so the cell carries it.
 		var _uk_fail := 0
 		var _uk_guard := 0
+		var _glog_start: int = _guard_log.size()  # BEFORE the unknown-key guard: a guard raised there belongs to this cell
 		for _k in sc:
 			if not _KNOWN_KEYS_ALL.has(str(_k)) and not str(_k).begins_with("expect_ids_dead") and not str(_k).begins_with("expect_baseline_atk"):
 				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
 				print("  !! UNKNOWN SCENARIO KEY '%s' in '%s': no code reads it, so whatever it was meant to check is not checked" % [str(_k), _sc_name])
-				guard_failures += 1
+				_guard_raise("unknown-scenario-key-s-in-s")
 				_uk_guard += 1
 				if _strict:
 					failures += 1
@@ -2538,7 +2540,7 @@ func _run() -> void:
 		for typo in ["expects", "acts", "action", "expected", "expect_cans", "feild", "preequips", "scenario"]:
 			if sc.has(typo):
 				print("  !! UNKNOWN KEY '%s' in scenario '%s' (typo of a real key; it would be ignored)" % [typo, _sc_name])
-				guard_failures += 1
+				_guard_raise("unknown-key-s-in-scenario-s")
 				failures += 1
 		var fail_before := failures - _uk_fail
 		_sc_unmeasured = ""
@@ -2670,7 +2672,7 @@ func _run() -> void:
 					_unmeasured_cells.append(_sc_name)
 					print("  == UNMEASURED '%s': the engine asked and nobody answered (%s). Nothing after that point is evidence: this cell is not a pass and not a card finding." % [_sc_name, oc])
 				else:
-					guard_failures += 1
+					_guard_raise("unmeasured-s-the-engine-asked-and")
 					# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 					_instrument_guards += 1
 					failures += 1
@@ -2724,7 +2726,7 @@ func _run() -> void:
 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
 		if _no_dialog and not _no_dialog_consulted:
 			printerr("!! UNREAD DECLARATION: 'expect_no_dialog' is set but act kind '%s' never charges a dialog answer, so the declaration was never consulted and proved nothing" % str(sc.get("act", {}).get("kind", "?")))
-			guard_failures += 1
+			_guard_raise("unread-declaration-expect-no-dialog-is")
 			failures += 1
 		_finish_expect(sc, _sc_name)
 		# Guards are RED by default: a guard means the harness could not prove what the cell claims (mode mismatch, no
@@ -2761,7 +2763,7 @@ func _run() -> void:
 		if _absorbed_here > 0:
 			print("  .. %d guard(s) ABSORBED by expect_guards=%d: this cell is green with %d guard(s) it did not prove (counted as guards_absorbed)" % [_absorbed_here, allowed_guards, _absorbed_here])
 		if _charged_here > 0:
-			print("  !! UNDECLARED GUARD: %d guard(s) past the declared expect_guards=%d (a guard is a cell that could not prove its claim)" % [_charged_here, allowed_guards])
+			print("  !! UNDECLARED GUARD: %d guard(s) past the declared expect_guards=%d (a guard is a cell that could not prove its claim) - raised this cell: %s" % [_charged_here, allowed_guards, str(_guard_log.slice(_glog_start))])
 			failures += _charged_here
 		# THE ALLOWANCE FLOOR, verdict half. A guard the instrument raises about ITSELF (an act kind with no handler, a
 		# budget blowout, a refused zone read, a stalled effect, a partly blocked claim, an act that never asserted, a setup
@@ -2951,7 +2953,7 @@ func _run() -> void:
 	# --lenient keeps them runnable as observation-only reports.
 	if ran == 0 and characterized == 0:
 		print("  !! NOTHING RAN: 0 scenarios executed (wrong top-level key, wrong --only, or empty file)")
-		guard_failures += 1
+		_guard_raise("nothing-ran-0-scenarios-executed-wrong")
 		if _strict:
 			failures += 1
 	elif _asserted == 0 and _controls == 0 and ran > 0 and _wrong_dialect.size() + _sc_unasserted_cells < ran:
@@ -2962,7 +2964,7 @@ func _run() -> void:
 			print("  .. NO ASSERTIONS BY DESIGN: all %d executed cell(s) are record-only, so there was nothing to assert (not a NOTHING-ASSERTED failure)" % ran)
 		else:
 			print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
-			guard_failures += 1
+			_guard_raise("nothing-asserted-d-scenario-s-executed")
 			if _strict:
 				failures += 1
 	var _not_run: Array[String] = []
@@ -3289,7 +3291,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if sc_needs_prompt and DisplayServer.get_name() == "headless":
 		print("=== %s" % name)
 		print("  !! this scenario needs a prompt, but the display server is headless and optional prompts are never")
-		guard_failures += 1
+		_guard_raise("this-scenario-needs-a-prompt-but")
 		print("  !! queued headless (the automatic option runs instead). Run it under: xvfb-run -a <godot> ...")
 		failures += 1
 		_sc_ok = true
@@ -3315,7 +3317,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	print("== GAME %s image=%s md5=%s" % [_mgid, _mgimg, _file_md5(data.path_join(_mgimg))])
 	if _arg("game", "yugi") not in Game.GAMES:
 		printerr("!! HARNESS: unknown game id '%s' (known: %s); the engine would silently run Yugi, so this cell is refused" % [_arg("game", "yugi"), str(Game.GAMES)])
-		guard_failures += 1
+		_guard_raise("harness-unknown-game-id-s-known")
 		failures += 1
 	print("== GAME %s" % _arg("game", "yugi"))
 	# Test-only: the engine image this run actually loaded, by md5, so a result can never be attributed
@@ -3362,12 +3364,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
 		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
-			guard_failures += 1
+			_guard_raise("harness-scenario-s-has-unread-key")
 			failures += 1
 	for eak in sc_act_p.keys():
 		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_f850", "expect_cid"]:
 			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
-			guard_failures += 1
+			_guard_raise("harness-scenario-s-act-has-unread")
 			failures += 1
 	var hands := [_ids(sc.get("hand", [[], []])[0]), _ids(sc.get("hand", [[], []])[1])]
 	# "summon_post" / "gy_post": cards put on the field / in the GY after the deal through the
@@ -3390,7 +3392,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _deck40: bool = bool(sc.get("seed_deck40", false))
 	if _deck40 and sc.has("deck_only"):
 		print("  !! SEED_DECK40 WITH deck_only: seed_deck40 builds the 40-card pool and deck_only names it, so the two cannot both say what the deck is. Ignoring deck_only for player %s." % str(sc.get("name", "")))
-		guard_failures += 1
+		_guard_raise("seed-deck40-with-deck-only-seed")
 		failures += 1
 	for p in 2:
 		var main := _filler()
@@ -3411,13 +3413,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			declared_p.append_array(_ids(sc.get("banish", [[], []])[p]))
 			if field_p.size() >= 40:
 				printerr("!! SEED_DECK40: player %d declares %d field entr(ies); a 40-card pool cannot carry that many placed cards. Nothing was dropped; fix the cell or keep it on the old path." % [p, field_p.size()])
-				guard_failures += 1
+				_guard_raise("seed-deck40-player-d-declares-d")
 				failures += 1
 			if declared_p.size() > 40:
 				# Refuse, do not truncate: a 41st declared card cannot be in a 40-card deck, and dropping it
 				# silently would leave the cell measuring a board it did not declare.
 				printerr("!! SEED_DECK40: player %d declares %d card(s) and a player's deck is 40, so this cell cannot be seeded on the player path. Nothing was dropped; fix the cell or keep it on the old path." % [p, declared_p.size()])
-				guard_failures += 1
+				_guard_raise("seed-deck40-player-d-declares-d@3420")
 				failures += 1
 			main = PackedInt32Array()
 			main.append_array(PackedInt32Array(declared_p))
@@ -3457,7 +3459,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  deck overflow: %d card(s) dropped from the front of the deck list (first %s)" % [dropped_ids.size(), str(dropped_ids.slice(0, 6))])
 			if not lost_ids.is_empty():
 				print("  !! HARNESS: the 80-card deck cap dropped DECLARED card(s) %s before the deal, so this fixture's deck is not the one it declares and every expect on those cards measures nothing" % str(lost_ids))
-				guard_failures += 1
+				_guard_raise("harness-the-80-card-deck-cap")
 				if _strict: failures += 1
 		decks.append({"main": main, "side": PackedInt32Array(), "fusion": _ids(sc.get("fusion", [[], []])[p])})
 	var field := [[], []]
@@ -3466,7 +3468,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var fz_b: int = int(e.get("zone", 0))
 			if fz_b < 0 or fz_b > 10:
 				print("  !! HARNESS: field entry card %d declares zone %d; the valid zones are 0-4 (monsters), 5-9 (S/T) and 10 (field). The entry is dropped, so the board is missing that card." % [_id(e["card"]), fz_b])
-				guard_failures += 1
+				_guard_raise("harness-field-entry-card-d-declares")
 				if _strict: failures += 1
 				continue
 			field[p].append({"card": _id(e["card"]), "zone": fz_b, "c": int(e.get("c", 0))})
@@ -3493,7 +3495,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# (defense) or c=11 (face-down) is dropped by this translation: the cell would measure a board it
 					# did not declare. Use jfield with "down": true, or jplace plus your own position write.
 					print("  !! HARNESS: '%s' field entry card=%d zone=%d declares c=%d (defense/face-down) and the Joey translation places every monster face-up in attack position - the fixture would measure a board it did not declare" % [name, _id((fe3 as Dictionary)["card"]), fz3, fc3])
-					guard_failures += 1
+					_guard_raise("harness-s-field-entry-card-d")
 					if _strict: failures += 1
 				var rec3: Dictionary = {"p": tp3, "card": _id((fe3 as Dictionary)["card"]), "zone": fz3}
 				if fz3 < 5:
@@ -3505,7 +3507,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  FIELD->JOEY: %d monster(s) placed by zone (adapter p -> engine 1-p)" % tr_m.size())
 		if not tr_s.is_empty():
 			printerr("!! HARNESS: '%s' has %d S/T field entr(ies): Joey S/T placement is not translated from `field` yet, use jst/jst_up for those" % [name, tr_s.size()])
-			guard_failures += 1
+			_guard_raise("harness-s-has-d-s-t")
 			failures += 1
 	var warns := duel.apply_scenario({"hands": hands, "field": field, "grave": graves, "lp": sc.get("lp", [])})
 	_sp["apply"] = Time.get_ticks_msec()
@@ -3535,7 +3537,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					hx_removed[hp] = int(hx_removed[hp]) + 1
 			if not hx_want.is_empty():
 				print("  !! HARNESS: hand_exact: declared card(s) %s are not in player %d's hand after the deal" % [str(hx_want), hp])
-				guard_failures += 1
+				_guard_raise("harness-hand-exact-declared-card-s")
 				failures += 1
 			hx_hand[hp] = CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_HAND)
 			hx_deck[hp] = CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_DECK)
@@ -3602,7 +3604,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						break
 				if not moved:
 					printerr("!! SEED_DECK40 FIELD SPLIT: scenario p%d declares a field entry but has no non-declared card in hand to give back, so the split stays 6+1. Nothing was dropped." % fsp)
-					guard_failures += 1
+					_guard_raise("seed-deck40-field-split-scenario-p")
 					failures += 1
 	# deck_top: the declared card must BE the top of the deck (pile index 0). The normal path only put the ids into
 	# the deck contents (~line 668), so the card landed wherever the deal put it, and on Joey it was never applied at
@@ -3615,7 +3617,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var di: int = CustomDuelOps.find_pile_index_by_id(pile_eng, pdt, CustomDuelOps.LOC_DECK, dt_id)
 			if di < 0:
 				print("  !! deck_top: card %d is not in the deck of engine p%d" % [dt_id, pdt])
-				guard_failures += 1
+				_guard_raise("deck-top-card-d-is-not")
 				if _strict: failures += 1
 				continue
 			elif di > 0:
@@ -3640,7 +3642,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					CustomDuelOps.move_pile_card(pile_eng, pe, gl, gi0, pe, CustomDuelOps.LOC_GRAVE)
 				else:
 					print("  !! grave card ", gid, " not found in the deck")
-					guard_failures += 1
+					_guard_raise("grave-card")
 					failures += 1
 		for id in _ids(sc.get("banish", [[], []])[p]):
 			var i: int = CustomDuelOps.find_pile_index_by_id(pile_eng, pe, CustomDuelOps.LOC_DECK, id)
@@ -3653,7 +3655,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  banish engine p%d: card %d moved from %s" % [pe, id, "hand" if src_loc == CustomDuelOps.LOC_HAND else "deck"])
 			else:
 				print("  !! banish card %d is in neither the deck nor the hand of engine p%d, so the fixture's banish pile is empty and every banish expect below measures something else" % [id, pe])
-				guard_failures += 1
+				_guard_raise("banish-card-d-is-in-neither")
 				failures += 1
 	for pp in 2:
 		var ps_side: int = 1 - pp if pile_joey else pp
@@ -3668,7 +3670,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  summon_post scenario p%d (engine p%d): card %d summoned" % [pp, hi_side, id])
 			else:
 				print("  !! summon_post card %d is in neither engine player's hand, so it is never summoned and the board is missing it" % id)
-				guard_failures += 1
+				_guard_raise("summon-post-card-d-is-in")
 				failures += 1
 		for id in post_gy[pp]:
 			var gi: int = CustomDuelOps.find_pile_index_by_id(pile_eng, ps_side, CustomDuelOps.LOC_HAND, id)
@@ -3681,7 +3683,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  gy_post scenario p%d (engine p%d): card %d to GY" % [pp, gi_side, id])
 			else:
 				print("  !! gy_post card %d is in neither engine player's hand, so the fixture's GY is missing it" % id)
-				guard_failures += 1
+				_guard_raise("gy-post-card-d-is-in")
 				failures += 1
 	_idle(duel, 4000)
 	var _ph_decl: int = int(sc.get("phase", 2))
@@ -3735,7 +3737,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! FIELD ENTRY LOST AT SETUP '%s': player %d zone %d declared %d (%s), board now holds %d" % [name, _fp, _fz, _fw, _name_of(_fw), _fg])
 				_lost_field.append(_fw)
 	if not _lost_field.is_empty():
-		guard_failures += 1
+		_guard_raise("field-entry-lost-at-setup-s")
 		failures += 1
 	if sc.has("deck_only") or _deck40:
 		for pp in 2:
@@ -3766,7 +3768,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				continue
 			if not (eng.cards.ids as PackedInt32Array).has(int(cidk)):
 				print("  !! UNKNOWN CARD %d (declared in '%s'): not in this engine's card table, so the deal will drop it and every expect below measures something else. Check the 'cards:' line of this log." % [int(cidk), str(declared[cidk])])
-				guard_failures += 1
+				_guard_raise("unknown-card-d-declared-in-s")
 				failures += 1
 	var act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	_sc_kind = str(act.get("kind", "activate"))
@@ -3793,7 +3795,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				ji = CustomDuelOps.find_pile_index_by_id(eng, jp, jloc, _id(jf["card"]))
 			if ji < 0:
 				print("  !! jfield card ", jf["card"], " not in hand or fusion pile")
-				guard_failures += 1
+				_guard_raise("jfield-card")
 				failures += 1
 				continue
 			var jz: int = CustomDuelOps.special_summon_from_pile(eng, jp, jloc, ji, jp, true, false)
@@ -3804,7 +3806,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_idle(duel, 1000)
 			if jz < 0 or CustomDuelOps.zone_id(eng, jp, jz) != _id(jf["card"]):
 				print("  !! jfield card %s did not land: special_summon_from_pile -> zone %d, and that zone holds %d. No position byte is written; the fixture's board is missing this card." % [str(jf["card"]), jz, CustomDuelOps.zone_id(eng, jp, maxi(jz, 0))])
-				guard_failures += 1
+				_guard_raise("jfield-card-s-did-not-land")
 				failures += 1
 				continue
 			var ja: int = CustomDuelOps.zone_addr(eng, jp, jz)
@@ -3819,21 +3821,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  jplace %s -> zone %d" % [str(jp2["card"]), zz2])
 			if zz2 < 0 or CustomDuelOps.zone_id(eng, pp2, zz2) != _id(jp2["card"]):
 				print("  !! jplace card %s did not land (zone %d holds %d), so the fixture's board is missing it and every expect below measures an empty zone" % [str(jp2["card"]), zz2, CustomDuelOps.zone_id(eng, pp2, maxi(zz2, 0))])
-				guard_failures += 1
+				_guard_raise("jplace-card-s-did-not-land")
 				failures += 1
 		for jg in sc.get("jgy", []):
 			var gp: int = 1 - int(jg.get("p", 0))
 			var gi2: int = CustomDuelOps.find_pile_index_by_id(eng, gp, 11, _id(jg["card"]))
 			if gi2 < 0:
 				print("  !! jgy card %s is not in engine p%d's hand - jgy summons from the hand and sends it to the GY, so the card must ALSO be declared in that player's hand. Nothing reaches the GY." % [str(jg["card"]), gp])
-				guard_failures += 1
+				_guard_raise("jgy-card-s-is-not-in")
 				failures += 1
 				continue
 			var gz2: int = CustomDuelOps.special_summon_from_pile(eng, gp, 11, gi2, gp, true, false)
 			_idle(duel, 2000)
 			if gz2 < 0:
 				print("  !! jgy card %s did not summon (zone %d), so it never reaches the GY" % [str(jg["card"]), gz2])
-				guard_failures += 1
+				_guard_raise("jgy-card-s-did-not-summon")
 				failures += 1
 				continue
 			var sent: bool = CustomDuelOps.send_zone_to_gy(eng, gp, gz2)
@@ -3841,7 +3843,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  jgy send ->", sent)
 			if not sent:
 				print("  !! jgy card %s did not reach the GY (send_zone_to_gy false), so a pN.grave.has:%d expect below measures nothing" % [str(jg["card"]), _id(jg["card"])])
-				guard_failures += 1
+				_guard_raise("jgy-card-s-did-not-reach")
 				failures += 1
 		for jt in sc.get("jst", []):
 			var tp: int = 1 - int(jt.get("p", 0))
@@ -3849,14 +3851,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var ti: int = CustomDuelOps.find_pile_index_by_id(eng, tp, 11, _id(jt["card"]))
 			if ti < 0:
 				print("  !! jst card %s is not in engine p%d's hand, so no S/T is set and the fixture's S/T zones are empty" % [str(jt["card"]), tp])
-				guard_failures += 1
+				_guard_raise("jst-card-s-is-not-in")
 				failures += 1
 				continue
 			var tz2: int = CustomDuelOps.set_st_from_pile(eng, tp, 11, ti, tp, false)
 			_idle(duel, 2000)
 			if tz2 < 0:
 				print("  !! jst card %s did not set (set_st_from_pile -> %d), so the fixture's S/T zone is empty" % [str(jt["card"]), tz2])
-				guard_failures += 1
+				_guard_raise("jst-card-s-did-not-set")
 				failures += 1
 				continue
 			if bool(jt.get("ready", false)):
@@ -3873,14 +3875,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var ui: int = CustomDuelOps.find_pile_index_by_id(eng, up, 11, _id(ju["card"]))
 			if ui < 0:
 				print("  !! jst_up card %s is not in engine p%d's hand, so no face-up S/T is placed" % [str(ju["card"]), up])
-				guard_failures += 1
+				_guard_raise("jst-up-card-s-is-not")
 				failures += 1
 				continue
 			var uz2: int = CustomDuelOps.set_st_from_pile(eng, up, 11, ui, up, true)
 			_idle(duel, 2000)
 			if uz2 < 0:
 				print("  !! jst_up card %s did not place (set_st_from_pile -> %d)" % [str(ju["card"]), uz2])
-				guard_failures += 1
+				_guard_raise("jst-up-card-s-did-not")
 				failures += 1
 				continue
 			# A face-up S/T can open a prompt as it is PLACED (measured by the Dark Sanctuary lane), and nothing in setup
@@ -3923,7 +3925,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					break
 			if pe_zone < 0:
 				print("  !! preequip eq=%d is neither an S/T zone index (5-9) nor a card id placed on P%d: no link created" % [pe_eq, pep])
-				guard_failures += 1
+				_guard_raise("preequip-eq-d-is-neither-an")
 				failures += 1
 				continue
 			pe_eq = pe_zone
@@ -3959,7 +3961,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var tmzz: int = CustomDuelOps.activate_trap_as_monster(eng, tpp2, int(tme.get("st", 5)), int(tme.get("atk", 0)), int(tme.get("def", 0)), int(tme.get("type", 15)), int(tme.get("attr", 0)), int(tme.get("lv", 4)), bool(tme.get("def_pos", false)))
 		if tmzz < 0:
 			print("  !! pretm p=%d st=%d did not activate (activate_trap_as_monster -> %d), so the fixture's trap monster is not on the board and every expect below measures an empty zone" % [tpp2, int(tme.get("st", 5)), tmzz])
-			guard_failures += 1
+			_guard_raise("pretm-p-d-st-d-did")
 			failures += 1
 			continue
 		if bool(tme.get("cannot_attack", false)):
@@ -4171,7 +4173,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					return {"yes": false, "val": 0}
 				if cp_idx < 0 and not sc.has("prompt_pick_any"):
 					print("  !! PROMPT option not found for pick '%s' in %s" % [cp_label, str(cp_opts)])
-					guard_failures += 1
+					_guard_raise("prompt-option-not-found-for-pick")
 					failures += 1
 				return {"yes": true, "val": maxi(cp_idx, 0)}
 			if kind == "opt" and sc.has("confirm_answers"):
@@ -4561,7 +4563,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				break
 		if gi_found < 0:
 			print("  !! gy_activate: card %d is not in p%d Graveyard (%d card(s) there)" % [gcard, gp, gn])
-			guard_failures += 1
+			_guard_raise("gy-activate-card-d-is-not")
 			failures += 1
 		else:
 			var gslots: Array = geng._m_gy_act_slots(gp)
@@ -5323,7 +5325,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var jidx: int = CustomDuelOps.find_pile_index_by_id(eng, jpp, 11, jid3)
 		if jidx < 0:
 			print("  !! JPLAY card %d is not in the joey hand (p%d); nothing activated" % [jid3, jpp])
-			guard_failures += 1
+			_guard_raise("jplay-card-d-is-not-in")
 			if _strict: failures += 1
 			_sc_ok = true
 			return
@@ -5546,7 +5548,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		ctx["pile_i"] = pi
 		if pi < 0:
 			print("  !! card %d is not in that pile" % cid)
-			guard_failures += 1
+			_guard_raise("card-d-is-not-in-that")
 			failures += 1
 			_sc_ok = true
 			return
@@ -5561,7 +5563,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# named the card instead of the fixture. Same class as field_terrain cell 3.
 		if act.has("card") and z < 0:
 			print("  !! card %d is declared at loc '%s' but sits in no zone of P%d and no act.z names one: the act would run against zone -1 and its red would blame the card" % [cid, str(act.get("loc", "hand")), p])
-			guard_failures += 1
+			_guard_raise("card-d-is-declared-at-loc")
 			failures += 1
 			_sc_ok = true
 			return
@@ -5925,7 +5927,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var csrc := FileAccess.get_file_as_string(cpath)
 			if csrc == "":
 				print("  !! IDS CENSUS: cannot read ", cpath)
-				guard_failures += 1
+				_guard_raise("ids-census-cannot-read")
 				failures += 1
 				continue
 			# The router gate is handles(); these are the functions that only run for a card it accepted.
@@ -6155,7 +6157,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# An unsupported engine must never read as a pass: guard, so the run is red unless declared.
 			print("  !! NOT MEASURABLE ON THIS ENGINE: SETPROBE has no native S/T set entry on Joey - the cell fails here and this is not a card finding")
 			not_measurable += 1
-			guard_failures += 1
+			_guard_raise("not-measurable-on-this-engine-setprobe")
 			failures += 1
 			_check_expect(eng, sc)
 			_sc_ok = true
@@ -6996,7 +6998,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if not CustomDuelOps.is_joey(eng):
 			print("  !! NOT MEASURABLE ON THIS ENGINE: p_jst drives the Joey hand menu and has no Core arm")
 			not_measurable += 1
-			guard_failures += 1
+			_guard_raise("not-measurable-on-this-engine-p")
 			failures += 1
 			_sc_ok = true
 			return
@@ -7016,7 +7018,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					pjids.append(CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, pjd, 11, pjq)))
 				print("  PJST debug engine p%d hand=%s" % [pjd, str(pjids)])
 			print("  !! p_jst card %d is not in engine p%d's hand, so there is nothing to press" % [pjid, pjn])
-			guard_failures += 1
+			_guard_raise("p-jst-card-d-is-not")
 			failures += 1
 			_sc_ok = true
 			return
@@ -7074,7 +7076,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  PJST result zone=%d face_up=%s hand_n=%d actions_seen=%s | %s" % [pjset, str(CustomDuelOps.is_face_up(eng, pjn, pjset)) if pjset >= 0 else "-", CustomDuelOps.pile_count(eng, pjn, 11), str(pjseen), _state(eng).substr(0, 220)])
 		if pjset < 0:
 			print("  !! p_jst: the engine never accepted a Set from the press (card %d still in hand after %d frames, actions offered %s)" % [pjid, int(act.get("frames", 240)), str(pjseen)])
-			guard_failures += 1
+			_guard_raise("p-jst-the-engine-never-accepted")
 			failures += 1
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -7766,7 +7768,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cpi: int = CustomDuelOps.find_pile_index_by_id(eng, opj, 11, ccid)
 		if cpi < 0:
 			print("  !! chain_card %d not in the opponent's hand" % ccid)
-			guard_failures += 1
+			_guard_raise("chain-card-d-not-in-the")
 			failures += 1
 			_sc_ok = true
 			return
@@ -7848,7 +7850,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  JPB result lp0=%d lp1=%d pair=0x%x | %s" % [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa57840), _state(eng).substr(0, 200)])
 		if not pdecl:
 			print("  !! joey_pbattle: the input never moved the battle past step 1 (pair=0x%x, step=%d) - the pair register alone is the engine's own bookkeeping and is not evidence of a touch" % [eng.m.u32(0xa57840), eng.m.u16(JoeyMem.TURN) >> 8])
-			guard_failures += 1
+			_guard_raise("joey-pbattle-the-input-never-moved")
 			failures += 1
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -8818,7 +8820,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				else:
 					# A step the fixture declared but the engine cannot run must not pass silently: guard.
 					print("  !! STEP engine_draw skipped: Core only - guard, not a pass")
-					guard_failures += 1
+					_guard_raise("step-engine-draw-skipped-core-only")
 					failures += 1
 			elif typ == "change_control":
 				# temp is temporary_until_ep (custom_duel_ops.gd:2788, callee default TRUE): hard-coded false here, so a
@@ -8956,12 +8958,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						break
 				if not declared3:
 					print("  !! P16 attack: never reached a Battle Phase for player %d (" % ap3, _state(eng), ")")
-					guard_failures += 1
+					_guard_raise("p16-attack-never-reached-a-battle")
 					failures += 1
 				print("  P16 attack result lp0=%d lp1=%d p0field0=%d p1field0=%d" % [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0)])
 			else:
 				print("  !! UNKNOWN STEP OP '%s' in '%s': the step ran nothing, so whatever it was meant to do did not happen" % [typ, name])
-				guard_failures += 1
+				_guard_raise("unknown-step-op-s-in-s")
 				failures += 1
 			_idle(duel, 4000)
 			print("STEP ", typ, " ", _state(eng))
@@ -9407,7 +9409,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if CustomDuelOps.is_joey(eng):
 			print("  !! NOT MEASURABLE ON THIS ENGINE: ST_NATIVE has no native S/T entry on Joey - the cell fails here and this is not a card finding")
 			not_measurable += 1
-			guard_failures += 1  # scope2: set_activate_probe's NOT MEASURABLE site counts a guard; this one did not, so the same verdict class moved guards differently per act
+			_guard_raise("not-measurable-on-this-engine-st")
 			failures += 1
 			_sc_ok = true
 			return
@@ -9456,7 +9458,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if _ss_caps.is_empty():
 					print("  !! SUMMON_SOURCE the watch never fired, so this step has nothing to assert about the resolution")
 					failures += 1
-					guard_failures += 1
+					_guard_raise("summon-source-the-watch-never-fired")
 					CustomDuelOps.summon_source_watch = Callable()
 					continue
 				var _wc: Dictionary = _ss_caps[_ss_caps.size() - 1]
@@ -9480,7 +9482,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var shi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, sid2)
 				if shi < 0:
 					print("  !! ST_NATIVE ", sop, " card ", sid2, " not in hand")
-					guard_failures += 1
+					_guard_raise("st-native")
 					failures += 1
 					continue
 				var sxi: int = CustomDuelOps.pile_idx(eng, spp, 11, shi)
@@ -9511,13 +9513,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var az: int = int(stp["z"])
 				if az < 5 or az > 9:
 					print("  !! ST_NATIVE activate needs z in 5..9")
-					guard_failures += 1
+					_guard_raise("st-native-activate-needs-z-in")
 					failures += 1
 					continue
 				var aidx: int = CustomDuelOps.zone_idx(eng, spp, az)
 				if aidx == 0:
 					print("  !! ST_NATIVE activate: empty zone ", az)
-					guard_failures += 1
+					_guard_raise("st-native-activate-empty-zone")
 					failures += 1
 					continue
 				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
@@ -9555,7 +9557,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var cshi: int = CustomDuelOps.find_pile_index_by_id(eng, csp, 11, cscid)
 				if cshi < 0:
 					print("  !! CORE_SUMMON card %d is not in p%d hand, so the step summoned nothing" % [cscid, csp])
-					guard_failures += 1
+					_guard_raise("core-summon-card-d-is-not")
 					failures += 1
 					continue
 				var csxi: int = CustomDuelOps.pile_idx(eng, csp, 11, cshi)
@@ -9570,7 +9572,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_idle(duel, 3000)
 				if duel.dialog_open != null and not duel.dialog_open.is_empty():
 					print("  !! CORE_SUMMON left a dialog open (", str(duel.dialog_open).substr(0, 120), "): this op answers no dialog, so a Tribute Summon needs the core_hand_action act with picks and this step measured nothing past the summon")
-					guard_failures += 1
+					_guard_raise("core-summon-left-a-dialog-open")
 					failures += 1
 					continue
 				print("  CORE_SUMMON -> ", _state(eng))
@@ -9605,7 +9607,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var pahi: int = CustomDuelOps.find_pile_index_by_id(eng, pap, CustomDuelOps.LOC_HAND, pac)
 				if pahi < 0:
 					print("  !! PLACE_AFTER_SETUP: card %d is in no hand of p%d, so nothing is placed and every expect below measures an empty board" % [pac, pap])
-					guard_failures += 1
+					_guard_raise("place-after-setup-card-d-is")
 					failures += 1
 					continue
 				var paret: int = CustomDuelOps.special_summon_from_pile(eng, pap, CustomDuelOps.LOC_HAND, pahi, pap, true, false)
@@ -9786,12 +9788,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var dph: int = (eng.m.u8(0xa133f2) >> 1) & 7
 				if dtp != dap or (dph != 2 and dph != 4):
 					print("  !! ST_NATIVE direct_attack: need main phase of player ", dap, " (turn=", dtp, " phase=", dph, ")")
-					guard_failures += 1
+					_guard_raise("st-native-direct-attack-need-main")
 					failures += 1
 					continue
 				if eng.m.u16(0xa133f0) == 0:
 					print("  !! ST_NATIVE direct_attack: turn 0 has no Battle Phase (f571d30); run a next_turn step first")
-					guard_failures += 1
+					_guard_raise("st-native-direct-attack-turn-0")
 					failures += 1
 					continue
 				var dleg: bool = int(eng.f571600(dap, daz)) != 0
@@ -9860,7 +9862,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						break
 				if not ddeclared:
 					print("  !! ST_NATIVE direct_attack: never reached a Battle Phase for player ", dap, " (", _state(eng), ")")
-					guard_failures += 1
+					_guard_raise("st-native-direct-attack-never-reached")
 					failures += 1
 				var droute: int = eng.m.u32(0xa114c0) & 0x4
 				print("  ST_NATIVE direct_attack route a114c0=0x%x direct_bit=%d msg_df_seen=%s lp0=%d lp1=%d" % [eng.m.u32(0xa114c0), droute, str(droute_seen), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)])
@@ -9893,12 +9895,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var want_tp: int = (1 - ap) if cpu_atk else ap
 				if tp2 != want_tp or (ph2 != 2 and ph2 != 4):
 					print("  !! ST_NATIVE attack: need main phase of player ", want_tp, " (turn=", tp2, " phase=", ph2, ")")
-					guard_failures += 1
+					_guard_raise("st-native-attack-need-main-phase")
 					failures += 1
 					continue
 				if not cpu_atk and eng.m.u16(0xa133f0) == 0:
 					print("  !! ST_NATIVE attack: turn 0 has no Battle Phase (f571d30); run a next_turn step first")
-					guard_failures += 1
+					_guard_raise("st-native-attack-turn-0-has")
 					failures += 1
 					continue
 				var declared := false
@@ -10069,7 +10071,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  .. ST_NATIVE attack expect_refused=%s: the declaration %s, which is what the step claims" % [str(want_refused), "went through" if declared else "never reached a Battle Phase"])
 				elif not declared:
 					print("  !! ST_NATIVE attack: ", "CPU never declared an attack" if cpu_atk else "never reached a Battle Phase for player %d" % ap, " (", _state(eng), ")")
-					guard_failures += 1
+					_guard_raise("st-native-attack")
 					failures += 1
 				print("  ST_NATIVE after attack: ", _state(eng), " os=", eng.m.u8(0xa16180), " st=", eng.m.u8(0xa133fc), " sb=", eng.m.u8(0xa133f4))
 				print("  ST_NATIVE %s result lp0=%d lp1=%d a114c0=0x%x p0field0=%d p1field0=%d" % [sop, CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa114c0), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0)])
@@ -10081,7 +10083,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var mhi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, _id(stp["card"]))
 				if mhi < 0:
 					print("  !! ST_NATIVE mask: card not in hand")
-					guard_failures += 1
+					_guard_raise("st-native-mask-card-not-in")
 					failures += 1
 					continue
 				var mmask: int = eng.f570450(spp, mhi, CustomDuelOps.pile_idx(eng, spp, 11, mhi))
@@ -10131,7 +10133,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! ST_NATIVE unknown op ", sop, " in '", name, "': the step ran nothing")
 				# META_SELFTEST_PATCH_0005: one guard, one failure. This pair was written twice, so a single bad step
 				# read guards=2 failed=2 in the trailer and over-reported failure_events.
-				guard_failures += 1  # scope2: was counted twice (a duplicated increment pair)
+				_guard_raise("st-native-unknown-op")
 				failures += 1
 				continue
 			# drive the handler to completion (re-entrant, one step per frame) while answering prompts
@@ -10180,7 +10182,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var sa_auto: int = int(stp.get("auto_answer", act.get("auto_answer", -1 if sa_declared else 0)))
 			if sa_declared and sa_auto != -1:
 				print("  !! PUMP: step declares answers/list_picks but auto_answer=%d, so the custom prompt will never open" % sa_auto)
-				guard_failures += 1
+				_guard_raise("pump-step-declares-answers-list-picks")
 				if _strict: failures += 1
 			duel.auto_answer = sa_auto
 			var sf2_ans := {"ai": 0, "li": 0}   # answers already consumed DURING the resolution (see _pump_live)
@@ -10348,7 +10350,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						sf2_tail_max = 0
 			if not _designate_picks.is_empty():
 				print("  !! DESIGNATE %d declared designate pick(s) were never consumed: no designate window opened for them, so the click this cell declared never happened" % _designate_picks.size())
-				guard_failures += 1
+				_guard_raise("designate-d-declared-designate-pick-s")
 				_designate_picks.clear()
 				_designate_clicking = false
 			if not duel.unported_calls.is_empty():
@@ -10428,7 +10430,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var hpi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid)
 				if hpi < 0:
 					print("  !! seq normal_summon: card %d is not in hand" % scid)
-					guard_failures += 1
+					_guard_raise("seq-normal-summon-card-d-is")
 					failures += 1
 					continue
 				var hci: int = CustomDuelOps.pile_idx(eng, sp, 11, hpi)
@@ -10524,7 +10526,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var hsi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, scid)
 				if hsi < 0:
 					print("  !! seq hand_activate: card %d is not in p%d's hand, so nothing is activated and every expect below measures a board that never changed" % [scid, sp])
-					guard_failures += 1
+					_guard_raise("seq-hand-activate-card-d-is")
 					failures += 1
 					continue
 				var hxi: int = CustomDuelOps.pile_idx(eng, sp, 11, hsi)
@@ -10550,7 +10552,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# still does not execute the hand action from a seq frame pump - the st_native op reaches it through the
 					# real input pipeline (set_frame_input + the press), which this loop does not reproduce yet.
 					print("  !! seq hand_activate: the action words were written (mask=0x%x) but the engine never executed the activation (card still in hand, chain=0). This step is NOT usable yet - it needs the same input-pipeline drive the st_native hand_activate op uses. Nothing was activated, so no expect below is a measurement." % hsmask)
-					guard_failures += 1
+					_guard_raise("seq-hand-activate-the-action-words")
 					_instrument_guards += 1
 					failures += 1
 					continue
@@ -10568,7 +10570,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  SEQ %s p%d z%d holds=%d | %s" % [s_op0, sdp, sdz, sdbefore, _state(eng)])
 				if sdbefore == 0:
 					print("  !! seq %s: p%d zone %d is empty, so nothing is destroyed and every expect below measures a board that never changed" % [s_op0, sdp, sdz])
-					guard_failures += 1
+					_guard_raise("seq-s-p-d-zone-d")
 					failures += 1
 					continue
 				if s_op0 == "destroy":
@@ -10615,7 +10617,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				sctx["pile_i"] = spi
 				if spi < 0:
 					print("  !! seq: card %d not in loc %d" % [scid, sloc])
-					guard_failures += 1
+					_guard_raise("seq-card-d-not-in-loc")
 					failures += 1
 					_sc_ok = true
 					return
@@ -10641,7 +10643,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var bi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, bl, scid)
 				if bi < 0:
 					print("  !! banish_pile: card %d not in loc %d" % [scid, bl])
-					guard_failures += 1
+					_guard_raise("banish-pile-card-d-not-in")
 					failures += 1
 				else:
 					var brc: int = CustomDuelOps.banish_from_pile(eng, sp, bl, bi)
@@ -10826,14 +10828,14 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 	for wrong in ["dlg_ans", "dlg_answer", "answers", "answer"]:
 		if act.has(wrong):
 			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
-			guard_failures += 1
+			_guard_raise("harness-act-kind-s-does-not")
 			failures += 1
 	if _no_dialog and not act.has("jdlg"):
 		print("  DLG none owed: expect_no_dialog is set and no 'jdlg' is declared, so no default is charged")
 		return 1
 	if not act.has("jdlg"):
 		printerr("!! HARNESS: act kind '%s' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1" % kind)
-		guard_failures += 1
+		_guard_raise("harness-act-kind-s-drives-auto")
 		failures += 1
 		return 1
 	print("  DLG key=jdlg value=%d (declared)" % int(act["jdlg"]))
@@ -10934,6 +10936,16 @@ func _window_sig(target, shape: String) -> String:
 const CREDIT_ROW_DLG_KEYS := ["pick_ids", "declare_picks"]   # keys that pick a ROW of a declare dialog: dlg counter
 
 
+## EVERY GUARD NAMES ITSELF (parent ruling 2026-12-10). A guard that can be counted can be named, and a count
+## without a name is a verdict nobody can attribute: a lane reported "UNDECLARED GUARD: 1" with asserted+2 and no
+## line saying WHICH guard fired, and had to hunt blind. Each call site names its own guard, so a guard added
+## tomorrow is named without anyone updating a list.
+func _guard_raise(where: String) -> void:
+	guard_failures += 1
+	_guard_log.append(where)
+	print("  !! GUARD '%s' raised (guards so far %d)" % [where, guard_failures])
+
+
 func _credit_declared(key: String, sig: String = "") -> void:
 	if key in CREDIT_ROW_DLG_KEYS or key in DECL_DLG_KEYS:
 		_decl_consumed_dlg += 1
@@ -10979,7 +10991,7 @@ func _answer(target, v: int, src: String = "") -> void:
 				# Out of range is a GUARD, not a silent row 0: a wrong index that quietly picked the first candidate is
 				# exactly the false green this key exists to kill.
 				print("  !! DECLARE PICK %d is out of range for %d declared option(s); nothing written, dialog answered %d" % [oi, nopts, v])
-				guard_failures += 1
+				_guard_raise("declare-pick-d-is-out-of")
 				if _strict:
 					failures += 1
 			else:
@@ -11022,7 +11034,7 @@ func _answer_type8(target, who: int = 0) -> void:
 	var pick: int = int(_discard_picks.pop_front()) if not _discard_picks.is_empty() else _discard_pick
 	if target == null or not target.has_method("f578be0"):
 		print("  !! TYPE8 discard window on an engine with no f578be0; answering it 0 with no selection")
-		guard_failures += 1
+		_guard_raise("type8-discard-window-on-an-engine")
 		if _strict:
 			failures += 1
 		_log_prompt(target, "dlg")
@@ -11041,7 +11053,7 @@ func _answer_type8(target, who: int = 0) -> void:
 		slot = 0
 	elif slot < 0:
 		print("  !! DISCARD_PICK %d is not in player %d's hand %s; no card selected, window answered 0" % [pick, who, str(ids)])
-		guard_failures += 1
+		_guard_raise("discard-pick-d-is-not-in")
 		if _strict:
 			failures += 1
 	var done := false
@@ -11057,7 +11069,7 @@ func _answer_type8(target, who: int = 0) -> void:
 				break
 	if not done:
 		print("  !! TYPE8 discard did not complete after 40 press frames; window answered 0 anyway")
-		guard_failures += 1
+		_guard_raise("type8-discard-did-not-complete-after")
 		if _strict:
 			failures += 1
 	_log_prompt(target, "dlg")
@@ -11110,7 +11122,7 @@ func _budget_breach(where: String) -> void:
 	if _cur != null:
 		last = _state(_cur).substr(0, 400)
 	print("  !! CELL BUDGET EXCEEDED in %s (budget %dms, cell '%s'): the engine never went idle, so this cell has no verdict. LAST STATE: %s" % [where, _cell_budget_ms, _sc_cur, last])
-	guard_failures += 1
+	_guard_raise("cell-budget-exceeded-in-s-budget")
 	# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 	_instrument_guards += 1
 
@@ -11210,7 +11222,7 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 			print("   NO DIALOG, as declared by expect_no_dialog: no answer was owed, so no unused-answer charge")
 			return
 		printerr("!! DECLARED NO DIALOG BUT ONE OPENED: expect_no_dialog is set and the act met %d dialog(s), so the declaration is false" % _dlg_seen)
-		guard_failures += 1
+		_guard_raise("declared-no-dialog-but-one-opened")
 		failures += 1
 		return
 	if not expect_dlg: return
@@ -11218,7 +11230,7 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
 		return
 	printerr("!! NO AUTO DIALOG: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here)" % dlg_ans)
-	guard_failures += 1
+	_guard_raise("no-auto-dialog-the-act-declared")
 	failures += 1
 
 
@@ -12419,7 +12431,7 @@ func _counter_read(duel, p: int, q: String) -> Variant:
 		kind = str(parts[3])
 		if not CustomDuelOps.COUNTER_KINDS.has(kind):
 			print("  !! BAD COUNTER KIND '%s' in %s: the engine knows %s; nothing was read" % [kind, q, str(CustomDuelOps.COUNTER_KINDS)])
-			guard_failures += 1
+			_guard_raise("bad-counter-kind-s-in-s")
 			_instrument_guards += 1
 			return null
 	var v: int = CustomDuelOps.get_counter(duel, p, z, kind)
@@ -12513,7 +12525,7 @@ func _query(duel, q: String) -> Variant:
 				# ONE REFUSED KEY, ONE FAILURE EVENT: the guard is the named cause and an undeclared guard already
 				# fails the run (the verdict charges it), while the null this returns fails its own comparison in
 				# _eval_expect. Charging `failures` here as well would count the same key twice - the round-6 lesson.
-				guard_failures += 1
+				_guard_raise("bad-zone-query-s-the-field")
 				# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 				_instrument_guards += 1
 				return null
@@ -13003,14 +13015,14 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 				return true
 			if not deck_only_ids.is_empty():
 				print("  !! BOARD NOT LOADED: the fixture declares card(s) %s under %s and they are ONLY in the deck - a card still in the deck was never placed, so every expect on it measures an empty zone." % [str(deck_only_ids), ", ".join(field_keys)])
-				guard_failures += 1
+				_guard_raise("board-not-loaded-the-fixture-declares")
 				failures += 1
 				return false
 		if zones == 0:
 			print("  !! BOARD NOT LOADED: the fixture declares cards under %s, and not one of those ids is anywhere - not in monster zones 0-4, not in S/T zones 5-10, not in either hand, GY or banish pile, not in either deck (p0 zone0=%d, p1 zone0=%d, total monster ATK %d). The scenario loaded nothing, so nothing below measures a card." % [", ".join(field_keys), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0), atk_total])
 			if eng != duel:
 				print("  !! BOARD NOT LOADED: this is the Joey engine, which cannot load field/grave from a scenario - use jfield/jplace/jgy/jst/jst_up or the board stays empty")
-			guard_failures += 1
+			_guard_raise("board-not-loaded-this-is-the")
 			failures += 1
 			return false
 		# Per-entry check: the declared zone must HOLD the declared card. The guard never made this read - it counted
@@ -13030,7 +13042,7 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 					print("  FIELD CHECK p%d z%d declared=%d got=%d up=%s (c=%d)" % [p5, d5z, d5c, g5c, str(CustomDuelOps.is_face_up(eng, p5, d5z)), d5pos])
 					if g5c != d5c:
 						print("  !! BOARD NOT LOADED: the fixture declares card %d in p%d zone %d and that zone holds %d - the placement did not land where the fixture put it, so every expect on that card measures another zone" % [d5c, p5, d5z, g5c])
-						guard_failures += 1
+						_guard_raise("board-not-loaded-the-fixture-declares@13033")
 						if _strict: failures += 1
 						return false
 					# Face state is printed, not judged: the load path's own position semantics are not proven here, and a
@@ -13039,7 +13051,7 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 	if hand_declared > 0 and hand_missing == hand_declared:
 		var h0: Array = _pile(eng, 0, 11)
 		print("  !! BOARD NOT LOADED: the fixture declares %d hand card(s) and the engine holds none of them (p0 hand=%s). Nothing below measures a card." % [hand_declared, str(h0.slice(0, 6))])
-		guard_failures += 1
+		_guard_raise("board-not-loaded-the-fixture-declares@13042")
 		failures += 1
 		return false
 	return true
@@ -13084,7 +13096,7 @@ func _norm_expect(raw: Variant) -> Dictionary:
 			if cut <= 0:
 				# a list item without "==" used to vanish silently, leaving an empty expect (green unless --strict)
 				print("  !! MALFORMED EXPECT ITEM (needs 'query == value'), dropped: ", s)
-				guard_failures += 1
+				_guard_raise("malformed-expect-item-needs-query-value")
 				_bad_keys.append("malformed expect item: " + s)
 				if _strict:
 					failures += 1
@@ -13148,7 +13160,7 @@ func _check_game_image(duel: Duel, game: String) -> void:
 				print("== image check not available on this adapter (JoeyPresentationAdapter has no loaded_image_path); identity is the engine/rules/native_version above")
 		else:
 			printerr("!! MODE MISMATCH: requested joey but engine=%s rules=%s native_version=%d; this run is NOT joey" % [j_sc.get_file(), j_rules, j_nver])
-			guard_failures += 1
+			_guard_raise("mode-mismatch-requested-joey-but-engine")
 			failures += 1
 		return
 	if not ("loaded_image_path" in duel):
@@ -13166,7 +13178,7 @@ func _check_game_image(duel: Duel, game: String) -> void:
 		print("== GAME_LOADED %s image=%s md5=%s" % [game, got.get_file(), md5])
 	else:
 		printerr("!! MODE MISMATCH: requested %s but the engine loaded %s (md5=%s); this run is NOT %s" % [game, got.get_file(), md5, game])
-		guard_failures += 1
+		_guard_raise("mode-mismatch-requested-s-but-the")
 		failures += 1
 
 
@@ -13301,7 +13313,7 @@ func _pick_route_on(route: String) -> bool:
 func _pick_id_guard(want_id: int, want_name: String, n_opts: int, where: String) -> void:
 	# The named card is not on the list: a guard, never a silent row 0.
 	print("  !! PICK_ID %d (%s) is not among the %d option(s) %s; nothing answered, the window is left to the engine" % [want_id, want_name, n_opts, where])
-	guard_failures += 1
+	_guard_raise("pick-id-d-s-is-not")
 	if _strict:
 		failures += 1
 
@@ -13456,7 +13468,7 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
 			failures += 1
 		return
 	print("  !! PUMP GAP ", msg)
-	guard_failures += 1
+	_guard_raise("pump-gap")
 	_pump_gap_guards += 1
 	_pump_gaps.append(msg)
 	if _strict:
@@ -13700,7 +13712,7 @@ func _judge_stall(duel) -> void:
 		print("  stall cleared by the answer pass (was a ", kind, " prompt): nothing charged")
 		return
 	printerr("!! EFFECT STALLED: a prompt opened during resolution and the answer pass left it open (resolved=true is the return value, not completion) - declare act.drive + act.dlg_ans or act.answers/list_picks. %s" % _stall_note)
-	guard_failures += 1
+	_guard_raise("effect-stalled-a-prompt-opened-during")
 	# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 	_instrument_guards += 1
 	if not (_sc_cur in _stalled_cells):
@@ -13730,7 +13742,7 @@ func _check_list_closed(duel, sc: Dictionary) -> void:
 		# No window closed in this cell, so nothing handed a value back and the instrument never made the measurement.
 		# An instrument guard, which the run turns into UNMEASURED when nothing else failed - never a card finding.
 		print("  !! LIST CLOSE NOT REACHED: expect_list_closed=%d is declared, but no list window closed in this cell, so nothing handed a value back to compare. Drive the window (act.answers / list_picks / a steps list_ans) or drop the claim." % _want)
-		guard_failures += 1
+		_guard_raise("list-close-not-reached-expect-list")
 		_instrument_guards += 1
 		return
 	if not _cap:
@@ -13805,7 +13817,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		# A PARTIAL block: some keys were compared and some were never read. The cell can read GREEN on the keys it did
 		# compare while the blocked ones were never looked at, and the old code only failed the ALL-blocked case. Counted
 		# as a guard, so it has to be declared with expect_guards and shows up as guards_absorbed in the trailer.
-		guard_failures += 1
+		_guard_raise("d-of-d-expect-key-s")
 		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 		_instrument_guards += 1
 		if not _partial_blocked.has(name):
@@ -13834,7 +13846,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 			_control_holes += holes
 			failures += holes
 			print("  !! CONTROL HOLE: %d flipped expect(s) were accepted, check is not trustworthy" % holes)
-			guard_failures += 1
+			_guard_raise("control-hole-d-flipped-expect-s")
 		else:
 			print("  CONTROL ok: %d/%d flipped expects rejected" % [caught, flipped.size()])
 
@@ -13861,7 +13873,7 @@ func _check_bool(label: String, want: Variant, got: bool) -> void:
 			_control_holes += 1
 			failures += 1
 			print("  !! CONTROL HOLE: flipped %s accepted" % label)
-			guard_failures += 1
+			_guard_raise("control-hole-flipped-s-accepted")
 
 
 ## Numeric expectation (expect_baseline_atk). ROUND 4, F14: the validator (~403) declares this key a NUMBER, and both
@@ -13888,7 +13900,7 @@ func _check_num(label: String, want: Variant, got: int) -> void:
 			_control_holes += 1
 			failures += 1
 			print("  !! CONTROL HOLE: flipped %s accepted" % label)
-			guard_failures += 1
+			_guard_raise("control-hole-flipped-s-accepted@13891")
 
 
 ## Returns the number of mismatching keys. loud=false suppresses per-key output (control runs).
@@ -14054,7 +14066,7 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 		# expect_guards; the late check below then re-reads the claim so a mismatch is visible as its own event too.
 		print("  !! ACT DID NOT ASSERT: '%s' declared an act and an expect, but the act never reached its own check - one guard is raised (an undeclared guard is a failure), and the expects below are a setup check, not a verdict." % name)
 		print("  !! LATE ROUTE: the claim is re-read below against the final board; the route itself costs one guard, never a second failure event: ", name)
-		guard_failures += 1
+		_guard_raise("late-route-the-claim-is-re")
 		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 		_instrument_guards += 1
 		var eng = _cur.engine if _cur is JoeyPresentationAdapter else _cur
@@ -14079,7 +14091,7 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 		# cell IS red in both modes today (scope2: the old comment here said "must never land in failed"; the guard
 		# rule overrules that, and the comment was lying about the verdict).
 		_unasserted_guards += 1
-		guard_failures += 1
+		_guard_raise("unasserted-scenario-s-executed-but-has")
 
 
 ## Engine-flow mode: let the real turn state machine run (CPU attacks, trap windows) and log what happens.
@@ -14857,7 +14869,7 @@ func _activate_spell_to_gy(eng, p: int, cid: int, loc: int) -> void:
 	var c: Dictionary = _card_row(cid)
 	if c.is_empty():
 		print("  !! SPELL->GY: extra_cards.json has no row for %d, so the placement was NOT applied" % cid)
-		guard_failures += 1
+		_guard_raise("spell-gy-extra-cards-json-has")
 		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 		_instrument_guards += 1
 		return
