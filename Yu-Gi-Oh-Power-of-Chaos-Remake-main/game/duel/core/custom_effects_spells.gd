@@ -2402,7 +2402,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2918: # Double Spell: discard 1 Spell (the player picks which), then use a Spell from the opponent's GY
 			# placed on your own field; it resolves from there and then goes to your GY.
-			var own_slot: int = int(ctx.get("pile_i", -1)) if loc == CustomDuelOps.LOC_HAND else -1
+			# Reads both keys, because neither engine writes either on the route this can see: a hand Spell
+			# resolves through the chain-entry arm (duel_port_f.gd:1652 / joey_port_w.gd:648) whose ctx comes from
+			# build_core_ctx/build_joey_ctx and carries a `hand` FLAG, not a slot. Guard hygiene, not a measured fix.
+			var own_slot: int = int(ctx.get("hand_slot", ctx.get("pile_i", -1))) if loc == CustomDuelOps.LOC_HAND else -1
 			var ds_spells: Array = CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx))
 			var ds_hand: Array = []
 			for hi in ds_spells:
