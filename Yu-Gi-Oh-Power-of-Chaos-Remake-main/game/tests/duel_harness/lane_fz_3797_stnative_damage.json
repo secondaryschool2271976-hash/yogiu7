@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "3797 Clock Tower Prison clause 2 CLAIM (st_native route): 4 clock counters on the Field Spell, two next_turns, then p0's 2555 attacks p1's Red-Eyes 81 and p0 takes NO battle damage",
+   "lang": "e",
+   "note": "The same clause as lane_fz_3797_damage_v2.json, on the OTHER route. That file drives it through p16_steps, whose steps need the `turn` op - and the `turn` op does not return (measured on a clean a61d91d9 tree, rc=124 on 'TURN step: turn_player raw engine 0 -> 1'; bisect logs /tmp/cr_bis_A_noattack.log and cr2_bis_A_noattack.log). `next_turn` is not in the p16_steps op set; it lives in the st_native runner, which is why this cell exists here. Both arms are kept in one file: without B, A's lp 8000 is a number with nothing beside it.\nbp_ans 0 is the cell's own answer to the engine's 'to Battle Phase?' window (msg 0xe5 / 229): the st_native attack op answers that window with `bp_ans` or with its own default 0, and before 2026-12-10 it credited neither, so a cell that declared it was still REFUSED R-AA for a window it had answered itself. README, 'A battle step must own the to Battle Phase window'.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3797,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "counters": [
+     {
+      "p": 0,
+      "z": 10,
+      "kind": "clock",
+      "n": 4
+     }
+    ],
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "3797 clause 2 CONTROL (st_native route): the same board and the same attack with NO counters, p0 takes the 1400",
+   "lang": "e",
+   "note": "If this reads 6600 the battle dealt its damage and A's 8000 is the clause. If both read 8000 the attack never resolved and A measures nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3797,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 6600
+   }
+  }
+ ]
+}

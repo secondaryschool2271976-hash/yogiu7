@@ -664,6 +664,27 @@ two - `answers`, `list_picks`, `designate`, `discard_pick`, `declare_picks`, `pi
 writes a cell with one of the five newer keys, believes it declares an answer, and gets the same false green. Declare
 one of the seven on the step, or `auto_answer: -1` on the act, when the question itself is what the cell measures.
 
+### A battle step must own the "to Battle Phase?" window (`bp_ans`), and until 2026-12-10 declaring it credited nothing
+
+The window the engine opens on the way into a battle is msg 0xe5 (229), "to Battle Phase?": 0 = go to Battle, 1 =
+next phase, 2 = back to main. Three step routes answer it and all three read the SAME key, `bp_ans`, an INT on the
+attack step - the st_native `attack` op (`duel_harness.gd:10310`), the st_native `direct_attack` op (:10149) and the
+`p16_steps` `attack` step (:9229) - each falling back to its own default 0 when the step declares nothing. It is in
+`STEP_KEYS_READ` (:344). `dlg_ans` is read on the same ops but only in the `elif curph == 3` branch, which this
+window never reaches because it opens in the MAIN phase, so a battle cell that declares `dlg_ans` instead has
+declared nothing for it and the port answers it for you.
+
+Until 2026-12-10 none of the three sites CREDITED the declaration, so a cell that declared `bp_ans` had its answer
+delivered to the engine and was still charged AUTO-ANSWERED - `declared answers=0, consumed dlg=0`, `auto_answered`
+counting the cell, REFUSED R-AA - which reads exactly like a cell that declared nothing. Measured both ways on
+`lane_fz_3797_stnative_damage.json`, same fixture, two runs:
+
+- unpatched, `bp_ans` 0 declared: rc=1, both cells REFUSED R-AA, `msg 229 literal '' - no declared answer was consumed`
+- patched, `bp_ans` 0 declared: rc=0, both cells GREEN, `CREDIT bp_ans landed on dlg:msg=229/type=3`, auto_answered=0
+
+A battle cell must declare `bp_ans` for the 0xe5 / msg 229 window or R-AA refuses it, because the port will otherwise
+answer it for you - and a refused cell is not a card result.
+
 ### Same-turn rule for set traps (st_native)
 The guard against activating a trap on the turn it was set lives in the UI menu
 mask (f5710d0 -> f570e50, zone+0x8f bit 1, armed at turn start by command 0x01),
