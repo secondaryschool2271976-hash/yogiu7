@@ -52,6 +52,7 @@ const ACT_KINDS := [
 	"activate",
 	"dialog_text",
 	"fmenu_zone",
+	"zone_tap",
 	"set_phase",
 	"end_phase_tick",
 	"pile_view",
@@ -6792,6 +6793,53 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if sp_got != sp_want:
 			failures += 1
 			print("  !! SETPHASE the register reads %d after asking for %d" % [sp_got, sp_want])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "zone_tap":
+		# THE TAP, not the hover. A click on a monster zone driven only through set_frame_input, the same input
+		# shape attack_declare uses: frame 1 arms the action mask (0xa1340a, f5713b0/f5712b0), frame 2 runs
+		# f53a1a0 step 0 and picks the first action of the 0x59df1c order into 0xa13408 bits 2-5, frame 3 runs
+		# step 1 and sets bit 1 because f579890 is 0xa114a8 & 0x201 - the click still down - and f571530 then
+		# calls f53a400, the engine's own card-action entry. No register write stands in for the click and no
+		# harness shortcut stands in for the menu.
+		#   {"kind":"zone_tap","p":0,"z":0,"phase":2,"tap":true,"frames":6}
+		# "tap": false runs the same hover for the same frames with no button, which is the control that the
+		# tokens come from the tap and not from the board.
+		var tp: int = int(act.get("p", p))
+		var tz: int = int(act.get("z", 0))
+		var tph: int = int(act.get("phase", 2))
+		if not act.has("set_phase"):
+			eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | ((tph & 7) << 1))
+		var tidx: int = CustomDuelOps.zone_idx(eng, tp, tz)
+		if tidx == 0:
+			print("  !! ZTAP p=%d z=%d holds no card: there is no zone to tap, so this cell measured nothing" % [tp, tz])
+			failures += 1
+			_sc_ok = true
+			return
+		var thov := {"p": tp, "loc": 0, "i": tz, "card": eng.f541a90(tp, 0, tz)}
+		print("  ZTAP before phase=%d p=%d z=%d id=%d %s" % [tph, tp, tz, CustomDuelOps.raw_id(eng, tidx), _state(eng)])
+		duel.set_frame_input(0, 0, thov, -1)
+		duel.frame()
+		print("  ZTAP hover mask=0x%x a13408=0x%x" % [eng.m.u16(0xa1340a), eng.m.u32(0xa13408)])
+		var tpress: int = 0x201 if bool(act.get("tap", true)) else 0
+		for ti in int(act.get("frames", 6)):
+			duel.set_frame_input(tpress, 0, thov, -1)
+			duel.frame()
+			print("  ZTAP f%d press=0x%x mask=0x%x a13408=0x%x action=%d zc=%d dlg=%s list=%s" % [ti, tpress, eng.m.u16(0xa1340a), eng.m.u32(0xa13408), (eng.m.u32(0xa13408) >> 2) & 0xf, eng.m.u8(0xa1340c), str(duel.dialog_open.get("msg", -1)), str(not duel.list_open.is_empty())])
+			if not duel.list_open.is_empty():
+				duel.list_close(int(act.get("list_ans", 0)))
+				duel.list_gone()
+			if not duel.dialog_open.is_empty():
+				_answer(duel, int(act.get("answer", 1)))
+		duel.set_frame_input(0, 0, thov, -1)
+		_idle(duel, 400)
+		for ti2 in int(act.get("settle", 24)):
+			duel.frame()
+			if not duel.dialog_open.is_empty():
+				_answer(duel, int(act.get("answer", 1)))
+		_validated = CustomDuelOps.zone_id(eng, tp, 1)
+		print("  ZTAP after  %s" % _state(eng))
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return

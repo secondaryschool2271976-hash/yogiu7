@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "MUTANT (expect_fail): the no-tap board claiming the tokens must come back RED",
+   "note": "Identical to the control cell except the claim: the tokens are asserted on a run that never taps. This is the mutation control the control cell names, and its red is the only thing that makes the control's no-tokens reading a measurement.",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": false,
+    "frames": 6,
+    "settle": 24
+   },
+   "expect": {
+    "p0.field.1": 1923
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "CONTROL: the same board and the same frames with NO tap makes no tokens",
+   "note": "One thing changed from the claim cell: tap=false, so the same hover runs for the same frames with no button. The field must stay as it was, which is what makes the claim cell's tokens the tap's doing. Static reading of an unchanged board, hence allow_static_expect: the claim is that the field did NOT change.",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": false,
+    "frames": 6,
+    "settle": 24
+   },
+   "expect": {
+    "p0.field.0": 2626,
+    "p0.field.1": 0
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT (expect_fail): the no-tap board claiming the tokens must come back RED"
+  }
+ ]
+}

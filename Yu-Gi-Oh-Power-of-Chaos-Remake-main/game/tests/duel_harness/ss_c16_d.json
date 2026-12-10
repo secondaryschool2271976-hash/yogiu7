@@ -44,9 +44,10 @@
     "kind": "activate"
    },
    "expect": {
-    "p0.field.1": 1920,
-    "p0.field.2": 1920
-   }
+    "p0.field.1": 1923,
+    "p0.field.2": 1923
+   },
+   "note": "Token id corrected 2026-12-10: spawn_token computes 0x780 + token_type (custom_duel_ops.gd:3934), so Reactor Slime's type-3 Slime Token is 1923, not 1920. Measured on release/1.4.1 8fe1a215: after the summon the field reads {0: \"2626@500\", 1: \"1923@500\", 2: \"1923@500\"}. 1920 is type 0 and belongs to no Slime Token."
   }
  ]
 }
