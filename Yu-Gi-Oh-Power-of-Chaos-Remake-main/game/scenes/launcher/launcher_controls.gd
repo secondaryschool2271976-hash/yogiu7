@@ -25,6 +25,11 @@ var check_top := 0.0
 ## empieza en 128, asi que no queda ninguna fila libre para el boton. Una accion secundaria que no
 ## esta se lee mejor que un recuadro encima del titulo.
 var check_hidden := false
+## True while the online hub (or any of its panels) is showing. The check button is drawn at a fixed
+## top band on Android (launcher_android.gd:282, CHECK_TOP = 58) that overlaps the hub's first tab
+## row, and this control's _input runs before the hub's, so without this flag a tab press in that
+## band also opened the version dialog. The check belongs to the main screen only.
+var hub_open := false
 
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 const _CardBackArt = preload("res://core/card_back_art.gd")
@@ -216,7 +221,7 @@ func _check_label() -> String:
 ## Caja del boton: encima del icono de sincronizacion, alineada al borde derecho del grupo.
 ## El ancho sale del texto medido, asi que la etiqueta nunca se recorta.
 func _check_rect() -> Rect2:
-	if check_hidden:
+	if check_hidden or hub_open:
 		return Rect2()
 	var label_w := _font.get_string_size(_check_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_FONT_SIZE).x
 	var width := label_w + CHECK_PAD_X * 2.0
@@ -236,7 +241,7 @@ func _check_rect() -> Rect2:
 
 ## Mismo lenguaje que los botones del menu; dorado cuando el actualizador sabe de una version nueva.
 func _draw_check_updates() -> void:
-	if check_hidden or panel_open or _dialog_visible():
+	if check_hidden or hub_open or panel_open or _dialog_visible():
 		return
 	var box := _check_rect()
 	var hot := _hover == "update"

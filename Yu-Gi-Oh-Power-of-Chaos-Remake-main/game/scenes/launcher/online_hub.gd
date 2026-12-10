@@ -946,6 +946,19 @@ func is_open() -> bool:
 	return _mode != "" or _invite_panel.visible or _dm_panel.visible
 
 
+## The launcher's "check for updates" button is pinned at a fixed top band (launcher_android.gd:282,
+## CHECK_TOP = 58) and the launcher's controls see a press before this layer's controls do, so a tap
+## on the top-right tab also pressed that button and opened the version dialog inside the hub. The
+## button belongs to the main screen: while anything of ours is showing, it is hidden and inert.
+func _sync_launcher_update_button() -> void:
+	var host: Node = get_parent()
+	if host == null:
+		return
+	var controls: Variant = host.get("_controls")
+	if controls != null and "hub_open" in controls:
+		controls.hub_open = is_open()
+
+
 func open_login(after_mode := "") -> void:
 	_after_login_mode = after_mode
 	_mode = "login"
@@ -959,6 +972,7 @@ func open_login(after_mode := "") -> void:
 	_picker_panel.hide()
 	_hub_panel.hide()
 	_login_panel.show()
+	_sync_launcher_update_button()
 
 
 func open_game_picker() -> void:
@@ -973,6 +987,7 @@ func open_game_picker() -> void:
 	_hub_panel.hide()
 	_picker_panel.show()
 	_refresh_picker_cards()
+	_sync_launcher_update_button()
 
 
 func open_hub(initial_tab := "duel", game_id := "") -> void:
@@ -997,6 +1012,7 @@ func open_hub(initial_tab := "duel", game_id := "") -> void:
 		_open_profile_by_id(Online.player_id)
 	else:
 		_switch_tab(initial_tab)
+	_sync_launcher_update_button()
 
 
 func _on_login_succeeded() -> void:
@@ -1041,6 +1057,7 @@ func close_all() -> void:
 	_login_panel.hide()
 	_picker_panel.hide()
 	_hub_panel.hide()
+	_sync_launcher_update_button()
 
 
 # --- 1. Startup Login Panel ---
@@ -4396,8 +4413,10 @@ func _privacy_path() -> String:
 func _privacy_get(key: String) -> bool:
 	if key == "allow_watch":
 		return LauncherSettings.allow_watch
-	# Copying another player's deck starts closed: it is opened deliberately, never by default.
-	var def := false
+	# Copying another player's deck starts OPEN (his ruling, 18:20). The switch stays, so a player
+	# who wants it closed still can. The relay's column default moved with it (db.js), and the
+	# migration that closed every account is reversed there in the same change.
+	var def := true
 	var cf := ConfigFile.new()
 	if cf.load(_privacy_path()) != OK:
 		return def
