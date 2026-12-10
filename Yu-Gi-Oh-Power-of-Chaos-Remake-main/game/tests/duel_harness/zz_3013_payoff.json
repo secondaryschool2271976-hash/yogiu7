@@ -1,0 +1,73 @@
+{
+ "scenarios": [
+  {
+   "name": "RED-BEFORE 3013 collision: the offered GY list must contain 1547 (Fusion Gate, internal_id 1547, a Spell)",
+   "hand": [
+    [
+     3013,
+     2984,
+     1003
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1547
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:2984": true,
+    "p0.hand.has:1547": true
+   },
+   "note": "RED-BEFORE for the 3013 GY-index-0 collision fix, which is not written yet. The card's text allows any Spell in the GY; internal_id 1547 is Fusion Gate, category spell, and it sat in the grave. On this tree the offered list is LIST ENTRIES [[1003,2984]] rows=2 - the legal target is missing - so the pick took row 0 and the hand gained 1003. The pick did what the list said; the list was wrong. Assertions here are final state only: nothing on row_card and nothing on closed, because both of those lines are harness faults (closed is a hardcoded -1, row_card reads a pile position as an entry). The separate 3013-in-GY observation is NOT asserted here - it needs its own cell so this one measures the collision alone."
+  },
+  {
+   "name": "CONTROL 3013: the same target at GY index 1, offered by the entries, comes back to the hand",
+   "hand": [
+    [
+     3013,
+     2984,
+     1003
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2984,
+     1547
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:2984": true,
+    "p0.hand.has:1547": true
+   },
+   "note": "CONTROL. Same hand, same act, same picks, one index apart in the GY. The entries line must show the target offered (LIST ENTRIES [[1547,1003,2984]] rows=3) and the hand must gain it. This green is only worth something if the entries line shows the target being offered - read that line, not the pick handler's fallback index. Final-state assertions only."
+  }
+ ]
+}
