@@ -118,6 +118,23 @@ After any edit meant to change what a cell declares, the PUMP GAP line has to ch
 
 "the effect was blocked" and "the effect never ran" produce the same board, so a must-not-happen arm that carries a positive key from the effect it is negating measures nothing. The honest verdict is UNMEASURED with that reason, and the proof that the arm is worth anything is the HOLDS sibling whose key does move. Worked example: `necrovalley_2846` cell 0 asserts a card stayed in the GY and a field slot is empty - both already true at setup and equally true if the card did nothing; cell 1 is the real measurement because `field.0` becomes 2555, which is not true at setup.
 
+## The reader vocabulary: `_query()` has 69 readers, and the five this README used to name are a subset
+
+`_query()` in `duel_harness.gd` (line 11839 to 12190 on this tree, harness md5 `2a814755`, 16,267 lines) is a reader table, and every `pN.<reader>...` key in a fixture is dispatched from it. The handful of readers this README used to describe - `field`, `hand`, `grave`, `up`, `lp` - are five entries in that table, not the vocabulary. Choosing keys from the short list is how a lane concludes "no key can move here" about something the instrument can already read.
+
+The full set, in the order the match arm lists it (69 distinct; `counter`, `atkpos` and `canopd` appear twice in the source):
+
+`ritualrow`, `lp`, `isturn`, `phase`, `turnno`, `counter`, `zb`, `zlock`, `zflag`, `usable`, `freezone`, `field`, `atkpos`, `level`, `canopt`, `cannormal`, `canspecial`, `atk`, `maxatk`, `def`, `race`, `attr`, `isnamed`, `canatk`, `cantgt`, `direct`, `spirit`, `final`, `up`, `eq`, `hasatk`, `flag`, `pflag`, `fusedids`, `netop11`, `netop13`, `netop14`, `netop15`, `netop23`, `netop24`, `canhopt`, `canopd`, `netreq`, `validated`, `tribreq`, `dlgmsg`, `dlgtype`, `dlghas`, `dlgtext`, `listloc`, `listcount`, `dlgseen`, `nsummon`, `equip_link`, `equip_link_tgt`, `winner`, `sbskip`, `sb6d0`, `decktop`, `deckat`, `top`, `terrain`, `field_art`, `field_art_size`, `chaindepth`, `chainneg.<n>`, `delayed`, `events`, `cmds`.
+
+The ones that decide a verdict most often:
+
+- `dlgseen` - dialogs answered during the act, `0` meaning no prompt was ever shown. This is the reader that separates "the card refused" from "the card was never asked".
+- `listloc` - where row N of a list window pointed, and `listcount` beside it, so a pick can be asserted rather than inferred from what moved.
+- `usable`, `canatk`, `canspecial`, `cannormal`, `canopd`, `canopt`, `canhopt` - the legality readers. These are what separate a refusal from an unplayable card: an effect that resolves off an illegal activation and an effect that never had a legal window look identical on the board.
+- `validated`, `known`, `events`, `turnno`, `tribreq`, `freezone` - the state readers: whether the engine accepted the command, what the harness has seen, whose turn and phase it is, what the summon costs, and whether a zone is free before the act rather than after.
+
+The player prefix (`pN`) is mapped once, before the match, by `_rp()`: identity on Core and Kaiba, `1 - p` on Joey. A reader that must read the raw engine player says so by name in `_RAW_P_KEYS`. `chainneg.<n>` is handled before the match and takes an entry index, not a player.
+
 ## THE MUTATION STEP: a green that cannot be shown red is not a green (2026-12-09)
 
 Any assertion that is new or changed gets inverted once, and the report names the exact line the inversion produced. A green that has never been shown to be able to be red is a green nobody should rely on. This is the one check the instrument cannot do for the cell author, so it belongs to the author.
