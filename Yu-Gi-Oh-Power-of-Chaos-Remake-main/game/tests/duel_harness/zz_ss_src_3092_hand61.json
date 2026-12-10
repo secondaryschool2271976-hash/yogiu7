@@ -1,0 +1,26 @@
+{
+ "file": "zz_ss_src_3092_hand61.json",
+ "scenarios": [
+  {
+   "name": "3092 Molten Zombie: Elegant Egotist 317 special summons Harpie Lady Sisters 62 FROM THE HAND - the source pile must read LOC_HAND (11) and 3092 must NOT draw",
+   "note": "Hand half of the ss_src_loc pair, built from a POOL CARD rather than a harness act kind. Elegant Egotist (317) is a native Spell; its printed text is 'When there are 1 or more Harpie Lady cards on the field, you can Special Summon 1 Harpie Lady or Harpie Lady Sisters from your hand or your Deck', so the board carries Harpie Lady (61) on p0 zone 1 - without it duel_port_i.gd f556380 enters at state 0x80 and its guard correctly declines, which is card behaviour and not a gap. With 61 up the machine walks 0x80 -> 0x7f -> 0x7e, and the kind==1 branch at 0x7e calls f57cc50 with lo=0xb (LOC_HAND) and an index from f544db0. The card's own text for 62: 'This monster can only be Special Summoned with the Spell Card \"Elegant Egotist\".' EXPECTED GREEN ON THE TIP AND RED WITH e63de64c REVERTED, where src_loc reads -1. 3092 is on the field: it reads state.get('ss_src_loc', LOC_GRAVE), so on a tree that records no pile it DRAWS on a hand special summon, which the printed text does not allow. HAND ARITHMETIC: 6 to start (4 fillers + 317 + 62), 317 leaves the hand for the GY and 62 leaves the hand for zone 2, so 4 remain and a correct engine draws nothing. DISPLAY MODE: xvfb (X11).",
+   "hand": [[317, 62], []],
+   "field": [[{"card": 3092, "zone": 0}, {"card": 61, "zone": 1}], []],
+   "act": {
+    "kind": "st_native",
+    "card": 317,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {"op": "watch_summon_source", "p": 0},
+     {"op": "hand_activate", "card": 317, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 240},
+     {"op": "expect_summon_source", "p": 0, "expect": {"src_loc": 11}}
+    ]
+   },
+   "expect": {"p0.hand.count": 4, "p0.field.0": 3092, "p0.field.2": 62}
+  }
+ ],
+ "_note": "Hand half of the ss_src_loc pair, via Elegant Egotist 317 -> Harpie Lady Sisters 62, with Harpie Lady 61 up as the card text requires. Red arm is e63de64c reverted."
+}

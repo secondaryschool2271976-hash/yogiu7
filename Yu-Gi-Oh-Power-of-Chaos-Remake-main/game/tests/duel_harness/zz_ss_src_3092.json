@@ -1,0 +1,59 @@
+{
+ "file": "zz_ss_src_3092.json",
+ "scenarios": [
+  {
+   "name": "3092 Molten Zombie: revived from the GY by Monster Reborn - the recorded source pile must be LOC_GRAVE (14), and it draws",
+   "note": "The ss_src_loc write this cell exists for is duel_port_a.gd f405d10 step 1 (landed e63de64c). EXPECTED GREEN ON THE TIP AND RED WITH e63de64c REVERTED. The draw alone cannot prove it: 3092 reads state.get(\"ss_src_loc\", LOC_GRAVE), so on a tree with no write the draw still happens - measured, hero3092_src_gy.json is green with the write reverted. So the first claim is the recorded pile itself, read inside the placement primitive through watch_summon_source, and the draw is the second claim. Hand arithmetic: 5 fillers + 1 declared = 6, the played Reborn leaves 5, the mandatory draw takes it to 6. DISPLAY MODE: xvfb (X11).",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3092
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "watch_summon_source",
+      "p": 0
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     },
+     {
+      "op": "expect_summon_source",
+      "p": 0,
+      "expect": {
+       "src_loc": 14
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3092,
+    "p0.hand.count": 6
+   }
+  }
+ ],
+ "_note": "Proves the native 0x71 consumer records the source pile. Red arm is e63de64c reverted in a scratch tree, not a stash."
+}

@@ -9237,7 +9237,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_ss_caps.clear()
 				CustomDuelOps.summon_source_watch = func(_wd, _wp, _wz):
 					var _ws: Dictionary = CustomDuelOps.summon_source(_wd, _wp, _wz)
-					_ss_caps.append({"p": _wp, "z": _wz, "state": str(_ws.get("state", "")), "cid": int(_ws.get("cid", 0))})
+					_ss_caps.append({"p": _wp, "z": _wz, "state": str(_ws.get("state", "")), "cid": int(_ws.get("cid", 0)), "src_loc": int(CustomDuelOps.state(_wd).get("ss_src_loc", -1))})
 					var _wst: Dictionary = CustomDuelOps.state(_wd)
 					print("  SUMMON_SOURCE_INSIDE p=%d z=%d state=%s cid=%d placed_id=%d native_src=%s resolving=%s" % [_wp, _wz, str(_ws.get("state", "")), int(_ws.get("cid", 0)), CustomDuelOps.zone_id(_wd, _wp, _wz), str(_wst.get("native_src", null) != null), str((_wst.get("resolving_card", null) is Dictionary))])
 				print("  SUMMON_SOURCE watch installed")
@@ -9252,12 +9252,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					continue
 				var _wc: Dictionary = _ss_caps[_ss_caps.size() - 1]
 				print("  SUMMON_SOURCE INSIDE-READ p=%d z=%d state=%s cid=%d (%d read(s))" % [int(_wc["p"]), int(_wc["z"]), str(_wc["state"]), int(_wc["cid"]), _ss_caps.size()])
-				for _wk in ["state", "cid"]:
+				for _wk in ["state", "cid", "src_loc"]:
 					if _we.has(_wk):
 						_asserted += 1
 						_asserted_claim += 1
 						_sc_checks += 1
-						var _wok: bool = (int(_wc[_wk]) == int(_we[_wk])) if _wk == "cid" else (str(_wc[_wk]) == str(_we[_wk]))
+						var _wok: bool = (int(_wc[_wk]) == int(_we[_wk])) if _wk in ["cid", "src_loc"] else (str(_wc[_wk]) == str(_we[_wk]))
 						if not _wok:
 							failures += 1
 							print("  !! SUMMON_SOURCE inside %s=%s, expected %s" % [_wk, str(_wc[_wk]), str(_we[_wk])])
