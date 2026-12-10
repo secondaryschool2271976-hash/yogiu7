@@ -118,6 +118,20 @@ After any edit meant to change what a cell declares, the PUMP GAP line has to ch
 
 "the effect was blocked" and "the effect never ran" produce the same board, so a must-not-happen arm that carries a positive key from the effect it is negating measures nothing. The honest verdict is UNMEASURED with that reason, and the proof that the arm is worth anything is the HOLDS sibling whose key does move. Worked example: `necrovalley_2846` cell 0 asserts a card stayed in the GY and a field slot is empty - both already true at setup and equally true if the card did nothing; cell 1 is the real measurement because `field.0` becomes 2555, which is not true at setup.
 
+### `core_hand_action` action numbers are verbs, not a sequence: 0 is Normal Summon and 1 is not a summon
+
+Measured 2026-12-10 by the HERO 35 lane on the release line `cd1130a9` (harness `f0216ea7`), while building the Denier cell. `{"kind": "core_hand_action", "action": N}` writes N into the card-action register and calls `f53a400`, and the register carries the menu's own verb:
+
+| action | verb |
+| --- | --- |
+| 0 | Normal Summon |
+| 4 | Set |
+| 10 / 11 | Special Summon (ATK / DEF) |
+
+`action: 1` on a monster in hand is not a summon. The first cut of `zz_denier_3207_top.json` declared it, ran, and reported `p0.field.0` 0 with its declared answer and its declared list pick both listed `UNUSED DECLARATION` and no window anywhere in the log. Read as a card finding that is "the summon trigger never fired"; read correctly it is the act never summoning anything. The numbers are in the comment at `duel_harness.gd:6187` on this tree: take them from there before writing the cell, not from the order you expect.
+
+The refusal shape costs the same kind of red run, so it belongs here too: a cell that asserts a refusal carries `expect_can: false` and NO `expect` block, which is the shape `bead_persist.json` uses. With an `expect` block the harness is right to report `claim=never_ran` (an act that never ran cannot satisfy a post-board assertion) and the cell reads RED although the refusal is exactly what happened. A refused act also consumes no declared choice, so `block_screen` or `answers` on it come back as PUMP GAP and UNUSED DECLARATION.
+
 ## The reader vocabulary: `_query()` has 69 readers, and the five this README used to name are a subset
 
 `_query()` in `duel_harness.gd` (line 11839 to 12190 on this tree, harness md5 `2a814755`, 16,267 lines) is a reader table, and every `pN.<reader>...` key in a fixture is dispatched from it. The handful of readers this README used to describe - `field`, `hand`, `grave`, `up`, `lp` - are five entries in that table, not the vocabulary. Choosing keys from the short list is how a lane concludes "no key can move here" about something the instrument can already read.
