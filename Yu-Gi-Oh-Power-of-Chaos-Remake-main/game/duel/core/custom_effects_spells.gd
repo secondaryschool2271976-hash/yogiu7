@@ -2622,9 +2622,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.net_set_pflag(duel, p, CustomDuelOps.PF_COST_DOWN, t), 1, false, 3010)
 			return true
 		3013: # Spell Reproduction: the player chooses the 2 Spells to send, then the Spell in the GY
-			var sr_own: int = int(ctx.get("pile_i", -1)) if loc == CustomDuelOps.LOC_HAND else -1
-			var sr_flt := func(d, idx, i) -> bool: return i != sr_own and CustomDuelOps.is_spell(d, idx)
-			_pick_n_piles(duel, p, CustomDuelOps.LOC_HAND, sr_flt, 2, func(picked: Array) -> void:
+			# ONE FILTER PER PILE, each carrying an index derived for the pile it is about to read. The hand slot
+			# names the activating copy among the hand's candidates and means nothing in the grave: reusing it there
+			# dropped whichever GY card happened to sit at that number (measured: grave [1547] with the activator at
+			# hand slot 0 offered [1003, 2984] and lost 1547). The grave filter gets the activator's position IN THE
+			# GRAVE by id lookup - the shape monsters_2:1015/:1273 and horus:156 already use.
+			var sr_hand: int = int(ctx.get("pile_i", -1)) if loc == CustomDuelOps.LOC_HAND else -1
+			var sr_hflt := func(d, idx, i) -> bool: return i != sr_hand and CustomDuelOps.is_spell(d, idx)
+			_pick_n_piles(duel, p, CustomDuelOps.LOC_HAND, sr_hflt, 2, func(picked: Array) -> void:
 				if picked.size() < 2:
 					return
 				var sr_sl: Array = []
@@ -2634,7 +2639,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				sr_sl.reverse()
 				for sr_i in sr_sl:
 					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, int(sr_i), p, CustomDuelOps.LOC_GRAVE)
-				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, sr_flt, true, func(si: int) -> void:
+				# Derived here, at the call site and after the cost has moved, not inside the filter: the grave
+				# changed when the two discards landed, and the filter is not the place that decides what a position
+				# means. Only when the activation itself came from the grave: from anywhere else the activator is not
+				# a GY candidate, and a second copy of it sitting there is a legal target.
+				var sr_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid) if loc == CustomDuelOps.LOC_GRAVE else -1
+				var sr_gflt := func(d, idx, i) -> bool: return i != sr_gy and CustomDuelOps.is_spell(d, idx)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, sr_gflt, true, func(si: int) -> void:
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, si)))
 			return true
 		3017: # Falling Down
