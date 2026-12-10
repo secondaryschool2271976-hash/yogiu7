@@ -874,6 +874,28 @@ func f546470(p: int, z: int, out: int) -> int:
 		m.set_u32(out + 4, m.u32(out + 8))
 		m.set_u32(out + 8, t)
 	ExtraCardEffects.apply_post_modifiers_core(self, p, z, out, zone)
+	# Ojama Country (3254) es de 2008 y este modulo emula un motor de 2005: la carta no esta en la tabla de
+	# magias de campo de arriba y nunca lo estara, asi que el intercambio no puede salir de ella. Mientras el
+	# overlay lo declare activo se devuelve el mismo par que CustomDuelOps.orig_stat, que es el que muestran el
+	# panel y board(): el valor con el que se resuelve el dano es el valor que el jugador ve. La guarda previa
+	# lee las seis zonas de magia/trampa directamente porque country_swap_active cuesta ~25us por llamada en
+	# llamadas estaticas y esto corre en cada lectura de ATK/DEF; la guarda solo descarta, el overlay decide.
+	if z < 5:
+		var _country_up := false
+		for pl in 2:
+			var pq := pl * PS
+			for zz in range(5, 11):
+				var a := 0xa1195c + pq + zz * 0x94
+				if (m.u32(a) & 0xfff) != 0 and (m.u8(a + 6) & 2) != 0 \
+						and (effect_card_id(m.u16(a) & 0xfff) & 0xffff) == 3254:
+					_country_up = true
+					break
+			if _country_up:
+				break
+		if _country_up and CustomOjama.country_swap_active(self):
+			var prop: int = CustomDuelOps.prop_of(self, m.u16(out) & 0xfff)
+			m.set_u32(out + 4, (prop & 0x1ff) * 10)
+			m.set_u32(out + 8, ((prop >> 9) & 0x1ff) * 10)
 	return 0
 
 
