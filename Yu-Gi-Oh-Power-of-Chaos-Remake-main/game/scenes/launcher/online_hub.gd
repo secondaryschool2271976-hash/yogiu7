@@ -3375,6 +3375,10 @@ func _on_matchmaking_found(game_id: String, room_code: String, is_host: bool, op
 	if is_instance_valid(_matchmaking_cancel_btn):
 		_matchmaking_cancel_btn.hide()
 	var mg: String = game_id if game_id in ONLINE_GAMES else _selected_game
+	# El aviso sonoro va aqui, en el momento en que el relay dice que hay rival, y antes de pedir
+	# la sala: suena desde el autoload de audio, asi que no depende de que panel este encima ni de
+	# que este panel siga en pantalla. Es el momento en que el jugador puede dejar el movil.
+	Audio.play_match_found(mg)
 	var found_msg: String = _t("mm_found") % [opp_name, opp_id]
 	if is_instance_valid(_matchmaking_status):
 		_matchmaking_status.text = found_msg

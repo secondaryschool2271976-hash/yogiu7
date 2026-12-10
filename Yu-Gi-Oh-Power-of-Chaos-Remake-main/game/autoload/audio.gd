@@ -164,6 +164,8 @@ func stop_music() -> void:
 func stop_all() -> void:
 	stop_music()
 	_speech_queue.clear()
+	if _match_found_player != null and _match_found_player.playing:
+		_match_found_player.stop()
 	for p in _sfx:
 		_fades.erase(p)
 		p.stop()
@@ -184,6 +186,8 @@ func pause_for_background() -> void:
 	for p: AudioStreamPlayer in _sfx:
 		if p.playing:
 			p.stop()
+	if _match_found_player != null and _match_found_player.playing:
+		_match_found_player.stop()
 	_speech_queue.clear()
 	# Trim cached WAV buffers except current music to keep Android RAM low in background.
 	var keep_keys: Array[String] = []
@@ -282,6 +286,82 @@ func play_response_prompt(game_id: String) -> void:
 			response_prompt_played += 1
 			response_prompt_bus_log.append(str(p.bus))
 			return
+
+## Aviso de rival encontrado en el emparejamiento online: una voz por personaje, la del duelo que
+## se va a jugar. Van en res:// (no en los datos del original) porque son del port. Suena por el
+## bus de efectos para que se oiga aunque el jugador baje las voces, y en un reproductor propio
+## (fuera del grupo de 6) para que ninguna voz del duelo se lo quite y para poder reiniciarlo si
+## llega un segundo emparejamiento mientras sigue sonando: el aviso es el momento en que el
+## jugador puede dejar el movil, asi que tiene que oirse entero y desde el principio.
+const MATCH_FOUND := {
+	"yugi": "res://assets/audio/match_found/yugi.mp3",
+	"kaiba": "res://assets/audio/match_found/kaiba.mp3",
+}
+## El aviso tiene que oirse por encima de la musica del launcher, no fundido con ella, y los dos
+## mp3 llegan a -0.4 dBFS: a volumen pleno la suma recortaba (medido, pico 1.21 en el bus Master).
+## Asi que mientras suena el aviso la musica baja este tanto y vuelve sola al acabar. -6 dB deja el
+## aviso unos 4 dB por encima de la musica en RMS, sin recorte.
+const MATCH_FOUND_DUCK_DB := -12.0
+## Y el propio aviso entra 3 dB por debajo de su pico (-0.4 dBFS): asi la suma con la musica
+## duckeada se queda por debajo de fondo de escala. Medido: sin esto el bus Master recortaba.
+const MATCH_FOUND_GAIN_DB := -6.0
+## Los dos mp3 no vienen al mismo nivel (RMS -15.4 y -13.9 dBFS): Kaiba entra 1.5 dB mas bajo para
+## que ninguno de los dos recorte al sumarse con la musica. Medido en el bus Master.
+const MATCH_FOUND_TRIM_DB := {"kaiba": -1.5}
+var _match_found_duck: Timer
+var _match_found_player: AudioStreamPlayer
+## Registro de avisos pedidos (personaje:archivo), para pruebas y cotejo. Se apunta aunque el
+## audio este silenciado: mide el disparo, no el volumen.
+var match_found_log: Array[String] = []
+## Avisos que llegaron a sonar en el reproductor (no solo a pedirse).
+var match_found_played := 0
+## Veces que un segundo aviso reinicio uno que seguia sonando.
+var match_found_restarts := 0
+
+
+func play_match_found(game_id: String) -> void:
+	var path := str(MATCH_FOUND.get(game_id, ""))
+	match_found_log.append("%s:%s" % [game_id, path.get_file()])
+	if path == "" or AUDIO_DISABLED or not in_duel_screen(): return
+	if level == 0: return
+	var stream := _load(path)
+	if stream == null: return
+	if _match_found_player == null:
+		_match_found_player = AudioStreamPlayer.new()
+		add_child(_match_found_player)
+	var bus: StringName = SFX_BUS if AudioServer.get_bus_index(SFX_BUS) >= 0 else &"Master"
+	if _match_found_player.playing:
+		match_found_restarts += 1
+		_match_found_player.stop()
+	_match_found_player.set_meta("native_audio_class", 1)
+	_match_found_player.bus = bus
+	_match_found_player.stream = stream
+	_match_found_player.volume_db = _db(path) + MATCH_FOUND_GAIN_DB + float(MATCH_FOUND_TRIM_DB.get(game_id, 0.0))
+	_match_found_player.play()
+	match_found_played += 1
+	_duck_music_for(stream.get_length())
+
+
+## Baja el bus de musica mientras suena el aviso y lo devuelve al nivel del deslizador al acabar.
+## Un segundo aviso reinicia el contador: la musica sigue baja hasta que el ultimo termina.
+func _duck_music_for(seconds: float) -> void:
+	var idx := AudioServer.get_bus_index(MUSIC_BUS)
+	if idx < 0:
+		return
+	if _match_found_duck == null:
+		_match_found_duck = Timer.new()
+		_match_found_duck.one_shot = true
+		_match_found_duck.timeout.connect(_unduck_music)
+		add_child(_match_found_duck)
+	AudioServer.set_bus_volume_db(idx, percent_to_db(music_percent) + MATCH_FOUND_DUCK_DB)
+	_match_found_duck.start(maxf(seconds, 0.1))
+
+
+func _unduck_music() -> void:
+	var idx := AudioServer.get_bus_index(MUSIC_BUS)
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, percent_to_db(music_percent))
+
 
 ## Fotograma del juego en que acaba el sonido; las frases de Kaiba van en cola, una tras otra.
 func _note_game_end(path: String, rel_path: String) -> void:
