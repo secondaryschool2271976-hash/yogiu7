@@ -13580,19 +13580,27 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 		print("   %s declare row=%d of %d declared=%s" % [route, row, n, str(rows)])
 		var dh: Array = decl_holder
 		dh[0] = row
+		# READ THE WINDOW BEFORE ANSWERING IT (2026-12-10). _answer() CLOSES the dialog, so a signature read after it
+		# is always "dlg:none": the credit then names no window, _resolve_accusations cannot match it to the window it
+		# opened, and a cell that answered its own declare dialog is REFUSED as engine-answered. Measured on 2900
+		# (des_2900_all.json, harness e8d32479): "CARDACT declare row=0 of 2", "CREDIT list_picks landed on dlg:none",
+		# landed=["list_picks->dlg:none"], REFUSED [R-AA]. Captured here, while the window is still open.
+		var _wsig_dlg: String = _window_sig(duel, "dlg")
 		_answer(duel, 1)
 		# CREDIT THE ROUTE'S OWN ROW (2026-12-10): this helper declares the row and hands it to the window, so the
 		# declared answer decided it - the same rule the pump credits at 13137/13146. Without this the settlement in
 		# _resolve_accusations charged the engine for a window the cell answered, and a zone-menu cell ("Choose an
 		# opponent Monster Zone", logged as kind dlg) printed three AUTO-ANSWERED lines beside three declare lines.
 		# Credited only here, after the row is applied, never on the declaration alone.
-		_credit_declared("list_picks", _window_sig(duel, "dlg"))
+		_credit_declared("list_picks", _wsig_dlg)
 	else:
 		print("   %s list row=%d of %d declared=%s" % [route, row, n, str(rows)])
 		_sc_list_text = str(duel.list_open)
+		# Same order bug on the list side: list_close() empties list_open, so the sig read after it is "list:none".
+		var _wsig_list: String = _window_sig(duel, "list")
 		duel.list_close(row)
 		duel.list_gone()
-		_credit_declared("list_picks", _window_sig(duel, "list"))
+		_credit_declared("list_picks", _wsig_list)
 	return true
 
 
