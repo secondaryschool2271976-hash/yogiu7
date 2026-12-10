@@ -241,6 +241,10 @@ var _auto_answered_cells: Array[String] = []
 ## the pump consumed no declared answer for it. Counting rather than a boolean matters - a cell that declares ONE answer
 ## for a card that asks TWO prompts delivered the first and not the second, and a per-cell flag would call both delivered.
 var _accuse_pending: Array = []
+## Signatures the pump ANSWERED WHILE THEY WERE OPEN on the duel: sig -> count. This is the evidence that a signature
+## the window registry missed was a real window of this cell and not a stale one. It never adds a window by itself;
+## the credits are compared against it per signature at cell end, before the count is charged.
+var _sig_live_seen: Dictionary = {}
 var _credit_log: Array = []                # one row per applied declared value: {key, sig}. The ledger names the
                                            # WINDOW an answer landed on, not only that one was consumed (2026-12-10).
 var _wrong_window_n: int = 0               # ANSWER SPENT ON ANOTHER WINDOW lines this run (print-only so far)
@@ -2833,6 +2837,7 @@ func _run() -> void:
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
 		_accuse_pending.clear()
+		_sig_live_seen.clear()
 		_decl_consumed_dlg = 0
 		_decl_consumed_list = 0
 		_credit_log.clear()
@@ -3133,6 +3138,35 @@ func _run() -> void:
 		for _sg in _sig_n.keys():
 			if int(_sig_n[_sg]) > 2:
 				print("  !! ONE QUESTION, %d PENDING WINDOWS in '%s': %s opened %d times in this cell; the caller re-issues its question while it is unanswered, and each declared answer spends itself on the next copy" % [int(_sig_n[_sg]), _sc_cur, _sg, int(_sig_n[_sg])])
+		# A CREDIT ON A SIGNATURE THE REGISTRY MISSED IS A WINDOW, WHEN THE SIGNATURE WAS OPEN AT THE CREDIT.
+		# Measured on 3903 SEC-A and 3181 ojama_match_real: the engine's target picker (list_open {loc:-1, mode:1,
+		# native_selection:true}, custom_duel_ops.gd:6843) and every custom prompt (dlg:msg=-1/type=1) are answered by
+		# the pump inside a duel.frame() loop that never yields to the scene tree, so _process's rising edge - the
+		# registry's main feed - does not run while they are open. The credits are the only surviving evidence that
+		# those windows existed, and there is one credit per window answered.
+		# RECONCILE BY COUNT, PER SIGNATURE: a signature the cell saw live is topped up to the number of credits it
+		# carries, and a signature never seen live is left alone - so a credit naming a window that never existed is
+		# still charged, which is the reverse control. A window that closes and re-opens files one registry entry per
+		# open (the watcher sees each rising edge), so its count is already right and nothing is topped up.
+		var _rec_n: int = 0
+		if not _sc_allow_open and not _credit_log.is_empty():
+			var _cred_per_sig: Dictionary = {}
+			for _cr in _credit_log:
+				var _cs2: String = str((_cr as Dictionary).get("sig", ""))
+				_cred_per_sig[_cs2] = int(_cred_per_sig.get(_cs2, 0)) + 1
+			var _win_per_sig: Dictionary = {}
+			for _acd2 in _accuse_pending:
+				var _ws2: String = str((_acd2 as Dictionary).get("sig", ""))
+				_win_per_sig[_ws2] = int(_win_per_sig.get(_ws2, 0)) + 1
+			for _rs in _cred_per_sig.keys():
+				if not _sig_live_seen.has(_rs):
+					continue   # never open at a credit: not a window of this cell, so the charge stands
+				var _missing: int = int(_cred_per_sig[_rs]) - int(_win_per_sig.get(_rs, 0))
+				for _mi in max(0, _missing):
+					_accuse_pending.append({"kind": ("list" if str(_rs).begins_with("list:") else "dlg"), "ident": "reconciled: open when the pump answered it", "sig": _rs})
+					_rec_n += 1
+			if _rec_n > 0:
+				print("   WINDOWS RECONCILED FROM CREDITS: %d window(s) the registry never saw (the pump answered them inside a duel.frame loop, where _process does not run)" % _rec_n)
 		var _win_n: int = _accuse_pending.size()   # windows this cell opened, read BEFORE the resolution clears it
 		var _win_sigs: Array = _accuse_pending.map(func(_a): return str((_a as Dictionary).get("sig", "")))
 		_resolve_accusations(_cur)
@@ -3175,7 +3209,11 @@ func _run() -> void:
 				print("  !! ANSWERS CREDIT WITH NO WINDOW in '%s': %s landed on a window this cell never opened (windows=%d, sigs=%s) - the value was applied to something this cell cannot name, so it is not a decision it measured" % [_sc_cur, str(_orphan), _win_n, str(_win_sigs)])
 			if _cred_any > _win_n:
 				failures += 1
-				print("  !! ANSWERS IMPOSSIBLE in '%s': %d declared answer(s) landed as %d credit(s) against %d window(s) this cell opened - a credit that names no window of this cell cannot be a decision this cell made" % [_sc_cur, _declared_any_key(sc), _cred_any, _win_n])
+				# THE NAME SAYS WHAT HAPPENED. It used to read "ANSWERS IMPOSSIBLE" over a cell whose every choice was
+				# answered and whose board was exactly its claim (3903 SEC-A), and a charge whose name is a lie about the
+				# tree is how a working card gets parked for a week. The count is unchanged: credits that name no window
+				# this cell has a record of.
+				print("  !! ANSWERS UNACCOUNTED in '%s': %d declared answer(s) landed as %d credit(s) against %d window(s) this cell has a record of - at least one credit names a window the cell cannot point at, so that value was applied to something unmeasured" % [_sc_cur, _declared_any_key(sc), _cred_any, _win_n])
 		# The flag set by the resolution loop only covers cells that go through it, so the audit reads the SCENARIO: a
 		# cell that declares no answers/list_picks/declare_picks/pick_ids anywhere lets the port answer its windows,
 		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
@@ -11590,6 +11628,27 @@ func _credit_declared(key: String, sig: String = "") -> void:
 		_decl_consumed_dlg += 1
 	if sig == "":
 		sig = "unknown"
+	# A WINDOW THE PUMP IS ANSWERING THIS INSTANT IS A WINDOW THIS CELL OPENED. Measured on 3903 SEC-A and 3906 SGR-A:
+	# the engine's own target picker opens as list_open {loc:-1, mode:1, native_selection:true}
+	# (custom_duel_ops.gd:6843), the pump answers it and credits list_picks on list:loc=-1/mode=1, and the cell was
+	# then charged "ANSWERS CREDIT WITH NO WINDOW" for a window it opened and answered itself. The registry that files
+	# windows (_note_prompt, fed by _log_prompt and by the rising edge in _process) never saw this one: the pump loop
+	# calls duel.frame() without yielding to the scene tree, so _process does not run while that window is open.
+	# THE CONDITION THAT KEEPS THE CHARGE ALIVE: a signature is filed here ONLY when it equals a window open on _cur at
+	# this instant. A credit naming a stale or invented signature files nothing and is still charged - that is the
+	# reverse control (a cell whose window never opens must still be charged).
+	if not _sc_allow_open and sig != "unknown" and not sig.ends_with(":none") and _cur != null:
+		# A SIGNATURE OBSERVED LIVE IS A WINDOW THIS CELL HAD. This records the FACT (this signature was open on the
+		# duel when the pump answered it) and does not touch the window list here: the list is reconciled at cell end
+		# by count, per signature. Filing here and deduping there was the first version and it filed one window twice,
+		# which read as AUTO-ANSWERED and refused a cell that was fine.
+		var _live: String = ""
+		if sig.begins_with("list:"):
+			_live = _window_sig(_cur, "list")
+		elif sig.begins_with("dlg:"):
+			_live = _window_sig(_cur, "dlg")
+		if _live == sig:
+			_sig_live_seen[sig] = int(_sig_live_seen.get(sig, 0)) + 1
 	_credit_log.append({"key": key, "sig": sig})
 	print("   CREDIT %s landed on %s" % [key, sig])
 
@@ -11907,6 +11966,8 @@ func _note_prompt(kind: String) -> void:
 		else:
 			_sig = "list:loc=%d/mode=%d" % [int(_sp.get("loc", -1)), int(_sp.get("mode", -1))]
 	_accuse_pending.append({"kind": kind, "ident": _ident, "sig": _sig})
+	if _sig != "":
+		_sig_live_seen[_sig] = int(_sig_live_seen.get(_sig, 0)) + 1
 
 
 func _declared_any_key(sc: Dictionary) -> int:
@@ -11922,6 +11983,19 @@ func _declared_any_key(sc: Dictionary) -> int:
 			n += (v as Array).size()
 		elif v != null:
 			n += 1
+	# STEPS DECLARE TOO, and counting only the act's own keys read a cell that declares every answer on its steps as
+	# "0 declared" while four of them were consumed (3903 SEC-A, 3906 SGR-A, 3908 ERA-A). The population that has to
+	# match the credits is every declaration the cell made, wherever it was written.
+	var _steps: Array = a.get("steps", []) if typeof(a.get("steps")) == TYPE_ARRAY else []
+	for _stp in _steps:
+		if typeof(_stp) != TYPE_DICTIONARY:
+			continue
+		for k in ["answers", "list_picks", "declare_picks", "pick_ids"]:
+			var sv: Variant = (_stp as Dictionary).get(k, null)
+			if typeof(sv) == TYPE_ARRAY:
+				n += (sv as Array).size()
+			elif sv != null:
+				n += 1
 	for k in ["dlg_ans", "dlg_answer", "list_ans", "answer", "confirm_answers", "prompt_pick", "prompt_picks", "pile_picks", "net_picks"]:
 		if sc.has(k) or a.has(k):
 			n += 1
@@ -13120,6 +13194,14 @@ func _query(duel, q: String) -> Variant:
 		# NOTE: the scenarios share one process, so a chain entry left behind leaks into the next cell.
 		return _chain_negated(duel, int(q.split(".")[1]))
 	var parts := q.split(".")
+	# A KEY WITH NO DOT IS NOT A QUERY. It used to reach parts[1] and raise "Out of bounds get index '1' (on base:
+	# 'PackedStringArray')" - a script error, so the assertion written with that key measured nothing and the cell
+	# carried on. Reproduced by erda_cells.json ERA-PROBE act.steps[3] expect {"state": "id", "cid": 1008}: two
+	# dotless keys, two script errors, and the cell read a verdict anyway. Refused by name now, with the key quoted.
+	if parts.size() < 2:
+		print("  !! EXPECT KEY '%s' HAS NO '.': it cannot be parsed, so any assertion written with it measures nothing. Write it as p<player>.<what>[.<index>]" % q)
+		_guard_raise("expect-key-with-no-dot")
+		return null
 	# ONE mapping for every key below: the scenario's player -> the engine's player (identity on Core/Kaiba, 1 - p on
 	# Joey, whose engine holds the scenario's player 0 as its player 1 for hands, zones, graveyards, LP, everything).
 	# It is applied here, once, BEFORE the match, so a key added to the match cannot read the wrong side by forgetting
