@@ -30,6 +30,34 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## Even arms are the no-drain controls and are green at every step. If a control is red, the control is measuring the
 ## wrong thing: stop and read it rather than the test.
 ##
+## SITE 5, THE TRUE SUN GOD 3407 (arms 10-14): a different shape from the four above. The effect is not a protection
+## flag, it is a RETURN VALUE the attack legality check consumes - CustomEffectsHorus.blocks_attack, read from
+## CustomCardEffects.can_attack at :1559 - which is why a grep for Spell-written flags never found it. 3407 is a Spell
+## (type_id 22) and is_skill_drain_active is a bare question about the duel with no side and no effect type, so the
+## gate at horus.gd:676-677 switched the restriction off for BOTH players the moment anyone flipped Skill Drain: a
+## monster Special Summoned this turn attacked with the Spell still face up. The fix is the deletion of those two
+## lines, and a deletion is the one fix that cannot be checked by reading it afterwards, which is why 12, 13 and 14
+## each fail a different overshoot - blocking every monster, blocking with no 3407 on the field, or losing the printed
+## Ra exception.
+##
+## THE "SPECIAL SUMMONED THIS TURN" STATE COMES FROM THE ENGINE. ss_turn_hist is written by the "special" branch of
+## on_summon_or_flip, which special_summon_from_pile reaches, so the arms Special Summon through the real path and the
+## history appears. Nothing here pokes that flag: a cell that wrote it by hand would keep passing after the engine
+## stopped recording it.
+##
+## ARM 13 WAS WRONG IN ITS FIRST CUT, and it is recorded here because it is the arm that carries the weight. It was
+## built with no Skill Drain on the board at all - the placement was skipped along with 3407 - so it measured a CLEAN
+## board and would have passed a fix that blocked every monster, which is the exact overshoot it exists to catch. It
+## was caught by reading the PRINT line (drain=true next to is_skill_drain_active=false) rather than the verdict: the
+## arm was green and measuring nothing. Every board except arm 11's control now carries the drain, and the drain's
+## presence is asserted rather than assumed.
+##
+## ARM 12 IS THE READ AND NOT THE WRITE, and that is a deliberate, reported substitution: the harness has no Normal
+## Summon primitive, so 2686 is Special Summoned and then the engine's own turn counter is advanced
+## (CustomDuelOps.advance_turn_counter_net), which makes it a monster that did NOT arrive this turn. That is the same
+## board the arm needs for its purpose - it fails any fix that blocks every monster while 3407 is up - but it measures
+## the "this turn" read, not a Normal Summon's write.
+
 ## ARM 8 IS THE CONTROL THAT MAKES A SWEEP FAIL. Ojama Blue 3252 is a MONSTER destroyed by battle; Skill Drain must
 ## keep its own effect negated, so it adds nothing. A patch that deletes every drain gate in custom_ojama.gd turns
 ## arm 5 green and arm 8 red, in the same file. Arm 9 isolates arm 0/1: the same destroy with no Sarcophagus on the
@@ -61,9 +89,13 @@ const BLACK_SKULL := 2694  # an Archfiend, Level 9, destroyed by a card effect: 
 const VILEPAWN := 3058     # Level 2 Archfiend in the Deck
 const SHADOW_TAMER := 2728 # Level 3 Archfiend in the Deck
 const OJAMA_BLUE := 3252   # the MONSTER control: its own effect must stay negated under Skill Drain
+const SUN_GOD := 3407      # The True Sun God: a FIELD SPELL whose restriction the drain gate switched off
+const XHEAD := 2686        # X-Head Cannon: a plain Normal-summonable monster, the attacker in every arm of this family
+const RA_MONSTER := 2501   # The Winged Dragon of Ra: the printed exception, and the id blocks_attack compares
 const SETTLE := 1500
 
 var failed := 0
+var aborted := false
 
 
 func _check(label: String, ok: bool, detail: String) -> void:
@@ -74,26 +106,13 @@ func _check(label: String, ok: bool, detail: String) -> void:
 		print("  FAIL %s (%s)" % [label, detail])
 
 
-## Whether a flag read counts as a grant. Three states, not two: the key is absent (null, which is what a gated write
-## leaves behind), present and false, present and true. Only the last is a grant. bool(null) throws in Godot 4, and a
-## missing flag is exactly what a successful fix looks like, so every flag read goes through here.
-func _granted(v: Variant) -> bool:
-	match typeof(v):
-		TYPE_NIL:
-			return false
-		TYPE_BOOL:
-			return bool(v)
-		TYPE_INT, TYPE_FLOAT:
-			return int(v) != 0
-		_:
-			return true
-
-
 ## A board this cell cannot build is UNVERIFIED (exit 2), never a red arm: a red arm means the rule was measured and
 ## failed, and an arm that could not be built measured nothing.
 func _unverified(why: String) -> void:
+	# quit() is DEFERRED in Godot, so calling it and carrying on ran the remaining arms on a board that was never
+	# built and reported their results as reds. The flag stops the arm at the call site and the verdict exits 2.
 	print("  UNVERIFIED %s" % why)
-	get_tree().quit(2)
+	aborted = true
 
 
 func _locate(duel, p: int, cid: int) -> Array:
@@ -106,14 +125,17 @@ func _locate(duel, p: int, cid: int) -> Array:
 
 ## One duel per arm: p0's deck is the filler plus whatever this arm names, so the opening draw takes fillers off the
 ## front and the named cards stay where the arm expects them.
-func _duel(data: String, p0_extra: Array) -> Variant:
+func _duel(data: String, p0_extra: Array, p1_extra: Array = []) -> Variant:
 	var duel: Duel = Duel.create(data, "yugi")
 	var mainc := _filler()
 	for c in p0_extra:
 		mainc.append(int(c))
+	var oppc := _filler()
+	for c in p1_extra:
+		oppc.append(int(c))
 	duel.start_normal([
 		{"main": mainc, "side": PackedInt32Array(), "fusion": PackedInt32Array()},
-		{"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()},
+		{"main": oppc, "side": PackedInt32Array(), "fusion": PackedInt32Array()},
 	], 0, 1234)
 	duel.run_until_idle(SETTLE)
 	return duel
@@ -131,19 +153,26 @@ func _summon(duel, p: int, cid: int) -> int:
 
 
 func _place_st(duel, cid: int) -> int:
-	var li: Array = _locate(duel, 0, cid)
+	return _place_st_p(duel, 0, cid)
+
+
+## Side-aware: arms 10-14 put Skill Drain on p1's side on purpose, because the defect is that
+## is_skill_drain_active is asked as a bare question about the duel - the opponent flipping it switches off a Spell
+## that is not theirs, which is the whole shape of site 5.
+func _place_st_p(duel, p: int, cid: int) -> int:
+	var li: Array = _locate(duel, p, cid)
 	if int(li[0]) < 0:
 		return -1
 	if int(li[0]) != CustomDuelOps.LOC_HAND:
-		if CustomDuelOps.move_pile_card(duel, 0, int(li[0]), int(li[1]), 0, CustomDuelOps.LOC_HAND) <= 0:
+		if CustomDuelOps.move_pile_card(duel, p, int(li[0]), int(li[1]), p, CustomDuelOps.LOC_HAND) <= 0:
 			return -1
-	var hi: int = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_HAND, cid)
+	var hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, cid)
 	if hi < 0:
 		return -1
-	var z: int = CustomDuelOps.set_st_from_pile(duel, 0, CustomDuelOps.LOC_HAND, hi, 0, true)
+	var z: int = CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true)
 	if z < 0:
 		return -1
-	if CustomDuelOps.zone_id(duel, 0, z) != cid or not CustomDuelOps.is_face_up(duel, 0, z):
+	if CustomDuelOps.zone_id(duel, p, z) != cid or not CustomDuelOps.is_face_up(duel, p, z):
 		return -1
 	return z
 
@@ -204,9 +233,13 @@ func _maybe_drain(duel, with_drain: bool, arm: int) -> void:
 	if with_drain:
 		if _place_st(duel, SKILL_DRAIN) < 0:
 			_unverified("arm %d: Skill Drain 2644 could not be placed" % arm)
+			if aborted:
+				return
 		duel.run_until_idle(SETTLE)
 	if CustomDuelOps.is_skill_drain_active(duel) != with_drain:
 		_unverified("arm %d: is_skill_drain_active=%s, wanted %s" % [arm, str(CustomDuelOps.is_skill_drain_active(duel)), str(with_drain)])
+		if aborted:
+			return
 
 
 ## Arms 0/1 and 2/3: King's Sarcophagus protects a face-up Horus from a non-targeting card effect. `path` picks the
@@ -216,11 +249,17 @@ func _sarc_arm(data: String, path: String, with_drain: bool, arm: int) -> void:
 	var z: int = _summon(d, 0, HORUS)
 	if z < 0 or CustomDuelOps.zone_id(d, 0, z) != HORUS or not CustomDuelOps.is_face_up(d, 0, z):
 		_unverified("arm %d: Horus 2593 could not be placed face up" % arm)
+		if aborted:
+			return
 	if _place_st(d, SARCO) < 0:
 		_unverified("arm %d: King's Sarcophagus 3400 could not be placed" % arm)
+		if aborted:
+			return
 	d.run_until_idle(SETTLE)
 	if not CustomDuelOps.has_faceup_id(d, 0, SARCO):
 		_unverified("arm %d: King's Sarcophagus is not face up after placement" % arm)
+		if aborted:
+			return
 	_maybe_drain(d, with_drain, arm)
 	_effect_state(d)
 	var held: bool = false
@@ -247,6 +286,8 @@ func _ojamagic_arm(data: String, with_drain: bool, arm: int) -> void:
 	var d = _duel(data, [OJAMAGIC, OJAMA_GREEN, OJAMA_YELLOW, OJAMA_BLACK, SKILL_DRAIN])
 	if not _to_hand(d, 0, OJAMAGIC):
 		_unverified("arm %d: Ojamagic 3255 could not be put in hand" % arm)
+		if aborted:
+			return
 	d.run_until_idle(SETTLE)
 	_maybe_drain(d, with_drain, arm)
 	var before: Array = _hand_ids(d, 0)
@@ -265,11 +306,17 @@ func _pandemonium_arm(data: String, with_drain: bool, arm: int) -> void:
 	var d = _duel(data, [PANDEMONIUM, BLACK_SKULL, VILEPAWN, SHADOW_TAMER, SKILL_DRAIN])
 	if _place_st(d, PANDEMONIUM) < 0:
 		_unverified("arm %d: Pandemonium 3078 could not be placed" % arm)
+		if aborted:
+			return
 	if not _to_grave(d, 0, BLACK_SKULL):
 		_unverified("arm %d: Black Skull Dragon 2694 could not be put in the GY" % arm)
+		if aborted:
+			return
 	d.run_until_idle(SETTLE)
 	if not CustomDuelOps.has_faceup_id(d, 0, PANDEMONIUM):
 		_unverified("arm %d: Pandemonium is not face up after placement" % arm)
+		if aborted:
+			return
 	_maybe_drain(d, with_drain, arm)
 	var before: Array = _hand_ids(d, 0)
 	CustomEffectsMonsters2.on_destroyed(d, 0, BLACK_SKULL, false, true, -1)
@@ -293,6 +340,8 @@ func _blue_arm(data: String, arm: int) -> void:
 	var d = _duel(data, [OJAMA_BLUE, OJAMA_GREEN, OJAMA_YELLOW, OJAMA_BLACK, SKILL_DRAIN])
 	if not _to_grave(d, 0, OJAMA_BLUE):
 		_unverified("arm %d: Ojama Blue 3252 could not be put in the GY" % arm)
+		if aborted:
+			return
 	d.run_until_idle(SETTLE)
 	_maybe_drain(d, true, arm)
 	var before: Array = _hand_ids(d, 0)
@@ -310,11 +359,17 @@ func _isolation_arm(data: String, arm: int) -> void:
 	var z: int = _summon(d, 0, HORUS)
 	if z < 0 or CustomDuelOps.zone_id(d, 0, z) != HORUS:
 		_unverified("arm %d: Horus 2593 could not be placed" % arm)
+		if aborted:
+			return
 	d.run_until_idle(SETTLE)
 	if CustomDuelOps.has_faceup_id(d, 0, SARCO) or CustomDuelOps.has_faceup_id(d, 1, SARCO):
 		_unverified("arm %d: a King's Sarcophagus is on the board, so this arm would not isolate anything" % arm)
+		if aborted:
+			return
 	if CustomDuelOps.is_skill_drain_active(d):
 		_unverified("arm %d: Skill Drain is active on a no-drain arm" % arm)
+		if aborted:
+			return
 	_effect_state(d)
 	var destroyed: bool = CustomDuelOps.destroy_zone(d, 0, z, false)
 	d.run_until_idle(SETTLE)
@@ -322,6 +377,80 @@ func _isolation_arm(data: String, arm: int) -> void:
 	var held: bool = not destroyed
 	print("  PRINT arm%d Horus 2593 with NO Sarcophagus, no drain held=%s gone=%s" % [arm, str(held), str(gone)])
 	_check("arm%d without the Sarcophagus the destroy goes through" % arm, not held and gone, "held=%s gone=%s" % [str(held), str(gone)])
+
+
+## Arms 10-14: The True Sun God 3407. `board` says what is on the table:
+##   "ss_drain"    3407 face up, 2686 Special Summoned this turn, Skill Drain on p1   (arm 10, the bug)
+##   "ss"          the same without Skill Drain                                        (arm 11, the control)
+##   "prior_drain" 3407 face up, 2686 arrived on an earlier turn, Skill Drain on p1    (arm 12)
+##   "no_spell"    2686 Special Summoned this turn, Skill Drain, NO 3407               (arm 13)
+##   "ra_drain"    3407 face up, 2501 Ra Special Summoned this turn, Skill Drain       (arm 14)
+## `want_can` is the player-visible answer. `want_blocks` is the function-level answer for the two arms that assert
+## it (-1 means this arm does not assert it), so a failure names the function rather than only the symptom.
+func _sun_god_arm(data: String, board: String, arm: int, want_can: bool, want_blocks: int) -> void:
+	var monster: int = RA_MONSTER if board == "ra_drain" else XHEAD
+	var d = _duel(data, [SUN_GOD, XHEAD, RA_MONSTER], [SKILL_DRAIN])
+	if board != "no_spell":
+		if _place_st(d, SUN_GOD) < 0:
+			_unverified("arm %d: The True Sun God 3407 could not be placed" % arm)
+			if aborted:
+				return
+		d.run_until_idle(SETTLE)
+		if not CustomDuelOps.has_faceup_id(d, 0, SUN_GOD):
+			_unverified("arm %d: 3407 is not face up after placement" % arm)
+			if aborted:
+				return
+	var li: Array = _locate(d, 0, monster)
+	if int(li[0]) < 0:
+		_unverified("arm %d: %d could not be found in p0's piles" % [arm, monster])
+		if aborted:
+			return
+	var z: int = CustomDuelOps.special_summon_from_pile(d, 0, int(li[0]), int(li[1]), 0, true, false, -1, true)
+	d.run_until_idle(SETTLE)
+	if z < 0 or CustomDuelOps.zone_id(d, 0, z) != monster:
+		_unverified("arm %d: %d could not be Special Summoned" % [arm, monster])
+		if aborted:
+			return
+	var hist: Variant = CustomDuelOps.zflags(d, 0, z).get("ss_turn_hist", null)
+	if not (hist is Array) or not (CustomDuelOps.turn_number(d) in hist):
+		_unverified("arm %d: the summon path did not record this turn in ss_turn_hist (%s)" % [arm, str(hist)])
+		if aborted:
+			return
+	if board == "prior_drain":
+		# The raw counter starts at 0 and turn_number() floors it at 1, so one increment changes nothing: advance
+		# until the number blocks_attack compares has actually moved past the summon turn.
+		var moved: bool = false
+		for _i in 4:
+			CustomDuelOps.advance_turn_counter_net(d)
+			d.run_until_idle(SETTLE)
+			if not (CustomDuelOps.turn_number(d) in (hist as Array)):
+				moved = true
+				break
+		if not moved:
+			_unverified("arm %d: the turn counter never left the summon turn, so this arm would still be 'this turn'" % arm)
+			if aborted:
+				return
+			if aborted:
+				return
+	# Every board except arm 11's control carries Skill Drain, including arm 13, which has no 3407: that arm exists to
+	# fail a fix that blocks with no Spell on the field, and a board without the drain would not test it at all.
+	if board != "ss":
+		if _place_st_p(d, 1, SKILL_DRAIN) < 0:
+			_unverified("arm %d: Skill Drain 2644 could not be placed on p1's side" % arm)
+			if aborted:
+				return
+		d.run_until_idle(SETTLE)
+	var want_drain: bool = board != "ss"
+	if CustomDuelOps.is_skill_drain_active(d) != want_drain:
+		_unverified("arm %d: is_skill_drain_active=%s, wanted %s" % [arm, str(CustomDuelOps.is_skill_drain_active(d)), str(want_drain)])
+		if aborted:
+			return
+	var can: bool = CustomCardEffects.can_attack(d, 0, z, monster)
+	var blocks: bool = CustomEffectsHorus.blocks_attack(d, 0, z)
+	print("  PRINT arm%d %s drain=%s can_attack=%s blocks_attack=%s" % [arm, board, str(want_drain), str(can), str(blocks)])
+	_check("arm%d (%s) can_attack=%s" % [arm, board, str(want_can)], can == want_can, "can_attack=%s want=%s" % [str(can), str(want_can)])
+	if want_blocks >= 0:
+		_check("arm%d (%s) blocks_attack=%s" % [arm, board, str(bool(want_blocks))], blocks == bool(want_blocks), "blocks_attack=%s want=%s" % [str(blocks), str(bool(want_blocks))])
 
 
 func _ready() -> void:
@@ -346,5 +475,13 @@ func _ready() -> void:
 	_blue_arm(data, 8)
 	_isolation_arm(data, 9)
 
-	print("== DRAIN SPELL EFFECTS %s" % ("PASS" if failed == 0 else "FAIL"))
-	get_tree().quit(0 if failed == 0 else 1)
+	# Site 5. Arms 12, 13 and 14 are the ones that fail a fix which overshoots: a fix that blocks every monster, a fix
+	# that blocks with no 3407 on the field, and a fix that loses the printed Ra exception.
+	_sun_god_arm(data, "ss_drain", 10, false, 1)
+	_sun_god_arm(data, "ss", 11, false, -1)
+	_sun_god_arm(data, "prior_drain", 12, true, 0)
+	_sun_god_arm(data, "no_spell", 13, true, -1)
+	_sun_god_arm(data, "ra_drain", 14, true, -1)
+
+	print("== DRAIN SPELL EFFECTS %s" % ("UNVERIFIED" if aborted else ("PASS" if failed == 0 else "FAIL")))
+	get_tree().quit(2 if aborted else (0 if failed == 0 else 1))
