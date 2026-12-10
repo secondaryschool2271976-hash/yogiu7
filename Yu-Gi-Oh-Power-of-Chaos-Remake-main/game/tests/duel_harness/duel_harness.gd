@@ -222,6 +222,12 @@ var _auto_answered_total: int = 0
 ## until this flag existed the only way to notice was a lane that happened to look (flip_blanks, ai_battle).
 var _sc_kind: String = ""
 var _ans_declared: int = 0
+## How many declarations the cell made, COUNTED AT SETUP. _declared_any_key reads the scenario's answers/list_picks/
+## declare_picks/pick_ids arrays, and the pump DRAINS those arrays as it spends them: measured 2026-12-10 on
+## ojama_match_real 3181, whose cell-end `sc` holds answers=[] and list_picks=[] while the fixture declared [1] and
+## [1,0] and _ans_declared read 1. So the field printed 0 for a cell that declared three choices, and it was never a
+## count of declarations - it was a count of what the pump had not spent yet. Taken once, where _ans_declared is taken.
+var _declared_any_key_n: int = 0
 var _ans_consumed: int = 0
 # COUNT ONLY: cells that declared an answer or a pick and whose run consumed none of it.
 var _unconsumed_decl_cells: Array = []
@@ -3195,7 +3201,7 @@ func _run() -> void:
 			# past on the cells they trust most. The fact is kept, the alarm marker is not: allowed cells print it
 			# lowercase with the reason, so a grep for the marker still means "nobody said this was intended".
 			var _uc_ok: String = str(sc.get("allow_unconsumed", "")).strip_edges()
-			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key(sc), _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else ("  (declared and never read, allowed: %s)" % _uc_ok if _uc_ok != "" else "  <<< DECLARED AND NEVER READ")])
+			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else ("  (declared and never read, allowed: %s)" % _uc_ok if _uc_ok != "" else "  <<< DECLARED AND NEVER READ")])
 			# A CREDIT THAT NAMES NO WINDOW OF THIS CELL IS UNAMBIGUOUS: a value was applied to something and the cell
 			# cannot say what, so it is not a decision the cell measured. Charged by name, with the signature printed so
 			# the site can be found. (Before the DIALOG3 fix that route produced exactly this shape.)
@@ -3213,7 +3219,7 @@ func _run() -> void:
 				# answered and whose board was exactly its claim (3903 SEC-A), and a charge whose name is a lie about the
 				# tree is how a working card gets parked for a week. The count is unchanged: credits that name no window
 				# this cell has a record of.
-				print("  !! ANSWERS UNACCOUNTED in '%s': %d declared answer(s) landed as %d credit(s) against %d window(s) this cell has a record of - at least one credit names a window the cell cannot point at, so that value was applied to something unmeasured" % [_sc_cur, _declared_any_key(sc), _cred_any, _win_n])
+				print("  !! ANSWERS UNACCOUNTED in '%s': %d declared answer(s) landed as %d credit(s) against %d window(s) this cell has a record of - at least one credit names a window the cell cannot point at, so that value was applied to something unmeasured" % [_sc_cur, _declared_any_key_n, _cred_any, _win_n])
 		# The flag set by the resolution loop only covers cells that go through it, so the audit reads the SCENARIO: a
 		# cell that declares no answers/list_picks/declare_picks/pick_ids anywhere lets the port answer its windows,
 		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
@@ -4495,6 +4501,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _sup_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	var _sup_a: Array = sc.get("answers", _sup_act.get("answers", []))
 	_ans_declared = _sup_a.size()
+	_declared_any_key_n = _declared_any_key(sc)   # before the pump drains the arrays it spends
 	var _sup_lp: Array = sc.get("list_picks", _sup_act.get("list_picks", []))
 	var _sup_dp: Array = sc.get("declare_picks", _sup_act.get("declare_picks", []))
 	var _sup_dlg: String = str(sc.get("dlg_ans", _sup_act.get("dlg_ans", "-")))
