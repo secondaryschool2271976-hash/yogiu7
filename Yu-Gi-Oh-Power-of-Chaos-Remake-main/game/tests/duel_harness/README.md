@@ -393,6 +393,19 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
     [--only=<text in scenario name>] [--game=yugi|joey]
 ```
 
+### A fresh worktree does not boot until `--headless --import` has run once (measured 2026-12-10)
+
+A new worktree has no `.godot` import cache, so `BuildInfo`, `Layout`, `ArabicDialogs` and `NativeClock` are
+`class_name` scripts with no global class registry yet: every autoload fails to parse (`Identifier "BuildInfo" not
+declared`, `Could not find type "Layout"`), the run hangs on a half-loaded tree, and it reads exactly like a broken
+release. One import pass builds the cache and the tree runs normally:
+
+    xvfb-run -a -s "-screen 0 800x600x24" <godot> --headless --path . --import    # ~20s, then:
+    stdbuf -o0 -e0 <godot> --path . res://tests/duel_harness/<scene>.tscn -- --data=<pack>
+
+Measured on a fresh worktree of release/1.4.1 at 9b5154d1: every autoload parse-failed before the import and the
+same tree ran `lane_fz_2649_pick.json` to `2 scenarios, 2 failed` after it.
+
 ### NEVER run the harness without `stdbuf -o0 -e0` (rig rule, 2026-12-10)
 
 Godot buffers stdout when it is redirected to a file, so a run that hangs or is killed takes its whole log with it. A
