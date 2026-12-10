@@ -2608,6 +2608,9 @@ switches off the no-delta guard, so the value is only a measurement when a cell 
 neither a pass nor a card finding. `probe_627_witchs_apprentice.json` is the working pattern, five MUTANT cells named by
 the five static probes they license.
 
+ORDER IS THE TRAP: a probe placed ABOVE its own mutant runs green and measures nothing, because the twin has not gone
+red yet when the probe is judged. The file looks complete, exits 0, and licenses nothing. Put the MUTANT cells first.
+
 ## A card id found in the source is not a clause site: four false-positive classes (2026-12-10)
 
 A card-id grep over a two-layer engine produces hits that are not the card. The 123-id audit behind
