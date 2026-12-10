@@ -2589,3 +2589,9 @@ about another lane's words.
 Anchor a README hunk to a heading that already exists - "insert immediately before `## X`" - and it survives every
 append, because the heading is a stable line rather than a moving end. A lane that cannot see the tip should also say
 which heading it anchored to, so the lane holding the tip can grep for that heading before applying rather than after.
+
+## Two rules the pick-mark work produced (2026-12-10)
+
+the presentation frees every child each frame (_render -> _clear), so an overlay held as a node across frames is freed and never draws; build it inside the render pass.
+
+a clear deadline in milliseconds is a bound, not a schedule: 3000 ms cut a legitimate 5.96 s window on the slow rig, so the bound must clear the window at its slowest, not at its nominal 0.57 s.
