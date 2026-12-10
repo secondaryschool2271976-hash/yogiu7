@@ -6648,9 +6648,14 @@ static func spell_immune_from_card(duel, p: int, z: int) -> bool:
 	var cid: int = zone_id(duel, p & 1, z)
 	if cid == 0 or not is_face_up(duel, p & 1, z):
 		return false
-	if cid == 2592: # Horus the Black Flame Dragon LV6: unaffected by Spell Cards, until Skill Drain
+	# Both ids print "unaffected by Spell effects" - Horus the Black Flame Dragon LV6 2592 ("no se ve afectada por
+	# los efectos de Cartas Mágicas") and Guardian Kay'est 2993 ("Esta carta no es afectada por los efectos de Cartas
+	# Mágicas") - and both are face-up monsters' continuous effects, so Skill Drain negates either one. This function
+	# answers for the destroy path BEFORE on_continuous_enforce has written the zone flag, so it has to carry the
+	# drain test itself: fixing the flag writer alone would leave this read granting the immunity.
+	if cid == 2592 or cid == 2993:
 		return not is_skill_drain_active(duel)
-	return cid == 2993 # Guardian Kay'est: unaffected by Spell effects
+	return false
 
 
 ## The chain link the engine is executing right now, or -1. The resolution cursor (0xa15fcf) points at the link
