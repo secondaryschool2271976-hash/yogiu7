@@ -215,6 +215,30 @@ func _answer_dialog(f: int) -> void:
 var _fd := 0
 var _fd_pt := Vector2.ZERO
 var _fd_card := Vector2.ZERO
+## Activate-branch probe: tap a p0 field monster, pick Activate from the menu, and count the frames
+## from the pick to the effect starting. This is the branch the pointer reaches at action == 4, the
+## one the flip driver never exercises.
+var _pm_pt := Vector2.ZERO
+var _pm_prep_f := 0
+var _pm_logged := false
+var _pm_pick_f := 0
+var _pm_pick_ms := 0
+var _pm_done := false
+var _pm_started := false
+var _pm_retries := 0
+## Phase-cell sweep, --phasesweep=1. RESULT 2026-12-10: no cell ends the turn. Cells 0..7, each held
+## 16 frames with 0x200 pulsed for the last 12 (a phase press needs _ph_seen from a recent frame with
+## the pointer still, normal_duel.gd:592-597), 24 presses in total, f=128..256 on the guest: lt stayed
+## 1 in all 31 samples and cmd_op stayed 0x0c4 with hand=5 field=1 at the end. The engine never
+## consumed a phase click on this path, so this is not "the wrong cell" - it is the wrong instrument.
+## Ending the turn needs the online timer route (_online_step_auto_end gated on auto_ending,
+## online_turn_timer.gd:187), which is unbuilt. Kept here as the measurement that justifies it.
+## Phase-cell sweep: _probe_phase only overrides which phase cell the engine believes is hovered
+## (normal_duel.gd:873), and a press is accepted only when _ph_seen was set on a recent frame with
+## the pointer still (normal_duel.gd:592-597). So: hold the cell a few frames, then pulse 0x200.
+var _sw_cell := 0
+var _sw_f := 0
+var _sw_done := false
 var _fd_rel := -1
 var _fd_flip_start := 0
 var _fd_flip_end := 0
@@ -282,6 +306,10 @@ func _flip_drive(f: int) -> void:
 						t1.append("%s(vis=%s,dis=%s,rect=%s)" % [String(bb.text), str(bb.visible), str(bb.disabled), str(bb.get_global_rect())])
 				print("ONANIM %s FD-MENU1 f=%d %s" % [role, f, str(t1)])
 			var b := _menu_button(["set", "colocar"])
+			# --sumdrv=1 summons instead, so a face-up monster is on the field and the Activate action
+			# is offered for one that has an ignition effect.
+			if int(_arg("sumdrv", "0")) == 1:
+				b = _menu_button(["summon", "invocar"])
 			if b.is_empty():
 				var b2 := _menu_button(["summon", "invocar"])
 				if not b2.is_empty() and f % 8 == 0:
@@ -330,6 +358,17 @@ func _flip_drive(f: int) -> void:
 					_fd = 3
 		3:
 			if f < _fd_act_f + 5:
+				return
+			if int(_arg("phasesweep", "0")) == 1 and not _sw_done:
+				_sw_done = true
+				_sw_f = f
+				_fd = 6
+				print("ONANIM %s PM-SWEEP start f=%d" % [role, f])
+				return
+			if not _pm_done and not _pm_started:
+				_pm_started = true
+				_fd = 7
+				print("ONANIM %s PM-START f=%d" % [role, f])
 				return
 			var mp3: Variant = Game._mobile_pointer
 			var ch3: Variant = mp3.get("_choices") if mp3 != null else null
@@ -469,6 +508,110 @@ func _flip_drive(f: int) -> void:
 				_touch(_fd_pt, true)
 				_fd_rel = f + 3
 				_fd = 4
+
+
+		6:
+			var rel6 := f - _sw_f
+			if rel6 > 0 and rel6 % 16 == 0:
+				_sw_cell += 1
+			if _sw_cell > 7:
+				scene.set("_probe_phase", -1)
+				scene.set("_press_bits", 0)
+				var d6e: Variant = scene.get("_duel")
+				print("ONANIM %s PM-SWEEP end f=%d lt=%d hand=%d field=%d" % [role, f, (1 if ((d6e.m.u16(0xa133f2) & 1) == 0) else 0), _hand_count(d6e), _field_count(d6e)])
+				_fd = 3
+				return
+			scene.set("_probe_phase", _sw_cell)
+			var sub6 := rel6 % 16
+			scene.set("_press_bits", 0x200 if sub6 >= 4 else 0)
+			if rel6 % 4 == 0:
+				var d6: Variant = scene.get("_duel")
+				print("ONANIM %s PM-SWEEP cell=%d f=%d sub=%d press=%d lt=%d wp=%s op=%03x" % [role, _sw_cell, f, sub6, (0x200 if sub6 >= 4 else 0), (1 if ((d6.m.u16(0xa133f2) & 1) == 0) else 0), str(bool(scene.call("_waiting_for_player"))), int(d6.call("cmd_op")) & 0xfff])
+		7:
+			# Activate branch: tap a p0 field monster and read the menu the pointer builds for it.
+			if _pm_pt == Vector2.ZERO:
+				var cards7 := []
+				for c7 in scene.get("_hit_cards"):
+					if int(c7.get("p", -1)) == 0 and int(c7.get("loc", -1)) in [0, 1, 2, 3, 4]:
+						cards7.append(c7)
+				if cards7.is_empty():
+					print("ONANIM %s PM-NOFIELD f=%d" % [role, f])
+					_pm_done = true
+					_fd = 3
+					return
+				_pm_pt = (cards7[0]["rect"] as Rect2).get_center()
+				var mp7: Variant = Game._mobile_pointer
+				if mp7 != null:
+					# cancel() first: _prepare_card latches _card_prepared, and a previous field tap in
+					# this run leaves it set, so without the cancel it returns without extracting actions
+					mp7.call("cancel")
+					mp7.call("_move_mouse", _pm_pt)
+				# Press rather than _prepare_card: the driver's flip path gets its menu this way, and a
+				# direct _prepare_card call comes back with an empty _actions on the same card.
+				_touch(_pm_pt, true)
+				_fd_rel = f + 3
+				_pm_prep_f = f
+				print("ONANIM %s PM-PREP f=%d pt=%s" % [role, f, str(_pm_pt)])
+				return
+			if f < _pm_prep_f + 4:
+				return
+			var mpA2: Variant = Game._mobile_pointer
+			var acts7: Array = []
+			var chs7: Array = []
+			if mpA2 != null:
+				if mpA2.get("_actions") != null:
+					acts7 = mpA2.get("_actions")
+				if mpA2.get("_choices") != null:
+					chs7 = mpA2.get("_choices")
+			# Poll: the pointer only extracts actions while the player can act and the visual is idle,
+			# and _prepare_card needs a few idle frames of its own.
+			if acts7.is_empty() and f < _pm_prep_f + 60:
+				if f % 8 == 0 and mpA2 != null:
+					# do NOT re-call _prepare_card here: each call restarts its own await loop and the
+					# extraction never completes, which leaves _actions empty and the menu unopened
+					var dd: Variant = scene.get("_duel")
+					var locs7 := []
+					for c7b in scene.get("_hit_cards"):
+						if int(c7b.get("p", -1)) == 0:
+							locs7.append(int(c7b.get("loc", -1)))
+					print("ONANIM %s PM-GATE f=%d wp=%s busy=%s normal=%s tsel=%s rsel=%s hra=%s hit=%s" % [role, f, str(bool(scene.call("_waiting_for_player"))), str(bool(scene.get("_visual").call("busy"))), str(bool(PlatformInput._normal_duel_active())), str(bool(mpA2.call("_target_selection", scene))), str(bool(mpA2.call("_response_selection", scene))), str(bool(mpA2.call("_has_right_action", _pm_pt))), str(scene.call("_hit_card", _pm_pt))])
+				return
+			if _pm_logged:
+				return
+			_pm_logged = true
+			var txt7 := []
+			for b7 in chs7:
+				if is_instance_valid(b7) and b7.visible:
+					txt7.append("%s%s" % [String(b7.text), str(b7.get_global_rect())])
+			print("ONANIM %s PM-ACTIONS f=%d actions=%s buttons=%s" % [role, f, str(acts7), str(txt7)])
+			for b8 in chs7:
+				if not is_instance_valid(b8) or not b8.visible:
+					continue
+				if String(b8.text).to_lower() in ["activate", "activar", "تفعيل"]:
+					_pm_pick_f = f
+					_pm_pick_ms = Time.get_ticks_msec()
+					_touch((b8.get_global_rect() as Rect2).get_center(), true)
+					_fd_rel = f + 3
+					_fd = 8
+					print("ONANIM %s PM-PICK f=%d t=%d btn=%s" % [role, f, _pm_pick_ms, String(b8.text)])
+					return
+			print("ONANIM %s PM-NOACTIVATE f=%d actions=%s retry=%d" % [role, f, str(acts7), _pm_retries])
+			_pm_retries += 1
+			_pm_pt = Vector2.ZERO
+			_pm_logged = false
+			_pm_started = false
+			if _pm_retries >= 12:
+				_pm_done = true
+			_fd = 3
+		8:
+			var vis8: Variant = scene.get("_visual")
+			var act8: Variant = vis8.get("active") if vis8 != null else null
+			var mode8 := String((act8 as Dictionary).get("mode", "")) if act8 != null else ""
+			print("ONANIM %s PM-TICK f=%d t=%d mode=%s busy=%s" % [role, f, Time.get_ticks_msec(), mode8, str(bool(vis8.call("busy")) if vis8 != null else false)])
+			if mode8 in ["card_effect", "multi", "card_effect_special"]:
+				print("ONANIM %s PM-EFFECT f=%d t=%d frames=%d ms=%d" % [role, f, Time.get_ticks_msec(), f - _pm_pick_f, Time.get_ticks_msec() - _pm_pick_ms])
+				_pm_done = true
+				_fd = 9
 
 
 func _drive(f: int) -> void:
