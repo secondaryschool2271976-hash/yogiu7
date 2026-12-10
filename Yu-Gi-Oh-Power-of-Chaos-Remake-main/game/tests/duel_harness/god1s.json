@@ -34,7 +34,12 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": true
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ]
    },
    "expect": {
     "p1.hand.has:2500": true,
@@ -83,7 +88,12 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": true,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
     "set": 0,
     "face": 1
    },

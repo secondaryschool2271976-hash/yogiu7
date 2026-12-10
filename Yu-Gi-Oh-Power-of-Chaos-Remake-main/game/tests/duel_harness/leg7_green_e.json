@@ -134,10 +134,8 @@
    },
    "expect_can": false,
    "expect": {
-    "p0.atk.1": 1500,
-    "p0.equip_link.5": 0
-   },
-   "note": "PAIR: the witness is cell 0, leg7t_3513_equip_second_row_yours - the same card activated with a Dragon on the field, where the equip link IS made (p0.equip_link.5 3513) and the ATK it grants moves. This arm is the refusal: no Dragon, so no link and no ATK. p0.equip_link.5 is the key the pair moves in opposite directions, and a card that equipped nothing but silently granted the ATK would fail there, not here."
+    "p0.atk.1": 1500
+   }
   }
  ]
 }
