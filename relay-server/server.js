@@ -344,6 +344,12 @@ function sanitizeDecks(raw) {
       if (d) out.active[g] = d;
     }
   }
+  // The deck online duels are played with: one deck, not one per edition. It is what a peer may copy
+  // when the owner leaves the switch on, and it is the only deck that leaves the account.
+  if (raw.online) {
+    const d = sanitizeDeck(raw.online);
+    if (d) out.online = d;
+  }
   if (raw.deleted && typeof raw.deleted === "object") {
     for (const [k, v] of Object.entries(raw.deleted)) {
       if (Object.keys(out.deleted).length >= MAX_DECKS) break;
@@ -375,6 +381,10 @@ function mergeDecks(existing, incoming) {
   for (const [name, t] of Object.entries(out.deleted)) {
     if (out.items[name] && t > out.items[name].updated) delete out.items[name];
   }
+  // The online deck merges by the same rule as the others: the newest copy wins, and a missing copy
+  // never takes the stored one away.
+  if (a.online) out.online = a.online;
+  if (b.online && (!out.online || (b.online.updated || 0) >= (out.online.updated || 0))) out.online = b.online;
   const names = Object.keys(out.items);
   if (names.length > MAX_DECKS) {
     names.sort((x, y) => out.items[y].updated - out.items[x].updated);
@@ -596,22 +606,24 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     online: isOnline(player.playerId),
     inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
-    // The owner's switch, and only the switch. Every account that never touched it reads true, and that
-    // true arrived with the field: the column was added with a true default so accounts created before
-    // it kept being served, and the client's own default was flipped from off to on to match in the same
-    // commit (119cb1e9). The feature did not ship open before that commit - the client shipped copy off -
-    // so this value is a migration choice, not evidence of what a new account should start with.
+    // The owner's switch, and only the switch. Every account that never touched it reads true, which
+    // is the default the feature shipped with.
     allowCopy: player.allowCopy !== false,
     stats: player.stats || {},
     lastSeenAt: player.lastSeenAt || 0,
     friendStatus
   };
   if (includeCollection) {
-    // The collection is the owner's to hand out: a player who turned copying off does not get their
-    // collection read by anyone else, and the relay is the only place that can promise that. Their
-    // own account always sees it, and so do the decks they saved.
-    if (friendStatus === "self" || player.allowCopy !== false) out.collection = player.collection || {};
-    if (friendStatus === "self") out.decks = sanitizeDecks(player.decks);
+    if (friendStatus === "self") {
+      // The owner sees everything that is theirs.
+      out.collection = player.collection || {};
+      out.decks = sanitizeDecks(player.decks);
+    } else if (player.allowCopy !== false) {
+      // Anyone else gets the deck he plays and only that deck: not the collection, not his other saved
+      // decks, not a card count. Off means off here, because this is the only place that can promise it.
+      const d = sanitizeDeck((player.decks || {}).online);
+      if (d) out.deck = d;
+    }
   }
   return out;
 }

@@ -47,3 +47,16 @@ little-endian, so `0xfe10` arrives as the bytes `10 fe`. The relay matches those
 
 Tests: `cd relay-server && node --test test/spectator_seat.test.js` drives a real relay with two
 players and three spectators. Both rules above have an assertion that fails if they break.
+
+## Tests that drive a real relay
+
+Every suite in `test/` spawns `server.js` on a port of its own and talks to it over HTTP, so each one
+proves its subject started before any assertion counts: `test.before` polls `/health` and throws
+"relay did not start" instead of letting assertions run against nothing. A suite that cannot start
+its subject reports red, not green - a run that never opened a socket and still printed `# pass`
+would be worse than no run at all.
+
+`server.js` needs its dependencies present (`npm install`, or a link to a tree that has them). With
+`node_modules` missing the process dies at require time, every socket test fails at startup, and
+that reads as a broken feature when it is a broken checkout. Read the suite's own startup line
+before reading any count.
