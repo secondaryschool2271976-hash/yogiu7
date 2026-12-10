@@ -121,6 +121,10 @@ func _record(duel_flags := 0) -> void:
 		SaveData.data["stats"][other]["streak"] = stats["streak"]
 		SaveData.data["stats"][other]["streak_last"] = stats["streak_last"]
 	SaveData.save()
+	# One row in the online match log, written where the record is written and only when the opponent
+	# is a real account: the relay named them when the match was made.
+	if _online_reward and is_instance_valid(Online) and Online.is_logged_in():
+		Online.record_online_match(result, game, Lan.online_pool if is_instance_valid(Lan) else "")
 
 
 ## 0x434cc0: n cartas al azar entre las que se ganan en este juego (CARD_Pack.bin, orden de

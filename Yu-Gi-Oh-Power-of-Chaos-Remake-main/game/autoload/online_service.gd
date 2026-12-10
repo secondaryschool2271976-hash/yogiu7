@@ -52,6 +52,10 @@ var matchmaking_game := ""
 var last_gate_case := ""
 var all_cards_unlocked := false
 var online_pool := "competitive"
+## The opponent of the current online match, as the relay named them in its ready message. This is
+## identity, not a display fallback: a match row with no id behind it is never written and never shown.
+var opponent_id := ""
+var opponent_name := ""
 var dm_unread: Dictionary = {}
 var active_dm_friend_id := ""
 
@@ -142,6 +146,8 @@ func clear_all_cards_unlocked() -> void:
 	var changed: bool = all_cards_unlocked or online_pool != "competitive"
 	all_cards_unlocked = false
 	online_pool = "competitive"
+	opponent_id = ""
+	opponent_name = ""
 	_save_session()
 	if changed:
 		session_changed.emit()
@@ -872,6 +878,71 @@ func fetch_player_profile(target_id: String) -> Dictionary:
 	return await _request(HTTPClient.METHOD_GET, "/api/players/" + clean_id.uri_encode(), null, true)
 
 
+## The online match log: one row per finished online match, on disk next to the save so it survives a
+## restart. A row carries the opponent's id, so it can be routed to their profile; a row without an id
+## is dropped on read as well as on write, because a match attributed to nobody is not a match.
+const MATCH_LOG_FILE := "online_matches.json"
+const MATCH_LOG_MAX := 50
+
+
+func _match_log_path() -> String:
+	var dir: String = Paths.save_dir if is_instance_valid(Paths) else ""
+	if dir == "":
+		return "user://" + MATCH_LOG_FILE
+	return dir.path_join(MATCH_LOG_FILE)
+
+
+func match_log() -> Array:
+	var out: Array = []
+	if not FileAccess.file_exists(_match_log_path()):
+		return out
+	var f := FileAccess.open(_match_log_path(), FileAccess.READ)
+	if f == null:
+		return out
+	var txt: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(txt)
+	if not (parsed is Array):
+		return out
+	for row: Variant in (parsed as Array):
+		if not (row is Dictionary):
+			continue
+		var d: Dictionary = row as Dictionary
+		if str(d.get("opp", "")) == "" or int(d.get("endedAt", 0)) <= 0:
+			continue
+		out.append(d)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("endedAt", 0)) > int(b.get("endedAt", 0)))
+	return out
+
+
+## Called once per online duel, from the result screen, when the opponent id is in hand.
+func record_online_match(result: int, game_id: String, pool: String) -> void:
+	if opponent_id == "":
+		return
+	var rows: Array = match_log()
+	var ended: int = int(Time.get_unix_time_from_system())
+	if not rows.is_empty():
+		var last: Dictionary = rows[0]
+		if str(last.get("opp", "")) == opponent_id and ended - int(last.get("endedAt", 0)) < 5:
+			return
+	rows.push_front({
+		"opp": opponent_id,
+		"name": opponent_name,
+		"result": clampi(result, 1, 3),
+		"game": game_id,
+		"pool": pool,
+		"endedAt": ended,
+	})
+	while rows.size() > MATCH_LOG_MAX:
+		rows.pop_back()
+	var f := FileAccess.open(_match_log_path(), FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(rows))
+	f.close()
+
+
 func fetch_friends() -> Dictionary:
 	var res: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/friends", null, true)
 	if bool(res.get("ok", false)):
@@ -1297,12 +1368,14 @@ func _on_ws_message(text: String) -> void:
 				return
 			if mp in ["competitive", "sandbox"] and not all_cards_unlocked:
 				online_pool = mp
+			opponent_id = str(msg.get("opponentId", ""))
+			opponent_name = str(msg.get("opponentName", ""))
 			matchmaking_found.emit(
 				mg,
 				str(msg.get("roomCode", "")),
 				bool(msg.get("isHost", false)),
-				str(msg.get("opponentId", "")),
-				str(msg.get("opponentName", "Duelist"))
+				opponent_id,
+				opponent_name if opponent_name != "" else "Duelist"
 			)
 		"matchmaking_left":
 			matchmaking_active = false

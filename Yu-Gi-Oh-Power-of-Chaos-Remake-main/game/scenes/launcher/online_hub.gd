@@ -277,6 +277,7 @@ func _t(key: String) -> String:
 			"record_title": return "آخر المباريات"
 			"record_wins": return "فوز"
 			"record_losses": return "خسارة"
+			"record_draws": return "تعادل"
 			"record_empty": return "لسه مفيش مباريات مسجّلة."
 			"record_stub": return "نموذج للشكل — محتاج سجل مباريات من السيرفر"
 			"copy_collection": return "انسخ مجموعته"
@@ -471,6 +472,7 @@ func _t(key: String) -> String:
 			"record_title": return "Ultimas partidas"
 			"record_wins": return "Ganadas"
 			"record_losses": return "Perdidas"
+			"record_draws": return "Empates"
 			"record_empty": return "Todavia sin partidas."
 			"record_stub": return "Muestra: falta el historial del servidor"
 			"copy_collection": return "Copiar su coleccion"
@@ -664,6 +666,7 @@ func _t(key: String) -> String:
 		"record_title": return "Recent matches"
 		"record_wins": return "Won"
 		"record_losses": return "Lost"
+		"record_draws": return "Drawn"
 		"record_empty": return "No matches recorded yet."
 		"record_stub": return "Sample shape: needs the server match log"
 		"copy_collection": return "Copy their collection"
@@ -2820,6 +2823,68 @@ func _classify_collection(col: Dictionary) -> Dictionary:
 	return counts
 
 
+## The deck as a list of entries, one per card in it: a forty-card deck holding three copies of a card
+## is forty entries, not thirty-eight. The list, the type counts and anything that hands the deck to
+## another player all work from this, so a duplicate stays a duplicate the whole way through.
+func _profile_deck_entries() -> Array[int]:
+	var out: Array[int] = []
+	if not is_instance_valid(SaveData) or not (SaveData.data is Dictionary):
+		return out
+	var d: Dictionary = SaveData.online_deck()
+	for zone: String in ["main", "fusion"]:
+		var list: Variant = d.get(zone, [])
+		if not (list is Array):
+			continue
+		for id: Variant in (list as Array):
+			var cid: int = int(id)
+			if cid > 0:
+				out.append(cid)
+	out.sort()
+	return out
+
+
+## Type counts over the deck's entries, so the six numbers on the screen add up to the deck size the
+## player can count for himself. Counting distinct cards here is what makes them add up to something
+## else, which is how a duplicate goes missing on the way to the screen.
+func _deck_breakdown(entries: Array[int]) -> Dictionary:
+	var counts: Dictionary = {
+		"total": entries.size(),
+		"normal": 0, "effect": 0, "fusion": 0, "ritual": 0, "spell": 0, "trap": 0
+	}
+	for cid: int in entries:
+		var card: Dictionary = CardDB.by_id(cid)
+		if card.is_empty():
+			continue
+		match CardDB.group_of(card):
+			CardDB.Group.NORMAL: counts["normal"] = int(counts["normal"]) + 1
+			CardDB.Group.EFFECT: counts["effect"] = int(counts["effect"]) + 1
+			CardDB.Group.FUSION: counts["fusion"] = int(counts["fusion"]) + 1
+			CardDB.Group.RITUAL: counts["ritual"] = int(counts["ritual"]) + 1
+			CardDB.Group.SPELL: counts["spell"] = int(counts["spell"]) + 1
+			CardDB.Group.TRAP: counts["trap"] = int(counts["trap"]) + 1
+	return counts
+
+
+## The same type filter as the collection's, over a list that keeps its duplicates.
+func _filter_entries(entries: Array[int], flt: String) -> Array[int]:
+	if flt == "all":
+		return entries
+	var out: Array[int] = []
+	for cid: int in entries:
+		var card: Dictionary = CardDB.by_id(cid)
+		if card.is_empty():
+			continue
+		var grp: int = CardDB.group_of(card)
+		if flt == "normal" and grp != CardDB.Group.NORMAL: continue
+		if flt == "effect" and grp != CardDB.Group.EFFECT: continue
+		if flt == "fusion" and grp != CardDB.Group.FUSION: continue
+		if flt == "ritual" and grp != CardDB.Group.RITUAL: continue
+		if flt == "spell" and grp != CardDB.Group.SPELL: continue
+		if flt == "trap" and grp != CardDB.Group.TRAP: continue
+		out.append(cid)
+	return out
+
+
 func _filter_card_ids(col: Dictionary, flt: String) -> Array[int]:
 	var ids: Array[int] = []
 	for k: Variant in col.keys():
@@ -2879,6 +2944,8 @@ func _render_profile_contents() -> void:
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
 	var col: Dictionary = _profile_cards(p, is_self)
+	var deck_entries: Array[int] = _profile_deck_entries() if is_self else []
+	var deck_counts: Dictionary = _deck_breakdown(deck_entries) if is_self else {}
 	# Una coleccion cerrada no llega: el relevo no manda la lista. Decirlo es mejor que dibujar una
 	# galeria de ceros, que se lee como "este jugador no tiene cartas".
 	var col_hidden: bool = not is_self and not p.has("collection")
@@ -2967,24 +3034,25 @@ func _render_profile_contents() -> void:
 	var sum_lbl := Label.new()
 	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# The owner's list is his deck, so the line counts deck cards; the catalogue total belongs to a
-	# collection and is not printed against a deck.
+	# The owner's list is his deck, counted as entries: the deck size and the six type counts are the
+	# same population, so the six add up to the size. A collection is counted in unique cards and
+	# copies, and keeps the catalogue total, which a deck has no place for.
 	var head_txt: String = ""
+	var type_src: Dictionary = breakdown
 	if is_self:
-		head_txt = "%s: %d  |  %s: %d" % [
-			_t("online_deck_title"), int(breakdown["unique"]),
-			_t("total_copies"), int(breakdown["total_copies"])]
+		type_src = deck_counts
+		head_txt = "%s: %d" % [_t("online_deck_title"), int(deck_counts["total"])]
 	else:
 		head_txt = "%s: %d من %d  |  %s: %d" % [
 			_t("unique_cards"), int(breakdown["unique"]), _catalog_total_cards(),
 			_t("total_copies"), int(breakdown["total_copies"])]
 	sum_lbl.text = head_txt + "  |  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d" % [
-		_t("f_normal"), int(breakdown["normal"]),
-		_t("f_effect"), int(breakdown["effect"]),
-		_t("f_fusion"), int(breakdown["fusion"]),
-		_t("f_ritual"), int(breakdown["ritual"]),
-		_t("f_spell"), int(breakdown["spell"]),
-		_t("f_trap"), int(breakdown["trap"])
+		_t("f_normal"), int(type_src["normal"]),
+		_t("f_effect"), int(type_src["effect"]),
+		_t("f_fusion"), int(type_src["fusion"]),
+		_t("f_ritual"), int(type_src["ritual"]),
+		_t("f_spell"), int(type_src["spell"]),
+		_t("f_trap"), int(type_src["trap"])
 	]
 	if col_hidden:
 		sum_lbl.text = _t("copy_denied")
@@ -3033,7 +3101,10 @@ func _render_profile_contents() -> void:
 			_render_profile_contents())
 		flt_row.add_child(b)
 
-	_profile_card_ids = _filter_card_ids(col, _profile_filter)
+	if is_self:
+		_profile_card_ids = _filter_entries(deck_entries, _profile_filter)
+	else:
+		_profile_card_ids = _filter_card_ids(col, _profile_filter)
 	var total_pages: int = maxi(1, int(ceil(float(_profile_card_ids.size()) / float(CARDS_PER_PAGE))))
 	_profile_page = clampi(_profile_page, 0, total_pages - 1)
 	var start_idx: int = _profile_page * CARDS_PER_PAGE
@@ -3058,8 +3129,8 @@ func _render_profile_contents() -> void:
 		scroll.add_child(grid)
 		for i in range(start_idx, end_idx):
 			var cid: int = _profile_card_ids[i]
-			var copies: int = int(col.get(str(cid), 1))
-			grid.add_child(_make_card_tile(cid, copies))
+			var copies: int = 1 if is_self else int(col.get(str(cid), 1))
+			grid.add_child(_make_card_tile(cid, copies, not is_self))
 
 	if total_pages > 1:
 		var pager := HBoxContainer.new()
@@ -3085,7 +3156,7 @@ func _render_profile_contents() -> void:
 		pager.add_child(nxt)
 
 
-func _make_card_tile(card_id: int, copies: int) -> Control:
+func _make_card_tile(card_id: int, copies: int, show_copies := true) -> Control:
 	var card: Dictionary = CardDB.by_id(card_id)
 	var cname: String = CardDB.name_of(card_id)
 	var tile := PanelContainer.new()
@@ -3124,6 +3195,7 @@ func _make_card_tile(card_id: int, copies: int) -> Control:
 	v.add_child(nl)
 
 	var sub_txt := "×%d" % copies
+	# A deck is listed one entry per card, so the count would be a column of "×1": it is left off.
 	if not card.is_empty():
 		var cat: String = str(card.get("category", "monster"))
 		if cat == "monster":
@@ -3136,6 +3208,8 @@ func _make_card_tile(card_id: int, copies: int) -> Control:
 		else:
 			sub_txt = "%s · ×%d" % [_t("f_trap"), copies]
 	var sl := Label.new()
+	if not show_copies:
+		sub_txt = sub_txt.replace(" · ×%d" % copies, "")
 	sl.text = sub_txt
 	sl.clip_text = true
 	sl.add_theme_font_size_override("font_size", 11)
@@ -4274,16 +4348,94 @@ func _style_switch_btn(btn: Button, on: bool) -> void:
 
 # --- Profile: record, online deck, copy gate -----------------------------
 
+## One finished match. The name and the picture both open the opponent's profile, and the picture is
+## the opponent's own avatar when it can be fetched: a missing picture leaves the row alone.
+func _match_row(row: Dictionary) -> Control:
+	var opp_id: String = str(row.get("opp", ""))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	var av := Button.new()
+	av.custom_minimum_size = Vector2(44, 44)
+	av.expand_icon = true
+	av.add_theme_stylebox_override("normal", _make_box(Color(0.13, 0.17, 0.28), Color(DialogTheme.CYAN, 0.35), 22, 1, 0))
+	av.add_theme_stylebox_override("hover", _make_box(Color(0.17, 0.22, 0.34), Color(DialogTheme.CYAN, 0.55), 22, 1, 0))
+	av.add_theme_stylebox_override("pressed", _make_box(Color(0.11, 0.14, 0.24), Color(DialogTheme.CYAN, 0.55), 22, 1, 0))
+	av.pressed.connect(func() -> void: _open_profile_by_id(opp_id))
+	line.add_child(av)
+	var name_btn := Button.new()
+	var shown: String = str(row.get("name", ""))
+	name_btn.text = shown if shown != "" else "#" + opp_id
+	name_btn.flat = true
+	name_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_btn.add_theme_font_size_override("font_size", 15)
+	name_btn.pressed.connect(func() -> void: _open_profile_by_id(opp_id))
+	line.add_child(name_btn)
+	var res_lbl := Label.new()
+	var outcome: int = int(row.get("result", 0))
+	res_lbl.text = _t("record_wins") if outcome == 1 else (_t("record_losses") if outcome == 2 else _t("record_draws"))
+	res_lbl.add_theme_font_size_override("font_size", 14)
+	res_lbl.add_theme_color_override("font_color",
+		Color(0.70, 0.95, 0.72) if outcome == 1 else (Color(0.98, 0.72, 0.62) if outcome == 2 else Color(0.88, 0.88, 0.72)))
+	line.add_child(res_lbl)
+	var when := Label.new()
+	when.text = _format_match_time(int(row.get("endedAt", 0)))
+	when.add_theme_font_size_override("font_size", 13)
+	when.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
+	line.add_child(when)
+	var cached: String = str(row.get("avatar", ""))
+	if cached != "":
+		_load_avatar(av, cached)
+	else:
+		_fetch_avatar(av, opp_id)
+	return line
+
+
+## The avatar comes from the opponent's own profile, asked for once per row. A failed fetch is not an
+## error the player sees: the circle stays empty and the row still works.
+func _fetch_avatar(btn: Button, opp_id: String) -> void:
+	var res: Dictionary = await Online.fetch_player_profile(opp_id)
+	if not bool(res.get("ok", false)):
+		return
+	var p_val: Variant = res.get("player", {})
+	if not (p_val is Dictionary):
+		return
+	var url: String = str((p_val as Dictionary).get("avatarUrl", ""))
+	if url == "":
+		return
+	_load_avatar(btn, url)
+
+
+func _load_avatar(btn: Button, url: String) -> void:
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.request_completed.connect(func(_result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		http.queue_free()
+		if code != 200 or body.is_empty() or not is_instance_valid(btn):
+			return
+		var img := Image.new()
+		var ok: bool = img.load_png_from_buffer(body) == OK
+		if not ok:
+			ok = img.load_jpg_from_buffer(body) == OK
+		if not ok:
+			return
+		btn.icon = ImageTexture.create_from_image(img))
+	http.request(url)
+
+
 func _format_match_time(ts: int) -> String:
 	if ts <= 0:
 		return ""
-	var d: Dictionary = Time.get_datetime_dict_from_unix_time(ts)
+	# get_datetime_dict_from_unix_time answers in UTC while the "today" comparison below is local, so
+	# a match played at 07:26 read 05:26. Both sides are local now.
+	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(ts + bias)
 	var now: Dictionary = Time.get_datetime_dict_from_system()
 	var hm: String = "%02d:%02d" % [int(d["hour"]), int(d["minute"])]
 	var same_year: bool = int(d["year"]) == int(now["year"])
 	if same_year and int(d["month"]) == int(now["month"]) and int(d["day"]) == int(now["day"]):
 		return hm
-	var y: Dictionary = Time.get_datetime_dict_from_unix_time(ts - 86400)
+	var y: Dictionary = Time.get_datetime_dict_from_unix_time(ts - 86400 + bias)
 	if same_year and int(y["month"]) == int(now["month"]) and int(y["day"]) == int(now["day"]):
 		match Assets.lang:
 			"a": return "أمس " + hm
@@ -4338,13 +4490,22 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 			open_online_deck_editor_requested.emit(g))
 		deck_row.add_child(eb)
 
-	# No invented rows and no sample badge: until the relay serves a match log the record says it is empty.
-	var empty := Label.new()
-	empty.text = _t("record_empty")
-	empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	empty.add_theme_font_size_override("font_size", 13)
-	empty.add_theme_color_override("font_color", Color(0.74, 0.78, 0.74))
-	v.add_child(empty)
+	# The log is written by the result screen from the opponent the relay named. No rows means no
+	# matches have been played on this account yet, and the line says exactly that.
+	# The log is the owner's own matches. Another player's profile has no log to show, and showing his
+	# under their name would attribute his matches to them.
+	var rows: Array = Online.match_log() if (is_self and is_instance_valid(Online)) else []
+	if rows.is_empty():
+		var empty := Label.new()
+		empty.text = _t("record_empty")
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.add_theme_font_size_override("font_size", 13)
+		empty.add_theme_color_override("font_color", Color(0.74, 0.78, 0.74))
+		v.add_child(empty)
+	else:
+		for row_val: Variant in rows.slice(0, 5):
+			if row_val is Dictionary:
+				v.add_child(_match_row(row_val as Dictionary))
 
 	if not is_self:
 		var crow := HBoxContainer.new()
