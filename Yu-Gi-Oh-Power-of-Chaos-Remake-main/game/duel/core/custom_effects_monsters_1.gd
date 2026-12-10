@@ -2938,7 +2938,10 @@ static func on_end_phase(duel, turn_p: int) -> void:
 						for srcloc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
 							var si: int = CustomDuelOps.find_pile_index_by_id(duel, pl, srcloc, 2503)
 							if si >= 0:
-								CustomDuelOps.special_summon_from_pile(duel, pl, srcloc, si, pl, true, false)
+								# "Special Summon 1 'The Winged Dragon of Ra - Sphere Mode' ... ignoring its Summoning
+								# conditions": the 9th argument is that clause, and without it the pile gate refuses 2503
+								# (it is in SS_FORBIDDEN_IDS) and this card's End Phase summons nothing.
+								CustomDuelOps.special_summon_from_pile(duel, pl, srcloc, si, pl, true, false, -1, true)
 								break)
 				continue
 			# Magical Scientist Fusion return

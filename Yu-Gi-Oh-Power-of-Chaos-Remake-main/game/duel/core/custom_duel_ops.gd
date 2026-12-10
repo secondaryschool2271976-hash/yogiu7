@@ -3726,7 +3726,11 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	var cid: int = raw_id(duel, idx)
 	if ss_lock_refuses(duel, target_p, cid):
 		return -1
-	if ss_intrinsic_refuses(cid, loc):
+	# ignore_conditions is the card's own text naming a way in ("Special Summon 1 ... ignoring its Summoning
+	# conditions", 2504 Immortal Phoenix summoning 2503 Sphere Mode), so the card's own legality is exactly what it
+	# overrides. Measured 2026-12-10: with the unconditional form this gate refused 2503 for 2504's End Phase and the
+	# card never arrived; short-circuiting this one line and changing nothing else made the summon land again.
+	if ss_intrinsic_refuses(cid, loc) and not ignore_conditions:
 		return -1  # the card's own text: "Cannot be Special Summoned" (or "from the GY"), whatever the route
 	if not ss_route_ok(duel, cid):
 		return -1
