@@ -2775,3 +2775,50 @@ Two traps that cost a run each on that pair, both silent rather than loud:
 - Do not pass `--shot=` without `--shot-frames=`. `autoload/debug.gd` reads
   `--shot` itself and quits the tree at its own frame 60 (default), so a plain
   `--shot` run stops after the first instance and prints no verdict at all.
+
+
+## What a key check means, and what a cell costs
+
+Two derived key checks run on every cell, both PRINT-ONLY (they never change a
+verdict): `act{}` keys against what this file reads as an act, and the keys
+inside each `act.steps[]` entry. Both sets are seeded twice - from the literal
+`act.get("...")` / `stp.get("...")` reads, and then from EVERY literal key this
+file names as the first argument of a `.get(` call or inside a `["..."]` index.
+
+The second pass is an over-approximation, deliberately: a missed key costs one
+noise line, an invented one costs the validator. So:
+
+> "No UNKNOWN ACT KEY line" means "no key this file never names".
+> It does NOT mean "every declared key is read".
+
+The same seed runs for scenario-level `KNOWN_KEYS`, where a miss used to charge
+a real failure event under `--strict`. Measured on `hero97_toxic_bubble.json`:
+before the seed, `UNKNOWN SCENARIO KEY 'jdlg'`, cell RED, failure_events+2
+guards+1; after, no line, GREEN, failure_events+0 guards+0. The corpus-wide
+population of that defect is 4 declarations over 3 keys (`tw_four_keys` in two
+files, `tw_idem`, `jdlg`).
+
+A mutation must be proven to MOVE the thing it mutates before its verdict means
+anything. Two ways it does not: a value the act does not read (`native_destroy`
+takes its target from `z`, not `card`), and the shape rather than the key (a
+bogus `op` value, or a key at top level where only `act{}` / `act.steps` are
+read). Both print nothing and both look like a dead instrument.
+
+### Cell cost
+
+A cell's wall time is `setup_idle + setup_tail + act`, and the tail is where
+fixtures lose their time. Measured on 2026-12-10, one core, xvfb:
+
+| file | cells | wall | setup_tail | act |
+| --- | --- | --- | --- | --- |
+| `zz_2505_stat` cell 0 | 1 | 45s | 27.7s | 115ms |
+| `zz_2505_stat` cell 1 | 1 | 48s | 27.8s | 117ms |
+| `zz_2505_stat` cell 2 | 1 | 57s | 27.6s | 12.4s |
+| `hero97_ss_lock` | 2 | 28s | - | - |
+| `zz_removal_dest` | 3 | 34s | - | - |
+| `zz_probe_tick_after` | 2 | 32s | - | - |
+| `ab2769` cell 1 | 1 | 16s | - | - |
+
+So a 3-cell file can legitimately need ~150s, and a run that cannot finish one
+is a finding about that cell, not a reason to raise the cap. The 2505 tail is
+the same board built the same expensive way in all three cells.
