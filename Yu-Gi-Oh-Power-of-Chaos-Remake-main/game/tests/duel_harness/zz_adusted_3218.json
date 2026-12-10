@@ -152,6 +152,119 @@
     "p0.field.0": 3218,
     "p1.lp": 6900
    }
+  },
+  {
+   "name": "3218 Evil HERO Adusted Gold ATTACK MUTANT-CONTROL: the same board and the same declaration with expect_refused=false, claiming the attack goes through and Avian dies - it must go RED while the restriction is in, and it is the mutation witness the refused cell's static claim needs",
+   "note": "Not a card claim: a mutation control, declared expect_fail because a control passes on a failure of its OWN checks. It declares the same board and the same p_attack as the ATTACK REFUSED cell but says expect_refused=false and expects Avian gone and p1.lp 6900. With the restriction in the tree the declaration is refused, so its own checks fail and it goes RED - which is what makes it a witness for the refused cell's static claim, and it is the in-file stand-in for the restriction-removed run that is done separately.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "expect_refused": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.lp": 6900
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "3218 Evil HERO Adusted Gold ATTACK REFUSED: with no Fusion Monster on its own field the attack declaration is refused, so Avian is still standing and no battle damage is dealt.",
+   "note": "The printed restriction is 'Cannot attack unless you control a Fusion Monster'. Same board as the ATTACK CLAIM cell with the Fusion removed: 3218 alone in zone 0, Avian (2555, 1000 ATK) the only target. The claim is that NOTHING happens, so the step declares expect_refused on the p_attack: the harness then asserts the declaration never reached a Battle Phase instead of charging it as a guard, and the three board keys assert Avian still on the field, 3218 still on the field and p1.lp still 8000. Red-before, run for real: with the can_attack line for 3218 removed from custom_effects_monsters_1.gd the same file turns this cell RED (the attack goes through, Avian leaves the field and p1.lp reads 6900). The board does not change, so the three keys are declared with allow_static_expect and witnessed by the ATTACK MUTANT-CONTROL above, which goes RED on the same board and the same declaration.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "expect_refused": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2555,
+    "p0.field.0": 3218,
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3218 Evil HERO Adusted Gold ATTACK MUTANT-CONTROL: the same board and the same declaration with expect_refused=false, claiming the attack goes through and Avian dies - it must go RED while the restriction is in, and it is the mutation witness the refused cell's static claim needs"
   }
  ]
 }
