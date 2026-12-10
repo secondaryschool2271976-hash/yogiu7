@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3235 Necroid Shaman RED-BEFORE: Special Summoned with an opponent's Flame Wingman 2559 on their field and Mudballman 3146 in their Graveyard. The printed clause must destroy 2559 and Special Summon 3146 to their side; with no handler in the tree nothing happens.",
+   "name": "3235 Necroid Shaman ROUTE CELL (summon_trigger how=special): a synthetic special summon does not deliver the on-Special-Summon hook this handler waits for, so this cell cannot see the destroy - it stays RED by design and is NOT a card finding. The clause is measured by probe_clause_3235_controls.json (Fusion Gate, 2/2 GREEN on 1.3.7 and 1.3.10).",
    "field": [
     [
      {
@@ -37,7 +37,8 @@
     "p1.field.any:3146": true,
     "p1.grave.has:2559": true,
     "p1.grave.has:3146": false
-   }
+   },
+   "note": "What this route can see: that placing 3235 on the field and re-announcing a special summon does not fire the on-Special-Summon hook. What it cannot see: whether the printed destroy works - for that use the Fusion Gate cells, which summon it the way a player does. Measured 2026-12-10 on the tip, 1.3.7 (39d6b742) and 1.3.10 (2b759fc8): this cell RED on all three, the Fusion Gate controls GREEN on all three."
   }
  ]
 }

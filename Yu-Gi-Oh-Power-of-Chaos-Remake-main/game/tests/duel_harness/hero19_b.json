@@ -105,7 +105,7 @@
    ]
   },
   {
-   "name": "3215 Grandmerge: the fusion pile offers its own Fusion Summon (0x400) with Avian 2555 + Clayman 2558 on the field",
+   "name": "3215 Grandmerge: the BARE fusion pile (fmenu 0x400) does not offer a category recipe with Avian 2555 + Clayman 2558 on the field - this cell measures the PILE's limit, not the card (the card is GREEN by Polymerization, hero3215_grandmerge.json, on 1.3.7 and 1.3.10)",
    "field": [
     [
      {
@@ -134,7 +134,8 @@
    },
    "expect": {
     "p0.validated": 1024
-   }
+   },
+   "note": "The pile's candidate list is the engine's own: _k_fusion_swap_material (duel_port_k.gd) only swaps materials inside a candidate the engine already picked (m.u16(0xa16104)), so a category recipe in ExtraCardEffects.EXTRA_FUSION_RECIPES (3215: [SPEC_HERO_NORMAL, SPEC_HERO_NORMAL]) can never ADD a candidate. Measured 2026-12-10: this cell is RED on the tip, on 1.3.7 (39d6b742) and on 1.3.10 (2b759fc8), and the same card is GREEN on both builds by Polymerization. This red is the category-material pile gap, not a card defect."
   },
   {
    "name": "3227 Honest Neos: discard it to give the HERO on my field +2500 ATK (Avian 2555 reads 1000 -> 3500)",
