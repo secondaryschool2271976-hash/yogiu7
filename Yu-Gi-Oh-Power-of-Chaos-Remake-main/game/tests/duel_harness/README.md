@@ -468,6 +468,8 @@ reading a cell:
 
 ## Prompts need a display (xvfb), not headless
 
+`res://tests/level_line_with_tier_cell.tscn` is one of these: under `--headless` it never finishes and a lane loses time to a red that is only an invocation. Run it under xvfb with a display, the same way as a prompt cell.
+
 Optional prompts (`ask_optional` -> `optional_text` / `optional_one_of`) are NEVER queued when
 `DisplayServer.get_name() == "headless"` (custom_duel_ops.gd): the effect runs its automatic option instead. A
 scenario that depends on a prompt therefore proves something else when it runs headless, and it used to pass in
@@ -2595,3 +2597,20 @@ which heading it anchored to, so the lane holding the tip can grep for that head
 the presentation frees every child each frame (_render -> _clear), so an overlay held as a node across frames is freed and never draws; build it inside the render pass.
 
 a clear deadline in milliseconds is a bound, not a schedule: 3000 ms cut a legitimate 5.96 s window on the slow rig, so the bound must clear the window at its slowest, not at its nominal 0.57 s.
+## Known reds on this line (2026-12-10)
+
+A red that was put here on purpose has to be written down, or the next run on this line looks broken and someone re-diagnoses it
+from scratch. One line each: what it asserts, why it is red, what closes it. A red NOT on this list is undiagnosed.
+
+- `zz_3013_payoff.json` cell 1 "RED-BEFORE 3013 collision": asserts the offered GY list contains 1547 (Fusion Gate, internal_id
+  1547, a Spell). Red because the list is `LIST ENTRIES [[1003,2984]] rows=2` - the legal target is absent - and the pick then
+  takes row 0, so the hand gains 1003. Closes when the 3013 GY-index-0 collision fix lands and that cell goes green; cell 2 is
+  its control and is green today with `[[1547,1003,2984]] rows=3`.
+- `zz_anki_3248_add.json` cell 2 of 3: asserts 3697 leaves the hand and enters the deck; measured the other way on every tree
+  tried. Recorded in NOTES 11.93.3. Undiagnosed - two suspects, no verdict, so nothing closes it yet.
+- `zz_3900_cost_window.json`: RED for instrumentation, not behaviour - it declares a `hand_exact` key this harness does not have,
+  so its board is partly ignored and its own guard prints "UNDECLARED GUARD: 1 guard past the declared expect_guards=0". Closes
+  when the cell is re-cut to keys this harness knows.
+- `res://tests/mode_screen_layout_cell.tscn`: 8 failed - the back button starts above the panel bottom for yugi/kaiba/joey in both
+  the design and phone layouts, and joey's rows spill -26 past the cut panel's bottom edge. Reproduced with `duel_mode_screen.gd`
+  reverted to its pre-patch blob, so it is not from the footer-band or difficulty-label work. Has its own row; nothing here fixes it.
