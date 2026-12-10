@@ -2509,7 +2509,8 @@
    ],
    "frame_type": "effect",
    "card_shape": "effect",
-   "custom_effect": true
+   "custom_effect": true,
+   "can_hold_spell_counter": true
   },
   {
    "index": 1140,
@@ -8436,7 +8437,8 @@
    ],
    "frame_type": "effect",
    "card_shape": "effect",
-   "custom_effect": true
+   "custom_effect": true,
+   "can_hold_spell_counter": true
   },
   {
    "index": 1252,
@@ -21821,7 +21823,8 @@
    "divine": false,
    "frame_type": "effect",
    "card_shape": "effect",
-   "custom_effect": true
+   "custom_effect": true,
+   "can_hold_spell_counter": true
   },
   {
    "index": 1515,
@@ -23252,7 +23255,8 @@
    "divine": false,
    "frame_type": "trap",
    "card_shape": "trap_continuous",
-   "custom_effect": true
+   "custom_effect": true,
+   "can_hold_spell_counter": true
   },
   {
    "index": 1543,
@@ -23705,7 +23709,8 @@
    ],
    "frame_type": "effect",
    "card_shape": "effect",
-   "custom_effect": true
+   "custom_effect": true,
+   "can_hold_spell_counter": true
   },
   {
    "index": 1552,
@@ -25035,7 +25040,8 @@
    "divine": false,
    "frame_type": "effect",
    "card_shape": "effect",
-   "custom_effect": true
+   "custom_effect": true,
+   "can_hold_spell_counter": true
   },
   {
    "index": 1578,
@@ -25457,7 +25463,8 @@
    ],
    "frame_type": "effect",
    "card_shape": "effect",
-   "custom_effect": true
+   "custom_effect": true,
+   "can_hold_spell_counter": true
   },
   {
    "index": 1586,
@@ -29347,7 +29354,8 @@
    "divine": false,
    "frame_type": "ritual",
    "card_shape": "ritual",
-   "custom_effect": true
+   "custom_effect": true,
+   "can_hold_spell_counter": true
   },
   {
    "index": 1662,

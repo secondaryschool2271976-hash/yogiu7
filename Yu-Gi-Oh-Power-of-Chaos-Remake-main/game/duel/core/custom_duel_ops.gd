@@ -7405,6 +7405,30 @@ static func has_faceup_field_spell(duel) -> bool:
 	return false
 
 
+## A card "you can place a Spell Counter on" is a card whose own printed text lets it HOLD one, read from the
+## card row's can_hold_spell_counter flag through CardDB (the table the duel reads) and never from a list typed at
+## the call site. That rule used to be written three times - 2927 at custom_effects_traps.gd, 2898 and 2903 at
+## custom_effects_monsters_2.gd - and the three copies disagreed about Armor Exe (2895): 2927's included it, the
+## other two did not. Armor Exe is NOT a host. Its printed text is "remove 1 Spell Counter on your side of the
+## field", not "from this card" (checked against four card databases on 2026-12-10, all four identical), and
+## custom_effects_monsters_2.gd:4747 removes one from the side rather than from itself, so the two that excluded it
+## were right and 2927's list was the defect. A card that is not face-up, a row without the flag, or a pack that is
+## not loaded all answer false: a missing flag makes NO card a host, which shows up as counters that stop being
+## placed rather than as a counter placed on the wrong card.
+static func can_hold_spell_counter(duel, p: int, z: int) -> bool:
+	if z < 0 or zone_idx(duel, p & 1, z) == 0 or not is_face_up(duel, p & 1, z):
+		return false
+	var loop = Engine.get_main_loop()
+	var root = loop.get("root") if loop != null else null
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("by_id"):
+		return false
+	var row: Dictionary = db.by_id(raw_id(duel, zone_idx(duel, p & 1, z)))
+	if row.is_empty():
+		return false
+	return bool(row.get("can_hold_spell_counter", false))
+
+
 static func has_toon_world(duel, p := -1) -> bool:
 	if p >= 0:
 		return has_faceup_id(duel, p & 1, NATIVE_TOON_WORLD)

@@ -3052,7 +3052,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			if kind == "flip_summon" or kind == "flipped":
 				for pl in 2:
 					for zz in 11:
-						if CustomDuelOps.zone_idx(duel, pl, zz) != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.zone_id(duel, pl, zz) in [2524, 2636, 2899, 2927, 2936, 2962, 2970, 3046]:
+						if CustomDuelOps.can_hold_spell_counter(duel, pl, zz):
 							CustomDuelOps.add_counter(duel, pl, zz, "spell", 1)
 		2900: # Dark Cat with White Tail FLIP: bounce 2 opp + 1 yours
 			if kind == "flip_summon" or kind == "flipped":
@@ -3072,7 +3072,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		2903: # Apprentice Magician: Summoned -> +1 Spell Counter
 			var pick_run737 := func(pick) -> void:
 				CustomDuelOps.add_counter(duel, int(pick["p"]), int(pick["z"]), "spell", 1)
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) in [2524, 2636, 2899, 2927, 2936, 2962, 2970, 3046], false, false, pick_run737)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return CustomDuelOps.can_hold_spell_counter(d, pl, zz), false, false, pick_run737)
 		2905: # Decayed Commander: Normal -> SS Zombie Tiger from hand
 			if kind == "normal" and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2941) >= 0:

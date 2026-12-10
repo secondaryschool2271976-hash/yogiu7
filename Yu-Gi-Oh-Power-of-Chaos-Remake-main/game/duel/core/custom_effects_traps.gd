@@ -1547,7 +1547,7 @@ static func on_standby_tick(duel, tp: int) -> void:
 					CustomDuelOps.add_counter(duel, tgt["p"], tgt["z"], "spell", 1)
 					if CustomDuelOps.get_counter(duel, pl, pz, "spell") <= 0:
 						CustomDuelOps.destroy_zone(duel, pl, pz)
-				CustomDuelOps.choose_zone_then(duel, pl, func(d, t_pl, t_z, t_idx): return CustomDuelOps.is_face_up(d, t_pl, t_z) and not (t_pl == pl and t_z == pz) and CustomDuelOps.raw_id(d, t_idx) in [2524, 2636, 2895, 2899, 2936, 2962, 2970, 3046], true, false, tgt_run923)
+				CustomDuelOps.choose_zone_then(duel, pl, func(d, t_pl, t_z, _t_idx): return not (t_pl == pl and t_z == pz) and CustomDuelOps.can_hold_spell_counter(d, t_pl, t_z), true, false, tgt_run923)
 static func on_end_phase(duel, tp: int) -> void:
 	for pl in 2:
 		if CustomDuelOps.has_faceup_id(duel, pl, 2867) and pl != tp: # Bottomless Shifting Sand
