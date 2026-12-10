@@ -606,9 +606,9 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     online: isOnline(player.playerId),
     inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
-    // The owner's switch, and only the switch. Every account that never touched it reads true, which
-    // is the default the feature shipped with.
-    allowCopy: player.allowCopy !== false,
+    // The owner's switch, and only the switch. Copying starts closed, so a record with no value (an
+    // older row, a partial write, a null column) reads closed rather than open.
+    allowCopy: player.allowCopy === true,
     stats: player.stats || {},
     lastSeenAt: player.lastSeenAt || 0,
     friendStatus
@@ -618,9 +618,10 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
       // The owner sees everything that is theirs.
       out.collection = player.collection || {};
       out.decks = sanitizeDecks(player.decks);
-    } else if (player.allowCopy !== false) {
+    } else if (player.allowCopy === true) {
       // Anyone else gets the deck he plays and only that deck: not the collection, not his other saved
-      // decks, not a card count. Off means off here, because this is the only place that can promise it.
+      // decks, not a card count. Only an explicit yes serves it, because this is the only place that
+      // can promise it.
       const d = sanitizeDeck((player.decks || {}).online);
       if (d) out.deck = d;
     }
@@ -1590,7 +1591,7 @@ async function handleHttp(req, res) {
         writeJson(res, 404, { ok: false, error: "player_not_found" });
         return;
       }
-      writeJson(res, 200, { ok: true, allowCopy: updated.allowCopy !== false, player: publicPlayerSummary(updated, true, "self") });
+      writeJson(res, 200, { ok: true, allowCopy: updated.allowCopy === true, player: publicPlayerSummary(updated, true, "self") });
       return;
     }
 

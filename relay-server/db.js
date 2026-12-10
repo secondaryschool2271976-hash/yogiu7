@@ -73,6 +73,18 @@ class JsonStore {
         // Start clean if local file was corrupt.
       }
     }
+    // migration:allow_copy_closed_by_default - the local store's half of the one-time migration the
+    // Postgres store runs below. It deliberately overwrites a stored true: the deck a peer copies is
+    // new in this series and the switch did not exist before it, so no stored true can be a player's
+    // choice. The key is what makes it run once, so a player who opens the switch afterwards keeps it.
+    const migrationKey = "migration:allow_copy_closed_by_default";
+    if (!this.state.meta[migrationKey]) {
+      for (const p of Object.values(this.state.players)) {
+        if (p && typeof p === "object") p.allowCopy = false;
+      }
+      this.state.meta[migrationKey] = "2026-12-10";
+      this._persist();
+    }
   }
 
   async getMeta(key) {
@@ -130,8 +142,9 @@ class JsonStore {
       collection: {},
       stats: defaultStats(),
       allCardsUnlocked: false,
-      // Letting other players read and copy your collection is on unless the owner says otherwise.
-      allowCopy: true,
+      // Copying another player's deck starts closed. The owner opens it from the hub's settings tab;
+      // a missing or unreadable value reads closed everywhere (see publicPlayerSummary in server.js).
+      allowCopy: false,
       createdAt: now,
       lastSeenAt: now
     };
@@ -215,7 +228,7 @@ class JsonStore {
   async setAllowCopy(playerId, allow) {
     const p = this.state.players[playerId];
     if (!p) return null;
-    p.allowCopy = allow !== false;
+    p.allowCopy = allow === true;
     this._persist();
     return { ...p };
   }
@@ -554,7 +567,8 @@ class PostgresStore {
       );
       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
-      ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE players ALTER COLUMN allow_copy SET DEFAULT FALSE;
       CREATE TABLE IF NOT EXISTS friendships (
         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
         player_b TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
@@ -635,6 +649,29 @@ class PostgresStore {
       this.pool = new Pool({ connectionString: this.connectionString, ssl: this._ssl, max: 10 });
       await this._ensureSchema();
     }
+    await this._migrate();
+  }
+
+  // Migrations that must run once per database. Each is a single statement, so a half-applied
+  // migration cannot exist, and each is keyed in server_meta, so a second start is a no-op instead of
+  // a reset that would overwrite a player's choice.
+  async _migrate() {
+    // migration:allow_copy_closed_by_default - 2026-12-10.
+    // Copying another player's deck starts closed, so every account that already exists is set closed.
+    // It deliberately overwrites a stored TRUE: the deck a peer copies is new in this series and the
+    // switch did not exist before it, so no stored TRUE can represent a player's choice. The INSERT
+    // names the run and the UPDATE only fires when that INSERT was the one that created the name.
+    await this.pool.query(`
+      WITH applied AS (
+        INSERT INTO server_meta (key, value)
+        VALUES ('migration:allow_copy_closed_by_default', '2026-12-10')
+        ON CONFLICT (key) DO NOTHING
+        RETURNING key
+      )
+      UPDATE players SET allow_copy = FALSE
+      WHERE allow_copy = TRUE
+        AND EXISTS (SELECT 1 FROM applied)
+    `);
   }
 
   async getMeta(key) {
@@ -681,7 +718,7 @@ class PostgresStore {
       collection: row.collection && typeof row.collection === "object" ? row.collection : {},
       stats: { ...defaultStats(), ...(row.stats && typeof row.stats === "object" ? row.stats : {}) },
       allCardsUnlocked: Boolean(row.all_cards_unlocked),
-      allowCopy: row.allow_copy !== false,
+      allowCopy: row.allow_copy === true,
       decks: row.decks && typeof row.decks === "object" ? row.decks : {},
       createdAt: Number(row.created_at || 0),
       lastSeenAt: Number(row.last_seen_at || 0)
@@ -794,7 +831,7 @@ class PostgresStore {
   async setAllowCopy(playerId, allow) {
     const res = await this.pool.query(
       "UPDATE players SET allow_copy = $2 WHERE player_id = $1 RETURNING *",
-      [playerId, allow !== false]
+      [playerId, allow === true]
     );
     return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
   }
