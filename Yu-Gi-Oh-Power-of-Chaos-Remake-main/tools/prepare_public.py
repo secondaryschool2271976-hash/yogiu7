@@ -36,6 +36,7 @@ OWN_ASSETS = {"game/assets/music/launcher_theme.mp3",
               "game/assets/card_backs/arcane_gold_violet.jpg",
               "game/assets/fonts/DejaVuSans.ttf",
               "game/assets/fonts/DejaVuSans-Bold.ttf",
+              "game/assets/fonts/DroidSansFallback-ja-subset.ttf",
               "game/assets/cards/arabic_cards.zip",
               "game/assets/cards/face_text_stale.json"}
 LAUNCHER_ART = {"game/assets/icons/launcher.svg", "game/assets/icons/launcher.png", "game/assets/icons/launcher.ico", "game/assets/icons/launcher-adaptive-foreground.png"}
