@@ -243,7 +243,7 @@ func _t(key: String) -> String:
 			"not_installed": return "غير مثبّت على جهازك"
 			"deck_info": return "مجموعتك: %d ورقة"
 			# \u2066..\u2069 around the range are LRI/PDI: without them an RTL line prints it backwards (80..40). Do not remove.
-			"online_deck_info": return "ديك الأونلاين: %d ورقة \u00b7 \u206640..80\u2069"
+			"online_deck_info": return "ديك الأونلاين: %d ورقة \u00b7 \u2066%s\u2069"
 			"online_deck_local_only": return "الديك ده على الجهاز ده بس \u2014 اربط المزامنة عشان يوصلك على أجهزتك التانية."
 			"enter_online": return "دخول الأونلاين"
 			"tab_duel": return "المبارزة الأونلاين"
@@ -443,7 +443,7 @@ func _t(key: String) -> String:
 			"installed_ready": return "Listo para jugar online"
 			"not_installed": return "No instalado"
 			"deck_info": return "Tu mazo: %d cartas"
-			"online_deck_info": return "Mazo online: %d cartas \u00b7 40..80"
+			"online_deck_info": return "Mazo online: %d cartas \u00b7 %s"
 			"online_deck_local_only": return "Este mazo solo esta en este dispositivo \u2014 vincula la sincronizacion para tenerlo en tus otros dispositivos."
 			"enter_online": return "Entrar Online"
 			"tab_duel": return "Duelo Online"
@@ -642,7 +642,7 @@ func _t(key: String) -> String:
 		"installed_ready": return "Ready for Online"
 		"not_installed": return "Not installed"
 		"deck_info": return "Your Deck: %d cards"
-		"online_deck_info": return "Online Deck: %d cards \u00b7 40..80"
+		"online_deck_info": return "Online Deck: %d cards \u00b7 %s"
 		"online_deck_local_only": return "This deck is only on this device \u2014 link sync to have it on your other devices."
 		"enter_online": return "Enter Online"
 		"tab_duel": return "Online Duel"
@@ -1742,7 +1742,7 @@ func _build_duel_view() -> void:
 	ed_info.add_child(ed_title)
 
 	var ed_deck := Label.new()
-	ed_deck.text = _t("online_deck_info") % _online_deck_card_count()
+	ed_deck.text = _t("online_deck_info") % [_online_deck_card_count(), SaveData.online_deck_range_text()]
 	ed_deck.add_theme_font_size_override("font_size", 13)
 	ed_deck.add_theme_color_override("font_color", Color(0.86, 0.80, 0.68))
 	ed_info.add_child(ed_deck)
@@ -4586,8 +4586,10 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 		deck_row.add_theme_constant_override("separation", 10)
 		v.add_child(deck_row)
 		var dl := Label.new()
-		# \u2066..\u2069 around the range are LRI/PDI: without them an RTL line prints it backwards (80..40). Do not remove.
-		dl.text = "%s: %d · \u206640..80\u2069" % [_t("online_deck_title"), _online_deck_card_count()]
+		# The same line the duel tab prints: one string, one population (the main deck), one place to
+		# change. The \u2066..\u2069 around the range live in that string: they are LRI/PDI, and without
+		# them an RTL line prints the range backwards (80..40). Do not remove.
+		dl.text = _t("online_deck_info") % [_online_deck_card_count(), SaveData.online_deck_range_text()]
 		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dl.add_theme_font_size_override("font_size", 15)
 		dl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.84))

@@ -20,6 +20,10 @@ var _broken_cards_repaired := false
 ## todo lo que recorre "decks" da por hecho que las claves son GAMES (reparacion de cartas,
 ## ensure_game, _decks_snapshot en online_service.gd).
 const ONLINE_DECK_KEY := "online_deck"
+## El principal del dike online se juega entre estas dos cifras. El menu las ensena tal cual, asi que
+## la regla y el texto salen de aqui y no de cuatro literales sueltos en la interfaz.
+const ONLINE_DECK_MIN := 40
+const ONLINE_DECK_MAX := 80
 ## Se escribe la primera vez que se abre el editor del dike online, haya copiado algo o no, para que
 ## la siembra ocurra una sola vez y no meses despues por sorpresa.
 const ONLINE_DECK_SEEDED_KEY := "online_deck_seeded"
@@ -481,7 +485,7 @@ func _ensure_startup_deck(game: String) -> bool:
 		return false
 	if bool(data.get("ydc_imported_decks", {}).get(game, false)):
 		var cur_deck: Dictionary = data.get("decks", {}).get(game, {})
-		if cur_deck.get("main", []).size() >= 40 and cur_deck.get("main", []).size() <= 80 \
+		if cur_deck.get("main", []).size() >= ONLINE_DECK_MIN and cur_deck.get("main", []).size() <= ONLINE_DECK_MAX \
 				and cur_deck.get("fusion", []).size() <= 15 and cur_deck.get("side", []).size() <= 15:
 			_startup_checked[game] = true
 			return false
@@ -654,6 +658,11 @@ func online_deck() -> Dictionary:
 ## la forma guardada por su cuenta.
 func online_deck_main_count() -> int:
 	return (online_deck().get("main", []) as Array).size()
+
+
+## "40..80", el rango del principal, desde la regla y no desde un literal.
+static func online_deck_range_text() -> String:
+	return "%d..%d" % [ONLINE_DECK_MIN, ONLINE_DECK_MAX]
 
 
 func set_online_deck(deck_data: Dictionary) -> void:
