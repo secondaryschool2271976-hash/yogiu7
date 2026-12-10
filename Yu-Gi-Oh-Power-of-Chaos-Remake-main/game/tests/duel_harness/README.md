@@ -144,6 +144,18 @@ After any edit meant to change what a cell declares, the PUMP GAP line has to ch
 
 "the effect was blocked" and "the effect never ran" produce the same board, so a must-not-happen arm that carries a positive key from the effect it is negating measures nothing. The honest verdict is UNMEASURED with that reason, and the proof that the arm is worth anything is the HOLDS sibling whose key does move. Worked example: `necrovalley_2846` cell 0 asserts a card stayed in the GY and a field slot is empty - both already true at setup and equally true if the card did nothing; cell 1 is the real measurement because `field.0` becomes 2555, which is not true at setup.
 
+### A `pile_loc` cell's hand menu is BUILT AND EMPTY, not missing: the fusion-pile exemption is a mechanism
+
+Measured 2026-12-10 on harness `34a60d8e` @16,505, `xvfb-run -a --game=yugi`, scripted_windows=0. All EIGHT
+`core_hand_action` cells that declare `pile_loc` (every one of them `pile_loc=12`, the fusion pile) print
+`CMENU ... mask=0x0 normal=false set=false ss=false`, and the three flags are the point: the act asked the engine for
+the card's hand menu at that pile and the engine evaluated it and offered nothing - Normal Summon, Set and Special
+Summon all false. So an empty mask there is the menu answering, not the menu never being built, and a change that
+writes the real mask instead of clearing it must exempt `pile_loc` cells on that evidence rather than by assumption.
+Five of the eight were measured before the act fix at 07:50 (a `pile_i` read that threw on a cell naming only
+`pile_card`) and re-read after it: their masks did not move, 0x0 before and after, so the exemption rests on cells
+that ran on both sides of the change.
+
 ### `core_hand_action` action numbers are verbs, not a sequence: 0 is Normal Summon and 1 is not a summon
 
 Measured 2026-12-10 by the HERO 35 lane on the release line `cd1130a9` (harness `f0216ea7`), while building the Denier cell. `{"kind": "core_hand_action", "action": N}` writes N into the card-action register and calls `f53a400`, and the register carries the menu's own verb:
