@@ -58,8 +58,14 @@ const SILENT_TAKE_BOUND := 41
 ##   an equip. No equip fixture has been measured here.
 ## silent_take_stuck_idle: the same, run past the 90-tick idle resync, to see the backstop repair it.
 ##   200 frames.
+## equip_silent: THE EQUIP SHAPE, from the op's own call order. equip_from_monster_zone
+##   (custom_duel_ops.gd:4229) does f570790 (the 0x78 take out of the monster zone), f5686e0 (into the
+##   spell/trap zone), then link_equip presents "cmd84" and sync_visuals presents "table_sync". No move
+##   is presented anywhere on that path, and the sync skips the zone the detach gated, so the only thing
+##   that can clear it is the detach guard. Measured as zone_ghost: the monster zone drawing a card the
+##   model no longer holds there. 200 frames, past the effect and past the 90-tick resync.
 const VARIANTS := ["gy_revive", "gy_revive_no_move", "gy_revive_hidden", "deck_by_id",
-		"silent_take_stuck", "silent_take_stuck_idle"]
+		"silent_take_stuck", "silent_take_stuck_idle", "equip_silent"]
 
 var duel: Duel
 var pres: Node2D
@@ -94,9 +100,18 @@ func _run(v: String) -> void:
 	var zone_other := 0
 	var zone_blank := 0
 	var zone_hidden := 0
+	var zone_ghost := 0
+	var first_ghost := -1
 	var first_pile_wrong := -1
 	var first_zone_wrong := -1
-	if v == "deck_by_id":
+	if v == "equip_silent":
+		_put_zone(0, 2501)
+		pres.reset(duel)
+		_engine_equip_zone(0, 2501, 5)
+		pres.enqueue({"kind": "field_detach", "p": 0, "zone": 0, "card": 2501}, duel)
+		pres.enqueue({"kind": "cmd84", "p": 0, "a": (5 << 8) | 0, "b": (1 << 8) | 0, "card": 2501}, duel)
+		pres.enqueue({"kind": "table_sync"}, duel)
+	elif v == "deck_by_id":
 		# Zone 0 holds card A (2501); it is destroyed and B (2502) is summoned into the same zone.
 		_put_zone(0, 2501)
 		pres.reset(duel)
@@ -118,7 +133,7 @@ func _run(v: String) -> void:
 			# _follow_piles() skips a pile while inflight[pp][loc] is set; nothing in this cell clears it.
 			pres.table.inflight[0][DuelMem.LOC_GRAVE] = {"obj": "stuck"}
 	var frames := FRAMES
-	if v.ends_with("_idle"):
+	if v.ends_with("_idle") or v == "equip_silent":
 		frames = 200
 	for f in frames:
 		pres.advance(1.0 / 30.0)
@@ -132,11 +147,20 @@ func _run(v: String) -> void:
 			zone_blank += 1
 		if _zone_hidden_here():
 			zone_hidden += 1
+		if _zone_ghost_here():
+			zone_ghost += 1
+			if first_ghost < 0: first_ghost = f
 		if f < 3 or f % 15 == 0:
 			_frame_line(f)
-	print("CELL %s frames=%d pile_draws_missing=%d first=%d zone_other_card=%d first=%d zone_blank=%d zone_hidden=%d final_pile[%s] final_zone[%s]"
+	print("CELL %s frames=%d pile_draws_missing=%d first=%d zone_other_card=%d first=%d zone_blank=%d zone_hidden=%d zone_ghost=%d first=%d final_pile[%s] final_zone[%s]"
 			% [v, frames, pile_wrong, first_pile_wrong, zone_other, first_zone_wrong, zone_blank, zone_hidden,
-			_table_pile(), _table_zone()])
+			zone_ghost, first_ghost, _table_pile(), _table_zone()])
+	if v == "equip_silent":
+		# The equip shape, asserted at what it must be on this tree: the guard clears the gated zone at the
+		# detach, so nothing is drawn there for a single frame. If this goes up, the guard stopped covering
+		# the equip/relocation ops and the object is back to waiting 600 ticks for the resync.
+		_assert(zone_ghost == 0, "%s zone_ghost=%d expected 0 (the detach guard covers the equip shape)" % [v, zone_ghost])
+		_assert(pile_wrong == 0, "%s pile_draws_missing=%d expected 0" % [v, pile_wrong])
 	if _is_silent_take(v):
 		# A known defect, asserted as it is: with no move and an orphaned inflight entry the pile keeps
 		# the card until the effect ends. If this number changes, the bound changed and the row must know.
@@ -205,6 +229,15 @@ func _engine_kill_zone(z: int, card: int) -> void:
 	_put_zone(z, 2502)
 
 
+## equip_from_monster_zone on Joey: f570790 empties the monster zone, f5686e0 writes the card into
+## the spell/trap zone. The card leaves the field's monster row and the model's zone holds nothing.
+func _engine_equip_zone(z: int, card: int, eq_z: int) -> void:
+	duel.m.set_u16(DuelMem.zone(0, z), 0)
+	var at := DuelMem.zone(0, eq_z)
+	duel.m.set_u16(at, card - 2500)
+	duel.m.set_u16(at + 6, (duel.m.u16(at + 6) & 0xfffc) | 2)
+
+
 # --- events, with the words CustomDuelOps uses ----------------------------------------------
 
 func _enqueue_move_from_gy(slot: int, card: int) -> void:
@@ -264,24 +297,32 @@ func _zone_blank_here() -> bool:
 
 
 func _measured_zone() -> int:
-	return 0 if variant == "deck_by_id" else ZONE
+	return 0 if (variant == "deck_by_id" or variant == "equip_silent") else ZONE
+
+
+## The table drawing a card where the model holds nothing: the equip shape's symptom, and the one the
+## idle resync waits 600 ticks to repair.
+func _zone_ghost_here() -> bool:
+	var z := _measured_zone()
+	if _zone_of(z) < 0: return false
+	return _model_zone_of(z) < 0
 
 
 func _zone_hidden_here() -> bool:
 	var hide: Array = pres.active.get("hide", [])
 	if hide.is_empty(): return false
-	var center: Vector2 = pres.zone(0, ZONE if variant != "deck_by_id" else 0)
+	var center: Vector2 = pres.zone(0, _measured_zone())
 	return center in hide
 
 
 func _table_zone() -> String:
-	var z := 0 if variant == "deck_by_id" else ZONE
+	var z := _measured_zone()
 	return "card=%d" % _zone_of(z) if _zone_of(z) >= 0 else "-"
 
 
 func _frame_line(f: int) -> void:
 	var m := _model_pile()
 	print("FRAME %s %03d model_pile[count=%d top=%d] table_pile[%s] model_zone=%d table_zone=%d hidden=%s mode=%s pending=%d"
-			% [variant, f, int(m["count"]), int(m["top"]), _table_pile(), _model_zone_of(ZONE if variant != "deck_by_id" else 0),
-			_zone_of(ZONE if variant != "deck_by_id" else 0), str(_zone_hidden_here()), str(pres.active.get("mode", "")),
+			% [variant, f, int(m["count"]), int(m["top"]), _table_pile(), _model_zone_of(_measured_zone()),
+			_zone_of(_measured_zone()), str(_zone_hidden_here()), str(pres.active.get("mode", "")),
 			pres.pending.size()])

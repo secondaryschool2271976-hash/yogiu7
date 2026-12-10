@@ -63,6 +63,11 @@ Two numbers per variant, and nothing is exempt:
   only way the ghost can still happen on the code we ship. The fixture is a GY pile because that is
   where the ghost is visible; the number measures the mechanism, not an equip.
 - `silent_take_stuck_idle`: the same over 200 frames, to see what repairs it.
+- `equip_silent`: THE EQUIP SHAPE, in the op's own call order. `equip_from_monster_zone`
+  (`custom_duel_ops.gd:4229`) does f570790 (the 0x78 take out of the monster zone), f5686e0 (into the
+  spell/trap zone), then `link_equip` presents "cmd84" and `sync_visuals` presents "table_sync". No
+  move is presented anywhere on that path, and the sync skips the zone the detach gated. Measured as
+  `zone_ghost` (the monster zone drawing a card the model no longer holds), 200 frames.
 
 ## Measured on release/1.4.1 (f01ffee), 60 frames each
 
@@ -72,6 +77,7 @@ Two numbers per variant, and nothing is exempt:
     deck_by_id                 pile_draws_missing 0   zone_other_card 0   zone_blank 9   zone_hidden 0
     silent_take_stuck          pile_draws_missing 41  zone_other_card 0   zone_blank 40  zone_hidden 0
     silent_take_stuck_idle     pile_draws_missing 41  zone_other_card 0   zone_blank 40  zone_hidden 0
+    equip_silent (200 fr)      pile_draws_missing 0   zone_ghost 0
 
 So the pile cell is not the defect any more on his route, and no variant draws another card's face
 in a zone. The two halves of the report are still reproducible by removing the two lines that fixed
@@ -105,10 +111,26 @@ leaked pile `inflight` entry and re-reads the pile once the field is quiet. Any 
 pile on the model, which is why the report needed the first two gone and why even the third alone
 limits the damage to the length of the effect.
 
+## The equip arm, and what it proves
+
+`equip_silent` measures the one shape the survey found that presents no move at all, and on this tree
+it is 0: the detach guard (98357c45) asks the move queue when a `field_detach` arrives, finds nothing
+for that object, and clears the gated zone at the detach instead of leaving it to the resync.
+
+Shown failable the same way, by disabling that guard (`if false and not _move_claims(...)`):
+
+    equip_silent   zone_ghost 119 first=0   exit 1
+    FAIL equip_silent zone_ghost=119 expected 0 (the detach guard covers the equip shape)
+
+The 119 is the animation plus the 90-tick mismatch counter: without the guard the key stays, the sync
+skips the zone, the detach key is only dropped once the field is quiet, and the repair then waits out
+`_field_mismatch_ticks`. So the guard is what keeps this at 0, and the arm is what would notice if a
+future change stopped covering the equip/relocation ops.
+
 ## What this cell does NOT cover
 
-- An equip/relocation fixture. The silent-take arms use a GY pile, so they measure the mechanism and
-  not that op. Nothing here has driven `link_equip`'s own event order (cmd84, table_sync).
+- `link_equip` itself. `equip_silent` writes the event order the op emits (detach, cmd84, table_sync)
+  but does not call the op, so a change to the op's order would not fail this cell.
 - The "move" event reaching the presentation in the real scene (event collection, the adapter, the
   drain order). Here the events are enqueued directly, with the words `CustomDuelOps` uses.
 - Pixels. A pile or zone that draws the right card in the wrong place is invisible to this cell.
