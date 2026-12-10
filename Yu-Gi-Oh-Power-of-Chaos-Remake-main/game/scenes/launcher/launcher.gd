@@ -253,6 +253,9 @@ func _on_online_launch_choice(will_play_online: bool) -> void:
 	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
 		_online_launch_prompt.queue_free()
 		_online_launch_prompt = null
+	# Online sign-in is the next step only after an explicit Yes; never stack it over this prompt.
+	if will_play_online:
+		_open_startup_login.call_deferred()
 
 
 ## Copia con mipmaps: los logos se dibujan reducidos y sin ellos se ven dentados.
@@ -347,8 +350,6 @@ func _setup_online_controls() -> void:
 		_online_hub.open_cloud_sync_requested.connect(_open_cloud_sync)
 		_online_hub.open_classic_lan_requested.connect(_open_online_classic_lan)
 		add_child(_online_hub)
-		if is_instance_valid(Online) and not Online.is_logged_in() and not Online.startup_prompt_dismissed:
-			_open_startup_login.call_deferred()
 
 
 ## Avatar in the top bar, and the profile menu it opens. It shows whatever avatar is saved for the
