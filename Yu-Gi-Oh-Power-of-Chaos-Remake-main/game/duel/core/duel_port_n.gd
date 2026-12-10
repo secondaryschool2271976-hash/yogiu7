@@ -1562,6 +1562,13 @@ func f57a7c0(reason: int) -> int:
 		if state == 5 and m.u16(0xa16178) != 0:
 			_n_next_summon()
 			return 0
+		# Dioses Egipcios (2500/2501/2502): su texto impreso cierra la ventana de respuesta a la Invocacion
+		# Normal. f552090 (humano) y el escaneo de trampas de la CPU ya consultan la guarda; estas dos
+		# hermanas (0x407 / 0x404) armaban su propia oferta sin preguntarle, asi que
+		# el dios se podia negar y destruir con la guarda presente en todos los demas caminos.
+		if CustomDuelOps.summon_window_closed_for_god(self, 5, desc & 1, (desc >> 1) & 31):
+			_n_next_summon()
+			return 0
 		var p := v & 0x7f
 		var id := 0x407 if state == 4 else 0x404
 		if f543cd0(p, id) != 0:
