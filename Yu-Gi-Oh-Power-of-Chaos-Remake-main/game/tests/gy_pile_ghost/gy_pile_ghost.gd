@@ -1,9 +1,28 @@
 extends Node
 ## GY pile ghost cell: does the presentation table still hold a card the model has already moved?
 ##
-## The report (voice 44459994, Abdo.61): Tribute Summon Gravekeeper's Chief, Special Summon a
-## Gravekeeper's monster from the GY. The summon works and the GY list is empty of it, but the GY
-## PILE still draws the summoned card's image, and the card looks hidden then shown.
+## THE REPORT (voice 44459994, build Abdo.61, 2026-12-01): Tribute Summon Gravekeeper's Chief,
+## Special Summon a Gravekeeper's monster from the GY. The summon works and the GY list is empty of
+## it, but the GY PILE still draws the summoned card's image, and the card looks hidden then shown.
+##
+## THIS CELL IS NOT A REPRODUCTION OF THAT REVIVE ON THE TIP, and must not be read as one.
+## special_summon_from_pile has presented its "move" since c536332e (2026-11-27) and Abdo.61
+## contains that commit: his revive DID present a move and still ghosted. Both halves he saw were
+## fixed after his build and are in 1.4.1 - b308b294 (the pile image self-heals after a revive) and
+## 4d22b8e60 ("revive from a pile no longer re-hides the card its own move already placed", his
+## "hidden then shown"). The gy_revive arm below measures 0. The row needs a BUILD, not a fix.
+##
+## WHAT THIS CELL DOES MEASURE is the silent-take shape: a route that takes with f570790 and
+## presents no "move", which is what the equip/relocation sites do (take into a spell/trap zone with
+## f5686e0, presenting "cmd84" and "table_sync" instead of a move). Neither of those is a move, so
+## _move_claims() does not see one and the detach gate is kept for an object that will never land.
+##
+## AND THE SYNC DOES NOT RESCUE IT, which a reader will assume it does. table.sync_from_memory
+## (duel_card_table.gd:110) skips exactly the zones that need repairing:
+##   :116  if expected.is_empty() and detached.has(key): continue
+##   :123  if inflight[p].has(loc): continue
+## A table_sync therefore walks past the zone it was built to fix and the object keeps drawing until
+## the idle backstop. That is a mechanism reachable by a real op, with no broken mail anywhere.
 ##
 ## What this cell does: builds the model (a DuelMem written in the order the product writes it) and
 ## drives the product's own DuelPresentation with the events CustomDuelOps actually emits for that
@@ -22,19 +41,25 @@ const Table := preload("res://scenes/duel/duel_card_table.gd")
 
 const ZONE := 2
 const FRAMES := 60
-## gy_revive: the events special_summon_from_pile emits now ("move" then "special").
+## The silent-take bound, measured on 1.4.1 (7718ea44): the effect's length, not one frame more.
+const SILENT_TAKE_BOUND := 41
+## gy_revive: the events special_summon_from_pile emits now ("move" then "special"). Measures 0.
 ## gy_revive_no_move: the same summon with only "special" - the stream the code emitted before the
-##   "move" was added, and what any route that moves memory without a move event produces.
-## gy_revive_hidden: "move" then "special" without native_base_visible (the zone object is hidden).
+##   "move" was added. Historical shape: the op presents a move today.
+## gy_revive_hidden: "move" then "special" without native_base_visible (the zone object is hidden) -
+##   his "hidden then shown", fixed by 4d22b8e60.
 ## deck_by_id: special_summon_by_id (Apprentice Magician's replacement): "move" of the destroyed card
 ##   to the GY, then "special" with special_by_id for the card that arrives in the same zone.
-## gy_revive_no_move_stuck: no "move" (a route that moves memory silently) AND the GY pile left with
-##   an inflight entry nobody clears - the two conditions together, which is the only way this ghost
-##   can still happen on the code we ship, because the follower skips a pile that is inflight.
-## gy_revive_no_move_stuck_idle: the same, run past the 90-tick idle resync, to see the backstop
-##   repair it. 200 frames.
+## silent_take_stuck: THE SILENT-TAKE SHAPE. No "move" (a take with f570790 that presents none, as
+##   the equip/relocation sites do) AND the GY pile left with an inflight entry nobody clears - the
+##   two conditions together, which is the only way this ghost can still happen on shipped code,
+##   because the follower skips a pile that is inflight. The fixture is a GY pile because that is
+##   where the ghost is visible; the number measures the MECHANISM (detach gate + skipped pile), not
+##   an equip. No equip fixture has been measured here.
+## silent_take_stuck_idle: the same, run past the 90-tick idle resync, to see the backstop repair it.
+##   200 frames.
 const VARIANTS := ["gy_revive", "gy_revive_no_move", "gy_revive_hidden", "deck_by_id",
-		"gy_revive_no_move_stuck", "gy_revive_no_move_stuck_idle"]
+		"silent_take_stuck", "silent_take_stuck_idle"]
 
 var duel: Duel
 var pres: Node2D
@@ -83,13 +108,13 @@ func _run(v: String) -> void:
 		_give_gy()
 		pres.reset(duel)
 		_engine_take_gy(2, 2503)
-		if not v.begins_with("gy_revive_no_move"):
+		if not v.begins_with("gy_revive_no_move") and not _is_silent_take(v):
 			_enqueue_move_from_gy(2, 2503)
 		var special := {"kind": "special", "p": 0, "zone": ZONE, "card": 2503, "flags": 2, "cmd": 1}
 		if v != "gy_revive_hidden":
 			special["native_base_visible"] = true
 		pres.enqueue(special, duel)
-		if v.begins_with("gy_revive_no_move_stuck"):
+		if _is_silent_take(v):
 			# _follow_piles() skips a pile while inflight[pp][loc] is set; nothing in this cell clears it.
 			pres.table.inflight[0][DuelMem.LOC_GRAVE] = {"obj": "stuck"}
 	var frames := FRAMES
@@ -112,15 +137,22 @@ func _run(v: String) -> void:
 	print("CELL %s frames=%d pile_draws_missing=%d first=%d zone_other_card=%d first=%d zone_blank=%d zone_hidden=%d final_pile[%s] final_zone[%s]"
 			% [v, frames, pile_wrong, first_pile_wrong, zone_other, first_zone_wrong, zone_blank, zone_hidden,
 			_table_pile(), _table_zone()])
-	if v == "gy_revive_no_move_stuck" or v == "gy_revive_no_move_stuck_idle":
+	if _is_silent_take(v):
 		# A known defect, asserted as it is: with no move and an orphaned inflight entry the pile keeps
 		# the card until the effect ends. If this number changes, the bound changed and the row must know.
-		_assert(pile_wrong == 41, "%s pile_draws_missing=%d expected 41 (the measured bound)" % [v, pile_wrong])
+		_assert(pile_wrong == SILENT_TAKE_BOUND,
+				"%s pile_draws_missing=%d expected %d (the measured bound)" % [v, pile_wrong, SILENT_TAKE_BOUND])
 	else:
 		_assert(pile_wrong == 0, "%s pile_draws_missing=%d expected 0" % [v, pile_wrong])
 	_assert(zone_other == 0, "%s zone_other_card=%d expected 0" % [v, zone_other])
 	pres.queue_free()
 	pres = null
+
+
+## The silent-take arms: a take with f570790 that presents no move. Named for the shape, not for the
+## revive, because the revive presents one.
+func _is_silent_take(v: String) -> bool:
+	return v.begins_with("silent_take_stuck")
 
 
 # --- model ---------------------------------------------------------------------------------

@@ -1,8 +1,32 @@
 # gy_pile_ghost: what this cell measures, and what it cost to make it honest
 
-The report (voice 44459994, screenshot 44457098, build Abdo.61): Tribute Summon Gravekeeper's Chief,
-Special Summon a Gravekeeper's monster from the GY. The summon works and the GY list is empty of it,
-but the GY pile still draws the summoned card's image, and the card looks hidden then shown.
+The report (voice 44459994, screenshot 44457098, build Abdo.61, 2026-12-01): Tribute Summon
+Gravekeeper's Chief, Special Summon a Gravekeeper's monster from the GY. The summon works and the GY
+list is empty of it, but the GY pile still draws the summoned card's image, and the card looks hidden
+then shown.
+
+## Read this before quoting a number from here
+
+This cell is NOT a reproduction of that revive on the tip, and one number in it is not a current
+defect of his route.
+
+- `special_summon_from_pile` has presented its "move" since c536332e (2026-11-27), and Abdo.61
+  contains that commit. His revive DID present a move and still ghosted.
+- Both halves he saw were fixed after his build and are in 1.4.1: b308b294 (the pile image
+  self-heals after a revive) and 4d22b8e60 ("revive from a pile no longer re-hides the card its own
+  move already placed", his "hidden then shown").
+- So `gy_revive` measures 0 here, and the row needs a BUILD, not a fix.
+
+What the cell does still measure is the silent-take shape: a take with f570790 that presents no
+move, which is what the equip/relocation sites produce (take into a spell/trap zone with f5686e0,
+presenting "cmd84" and "table_sync" instead of a move). Neither is a move, so `_move_claims()` does
+not see one and the detach gate is kept for an object that will never land.
+
+And the table_sync does not rescue it: `table.sync_from_memory` (`duel_card_table.gd:110`) skips
+exactly the zones that need repairing - `:116 if expected.is_empty() and detached.has(key):
+continue` and `:123 if inflight[p].has(loc): continue`. The sync walks past the zone it was built to
+fix, and the object keeps drawing until the idle backstop. That is a mechanism reachable by a real
+op with no broken mail anywhere.
 
 ## Run it
 
@@ -26,18 +50,19 @@ Two numbers per variant, and nothing is exempt:
 ## The variants, and why each one exists
 
 - `gy_revive`: the events `CustomDuelOps.special_summon_from_pile` emits today - "move" (pile to
-  zone) then "special" with `native_base_visible`.
-- `gy_revive_no_move`: the same summon with only "special". This is the stream the code emitted
-  before the "move" was added, and it is also what any route produces that writes memory without
-  presenting a move.
+  zone) then "special" with `native_base_visible`. Measures 0.
+- `gy_revive_no_move`: the same summon with only "special". The stream the code emitted before the
+  "move" was added. Historical shape: the op presents a move today.
 - `gy_revive_hidden`: "move" then "special" without `native_base_visible`. The zone object is then
-  hidden for the whole effect: the report's "hidden then shown".
+  hidden for the whole effect: the report's "hidden then shown", fixed by 4d22b8e60.
 - `deck_by_id`: `special_summon_by_id` (Apprentice Magician's replacement): "move" of the destroyed
   card to the GY, then "special" with `special_by_id` for the card that arrives in the same zone.
-- `gy_revive_no_move_stuck`: no "move" (a route that moves memory silently) *and* an `inflight` entry
-  planted on the GY pile that nothing clears. The two conditions together: the follower skips a pile
-  that is inflight, so this is the only way the ghost can still happen on the code we ship.
-- `gy_revive_no_move_stuck_idle`: the same over 200 frames, to see what repairs it.
+- `silent_take_stuck`: THE SILENT-TAKE SHAPE. No "move" (a take with f570790 that presents none, as
+  the equip/relocation sites do) *and* an `inflight` entry planted on the GY pile that nothing
+  clears. The two conditions together: the follower skips a pile that is inflight, so this is the
+  only way the ghost can still happen on the code we ship. The fixture is a GY pile because that is
+  where the ghost is visible; the number measures the mechanism, not an equip.
+- `silent_take_stuck_idle`: the same over 200 frames, to see what repairs it.
 
 ## Measured on release/1.4.1 (f01ffee), 60 frames each
 
@@ -45,14 +70,16 @@ Two numbers per variant, and nothing is exempt:
     gy_revive_no_move          pile_draws_missing 0   zone_other_card 0   zone_blank 40  zone_hidden 0
     gy_revive_hidden           pile_draws_missing 0   zone_other_card 0   zone_blank 0   zone_hidden 41
     deck_by_id                 pile_draws_missing 0   zone_other_card 0   zone_blank 9   zone_hidden 0
-    gy_revive_no_move_stuck    pile_draws_missing 41  zone_other_card 0   zone_blank 40  zone_hidden 0
-    ..._stuck_idle (200 fr)    pile_draws_missing 41  zone_other_card 0   zone_blank 40  zone_hidden 0
+    silent_take_stuck          pile_draws_missing 41  zone_other_card 0   zone_blank 40  zone_hidden 0
+    silent_take_stuck_idle     pile_draws_missing 41  zone_other_card 0   zone_blank 40  zone_hidden 0
 
-So the pile cell is not the defect any more, and no variant draws another card's face in a zone.
-The two halves of the report are still reproducible by removing the two lines that fixed them.
+So the pile cell is not the defect any more on his route, and no variant draws another card's face
+in a zone. The two halves of the report are still reproducible by removing the two lines that fixed
+them.
 
-The last two rows are the interesting ones. Even with both preconditions planted, the ghost lasts
-41 frames - the length of the effect - and then stops: the run logs
+The last two rows are the interesting ones, and the 41 is the measured-before FOR THE SILENT-TAKE
+SHAPE, not for his revive. Even with both preconditions planted, the ghost lasts 41 frames - the
+length of the effect - and then stops: the run logs
 `[diag] ctl vis pile inflight leak p0 loc14 cleared` at that frame. `_resync_idle_field()` clears a
 pile `inflight` entry that is still set once the field is quiet, and the follower then repairs the
 pile on the next frame. Its early returns mean it cannot run while an effect owns the zone, which is
@@ -80,6 +107,8 @@ limits the damage to the length of the effect.
 
 ## What this cell does NOT cover
 
+- An equip/relocation fixture. The silent-take arms use a GY pile, so they measure the mechanism and
+  not that op. Nothing here has driven `link_equip`'s own event order (cmd84, table_sync).
 - The "move" event reaching the presentation in the real scene (event collection, the adapter, the
   drain order). Here the events are enqueued directly, with the words `CustomDuelOps` uses.
 - Pixels. A pile or zone that draws the right card in the wrong place is invisible to this cell.
