@@ -367,13 +367,20 @@
    "act": {
     "p": 0,
     "card": "The True Sun God",
-    "loc": "hand"
+    "loc": "hand",
+    "ctx": {
+     "chain_entry": {
+      "p": 0,
+      "z": 5,
+      "idx": 0
+     }
+    }
    },
    "expect_can": true,
    "expect": {
     "p0.hand.has:2501": true
    },
-   "_note": "H3407 is a cell gap, not a card finding: the card opens its own cost prompt 'Send this card from the field to the GY' and this cell declares no answer for it, so the trailer prints ANSWERS kind=activate declared=0 consumed=1 and AUTO_ANSWER 0 IMPLICIT, the answer came out no, the card stayed in S/T zone 5 and Ra was never added. The red is that this cell never answered a question it created; declare the answer and the cell is a real green about the card."
+   "note": "H3407 is a cell gap, not a card finding: the card opens its own cost prompt 'Send this card from the field to the GY' and this cell declares no answer for it, so the trailer prints ANSWERS kind=activate declared=0 consumed=1 and AUTO_ANSWER 0 IMPLICIT, the answer came out no, the card stayed in S/T zone 5 and Ra was never added. The red is that this cell never answered a question it created; declare the answer and the cell is a real green about the card."
   },
   {
    "name": "H3407 The True Sun God in hand, nothing that mentions Ra -> no activation",
