@@ -1970,3 +1970,42 @@ cd /tmp/wtmerge/relay-server && PORT=8099 setsid nohup node server.js > /tmp/rel
 - **القرار: ما اتنزلش.** تمانية حمر سببهم الخلايا هتسمّم الشجرة، والمسار بيعيد القص. **واللي متوقع بعد إعادة القص: تلاتة حمر مبررين، مش تسعة خضر — ودول أول تلات findings حقيقية على كروت من الملف ده. الملف ده مش أخضر ومش هيتوصف كده في أي مكان.**
 
 **وده سطر معرفة، مش كود: الكوميتات اللي فوق نازلة على `release/1.4.1` ومتأكدة بـ`git ls-remote`، والسيكشن ده نفسه مافيهوش سطر كود. ومفيش بيلد 1.4.7 اتقطع أو اتنشر وقت كتابة السطر ده: آخر تاج `v1.4.4`، والتغذية على 1.4.6، والـCI اللي اشتغل النهاردة هو `Card pool gates` بس وآخر رن عليه `18a46d01` success.**
+
+## 11.104 جلسة 2026-12-10 20:47: عيلة المحاسبة كلها نزلت، وقاعدة رابعة للقراءة، ولا أخضر مقتبس من الرنتين
+
+**التيب اللي السيكشن ده اتكتب عليه: `fde597faadad6b8903d8b006f6a1693b68e910e4`، الهارنس `32948d83bd254a39dcabe9cf5a8cbdec` @18,315** (ls-remote متأكد، الشجرة نضيفة، import نضيف).
+
+### 11.104.1 أربعة كوميتات هارنس بعد 11.103
+
+- **`9d2c8910`** — هجوم مباشر: خطوة `st_native` بهجوم معلَن و`dz<0` كانت بتسيب الـpump من غير حاجة يدوسها، فكل خلية هجوم مباشر كانت إما مش قابلة للبناء أو بتقيس ولا حاجة. دلوقتي بتدوس `0x200` من غير hover، و`dz>=0` زي ما هو.
+- **`15e10fc0`** — `declared_any_key` بقى بيتاخد وقت الـsetup بدل آخر الخلية: الرقم كان صح عن الفيكستشر وغلط عن اللحظة، فخلية جاوبت على كل حاجة طبع 0 وخلية مالمستش تصريحاتها طبع الرقم كامل. اتقاس: ojama 3181 من 0 لـ3 والحكم ما اتحركش، وACCT-CHARGE بقت `declared_any_key=2`.
+- **`94f2f785`** — **R-OP**: خطوة `st_native` باسم عملية مش موجودة بترفض الخلية بالاسم وبتوقف الـact عند الخطوة دي، من غير fall-through للخطوة اللي بعدها ولا للـexpect. التسجيل في نفس مكان R-AA/R-SENT/R-GA، والبكت في سلسلة الـelif بس. الفيكستشر `st_native_unknown_op_refused.json` بيثبتها بعملية غلط متعمدة، مش بأخضر.
+- **`fde597fa`** — **عيلة المحاسبة كلها في تعديل واحد**: DOUBLE BUCKET اتشال (بلوكات الرفض مبقتش تنزل في سلسلة الحكم)، حارس NOTHING ASSERTED مبقالوش يحاسب خلية مرفوضة، الـcensus بقى فيه `refused` والمجموع بيوصل لـ`executed`، **R-KEY** بقى رفض بالاسم بدل حارس، والعدادات بقت **لكل خلية** على سطر الخلية نفسها: `unconsumed_decl`, `decl_unused`, `pump_at_end`, `refused_dropped`. والرد بقى مربوط بـ`if _refused_cells.has(_sc_name):` بدل تعداد أسماء القواعد، فأي قاعدة جديدة بتتغطى من غير ما حد يعدّل السطر.
+
+### 11.104.2 قاعدة القراءة بقت أربعة عدادات
+
+الحكم مش مقتبس لو سطر الخلية أو التريلر فيه `unconsumed_decl > 0` أو `decl_unused > 0` أو **`pump_at_end > 0`** أو أي سطر PUMP GAP أو R-DU — مهما كان الـexit code. الرابع اتضاف النهاردة بعد ما الرنتين ورّوا إن التلاتة اللي قبله مش كفاية: جواب بيتاكل في pump آخر الخلية هو جواب ما اتاكلش في النافذة اللي الخلية بتقيسها، ودي نفس عيب التصريح اللي ما اتصرفش.
+
+### 11.104.3 الرنتين على 18,315: ولا أخضر فيهم مقتبس
+
+**sechste_cells** (`--strict`، exit 1، مفيش سطر PUMP GAP خالص):
+- SEC-A GREEN failure_events+0 asserted+2 unconsumed_decl+0 decl_unused+0 **pump_at_end+1**
+- SEC-A-CONTROL GREEN failure_events+0 asserted+2 unconsumed_decl+0 decl_unused+0 **pump_at_end+1**
+- SEC-B REFUSED (R-DU) failure_events+0 asserted+1 unconsumed_decl+1 decl_unused+1 pump_at_end+0
+- SEC-B-CONTROL REFUSED (R-DU) failure_events+0 asserted+1 unconsumed_decl+1 decl_unused+1 pump_at_end+0
+- CENSUS executed=4 judged_passed=2 refused=2 · التريلر 2/2/2، failed=0 guards=0، مفيش DOUBLE BUCKET ولا NOTHING ASSERTED
+
+**erda_cells** (exit 1):
+- ERA-A GREEN failure_events+0 asserted+4 zeros على التلاتة ما عدا **pump_at_end+1**
+- ERA-A-CONTROL REFUSED (R-DU) failure_events+0 asserted+2 decl_unused+1 pump_at_end+1
+- ERA-B GREEN failure_events+0 asserted+5 **pump_at_end+1**
+- ERA-PROBE **REFUSED (R-KEY: expect key 'cid' has no '.')** failure_events+0 guards+0 asserted+3 **refused_dropped+4** — الأحمر اللي كان بياخد حارسين اتشال، وده بالظبط اللي اتقاس عند المسار التاني
+- CENSUS executed=4 judged_passed=2 refused=2 · التريلر unconsumed_decl=0 decl_unused=1 pump_at_end=4، failed=0 guards=0
+
+**الخلاصة اللي لازم تقراها بوضوح: الأربعة الخضر (SEC-A، SEC-A-CONTROL، ERA-A، ERA-B) مش مقتبسين.** عداداتهم على سطرهم نفسه أصفار في التصريحات، لكن كلهم `pump_at_end+1`. **"نزّلنا إصلاح المحاسبة" و"بقى عندنا أخضر مقتبس" حاجتين مختلفتين، واللي حصل النهاردة هو الأولى بس.** الخطوة الجاية مش إن الهارنس يبقى أرحم، لكن إن الخلايا تصرف تصريحاتها في نافذتها.
+
+### 11.104.4 اللي لسه مفتوح
+
+- **`guards_charged=2` مع `guards=0` في نفس التريلر** (رن erda): حارسا R-KEY بيرجعوا الأحداث لـ`failures` وبيتشالوا من الخلية، لكنهم لسه بيتعدوا في `guards_charged`. مفيش أثر على الـexit code، بس ده فخ لقارئ. مع عيلة الـcensus عند لين الكوربس.
+- **حجم اللي لسه مش متحقق منه:** 1,468 من 5,050 خلية بتعلن اختيار، و174 بتعلن المفتاحين، وتشغيل الكوربس كله يحسمهم بحوالي 28 ساعة CPU. **الرقم ده من لين الكوربس، مش مقاس هنا.**
+- **البيلد:** كوميت البيلد `7c418c55` (كاونتر 12→13 وإصدارات 1.4.7)، والـAPK الأخضر اتنشر على الريل `latest-build` كـprerelease: `PowerOfChaos-v1.4.7.apk` بحجم 114,288,091 وsha256 `0eb880be…79de8b`، الساعة 18:19:18Z. **الكوميتات اللي نزلت بعده (20، 21، 22، 23، الهجوم المباشر، R-OP، وعيلة المحاسبة) مش في الـAPK ده** — آخر واحد فيهم `fde597fa`، والبيلد واقف على `7c418c55`. التغذية (`update-feed` @`18a15100`) لسه على 1.4.6 و`version_code 96917912`، ومحدش حرّكها.
