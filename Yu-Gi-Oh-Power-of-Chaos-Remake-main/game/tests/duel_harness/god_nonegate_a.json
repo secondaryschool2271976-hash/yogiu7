@@ -58,8 +58,7 @@
       "at": 100
      }
     ],
-    "post_frames": 300,
-    "check_in_handler": true
+    "post_frames": 300
    },
    "expect": {
     "p0.field.0": 2500,
@@ -70,7 +69,7 @@
    }
   },
   {
-   "name": "god Ra Normal Summon vs Trap Hole: the Summon cannot be negated, god stays, trap stays face-down",
+   "name": "god Ra Normal Summon vs Trap Hole: the Summon cannot be negated, god stays, trap stays face-down (CAVEAT: the engine answers Ra's own 'Activate the effect of The Winged Dragon of Ra?' prompt, so this scenario measures the summon - god face-up, tributes paid, trap unused - and NOT the player's choice of Ra's effect; the harness has no declared-answer route for that open window)",
    "hand": [
     [
      2501
@@ -127,8 +126,7 @@
       "at": 100
      }
     ],
-    "post_frames": 300,
-    "check_in_handler": true
+    "post_frames": 300
    },
    "expect": {
     "p0.field.0": 2501,
@@ -196,8 +194,7 @@
       "at": 100
      }
     ],
-    "post_frames": 300,
-    "check_in_handler": true
+    "post_frames": 300
    },
    "expect": {
     "p0.field.0": 2502,
