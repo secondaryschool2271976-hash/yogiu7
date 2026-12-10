@@ -12520,6 +12520,14 @@ func _cov_note_asserted(key: String) -> void:
 func _count_declared(sc: Dictionary) -> void:
 	_cov_declared = 0
 	_cov_forms = []
+	# A NOHANDLER NAME IS A CLAIM (2026-12-10): "no custom handler claims this card" can go red the moment one is added,
+	# which is what makes it a claim rather than a record. Counted here so the pre-flight does not reject the cell as
+	# "declares no claim in any counted form" (PF27) and so COVERAGE compares declared against evaluated like with like.
+	# WHAT GREEN MEANS, and it has to be said in the row: no handler in the DISPATCH TABLE - never "the card does nothing
+	# for the player", because a card can work through the engine without a custom handler.
+	if str(sc.get("name", "")).begins_with("NOHANDLER "):
+		_cov_declared += 1
+		_cov_forms.append("nohandler")
 	# block_screen is a CLAIM ("a prompt blocks the screen and the answer arrives after it has been held"), evaluated
 	# by the hold in _hold_screen. Counted as declared so the coverage counters compare like with like: without this a
 	# cell whose hold asserted read COVERAGE NEGATIVE (declares 3, evaluated 4) - measured on zzprobe_block_screen A.
@@ -14212,6 +14220,7 @@ func _nohandler_claim(sc: Dictionary, sc_name: String) -> void:
 	# fires through `failures`, which is what the verdict reads.
 	_asserted += 1
 	_sc_checks += 1
+	_cov_note_asserted("nohandler")   # so COVERAGE names it evaluated, not "CLAIMS THAT NEVER RAN: nohandler"
 	if cid <= 0:
 		failures += 1
 		print("  !! NOHANDLER WITH NO CARD ID in '%s': the name must start 'NOHANDLER <id>' and neither the name nor act.card carried an id" % sc_name)
