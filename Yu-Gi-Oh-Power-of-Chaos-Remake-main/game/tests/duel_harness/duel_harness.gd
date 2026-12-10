@@ -9916,7 +9916,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# read R-AA "declared answers=0, consumed dlg=0" while a dialog really was answered (3903 SEC-B).
 				_ans_declared += 1
 				_credit_declared("answers", _window_sig(duel, "dlg"))
-				duel.answer_dialog(at_ans)
+				# CLOSE, DO NOT "ANSWER" (parent order 2026-12-10). answer_dialog is duel_base.gd:324, the windowless-
+				# simulation answer: inside the engine's own turn flow the prompt re-opens on the very next frame, so ONE
+				# question gets answered again on every frame the loop runs - 1011 offers of msg=235 in a 1200-frame auto_turn
+				# cell on the parent build (sechste_cells.json SEC-B driven as auto_turn, dlg_ans 1).
+				# dialog_close (duel_base.gd:342) + 3 frames + dialog_gone (:364, whose _drain_optional_prompts is the
+				# client's own close sequence) is the engine's own close, and the same cell then offers that question a
+				# handful of times instead of once per frame; its guard and failure charges collapse with it.
+				# It changes NO verdict: SEC-A, SEC-A-CONTROL and SEC-B-CONTROL stay GREEN and SEC-B stays RED on both
+				# builds - the effect still does not resolve through this route. What moves is one count inside that already-
+				# failing cell (p1.grave.count), and the patch note records both runs line for line.
+				duel.dialog_close(at_ans)
+				duel.frame()
+				duel.frame()
+				duel.frame()
+				duel.dialog_gone()
 			elif at_lst:
 				duel.set_frame_input(0, 0, {}, -1)
 				duel.frame()
