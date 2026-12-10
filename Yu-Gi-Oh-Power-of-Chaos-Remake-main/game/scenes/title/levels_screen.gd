@@ -3,7 +3,7 @@ extends Node2D
 ##
 ## One card per level, eight of them in two columns. A card carries the level number, its count
 ## (0/4 .. 4/4) and four stage chips. A chip is one match and one deck:
-##   cleared  - gold, a check, replayable for as long as the level stays cleared
+##   cleared  - gold, replayable for as long as the level stays cleared
 ##   open     - the stage the player plays next in that level
 ##   locked   - drawn, not tappable: its stage before it is not cleared yet
 ## A whole level is locked until the level before it is cleared, and a finished level keeps all
@@ -16,9 +16,9 @@ signal chosen(action: String)
 
 const PANEL := Rect2(40, 40, 720, 520)
 const CARD_W := 340.0
-const CARD_H := 96.0
+const CARD_H := 92.0
 const COL_GAP := 20.0
-const ROW_GAP := 12.0
+const ROW_GAP := 10.0
 const GRID_TOP := 112.0
 const CHIP := 34.0
 const CHIP_GAP := 8.0
@@ -68,9 +68,10 @@ func _chip_rect(level: int, index: int) -> Rect2:
 const STAGES_PER_LEVEL := 4
 
 
+## The band hangs under the grid, clear of the last row of level cards.
 func _back_rect() -> Rect2:
 	return Rect2(PANEL.position.x + (PANEL.size.x - BACK_W) * 0.5,
-			PANEL.position.y + PANEL.size.y - 30.0, BACK_W, BACK_H)
+			PANEL.position.y + PANEL.size.y - 24.0 - BACK_H, BACK_W, BACK_H)
 
 
 ## Which level card the pointer is on, -1 for none.
@@ -172,9 +173,10 @@ func level_line(level: int) -> String:
 	return "%s %s" % [_t("المستوى", "Nivel", "Level"), _num(level)]
 
 
+## "0 of 4" .. "4 of 4", in the words he used for it.
 func count_line(level: int) -> String:
-	return "%s/%s" % [_num(NewLadder.cleared_count(game, level)),
-			_num(NewLadder.group_count(level))]
+	return "%s %s %s" % [_num(NewLadder.cleared_count(game, level)),
+			_t("من", "de", "of"), _num(NewLadder.group_count(level))]
 
 
 func _draw() -> void:
@@ -235,9 +237,9 @@ func _draw_level(font: Font, level: int, is_current: bool) -> void:
 	if complete:
 		count_col = Color(0.98, 0.84, 0.36)
 	elif not open:
-		count_col = Color(0.55, 0.58, 0.64)
+		count_col = Color(0.66, 0.69, 0.75)
 	draw_string(font, Vector2(card.position.x + 14.0, card.position.y + 62.0),
-			count_line(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, count_col)
+			count_line(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, count_col)
 	if is_current and not complete:
 		draw_string(font, Vector2(card.position.x + 14.0, card.position.y + 84.0),
 				_t("الحالي", "Actual", "Current"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
