@@ -33,6 +33,12 @@ const PORT_LABELS := {
 
 static var _ui_fonts := {}
 
+## El japones necesita kana y kanji que DejaVu no tiene: se le cuelga una fuente de respaldo, no se
+## cambia la principal, para que el arabe siga dibujandose exactamente igual. El archivo es un subconjunto
+## de Droid Sans Fallback y lo regenera tools/subset_ja_font.py a partir de las cadenas del propio juego.
+const JA_FALLBACK_PATH := "res://assets/fonts/DroidSansFallback-ja-subset.ttf"
+
+
 static func ui_font(weight := 400) -> Font:
 	var key := 700 if weight >= 600 else 400
 	if not _ui_fonts.has(key):
@@ -40,6 +46,7 @@ static func ui_font(weight := 400) -> Font:
 		if ResourceLoader.exists(path):
 			var loaded: Resource = load(path)
 			if loaded is Font:
+				_attach_ja_fallback(loaded)
 				_ui_fonts[key] = loaded
 				return loaded
 		var font := SystemFont.new()
@@ -47,6 +54,18 @@ static func ui_font(weight := 400) -> Font:
 		font.font_weight = key
 		_ui_fonts[key] = font
 	return _ui_fonts[key]
+
+## Cadena de respaldo: DejaVu manda y el subconjunto japones solo entra en los caracteres que DejaVu
+## no tiene. Si el archivo no esta, todo sigue como antes en vez de romperse.
+static func _attach_ja_fallback(font: Font) -> void:
+	if not font.fallbacks.is_empty():
+		return
+	if not ResourceLoader.exists(JA_FALLBACK_PATH):
+		return
+	var extra: Resource = load(JA_FALLBACK_PATH)
+	if extra is Font:
+		font.fallbacks = [extra as Font]
+
 
 func port_label(index: int) -> String:
 	return str(PORT_LABELS.get(lang, PORT_LABELS[LANG_FALLBACK])[index])

@@ -73,3 +73,15 @@ SOFTWARE.
 - 2760 Array of Revealing Light: https://commons.wikimedia.org/wiki/File:Light_rays_through_storm_clouds_(M%C3%A1laga,_Mar_2026).jpg | CC BY 4.0 | Alan Grant
 - 3078 Pandemonium: https://commons.wikimedia.org/wiki/File:Lightning_in_Christmas_Valley_(48056367752).jpg | Public domain | BLM Oregon & Washington
 - 2619 Mound of the Bound Creator: https://commons.wikimedia.org/wiki/File:Mysterious_ancient_mound,_Nangarhar_-g.jpg | CC BY 2.0 | Todd Huffman from Phoenix,
+
+## Droid Sans Fallback, Japanese subset
+
+`game/assets/fonts/DroidSansFallback-ja-subset.ttf` is a derived work of Droid Sans Fallback
+(Apache License 2.0), subset to the 535 codepoints that appear in this project's own Japanese
+strings. It is used only as a fallback: DejaVu Sans draws every character it has, and this file is
+consulted for kana and kanji that DejaVu lacks.
+
+- Source: https://android.googlesource.com/platform/frameworks/base/+/master/data/fonts/DroidSansFallback.ttf
+- License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+- Regenerate: `python3 tools/subset_ja_font.py --source <full DroidSansFallbackFull.ttf>`
+  The selection rule lives in that script's header.
