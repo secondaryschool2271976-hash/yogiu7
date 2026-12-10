@@ -846,7 +846,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2527: # CED Envoy of End
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_opt(duel, p, 2527, z) and CustomDuelOps.can_pay_lp(duel, p, 1000) and int(CustomDuelOps.pflags(duel, p).get("ced_locked_turn", -1)) != t
 		2532: # Cyber Dragon Core GY effect
-			return loc == CustomDuelOps.LOC_GRAVE and CustomDuelOps.can_hopt(duel, p, 2532) and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.count_monsters(duel, opp, false) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS, true) >= 0
+			return loc == CustomDuelOps.LOC_GRAVE and CustomDuelOps.can_hopt(duel, p, 2532) and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.count_monsters(duel, opp, false) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.cyber_dragon_name_in(d, idx, CustomDuelOps.LOC_DECK), true) >= 0
 		2537: # Cyber Dragon Zwei: reveal Spell -> name becomes Cyber Dragon
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_opt(duel, p, 2537, z) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx), false) >= 0
 		2539: # Cyber End Decisive Strike (Quick/Chain handled)
@@ -1245,7 +1245,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						return
 					# The once-per-turn is spent only now that the cost is paid.
 					CustomDuelOps.mark_hopt(duel, p, 2532)
-					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS, true, func(di: int) -> void:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.cyber_dragon_name_in(d, idx, CustomDuelOps.LOC_DECK), true, func(di: int) -> void:
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p, true, false))
 				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة من المقبرة؟", "¿Desterrar esta carta del Cementerio?", "Banish this card from your GY?"), core_banish):
 					core_banish.call()
@@ -1828,7 +1828,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				return
 
 	# Reactive Cyber Dragon Vier when Cyber Dragon is Summoned
-	if cid in CustomDuelOps.CYBER_DRAGON_IDS and CustomDuelOps.can_hopt(duel, p, 2536) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+	if CustomDuelOps.cyber_dragon_name_on_field(duel, p, z) and CustomDuelOps.can_hopt(duel, p, 2536) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 		var vi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2536)
 		if vi >= 0:
 			var vier_run := func() -> void:
@@ -2060,7 +2060,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			if kind == "normal":
 				var drei_run := func() -> void:
 					for zz in 5:
-						if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.CYBER_DRAGON_IDS:
+						if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.cyber_dragon_name_on_field(duel, p, zz):
 							CustomDuelOps.set_zflag_net(duel, p, zz, "set_level_5", true)
 					CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
 					CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "machine")
@@ -2705,18 +2705,22 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 		2534: # Cyber Dragon Herz: add 1 other Cyber Dragon from Deck or GY
 			if CustomDuelOps.can_hopt(duel, p, 2534):
 				# "You can add...": efecto opcional; sin dialogo (CPU, sin pantalla) se ejecuta solo, como antes.
-				var herz_flt := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS and CustomDuelOps.raw_id(d, idx) != 2534
+				# "from your Deck or GY": the same question, asked of the pile the card is actually in. In the Deck only
+				# the printed name answers (2531); in the GY the sentence's own zone does (2532-2536, 2537), and 2623,
+				# whose sentence names the field, does not.
+				var herz_deck_flt := func(d, idx, _s) -> bool: return CustomDuelOps.cyber_dragon_name_in(d, idx, CustomDuelOps.LOC_DECK) and CustomDuelOps.raw_id(d, idx) != 2534
+				var herz_gy_flt := func(d, idx, _s) -> bool: return CustomDuelOps.cyber_dragon_name_in(d, idx, CustomDuelOps.LOC_GRAVE) and CustomDuelOps.raw_id(d, idx) != 2534
 				var herz_gy_run := func() -> void:
 					if not CustomDuelOps.can_hopt(duel, p, 2534):
 						return
 					CustomDuelOps.mark_hopt(duel, p, 2534)
 					# "from your Deck or GY": the player chooses the card; the GY is used when the Deck has none.
-					if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, herz_flt, true) >= 0:
-						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, herz_flt, true, func(di: int) -> void:
+					if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, herz_deck_flt, true) >= 0:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, herz_deck_flt, true, func(di: int) -> void:
 							if di >= 0:
 								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di))
 					else:
-						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, herz_flt, true, func(gi: int) -> void:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, herz_gy_flt, true, func(gi: int) -> void:
 							if gi >= 0:
 								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, gi))
 				CustomDuelOps.optional_effect(duel, p, 2534, herz_gy_run)
@@ -3158,7 +3162,7 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 	# Global aura modifiers from Wicked Dreadroot, Cyber Dragon Vier, Hunter, etc.
 	if cid != 2662 and (CustomDuelOps.has_faceup_id(duel, 0, 2662) or CustomDuelOps.has_faceup_id(duel, 1, 2662)):
 		out["half"] = true
-	if cid in CustomDuelOps.CYBER_DRAGON_IDS or int(zf.get("name_cyber_dragon_turn", -1)) == t:
+	if CustomDuelOps.cyber_dragon_name_on_field(duel, p, z):
 		var vier_n = CustomDuelOps.count_faceup_id(duel, p, 2536)
 		out["atk_delta"] = int(out.get("atk_delta", 0)) + vier_n * 500
 		out["def_delta"] = int(out.get("def_delta", 0)) + vier_n * 500

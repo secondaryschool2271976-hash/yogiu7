@@ -94,6 +94,95 @@ const HARPIE_IDS := [61, 62, 385, 1174, 1249]
 const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685, 57, 1901, 1921]
 const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009, 3022, 3023, 3035, 3042, 3048, 3057, 3058]
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
+
+## CYBER_DRAGON_IDS is the ARCHETYPE list: it answers "is this a 'Cyber Dragon' card" for names, searches and fusion
+## recipes, and it holds 2668 Toon Cyber Dragon because that card's NAME carries the archetype, the same way TOON_IDS
+## holds Toon cards. A NAME check ("this card's name becomes 'Cyber Dragon'") is a different question, and the printed
+## sentence answers it with a ZONE. Read from the card text through CardDB over both pools (cards.json md5
+## 0181d3b43313038a8ee1c19503f55a68, two identical runs of the probe that reads it), never guessed from the id:
+##   2532 Core, 2533 Drei, 2534 Herz, 2535 Nachster, 2536 Vier - "while on the field or in the GY"  -> field and GY
+##   2537 Zwei - "while in the GY", plus an ignition that does the field half for the turn           -> GY only
+##   2623 Proto-Cyber Dragon - "while on the field"                                                   -> field only
+##   2531 Cyber Dragon - IS Cyber Dragon and prints no clause                                          -> everywhere
+##   2668 Toon Cyber Dragon - prints NO treated-as sentence at all                                     -> nowhere
+## Answering this from CYBER_DRAGON_IDS instead makes Zwei a Cyber Dragon on the field before its ignition, Proto-Cyber
+## one in the Deck and in the GY, and the Toon Cyber Dragon one everywhere: measured on drain_3243_treated_as.json.
+const NAME_ZONE_FIELD := 1
+const NAME_ZONE_GRAVE := 2
+const CYBER_DRAGON_NAME_ZONES := {
+	2532: 3,  # field | GY
+	2533: 3,
+	2534: 3,
+	2535: 3,
+	2536: 3,
+	2537: 2,  # GY only; the field half is the ignition
+	2623: 1,  # field only
+}
+
+
+## Which zone a card index is in, as one of the NAME_ZONE_* bits: FIELD for a monster zone, an S/T zone or the field
+## zone, GRAVE for the GY, and 0 for the hand, the Deck, the banish pile and the fusion deck - a sentence that names a
+## zone does not reach a card that is in neither.
+static func name_zone_of(duel, idx: int) -> int:
+	if idx == 0:
+		return 0
+	for p in 2:
+		for z in 11:
+			if zone_idx(duel, p, z) == idx:
+				return NAME_ZONE_FIELD
+	for p in 2:
+		for i in pile_count(duel, p, LOC_GRAVE):
+			if pile_idx(duel, p, LOC_GRAVE, i) == idx:
+				return NAME_ZONE_GRAVE
+	return 0
+
+
+## Is this card NAMED "Cyber Dragon" where it is right now? The printed sentence and the zone it names decide: 2531
+## everywhere, 2532-2536 on the field and in the GY, 2623 on the field only, 2537 in the GY only or on the field for
+## the turn its ignition has run (the per-zone flag name_cyber_dragon_turn, written at
+## custom_effects_monsters_1.gd:1235), 2668 nowhere. One predicate for every name consumer, so the name an effect
+## matches and the name a stat bonus pays cannot disagree.
+static func cyber_dragon_name(duel, idx: int) -> bool:
+	var cid := raw_id(duel, idx)
+	if cid <= 0:
+		return false
+	if cid == 2531:
+		return true
+	var here := name_zone_of(duel, idx)
+	if here == 0:
+		return false
+	if int(CYBER_DRAGON_NAME_ZONES.get(cid, 0)) & here:
+		return true
+	if cid == 2537 and here == NAME_ZONE_FIELD:
+		var t := turn_number(duel)
+		for p in 2:
+			for z in 5:
+				if zone_idx(duel, p, z) == idx and int(zflags(duel, p, z).get("name_cyber_dragon_turn", -1)) == t:
+					return true
+	return false
+
+
+## The same question for a face-up card at a field zone the caller already holds (the aura, the summon hooks and the
+## Level-5 sweep all have p and z): one answer, not a second lookup of the same index.
+static func cyber_dragon_name_on_field(duel, p: int, z: int) -> bool:
+	p &= 1
+	var cid := zone_id(duel, p, z)
+	if cid <= 0:
+		return false
+	if cid == 2531:
+		return true
+	if int(CYBER_DRAGON_NAME_ZONES.get(cid, 0)) & NAME_ZONE_FIELD:
+		return true
+	return cid == 2537 and int(zflags(duel, p, z).get("name_cyber_dragon_turn", -1)) == turn_number(duel)
+
+
+## The same question for a card in a PILE. Only the printed name answers in the hand, the Deck, the banish pile and the
+## fusion deck: a sentence that names the field or the GY does not reach a card that is in neither. A Deck search for a
+## "Cyber Dragon" therefore offers 2531 and nothing else in the family.
+static func cyber_dragon_name_in(duel, idx: int, loc: int) -> bool:
+	if loc == LOC_DECK or loc == LOC_HAND or loc == LOC_BANISH or loc == LOC_FUSION:
+		return raw_id(duel, idx) == 2531
+	return cyber_dragon_name(duel, idx)
 const HORUS_IDS := [2590, 2591, 2592, 2593, 3401, 3402, 3403, 3404]
 
 ## Cartas custom cuyo efecto responde dentro de una cadena ("Quick Effect", "cuando se activa una Magia..."). El
@@ -1436,7 +1525,10 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 		"harpie": return cid in HARPIE_IDS
 		"kuriboh": return cid in KURIBOH_IDS
 		"archfiend": return cid in ARCHFIEND_IDS
-		"cyber dragon": return cid in CYBER_DRAGON_IDS
+		"cyber dragon":
+			# A rewritten name (name_ov, a live copy binding, Neo Bubbleman) replaces the printed one outright, so it
+			# answers by the card it was rewritten to; otherwise the printed sentence and the zone decide.
+			return cid == 2531 if cid != raw_id(duel, idx) else cyber_dragon_name(duel, idx)
 		"gadget": return cid in GADGET_IDS
 		"magnet": return cid in MAGNET_IDS
 		"lv": return cid in LV_IDS

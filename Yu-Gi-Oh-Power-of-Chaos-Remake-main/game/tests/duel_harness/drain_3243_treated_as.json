@@ -1,0 +1,415 @@
+{
+ "format": 1,
+ "_note": "The Cyber Dragon treated-as over-match, measured. Printed sentences were read through CardDB (base 1114 + extra 888, cards.json md5 0181d3b43313038a8ee1c19503f55a68, two identical runs). Six of the nine ids in CYBER_DRAGON_IDS print 'this card's name becomes \"Cyber Dragon\" while on the field or in the GY' (2532 Core, 2533 Drei, 2534 Herz, 2535 Nachster, 2536 Vier); 2537 Zwei prints 'while in the GY' plus a field ignition; 2623 Proto-Cyber prints 'while on the field'; 2668 Toon Cyber Dragon prints no treated-as sentence at all and its printed name is 'Toon Cyber Dragon'; 2531 IS Cyber Dragon and prints no clause. The tree holds them all in one unconditional array (custom_duel_ops.gd:96) and every consumer tests membership, so the sentence's location is lost. Static cells here are witnessed by mutation twins that run first and go red on the same board; the twin's zone address is DuelMem.zone(0,z) = 0xa11944 + 0x18 + z*0x94, decimal.",
+ "scenarios": [
+  {
+   "name": "TA-A MUTANT: Vier's own zone emptied in memory (10557788, low 12 bits), so the four ATK readings on this board cannot stand",
+   "note": "The mutation control TA-A is only allowed to exist because of. Same board, same act, one write: p0 zone 0 (2536 Vier) cleared to empty, so no Cyber Dragon aura is paid anywhere and the genuine 2531 must read its printed 2100 instead of 2600. It must go RED for TA-A to count as a measurement.",
+   "field": [
+    [
+     {
+      "card": 2536,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2537,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2668,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2531,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 2623,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2531,
+    "z": 3,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.1": 1500,
+    "p0.atk.2": 2100,
+    "p0.atk.3": 2600,
+    "p0.atk.4": 1600
+   },
+   "allow_static_expect": true,
+   "expect_fail": true
+  },
+  {
+   "name": "TA-A AURA: with Vier face up, only the cards whose printed sentence makes them a Cyber Dragon on the field may take the +500",
+   "note": "One board, four name questions, one aura. p0 zone 0 = 2536 Vier (1100); zone 1 = 2537 Zwei (1500); zone 2 = 2668 Toon Cyber Dragon (2100); zone 3 = 2531 Cyber Dragon (2100); zone 4 = 2623 Proto-Cyber (1100). Vier's clause: 'Each \"Cyber Dragon\" you control gains 500 ATK/DEF.' Zwei on the field with no ignition is NOT one (its field half is the ignition only) so it stays 1500; 2668 never is one (no clause, name merely contains the words) so it stays 2100; 2531 is one by its printed name so 2600; 2623 is one 'while on the field' so 1600. Code: custom_effects_monsters_1.gd modify_continuous tests `cid in CYBER_DRAGON_IDS` for every face-up card on the side, which is why Zwei reads 2000 and 2668 reads 2600 today. Witnessed by TA-A MUTANT above, which empties Vier's zone and turns this board's genuine reading red.",
+   "field": [
+    [
+     {
+      "card": 2536,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2537,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2668,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2531,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 2623,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2531,
+    "z": 3,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.1": 1500,
+    "p0.atk.2": 2100,
+    "p0.atk.3": 2600,
+    "p0.atk.4": 1600
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "TA-A MUTANT: Vier's own zone emptied in memory (10557788, low 12 bits), so the four ATK readings on this board cannot stand"
+  },
+  {
+   "name": "TA-B IGNITION: Zwei that spent its own ignition IS a Cyber Dragon for the turn and does take the +500 (2000)",
+   "note": "The field half of 2537's printed sentence is the ignition ('this card's name becomes \"Cyber Dragon\" until the End Phase'), already modelled as the per-zone flag name_cyber_dragon_turn (writer custom_effects_monsters_1.gd:1235, reader :3142). This cell spends it with one Spell in hand (2725 Reinforcement of the Army) as the reveal cost, which the effect auto-picks, so no window opens and none is declared. Two keys: the flag the writer set (absent before the act, 1 after - the cell's change) and the ATK it must produce, 1500 + 500 = 2000. It must stay green through the fix: the flag path is not the array path.",
+   "field": [
+    [
+     {
+      "card": 2536,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2537,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2725
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2537,
+    "loc": "field",
+    "z": 1,
+    "kind": "activate",
+    "expect_can": true
+   },
+   "expect": {
+    "p0.zflag.1.name_cyber_dragon_turn": 1,
+    "p0.atk.1": 2000,
+    "p0.atk.0": 1600
+   }
+  },
+  {
+   "name": "TA-C HERZ DECK-OVER-GY: with 2623 in the Deck and the real Cyber Dragon 2531 in the GY, the Deck half must not outrank the GY with a card that is not a Cyber Dragon in the Deck",
+   "note": "Two scopes in one measurement, because the printed sentence of 2623 is 'while on the field' and the printed sentence of 2531 is nothing at all (it IS Cyber Dragon). Herz's effect is 'add 1 other \"Cyber Dragon\" from your Deck or GY', and custom_effects_monsters_1.gd:2689 filters BOTH piles with `raw_id in CYBER_DRAGON_IDS`: 2623 answers there, so the Deck half finds it and the GY half is never consulted, and the genuine Cyber Dragon sitting in the GY is passed over for a card that is not a Cyber Dragon in the Deck. Deck here is the 40 filler Traps plus 2623, so 2623 is the only Deck candidate. Assertion: the card added is 2531 from the GY, 2623 stays where it was. Control TA-F is the GY half on its own. The optional 'Activate the effect of Cyber Dragon Herz?' question is answered by the harness pump after the act returns, so this cell's expect block is read after that answer - the state the effect produces, not the state it was offered in. The harness prints WINDOW ANSWERED AT CELL END for it.",
+   "field": [
+    [
+     {
+      "card": 2534,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2531
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2623
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "block_screen": true,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2534": true,
+    "p0.hand.has:2531": true,
+    "p0.grave.has:2531": false,
+    "p0.hand.has:2623": false
+   }
+  },
+  {
+   "name": "TA-C2 GENUINE-DECK CONTROL: with only 2531 on top of the Deck the same effect summons it",
+   "note": "One card removed from TA-C: 2623 is not declared. Green before and after the fix. It is the control that the Deck search still finds a genuine Cyber Dragon, so TA-C's red cannot be read as a search that was switched off.",
+   "grave": [
+    [
+     2532
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2531
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 2532,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "answers": [
+     1
+    ],
+    "expect_can": true
+   },
+   "expect": {
+    "p0.field.0": 2531,
+    "p0.banish.has:2532": true
+   }
+  },
+  {
+   "name": "TA-D MUTANT: p0 zone 0 emptied in memory (10557788, low 12 bits), so the 'Cyber Dragon' reading on that zone cannot stand",
+   "note": "The mutation control TA-D is only allowed to exist because of. Same board, same act, one write: p0 zone 0 (DuelMem.zone(0,0) = 0xa11944 + 0x18 = 10557788) cleared to empty, so the genuine Cyber Dragon 2531 is no longer there and the name reading that zone answers false. It must go RED for TA-D to count as a measurement. The first cut of this twin tried to rewrite zone 3 from 2668 to 2531 with clear+or and changed nothing - a monster zone's id is not the low 12 bits of the zone word the way an S/T zone's is - so the twin went red on the WRONG key (zone 4, 2537, which the over-match answered true) and it read as a witness for a mutation it never performed. Emptied instead: the same one-write shape the aura twin above uses, on the key that has to be true.",
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2532,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2623,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2668,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 2537,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.cyber_dragon": true,
+    "p0.isnamed.1.cyber_dragon": true,
+    "p0.isnamed.2.cyber_dragon": true,
+    "p0.isnamed.3.cyber_dragon": false,
+    "p0.isnamed.4.cyber_dragon": false
+   },
+   "allow_static_expect": true,
+   "expect_fail": true
+  },
+  {
+   "name": "TA-D NAME: the 'Cyber Dragon' name check answers by the printed sentence and the zone the card is in, not by the id list",
+   "note": "pP.isnamed.Z.words asks CustomDuelOps.name_matches (duel_harness.gd:12075), the single function every 'named X' effect in the tree calls. Board: z0 2531 yes; z1 2532 'while on the field or in the GY' yes; z2 2623 'while on the field' yes; z3 2668 no clause at all no; z4 2537 whose field half is the ignition, unspent, no. Two paths answer today and both are wrong for the last two: the 'cyber dragon' arm at custom_duel_ops.gd:1439 returns membership in CYBER_DRAGON_IDS, and the substring fallback at :1441 finds 'cyber dragon' inside 'toon cyber dragon'. Witnessed by TA-D MUTANT above, which rewrites zone 3 to the genuine card and turns this cell red.",
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2532,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2623,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2668,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 2537,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.cyber_dragon": true,
+    "p0.isnamed.1.cyber_dragon": true,
+    "p0.isnamed.2.cyber_dragon": true,
+    "p0.isnamed.3.cyber_dragon": false,
+    "p0.isnamed.4.cyber_dragon": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "TA-D MUTANT: p0 zone 0 emptied in memory (10557788, low 12 bits), so the 'Cyber Dragon' reading on that zone cannot stand"
+  },
+  {
+   "name": "TA-E HERZ-GY: 2623 in the GY is not a Cyber Dragon there, so Herz must not add it out of the GY",
+   "note": "Printed 2534: '...If this card is sent to the GY: You can add 1 other \"Cyber Dragon\" from your Deck or GY to your hand.' The Deck is filler (no Cyber Dragon), so the GY half runs, and 2623 is a Cyber Dragon only 'while on the field'. Code: custom_effects_monsters_1.gd:2689 filters both piles with `raw_id in CYBER_DRAGON_IDS`. Herz reaching the GY (p0.grave.has:2534) is asserted in the same block, so the cell shows the trigger fired and the card was still not taken. Control TA-F is the same act with the genuine 2531 in the GY. The optional 'Activate the effect of Cyber Dragon Herz?' question is answered by the harness pump after the act returns, so this cell's expect block is read after that answer - the state the effect produces, not the state it was offered in. The harness prints WINDOW ANSWERED AT CELL END for it.",
+   "field": [
+    [
+     {
+      "card": 2534,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2623
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "block_screen": true,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2534": true,
+    "p0.grave.has:2623": true,
+    "p0.hand.has:2623": false
+   }
+  },
+  {
+   "name": "TA-F GENUINE-GY CONTROL: Herz does add the real Cyber Dragon 2531 out of the GY",
+   "note": "One card changed from TA-E: 2531 in the GY instead of 2623. Green before and after the fix. It is the control for 'a genuine Cyber Dragon in the GY still answers yes' - the same sentence that makes 2532/2533/2534/2535/2536 answer yes in the GY must keep 2531 answering yes there. The optional 'Activate the effect of Cyber Dragon Herz?' question is answered by the harness pump after the act returns, so this cell's expect block is read after that answer - the state the effect produces, not the state it was offered in. The harness prints WINDOW ANSWERED AT CELL END for it.",
+   "field": [
+    [
+     {
+      "card": 2534,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2531
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "block_screen": true,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2534": true,
+    "p0.hand.has:2531": true,
+    "p0.grave.has:2531": false
+   }
+  }
+ ]
+}
