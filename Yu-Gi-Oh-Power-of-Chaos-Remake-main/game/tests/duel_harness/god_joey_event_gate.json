@@ -42,13 +42,14 @@
     "zflags": true
    },
    "expect": {
-    "p0.field.0": 2500,
-    "p0.up.0": true,
-    "p0.grave.count": 3,
-    "p1.field.5": 1028,
-    "p1.up.5": false,
-    "p1.grave.count": 0,
-    "p1.lp": 8000
+    "p1.field.0": 2500,
+    "p1.up.0": true,
+    "p1.grave.count": 3,
+    "p1.grave.has:2500": false,
+    "p0.field.5": 1028,
+    "p0.up.5": false,
+    "p0.grave.count": 0,
+    "p0.lp": 8000
    },
    "jst": [
     {
@@ -105,13 +106,14 @@
     "zflags": true
    },
    "expect": {
-    "p0.field.0": 2500,
-    "p0.up.0": true,
-    "p0.grave.count": 3,
-    "p1.field.5": 1031,
-    "p1.up.5": false,
-    "p1.field.0": 81,
-    "p1.grave.count": 0
+    "p1.field.0": 2500,
+    "p1.up.0": true,
+    "p1.grave.count": 3,
+    "p1.grave.has:2500": false,
+    "p0.field.0": 81,
+    "p0.field.5": 1031,
+    "p0.up.5": false,
+    "p0.grave.count": 0
    },
    "jst": [
     {
@@ -153,8 +155,11 @@
     "zflags": true
    },
    "expect": {
-    "p1.field.5": 1031,
-    "p0.field.0": 77
+    "p1.field.0": 77,
+    "p1.up.0": true,
+    "p0.field.5": 1031,
+    "p0.up.5": true,
+    "p0.grave.has:1031": false
    },
    "jst": [
     {
