@@ -2549,6 +2549,25 @@ row (Phantom of Chaos and Copycat are the same shape), not a Dark Panther row.
 The rule: do not refuse the whole card because one half is an engine gap, and do not ship the reachable half silently.
 Ship it, and put the gap in the cell name where a reader meets it first.
 
+## A phase change is not a cancellation: `end_battle_phase` returns true and the committed attack still resolves (2026-12-10)
+
+Glow Moss (3240) prints "Monster: End the Battle Phase", and the first version of the arm called only
+`CustomDuelOps.end_battle_phase` from `on_attack_declare`. Measured: the call returned TRUE with the phase at the Battle
+Phase, and the attack still resolved - the defending card destroyed, its controller's LP down - while the draw that proves
+the trigger fired landed in the opponent's hand. Ending the phase does not retract a battle the engine has already
+committed.
+
+The primitive that does retract it is `negate_attack` (0x35 release the attacker, 0x37 close the battle), and the two
+belong together in that order: the facility's own note at custom_duel_ops.gd:2327 says that after `negate_attack` alone
+the opponent can declare a second attack in the same Battle Phase, which is why a clause that prints "end the Battle
+Phase" has to issue both. Measured on both sides of the battle: with the card defending, the attacker's attack is
+released; with the card attacking, its own attack is released. Both are what the text wants.
+
+The rule for cells: a cell asserting that a battle was called off must assert the attacker and the LP, not only the
+effect, because the effect can fire on a battle that still resolved. The Glow Moss cells assert the surviving card, both
+LP totals and the drawn card's id in the drawer's hand; the mutant that keeps the phase end and drops the negation goes
+red on the LP while the draw assertion still passes, and that asymmetry is what makes the green mean something.
+
 ## An EOF-anchored README hunk collides with every append made after it was cut (2026-12-10)
 
 Two patches in twenty minutes failed on this and neither one was stale in its code. A section appended at the end of

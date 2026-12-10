@@ -1,0 +1,241 @@
+{
+ "_note": "Neo-Spacian Glow Moss (3240): attack or attacked, the opponent draws 1 and the drawn card's type picks the arm. The Trap arm and the Spell arm are measured through attack_declare, which is the same dispatch the engine runs at declaration; the Monster arm needs the Battle Phase itself, because end_battle_phase refuses outside it, so that cell drives a real battle with ai_battle (act.card is the DEFENDER, turn_p the attacker's turn). deck_top forces the drawn card so the type is not left to the deck.",
+ "scenarios": [
+  {
+   "name": "3240 TRAP ARM: Glow Moss attacks, the forced draw is a Trap (2521), so the card changes to Defense Position",
+   "note": "The draw is asserted as a hand count (5 -> 6) and the position as zone byte +6: the fixture places Glow Moss in attack position (c 0), so a defense change has to move that byte. This is the cell that also measures the drawn-card read: 2521 is forced on top of p1's deck, and if the code read a different hand entry the arm taken would be a different one. The drawn card is 3169 Clay Charge rather than a filler trap: a filler id is already in every opening hand, so `hand.has` on one would prove nothing (the harness warns on exactly that).",
+   "hand": [
+    [
+     2521,
+     2521,
+     2522,
+     2522,
+     2521
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     3169
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3240,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.hand.has:3169": true,
+    "p0.zb.0.6": 3
+   }
+  },
+  {
+   "name": "3240 SPELL ARM (named gap made visible): the forced draw is a Spell (1027), so neither the Battle Phase ends nor the position changes - only the draw happens",
+   "note": "The Spell arm cannot be implemented here (no retarget primitive at declaration). This cell is the evidence for that sentence: with a Spell drawn, the draw happens and neither other arm fires, so the gap is one arm and not the whole card.",
+   "hand": [
+    [
+     2521,
+     2521,
+     2522,
+     2522,
+     2521
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3240,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.hand.has:1027": true,
+    "p0.zb.0.6": 2
+   }
+  },
+  {
+   "name": "3240 MONSTER ARM: a real battle with Glow Moss as the defender, the forced draw is a Monster (2603), so the Battle Phase ends before the attack resolves",
+   "note": "MEASURED 2026-12-10 on this tree: the ai_battle drive attacks a face-down defender with a 2300-ATK attacker and does NOT attack the same defender with a 1000-ATK one, so the attacker here is 37 (2300) - the rig control in probe_3240_rigdiag.json is the cell that proves the drive itself still declares. The phase key is NOT the assertion: the drive reaches M2 whether or not the card ends the Battle Phase (both arms read ph=4 at frame 0), so the evidence is the DRAW (the trigger fired) together with the defender still on the field and both LPs unchanged (the attack never resolved). ATTACK POSITION IS c 0: the first two versions put the AI's attacker at c 1 and it never declared, while the p20_flip_2603 control (attacker c 0) attacked in the same run - the attacker's own position was the difference, not the defender's.",
+   "hand": [
+    [
+     2521,
+     2521,
+     2522,
+     2522,
+     2521
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2603
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3240,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3240,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p1.hand.has:2603": true,
+    "p0.field.0": 3240,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "3240 ATTACKER ARM: Glow Moss itself attacks, the forced draw is a Monster (2555), so its own attack is called off",
+   "note": "The side the defender cells never measured: here negate_attack releases Glow Moss's OWN attack, so the question is whether the fix eats an attack it was not meant to touch. The board makes the two outcomes far apart: Glow Moss is 300 ATK and the defender is a face-DOWN 2603 (3300 DEF, the p20_flip_2603 precedent board), so an attack that resolves costs its controller 3000 LP and a called-off attack costs nothing. The draw is the proof the trigger fired at all (the opponent of Glow Moss draws, so p0's hand goes 5 -> 6), because a rig that never declared would also leave both LPs at 8000. The hand assertion is on the drawn card's id, not the count: the opening draw had already put p0 at 6 before the act, which is what the first version of this cell got wrong (asserted 6, measured 7).",
+   "hand": [
+    [
+     2521,
+     2521,
+     2522,
+     2522,
+     2521
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2603,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 3240,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 2603,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.field.0": 2603,
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}

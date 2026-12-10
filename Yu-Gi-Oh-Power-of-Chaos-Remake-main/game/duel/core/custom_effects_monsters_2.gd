@@ -37,6 +37,10 @@ const IDS: Array[int] = [
 	# pick 1 monster, destroy it and burn 500 if my biggest ATK covers it, otherwise take 500. Same clause on both
 	# cards, one code path, so a divergence between them cannot happen by accident.
 	3244, # Neo-Spacian Grand Mole: Damage Step, return both itself and the monster it battles to the hand
+	3240, # Neo-Spacian Glow Moss: attack or be attacked, the opponent draws 1 and the drawn card's type picks
+	# the arm (Monster ends the Battle Phase, Trap changes this card to Defense Position, Spell is a NAMED GAP: no
+	# retarget primitive at declaration). The draw and the type read are measured; the Monster arm needs BOTH
+	# negate_attack and end_battle_phase, see the arm's own note.
 	2800, 2803, 2805, 2811, 2812, 2813, 2814, 2816, 2817, 2818,
 	2819, 2820, 2822, 2823, 2826, 2833, 2835, 2836, 2839, 2840,
 	2841, 2842, 2843, 2844, 2847, 2848, 2849, 2850, 2854, 2855,
@@ -3236,6 +3240,53 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 					if sn_z >= 0:
 						# "and if you do, it cannot be destroyed by battle": the flag on_damage_calc and the destroy path read.
 						CustomDuelOps.set_zflag_net(duel, sn_p, sn_z, "indest_battle", true))
+	# Neo-Spacian Glow Moss (3240): "If this card attacks or is attacked: Your opponent draws 1 card and shows it, then,
+	# based on its type apply this effect. Monster: End the Battle Phase of this turn. Spell: If this card is attacking,
+	# you can change it to a direct attack instead. Trap: Change this card to Defense Position."
+	# The trigger fires on either side of the battle, and the DRAW is not optional and sits behind no prompt: it happens
+	# before the type is known. The card the type is read from is the TOP OF THE DECK, read BEFORE the draw: MEASURED
+	# 2026-12-10, draw() does not put the card in the hand pile until a later frame, so a read of the hand after the call
+	# found nothing while the after-state showed the hand grown by one. Each cell forces that top card, so the arm that
+	# runs is the forced one and the read is measured rather than assumed. The Spell arm is a NAMED GAP: at declaration
+	# the attack already names a target, and this tree has no retarget primitive, so "change it to a direct attack" cannot
+	# be done from here without inventing a battle state the engine does not have. The Spell cell asserts the draw and
+	# that neither other arm fired.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		for gm_p in [atk_p, def_p]:
+			var gm_z: int = atk_z if gm_p == atk_p else def_z
+			if gm_z < 0 or gm_z >= 5:
+				continue
+			if CustomDuelOps.zone_id(duel, gm_p, gm_z) != 3240:
+				continue
+			# "if this card attacks or is attacked" - it has to be a battle against a monster, so when Glow Moss is the
+			# attacker there must be a defender in a monster zone; when it is the defender the attacker is that zone.
+			if gm_p == atk_p and not (def_z >= 0 and def_z < 5 and CustomDuelOps.zone_idx(duel, def_p, def_z) != 0):
+				continue
+			var gm_opp: int = 1 - gm_p
+			var gm_zc: int = gm_z
+			# The card the type is read from is the TOP OF THE DECK, read BEFORE the draw. MEASURED 2026-12-10: draw()
+			# here does not put the card in the hand pile until a later frame, so every read that looked at the hand
+			# after the call found nothing - the last-entry read and the before/after difference read both came back
+			# empty (DIAG drawn_idx=0 raw=0 while the after-state showed the hand at 6). The deck top is the card the
+			# draw will take, and it is readable in the same frame.
+			var gm_i: int = 0
+			if CustomDuelOps.pile_count(duel, gm_opp, CustomDuelOps.LOC_DECK) > 0:
+				gm_i = CustomDuelOps.pile_idx(duel, gm_opp, CustomDuelOps.LOC_DECK, 0)
+			CustomDuelOps.draw(duel, gm_opp, 1)
+			if gm_i == 0:
+				continue
+			if CustomDuelOps.is_monster(duel, gm_i):
+				# MEASURED 2026-12-10: end_battle_phase alone returns TRUE (phase was BP) and the attack STILL resolves -
+				# Glow Moss destroyed, 2000 to its controller. The phase change does not retract a battle the engine has
+				# already committed; negate_attack is the primitive that releases the attacker (0x35) and closes the
+				# battle (0x37), and the facility's own comment at custom_duel_ops.gd:2327 says the two belong together:
+				# "after negate_attack the opponent can declare a second attack in the same Battle Phase". Ending the
+				# Battle Phase is what makes the negation stick for the rest of the turn, so the arm issues both.
+				CustomDuelOps.negate_attack(duel, gm_p, atk_p, atk_z)
+				CustomDuelOps.end_battle_phase(duel, gm_p)
+			elif CustomDuelOps.is_trap(duel, gm_i):
+				CustomDuelOps.change_position(duel, gm_p, gm_zc, 1)
+
 	return true
 
 
