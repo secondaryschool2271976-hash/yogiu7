@@ -13,7 +13,7 @@
     []
    ],
    "act": {
-    "p": 1,
+    "p": 0,
     "card": 3690,
     "loc": "st",
     "kind": "native_destroy",
@@ -21,8 +21,10 @@
    },
    "expect": {
     "p0.deck.has:3690": true,
-    "p0.grave.has:3690": false
-   }
+    "p0.grave.has:3690": false,
+    "p0.hand.count": 7
+   },
+   "note": "CORRECTED 2026-12-10: the act destroyed p1 zone 5 while 3690 is Set at p0 zone 5, so it hit an empty zone and the cell read UNMEASURED - its two keys (not in the Deck, not in the Graveyard) held before the act. native_destroy passes act.p straight to f54e250 (duel_harness.gd:5393), so the zone has to name the side that holds the card. Now p0 z5. p0.hand.count is in the expect because the draw is the delta this cell can show (6 -> 7); the shuffle keys alone are both true on the setup board, which is what made the hollow version look unmeasured rather than wrong."
   },
   {
    "name": "3690 RED-BEFORE (expect_fail): the same destruction applied to a different Set trap, so 3690 never reaches the Deck",
@@ -37,7 +39,7 @@
     []
    ],
    "act": {
-    "p": 1,
+    "p": 0,
     "card": 2791,
     "loc": "st",
     "kind": "native_destroy",
@@ -47,7 +49,8 @@
     "p0.deck.has:3690": true
    },
    "expect_fail": true,
-   "allow_open_prompt": true
+   "allow_open_prompt": true,
+   "note": "CORRECTED 2026-12-10: the act destroyed p1 zone 5 while 3690 is Set at p0 zone 5, so it hit an empty zone and the cell read UNMEASURED - its two keys (not in the Deck, not in the Graveyard) held before the act. native_destroy passes act.p straight to f54e250 (duel_harness.gd:5393), so the zone has to name the side that holds the card. Now p0 z5."
   }
  ]
 }
