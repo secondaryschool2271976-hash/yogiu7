@@ -49,6 +49,9 @@ const PANEL_INSET := 4.0        # aire entre las filas y el borde interior del p
 const ROW_TOP := 82.0             # primera fila bajo la cabecera del panel
 const ROW_PITCH := 43.0
 const CONTROL_X := 240.0          # columna de valores, alineada en todas las filas
+const PILL_H := 29.0              # alto del control de una fila
+const FOOTER_ROOM := 40.0         # pie del panel bajo la ultima fila: filete y linea de estado
+const ROW_AIR := 10.0             # aire minimo entre la ultima fila y el filete del pie
 const KEY_STEP := 0.01            # one percent per key press (ui_left / ui_right)
 const SLIDERS := 3                # row 0 = music, row 1 = voices, row 2 = effects; selectors start after them
 const ASPECT_HINT_PITCH := 24.0   # aire extra bajo la fila del modo para su linea de aviso
@@ -276,12 +279,23 @@ func _base_pitch() -> float:
 	return 30.0 if _mobile_controls() else 31.0
 
 
+## Paso de fila. `over` se mide contra el alto que el panel acaba teniendo y contra las filas que se
+## dibujan, no contra el contenido nominal: el nominal cuenta el pie y el relleno como si fueran
+## filas, asi que en un lienzo de 600 de alto apretaba el paso sin que hiciera falta. El pie se ancla
+## al borde del panel, de modo que cuando el lienzo lo recorta sube hasta tocar la ultima fila; por
+## eso se descuenta ROW_AIR antes de repartir el sobrante entre las filas.
 func _row_pitch() -> float:
 	var base := _base_pitch()
-	var over := _panel_content_height() - _panel_max_height()
+	var room := minf(_panel_content_height(), _panel_max_height()) - FOOTER_ROOM
+	var over := _rows_bottom_at_base() + ROW_AIR - room
 	if over <= 0.0:
 		return base
 	return base - over / float(_last_row() + 1)
+
+
+## Borde inferior de la ultima fila si el paso fuera el base.
+func _rows_bottom_at_base() -> float:
+	return _row_top() + float(_last_row()) * _base_pitch() + ASPECT_HINT_PITCH + (_base_pitch() - 6.0)
 
 
 func _mobile_controls() -> bool:
@@ -389,7 +403,10 @@ func _row_rect(row: int) -> Rect2:
 func _control_rect(row: int) -> Rect2:
 	var line := _row_rect(row)
 	var x := _panel_rect().position.x + _control_x()
-	return Rect2(x, line.get_center().y - 14.5, line.end.x - PANEL_INSET - x, 29)
+	# El alto se capa al paso: si el paso baja de 29 dos pastillas seguidas se solapan (28.875 en el
+	# movil a 540 daba -0.125). A paso base devuelve 29 y no cambia nada.
+	var h := minf(PILL_H, _row_pitch() - 1.0)
+	return Rect2(x, line.get_center().y - h / 2.0, line.end.x - PANEL_INSET - x, h)
 
 
 func _slider_rect(row := 0) -> Rect2:

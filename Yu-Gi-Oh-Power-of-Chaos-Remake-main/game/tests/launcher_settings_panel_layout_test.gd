@@ -154,6 +154,24 @@ func _run() -> void:
 			width > 0.0 and 36.0 + width <= column,
 			"%.1f ends at %.1f, column starts at %.1f" % [width, 36.0 + width, column])
 
+	# 0043: el paso de fila no puede bajar del alto de la pastilla. En un lienzo de 540 el paso
+	# apretado dejaba dos pastillas seguidas solapadas 0.125 px en el movil (28.875 contra 29), y el
+	# pie ya no se cuenta como filas: el paso base entra sin apretar en 540 y en 560.
+	for spec in [[540, 600], [560, 600], [720, 1280], [1280, 1024]]:
+		root.size = Vector2i(spec[0], spec[1])
+		root.content_scale_size = Vector2i(spec[0], spec[1])
+		await process_frame
+		await process_frame
+		var pitch: float = controls._row_pitch()
+		var box_h: float = controls._control_rect(0).size.y
+		var gap: float = controls._control_rect(1).position.y - controls._control_rect(0).end.y
+		print("ROW GAP %dx%d %s pitch=%.3f h=%.3f gap=%.3f" % [spec[0], spec[1],
+			"mobile" if mobile else "desktop", pitch, box_h, gap])
+		_check("%dx%d: the row gap stays positive" % [spec[0], spec[1]], gap > 0.0, "%.3f" % gap)
+		if spec[0] >= 720:
+			_check("%dx%d: the pitch is still the base pitch" % [spec[0], spec[1]],
+				is_equal_approx(pitch, controls._base_pitch()), "%.3f" % pitch)
+
 	if had:
 		save.data["pre_unlock"] = kept
 	else:
