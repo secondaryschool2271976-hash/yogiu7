@@ -415,7 +415,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -709,10 +709,10 @@ func _probe_capabilities() -> void:
 ## ("expect_ids_dead:1234") is only null-checked, because its value shape is the fixture's business.
 func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var bad: Array = []
-	var dict_keys := ["expect", "expect_declare", "expect_pump", "expect_refused", "expect_a", "expect_b"]
+	var dict_keys := ["expect", "expect_declare", "expect_pump", "expect_refused", "expect_a", "expect_b", "expect_row_cards"]
 	var can_keys := ["expect_can"]  # the corpus writes this as a bool (284 sites, 60 files); an object is also accepted
 	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
-	var num_keys := ["expect_baseline_atk", "expect_guards", "expect_list_closed"]
+	var num_keys := ["expect_baseline_atk", "expect_guards", "expect_list_closed", "expect_list_pick_closed"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
 	var str_keys := ["expect_noclaim_class"]
 	for sc: Dictionary in parsed.get("scenarios", []):
@@ -3700,7 +3700,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			_guard_raise("harness-scenario-s-has-unread-key")
 			failures += 1
@@ -12423,7 +12423,7 @@ func _count_declared(sc: Dictionary) -> void:
 	# (_asserted_claim) and charges a failure. Not counting it here made every expect_fail cell report a COVERAGE
 	# NEGATIVE - declared N, evaluated N+1 - measured on armed10_list_cancel.json, 4 of 4 cells. forbid_prompt_options
 	# is the same shape: the pump reads it as a claim on the window.
-	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered", "expect_fail", "forbid_prompt_options", "expect_list_closed"]:
+	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_list_pick_closed"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
 				for kk in (sc[k] as Dictionary).keys():
@@ -14318,6 +14318,80 @@ func _check_list_closed(duel, sc: Dictionary) -> void:
 	_check_num("list_close_choice", _want, int(_got_v) if _got_v != null else -1)
 
 
+## expect_row_cards: the card id each list window's picked row HELD, keyed by window index (0-based, in the order the
+## windows opened), asserted against the id the SCENARIO declares.
+##
+## Deliberately NOT compared against the LIST ENTRIES line. A reader that resolves the row through the wrong table
+## prints a real-looking card - the custom branch of _list_row_card printed 1504 for a row that held 1003 - and a claim
+## that compared the two log lines would go green when both were wrong in the same way. The declared id comes from the
+## cell, so this fails when the LINE is wrong even when the board is right.
+func _check_row_cards(sc: Dictionary) -> void:
+	if not sc.has("expect_row_cards"):
+		return
+	var want: Variant = sc["expect_row_cards"]
+	if not (want is Dictionary):
+		print("  !! expect_row_cards must be an object of window index -> card id, e.g. {\"0\": 2984}; got %s. Charged as an instrument fault, not a card result." % type_string(typeof(want)))
+		guard_failures += 1
+		_instrument_guards += 1
+		return
+	var got: Array = []
+	for _e in _prompt_log:
+		var _d: Dictionary = _e
+		if str(_d.get("k", "")) == "list" and _d.has("row_card"):
+			got.append(int(_d.get("row_card", -1)))
+	if got.is_empty():
+		print("  !! ROW CARD NOT REACHED: expect_row_cards is declared, but no list pick was logged in this cell, so no line printed a row_card to compare. Drive a list window (list_picks / act.answers / steps list_ans) or drop the claim.")
+		guard_failures += 1
+		_instrument_guards += 1
+		return
+	for _k in (want as Dictionary).keys():
+		var _ix: int = int(str(_k))
+		if _ix < 0 or _ix >= got.size():
+			print("  !! ROW CARD WINDOW %d: expect_row_cards names that window, but this cell logged %d list pick(s). The index is the window's order, so the first run prints the count to fix it - charged rather than matched to whatever was there." % [_ix, got.size()])
+			guard_failures += 1
+			_instrument_guards += 1
+			continue
+		_check_num("row_card[%d]" % _ix, int((want as Dictionary)[_k]), int(got[_ix]))
+
+
+## expect_list_pick_closed: the value the LIST PICK LINE reports for the newest list window, asserted as a claim.
+##
+## The LINE, not duel.list_close_choice: a line that prints a placeholder must fail here even when the engine recorded
+## the right value, because the line is what a lane reads as evidence. It only carries a real number under
+## `list_close_capture`, so a cell declaring the claim without that key is charged for the missing measurement rather
+## than compared against the placeholder.
+func _check_list_pick_closed(sc: Dictionary) -> void:
+	if not sc.has("expect_list_pick_closed"):
+		return
+	if not bool(sc.get("list_close_capture", false)):
+		print("  !! LIST PICK CLOSED NOT CAPTURED: expect_list_pick_closed is declared without \"list_close_capture\": true, so the line can only print the placeholder -1. That is a missing measurement, not a card result.")
+		guard_failures += 1
+		_instrument_guards += 1
+		return
+	var _want: int = int(sc["expect_list_pick_closed"])
+	var _found: bool = false
+	var _v: int = -1
+	var _cap: bool = false
+	for _i in range(_prompt_log.size() - 1, -1, -1):
+		var _e2: Dictionary = _prompt_log[_i]
+		if str(_e2.get("k", "")) == "list" and _e2.has("closed"):
+			_found = true
+			_v = int(_e2.get("closed", -1))
+			_cap = bool(_e2.get("closed_captured", false))
+			break
+	if not _found:
+		print("  !! LIST PICK CLOSED NOT REACHED: expect_list_pick_closed=%d is declared, but no list window closed in this cell, so the line never printed a closed value." % _want)
+		guard_failures += 1
+		_instrument_guards += 1
+		return
+	if not _cap:
+		print("  !! LIST PICK CLOSED PLACEHOLDER: the line printed closed=%d marked NOT CAPTURED, so it is not evidence. A claim on it cannot pass on a placeholder - the pump has to capture the close before this cell means anything." % _v)
+		guard_failures += 1
+		_instrument_guards += 1
+		return
+	_check_num("list_pick_closed", _want, _v)
+
+
 func _check_expect(duel, sc: Dictionary) -> void:
 	if _cell_over:
 		# A cell that blew its budget has no board to assert on. One named timeout beats a cascade of
@@ -14348,6 +14422,8 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		_live_seen = []
 	_judge_stall(duel)
 	_check_list_closed(duel, sc)
+	_check_row_cards(sc)
+	_check_list_pick_closed(sc)
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
 	for hck in ex.keys():
 		if str(hck).find(".hand.count") >= 0:
