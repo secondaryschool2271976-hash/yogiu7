@@ -6349,6 +6349,41 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var cret: int = eng.f53a400()
 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
 			_idle(duel, 3000)
+			# TICK AFTER (2026-12-10): a resolution queued with CustomDuelOps.after_queue is drained by exactly one
+			# thing - CustomCardEffects.on_phase_tick -> _on_phase_tick_inner -> run_after_queue (custom_duel_ops.gd:314,
+			# two call sites in the tree, custom_card_effects.gd:851 and joey_port_zh.gd:194). Idling frames cannot
+			# reach it, which is why a card's queued optional prompt is still closed when this act returns no matter how
+			# many idle budgets a lane retries. `tick_after` drives the phase advance the player makes next, so the
+			# window opens inside the act boundary and a cell can answer it.
+			if bool(act.get("tick_after", false)):
+				var tap: int = int(act.get("tick_p", p))
+				var taph: int = int(act.get("tick_phase", CustomDuelOps.PHASE_EP))
+				print("  CACT TICK before phase=%d ui_pending=%s" % [taph, str(duel.ui_pending).substr(0, 160)])
+				CustomCardEffects.on_phase_tick(eng, tap, taph)
+				_idle(duel, 3000)
+				print("  CACT TICK after  ui_pending=%s dialog_open=%s" % [str(duel.ui_pending).substr(0, 160), str(duel.dialog_open).substr(0, 160)])
+				# The window that opens at the tick is the card's own optional trigger. Answer it here, inside the
+				# boundary, from the same declared answers the rest of the act uses - otherwise the cell ends with the
+				# prompt open and the harness answers it at cell end, which is the reading the corpus lane could not
+				# get past.
+				for _tk in 6:
+					if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.ui_pending.is_empty():
+						break
+					if _answer_open_picker(duel, eng, sc, act, "CACT TICK"):
+						_idle(duel, 1500)
+						continue
+					var tdecl: Array = sc.get("answers", act.get("answers", []))
+					var ta: int = int(act.get("answer", 1))
+					if typeof(tdecl) == TYPE_ARRAY and not tdecl.is_empty():
+						if _ans_used < tdecl.size():
+							ta = int(tdecl[_ans_used])
+						else:
+							ta = int(tdecl[tdecl.size() - 1])
+					_ans_used += 1
+					print("  CACT TICK answer #%d -> %d" % [_tk + 1, ta])
+					_answer(duel, ta)
+					_idle(duel, 2500)
+					print("  CACT TICK answered ui_pending=%s dialog_open=%s" % [str(duel.ui_pending).substr(0, 120), str(duel.dialog_open).substr(0, 120)])
 			for bz in act.get("bytes", []):
 				var bzp: int = int(bz.get("p", 0))
 				var bzz: int = int(bz.get("z", 0))
