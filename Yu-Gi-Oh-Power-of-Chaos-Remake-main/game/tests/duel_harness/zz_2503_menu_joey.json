@@ -1,0 +1,11 @@
+{"scenarios": [
+ {"name": "2503 JOEY MENU CONTROL: Sphere Mode in hand with three monsters on MY OWN side - the card must be offerable, so the instrument is known to work",
+  "note": "Control for the cell below. Joey's hand menu is f5aab90 (duel/joey/joey_port_u.gd:214-270); its threshold at :250 counts f56a200(p, ...), the summoning player's own monsters, so three of mine must satisfy the 3-Tribute requirement and set bit 1. If this cell is not 0x1 then a 0x0 below proves nothing about either side. Joey maps the acting player to engine player 1, so the hand is player 1's and the field is jplace p:1.",
+  "hand": [[], [2503]], "jplace": [{"p": 1, "card": 81, "zone": 0}, {"p": 1, "card": 81, "zone": 1}, {"p": 1, "card": 81, "zone": 2}],
+  "act": {"p": 1, "card": 2503, "loc": "hand", "kind": "joey_menu", "phase": 2, "expect_mask_has": [1]}},
+
+ {"name": "2503 JOEY MENU: three monsters on the OPPONENT's side and none of mine - Core offers this board, does Joey?",
+  "note": "The measurement. Sphere Mode's text is '3 Tributes from either side of the field'. Core counts the opponent's monsters for this card (duel_port_n.gd:1169-1174) and its mask reads 0x1 on this exact board (zz_2503_menu_core.json). Joey's gate counts only f56a200(p, ...) and `grep -rn 'tribute_any_side|2503' duel/joey/` returns nothing, so this cell is expected to read 0x0 - the card is never offered.",
+  "hand": [[], [2503]], "jplace": [{"p": 0, "card": 81, "zone": 0}, {"p": 0, "card": 81, "zone": 1}, {"p": 0, "card": 81, "zone": 2}],
+  "act": {"p": 1, "card": 2503, "loc": "hand", "kind": "joey_menu", "phase": 2, "expect_mask_has": [1]}}
+]}

@@ -247,7 +247,14 @@ func f5aab90(p: int, card: int) -> int:
 		if f56a000(p) == 0:
 			return _ju_error(p, 0xb, result)
 	else:
-		if _s32(f56a200(p, 0xffffffff)) < ((1 if CustomCardEffects.has_god_slime(self, p) else 3) if req_ns == 3 else 5 if req_ns == 5 else 1 if (level <= 6 or req_ns == 1) else 2):
+		var trib_avail := _s32(f56a200(p, 0xffffffff))
+		# The Winged Dragon of Ra - Sphere Mode (2503) asks "3 Tributes from either side of the field", so the board it
+		# needs is not the board p controls: f56a200 counts only the monsters p controls and reads 0 with three
+		# monsters sitting on the other side. Core adds the opponent's count for this card (duel_port_n.gd:1169-1174);
+		# this is the same question asked of Joey's count, and no other card is in TRIBUTE_ANY_SIDE_IDS.
+		if CustomCardEffects.tribute_any_side(self, p, raw_ns_early):
+			trib_avail += _s32(f56a200(1 - p, 0xffffffff))
+		if trib_avail < ((1 if CustomCardEffects.has_god_slime(self, p) else 3) if req_ns == 3 else 5 if req_ns == 5 else 1 if (level <= 6 or req_ns == 1) else 2):
 			return _ju_error(p, 0, result)
 		if f5aab30(p, 0) == 0:
 			return _ju_error(p, 0xb, result)
