@@ -534,6 +534,17 @@ Two coverage blind spots, found 2026-12-10, both instrument facts and not card f
   idles. A second attack from inside the Battle Phase is legal in the game and no op can declare one, so a card whose
   clause needs one cannot be measured by this rig at all: 3704's second attack is unmeasured for this reason, and it is
   not red.
+
+**A staging key that does not fire in your act kind measures nothing, and it looks identical to a dead card.** The
+scenario-level `mill` key is read in the `mill` block, which the `kind: joey_net` act runs over its two engines
+`[ea, eb]`. In a single-duel `st_native` act that block never runs, so `"mill": 1` does nothing, the card never leaves the
+deck, and the cell's red is the fixture rather than the card. Measured 2026-12-10 on 3187 Shadow Mist. What the tell
+looks like: the cell declared two claims, the one about where the card should BE (the HERO added to the hand) failed,
+and so did the one about where the card should have LEFT FROM (the graveyard). A dead staging key usually shows up in
+the assertion about where the card ISN'T, because nothing moved at all, so read that assertion first when a red makes no
+sense. The arm that works for a card sent to the GY is the `send_gy` STEP op (`CustomDuelOps.send_zone_to_gy`,
+the engine's own send route and not `destroy_zone`), which is also the arm the printed text asks for when it says "sent
+to the GY" rather than "destroyed".
 - **A 300-frame attack step does not finish inside a 100 s call under llvmpipe.** Reported by the corpus lane,
   2026-12-10, on the sweep files: the step runs past the per-call cap, the file comes back with no CELL line, and that
   reads as a hang rather than as a slow cell. Run one file per call and treat a missing CELL line as unmeasured.
