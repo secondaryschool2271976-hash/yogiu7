@@ -123,8 +123,15 @@ static func _score(outcome: int, pool: String) -> void:
 	var before: int = RankedStore.points(pool)
 	var after: int = RankedStore.apply_outcome(outcome, pool, persist)
 	if is_instance_valid(Online):
-		var sign := "+" if after >= before else "-"
-		Online.show_top_notice("%s: %d (%s%d)" % [notice_label(pool), after, sign, absi(after - before)], 5.0)
+		var delta: int = after - before
+		# No delta, no parenthetical: a loss at the zero floor moves nothing, and "(+0)" on the screen where
+		# the player has just lost reads like a reward. A sign flip would print "-0", the same odd string on
+		# the same screen, so the parenthetical is dropped instead.
+		if delta == 0:
+			Online.show_top_notice("%s: %d" % [notice_label(pool), after], 5.0)
+		else:
+			var sign := "+" if delta > 0 else "-"
+			Online.show_top_notice("%s: %d (%s%d)" % [notice_label(pool), after, sign, absi(delta)], 5.0)
 
 
 ## The notice names the board when it is the sandbox one, so a player never mixes the two.
