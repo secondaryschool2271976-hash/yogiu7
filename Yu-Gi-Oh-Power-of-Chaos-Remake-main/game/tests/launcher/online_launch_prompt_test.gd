@@ -29,7 +29,7 @@ func _run() -> void:
 	Online.force_launch_prompt = true
 	var launcher: Node = load("res://scenes/launcher/launcher.gd").new()
 	get_tree().root.add_child(launcher)
-	await process_frame
+	await get_tree().process_frame
 	var prompt: Node = launcher.get("_online_launch_prompt")
 	_check("forced headless launcher creates prompt", is_instance_valid(prompt))
 	if not is_instance_valid(prompt):
@@ -54,9 +54,9 @@ func _run() -> void:
 	if is_instance_valid(no_button):
 		no_button.emit_signal("pressed")
 	_check("pressing لا leaves session answer false", Online.play_online_this_session == false, str(Online.play_online_this_session))
-	await process_frame
+	await get_tree().process_frame
 	launcher.call("_show_online_launch_prompt")
-	await process_frame
+	await get_tree().process_frame
 	prompt = launcher.get("_online_launch_prompt")
 	buttons = _collect(prompt, "Button") if is_instance_valid(prompt) else []
 	yes_button = null
