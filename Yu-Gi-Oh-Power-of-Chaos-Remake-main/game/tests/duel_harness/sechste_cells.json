@@ -145,7 +145,7 @@
   },
   {
    "name": "SEC-B-CONTROL (green): the same activation with the once-per-turn slot already spent (hopt_seed) -> nothing is milled, so the 2 cards in SEC-B are the effect and not the activation.",
-   "note": "Control that removes the card instead of the board: hopt_seed writes the same store mark_hopt writes for slot 1, so the clause refuses and the count stays 0 on an identical board. The activation opens the engine Yes/No dialog (Activate the effect of ...?), and Duel.answer_dialog reads 1 as Yes and anything else as No, so the cell declares answers [1]; without it the engine answered No and the cell measured a decline. Declared allow_static_expect: the claim is that the count does not move.",
+   "note": "Control for SEC-B: identical board and act, with hopt_seed writing the same store mark_hopt writes for slot 1, so the once-per-turn gate must refuse the activation. The claim is the refusal itself, asserted with expect_can:false; the old form asserted p1.grave.count 0, which is true before the act and therefore unwitnessable - the harness said so in its own verdict line. This asserts the gate, not the mill; SEC-B's count is what proves the mill.",
    "field": [
     [
      {
@@ -175,10 +175,7 @@
      1
     ]
    },
-   "expect": {
-    "p1.grave.count": 0
-   },
-   "allow_static_expect": true
+   "expect_can": false
   }
  ]
 }

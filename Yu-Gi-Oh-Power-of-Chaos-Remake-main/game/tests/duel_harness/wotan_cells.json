@@ -55,7 +55,7 @@
   },
   {
    "name": "WJ-A-CONTROL: the same activation with the attack-declare event removed is refused, so the Spell stays in hand and the card stays set.",
-   "note": "Control for clause 1: identical board and identical act, only the event removed from the ctx. The refusal is the printed trigger condition, so nothing may move. Declared allow_static_expect: this control claims the refusal, i.e. that nothing moves; the harness reads that as a static claim unless it is declared.",
+   "note": "Control for clause 1: identical board and act, only the attack-declare event removed, so the card must refuse. The claim is the refusal itself, asserted with expect_can:false; no board keys, because on a refused act every board key already holds before the act and the harness correctly refuses to count it.",
    "field": [
     [
      {
@@ -94,11 +94,7 @@
     "loc": "st",
     "z": 5
    },
-   "expect": {
-    "p1.hand.has:3053": true,
-    "p1.grave.has:3914": false
-   },
-   "allow_static_expect": true
+   "expect_can": false
   }
  ]
 }

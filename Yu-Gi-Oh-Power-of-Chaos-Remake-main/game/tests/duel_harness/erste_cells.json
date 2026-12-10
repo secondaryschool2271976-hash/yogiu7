@@ -40,7 +40,7 @@
   },
   {
    "name": "ERS-A-CONTROL (green): the same board and the same GY with Erste alone (no other Valkyrie) -> the clause is refused, ATK stays 1600 and nothing is banished.",
-   "note": "Gate control that removes the printed condition instead of the card: with no other Valkyrie under this player's control the effect must not be offered, so can_activate is false and nothing happens. Declared allow_static_expect: the claim IS that the number does not move (1600 stays 1600), which is what a refusal control has to say. The red half of this card's proof is measured separately, by deleting the resolver and re-running ERS-A.",
+   "note": "Control for ERS-A: identical board and GY with Erste alone, so the printed condition (another Valkyrie) is absent and the activation must be refused. The claim is the refusal itself, asserted with expect_can:false; the old form asserted the ATK staying 1600, which is true before the act. The red half of Erste's proof stays where it was: deleting the resolver and re-running ERS-A.",
    "field": [
     [
      {
@@ -66,11 +66,7 @@
     "z": 0,
     "settle": true
    },
-   "expect": {
-    "p0.atk.0": 1600,
-    "p1.banish.has:81": false
-   },
-   "allow_static_expect": true
+   "expect_can": false
   }
  ]
 }

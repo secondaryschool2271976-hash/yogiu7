@@ -1,8 +1,67 @@
 {
  "scenarios": [
   {
+   "name": "BH-A MUTANT: both of p1's monster zones emptied in memory (DuelMem.zone(1,0)=10561200 and zone(1,1)=10561348, low 12 bits), so the per-monster bonus cannot be paid and Brunhilde must read her printed 1800 instead of 2800",
+   "note": "The mutation control BH-A is only allowed to exist because of. Same board, same act, one shape of write: the two opponent monster zones cleared to empty, so the board the bonus is computed from no longer has any monster in it and the 2800 in BH-A cannot stand. It must go RED for BH-A to count as a measurement; if it reads GREEN the write did not empty the zones and BH-A is unmeasured again. Addresses are DuelMem.zone(1,0) and zone(1,1) from duel_mem.gd:147 (PLAYER 0xa11944, PLAYER_SIZE 0xd54, P_ZONES 0x18, ZONE_SIZE 0x94).",
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3904,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      2,
+      "clear",
+      4095
+     ],
+     [
+      10561348,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 30
+   },
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "allow_static_expect": true,
+   "expect_fail": true
+  },
+  {
    "name": "BH-A (green): Valkyrie Brunhilde gains 500 ATK for each monster the opponent controls. p1 has two face-up monsters -> 1800 + 1000 = 2800.",
-   "note": "Clause 2 of the printed card. The bonus is recomputed in modify_continuous from replicated board state, the same reader every other continuous ATK bonus uses. RED arm is BH-A-CONTROL: the same card with p1's zones empty must read 1800, so a flat 2800 cannot pass for a per-monster bonus. Declared allow_static_expect: the claim is the standing ATK value itself (measured 2300 = 1800 + 500 for the one monster p1 controls), which is a static claim; without the declaration the harness reads it as UNMEASURED.",
+   "note": "Clause 2 of the printed card: 500 ATK for each monster the opponent controls. p1 has two face-up monsters (3903 at z0, 3904 at z1), so 1800 + 2x500 = 2800. The bonus is recomputed in modify_continuous from replicated board state. Witnessed by BH-A MUTANT, which empties p1's two zones and goes RED reading the printed 1800. Declared allow_static_expect because the claim is the standing ATK value itself.",
    "hand": [
     [],
     []
@@ -40,11 +99,12 @@
     "kind": "hold",
     "frames": 30
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "BH-A MUTANT: both of p1's monster zones emptied in memory (DuelMem.zone(1,0)=10561200 and zone(1,1)=10561348, low 12 bits), so the per-monster bonus cannot be paid and Brunhilde must read her printed 1800 instead of 2800"
   },
   {
    "name": "BH-A-CONTROL (green): same card, opponent controls nothing -> plain 1800.",
-   "note": "Control for the per-monster bonus: the card alone reads its printed ATK. If this also read 2800 the bonus would not depend on the opponent's board. Declared allow_static_expect: the claim is the standing ATK value itself (measured 2300 = 1800 + 500 for the one monster p1 controls), which is a static claim; without the declaration the harness reads it as UNMEASURED.",
+   "note": "Control for the per-monster bonus: the card alone with p1's field empty reads its printed 1800, so a flat 2800 cannot pass for a per-monster bonus. Witnessed by the same BH-A MUTANT. Declared allow_static_expect because the claim is the standing ATK value itself.",
    "hand": [
     [],
     []
@@ -71,7 +131,8 @@
     "kind": "hold",
     "frames": 30
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "BH-A MUTANT: both of p1's monster zones emptied in memory (DuelMem.zone(1,0)=10561200 and zone(1,1)=10561348, low 12 bits), so the per-monster bonus cannot be paid and Brunhilde must read her printed 1800 instead of 2800"
   },
   {
    "name": "BH-B (green): the opponent's Spell (Dark Hole 335, engine native) resolves and Valkyrie Brunhilde is unaffected -> it is still on p0 zone 0, while the plain monster beside it is destroyed.",
