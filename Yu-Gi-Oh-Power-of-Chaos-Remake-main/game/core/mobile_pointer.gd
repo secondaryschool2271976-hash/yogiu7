@@ -390,6 +390,14 @@ func _input(event: InputEvent) -> void:
 				return
 			if event.index == _finger:
 				_finger = -1
+				# Where the finger is now, which is where the lift lands. A gesture that already
+				# dispatched a press and then left the slop is a drag, not a tap: the release has to
+				# land under the finger. _tap_point() answers the PRESS point, and with it the deck
+				# editor read the release back in the zone the drag started in - the card that was
+				# dragged to the collection never left the deck (a drop in its own zone is no drop),
+				# and the selection rectangle collapsed to zero width at the press point, erasing
+				# every mark the drag had just made.
+				_target = event.position
 				if _scrolling:
 					_scrolling = false
 					_scroll_kind = ""
@@ -412,7 +420,7 @@ func _input(event: InputEvent) -> void:
 							if is_instance_valid(Game._screen) and Game._screen.has_method("handle_mobile_card_tap"):
 								Game._screen.handle_mobile_card_tap(_scene_point(_tap_point()))
 						else: _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _tap_point())
-					else: _release(_tap_point())
+					else: _release(_tap_point() if _within_slop(_target) else _target)
 			return
 		if _cancel_btn.visible and _cancel_btn.get_global_rect().grow(6.0).has_point(event.position):
 			_cancel_finger = event.index
