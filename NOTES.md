@@ -1765,3 +1765,5 @@ cd /tmp/wtmerge/relay-server && PORT=8099 setsid nohup node server.js > /tmp/rel
 وبيطبع `[poc-online-relay] listening on 0.0.0.0:8099 (storage=json, google=false)` — يعني **مفيش قاعدة بيانات مطلوبة للـpairing** خالص؛ Postgres بتاع مسارات الحساب والحفظ بس. وبعد كده أي خلية بتشتغل بـ`--role=host` و`--role=guest` و`--relay=ws://127.0.0.1:8099` و`--codefile=<file>`. **الإصلاح الدائم المقترح:** السكربت يجرّب `../relay-server` بعدين جذر الريبو بعدين `$RELAY_SERVER_DIR`.
 
 **اللي لسه بره الدفتر:** هارنس ANSWERS trailer (مستني rebase)، ونص 265 في الست لغات + `common/bin/card_desceng.bin`، وAPK 1.4.5 من CI (run 48576958204، لسه queued وقت كتابة السطر ده).
+
+**والريلاي بيموت مع الساندبوكس:** أي `setsid nohup node server.js` بيتقفل لما الساندبوكس يعيد التشغيل، فلو حد بيسأل «أقدر أشغّل خلية أونلاين؟» الجواب أيوه، بس الريلاي لازم يتشغّل **في نفس الرن** اللي فيه الخلية، مش قبله بساعة. الأمر واحد: `cd /tmp/wtmerge/relay-server && PORT=8099 setsid nohup node server.js > /tmp/relay.log 2>&1 &` وبعده تأكد بـ`(echo > /dev/tcp/127.0.0.1/8099) && echo OPEN`.
