@@ -555,11 +555,19 @@ func f4052b0() -> int:
 		0:
 			m.set_u32(0x5aed08, m.u32(zone) & 0xfff)
 		1:
+			var victim := visual_card_index(p, z)
+			# The card this command destroys is named in the detail panel (5af76c+0x38, method +0x24) at
+			# the moment it is chosen, the same way 0x1e/0x71/0x72/0xa5/0xdf name theirs. It is presented
+			# for BOTH branches: with b&0xff set the card shatters and without it the card only flies to
+			# the Graveyard, and a card that leaves the field unnamed is the defect being fixed. Without
+			# this the panel keeps the previous card and a face-down victim is never identified at all.
+			if victim >= 0:
+				present("detail", {"card": f401a70(victim)})
 			if (cmd_b() & 0xff) != 0:
-				if visual_card_index(p, z) < 0:
+				if victim < 0:
 					finish()
 				else:
-					present("destroy_effect", {"p": p, "zone": z, "card": f401a70(visual_card_index(p, z))})
+					present("destroy_effect", {"p": p, "zone": z, "card": f401a70(victim)})
 		2:
 			f541cb0(DuelMem.MOVING_CARD, zone)
 			var source := animation_location(p, z, 0, m.u8(zone + 6))

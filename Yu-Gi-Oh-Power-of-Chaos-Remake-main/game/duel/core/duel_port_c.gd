@@ -1111,6 +1111,7 @@ func f548280() -> int:
 				return 0
 			next_step()
 		1:
+			var src_flags := m.u8(zone + 6)
 			f541cb0(DuelMem.MOVING_CARD, zone)
 			f541be0(p, z)
 			var entry := m.u16(DuelMem.MOVING_CARD)
@@ -1122,6 +1123,17 @@ func f548280() -> int:
 					animation_location(owner, DuelMem.LOC_HAND, m.u8(DuelMem.pl(owner) + DuelMem.P_HAND_N), f5450e0(owner) << 1)
 				present_card_motion(3, index, animation_location(p, 0, z, m.u8(zone + 6)), to,
 					"field_to_hand", {"p": p, "zone": z, "card": cid})
+				# Name the card in the detail panel only when its identity is already public: it was
+				# face up on the field, or the hand it reaches is the local player's own. A face-down
+				# opponent card going back to the opponent's hand stays unnamed - naming it would show
+				# the viewer a card the game is hiding from him, the opposite of the defect being fixed.
+				# TRIPWIRE: because of that predicate this event stream DIFFERS PER CLIENT by design.
+				# It is presentation only and must never be serialized - no online replay, spectator feed
+				# or reconnect may be rebuilt from duel.events, or the guest would replay a card it was
+				# correctly never shown.
+				var local_p: int = int(get("net_local_player")) if get("net_local_player") != null else 0
+				if (src_flags & 2) != 0 or owner == local_p:
+					present("detail", {"card": cid})
 			else:
 				present("field_remove", {"p": p, "zone": z})
 			next_step()
