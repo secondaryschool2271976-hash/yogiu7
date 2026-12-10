@@ -10963,11 +10963,17 @@ func _log_list_closed(v: int) -> void:
 ## A LIVE list window: count, pile loc, kind and row ids, read from the engine's own buffers rather than from
 ## _prompt_log. Returns -2 for "no window is open" so a caller can tell that apart from a real 0, which is the whole
 ## point: a reader that answers a plausible number when nothing is open turns every list cell green for free.
+## Where the answer came from, printed by _query beside every list read: "live" (the engine's list_open), "prompt" (a
+## Joey name list, which is an ask_optional dialog - custom_duel_ops.gd:5975 _open_optional_prompt with declare_mode
+## "list"), "prompt_refused" (a dialog that LOOKS like a list but was injected by the fixture) or "none".
+var _list_src := "none"
+
 func _list_live(duel, p: int, what: String, i: int = -1) -> int:
 	var lo = duel.get("list_open")
 	if lo == null or not (lo is Dictionary) or (lo as Dictionary).is_empty() or bool((lo as Dictionary).get("closing", false)):
-		return -2
+		return _list_prompt_live(duel, p, what, i)
 	var d: Dictionary = lo
+	_list_src = "live"
 	if d.has("p") and int(d.get("p", -1)) != p:
 		return -2
 	match what:
@@ -10984,6 +10990,47 @@ func _list_live(duel, p: int, what: String, i: int = -1) -> int:
 			if i >= int(engr.m.u16(0xa11924)):
 				return -1
 			return CustomDuelOps.raw_id(engr, engr.m.u16(0xa11624 + i * 4) & 0xfff)
+	return -2
+
+
+## THE JOEY ROUTE'S LIST IS A PROMPT, NOT A WINDOW (2026-12-10). ask_pile_card sends Joey down ask_pick
+## (custom_duel_ops.gd:6128-6144), which opens an ask_optional dialog with declare_mode "list" instead of the engine's
+## list_open, so a Joey pile pick is a name list and the reader has to read it there or not at all. listkind 2 marks this
+## shape, so no existing 0/1 claim changes meaning.
+##
+## THE DISTINCTION THIS ARM HAS TO KEEP, because a fixture can declare a dialog too: an ENGINE-opened list prompt is
+## _open_optional_prompt's dict (custom_duel_ops.gd:5975), which always carries callable `custom_yes`/`custom_no` and never
+## `response_prompt`; a fixture's `inject_dialog` arms duel.dialog_open itself with `response_prompt: true` (this file's
+## SYNTHETIC branch). A cell that injects its own list would otherwise read listkind 2 and look like it measured the Joey
+## route when it measured its own fixture, so an injected dialog is REFUSED here by name and the refusal is printed with
+## the source, not left in a note.
+func _list_prompt_live(duel, p: int, what: String, i: int = -1) -> int:
+	var dlg = duel.get("dialog_open")
+	if dlg == null or not (dlg is Dictionary) or (dlg as Dictionary).is_empty():
+		_list_src = "none"
+		return -2
+	var d: Dictionary = dlg
+	if str(d.get("declare_mode", "")) != "list":
+		_list_src = "none"
+		return -2
+	if bool(d.get("response_prompt", false)) or not (d.get("custom_yes") is Callable):
+		_list_src = "prompt_refused"
+		print("  LISTREAD prompt-list REFUSED (src=prompt_refused): this dialog was declared by the fixture (response_prompt=%s, custom_yes callable=%s), not opened by the engine - it is not a window and this read does not count" % [str(d.get("response_prompt", false)), str(d.get("custom_yes") is Callable)])
+		return -2
+	_list_src = "prompt"
+	var opts: Array = d.get("declare_options", []) if d.get("declare_options") is Array else []
+	match what:
+		"open": return 1
+		"kind": return 2
+		"count": return opts.size()
+		"loc":
+			# The dialog carries no pile loc: ask_pick builds labels from it and drops it. -1 is the honest answer, and
+			# the caller prints it as such rather than borrowing the loc of some other read.
+			return -1
+		"row":
+			# Labels are display names and the tokens stay inside ask_pick's closures, so a row's CARD ID is not
+			# readable on this shape. -1, not a label parsed into a number.
+			return -1
 	return -2
 
 
@@ -12154,7 +12201,7 @@ func _query(duel, q: String) -> Variant:
 		# source answered.
 		"listopen":
 			var lo_open: int = _list_live(duel, p, "open")
-			print("  LISTREAD p%d open -> %d (src=%s)" % [p, 1 if lo_open == 1 else 0, "live" if lo_open == 1 else "none"])
+			print("  LISTREAD p%d open -> %d (src=%s)" % [p, 1 if lo_open == 1 else 0, _list_src])
 			return 1 if lo_open == 1 else 0
 		"listkind":
 			var lo_kind: int = _list_live(duel, p, "kind")

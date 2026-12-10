@@ -186,6 +186,15 @@ The ones that decide a verdict most often:
   `p0.listcount` declared 3 instead of 2 printed `!! expected p0.listcount == 3.0, got 2` and the file exited 1, while
   the mutant and the negative control in the same run stayed GREEN. That inverted copy is a scratch file
   (`zz_listreader_inv.json`) and is not in the tree; the committed control is the three-cell file above.
+  **On the Joey route a pile pick is a NAME PROMPT, not a window, and a Joey cell must be written that way.**
+  `ask_pile_card` sends Joey down `ask_pick` (`custom_duel_ops.gd:6128-6144`), which opens an `ask_optional` dialog with
+  `declare_mode: "list"` instead of the engine's `list_open`; the Joey engine has no pile-view entry at all
+  (`duel_decl.gd:3000` declares `f571330` empty). So a Joey cell asserts `expect_prompt_options` and `answers`, never
+  `listopen`. The reader answers that prompt shape with `listkind` 2 and `src=prompt` in the log, `count` from
+  `declare_options`, and -1 for `loc` and `listrow.I` because the dialog carries no pile loc and the tokens stay inside
+  `ask_pick`'s closures. A dialog the FIXTURE declared (`inject_dialog`) is refused by name - `src=prompt_refused`, the
+  read returns -2 - because it carries `response_prompt` and no callable `custom_yes`, and a cell must not be able to
+  measure its own fixture and call it the route. `zz_arm_unit.gd` proves all three answers in one call without a duel.
 - `usable`, `canatk`, `canspecial`, `cannormal`, `canopd`, `canopt`, `canhopt` - the legality readers. These are what separate a refusal from an unplayable card: an effect that resolves off an illegal activation and an effect that never had a legal window look identical on the board.
 - `validated`, `known`, `events`, `turnno`, `tribreq`, `freezone` - the state readers: whether the engine accepted the command, what the harness has seen, whose turn and phase it is, what the summon costs, and whether a zone is free before the act rather than after.
 
