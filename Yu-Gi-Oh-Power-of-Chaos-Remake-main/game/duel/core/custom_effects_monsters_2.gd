@@ -808,8 +808,12 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 				return false
 			return not CustomDuelOps.collect_matching_zones(duel, _vclaws_pred()).is_empty()
 		3696: # Evil HERO Infernal Prodigy: from the hand while you control no monsters, in Attack Position. Clause 2
-			# (End Phase: draw 1 if it was Tributed this turn for a Tribute Summon of a HERO) is NOT implemented: the
-			# engine records the Tribute but nothing carries "tributed for a HERO Tribute Summon" to the End Phase.
+			# (End Phase: draw 1 if it was Tributed this turn for a Tribute Summon of a HERO) is NOT implemented, but the
+			# data it needs IS carried: last_tribute_ids in CustomDuelOps.state is noted before the Tributes reach the
+			# GY (duel_port_n._n_note_tributes / joey_port_u._ju_pay_tributes) and the kind == "tribute" branch of
+			# CustomEffectsMonsters1.on_summon_or_flip already reads it for 2709 Skull Knight #2. What is missing is a
+			# scheduled End-Phase read of that list, not the record. (It used to say nothing carries it; stale,
+			# corrected 2026-12-10 on bec28405.)
 			return loc == CustomDuelOps.LOC_HAND and _controls_no_monsters(duel, p)
 		3695: # Evil HERO Dead-End Prison: from the hand while you control a Fusion that must be Special Summoned with
 			# "Dark Fusion" (3666 Evil HERO Lightning Golem, 3653 Evil HERO Inferno Wing are the pool's two such Fusions),
@@ -845,9 +849,11 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			return _nw_materials(duel, p).size() == 2
 		3239: # Heroic Challenger - Morning Star: Special Summon this card from your hand while you control 2+ Warriors
 			# Clause 3 is NOT implemented: "If this card is in your GY and your LP are 500 or less: You can Special Summon
-			# this card, but negate its effects" needs a per-card negated-effects state this tree does not carry. That is the
-			# same missing primitive as 3251's Extra Deck restriction: whoever builds it unlocks both, so do not rediscover
-			# it per card. Named gap, not an assumption: no cell claims it.
+			# this card, but negate its effects" is NOT implemented, but the per-card negated state it needs EXISTS: the
+			# "negated" zone flag, read by the effect paths that honour it (CustomEffectsMonsters1:770 and :3181,
+			# CustomEffectsMonsters2:1095, :1109, :1192, :1363, :1375, :1388, and pruned in the enforce pass). Writing it
+			# on this summon is what is missing. (This note used to say the tree does not carry such a state; stale,
+			# corrected 2026-12-10 on bec28405.) The Extra Deck restriction in the next clause is a separate gap.
 			return loc == CustomDuelOps.LOC_HAND and _morning_star_warriors(duel, p) >= 2
 		3229: # Heroic Challenger - Assault Halberd: from the hand while the opponent controls a monster and you control none
 			return loc == CustomDuelOps.LOC_HAND \
@@ -4492,16 +4498,16 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 			# Rider first: "but banish it when it leaves the field". The flag is armed by the revive itself (see
 			# _execute_delayed "revive_drawhand"), so it is already set when this copy is sent here, whichever hook the
 			# engine calls first. The card is in the GY by the time this runs, so it is found and banished.
-			# NAMED GAP: "but banish it when it leaves the field" is NOT implemented. The flag this copy carries
-			# (drawhand_banish, set by the revive) is read here, but there is nothing to do with it: the engine's
-			# destroy route puts the card in the Graveyard AFTER this hook runs (measured: grave_count=0 and
-			# find_pile_index_by_id -1 at hook time, and the same again from after_queue), and no
-			# destination-redirect hook exists. The replacement entry point at custom_duel_ops.gd:2646
-			# (destruction_replacement_picks / replace_destruction) covers the other shape: a destruction
-			# PREVENTED by banishing from the Graveyard, not a destroyed card sent somewhere other than the GY.
-			# Implementing this means a zone flag consulted by destroy_zone/send_zone_to_gy so the copy goes to
-			# banish instead of the GY, which is a change to the engine's removal path and not to this card. Left as a gap rather than a banish that fires on the
-			# wrong card or a cell that asserts the wrong behaviour.
+			# NAMED GAP: "but banish it when it leaves the field" is NOT implemented, and the hook it needs EXISTS:
+			# CustomDuelOps.arm_banish_on_leave / banishes_on_leave_entry arm a destination redirect per (player,
+			# card id) that the write path (duel_prims.gd f544300) and the 0x79 removal handler both consult - 3709
+			# and 3256 already use it. What is missing is arming it for this copy; the engine's destroy route puts the
+			# card in the Graveyard AFTER this hook runs (measured: grave_count=0 and find_pile_index_by_id -1 at hook
+			# time, and the same again from after_queue), which is why the redirect cannot be done from here.
+			# (This note used to say no destination-redirect hook exists, and cited a custom_duel_ops.gd line that has
+			# since moved; both stale, corrected 2026-12-10 on bec28405.) The destruction-replacement entry
+			# (CustomDuelOps.destruction_replacement_picks / replace_destruction) covers the other shape: a
+			# destruction PREVENTED by banishing from the Graveyard, not a destroyed card sent elsewhere.
 			# The schedule is the card's own turn only (schedule_delayed_on_turn_of), because "the next Standby Phase"
 			# is the controller's, and a plain turn counter cannot tell whose Standby it is.
 			CustomDuelOps.schedule_delayed_on_turn_of(duel, CustomDuelOps.turn_number(duel) + 1, CustomDuelOps.PHASE_SP, p, 3709, "revive_drawhand", {})
