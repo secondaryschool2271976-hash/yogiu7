@@ -692,6 +692,10 @@ const _pf_skip_consumers := {
 var _pf_skip_pairs: Dictionary = {}   # "file :: scenario" the pre-flight rejected: never executed
 var _pf_skip_names: Dictionary = {}   # distinct scenario names among those, for the merged-run fallback
 var _pf_notes: Array = []
+## PF31: TRUE when this data pack has NO complete card-id source at all (the engine's two tables are not both
+## reachable AND the catalogs are not both loaded). PF12 then checks nothing, so a fixture naming an id the pack
+## does not carry is accepted and measures another board. That is a refusal of the run, not a warning.
+var _pf31_nosource := false
 var _pf_files_done: Dictionary = {}  # a file is validated once, even if the dir and --scenarios name it twice
 var _pf_cat: Dictionary = {}     # id -> category ("monster"/"spell"/"trap"), from both catalogs
 var _pf_cat_rows: Array = [0, 0]     # rows loaded per catalog: [0]=extra pack, [1]=base catalog
@@ -1825,8 +1829,13 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 		print("== PRE-FLIGHT CARD SOURCE catalogs, %d ids (engine tables not reachable: %s) - PF12 id-existence UNVERIFIED: the JSON catalogs are NOT the card table, so no cell is refused on them" % [_pf_cat.size(), _pf_engine_why])
 		_pf_notes.append("PF12 id-existence UNVERIFIED: the engine's two card tables are not both reachable. The JSON catalogs are not a substitute (extra_cards.json is the custom pack; arabic-cards.json is a translation table). No cell is refused on PF12 from that source; the run-time UNKNOWN CARD guard still fires and the pack-named count measures the gap.")
 	else:
-		print("== PRE-FLIGHT CARD SOURCE none (engine tables not reachable: %s; catalogs incomplete: pack=%d rows, base=%d rows): PF12 id-existence UNVERIFIED - nothing is rejected on PF12 and the run-time UNKNOWN CARD guard still fires" % [_pf_engine_why, _pf_cat_rows[0], _pf_cat_rows[1]])
-		_pf_notes.append("PF12 id-existence UNVERIFIED: no complete source (the engine's two tables are not both reachable, and the two catalogs are not both loaded). No fixture is rejected on PF12 - a half source is the bug this round fixed; the engine-side UNKNOWN CARD guard still fires at run time.")
+		# PF31 (2026-12-10): THIS WAS A WARNING AND IT IS NOW A REFUSAL. With no complete id source PF12 checks
+		# nothing, so a fixture naming a card this pack does not carry passes pre-flight, the deal drops the card,
+		# and the cell measures a board nobody declared - a green that cannot be told from a correct one. The
+		# catalogs branch above stays a warning on purpose (its sources exist and are named; this branch has none).
+		_pf31_nosource = true
+		print("== PRE-FLIGHT CARD SOURCE none (engine tables not reachable: %s; catalogs incomplete: pack=%d rows, base=%d rows) - PF31 REFUSES THIS RUN: PF12 id-existence would be UNVERIFIED, so every cell would be judged against a card table that does not exist" % [_pf_engine_why, _pf_cat_rows[0], _pf_cat_rows[1]])
+		_pf_notes.append("PF31 REFUSED: no complete id source (the engine's two tables are not both reachable, and the two catalogs are not both loaded), so PF12 id-existence is UNVERIFIED and no cell can be certified against this pack. Fix the data pack or pass --data with one that has common/db/cards.json + assets/cards/extra_cards.json.")
 	_pf_load_vocabulary()
 	_pf_load_token_ids()
 	if dir_path != "":
@@ -2188,6 +2197,13 @@ func _run() -> void:
 	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
 	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
 	# every file is a `cases` list. Both used to print a clean verdict and carry on. Both refuse now.
+	# PF31: no card table, no measurement. This refuses in BOTH modes (census and single-file), because the reason
+	# is the pack and not the walk: a single-file run on a pack with no table has exactly the same hole.
+	if _pf31_nosource:
+		printerr("!! PRE-FLIGHT REFUSED (PF31): this data pack has no complete card-id source, so PF12 id-existence is UNVERIFIED and a fixture naming a card the pack does not carry would pass pre-flight and measure another board. Nothing ran. Fix the pack (common/db/cards.json + assets/cards/extra_cards.json) or pass --data with one that has them.")
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(2)
+		return
 	if _pf_dir == "" and _pf_also == "":
 		print("== PRE-FLIGHT SKIPPED: no --preflight and no --scenarios, so no fixture was walked - this is not a census, and files=0 cells=0 above is the absence of a walk, not a clean one.")
 	if _argv_seen.has("preflight") and _pf_dir == "":

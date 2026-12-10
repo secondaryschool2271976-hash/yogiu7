@@ -1,0 +1,7 @@
+{"scenarios":[
+{"name":"PF12 probe: a fixture naming a card this pack does not carry must be REFUSED, not measured",
+ "hand":[[99999],[]],"grave":[[],[]],
+ "act":{"p":0,"card":99999,"loc":"hand","kind":"activate"},
+ "expect":{"p0.hand.has:99999":true},
+ "note":"Probe for the id-source rules. With a real pack this is refused by PF12 (99999 is not in the union of the engine's two tables). With no table at all the whole run is refused by PF31 before any cell runs - the two halves of the same rule: a named-unknown card is refused when the table is known, and the run is refused when no table is known."}
+]}
