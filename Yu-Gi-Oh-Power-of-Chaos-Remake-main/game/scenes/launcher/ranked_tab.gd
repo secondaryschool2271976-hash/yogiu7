@@ -19,6 +19,7 @@ var _is_current: Callable       # () -> bool, true while the ranked tab is the v
 var _card: VBoxContainer
 var _pool := RankedPoints.POOL_COMPETITIVE
 var _entries := {}                 # pool -> the relay's leaderboard entries, once fetched
+var _own_rows := {}                # pool -> the relay's `me` row (true position), when it sends one
 var _pool_buttons := {}            # pool -> Button, the two board buttons
 var _list: VBoxContainer
 var _footer: Label
@@ -223,7 +224,7 @@ func _select_pool(pool: String) -> void:
 	_sync_pool_buttons()
 	if _entries.has(p):
 		_render(rows_from_leaderboard(_entries[p], Online.player_id, Online.display_name,
-				RankedStore.record(_pool)))
+				RankedStore.record(_pool), int(_own_rows.get(p, {}).get("rank", 0))))
 		_set_status.call("", Color(1.0, 0.94, 0.72))
 		return
 	_render(_own_only_rows())
@@ -249,12 +250,18 @@ func _load() -> void:
 	var raw: Variant = board.get("entries", [])
 	if bool(board.get("ok", false)) and raw is Array:
 		entries = raw
+	# The endpoint answers the caller's own row separately, with the position it really holds on the
+	# whole board. Keep it: the entries are only the top of the list, so a position derived from them
+	# would put a player outside the top at the first place past the cut.
+	var own_val: Variant = board.get("me", null)
+	var own: Dictionary = own_val if own_val is Dictionary else {}
 	if not entries.is_empty():
 		_entries[pool] = entries
+		_own_rows[pool] = own
 		if pool == _pool:
 			_set_status.call("", Color(1.0, 0.94, 0.72))
 			_render(rows_from_leaderboard(entries, Online.player_id, Online.display_name,
-					RankedStore.record(pool)))
+					RankedStore.record(pool), int(own.get("rank", 0))))
 		return
 	# Older relay without the leaderboard endpoint: the players list, as the tab always did.
 	var res: Dictionary = await Online.fetch_players("", false)
@@ -310,7 +317,8 @@ static func rows_for(players: Array, own_id: String, own_name: String, own_point
 
 ## Rows from the relay's leaderboard entries (points and the ranked record at the top level, the
 ## shape their leaderboard uses). Own row as in rows_for().
-static func rows_from_leaderboard(entries: Array, own_id: String, own_name: String, own_record: Dictionary) -> Array:
+static func rows_from_leaderboard(entries: Array, own_id: String, own_name: String, own_record: Dictionary,
+		own_rank := 0) -> Array:
 	var players: Array = []
 	for e: Variant in entries:
 		if not (e is Dictionary):
@@ -328,7 +336,15 @@ static func rows_from_leaderboard(entries: Array, own_id: String, own_name: Stri
 				"best_streak": d.get("best_streak", 0),
 			},
 		})
-	return _decorate(rows_for(players, own_id, own_name, int(own_record.get("points", 0)), own_record), own_id)
+	var rows: Array = _decorate(rows_for(players, own_id, own_name, int(own_record.get("points", 0)), own_record), own_id)
+	# The relay's own row carries the position it holds on the whole board, ties included; the entries
+	# above it are only the top of that board. Without this the own row shows the place past the cut.
+	if own_rank > 0:
+		for r_val: Variant in rows:
+			if r_val is Dictionary and str((r_val as Dictionary).get("id", "")) == own_id:
+				(r_val as Dictionary)["rank"] = own_rank
+				break
+	return rows
 
 
 ## Adds the tier and the record to each row (tier from its points, record from the relay entry or
