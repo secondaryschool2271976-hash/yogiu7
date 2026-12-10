@@ -3021,7 +3021,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							if CustomDuelOps.free_monster_zone(duel, p) >= 0:
 								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false)))
 		2865: # Moisture Creature: 3-Tribute Summon -> destroy all opp S/T
-			if kind == "tribute" and bool(zf.get("tribute_3", false)):
+			# The clause fires on the LANDING that the optional third Tribute paid for, and the record of that choice is
+			# consumed here rather than read from a durable zone flag: a flag can outlive the summon it describes (a
+			# negated summon leaves it on a zone holding no 2865), and then a later two-Tribute summon into that zone
+			# would destroy the opponent's S/T with nothing paid. state["t2865"] is set by the 0x60 third pick, which
+			# only an answered offer reaches, and erased the moment it is used, so it cannot go stale.
+			if kind == "tribute" and bool(CustomDuelOps.state(duel).get("t2865", false)):
+				CustomDuelOps.state(duel).erase("t2865")
 				for zz in 5:
 					if CustomDuelOps.zone_idx(duel, opp, zz + 5) != 0:
 						CustomDuelOps.destroy_zone(duel, opp, zz + 5)

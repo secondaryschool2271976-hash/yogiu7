@@ -1350,6 +1350,15 @@ func _l_tribute_question(msg_addr: int, state: int, p: int) -> void:
 	f5417e0(m.u32(msg_addr))
 	if msg_addr == 0x5ad28c:
 		var req: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(m.u16(0xa13404)) & 0xffff)
+		# THE GATE IS 3 ON PURPOSE, AND LOWERING IT PRINTS BROKEN ENGLISH. _with_tribute_count
+		# (duel_dialog_text.gd:124-130) replaces the first "2" in the stock sentence and leaves the noun, so the
+		# numeral and the word are only in agreement for n >= 3. At req == 1 the English box would read "requires
+		# 1 Tributes"; at req == 2 the stock sentence already says two and needs no substitution. A one-Tribute
+		# monster does not reach this function at all: it is asked with message 1 (0x5ad288, the branch at :1455),
+		# and message 1 is the pack's singular sentence. Measured 2026-12-10, zz_1trib_prompt.json: one Tribute
+		# opens msg 1 (p0.dlgmsg.0 = 1, p0.dlghas.2 = 0), two Tributes open msg 2. The Arabic path does handle
+		# n == 1 and n == 2 ("تضحية واحدة" / "تضحيتين"), so if this gate ever moves it is the English digit pass
+		# that has to grow the same two branches first.
 		if req >= 3:
 			_dialog_tribs = req  # the stock text says "requires 2 Tributes"; Gods print 3, Exodia 5
 	f540d60(1, 0)
@@ -1451,6 +1460,36 @@ func f56e6e0(mode: int, alternate: int) -> int:
 								"Treat this Normal Summon as a Special Summon (Gilasaurus)?"),
 								gila_revive, func() -> void: pass)
 				return 0
+			# 2865 Moisture Creature: "You can Tribute 3 monsters to Tribute Summon (but not Set) this card. If
+			# Summoned this way: Destroy all Spells and Traps your opponent controls." The option is its OWN question,
+			# asked before the Tribute question starts, and the label is the card's own printed clause in the three
+			# languages the pack carries. A reused Tribute question with a third pick would make "two picked"
+			# indistinguishable from "declined the third", so the flag would be set by inference instead of by a
+			# recorded choice. ask_optional is fire-and-forget: the answer arrives after this resolution returns, so
+			# the callbacks carry the next step the same way Gilasaurus' gila_revive does - each one opens the
+			# ordinary Tribute question itself. Setting the key and returning without that leaves the summon at
+			# state 0 forever, which is exactly what the first run of this cell measured.
+			# `third_offer_asked` keeps a re-entered state 0 from asking a second time.
+			# A summon action starts here. Any record left by an earlier 2865 attempt that never reached its landing is
+			# dropped at this point, so it cannot be consumed by THIS summon: the record is set later in this same
+			# action (at the 0x60 third pick) and cannot be cleared after that, because the state leaves 0 for 0x61.
+			if (cards.id_of(index) & 0xffff) == 2865:
+				CustomDuelOps.state(self).erase("t2865")
+			if (cards.id_of(index) & 0xffff) == 2865 \
+					and not bool(CustomDuelOps.state(self).get("third_offer_asked", false)) \
+					and CustomDuelOps.count_monsters(self, p & 1) >= 3:
+				CustomDuelOps.state(self)["third_offer_asked"] = true
+				CustomDuelOps.ask_optional(self, p, CustomDuelOps.lang_text(
+						"يمكنك التضحية بـ 3 وحوش لاستدعاء هذه البطاقة بالتضحية.",
+						"Puedes Sacrificar 3 monstruos para Invocar esta carta por Sacrificio (pero no Colocarla).",
+						"You can Tribute 3 monsters to Tribute Summon (but not Set) this card."),
+						func() -> void:
+							CustomDuelOps.state(self)["third_tribute_offer"] = true
+							_l_tribute_question(0x5ad28c, 1, p),
+						func() -> void:
+							CustomDuelOps.state(self).erase("third_tribute_offer")
+							_l_tribute_question(0x5ad28c, 1, p))
+				return 0
 			if custom_tribs == 1 or (custom_tribs < 0 and level <= 6):
 				_l_tribute_question(0x5ad288, 10, p)
 				return 0
@@ -1506,9 +1545,22 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			return 0
 		6:
 			var tributes := m.u16(0xa13406)
-			if CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index) & 0xffff) == 3 \
+			# The third Tribute is wanted when the card's own requirement is 3 (the Gods), or when the player answered
+			# yes to 2865's optional three-Tribute Summon. The requirement is a static table lookup
+			# (normal_tribute_requirement: 3 for the Gods, 5 for 2574, -1 otherwise), not a per-summon value, so the
+			# answer cannot be written where the Gods' requirement lives.
+			# The `third_id == 2865` half of `third_opt` is LOAD-BEARING, not defensive. State outlives the summon it
+			# was set for, and not every way out of a Yes passes through the erase below: an exit that is neither this
+			# routing nor the 0x60 cancel leaves the key set. The id gate is what makes that residue harmless, so do
+			# not "simplify" it down to the bare bool - that reopens a free third Tribute for any card that inherits
+			# the key.
+			var third_id := cards.id_of(index) & 0xffff
+			var third_opt := third_id == 2865 and bool(CustomDuelOps.state(self).get("third_tribute_offer", false))
+			if (CustomCardEffects.normal_tribute_requirement_state(self, p, third_id) == 3 or third_opt) \
 					and not CustomCardEffects.is_god_slime_zone(self, (tributes >> 4) & 1, tributes & 7) \
 					and not CustomCardEffects.is_god_slime_zone(self, (tributes >> 12) & 1, (tributes >> 8) & 7):
+				if third_opt:
+					CustomDuelOps.state(self).erase("third_tribute_offer")
 				# Slifer, Obelisk, Ra, Wicked trio...: hace falta un tercer tributo (not when one of the two is God Slime).
 				m.set_u8(0xa1340d, 0x60)
 				return 0
@@ -1518,6 +1570,8 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			if cancel:
 				f464d20()
 				CustomDuelOps.state(self).erase("third_tribute")
+				CustomDuelOps.state(self).erase("third_tribute_offer")
+				CustomDuelOps.state(self).erase("t2865")
 				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if not _l_tribute_pick():
@@ -1528,6 +1582,10 @@ func f56e6e0(mode: int, alternate: int) -> int:
 				return 0
 			f465720(cur_p, cur_loc + cur_i)
 			CustomDuelOps.state(self)["third_tribute"] = {"p": cur_p & 1, "z": cur_i & 7, "idx": index & 0xfff}
+			# A second record of the same answer, consumed at on_summon_or_flip. state["third_tribute"] is read and
+			# cleared by the f57aca0 consumer before the landing hook runs (measured: empty at the hook), so the
+			# flag cannot be written from it there.
+			CustomDuelOps.state(self)["t2865"] = true
 			m.set_u8(0xa1340d, 0x61)
 			return 0
 		0x70:
