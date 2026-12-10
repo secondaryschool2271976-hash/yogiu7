@@ -1,0 +1,319 @@
+{
+ "scenarios": [
+  {
+   "name": "MUTANT for the CLAIM: the same board with p1 monster zone 0 cleared in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Poison Rose is not there and the same declaration resolves - Bubbleman dies and p1.lp reads 7200",
+   "note": "Mutation control for the CLAIM, and the reason the CLAIM is a measurement: same board, same act, one write that removes Poison Rose from p1 monster zone 0. Nothing else changes, so if the CLAIM's reading came from the board rather than from a constant, this cell must go RED - and it does, because the declaration now resolves on Bubbleman (p1.field.1 0, p1.lp 7200). Address from the existing mutant in bifrost_cells.json (DuelMem.zone(1,0)=10561200, low 12 bits, width 2, mask 4095).",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 2556,
+    "p0.field.0": 2555,
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "allow_static_expect": true,
+   "expect_fail": true,
+   "static_expect_mutant": "MUTANT for the CLAIM: the same board with p1 monster zone 0 cleared in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Poison Rose is not there and the same declaration resolves - Bubbleman dies and p1.lp reads 7200"
+  },
+  {
+   "name": "CLAIM 3272 Poison Rose: with it face up on p1, p0 z0 Avian 2555 declaring on p1 z1 Bubbleman 2556 is refused - Bubbleman stands and no life moves",
+   "note": "Printed text: 'Your opponent can only target Elemental HERO Poison Rose for attacks.' Board, stated: p0 z0 Avian 2555 (1000 ATK), p1 z0 Poison Rose 3272 (1900, face-up ATK), p1 z1 Bubbleman 2556 (800). The declaration goes through the engine's own attack path (st_native p_attack: f53a400 action 2 from the mask, then the battle sub-state machine with a real cursor click on the target zone), and the target list is built by duel_port_o.gd:116 calling CustomCardEffects.can_attack_target. With the restriction present Bubbleman is not a legal target: the click does not select it, nothing is destroyed and no life moves. p0.field.0 and p0.lp are asserted too, because a board where the engine silently retargeted Poison Rose would still leave Bubbleman standing - Avian dying to 1900 would print p0.field.0 0 and p0.lp 7100, and those two keys separate a refusal from a retarget. STATIC CLAIM (allow_static_expect): a refusal changes nothing, and its mutation control is named in static_expect_mutant.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 2556,
+    "p0.field.0": 2555,
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for the CLAIM: the same board with p1 monster zone 0 cleared in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Poison Rose is not there and the same declaration resolves - Bubbleman dies and p1.lp reads 7200"
+  },
+  {
+   "name": "WITNESS: the same board with a plain 1000-ATK monster where Poison Rose stands - the same declaration resolves, so a red in the CLAIM is about the card and not about the act",
+   "note": "One card changed from the CLAIM: p1 z0 is Avian 2555 instead of 3272. Avian 1000 attacks Bubbleman 800: Bubbleman is destroyed and p1.lp reads 7200. This is the counterfactual in the file - the act on this board does produce a battle, so the CLAIM's unchanged board is a refusal and not a dead instrument. Green before and after the fix.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.grave.has:2556": true,
+    "p1.lp": 7800,
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "DIRECT ATTACK control: Poison Rose face up does not stop a monster that can attack directly - 3248 Anki still goes direct and its damage is still halved",
+   "note": "The printed text restricts TARGETING FOR ATTACKS, not the attack itself, and can_attack_target returns true before any restriction when def_z < 0 (custom_card_effects.gd:1582), so the direct route is untouched. Anki 3248 attacks directly for 2800 halved to 1400: p1.lp 6600 with Poison Rose still standing at p1 z0. Green before and after the fix - this is the arm that catches a fix written as 'the opponent cannot attack anything else' instead of 'cannot target'.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3248,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 300,
+      "expect_legal": true,
+      "expect_route": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6600,
+    "p1.field.0": 3272,
+    "p0.field.0": 3248
+   }
+  },
+  {
+   "name": "SKILL DRAIN control: with 2644 face up the restriction is gated off and the same declaration resolves",
+   "note": "Every per-card entry in can_attack_target is gated on is_skill_drain_active (2644 face up on either side, custom_duel_ops.gd:6768), and the 3272 block must do the same. Same board as the CLAIM plus Skill Drain face up in p1 zone 5: Avian 1000 now destroys Bubbleman 800, so p1.grave holds 2556 and p1.lp reads 7200. Green before and after the fix; RED only if the fix forgets the gate.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.grave.has:2556": true,
+    "p1.lp": 7800,
+    "p0.field.0": 2555
+   }
+  }
+ ]
+}

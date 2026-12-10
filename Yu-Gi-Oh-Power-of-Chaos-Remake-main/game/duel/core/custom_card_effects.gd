@@ -1629,6 +1629,12 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)) in CustomDuelOps.ARCHFIEND_IDS \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
+	# Elemental HERO Poison Rose (3272): "Your opponent can only target Elemental HERO Poison Rose for attacks."
+	# The shape is inverted relative to the entries above - it protects every OTHER monster its controller has, so
+	# the opponent is forced onto Poison Rose itself. Same structure and the same Skill Drain gate as 2907/3058.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 3272) and CustomDuelOps.zone_id(duel, def_p, def_z) != 3272 \
+			and CustomDuelOps.is_face_up(duel, def_p, def_z) and not CustomDuelOps.is_skill_drain_active(duel):
+		return false
 	# Spirit Message monster placed by Dark Sanctuary: cannot be targeted for attacks.
 	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.is_spirit_monster(duel, def_p, def_z):
 		return false
