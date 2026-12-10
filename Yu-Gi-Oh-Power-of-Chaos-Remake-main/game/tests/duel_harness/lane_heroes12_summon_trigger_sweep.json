@@ -11,6 +11,7 @@
   "hand":[[3273],[]],
   "act":{"p":0,"card":3273,"loc":"hand","kind":"core_hand_action","action":0,"answers":[1],"list_picks":[0]},
   "answers":[1],"list_picks":[0],
+  "allow_unconsumed":"control: answers:[1] is a safety net so a stray prompt cannot hang the cell - the claim is that nothing is summoned, so no answer is read",
   "expect":{"p0.field.any:3273":true,"p0.field.any:2555":true},
   "expect_fail":true
  },
@@ -28,6 +29,7 @@
   "grave":[[81],[]],
   "act":{"p":0,"card":3271,"loc":"hand","kind":"core_hand_action","action":0,"answers":[1],"list_picks":[0]},
   "answers":[1],"list_picks":[0],
+  "allow_unconsumed":"control: answers:[1] is a safety net so a stray prompt cannot hang the cell - the claim is that nothing is summoned, so no answer is read",
   "expect":{"p0.field.any:3271":true,"p0.field.any:2555":true},
   "expect_fail":true
  }

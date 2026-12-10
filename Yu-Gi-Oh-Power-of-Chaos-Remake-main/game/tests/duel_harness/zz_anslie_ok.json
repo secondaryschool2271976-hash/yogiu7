@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "265 Princess of Tsurugi flip: 2 S/T on controller side -> 1000 damage to opponent",
+   "field": [
+    [],
+    [
+     {
+      "card": 265,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.lp": 7000
+   },
+   "answers": [
+    1
+   ],
+   "allow_unconsumed": "probe: the answer is never read on purpose"
+  }
+ ]
+}
