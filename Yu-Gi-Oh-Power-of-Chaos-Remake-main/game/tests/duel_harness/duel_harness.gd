@@ -3260,7 +3260,9 @@ func _run() -> void:
 					# windows through a step's dlg_ans/list_ans/picks was labelled AUTO_ANSWER 0 IMPLICIT while the credit log
 					# showed its own declaration deciding every window (3280 pair: four credits, all keyed dlg_ans, and the
 					# port answered nothing). The keys here are the step's declaration, not the array's.
-					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans") or _ai_sd.has("picks"):
+					# `picks` is deliberately NOT here: a tap plan is not an answer, and counting it would quiet a cell
+					# that taps while the port answers its dialogs - quiet is the direction that cannot be seen.
+					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans"):
 						_ai_declared = true
 		if not _ai_declared and _dlg_seen > 0:
 			# The audit line: this cell declared no answers/list_picks, so auto_answer was 0 and the port answered every
