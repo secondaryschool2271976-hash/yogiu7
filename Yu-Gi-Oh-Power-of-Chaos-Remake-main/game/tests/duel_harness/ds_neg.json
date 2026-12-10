@@ -34,7 +34,8 @@
     "p0.field.6": 0,
     "p0.hand.has:1542": true,
     "p0.dlgseen": 0
-   }
+   },
+   "note": "PAIR: the witness is cell 1, DS-NEG-a2 - the same board and the same sanct_place act with I (1541) in hand instead of N, where the letter is placed, leaves the hand and the replacement prompt opens and is answered (p0.dlgseen 1, p0.field.0 1541, p0.hand.has:1541 false). This arm's claim is the negative half of that same key: p0.dlgseen 0 and the letter still in hand. An arm that says 'no prompt opened' is only a measurement next to the arm where one does."
   },
   {
    "name": "DS-NEG-a2 pair for a1: the same board and the same act with I (1541) in hand instead of N - the engine places I as a Dark Sanctuary monster in Monster Zone 0, the S/T zone 6 stays empty, the card leaves the hand and the replacement prompt opens and is answered yes",

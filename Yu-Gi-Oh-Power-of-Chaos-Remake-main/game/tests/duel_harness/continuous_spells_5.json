@@ -37,7 +37,8 @@
    "expect": {
     "p1.cantgt.0.0.0": true,
     "p1.cantgt.0.0.1": false
-   }
+   },
+   "note": "PAIR: the witness is cell 1, CONTROL 2604 - the same board with the Glasses removed, where p1.cantgt.0.0.0 is false and the opponent may target the other monster. The act here is a standby tick, which does nothing to a targeting restriction, so this arm asserts the board it built and can never carry a delta on its own. p1.cantgt.0.0.0 is the key the pair moves in opposite directions: true only while the Glasses are face-up."
   },
   {
    "name": "CONTROL 2604: the same board without the Glasses lets it attack the other monster (must fail)",
@@ -71,7 +72,8 @@
    "expect": {
     "p1.cantgt.0.0.1": false
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "PAIR: this is the witness for cell 0 (2604 with the Glasses face-up). Same board, Glasses removed, and the one key that separates them is p1.cantgt.0.0.1: cell 0 measures it FALSE with the Glasses up, and this arm measures it TRUE without them - which is why its claim is the one that must fail. Measured 2026-12-10: p1.cantgt.0.0.0 reads true on BOTH boards, so it is NOT a key this pair moves and no key was added for it."
   },
   {
    "name": "2948 Senri Eye: 100 LP in EACH of the owner's own Standby Phases (setup pass + one tick = two payments)",
