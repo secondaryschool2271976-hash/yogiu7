@@ -1872,12 +1872,52 @@ func _follow_piles() -> void:
 		table.revision += 1
 
 
+## DIAGNOSTICO (no cambia el comportamiento): por que _resync_idle_field no comparo la mesa
+## este fotograma. `ticks=0` significa tres cosas distintas - puerta cerrada, comparado y limpio,
+## o recien reparado - y sin esta linea las tres se leen igual en una captura. Con VERBOSE en
+## false solo se escribe cuando la razon cambia; en true, una linea por fotograma.
+const RESYNC_DIAG_VERBOSE := false
+static var _resync_reason_last := ""
+
+func _resync_diag(reason: String) -> void:
+	if not RESYNC_DIAG_VERBOSE and reason == _resync_reason_last: return
+	_resync_reason_last = reason
+	print("[diag] ctl vis resync reason=%s objects_busy=%s duel_busy=%s inflight=%s detached=%s ticks=%d" % [
+		reason, str(table.objects_busy()), str(_duel_ref != null and _duel_ref.has_method("busy") and _duel_ref.call("busy")),
+		str([table.inflight[0].keys(), table.inflight[1].keys()]), str(_field_detached.keys()), _field_mismatch_ticks])
+
+
+## Borra un vuelo a pila que ya no pertenece a ningun evento. `place` lo deja en `inflight`
+## (:1641) y `land` lo borra al llegar (:1685); si el evento que lo creo termino sin llegar, la
+## entrada se queda y `objects_busy()` la cuenta para siempre. Solo con la presentacion vacia: un
+## vuelo vivo pertenece a su evento y borrarlo cortaria el movimiento.
+func _clear_stuck_pile_flights() -> void:
+	if not (active.is_empty() and pending.is_empty() and overlays.is_empty()):
+		return
+	for pp in 2:
+		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
+			if not table.inflight[pp].has(pl): continue
+			table.inflight[pp].erase(pl)
+			table.revision += 1
+			print("[diag] ctl vis pile inflight leak p%d loc%d cleared with nothing playing" % [pp, pl])
+
+
 func _resync_idle_field() -> void:
 	if uncollected_events.is_valid() and bool(uncollected_events.call()):
 		_field_mismatch_ticks = 0
+		_resync_diag("uncollected")
 		return
-	if _duel_ref == null or (_duel_ref.has_method("busy") and _duel_ref.call("busy")) or table.objects_busy():
+	# Un vuelo a una pila que nunca llego deja su objeto en `inflight` con `moving` puesto
+	# (:1637 -> place), y eso es lo que hace table.objects_busy() cierto: la limpieza de fugas de
+	# mas abajo (:1846) no se alcanzaba nunca mientras la fuga existia, y _follow_piles (:1788) se
+	# saltaba esa pila, asi que la imagen vieja se quedaba para siempre. Se limpia aqui, antes del
+	# retorno por "ocupado", para que la fuga no pueda cerrar la puerta que la cura.
+	_clear_stuck_pile_flights()
+	var duel_busy: bool = _duel_ref != null and _duel_ref.has_method("busy") and _duel_ref.call("busy")
+	var objects_busy: bool = table.objects_busy()
+	if _duel_ref == null or duel_busy or objects_busy:
 		_field_mismatch_ticks = 0
+		_resync_diag("no duel" if _duel_ref == null else ("duel busy" if duel_busy else "objects busy"))
 		return
 	# La memoria manda: una zona que la mesa tiene VACIA y el modelo ya llena no espera al contador de
 	# 90 ticks. Ese contador existe para no pelear con una animacion a medio camino; una zona vacia que
@@ -1955,9 +1995,11 @@ func _resync_idle_field() -> void:
 				pile_bad.append([pp, pl, mem_pile])
 	if bad.is_empty() and pile_bad.is_empty():
 		_field_mismatch_ticks = 0
+		_resync_diag("compared clean")
 		return
 	_field_mismatch_ticks += 1
 	if _field_mismatch_ticks < (4 if net_fast else 90):
+		_resync_diag("compared mismatch")
 		return
 	_field_mismatch_ticks = 0
 	var note := ""
