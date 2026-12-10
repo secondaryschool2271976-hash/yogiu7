@@ -216,7 +216,7 @@ func _show_online_launch_prompt() -> void:
 	content.add_theme_constant_override("separation", 22)
 	panel.add_child(content)
 	var question := Label.new()
-	question.text = "هل ستلعب أونلاين؟"
+	question.text = _online_prompt_question()
 	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	question.add_theme_font_override("font", Assets.ui_font(700))
@@ -227,7 +227,10 @@ func _show_online_launch_prompt() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
 	content.add_child(buttons)
-	for choice in [{"label": "نعم", "value": true}, {"label": "لا", "value": false}]:
+	for choice in [
+		{"label": _online_prompt_yes_label(), "value": true},
+		{"label": _online_prompt_no_label(), "value": false}
+	]:
 		var button := Button.new()
 		button.text = choice["label"]
 		button.custom_minimum_size = Vector2(128, 44)
@@ -236,6 +239,30 @@ func _show_online_launch_prompt() -> void:
 		button.pressed.connect(_on_online_launch_choice.bind(bool(choice["value"])))
 		buttons.add_child(button)
 	add_child(_online_launch_prompt)
+
+
+func _online_prompt_question() -> String:
+	if Assets.lang == "a": return "هل ستلعب أونلاين؟"
+	if Assets.lang == "s": return "¿Vas a jugar online?"
+	if Assets.lang == "g": return "Möchtest du online spielen?"
+	if Assets.lang == "j": return "オンラインでプレイしますか？"
+	return "Will you play online?"
+
+
+func _online_prompt_yes_label() -> String:
+	if Assets.lang == "a": return "نعم"
+	if Assets.lang == "s": return "Sí"
+	if Assets.lang == "g": return "Ja"
+	if Assets.lang == "j": return "はい"
+	return "Yes"
+
+
+func _online_prompt_no_label() -> String:
+	if Assets.lang == "a": return "لا"
+	if Assets.lang == "s": return "No"
+	if Assets.lang == "g": return "Nein"
+	if Assets.lang == "j": return "いいえ"
+	return "No"
 
 
 func _online_prompt_panel_style() -> StyleBoxFlat:
