@@ -76,6 +76,7 @@ var _language := OptionButton.new()
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 var _setup_button := Button.new()
 var _online_button := Button.new()
+var _online_availability_button := Button.new()
 var _online_mode_button := Button.new()
 var _wheel_button := Button.new()
 var _special_wheel_button := Button.new()
@@ -250,6 +251,8 @@ func _online_prompt_panel_style() -> StyleBoxFlat:
 
 func _on_online_launch_choice(will_play_online: bool) -> void:
 	Online.play_online_this_session = will_play_online
+	_refresh_online_button()
+	Online.session_changed.emit()
 	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
 		_online_launch_prompt.queue_free()
 		_online_launch_prompt = null
@@ -333,6 +336,12 @@ func _setup_online_controls() -> void:
 	_online_button.pressed.connect(_open_online_account)
 	_style_control(_online_button)
 	add_child(_online_button)
+
+	_online_availability_button.focus_mode = Control.FOCUS_NONE
+	_online_availability_button.visible = show_ui
+	_online_availability_button.pressed.connect(_toggle_online_availability)
+	_style_control(_online_availability_button)
+	add_child(_online_availability_button)
 
 	_online_mode_button.focus_mode = Control.FOCUS_NONE
 	_online_mode_button.visible = show_ui
@@ -543,8 +552,28 @@ func _open_card_back() -> void:
 	_card_back_modal.call("open_modal")
 
 
+func _availability_label() -> String:
+	if Assets.lang == "a":
+		return "أونلاين: نعم" if Online.play_online_this_session else "أونلاين: لا"
+	if Assets.lang == "s":
+		return "Online: Sí" if Online.play_online_this_session else "Online: No"
+	return "Online: Yes" if Online.play_online_this_session else "Online: No"
+
+
+func _toggle_online_availability() -> void:
+	Online.play_online_this_session = not Online.play_online_this_session
+	_refresh_online_button()
+	Online.session_changed.emit()
+
+
 func _refresh_online_button() -> void:
 	_refresh_avatar()
+	if is_instance_valid(_online_availability_button):
+		_online_availability_button.text = _availability_label()
+		var available: bool = Online.play_online_this_session
+		_online_availability_button.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60) if available else Color(1.0, 0.48, 0.48))
+		if is_inside_tree() and _screen != Vector2.ZERO:
+			_layout()
 	if is_instance_valid(_online_button):
 		if is_instance_valid(Online) and Online.is_logged_in():
 			var badge: String = " (%d)" % Online.incoming_request_count if Online.incoming_request_count > 0 else ""
@@ -815,10 +844,14 @@ func _layout() -> void:
 	# El ancho del boton sale del texto medido: con clip_text la caja se encogia a 24 px
 	# y quedaba como un hueco vacio al lado de "ISO / ...".
 	var online_text_w := _text_width(_online_button.text, _online_button.get_theme_font_size("font_size"))
-	var online_w: float = clampf(online_text_w + 22.0, 120.0, minf(224.0, max_online_w))
+	var availability_w: float = clampf(_text_width(_online_availability_button.text, _online_availability_button.get_theme_font_size("font_size")) + 22.0, 120.0, 152.0)
+	var online_w: float = clampf(online_text_w + 22.0, 120.0, minf(224.0, maxf(120.0, max_online_w - availability_w - 8.0)))
 	_online_button.clip_text = false
 	_online_button.size = Vector2(online_w, 32)
 	_online_button.position = Vector2(left_x, 12)
+	_online_availability_button.clip_text = false
+	_online_availability_button.size = Vector2(availability_w, 32)
+	_online_availability_button.position = Vector2(left_x + online_w + 8.0, 12)
 
 	if not import_mode:
 		_layout_lower_stack(_origin.y + logo_y + 106.0)
