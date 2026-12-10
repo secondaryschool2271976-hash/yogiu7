@@ -43938,6 +43938,48 @@
    "frame_type": "spell",
    "card_shape": "spell",
    "custom_effect": false
+  },
+  {
+   "index": 2050,
+   "internal_id": 3218,
+   "password": "13650422",
+   "ara_source": "translation from English; no official Arabic printing found",
+   "names": {
+    "eng": "Evil HERO Adusted Gold",
+    "ara": "البطل الشرير - الذهب المغشوش"
+   },
+   "descriptions": {
+    "eng": "You can discard this card; add 1 \"Dark Fusion\", or 1 card that specifically lists \"Dark Fusion\" in its text, from your Deck to your hand, except \"Evil HERO Adusted Gold\". You can only use this effect of \"Evil HERO Adusted Gold\" once per turn. Cannot attack unless you control a Fusion Monster.",
+    "ara": "يمكنك إرسال هذه البطاقة من يدك إلى المقبرة؛ أضف بطاقة \"الاندماج المظلم\" واحدة، أو بطاقة واحدة تذكر \"الاندماج المظلم\" في نصها، من مجموعتك إلى يدك، باستثناء \"البطل الشرير - الذهب المغشوش\". يمكنك استخدام هذا التأثير لـ\"البطل الشرير - الذهب المغشوش\" مرة واحدة فقط في الدور. لا يمكن لهذه البطاقة أن تهاجم إلا إذا كنت تتحكم بوحش اندماج."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 0,
+   "image": null,
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 2100,
+   "defense": 800,
+   "level": 4,
+   "attribute": "light",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 674604112,
+   "subcategory": "normal",
+   "monster_kind": "effect",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false
   }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

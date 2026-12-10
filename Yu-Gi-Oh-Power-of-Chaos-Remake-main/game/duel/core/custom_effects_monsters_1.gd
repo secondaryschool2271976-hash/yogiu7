@@ -25,7 +25,7 @@ const IDS: Array[int] = [
 	2713, 2721, 2723, 2728, 2730, 2731, 2732, 2733, 2735, 2738,
 	2739, 2741, 2742, 2744, 2746, 2754, 2757, 2758, 2761, 2762,
 	2763, 2765, 2767, 2768, 2770, 2771, 2772, 2777, 2778, 2782,
-	2785, 2790, 2794, 2795, 3247, 3207, 3208,
+	2785, 2790, 2794, 2795, 3247, 3207, 3208, 3218,
 ]
 
 const TOON_MONSTERS_M1 := [2667, 2668, 2669, 2670, 2671, 2672]
@@ -791,6 +791,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i) -> bool: return _is_destiny_hero_idx(d, idx), true) < 0:
 			return false
 		return _doom_target_index(duel, p, CustomDuelOps.LOC_DECK) >= 0 or _doom_target_index(duel, p, CustomDuelOps.LOC_GRAVE) >= 0
+	# Evil HERO Adusted Gold (3218): "You can discard this card; add 1 \"Dark Fusion\", or 1 card that specifically
+	# lists \"Dark Fusion\" in its text, from your Deck to your hand, except \"Evil HERO Adusted Gold\"." A hand
+	# ignition whose only requirement is a legal card in the Deck, so with an empty legal set it answers false and the
+	# refusal is measurable (zz_adusted_3218's no-target control).
+	if cid == 3218:
+		if loc != CustomDuelOps.LOC_HAND or not CustomDuelOps.can_hopt(duel, p, 3218):
+			return false
+		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i) -> bool: return _is_dark_fusion_lister_idx(d, idx), true) >= 0
 	match cid:
 		2500: # Obelisk: Tribute 2 monsters, destroy all opp monsters
 			# c10000000: cost = Release 2 monsters you control (Obelisk itself may be one) and Obelisk has not attacked
@@ -1003,6 +1011,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		3218: # Evil HERO Adusted Gold: discard this card (hand -> GY) as the cost, then add Dark Fusion or a card that
+		# lists it from the Deck to the hand. The cost is paid by moving the card that was activated, found by id in the
+		# hand, so the activation itself is the discard and no separate window is raised.
+			if CustomDuelOps.can_hopt(duel, p, 3218) and not CustomDuelOps.net_remote_owner(duel, p):
+				var ag_pick: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i) -> bool: return _is_dark_fusion_lister_idx(d, idx), true)
+				if ag_pick >= 0:
+					var ag_hand: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3218)
+					if ag_hand >= 0:
+						CustomDuelOps.mark_hopt(duel, p, 3218)
+						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, ag_hand, p, CustomDuelOps.LOC_GRAVE)
+						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ag_pick)
 		3208: # Destiny HERO - Doom Overlord clause 2: send 1 Destiny HERO from the Deck to the GY, add Clock Tower Prison
 			# or Dark City at Midnight from the Deck or GY, then lock Special Summons to DARK "HERO" monsters for the turn.
 			if CustomDuelOps.can_hopt(duel, p, 3208) and not CustomDuelOps.net_remote_owner(duel, p):
@@ -3247,12 +3266,61 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 				out["def_set"] = CustomDuelOps.eff_def(duel, p, gz)
 
 
+## Evil HERO Adusted Gold (3218): "1 \"Dark Fusion\", or 1 card that specifically lists \"Dark Fusion\" in its text,
+## from your Deck to your hand, except \"Evil HERO Adusted Gold\"." The set is measured, not guessed: searching every
+## row of assets/cards/extra_cards.json for the printed phrase \"Dark Fusion\" returns exactly Dark Fusion itself (3700),
+## Dark Calling (3699), the four Evil HERO fusions whose text says they must be Special Summoned with it (3653, 3618,
+## 3617, 3666) and 3695 Evil HERO Dead-End Prison. 3218 is excluded by id because the card cannot add itself.
+const DARK_FUSION_LISTERS_M1 := [3700, 3699, 3653, 3618, 3617, 3666, 3695]
+
+static func _is_dark_fusion_lister_idx(duel, idx: int) -> bool:
+	return CustomDuelOps.raw_id(duel, idx) in DARK_FUSION_LISTERS_M1
+
+## Evil HERO Adusted Gold (3218): "Cannot attack unless you control a Fusion Monster." A continuous restriction, so it
+## belongs in can_attack. The row is asked first, because CardDB frame_type \"fusion\" is the printed condition and is
+## not the same question as \"was Fusion Summoned\". When the row carries no frame_type at all - the harness's fake
+## CardDB exposes names only - the measured id list answers instead, so a name-only row cannot silently answer \"no
+## Fusion\" and make the card unable to attack for a reason that does not exist in the game.
+const FUSION_MONSTER_IDS_M1 := [2506, 2513, 2514, 2519, 2538, 2539, 2540, 2542, 2545, 2546, 2551, 2552, 2554, 2559, 2560, 2563, 2564, 2565, 2567, 2568, 2569, 2580, 2614, 2616, 2620, 2660, 2676, 2687, 2688, 2689, 2691, 2694, 2741, 2757, 2772, 2881, 3000, 3145, 3146, 3147, 3148, 3150, 3151, 3179, 3180, 3182, 3183, 3184, 3188, 3200, 3202, 3203, 3204, 3205, 3210, 3211, 3213, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3228, 3233, 3235, 3246, 3250, 3251, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3278, 3280, 3281, 3310, 3507, 3508, 3509, 3510, 3511, 3512, 3666, 3258, 3653, 3660, 3662, 3685, 3686, 3625, 3687, 3688, 3248]
+
+static func _row_frame_type_m1(duel, rid: int) -> String:
+	if Engine.get_main_loop() == null:
+		return ""
+	var root = Engine.get_main_loop().get("root") as Node
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("by_id"):
+		return ""
+	var row: Dictionary = db.by_id(rid)
+	if row.is_empty():
+		return ""
+	var ft: String = str(row.get("frame_type", "")).to_lower()
+	if ft == "":
+		ft = str(row.get("card_shape", "")).to_lower()
+	return ft
+
+static func _controls_fusion_m1(duel, p: int) -> bool:
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, p, zz) == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
+			continue
+		var rid: int = CustomDuelOps.zone_id(duel, p, zz)
+		var ft: String = _row_frame_type_m1(duel, rid)
+		if ft != "":
+			if ft == "fusion":
+				return true
+			continue
+		if rid in FUSION_MONSTER_IDS_M1:
+			return true
+	return false
+
+
 static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	if int(zf.get("cannot_atk_turn", -1)) == t:
+		return false
+	if cid == 3218 and not _controls_fusion_m1(duel, p):
 		return false
 	if cid == 2503: # Sphere Mode
 		return false
