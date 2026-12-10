@@ -1,0 +1,34 @@
+{
+ "scenarios": [
+  {
+   "name": "ST-ZONE READER (not a card cell): a Trap Set from the hand lands in a Spell/Trap zone and reads as p0.st.has:2521 and p0.st.count 1",
+   "lang": "e",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.st.has:2521": true,
+    "p0.st.count": 1
+   },
+   "note": "THE READER'S OWN CELL, with a DELTA so it is a measurement and not a board read: the Trap starts in the hand, the set op puts it into a Spell/Trap zone, and both keys are false/0 before the act. It asserts nothing about a card effect. Written BEFORE the reader was fixed: pN.st.count/pN.st.has were in pf_pile_readers (duel_harness.gd:1536) and fell through to the generic pile reader with LOC st=5, a pile no fixture fills, so a Trap plainly Set in a zone read count 0 and has:false - this cell was RED on that tree and that red is the defect. With the reader reading zones 5..9 it is GREEN and measured. Keep the name: a later reader must be able to tell this apart from a card cell."
+  }
+ ]
+}

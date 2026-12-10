@@ -13331,6 +13331,27 @@ func _query(duel, q: String) -> Variant:
 			# received, for any NN the named queries above do not cover (the battle/summon drive uses this).
 			if parts[1].begins_with("netop") and parts[1].substr(5).is_valid_int():
 				return _net_op15(int(parts[1].substr(5)))
+			# "st" IS A ZONE RANGE, NOT A PILE (2026-12-10). LOC st=5 is a pile the fixtures never fill, so a
+			# Trap plainly Set in zone 5 read pN.st.has:false and pN.st.count 0 - measured RED in
+			# zz_st_zone_reader.json before this line existed. Read the five Spell/Trap zones instead, the same
+			# thing pN.field.5..9 already does.
+			if parts[1] == "st":
+				var st_n: int = 0
+				var st_hit: bool = false
+				var st_want: int = -1
+				if parts[2].begins_with("has:"):
+					st_want = int(parts[2].substr(4))
+				for st_z in range(5, 10):
+					if CustomDuelOps.zone_idx(duel, p, st_z) == 0:
+						continue
+					st_n += 1
+					if st_want >= 0 and CustomDuelOps.zone_id(duel, p, st_z) == st_want:
+						st_hit = true
+				if parts[2] == "count":
+					return st_n
+				if parts[2].begins_with("has:"):
+					return st_hit
+				return null
 			var loc: int = LOC[parts[1]]
 			if parts[2] == "count":
 				return CustomDuelOps.pile_count(duel, p, loc)
