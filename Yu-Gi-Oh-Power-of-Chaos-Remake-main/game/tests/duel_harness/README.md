@@ -381,6 +381,17 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
     [--only=<text in scenario name>] [--game=yugi|joey]
 ```
 
+### NEVER run the harness without `stdbuf -o0 -e0` (rig rule, 2026-12-10)
+
+Godot buffers stdout when it is redirected to a file, so a run that hangs or is killed takes its whole log with it. A
+lane lost a 280-second run that way, with not one line of evidence left. Prefix every run:
+
+    stdbuf -o0 -e0 <godot> --headless --path . res://tests/duel_harness/<scene>.tscn -- --data=<pack> > log 2>&1
+
+Proven rather than assumed: under `stdbuf` the same cell killed at 25 seconds by PID left 11 lines including arm 3's
+PRINT; without it, two lines and nothing usable. It matters most for exactly the runs where evidence matters most - the
+ones that hang.
+
 ### Which banish route a cell drives (rig rule, 2026-12-09)
 
 A row whose subject is what happens when a card is banished needs at least one cell through `route: "engine"` on the
@@ -469,6 +480,12 @@ reading a cell:
 ## Prompts need a display (xvfb), not headless
 
 `res://tests/level_line_with_tier_cell.tscn` is one of these: under `--headless` it never finishes and a lane loses time to a red that is only an invocation. Run it under xvfb with a display, the same way as a prompt cell.
+
+**A HEADLESS REFUSAL IS NOT A VERDICT, AND `xvfb-run` IS ON THIS RIG.** A cell that refuses with "needs a player
+answer and this run has no display" has not measured the card; it has measured the invocation. Six prompt cells went
+green the moment they were re-run under `xvfb-run -a`, refusal arms included. So the shape of a trustworthy run is: a
+cell that cannot start its subject reports RED or refuses BY NAME, and it never reports green - and the fix for a
+refusal is the invocation, not the cell.
 
 Optional prompts (`ask_optional` -> `optional_text` / `optional_one_of`) are NEVER queued when
 `DisplayServer.get_name() == "headless"` (custom_duel_ops.gd): the effect runs its automatic option instead. A
