@@ -725,3 +725,27 @@ pick is simply not the one it reads -> declaration-shape mismatch, file left unt
   UNMEASURED that was caused by inherited dlgseen/listloc/listcount may now read GREEN; that is the fix, not a card change.
 - Cell edit landed with it: hero_removal_2 cell 1 now carries p0.dlgseen == 1 with a note naming the key, the red-before
   intent and the revert (drop p0.dlgseen from cell 1).
+
+## 2026-12-10 04:10 ORDER FIX RE-CUT ON RELEASE/1.4.1 (the tree that ships), patch md5 844b4b8c4f7ba9824fdec905d563452c
+- The first patch was cut on build-135 (eb2456d9) and its hunk 1 did not anchor on 1.4.1, because 1.4.1 has TWO
+  _cell_answers_declared = true sites (4206 and 4218) plus a step-scan loop that build-135 does not have in that shape.
+  That was my error: a patch cut on one tree, described as general.
+- RE-CUT ON THE REAL TREE: worktree /tmp/wt141 at origin/release/1.4.1 (ea99ce78), duel_harness.gd md5 2a8147557b516a21e18ed5ec41a0ea6d,
+  16,267 lines. Read 4190-4235 and 4265-4285 before writing the line.
+- WHAT 1.4.1 ACTUALLY NEEDS: ONE reset site, not two. The declaration scan does not read the prompt counters, and the step scan
+  neither, so the snapshot at :4223 is the only reader before the old reset. No second reset was needed and none was added.
+- THE PATCH: /downloads/duel_harness_order_fix_141.patch, 25 lines, 2 hunks, 5 added (3 comment + 2 moved), 2 removed.
+  * hunk 1 inserts _dlg_seen = 0 and _prompt_log = [] at 4226-4227, immediately above _pre_expect.clear() (which moves 4223 -> 4228).
+  * hunk 2 removes _dlg_seen = 0 (old 4272) and _prompt_log = [] (old 4274) from after _check_act_kind_known (4271); _auto_implicit
+    at 4273 stays where it is. Nothing else moves, nothing renamed.
+  Harness md5 2a814755 -> f0216ea729f3be019ff924cb58db0a3c.
+- APPLYING IT: `patch -p1` applies clean (dry-run and real, md5 verified). `git apply` SKIPS it - "Skipped patch" - because its
+  already-applied heuristic sees the two added lines already present elsewhere in the same file; the patch is not applied, it is
+  skipped. Use patch -p1, or hand-apply the 2-line move.
+- PROOF ON 1.4.1, hero_removal_2 cell 1 "3670 Night Watchman: declining the prompt", probe key p0.dlgseen == 1, run IN ITS FILE:
+  * unpatched (2a814755): UNMEASURED, "every asserted key already held its expected value before the act (6 of 6: p1.field.0,
+    p1.grave.count, p0.field.0, p0.lp, p1.lp, p0.dlgseen)".
+  * patched (f0216ea7): GREEN. Cells 0 and 2 also GREEN; cells 3 and 4 stay UNMEASURED (the ALREADY-WORKING controls).
+  * the probe key was reverted afterwards; wt141 is pristine (2a814755) and the patch is the only artefact.
+- COLD TREE NOTE: wt141 needed `--headless --path . --import` once (21.8s) before any cell would run; without it every script
+  failed to parse (BuildInfo / Layout / NativeClock not declared) exactly as the ship lane reported. Warm, a 5-cell file is 65s.
