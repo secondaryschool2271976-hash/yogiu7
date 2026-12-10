@@ -39,10 +39,11 @@ func _ready() -> void:
 	ev.pressed = true
 	editor._on_mouse_button(ev)
 	var after_filter: int = editor.FILTERS.find(editor._filter)
+	var gap_in_union := bool(editor.call("_over_filter_button_column", gap)) if editor.has_method("_over_filter_button_column") else false
 	print("GAP before_filter=", before_filter, " after_filter=", after_filter,
 		" before_scroll=", before_scroll, " after_scroll=", editor._trunk_scroll,
 		" pos=", gap, " inside_icon_rects=", rects[gap_i].has_point(gap) or rects[gap_i + 1].has_point(gap),
-		" button_at=", editor._button_at(gap), " in_union=", editor._over_filter_button_column(gap))
+		" button_at=", editor._button_at(gap), " in_union=", gap_in_union)
 	if after_filter != wrapi(before_filter - 1, 0, editor.FILTERS.size()) or editor._trunk_scroll != before_scroll \
 			or rects[gap_i].has_point(gap) or rects[gap_i + 1].has_point(gap) or editor._button_at(gap) != "":
 		fails += 1
@@ -56,9 +57,10 @@ func _ready() -> void:
 	ev.position = trunk_pos
 	editor._on_mouse_button(ev)
 	after_filter = editor.FILTERS.find(editor._filter)
+	var trunk_in_union := bool(editor.call("_over_filter_button_column", trunk_pos)) if editor.has_method("_over_filter_button_column") else false
 	print("TRUNK before_filter=", before_filter, " after_filter=", after_filter,
 		" before_scroll=", before_scroll, " after_scroll=", editor._trunk_scroll,
-		" pos=", trunk_pos, " in_union=", editor._over_filter_button_column(trunk_pos))
+		" pos=", trunk_pos, " in_union=", trunk_in_union)
 	if after_filter != before_filter or editor._trunk_scroll != mini(maxi(0, before_scroll - 1), maxi(0, editor._view.size() - editor.TRUNK_ROWS)):
 		fails += 1
 	var starter: Dictionary = Assets.read_json("yugi/file/starter_deck.json")
