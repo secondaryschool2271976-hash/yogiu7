@@ -181,9 +181,19 @@ func _base_rect() -> Rect2:
 	return Rect2(_base_pos, _base_tex.get_size())
 
 
-func _back_rect() -> Rect2:
+## The two footer bands, left one first. In Arabic the band that reads first in English (المستويات)
+## sits rightmost, because the eye enters from the right and the first thing it should meet is the
+## first thing to say. The label inside each band never moves.
+func _band_pair() -> Array:
 	var b := _base_rect()
-	return Rect2(b.position.x + b.size.x * 0.5 + 3.0, _bands_y(), BACK_W * 0.5 - 3.0, BACK_H)
+	var left := Rect2(b.position.x + _inset() + (b.size.x - _inset() * 2.0 - BACK_W) * 0.5,
+			_bands_y(), BACK_W * 0.5 - 3.0, BACK_H)
+	var right := Rect2(b.position.x + b.size.x * 0.5 + 3.0, _bands_y(), BACK_W * 0.5 - 3.0, BACK_H)
+	return [right, left] if Assets.lang == "a" else [left, right]
+
+
+func _back_rect() -> Rect2:
+	return _band_pair()[1]
 
 
 ## The two bands sit in the panel's own footer, not under it: under the panel is the version stamp
@@ -196,9 +206,7 @@ func _bands_y() -> float:
 ## المستويات, beside رجوع under the panel: the levels screen is where a stage is picked, so the
 ## door to it belongs on the screen the player opens to start a duel.
 func _levels_rect() -> Rect2:
-	var b := _base_rect()
-	return Rect2(b.position.x + _inset() + (b.size.x - _inset() * 2.0 - BACK_W) * 0.5, _bands_y(),
-			BACK_W * 0.5 - 3.0, BACK_H)
+	return _band_pair()[0]
 
 
 ## Joey's art has a 14 px wood frame inside the panel edge; the plate stops at it so the frame stays
