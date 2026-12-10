@@ -1634,7 +1634,10 @@ static func mark_opd(duel, p: int, cid: int) -> void:
 
 
 ## Tipos de contador que viajan en 0xf0c2 op 11 (el byte de tipo es el indice de esta tabla).
-const COUNTER_KINDS := ["spell", "reflector", "balloon"]
+## APPEND ONLY. The byte that travels in the counter packet is the INDEX of this table (:5448 encodes,
+## :5819-5821 decodes), so a kind inserted anywhere but the end renumbers every kind after it and corrupts
+## counters already in flight. "clock" (3797 Clock Tower Prison) is appended for that reason and no other.
+const COUNTER_KINDS := ["spell", "reflector", "balloon", "clock"]
 
 
 ## Flags set by the owner's effect (immunity, Blaze Cannon...): wrapper over the flag ops 13/14 (z < 0 or > 10 = player flag).

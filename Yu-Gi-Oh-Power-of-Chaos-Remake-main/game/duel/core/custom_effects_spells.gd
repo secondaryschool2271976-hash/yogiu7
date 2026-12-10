@@ -2679,6 +2679,14 @@ static func on_standby_tick(duel, tp: int) -> void:
 				if CustomDuelOps.zone_idx(duel, pl, wz) != 0 and CustomDuelOps.is_face_up(duel, pl, wz) and CustomDuelOps.zone_id(duel, pl, wz) == 2679:
 					var c := int(CustomDuelOps.zflags(duel, pl, wz).get("wmc_counters", 0)) + 1
 					CustomDuelOps.set_zflag_net(duel, pl, wz, "wmc_counters", c)
+		if CustomDuelOps.has_faceup_id(duel, pl, 3797) and pl != tp: # Clock Tower Prison (3797) clause 1
+			# "Once per turn, during your opponent's Standby Phase: Place 1 Clock Counter on this card." The tick
+			# IS the once-per-turn, and pl != tp is the opponent's Standby Phase seen from the card's controller.
+			# The counter kind is "clock", the card's own named counter and not the generic "spell": the card's text
+			# names it, and clause 2's predicate reads both kinds, so the choice cannot break the other clause.
+			var ctp_z := CustomDuelOps.find_zone_of_id(duel, pl, 3797, true)
+			if ctp_z >= 0:
+				CustomDuelOps.add_counter(duel, pl, ctp_z, "clock", 1)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2838) and pl != tp: # Mirage of Nightmare
 			var need = 4 - CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_HAND)
 			if need > 0:
