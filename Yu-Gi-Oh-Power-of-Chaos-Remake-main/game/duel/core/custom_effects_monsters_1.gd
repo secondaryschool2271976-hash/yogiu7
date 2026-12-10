@@ -2947,12 +2947,19 @@ static func on_continuous_enforce(duel) -> void:
 			# Protecciones continuas de las cartas del mazo del usuario.
 			if cid == 2618: # Moremarshmallon: con Shining Sarcophagus no puede ser destruido en batalla
 				zf["indest_battle"] = _has_shining_sarc(duel, pl)
-			if cid == 2633: # Sengenjin Wakes: no puede ser destruido por efectos de monstruo
+			if cid == 2633 and not CustomDuelOps.is_skill_drain_active(duel): # Sengenjin Wakes
 				zf["indest_monster_effect"] = true
-			if cid == 2634: # Shield of the Millennium Dynasty: no puede ser destruido por Magia/Trampa
+			if cid == 2634 and not CustomDuelOps.is_skill_drain_active(duel): # Shield of the Millennium Dynasty
 				zf["indest_st_effect"] = true
+			# Skill Drain negates the effects of face-up MONSTERS, so a monster's own destruction protection is not
+			# granted while it is up: the write is skipped for that frame and this pass re-grants it the frame Skill
+			# Drain leaves the field. The grant Mound of the Bound Creator writes below is a SPELL's, so it stays
+			# ungated, and so does the Pandemonium/Watchbear marker above. Gating the read in destroy_zone instead
+			# would have switched Mound's Spell protection off under Skill Drain: the blanket-gate error, in reverse.
 			if cid == 2504: # Immortal Phoenix: unaffected by other cards' effects
-				zf["indest_effect"] = true
+				# Only the destruction half is gated. The targeting half is a separate question and stays unmeasured.
+				if not CustomDuelOps.is_skill_drain_active(duel):
+					zf["indest_effect"] = true
 				zf["untargetable"] = true
 			# Three cards printed a destruction protection that was registered nowhere: 2657 The Legendary Exodia
 			# Incarnate and 2664 The Winged Dragon of Ra, Sun Boss of Darkness ("Unaffected by other cards' effects")
@@ -2962,11 +2969,14 @@ static func on_continuous_enforce(duel) -> void:
 			# and destroy_zone both destroyed all three before this, both keep all three after it, with a plain Gaia 37
 			# dying beside them in every native cell and a Gaia-only control cell for the custom arm.
 			# The targeting half of "unaffected by other cards' effects" is NOT claimed here and stays unmeasured.
-			if cid == 2657 or cid == 2664 or cid == 3220:
+			if (cid == 2657 or cid == 2664 or cid == 3220) and not CustomDuelOps.is_skill_drain_active(duel):
 				zf["indest_effect"] = true
 			if cid == 2500 or cid == 2503: # Obelisk / Sphere Mode: el rival no puede elegirlos como objetivo
 				zf["untargetable"] = true
-			if cid == 2660: # Unstoppable Exodia Incarnate: no puede ser destruido por efectos del rival
+			if cid == 2660 and not CustomDuelOps.is_skill_drain_active(duel): # Unstoppable Exodia Incarnate
+				# This key is read above the Skill Drain gate on the native path, because Fallen Paradise (2576) grants the
+				# same key from a Field Spell and a Spell's grant must survive drain. Gating the write is what keeps that
+				# read honest: while drain is up the flag carries only the Spell's grant.
 				zf["indest_opp_effect"] = true
 			if cid == 2554: # Egyptian God Slime: no puede ser destruido en batalla
 				zf["indest_battle"] = true
@@ -2974,14 +2984,17 @@ static func on_continuous_enforce(duel) -> void:
 				CustomDuelOps.pflags(duel, pl)["no_effect_damage_turn"] = CustomDuelOps.turn_number(duel)
 			if cid == 2573: # Exodia Necross: no puede ser destruido en batalla ni por Magia/Trampa
 				zf["indest_battle"] = true
-				zf["indest_st_effect"] = true
+				# Only the Spell/Trap half is gated: it is an effect of this monster, and Skill Drain negates it. The
+				# battle half is a different clause and is left exactly as it was.
+				if not CustomDuelOps.is_skill_drain_active(duel):
+					zf["indest_st_effect"] = true
 			if cid == 2603 or cid == 2651: # Marshmallon / Spirit Reaper: no pueden ser destruidos en batalla
 				zf["indest_battle"] = true
 			if cid == 3216: # Elemental HERO Shining Phoenix Enforcer: "This card cannot be destroyed by battle." It
 				# was registered nowhere - the only 3216 code was the +300 ATK arm (custom_effects_monsters_2.gd:4695) -
 				# so it died to any battle it lost. The same flag both destroy paths and the battle ports read.
 				zf["indest_battle"] = true
-			if cid == 2519: # Blue-Eyes Ultimate Dragon, the God-Surpassing Servant: no puede ser destruido por efectos
+			if cid == 2519 and not CustomDuelOps.is_skill_drain_active(duel): # Blue-Eyes Ultimate Dragon, the God-Surpassing Servant
 				zf["indest_effect"] = true
 			if mound_bound and CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, pl, z)) >= 10:
 				zf["indest_effect"] = true
