@@ -2684,6 +2684,23 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		return true # Yubel - The Loving Defender Forever (3233): cannot be destroyed by card effects
 	if wiseman_protected(duel, p, z):
 		return true # Neos Wiseman (3296): cannot be destroyed by card effects
+	var zf = zflags(duel, p, z)
+	# Two grants read here belong to SPELLS, so they are read before the Skill Drain gate below: Skill Drain negates
+	# the effects of face-up monsters, and neither Fallen Paradise (2576) nor Blaze Cannon (2517) is one. The monster
+	# half of indest_opp_effect is separated at the writer instead (2660's write is gated on drain), so this read
+	# carries only the Spell's grant while drain is up.
+	# The resolving native link (state["native_src"], set in duel_port_f.gd invoke_original): controller p and card type
+	# (0x15 Trap, 0x16 Spell). Unknown source (no native_src, e.g. Joey) keeps the old behaviour for indest_st_effect and
+	# never blocks indest_opp_effect.
+	var ns = state(duel).get("native_src", null)
+	var src_p: int = int(ns.get("p", -1)) if ns is Dictionary else -1
+	var src_type: int = int(ns.get("type", -1)) if ns is Dictionary else -1
+	# Blaze Cannon (2517) and the Ra revived by Ancient Chant: unaffected by other cards' effects until that turn ends.
+	if int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
+		return true
+	# Fallen Paradise (2576): the opponent cannot destroy its controller's Sacred Beasts.
+	if bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p:
+		return true
 	if is_skill_drain_active(duel):
 		return false
 	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
@@ -2699,15 +2716,8 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
 	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
 		return true
-	var zf = zflags(duel, p, z)
 	if bool(zf.get("indest_effect", false)):
 		return true
-	# The resolving native link (state["native_src"], set in duel_port_f.gd invoke_original): controller p and card type
-	# (0x15 Trap, 0x16 Spell). Unknown source (no native_src, e.g. Joey) keeps the old behaviour for indest_st_effect and
-	# never blocks indest_opp_effect.
-	var ns = state(duel).get("native_src", null)
-	var src_p: int = int(ns.get("p", -1)) if ns is Dictionary else -1
-	var src_type: int = int(ns.get("type", -1)) if ns is Dictionary else -1
 	# "Cannot be destroyed by Spell/Trap effects" stops only a Spell/Trap source, not a native monster effect.
 	if bool(zf.get("indest_st_effect", false)) and (src_type < 0 or src_type == 0x15 or src_type == 0x16):
 		return true
@@ -2721,9 +2731,6 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	if bool(zf.get("nontarget_st_immune", false)) and (src_type == 0x15 or src_type == 0x16) \
 			and src_cid in CustomEffectsHorus.NATIVE_NONTARGET_REMOVERS:
 		return true
-	# Blaze Cannon (2517) and the Ra revived by Ancient Chant: unaffected by other cards' effects until that turn ends.
-	if int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
-		return true
 	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects", read off the id in the zone.
 	if zone_id(duel, p, z) == 3512 and not is_skill_drain_active(duel):
 		return true
@@ -2731,7 +2738,7 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
 			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
 		return true
-	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
+	return false
 
 
 ## Yubel (3230), Yubel - Terror Incarnate (3231), Spirit of Yubel (3232) and Yubel - The Ultimate Nightmare (3234):
