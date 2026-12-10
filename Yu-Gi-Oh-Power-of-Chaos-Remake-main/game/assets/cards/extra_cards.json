@@ -2178,7 +2178,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned (from your hand) by Tributing 1 \"Blue-Eyes Ultimate Dragon\". Gains 300 ATK for each Dragon monster in your GY. When a card or effect is activated that targets this card (Quick Effect): You can negate that effect.",
-    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص (من يدك) بالتضحية بـ 1 \"التنين الأقصى أزرق العينين\".\n(1) يكسب 300 نقطة هجوم لكل وحش تنين في مقبرتك. \n(2) عند تفعيل بطاقة أو تأثير يستهدف هذه البطاقة (تأثير سريع): يمكنك إلغاء ذلك التأثير.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص (من يدك) بالتضحية بـ 1 \"التنين الأبيض أزرق العينين النهائي\".\n(1) يكسب 300 نقطة هجوم لكل وحش تنين في مقبرتك. \n(2) عند تفعيل بطاقة أو تأثير يستهدف هذه البطاقة (تأثير سريع): يمكنك إلغاء ذلك التأثير.",
     "spa": "No puede ser Invocado de Modo Normal/Colocado. Debe ser Invocado de Modo Especial (desde tu mano) Sacrificando 1 \"Dragón de Ojos Azules Definitivo\". Gana 300 ATK por cada monstruo Dragón en tu Cementerio. Cuando es activada una carta o efecto que selecciona esta carta (Efecto Rápido): puedes negar ese efecto.",
     "fra": "Ni Invocable Normalement ni Posable Normalement. Uniquement Invocable Spécialement (depuis votre main) en Sacrifiant 1 \"Dragon Ultime aux Yeux Bleus\". Gagne 300 ATK pour chaque monstre Dragon dans votre Cimetière. Lorsqu'une carte ou un effet qui cible cette carte est activé (Effet Rapide) : vous pouvez annuler l'effet.",
     "ger": "Kann nicht als Normalbeschwörung beschworen/gesetzt werden. Muss als Spezialbeschwörung (von deiner Hand) beschworen werden, indem du 1 „Blauäugiger ultimativer Drache“ als Tribut anbietest. Erhält 300 ATK für jedes Drache-Monster in deinem Friedhof. Wenn eine Karte oder ein Effekt aktiviert wird, die oder der diese Karte als Ziel wählt (Schnelleffekt): Du kannst den Effekt annullieren.",
@@ -2775,7 +2775,7 @@
    },
    "descriptions": {
     "eng": "If you have all 5 of \"Exodia the Forbidden One\", \"Right Arm of the Forbidden One\", \"Left Arm of the Forbidden One\", \"Right Leg of the Forbidden One\", and \"Left Leg of the Forbidden One\" in your Graveyard: Special Summon 1 \"Exodia Necross\" from your hand.",
-    "ara": "إذا كان لديك كل من الخمسة \"إكسوديا المحظور\" و \"ذراع المحظور اليمنى\" و \"ذراع المحظور اليسرى\" و \"ساق المحظور اليمنى\" و \"ساق المحظور اليسرى\" في  مقبرتك: استدع بشكل خاص 1 \"إكسوديا نيكروس\" من يدك.",
+    "ara": "إذا كان لديك كل من الخمسة \"إكسوديا المحظور\" و \"الذراع اليمنى للمحظور\" و \"الذراع اليسرى للمحظور\" و \"الساق اليمنى للمحظور\" و \"الساق اليسرى للمحظور\" في  مقبرتك: استدع بشكل خاص 1 \"إكسوديا نيكروس\" من يدك.",
     "spa": "Si tienes todas las 5 \"Exodia, el Prohibido\", \"Brazo Derecho del Prohibido\", \"Brazo Izquierdo del Prohibido\", \"Pierna Derecha del Prohibido\" y \"Pierna Izquierda del Prohibido\" en tu Cementerio: Invoca de Modo Especial, desde tu mano, 1 \"Exodia Necross\".",
     "fra": "Si vous avez tous les 5 \"Éxodia l'Interdit\", \"Bras Droit de l'Interdit\", \"Bras Gauche de l'Interdit\", \"Jambe Droite de l'Interdit\" et \"Jambe Gauche de l'Interdit\" dans votre Cimetière : Invoquez Spécialement 1 \"Éxodia Necross\" depuis votre main.",
     "ger": "Falls sich alle der folgenden 5 Karten in deinem Friedhof befinden: „Exodia, die Verbotene“, „Rechter Arm der Verbotenen“, „Linker Arm der Verbotenen“, „Rechtes Bein der Verbotenen“ und „Linkes Bein der Verbotenen“: Beschwöre 1 „Exodia Necross“ als Spezialbeschwörung von deiner Hand.",
@@ -3264,7 +3264,7 @@
    },
    "descriptions": {
     "eng": "3 Machine monsters with 2100 or more ATK\nMust be Fusion Summoned. If this card is Fusion Summoned using only LIGHT monsters: You can pay 4000 LP; add 1 \"Limiter Removal\" from your Deck to your hand. You can only use this effect of \"Cyber End Dragon the Decisive Strike Dragon\" once per turn. If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. This card whose current ATK is higher than its original ATK can make up to 3 attacks during each Battle Phase.",
-    "ara": "3 وحوش من نوع آلي بـ 2100 نقطة هجوم أو أكثر\nيجب استدعاؤه بالدمج.\n(1) إذا تم استدعاء هذه البطاقة بالدمج باستخدام وحوش من عنصر الضوء فقط: فيمكنك دفع 4000 نقطة حياة؛ أضف 1 \"إزالة الحدود\" من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ \"تنين النهاية الإلكتروني، تنين الضربة الحاسمة\" مرة كل دور.\n(2) إذا هاجمت هذه البطاقة وحشاً في وضعية الدفاع، فألحق ضرر معركة نافذَا بخصمك.\n(3) يمكن لهذه البطاقة، التي يكون نقاط هجومها الحالي أعلى من نقاط هجومها الأصلي، القيام ما يصل إلى 3 هجمات خلال كل مرحلة معركة.",
+    "ara": "3 وحوش من نوع آلي بـ 2100 نقطة هجوم أو أكثر\nيجب استدعاؤه بالدمج.\n(1) إذا تم استدعاء هذه البطاقة بالدمج باستخدام وحوش من عنصر الضوء فقط: فيمكنك دفع 4000 نقطة حياة؛ أضف 1 \"إزالة المحدد\" من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ \"تنين النهاية الإلكتروني، تنين الضربة الحاسمة\" مرة كل دور.\n(2) إذا هاجمت هذه البطاقة وحشاً في وضعية الدفاع، فألحق ضرر معركة نافذَا بخصمك.\n(3) يمكن لهذه البطاقة، التي يكون نقاط هجومها الحالي أعلى من نقاط هجومها الأصلي، القيام ما يصل إلى 3 هجمات خلال كل مرحلة معركة.",
     "spa": "3 Machine monsters with 2100 or more ATK\r\nMust be Fusion Summoned. If this card is Fusion Summoned using only LIGHT monsters: You can pay 4000 LP; add 1 \"Limiter Removal\" from your Deck to your hand. You can only use this effect of \"Cyber End Dragon, the Final Strike Dragon\" once per turn. If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. While its ATK is higher than its original ATK, this card can make up to 3 attacks during each Battle Phase.",
     "jpn": "攻撃力２１００以上の機械族モンスター×３\nこのカードは融合召喚でしか特殊召喚できない。このカード名の①の効果は１ターンに１度しか使用できない。①：光属性モンスターのみを素材としてこのカードが融合召喚した場合、４０００ＬＰを払って発動できる。デッキから「リミッター解除」１枚を手札に加える。②：このカードが守備表示モンスターを攻撃した場合、その守備力を攻撃力が超えた分だけ相手に戦闘ダメージを与える。③：元々の攻撃力より高い攻撃力を持つこのカードは１度のバトルフェイズ中に３回攻撃できる。"
    },
@@ -3416,7 +3416,7 @@
    },
    "descriptions": {
     "eng": "\"Dark Magician Girl\" + 1 Dragon monster\nMust be Fusion Summoned with the above Fusion Materials or with \"The Eye of Timaeus\". Once per turn (Quick Effect): You can send 1 card from your hand to the GY, then target 1 face-up card on the field; destroy that target.",
-    "ara": "\"الفتاة ساحرة الظلام\" + وحش تنين 1\nيجب استدعاؤها بالدمج بمواد الدمج المذكورة أعلاه أو بتأثير \"عين تيمايوس\". مرة كل دور (تأثير سريع): يمكنك إرسال بطاقة 1 من يدك إلى المقبرة، ثم استهدف بطاقة 1 مكشوفة في الملعب؛ دمر ذلك الهدف.",
+    "ara": "\"فتاة ساحر الظلام\" + وحش تنين 1\nيجب استدعاؤها بالدمج بمواد الدمج المذكورة أعلاه أو بتأثير \"عين تيمايوس\". مرة كل دور (تأثير سريع): يمكنك إرسال بطاقة 1 من يدك إلى المقبرة، ثم استهدف بطاقة 1 مكشوفة في الملعب؛ دمر ذلك الهدف.",
     "spa": "\"Chica Maga Oscura\" + 1 monstruo Dragón\nDebe ser Invocado por Fusión con los Materiales de Fusión listados arriba o con \"El Ojo de Timaeus\". Una vez por turno (Efecto Rápido): puedes mandar al Cementerio 1 carta en tu mano, y después seleccionar 1 carta boca arriba en el Campo; destruye ese objetivo.",
     "fra": "\"Magicienne des Ténèbres\" + 1 monstre Dragon\nUniquement Invocable par Fusion avec les Matériels Fusion ci-dessus ou avec \"L'Œil de Timée\". Une fois par tour (Effet Rapide) : vous pouvez envoyer 1 carte depuis votre main au Cimetière, puis ciblez 1 carte face recto sur le Terrain ; détruisez la cible.",
     "ger": "„Dunkles Magier-Mädchen“ + 1 Drache-Monster\nMuss als Fusionsbeschwörung mit dem oben aufgeführten Fusionsmaterial oder durch „Das Auge von Timaeus“ beschworen werden. Einmal pro Spielzug (Schnelleffekt): Du kannst 1 Karte von deiner Hand auf den Friedhof legen und dann 1 offene Karte auf dem Spielfeld wählen; zerstöre jenes gewählte Ziel.",
@@ -3474,7 +3474,7 @@
    },
    "descriptions": {
     "eng": "You can Special Summon this card (from your hand) by discarding 1 card, and if you do, this card's name becomes \"Dark Magician Girl\". You can only Special Summon \"Dark Magician Girl the Magician's Apprentice\" once per turn this way. If this card is Normal or Special Summoned: You can add 1 \"Shining Sarcophagus\" from your Deck to your hand. You can only use this effect of \"Dark Magician Girl the Magician's Apprentice\" once per turn. Gains 300 ATK for each monster that mentions \"Shining Sarcophagus\" in the GYs.",
-    "ara": "(1) يمكنك استدعاؤها بشكل خاص (من يدك) برمي بطاقة 1 أخرى. إذا تم استدعاؤها بهذه الطريقة، يصبح اسمها \"الفتاة ساحرة الظلام\". يمكنك استدعاء \"الفتاة ساحرة الظلام-تلميذة الساحر\" بهذه الطريقة مرة كل دور.\n(2) إذا تم استدعاؤها: فيمكنك إضافة 1 \"الناووس الذهبي المنير\" من مجموعتك إلى يدك. يمكنك استخدام هذا التأثير لـ\"الفتاة ساحرة الظلام-تلميذة الساحر\" مرة كل دورة.\n(3) تكسب 300 نقطة هجوم لكل وحش في المقبرة يتضمن \"الناووس الذهبي المنير\" في نصه.",
+    "ara": "(1) يمكنك استدعاؤها بشكل خاص (من يدك) برمي بطاقة 1 أخرى. إذا تم استدعاؤها بهذه الطريقة، يصبح اسمها \"فتاة ساحر الظلام\". يمكنك استدعاء \"الفتاة ساحرة الظلام-تلميذة الساحر\" بهذه الطريقة مرة كل دور.\n(2) إذا تم استدعاؤها: فيمكنك إضافة 1 \"الناووس الذهبي المنير\" من مجموعتك إلى يدك. يمكنك استخدام هذا التأثير لـ\"الفتاة ساحرة الظلام-تلميذة الساحر\" مرة كل دورة.\n(3) تكسب 300 نقطة هجوم لكل وحش في المقبرة يتضمن \"الناووس الذهبي المنير\" في نصه.",
     "spa": "Puedes Invocar esta carta de Modo Especial (desde tu mano) descartando 1 carta y, si lo haces, el nombre de esta carta se convierte en \"Chica Maga Oscura\". Sólo puedes Invocar de Modo Especial \"Chica Maga Oscura, la Aprendiz del Mago\" una vez por turno de esta forma. Si esta carta es Invocada de Modo Normal o Especial: puedes añadir a tu mano 1 \"Cofre Brillante Sellado\" en tu Deck. Sólo puedes usar este efecto de \"Chica Maga Oscura, la Aprendiz del Mago\" una vez por turno. Gana 300 ATK por cada monstruo en los Cementerios que mencione \"Cofre Brillante Sellado\".",
     "fra": "Vous pouvez Invoquer Spécialement cette carte (depuis votre main) en défaussant 1 carte, et si vous le faites, le nom de cette carte devient \"Magicienne des Ténèbres\". Vous ne pouvez Invoquer Spécialement \"Magicienne des Ténèbres l'Apprentie du Magicien\" qu'une fois par tour de cette façon. Si cette carte est Invoquée Normalement ou Spécialement : vous pouvez ajouter 1 \"Sarcophage Brillant\" depuis votre Deck à votre main. Vous ne pouvez utiliser cet effet de \"Magicienne des Ténèbres l'Apprentie du Magicien\" qu'une fois par tour. Gagne 300 ATK pour chaque monstre qui mentionne \"Sarcophage Brillant\" dans les Cimetières.",
     "ger": "Du kannst diese Karte als Spezialbeschwörung (von deiner Hand) beschwören, indem du 1 Karte abwirfst, und falls du dies tust, wird der Name dieser Karte zu „Dunkles Magier-Mädchen“. Du kannst „Dunkles Magier-Mädchen, Lehrling des Magiers“ nur einmal pro Spielzug auf diese Art als Spezialbeschwörung beschwören. Falls diese Karte als Normal- oder Spezialbeschwörung beschworen wird: Du kannst deiner Hand 1 „Glänzender Sarkophag“ von deinem Deck hinzufügen. Du kannst diesen Effekt von „Dunkles Magier-Mädchen, Lehrling des Magiers“ nur einmal pro Spielzug verwenden. Erhält für jedes Monster in den Friedhöfen, das „Glänzender Sarkophag“ erwähnt, 300 ATK.",
@@ -3586,7 +3586,7 @@
    },
    "descriptions": {
     "eng": "\"Dark Magician\" + \"Buster Blader\"\nMust be Fusion Summoned. When a Spell Card is activated (Quick Effect): You can discard 1 card; negate the activation, and if you do, destroy it. This card must be face-up on the field to activate and to resolve this effect. Gains 500 ATK for each Dragon monster on the field and in the GYs.",
-    "ara": "\"ساحر الظلام\" + \"السيّاف المُحَطِّم\"\nيجب استدعاؤه بالدمج. عند تفعيل بطاقة سحر (تأثير سريع): يمكنك رمي بطاقة 1؛ ألغِ التفعيل, وإذا فعلت, فدمرها. يجب أن تكون هذه البطاقة مكشوفة في الملعب لتفعيل وتنفيذ هذا التأثير. تكسب هذه البطاقة 500 نقطة هجوم لكل وحش من نوع تنين في الملعب والمقبرة.",
+    "ara": "\"ساحر الظلام\" + \"مقاتل التنانين (باستر بليدر)\"\nيجب استدعاؤه بالدمج. عند تفعيل بطاقة سحر (تأثير سريع): يمكنك رمي بطاقة 1؛ ألغِ التفعيل, وإذا فعلت, فدمرها. يجب أن تكون هذه البطاقة مكشوفة في الملعب لتفعيل وتنفيذ هذا التأثير. تكسب هذه البطاقة 500 نقطة هجوم لكل وحش من نوع تنين في الملعب والمقبرة.",
     "spa": "\"Mago Oscuro\" + \"Buster Blader\"\nDebe ser Invocado por Fusión. Cuando una Carta Mágica es activada (Efecto Rápido): puedes descartar 1 carta; niega la activación y, si lo haces, destrúyela. Esta carta debe estar boca arriba en el Campo para activar y resolver este efecto. Gana 500 ATK por cada monstruo Dragón en el Campo y en los Cementerios.",
     "fra": "\"Magicien Sombre\" + \"Buster Blader\"\nUniquement Invocable par Fusion. Lorsqu'une Carte Magie est activée (Effet Rapide) : vous pouvez défausser 1 carte ; annulez l'activation, et si vous le faites, détruisez-la. Cette carte doit être face recto sur le Terrain pour activer et résoudre cet effet. Gagne 500 ATK pour chaque monstre Dragon sur le Terrain et dans les Cimetières.",
     "ger": "„Dunkler Magier“ + „Buster-Klingenkämpfer“\nMuss als Fusionsbeschwörung beschworen werden. Wenn eine Zauberkarte aktiviert wird (Schnelleffekt): Du kannst 1 Karte abwerfen; annulliere die Aktivierung und falls du dies tust, zerstöre sie. Diese Karte muss offen auf dem Spielfeld liegen, um diesen Effekt zu aktivieren und aufzulösen. Erhält für jedes Drache-Monster auf dem Spielfeld und in den Friedhöfen 500 ATK.",
@@ -3881,7 +3881,7 @@
    },
    "descriptions": {
     "eng": "Must be Special Summoned with \"The Fang of Critias\", using \"Crush Card Virus\". If this card is Special Summoned: Look at your opponent's hand, all monsters they control, and all cards they draw until the end of their 3rd turn after this effect's activation, and destroy all those monsters with 1500 or more ATK.",
-    "ara": "يجب استدعاؤه بشكل خاص بواسطة \"ناب كريتياس\"، باستخدام \"فيروس تدمير البطاقات\". إذا استُدعيَت هذه البطاقة بشكل خاص: اٌنظر إلى يد خصمك، جميع الوحوش التي يتحكم بها، وجميع البطاقات التي يسحبها حتى نهاية دوره الثالث بعد تفعيل هذا التأثير، ودمر جميع الوحوش تلك بنقاط هجوم 1500 أو أكثر.",
+    "ara": "يجب استدعاؤه بشكل خاص بواسطة \"ناب كريتياس\"، باستخدام \"بطاقة السحق (فيروس السحق)\". إذا استُدعيَت هذه البطاقة بشكل خاص: اٌنظر إلى يد خصمك، جميع الوحوش التي يتحكم بها، وجميع البطاقات التي يسحبها حتى نهاية دوره الثالث بعد تفعيل هذا التأثير، ودمر جميع الوحوش تلك بنقاط هجوم 1500 أو أكثر.",
     "spa": "Debe ser Invocado de Modo Especial con \"El Colmillo de Critias\", usando \"Virus Aplastacartas\". Si esta carta es Invocada de Modo Especial: hasta el final de su 3er. turno después de la activación de este efecto, mira la mano de tu adversario, todos los monstruos que controle y todas las cartas que robe y destruye todos los monstruos que tengan 1500 ATK o más.",
     "fra": "Uniquement Invocable Spécialement avec \"Le Croc de Critias\", en utilisant \"Virus Broyeur de Carte\". Si cette carte est Invoquée Spécialement : regardez la main de votre adversaire, tous les monstres qu'il contrôle et toutes les cartes qu'il pioche jusqu'à la fin de son 3e tour après l'activation de cet effet, et détruisez tous ces monstres avec min. 1500 ATK.",
     "ger": "Muss mit „Kralle des Critias“ als Spezialbeschwörung beschworen werden, verwende dafür „Kartenvernichtungsvirus“. Falls diese Karte als Spezialbeschwörung beschworen wird: Sieh dir die Hand deines Gegners, alle Monster, die er kontrolliert, und alle Karten, die er bis zum Ende seines 3. Spielzugs nach der Aktivierung dieses Effekts zieht, an und zerstöre alle Monster mit 1500 oder mehr ATK davon.",
@@ -3934,7 +3934,7 @@
    },
    "descriptions": {
     "eng": "\"Black Luster Soldier\" + \"Blue-Eyes Ultimate Dragon\"\nMust be Fusion Summoned. This card gains 500 ATK for each Dragon monster you control, except this card.",
-    "ara": "\"جندي البريق الأسود\" + \"التنين الأقصى أزرق العينين\"\n يجب استدعاؤه بالدمج. تكسب هذه البطاقة 500 نقطة هجوم لكل وحش تنين تتحكم به، باستثناء هذه البطاقة.",
+    "ara": "\"جندي البريق الأسود\" + \"التنين الأبيض أزرق العينين النهائي\"\n يجب استدعاؤه بالدمج. تكسب هذه البطاقة 500 نقطة هجوم لكل وحش تنين تتحكم به، باستثناء هذه البطاقة.",
     "spa": "\"Soldado del Brillo Negro\" + \"Dragón de Ojos Azules Definitivo\"\nDebe ser Invocado por Fusión. Esta carta gana 500 ATK por cada monstruo Dragón que controles, excepto esta carta.",
     "fra": "\"Soldat du Lustre Noir\" + \"Dragon Ultime aux Yeux Bleus\"\nUniquement Invocable par Fusion. Cette carte gagne 500 ATK pour chaque monstre Dragon que vous contrôlez (cette carte exclue).",
     "ger": "„Schwarz Glänzender Soldat“ + „Blauäugiger ultimativer Drache“\nMuss als Fusionsbeschwörung beschworen werden. Diese Karte erhält 500 ATK für jedes Drache-Monster, das du kontrollierst, außer dieser Karte.",
@@ -5100,7 +5100,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Contract with Exodia\". Cannot be destroyed by battle or Spell/Trap effects. Once per turn, during your Standby Phase: This card gains 500 ATK. Destroy this card unless all 5 of these cards are in your GY, \"Exodia the Forbidden One\", \"Right Arm of the Forbidden One\", \"Left Arm of the Forbidden One\", \"Right Leg of the Forbidden One\" and \"Left Leg of the Forbidden One\".",
-    "ara": "لا يمكن استدعاؤه بشكل عادي/ محجوب.  يجب استدعاؤه بشكل خاص باستخدام\"عقد مع إكسوديا\"، ولا يمكن استدعاؤه بشكل خاص بطريقة أخرى. لا يمكن تدميره بالمعركة ولا بتأثير سحر/فخ.  مرة واحدة كل دور، خلال مرحلة استعدادك: تكسب هذه البطاقة 500 نقطة هجوم. دمر هذه البطاقة إذا لم يكن لديك كل من هذه البطاقات الخمس في مقبرتك \"إكسوديا المحظور\" و \"ذراع المحظور اليمنى\" و \"ذراع المحظور اليسرى\" و \"ساق المحظور اليمنى\" و \"ساق المحظور اليسرى\".",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/ محجوب.  يجب استدعاؤه بشكل خاص باستخدام\"عقد مع إكسوديا\"، ولا يمكن استدعاؤه بشكل خاص بطريقة أخرى. لا يمكن تدميره بالمعركة ولا بتأثير سحر/فخ.  مرة واحدة كل دور، خلال مرحلة استعدادك: تكسب هذه البطاقة 500 نقطة هجوم. دمر هذه البطاقة إذا لم يكن لديك كل من هذه البطاقات الخمس في مقبرتك \"إكسوديا المحظور\" و \"الذراع اليمنى للمحظور\" و \"الذراع اليسرى للمحظور\" و \"الساق اليمنى للمحظور\" و \"الساق اليسرى للمحظور\".",
     "spa": "No puede ser Invocado de Modo Normal/Colocado. Debe ser Invocado de Modo Especial con \"Contrato con Exodia\". No puede ser destruido en batalla o por efectos de Mágicas/Trampas. Una vez por turno, durante tu Standby Phase: esta carta gana 500 ATK. Destruye esta carta a menos que todas estas 5 cartas estén en tu Cementerio - \"Exodia, el Prohibido\", \"Brazo Derecho del Prohibido\", \"Brazo Izquierdo del Prohibido\", \"Pierna Derecha del Prohibido\" y \"Pierna Izquierda del Prohibido\".",
     "fra": "Ni Invocable Normalement ni Posable Normalement. Uniquement Invocable Spécialement avec \"Contrat avec Éxodia\". Non destructible ni au combat ni par des effets de Magie/Piège. Une fois par tour, durant votre Standby Phase : cette carte gagne 500 ATK. Détruisez cette carte sauf si toutes ces 5 cartes sont dans votre Cimetière, \"Éxodia l'Interdit\", \"Bras Droit de l'Interdit\", \"Bras Gauche de l'Interdit\", \"Jambe Droite de l'Interdit\" et \"Jambe Gauche de l'Interdit\".",
     "ger": "Kann nicht als Normalbeschwörung beschworen/gesetzt werden. Muss durch „Vertrag mit Exodia“ als Spezialbeschwörung beschworen werden. Kann nicht durch Kampf oder Zauber-/Falleneffekte zerstört werden. Einmal pro Spielzug, während deiner Standby Phase: Diese Karte erhält 500 ATK. Zerstöre diese Karte, es sei denn, alle dieser 5 Karten befinden sich in deinem Friedhof, „Exodia, die Verbotene“, „Rechter Arm der Verbotenen“, „Linker Arm der Verbotenen“, „Rechtes Bein der Verbotenen“ und „Linkes Bein der Verbotenen“.",
@@ -6991,7 +6991,7 @@
    },
    "descriptions": {
     "eng": "You can send 1 Boss-Beast monster from your hand to the GY; add 1 \"Monster Reborn\" from your Deck or GY to your hand. You can send this face-up card to the GY; this turn, you can Special Summon \"The Winged Dragon of Ra\" from your GY with \"Monster Reborn\", ignoring its Summoning conditions. During the End Phase of the turn this effect was activated, you must send \"The Winged Dragon of Ra\" you control that was Special Summoned with \"Monster Reborn\" to the GY. You can only use each effect of \"Millennium Revelation\" once per turn.",
-    "ara": "(1) يمكنك إرسال وحش 1 بعنصر سماوي من يدك إلى المقبرة؛  أضف 1 \"ولاّدة الوحوش\" من مجموعتك أو مقبرتك إلى يدك. يمكنك استخدام كل تأثير لـ\"رؤيا الألفية\" مرة كل دور. \n(2) يمكنك إرسال هذه البطاقة المكشوفة إلى المقبرة؛ في هذا الدور، يمكنك استدعاء \"تنين رع المجنح\" بشكل خاص من مقبرتك بـ\"ولاّدة الوحوش\"، متجاهلاً شروط استدعائه. خلال مرحلة النهاية في الدور الذي فَعَّلت فيه هذا التأثير، يجب عليك إرسال \"تنين رع المجنح\" الذي تتحكم به المُستدعى بشكل خاص بـ\"ولاّدة الوحوش\" إلى المقبرة.",
+    "ara": "(1) يمكنك إرسال وحش 1 بعنصر سماوي من يدك إلى المقبرة؛  أضف 1 \"إحياء الوحش\" من مجموعتك أو مقبرتك إلى يدك. يمكنك استخدام كل تأثير لـ\"رؤيا الألفية\" مرة كل دور. \n(2) يمكنك إرسال هذه البطاقة المكشوفة إلى المقبرة؛ في هذا الدور، يمكنك استدعاء \"تنين رع المجنح\" بشكل خاص من مقبرتك بـ\"إحياء الوحش\"، متجاهلاً شروط استدعائه. خلال مرحلة النهاية في الدور الذي فَعَّلت فيه هذا التأثير، يجب عليك إرسال \"تنين رع المجنح\" الذي تتحكم به المُستدعى بشكل خاص بـ\"إحياء الوحش\" إلى المقبرة.",
     "spa": "Puedes mandar al Cementerio 1 monstruo Bestia Divina en tu mano; añade a tu mano 1 \"Monstruo Renacido\" en tu Deck o Cementerio. Puedes mandar al Cementerio esta carta boca arriba; este turno, puedes Invocar de Modo Especial \"El Dragón Alado de Ra\" desde tu Cementerio con \"Monstruo Renacido\", ignorando sus condiciones de Invocación. Durante la End Phase del turno en el que este efecto fue activado, debes mandar al Cementerio \"El Dragón Alado de Ra\" que controles que fue Invocado de Modo Especial con \"Monstruo Renacido\". Sólo puedes usar cada efecto de \"Revelación del Milenio\" una vez por turno.",
     "fra": "Vous pouvez envoyer 1 monstre Bête Divine depuis votre main au Cimetière ; ajoutez 1 \"Monster Reborn\" depuis votre Deck ou Cimetière à votre main. Vous pouvez envoyer cette carte face recto au Cimetière ; ce tour, vous pouvez Invoquer Spécialement \"Le Dragon Ailé de Râ\" depuis votre Cimetière avec \"Monster Reborn\", en ignorant ses conditions d'Invocation. Durant la End Phase du tour où cet effet a été activé, vous devez envoyer \"Le Dragon Ailé de Râ\" que vous contrôlez qui a été Invoqué Spécialement avec \"Monster Reborn\" au Cimetière. Vous ne pouvez utiliser chaque effet de \"Révélation Millénaire\" qu'une fois par tour.",
     "ger": "Du kannst 1 Göttliches Ungeheuer-Monster von deiner Hand auf den Friedhof legen; füge deiner Hand 1 „Wiedergeburt“ von deinem Deck oder Friedhof hinzu. Du kannst diese offene Karte auf den Friedhof legen; in diesem Spielzug kannst du „Der geflügelte Drache von Ra“ mit „Wiedergeburt“ als Spezialbeschwörung von deinem Friedhof beschwören, ungeachtet seiner Beschwörungsbedingungen. Während der End Phase des Spielzugs, in dem dieser Effekt aktiviert wurde, musst du „Der geflügelte Drache von Ra“, den du kontrollierst und der mit „Wiedergeburt“ als Spezialbeschwörung beschworen wurde, auf den Friedhof legen. Du kannst jeden Effekt von „Millenniumsenthüllung“ nur einmal pro Spielzug verwenden.",
@@ -7155,7 +7155,7 @@
    },
    "descriptions": {
     "eng": "(Quick Effect): You can discard this card, then target 1 Effect Monster your opponent controls; equip that target to an \"Eyes Restrict\" Fusion Monster or \"Relinquished\" you control, as if it were equipped by that monster's effect. If an \"Eyes Restrict\" Fusion Monster(s) or a \"Relinquished\" is Special Summoned: Add this card from your GY to your hand (this is not optional). You can only use each effect of \"Millennium-Eyes Illusionist\" once per turn.",
-    "ara": "(تأثير سريع): يمكنك رمي هذه البطاقة، ثم استهدف وحش 1 تأثير يتحكم به خصمك؛ جهز ذلك الهدف إلى وحش دمج \"مقيِّد العيون\"  أو \"المنبوذ\" تتحكم به، كما لو أنه مجهز له بتأثيره. إذا تم استدعاء \"المنبوذ\" أو وحش (وحوش) دمج \"مقيِِّد العيون\" بشكل خاص: أضف هذه البطاقة من مقبرتك إلى يدك(هذا ليس اختيارياً). يمكنك استخدام تأثير \"وهمي العيون الألفية\" مرة واحدة فقط كل دور.",
+    "ara": "(تأثير سريع): يمكنك رمي هذه البطاقة، ثم استهدف وحش 1 تأثير يتحكم به خصمك؛ جهز ذلك الهدف إلى وحش دمج \"مقيِّد العيون\"  أو \"المستسلم (ريلينكويشد)\" تتحكم به، كما لو أنه مجهز له بتأثيره. إذا تم استدعاء \"المستسلم (ريلينكويشد)\" أو وحش (وحوش) دمج \"المستسلم (ريلينكويشد)\" بشكل خاص: أضف هذه البطاقة من مقبرتك إلى يدك(هذا ليس اختيارياً). يمكنك استخدام تأثير \"وهمي العيون الألفية\" مرة واحدة فقط كل دور.",
     "spa": "(Efecto Rápido): puedes descartar esta carta, y después seleccionar 1 Monstruo de Efecto que controle tu adversario; equipa ese objetivo a un \"Renunciado\" o un Monstruo de Fusión \"Límite de los\" que controles, como si fuera equipado por el efecto de ese monstruo. Si un \"Renunciado\" o uno o más Monstruos de Fusión \"Límite de los\" son Invocados de Modo Especial: añade a tu mano esta carta en tu Cementerio (esto no es opcional). Sólo puedes usar cada efecto de \"Ilusionista de los Milenarios Ojos\" una vez por turno.",
     "fra": "(Effet Rapide) : vous pouvez défausser cette carte, puis ciblez 1 Monstre à Effet contrôlé par votre adversaire ; équipez la cible à \"Le Renoncé\" ou un Monstre Fusion \"Renoncé aux\" que vous contrôlez, comme si elle était équipée par l'effet du monstre. Si \"Le Renoncé\" ou un ou plusieurs Monstres Fusion \"Renoncé aux\" sont Invoqués Spécialement : ajoutez cette carte depuis votre Cimetière à votre main (ceci est obligatoire). Vous ne pouvez utiliser chaque effet de \"Illusionniste aux Yeux Millénaires\" qu'une fois par tour.",
     "ger": "(Schnelleffekt): Du kannst diese Karte abwerfen und dann 1 Effektmonster wählen, das dein Gegner kontrolliert; rüste ein „Äugiges Opfer“-Fusionsmonster oder „Aufgegeben“, das du kontrollierst, mit dem gewählten Ziel aus, als ob es durch den Effekt des Monsters ausgerüstet wäre. Falls ein oder mehr „Äugiges Opfer“-Fusionsmonster oder ein „Aufgegeben“ als Spezialbeschwörung beschworen werden: Füge diese Karte deiner Hand von deinem Friedhof hinzu (dies ist nicht optional). Du kannst jeden Effekt von „Millenniumäugiger Illusionist“ nur einmal pro Spielzug verwenden.",
@@ -7210,7 +7210,7 @@
    },
    "descriptions": {
     "eng": "\"Relinquished\" + 1 Effect Monster\nOnce per turn, when your opponent activates a monster effect (Quick Effect): You can target 1 Effect Monster your opponent controls or in their GY; equip that target to this card you control. Gains ATK/DEF equal to that equipped monster's. Monsters with that equipped monster's original name cannot attack, also their effects on the field and their activated effects are negated.",
-    "ara": "\"المنبوذ\" + وحش تأثير\nمرة كل دور، عندما يفعّل خصمك تأثير وحش (تأثير سريع): يمكنك استهداف وحش تأثير 1 يتحكم به خصمك أو في مقبرته؛ جهّز ذلك الهدف لهذه البطاقة التي تتحكم بها. تكسب هذه البطاقة نقاط هجوم/دفاع تساوي نقاط هجوم/دفاع ذلك الوحش المجهّز. الوحوش التي تحمل الاسم الأصلي لذلك الوحش المجهّز لا يمكنها الهجوم، كما تُلغى تأثيراتها في الملعب وتأثيراتها المفعّلة.",
+    "ara": "\"المستسلم (ريلينكويشد)\" + وحش تأثير\nمرة كل دور، عندما يفعّل خصمك تأثير وحش (تأثير سريع): يمكنك استهداف وحش تأثير 1 يتحكم به خصمك أو في مقبرته؛ جهّز ذلك الهدف لهذه البطاقة التي تتحكم بها. تكسب هذه البطاقة نقاط هجوم/دفاع تساوي نقاط هجوم/دفاع ذلك الوحش المجهّز. الوحوش التي تحمل الاسم الأصلي لذلك الوحش المجهّز لا يمكنها الهجوم، كما تُلغى تأثيراتها في الملعب وتأثيراتها المفعّلة.",
     "spa": "\"Renunciado\" + 1 Monstruo de Efecto\nUna vez por turno, cuando tu adversario activa el efecto de un monstruo (Efecto Rápido): puedes seleccionar 1 Monstruo de Efecto en el Campo o Cementerio de tu adversario; equipa ese objetivo a esta carta que controlas. Gana ATK/DEF iguales al de ese monstruo equipado. Los monstruos con el mismo nombre original que ese monstruo equipado no pueden atacar, y además sus efectos son negados.",
     "fra": "\"Le Renoncé\" + 1 Monstre à Effet\nUne fois par tour, lorsque votre adversaire active un effet de monstre (Effet Rapide) : vous pouvez cibler 1 Monstre à Effet dans le Terrain ou Cimetière de votre adversaire ; équipez la cible à cette carte que vous contrôlez. Gagne une ATK/DEF égales à celles du monstre équipé. Les monstres du même nom d'origine que le monstre équipé ne peuvent pas attaquer, et aussi, leurs effets sont annulés.",
     "ger": "„Aufgegeben“ + 1 Effektmonster\nEinmal pro Spielzug, wenn dein Gegner einen Monstereffekt aktiviert (Schnelleffekt): Du kannst 1 Effektmonster auf der Spielfeldseite oder im Friedhof deines Gegners wählen; rüste diese Karte, die du kontrollierst, mit jenem gewählten Ziel aus. Erhält ATK/DEF in Höhe der jenes ausrüstenden Monsters. Monster mit demselben Grund-Namen wie jenes ausrüstende Monster können nicht angreifen, zusätzlich werden ihre Effekte annulliert.",
@@ -9545,7 +9545,7 @@
    },
    "descriptions": {
     "eng": "The activation of this card, or its effects, cannot be negated, nor can its effects be negated. Special Summon 1 \"Slifer the Sky Dragon\" from your GY, then each player draws until they have 6 cards in their hand. You can banish this card from your GY; place 1 \"Monster Reborn\" from your Deck or GY on top of your Deck, then, if a Boss-Beast monster is in your GY, draw 1 card. You can only use each effect of \"The Revived Sky Boss\" once per turn.",
-    "ara": "لا يمكن إلغاء تفعيل هذه البطاقة ولا تأثيراتها. استدعِ 1 \"سلايفر تنين السماء\"  بشكل خاص من مقبرتك، ثم يسحب كل لاعب حتى يملك 6 بطاقات في يده. يمكنك استبعاد هذه البطاقة من مقبرتك؛ ضع 1 \"ولاّدة الوحوش\" من مجموعتك أو مقبرتك في أعلى مجموعتك، ثم، إذا كان هناك وحش من نوع كائن مقدس في مقبرتك، اسحب بطاقة 1. يمكنك فقط استخدام كل تأثير لـ\"إحياء حكيم السماء\" مرة كل دور.",
+    "ara": "لا يمكن إلغاء تفعيل هذه البطاقة ولا تأثيراتها. استدعِ 1 \"سلايفر تنين السماء\"  بشكل خاص من مقبرتك، ثم يسحب كل لاعب حتى يملك 6 بطاقات في يده. يمكنك استبعاد هذه البطاقة من مقبرتك؛ ضع 1 \"إحياء الوحش\" من مجموعتك أو مقبرتك في أعلى مجموعتك، ثم، إذا كان هناك وحش من نوع كائن مقدس في مقبرتك، اسحب بطاقة 1. يمكنك فقط استخدام كل تأثير لـ\"إحياء حكيم السماء\" مرة كل دور.",
     "spa": "La activación de esta carta, o de sus efectos, no puede ser negada, ni tampoco sus efectos. Invoca de Modo Especial, desde tu Cementerio, 1 \"Slifer el Dragón del Cielo\", y después cada jugador roba hasta tener 6 cartas en su mano. Puedes desterrar esta carta en tu Cementerio; pon en la parte superior de tu Deck 1 \"Monstruo Renacido\" en tu Deck o Cementerio y después, si un monstruo Bestia Divina está en tu Cementerio, roba 1 carta. Sólo puedes usar cada efecto de \"El Dios del Cielo Resurrecto\" una vez por turno.",
     "fra": "Ni l'activation de cette carte, ni l'activation des effets de cette carte, ni ses effets ne peuvent être annulés. Invoquez Spécialement 1 \"Slifer, le Dragon Céleste\" depuis votre Cimetière, puis chaque joueur pioche jusqu'à avoir 6 cartes dans sa main. Vous pouvez bannir cette carte depuis votre Cimetière ; placez 1 \"Monster Reborn\" depuis votre Deck ou Cimetière au-dessus de votre Deck, puis, si un monstre Bête Divine est dans votre Cimetière, piochez 1 carte. Vous ne pouvez utiliser chaque effet de \"Le Dieu Céleste Ressuscité\" qu'une fois par tour.",
     "ger": "Weder können die Aktivierung dieser Karte und ihre Effekte annulliert werden, noch können ihre Effekte annulliert werden. Beschwöre 1 „Slifer der Himmelsdrache“ als Spezialbeschwörung von deinem Friedhof, dann zieht jeder Spieler, bis er 6 Karten in seiner Hand hat. Du kannst diese Karte von deinem Friedhof verbannen; lege 1 „Wiedergeburt“ von deinem Deck oder Friedhof auf dein Deck, dann, falls ein Göttliches Ungeheuer-Monster in deinem Friedhof liegt, ziehe 1 Karte. Du kannst jeden Effekt von „Der wiederbelebte Himmelsgott“ nur einmal pro Spielzug verwenden.",
@@ -10002,7 +10002,7 @@
    },
    "descriptions": {
     "eng": "Cannot attack the turn it is Summoned. If \"Toon World\" on the field is destroyed, destroy this card. While you control \"Toon World\" and your opponent controls no Toon monsters, this card can attack your opponent directly. You can Tribute 1 monster; inflict 500 damage to your opponent.",
-    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. بينما تتحكم بـ\"العالم الكرتوني\" وخصمك لا يتحكم بوحش (وحوش) كرتوني، يمكن لهذه البطاقة الهجوم مباشرة على خصمك. يمكنك التضحية بوحش 1؛ ألحق 500 نقطة ضرر بخصمك.",
+    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. بينما تتحكم بـ\"عالم التون\" وخصمك لا يتحكم بوحش (وحوش) كرتوني، يمكن لهذه البطاقة الهجوم مباشرة على خصمك. يمكنك التضحية بوحش 1؛ ألحق 500 نقطة ضرر بخصمك.",
     "spa": "No puede atacar en el turno en el que es Invocado. Si \"Mundo Toon\" en el Campo es destruido, destruye esta carta. Mientras controles \"Mundo Toon\" y tu adversario no controle monstruos Toon, esta carta puede atacar a tu adversario directamente. Puedes Sacrificar 1 monstruo; inflige 500 puntos de daño a tu adversario.",
     "fra": "Ne peut pas attaquer le tour où elle est Invoquée. Si \"Monde des Toons\" sur le Terrain est détruit, détruisez cette carte. Tant que vous contrôlez \"Monde des Toons\" et que votre adversaire ne contrôle aucun monstre Toon, cette carte peut attaquer directement votre adversaire. Vous pouvez Sacrifier 1 monstre ; infligez 500 points de dommages à votre adversaire.",
     "ger": "Diese Karte kann nicht in dem Spielzug angreifen, in dem sie beschworen wurde. Falls „Toon-Welt“ auf dem Spielfeld zerstört wird, zerstöre diese Karte. Solange du „Toon-Welt“ kontrollierst und dein Gegner keine Toon-Monster kontrolliert, kann diese Karte deinen Gegner direkt angreifen. Du kannst 1 Monster als Tribut anbieten; füge deinem Gegner 500 Schaden zu.",
@@ -10058,7 +10058,7 @@
    },
    "descriptions": {
     "eng": "If your opponent controls a monster and you control no monsters, you can Special Summon this card (from your hand). Cannot attack the turn it is Summoned. While you control \"Toon World\" and your opponent controls no Toon monsters, this card can attack your opponent directly.",
-    "ara": "(1) إذا كان خصمك فقط هو من يتحكم بالوحوش، يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك). \n(2) لا يمكن لهذه البطاقة الهجوم في الدور الذي استدعيت فيه. \n(3) بينما تتحكم بـ \"العالم الكرتوني\" وخصمك لا يتحكم بوحش(وحوش) كرتوني، يمكن لهذه البطاقة مهاجمة خصمك مباشرة.",
+    "ara": "(1) إذا كان خصمك فقط هو من يتحكم بالوحوش، يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك). \n(2) لا يمكن لهذه البطاقة الهجوم في الدور الذي استدعيت فيه. \n(3) بينما تتحكم بـ \"عالم التون\" وخصمك لا يتحكم بوحش(وحوش) كرتوني، يمكن لهذه البطاقة مهاجمة خصمك مباشرة.",
     "spa": "Si tu adversario controla un monstruo y tú no controlas ninguno, puedes Invocar esta carta de Modo Especial (desde tu mano). No puede atacar en el turno en el que es Invocado. Mientras controles \"Mundo Toon\" y tu adversario no controle monstruos Toon, esta carta puede atacar a tu adversario directamente.",
     "fra": "Si votre adversaire contrôle un monstre et que vous n'en contrôlez aucun, vous pouvez Invoquer Spécialement cette carte (depuis votre main). Ne peut pas attaquer le tour où elle est Invoquée. Tant que vous contrôlez \"Monde des Toons\" et que votre adversaire ne contrôle aucun monstre Toon, cette carte peut attaquer directement votre adversaire.",
     "ger": "Falls dein Gegner ein Monster kontrolliert und du keine Monster kontrollierst, kannst du diese Karte als Spezialbeschwörung (von deiner Hand) beschwören. Diese Karte kann nicht in dem Spielzug angreifen, in dem sie beschworen wurde. Solange du „Toon-Welt“ kontrollierst und dein Gegner keine Toon-Monster kontrolliert, kann diese Karte deinen Gegner direkt angreifen.",
@@ -10116,7 +10116,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by Tributing 1 monster, while you control \"Toon World\". If \"Toon World\" on the field is destroyed, destroy this card. Can attack your opponent directly, unless they control a Toon monster, in which case this card must target a Toon monster for its attacks. Gains 300 ATK for every \"Dark Magician\" or \"Magician of Black Chaos\" in either player's GY.",
-    "ara": "لا يمكن استدعاؤها بشكل عادي/ محجوب. يجب استدعاؤها أولا بشكل خاص (من يدك) بالتضحية بوحش 1، بينما تتحكم بـ \"العالم الكرتوني\". إذا تم تدمير \"العالم الكرتوني\" في الملعب، فدمّر هذه البطاقة. يمكنها الهجوم على خصمك مباشرة، مالم يكن يتحكم بوحش(وحوش) كرتوني، و في تلك الحالة يجب على هذه البطاقة استهداف وحش كرتوني للهجوم. تكسب 300 نقطة هجوم لكل \"ساحر الظلام\" أو \"ساحر سواد الفوضى\" في مقبرة كلا اللاعبين.",
+    "ara": "لا يمكن استدعاؤها بشكل عادي/ محجوب. يجب استدعاؤها أولا بشكل خاص (من يدك) بالتضحية بوحش 1، بينما تتحكم بـ \"عالم التون\". إذا تم تدمير \"عالم التون\" في الملعب، فدمّر هذه البطاقة. يمكنها الهجوم على خصمك مباشرة، مالم يكن يتحكم بوحش(وحوش) كرتوني، و في تلك الحالة يجب على هذه البطاقة استهداف وحش كرتوني للهجوم. تكسب 300 نقطة هجوم لكل \"ساحر الظلام\" أو \"ساحر الفوضى السوداء\" في مقبرة كلا اللاعبين.",
     "spa": "No puede ser Invocada de Modo Normal/Colocada. Debe ser primero Invocada de Modo Especial (desde tu mano) Sacrificando 1 monstruo, mientras controles \"Mundo Toon\". Si \"Mundo Toon\" en el Campo es destruido, destruye esta carta. Puede atacar a tu adversario directamente, a menos que éste controle un monstruo Toon, en cuyo caso esta carta debe seleccionar un monstruo Toon para sus ataques. Gana 300 ATK por cada \"Mago Oscuro\" o \"Mago del Caos Negro\" en el Cementerio de cualquier jugador.",
     "fra": "Ni Invocable Normalement ni Posable Normalement. Doit d'abord être Invoquée Spécialement (depuis votre main) en Sacrifiant 1 monstre, tant que vous contrôlez \"Monde des Toons\". Si \"Monde des Toons\" sur le Terrain est détruit, détruisez cette carte. Peut attaquer directement votre adversaire, sauf s'il contrôle un monstre Toon, auquel cas cette carte doit cibler un monstre Toon avec ses attaques. Gagne 300 ATK pour chaque \"Magicien Sombre\" et \"Magicien du Chaos Sombre\" dans les Cimetières.",
     "ger": "Kann nicht als Normalbeschwörung beschworen/gesetzt werden. Muss erst als Spezialbeschwörung (von deiner Hand) beschworen werden, indem du 1 Monster als Tribut anbietest, solange du „Toon-Welt“ kontrollierst. Falls „Toon-Welt“ auf dem Spielfeld zerstört wird, zerstöre diese Karte. Kann deinen Gegner direkt angreifen, es sei denn, er kontrolliert ein Toon-Monster, in welchem Fall diese Karte ein Toon-Monster als Ziel für ihre Angriffe wählen muss. Erhält 300 ATK für jeden „Dunkler Magier“ und „Magier des Schwarzen Chaos“ in den Friedhöfen beider Spieler.",
@@ -10175,7 +10175,7 @@
    },
    "descriptions": {
     "eng": "Cannot attack the turn it is Summoned. If \"Toon World\" on the field is destroyed, destroy this card. While you control \"Toon World\" and your opponent controls no Toon monsters, this card can attack your opponent directly. If this card inflicts battle damage to your opponent: Discard 1 random card from your opponent's hand.",
-    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا تم تدمير \"العالم الكرتوني\" في الملعب، فدمِّر هذه البطاقة. بينما تتحكم بـ\"العالم الكرتوني\" وخصمك لا يتحكم بوحش(وحوش) كرتوني،  يمكن لهذه البطاقة الهجوم مباشرة على خصمك. إذا ألحقت هذه البطاقة ضرر معركة بخصمك: ألقِ بطاقة 1 عشوائية من يد خصمك.",
+    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا تم تدمير \"عالم التون\" في الملعب، فدمِّر هذه البطاقة. بينما تتحكم بـ\"عالم التون\" وخصمك لا يتحكم بوحش(وحوش) كرتوني،  يمكن لهذه البطاقة الهجوم مباشرة على خصمك. إذا ألحقت هذه البطاقة ضرر معركة بخصمك: ألقِ بطاقة 1 عشوائية من يد خصمك.",
     "spa": "No puede atacar en el turno en el que es Invocado. Si \"Mundo Toon\" en el Campo es destruido, destruye esta carta. Mientras controles \"Mundo Toon\" y tu adversario no controle monstruos Toon, esta carta puede atacar a tu adversario directamente. Si esta carta inflige daño de batalla a tu adversario: descarta 1 carta al azar de la mano de tu adversario.",
     "fra": "Ne peut pas attaquer le tour où elle est Invoquée. Si \"Monde des Toons\" sur le Terrain est détruit, détruisez cette carte. Tant que vous contrôlez \"Monde des Toons\" et que votre adversaire ne contrôle aucun monstre Toon, cette carte peut attaquer directement votre adversaire. Si cette carte inflige des dommages de combat à votre adversaire : défaussez 1 carte au hasard à votre adversaire.",
     "ger": "Diese Karte kann nicht in dem Spielzug angreifen, in dem sie beschworen wurde. Falls „Toon-Welt“ auf dem Spielfeld zerstört wird, zerstöre diese Karte. Solange du „Toon-Welt“ kontrollierst und dein Gegner keine Toon-Monster kontrolliert, kann diese Karte deinen Gegner direkt angreifen. Falls diese Karte deinem Gegner Kampfschaden zufügt: Wirf 1 zufällige Karte von der Hand deines Gegners ab.",
@@ -10231,7 +10231,7 @@
    },
    "descriptions": {
     "eng": "Cannot attack the turn it is Summoned. If \"Toon World\" on the field is destroyed, destroy this card. While you control \"Toon World\" and your opponent controls no Toon monsters, this card can attack your opponent directly. If this card attacks, it is changed to Defense Position at the end of the Battle Phase, and its battle position cannot be changed until the End Phase of your next turn.",
-    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا تم تدمير \"العالم الكرتوني\" في الملعب، فدمِّر هذه البطاقة. بينما تتحكم بـ\"العالم الكرتوني\" وخصمك لا يتحكم بوحش (وحوش) كرتوني،  يمكن لهذه البطاقة الهجوم مباشرة على خصمك. إذا هاجمت هذه البطاقة، يتم تغييرها إلى وضعية الدفاع في نهاية مرحلة المعركة، ولا يمكن تغيير وضعية قتالها حتى مرحلة نهاية دورك القادم.",
+    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا تم تدمير \"عالم التون\" في الملعب، فدمِّر هذه البطاقة. بينما تتحكم بـ\"عالم التون\" وخصمك لا يتحكم بوحش (وحوش) كرتوني،  يمكن لهذه البطاقة الهجوم مباشرة على خصمك. إذا هاجمت هذه البطاقة، يتم تغييرها إلى وضعية الدفاع في نهاية مرحلة المعركة، ولا يمكن تغيير وضعية قتالها حتى مرحلة نهاية دورك القادم.",
     "spa": "No puede atacar en el turno en el que es Invocada. Si \"Mundo Toon\" en el Campo es destruido, destruye esta carta. Mientras controles \"Mundo Toon\" y tu adversario no controle monstruos Toon, esta carta puede atacar a tu adversario directamente. Si esta carta ataca, se cambia a Posición de Defensa al final de la Battle Phase, y su posición de batalla no puede ser cambiada hasta la End Phase de tu próximo turno.",
     "fra": "Ne peut pas attaquer le tour où elle est Invoquée. Si \"Monde des Toons\" sur le Terrain est détruit, détruisez cette carte. Tant que vous contrôlez \"Monde des Toons\" et que votre adversaire ne contrôle aucun monstre Toon, cette carte peut attaquer directement votre adversaire. Si cette carte attaque, elle est changée en Position de Défense à la fin de la Battle Phase, et sa position de combat ne peut pas être changée jusqu'à la End Phase de votre prochain tour.",
     "ger": "Diese Karte kann nicht in dem Spielzug angreifen, in dem sie beschworen wurde. Falls „Toon-Welt“ auf dem Spielfeld zerstört wird, zerstöre diese Karte. Solange du „Toon-Welt“ kontrollierst und dein Gegner keine Toon-Monster kontrolliert, kann diese Karte deinen Gegner direkt angreifen. Falls diese Karte angreift, wird sie am Ende der Battle Phase in die Verteidigungsposition geändert und ihre Kampfposition kann bis zur End Phase deines nächsten Spielzugs nicht geändert werden.",
@@ -10288,7 +10288,7 @@
    },
    "descriptions": {
     "eng": "Cannot attack the turn it is Summoned. If \"Toon World\" on the field is destroyed, destroy this card. While you control \"Toon World\" and your opponent controls no Toon monsters, this card can attack your opponent directly. If this card inflicts battle damage to your opponent: Draw 1 card.",
-    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا تم تدمير \"العالم الكرتوني\" في الملعب، فدمِّر هذه البطاقة. بينما تتحكم بـ\"العالم الكرتوني\" وخصمك لا يتحكم بوحش(وحوش) كرتوني،  يمكن لهذه البطاقة الهجوم مباشرة على خصمك. إذا ألحقت هذه البطاقة ضرر معركة بخصمك: اسحب 1 بطاقة.",
+    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا تم تدمير \"عالم التون\" في الملعب، فدمِّر هذه البطاقة. بينما تتحكم بـ\"عالم التون\" وخصمك لا يتحكم بوحش(وحوش) كرتوني،  يمكن لهذه البطاقة الهجوم مباشرة على خصمك. إذا ألحقت هذه البطاقة ضرر معركة بخصمك: اسحب 1 بطاقة.",
     "spa": "No puede atacar en el turno en el que es Invocado. Si \"Mundo Toon\" en el Campo es destruido, destruye esta carta. Mientras controles \"Mundo Toon\" y tu adversario no controle monstruos Toon, esta carta puede atacar a tu adversario directamente. Si esta carta inflige daño de batalla a tu adversario: roba 1 carta.",
     "fra": "Ne peut pas attaquer le tour où elle est Invoquée. Si \"Monde des Toons\" sur le Terrain est détruit, détruisez cette carte. Tant que vous contrôlez \"Monde des Toons\" et que votre adversaire ne contrôle aucun monstre Toon, cette carte peut attaquer directement votre adversaire. Si cette carte inflige des dommages de combat à votre adversaire : piochez 1 carte.",
     "ger": "Diese Karte kann nicht in dem Spielzug angreifen, in dem sie beschworen wurde. Falls „Toon-Welt“ auf dem Spielfeld zerstört wird, zerstöre diese Karte. Solange du „Toon-Welt“ kontrollierst und dein Gegner keine Toon-Monster kontrolliert, kann diese Karte deinen Gegner direkt angreifen. Falls diese Karte deinem Gegner Kampfschaden zufügt: Ziehe 1 Karte.",
@@ -11466,7 +11466,7 @@
    },
    "descriptions": {
     "eng": "\"Summoned Skull\" + \"Red-Eyes Black Dragon\"\n\n\n\n(This card is always treated as an \"Archfiend\" card.)",
-    "ara": "\"عملاق القرنين\" + \"التنين الأسود أحمر العينين\"\n(تُعامل هذه البطاقة دائما كبطاقة \"آرشفِند\".)",
+    "ara": "\"الجمجمة المستدعاة\" + \"التنين الأسود أحمر العينين\"\n(تُعامل هذه البطاقة دائما كبطاقة \"آرشفِند\".)",
     "spa": "\"Cráneo Convocado\" + \"Dragón Negro de Ojos Rojos\"\n(Esta carta se trata siempre como una carta \"Archidemonio\").",
     "fra": "\"Crâne Invoqué\" + \"Dragon Noir aux Yeux Rouges\"\n(Cette carte est toujours traitée comme une carte \"Archdémon\".)",
     "ger": "„Herbeigerufener Totenkopf“ + „Rotäugiger schwarzer Drache“\n(Diese Karte wird immer als „Erzunterweltler“-Karte behandelt.)",
@@ -11622,7 +11622,7 @@
    },
    "descriptions": {
     "eng": "(This card is always treated as \"Umi\".)\nAll WATER monsters on the field gain 200 ATK/DEF. Reduce the Level of all WATER monsters in both players' hands and on the field by 1.",
-    "ara": "(يصبح اسم هذه البطاقة دائما \"البحر\".)\nتكسب جميع وحوش الماء على الملعب 200 نقطة هجوم/دفاع. اخفض مستوى جميع وحوش الماء بـ 1 في أيدي كلا اللاعبين و على الملعب.",
+    "ara": "(يصبح اسم هذه البطاقة دائما \"المحيط (أومي)\".)\nتكسب جميع وحوش الماء على الملعب 200 نقطة هجوم/دفاع. اخفض مستوى جميع وحوش الماء بـ 1 في أيدي كلا اللاعبين و على الملعب.",
     "spa": "(Esta carta se trata siempre como \"Umi\").\nTodos los monstruos de AGUA en el Campo ganan 200 ATK/DEF. Reduce en 1 el Nivel de todos los monstruos de AGUA tanto en la mano como en el Campo de ambos jugadores.",
     "fra": "(Cette carte est toujours traitée comme \"Umi\".)\nTous les monstres EAU sur le Terrain gagnent 200 ATK/DEF. Réduisez le Niveau de tous les monstres EAU dans la main de chaque joueur et sur le Terrain de 1.",
     "ger": "(Diese Karte wird immer als „Umi“ behandelt.)\nAlle WASSER Monster auf dem Spielfeld erhalten 200 ATK/DEF. Verringere die Stufe aller WASSER Monster in den Händen beider Spieler und auf dem Spielfeld um 1.",
@@ -12080,7 +12080,7 @@
    },
    "descriptions": {
     "eng": "This card cannot be Normal Summoned or Set. This monster can only be Special Summoned by selecting 1 face-up \"Gradius\" on your side of the field. The ATK and DEF of this card becomes the same as the ATK and DEF of the selected \"Gradius\". If the selected \"Gradius\" is removed from the field, destroy this card.",
-    "ara": "لا يمكن استدعاء هذه البطاقة بشكل عادي/محجوب. يمكن فقط استدعاء هذه البطاقة بشكل خاص باستهداف 1 \"جراديوس\" مكشوف في ملعبك. تصبح نقاط هجوم ودفاع هذه البطاقة نفس نقاط هجوم ودفاع \"جراديوس\" المستهدف. إذا غادر \"جراديوس\" المستهدف الملعب، فدمر هذه البطاقة.",
+    "ara": "لا يمكن استدعاء هذه البطاقة بشكل عادي/محجوب. يمكن فقط استدعاء هذه البطاقة بشكل خاص باستهداف 1 \"غراديوس\" مكشوف في ملعبك. تصبح نقاط هجوم ودفاع هذه البطاقة نفس نقاط هجوم ودفاع \"غراديوس\" المستهدف. إذا غادر \"غراديوس\" المستهدف الملعب، فدمر هذه البطاقة.",
     "spa": "Esta carta no puede ser Invocada mediante una Invocación Normal o Colocada. Esta carta sólo puede ser Invocada mediante una Invocación Especial seleccionando 1 \"Gradius\" de tu Campo. El ATK y la DEF de este monstruo se convierten en el ATK y la DEF del \"Gradius\" seleccionado. Si el \"Gradius\" seleccionado es retirado del Campo, destruye esta carta.",
     "fra": "Cette carte ne peut ni être Invoquée par Invocation Normale ni être Posée. Cette carte ne peut être Invoquée par Invocation Spéciale qu'en sélectionnant 1 \"Gradius\" face recto sur votre Terrain. L'ATK et la DEF de ce monstre sont toujours égales à l'ATK et la DEF du \"Gradius\" sélectionné. Si le \"Gradius\" sélectionné est détruit ou retiré du Terrain, cette carte est également détruite.",
     "ger": "Diese Karte kann nicht als Normalbeschwörung beschworen oder gesetzt werden. Diese Karte kann nur als Spezialbeschwörung beschworen werden, indem du 1 offene „Gradius“-Karte auf deiner Spielfeldseite wählst. Die ATK und DEF dieser Karte entsprechen stets den ATK und DEF des gewählten „Gradius“. Falls der gewählte „Gradius“ zerstört oder vom Spielfeld entfernt wird, zerstöre diese Karte.",
@@ -12233,7 +12233,7 @@
    },
    "descriptions": {
     "eng": "If you Tribute Summon a Fiend-Type monster by Tributing this monster, Special Summon 1 \"Skull Knight #2\" from your Deck. Then shuffle your Deck.",
-    "ara": "إذا استدعيت بالتضحية وحشا من نوع شيطان بالتضحية بهذا الوحش، استدع  1 \"فارس الجمجم #2\" بشكل خاص من يدك. ثمّ اخلط مجموعتك.",
+    "ara": "إذا استدعيت بالتضحية وحشا من نوع شيطان بالتضحية بهذا الوحش، استدع  1 \"فارس الجمجمة #2\" بشكل خاص من يدك. ثمّ اخلط مجموعتك.",
     "spa": "Si Invocas mediante una Invocación de Sacrificio un monstruo de Tipo Demonio Sacrificando esta carta, Invoca mediante una Invocación Especial 1 \"Caballero Cráneo #2\" de tu Deck. Luego baraja tu Deck.",
     "fra": "Si vous Invoquez par Invocation Sacrifice un monstre de Type Démon en sacrifiant ce monstre, faites une Invocation Spéciale d'1 \"Crâne Chevalier N°2\" de votre Deck. Mélangez ensuite votre Deck.",
     "ger": "Falls du ein Monster vom Typ Unterweltler als Tributbeschwörung beschwörst, indem du dieses Monster als Tribut anbietest, beschwöre 1 „Totenkopfritter #2“-Karte als Spezialbeschwörung aus deinem Deck. Mische dein Deck anschließend.",
@@ -15395,7 +15395,7 @@
    },
    "descriptions": {
     "eng": "\"Possessed Dark Soul\" + \"Frontier Wiseman\"\nA Fusion Summon of this monster can only be conducted with the above Fusion Material Monsters. When a Normal Spell Card is activated, negate the effect by paying 1000 Life Points. The effect of an Effect Monster that this monster destroys as a result of battle is negated.",
-    "ara": "\"روح الظلام المملوكة\" + \"حكيم الحدود\"\nيمكن فقط استدعاء هذه البطاقة بالدمج بمواد الدمج أعلاه. عند تفعيل بطاقة سحر عادية، ألغِ التأثير بدفع 1000 نقطة حياة. تُلغى تأثيرات وحش التأثير المُُدمر بهذه البطاقة كنتيجة معركة.",
+    "ara": "\"روح الظلام المستحوَذ\" + \"حكيم الحدود\"\nيمكن فقط استدعاء هذه البطاقة بالدمج بمواد الدمج أعلاه. عند تفعيل بطاقة سحر عادية، ألغِ التأثير بدفع 1000 نقطة حياة. تُلغى تأثيرات وحش التأثير المُُدمر بهذه البطاقة كنتيجة معركة.",
     "spa": "\"Alma Oscura Poseida\" + \"Sabio de la Frontera\"\nUna Invocación de Fusión sólo se puede realizar con los Monstruos Material de Fusión nombrados arriba. Cuando una Carta Mágica Normal es activada, niega el efecto pagando 1000 Life Points. El efecto de un Monstruo de Efecto que este monstruo destruya como resultado de una batalla es negado.",
     "fra": "\"Âme Possédée\" + \"Le Sage de la Frontière\"\nUne Invocation Fusion de ce monstre ne peut être réalisée qu'avec les Monstres-Matériels de Fusion ci-dessus. Tant que cette carte reste face recto sur le Terrain, payez 1000 Life Points pour annuler l'effet d'une Carte Magie Normale lorsque celle-ci est activée. De plus, annulez les effets des Monstres à Effet détruits à l'issue d'un combat par ce monstre.",
     "ger": "„Besessene dunkle Seele“ + „Weiser aus den Grenzlanden“\nEine Fusionsbeschwörung dieses Monsters kann nur mit den oben genannten Fusionsmaterial-Monstern durchgeführt werden. Solange diese Karte offen auf dem Spielfeld liegt, zahle 1000 Life Points, um den Effekt einer Normalen Zauberkarte zu annullieren. Zusätzlich, annulliere die Effekte von Effektmonstern, die von diesem Monster als Ergebnis eines Kampfes zerstört werden.",
@@ -19012,7 +19012,7 @@
    },
    "descriptions": {
     "eng": "When this card is destroyed by battle and sent to the GY: You can add 1 \"Harpie Lady\" from your Deck to your hand.",
-    "ara": "عندما تُدمّر هذه البطاقة بالمعركة وتُرسَل إلى المقبرة: يمكنك إضافة 1 \"ذات المخالب\" من مجموعتك إلى يدك.",
+    "ara": "عندما تُدمّر هذه البطاقة بالمعركة وتُرسَل إلى المقبرة: يمكنك إضافة 1 \"سيدة الهاربي\" من مجموعتك إلى يدك.",
     "spa": "Cuando esta carta es destruida en batalla y mandada al Cementerio: puedes añadir a tu mano, desde tu Deck, 1 \"Dama Arpía\".",
     "fra": "Lorsque cette carte est détruite au combat et envoyée au Cimetière : vous pouvez ajouter 1 \"Dame Harpie\" depuis votre Deck à votre main.",
     "ger": "Wenn diese Karte durch Kampf zerstört und auf den Friedhof gelegt wird: Du kannst deiner Hand 1 „Harpyie“ von deinem Deck hinzufügen.",
@@ -19567,7 +19567,7 @@
    },
    "descriptions": {
     "eng": "You can only control 1 face-up \"Gravekeeper's Chief\". Your GY is unaffected by \"Necrovalley\". When this card is Tribute Summoned: You can target 1 \"Gravekeeper's\" monster in your GY; Special Summon that target.",
-    "ara": "يمكنك التحكم بـ1 فقط من \"قائد حراس القبر\". مقبرتك لا تتأثر بـ \"وادي الموتى\". عند استدعاء هذه البطاقة بالتضحية: يمكنك استهداف وحش \"حراس القبر\" 1 في مقبرتك؛ استدعِ ذلك الهدف بشكل خاص.",
+    "ara": "يمكنك التحكم بـ1 فقط من \"زعيم حراس القبر\". مقبرتك لا تتأثر بـ \"وادي الموتى\". عند استدعاء هذه البطاقة بالتضحية: يمكنك استهداف وحش \"حراس القبر\" 1 في مقبرتك؛ استدعِ ذلك الهدف بشكل خاص.",
     "spa": "Sólo puedes controlar 1 \"Jefe del Cuidador de Tumbas\" boca arriba. Tu Cementerio no es afectado por \"Necrovalle\". Cuando esta carta es Invocada por Sacrificio: puedes seleccionar 1 monstruo \"Cuidador de Tumbas\" en tu Cementerio; Invoca ese objetivo de Modo Especial.",
     "fra": "Vous ne pouvez contrôler qu'1 \"Chef des Protecteurs du Tombeau\" face recto. Votre Cimetière n'est pas affecté par \"Vallée Mortuaire\". Lorsque cette carte est Invoquée par Sacrifice : vous pouvez cibler 1 monstre \"Protecteurs du Tombeau\" dans votre Cimetière ; Invoquez Spécialement la cible.",
     "ger": "Du kannst nur 1 offenen „Anführer der Grabwächter“ kontrollieren. Dein Friedhof bleibt von „Tal der Toten“ unberührt. Wenn diese Karte als Tributbeschwörung beschworen wird: Du kannst 1 „Grabwächter“-Monster in deinem Friedhof wählen; beschwöre das gewählte Ziel als Spezialbeschwörung.",
@@ -21482,7 +21482,7 @@
    },
    "descriptions": {
     "eng": "Add 1 \"Buster Blader\" from your Deck or GY to your hand.",
-    "ara": "أضف 1 \"السيّاف المُحَطِّم\" من مجموعتك أو مقبرتك إلى يدك.",
+    "ara": "أضف 1 \"مقاتل التنانين (باستر بليدر)\" من مجموعتك أو مقبرتك إلى يدك.",
     "spa": "Añade a tu mano 1 \"Buster Blader\" en tu Deck o Cementerio.",
     "fra": "Ajoutez 1 \"Buster Blader\" depuis votre Deck ou Cimetière à votre main.",
     "ger": "Füge deiner Hand 1 „Buster-Klingenkämpfer“ von deinem Deck oder Friedhof hinzu.",
@@ -23173,7 +23173,7 @@
    },
    "descriptions": {
     "eng": "You can only activate this card when \"Pot of Greed\" is activated. Negate the effect of the \"Pot of Greed\" and draw 1 card from your Deck.",
-    "ara": "يمكنك فقط تفعيل هذه البطاقة عندما تُفَعل \"وعاء الطمع\". ألغِ تأثير \"وعاء الطمع\" واسحب بطاقة 1 من مجموعتك.",
+    "ara": "يمكنك فقط تفعيل هذه البطاقة عندما تُفَعل \"جرة الطمع\". ألغِ تأثير \"جرة الطمع\" واسحب بطاقة 1 من مجموعتك.",
     "spa": "Solo puedes activar esta carta cuando \"Olla de la Codicia\" es activada. Niega el efecto de esa \"Olla de la Codicia\" y roba 1 carta de tu Deck.",
     "fra": "Vous ne pouvez activer cette carte que lorsque \"Pot de Cupidité\" est activé. Annulez l'effet du \"Pot de Cupidité\" et piochez 1 carte de votre Deck.",
     "ger": "Du kannst diese Karte nur aktivieren, wenn „Topf der Gier“ aktiviert wird. Annulliere den Effekt von „Topf der Gier“ und ziehe 1 Karte von deinem Deck.",
@@ -23667,7 +23667,7 @@
    },
    "descriptions": {
     "eng": "Each time a Spell Card is activated, place 1 Spell Counter on this card when that Spell resolves (max. 3). You can Tribute this card with 3 Spell Counters on it; Special Summon 1 \"Buster Blader\" from your hand, Deck, or GY.",
-    "ara": "في كل مرة يتم تفعيل بطاقة سحر، ضع عداد سحر 1 على هذه البطاقة عندما يتم تنفيذ تلك البطاقة (بحد أقصى 3). يمكنك التضحية بهذه البطاقة بثلاث عدادات سحر؛  استدعِ بشكل خاص 1 \"السيّاف المُحَطِّم\" من يدك أو مجموعتك أو مقبرتك.",
+    "ara": "في كل مرة يتم تفعيل بطاقة سحر، ضع عداد سحر 1 على هذه البطاقة عندما يتم تنفيذ تلك البطاقة (بحد أقصى 3). يمكنك التضحية بهذه البطاقة بثلاث عدادات سحر؛  استدعِ بشكل خاص 1 \"مقاتل التنانين (باستر بليدر)\" من يدك أو مجموعتك أو مقبرتك.",
     "spa": "Cada vez que es activada una Carta Mágica, pon 1 Contador Mágico en esta carta cuando se resuelva esa Mágica (máx. 3). Puedes Sacrificar esta carta con 3 Contadores Mágicos en ella; Invoca de Modo Especial, desde tu mano, Deck o Cementerio, 1 \"Buster Blader\".",
     "fra": "Chaque fois qu'une Carte Magie est activée, placez 1 Compteur Magie sur cette carte (max. 3) lorsque la Magie est résolue. Vous pouvez Sacrifier cette carte avec 3 Compteurs Magie sur elle ; Invoquez Spécialement 1 \"Buster Blader\" depuis votre main, Deck ou Cimetière.",
     "ger": "Jedes Mal, wenn eine Zauberkarte aktiviert wird, lege 1 Zauberzählmarke auf diese Karte, wenn jener Zauber aufgelöst wird (max. 3). Du kannst diese Karte mit 3 Zauberzählmarken darauf als Tribut anbieten; beschwöre 1 „Buster-Klingenkämpfer“ als Spezialbeschwörung von deiner Hand, deinem Deck oder deinem Friedhof.",
@@ -24745,7 +24745,7 @@
    },
    "descriptions": {
     "eng": "Remove 2 Spell Counters from your field, then target 1 \"Dark Magician\" or \"Buster Blader\" in your GY; Special Summon that target.",
-    "ara": "أزل عدادَي سحر 2 من ملعبك، ثم استهدف 1 \"ساحر الظلام\" أو \"السيّاف المُحَطِّم\" في مقبرتك؛ استدعِ ذلك الهدف بشكل خاص.",
+    "ara": "أزل عدادَي سحر 2 من ملعبك، ثم استهدف 1 \"ساحر الظلام\" أو \"مقاتل التنانين (باستر بليدر)\" في مقبرتك؛ استدعِ ذلك الهدف بشكل خاص.",
     "spa": "Retira 2 Contadores Mágicos de tu Campo, y después selecciona 1 \"Mago Oscuro\" o \"Buster Blader\" en tu Cementerio; Invoca ese objetivo de Modo Especial.",
     "fra": "Retirez 2 Compteurs Magie depuis votre Terrain, puis ciblez 1 \"Magicien Sombre\" ou \"Buster Blader\" dans votre Cimetière ; Invoquez Spécialement la cible.",
     "ger": "Entferne 2 Zauberzählmarken von deiner Spielfeldseite und wähle dann 1 „Dunkler Magier“ oder „Buster-Klingenkämpfer“ in deinem Friedhof; beschwöre jenes gewählte Ziel als Spezialbeschwörung.",
@@ -27277,7 +27277,7 @@
    },
    "descriptions": {
     "eng": "You can only activate this card when there are \"Don Zaloog\", \"Dark Scorpion - Cliff the Trap Remover\", \"Dark Scorpion - Chick the Yellow\", \"Dark Scorpion - Gorg the Strong\", and \"Dark Scorpion - Meanae the Thorn\" face-up on your side of the field. During this turn, any of these 5 cards can attack your opponent's Life Points directly. In that case, the Battle Damage inflicted to your opponent by each of those cards becomes 400 points.",
-    "ara": "يمكنك فقط تفعيل هذه البطاقة عندما يوجد \"دون زالوج\"، \"العقرب المظلم - كليف مزيل الفخاخ\"، \"العقرب المظلم - فرخ الاصفر\"، \"العقرب المظلم - جورج القوي\"، و \"العقرب المظلم - ميانا الشوكة\" مكشوفين في ملعبك. خلال هذا الدور، يمكن لأي من هذه الـ5 بطاقات مهاجمة نقاط حياة خصمك مباشرة. في تلك الحالة، يصبح ضرر المعركة الملحق بخصمك بكلا من تلك البطاقات 400 نقطة.",
+    "ara": "يمكنك فقط تفعيل هذه البطاقة عندما يوجد \"دون زالوج\"، \"العقرب المظلم - كليف مزيل الفخاخ\"، \"العقرب المظلم - الفرخ الأصفر\"، \"العقرب المظلم - جورج القوي\"، و \"العقرب المظلم - ميانا الشوكة\" مكشوفين في ملعبك. خلال هذا الدور، يمكن لأي من هذه الـ5 بطاقات مهاجمة نقاط حياة خصمك مباشرة. في تلك الحالة، يصبح ضرر المعركة الملحق بخصمك بكلا من تلك البطاقات 400 نقطة.",
     "spa": "Solo puedes activar esta carta cuando tengas \"Don Zaloog\", \"Escorpión Oscuro - Cliff el Quita Trampas\", \"Escorpión Oscuro - Chick el Cobarde\", \"Escorpión Oscuro - Gorg el Fuerte\", \"Escorpión Oscuro - Meanae la Espina\" boca arriba en tu Campo. Durante este turno, cualquiera de estas 5 cartas puede atacar los Life Points de tu adversario directamente. En ese caso, el daño de batalla infligido a tu adversario por cada una de esas cartas se convierte en 400 puntos.",
     "fra": "Vous ne pouvez activer cette carte que si vous avez \"Don Zaloog\", \"Cliff, le Désamorceur - Scorpion Noir\", \"Chick le Jaune - Scorpion Noir\", \"Gorg le Fort - Scorpion Noir\" et \"Meanae l'Épineux - Scorpion Noir\" face recto sur votre Terrain. Durant ce tour, chacune de ces 5 cartes peut attaquer directement les Life Points de votre adversaire. Dans ce cas, les dommages de combat infligés à votre adversaire par chacune de ces cartes deviennent 400 points.",
     "ger": "Du kannst diese Karte nur aktivieren, wenn sich „Don Zaloog“, „Dunkler Skorpion - Cliff, Fallenentferner“, „Dunkler Skorpion - Chick der Gelbe“, „Dunkler Skorpion - Gorg der Starke“ und „Dunkler Skorpion - Meanae der Dorn“ offen auf deiner Spielfeldseite befinden. In diesem Spielzug kann jede der 5 Karten die Life Points deines Gegners direkt angreifen. In diesem Fall wird der Kampfschaden, den jede der 5 Karten den Life Points deines Gegners zufügt, zu 400 Punkten.",
@@ -31702,7 +31702,7 @@
    },
    "descriptions": {
     "eng": "If a player activates \"Pot of Greed\": Activate this effect; they can draw 1 card. This card must be in face-up Attack Position to activate and to resolve this effect.",
-    "ara": "بينما توجد هذه البطاقة فى وضعية الهجوم مكشوفة على الملعب، إذا فعّل لاعب \"وعاء الطمع\"، يمكنه سحب بطاقة 1 إضافية.",
+    "ara": "بينما توجد هذه البطاقة فى وضعية الهجوم مكشوفة على الملعب، إذا فعّل لاعب \"جرة الطمع\"، يمكنه سحب بطاقة 1 إضافية.",
     "spa": "Cuando esta carta está en Posición de Ataque boca arriba en el Campo, si un jugador activa \"Olla de la Codicia\", puede robar 1 carta más.",
     "fra": "Lorsque cette carte est en Position d'Attaque face recto sur le Terrain, si un joueur active un \"Pot de Cupidité\", il peut piocher une carte supplémentaire.",
     "ger": "Wenn sich diese Karte offen in Angriffsposition auf dem Spielfeld befindet und ein Spieler „Topf der Gier“ aktiviert, kann er 1 weitere Karte ziehen.",
@@ -33160,7 +33160,7 @@
    },
    "descriptions": {
     "eng": "You can send 1 face-up \"Umi\" you control to the GY; destroy all other cards on the field.",
-    "ara": "يمكنك  إرسال 1 \"البحر\" مكشوفة تتحكم بها إلى المقبرة؛ دمر كل البطاقات الأخرى في الملعب.",
+    "ara": "يمكنك  إرسال 1 \"المحيط (أومي)\" مكشوفة تتحكم بها إلى المقبرة؛ دمر كل البطاقات الأخرى في الملعب.",
     "spa": "Puedes mandar al Cementerio 1 \"Umi\" boca arriba que controles; destruye todas las demás cartas en el Campo.",
     "fra": "Vous pouvez envoyer 1 \"Umi\" face recto que vous contrôlez au Cimetière ; détruisez toutes les autres cartes sur le Terrain.",
     "ger": "Du kannst 1 offenes „Umi“, das du kontrollierst, auf den Friedhof legen; zerstöre alle anderen Karten auf dem Spielfeld.",
@@ -34375,7 +34375,7 @@
    },
    "descriptions": {
     "eng": "\"Elemental HERO Wildheart\" + \"Elemental HERO Bladedge\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. This card can attack every monster your opponent controls (one attack on each monster per Battle Phase).",
-    "ara": "\"البري، بطل العناصر\" + \"ذو النصل، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بطرق أخرى. يمكن لهذه البطاقة مهاجمة كل وحش يتحكم به خصمك (هجوم واحد على كل وحش في كل مرحلة معركة)."
+    "ara": "\"القلب الشرس، بطل العناصر\" + \"ذو النصل، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بطرق أخرى. يمكن لهذه البطاقة مهاجمة كل وحش يتحكم به خصمك (هجوم واحد على كل وحش في كل مرحلة معركة)."
    },
    "atk": 2600,
    "defense": 2300,
@@ -34543,7 +34543,7 @@
    },
    "descriptions": {
     "eng": "Once per turn, during your Standby Phase: You can add 1 \"Polymerization\" from your Deck or Graveyard to your hand.",
-    "ara": "مرة في كل دور، خلال مرحلة الاستعداد الخاصة بك: يمكنك إضافة بطاقة \"الدمج\" واحدة من الدك أو المقبرة إلى يدك."
+    "ara": "مرة في كل دور، خلال مرحلة الاستعداد الخاصة بك: يمكنك إضافة بطاقة \"الانصهار (بوليميريزيشن)\" واحدة من الدك أو المقبرة إلى يدك."
    },
    "atk": 1000,
    "defense": 2000,
@@ -35086,7 +35086,7 @@
    },
    "descriptions": {
     "eng": "Tribute 1 \"Elemental HERO Bladedge\" to target 1 monster your opponent controls; destroy that target and inflict damage to your opponent equal to that target's original ATK.",
-    "ara": "ضحّ بـ1 \"بطل العناصر بليدج\" لاستهداف وحش واحد يتحكم به خصمك؛ دمّر ذلك الهدف وأوقع بخصمك ضررًا يساوي هجوم ذلك الهدف الأصلي."
+    "ara": "ضحّ بـ1 \"ذو النصل، بطل العناصر\" لاستهداف وحش واحد يتحكم به خصمك؛ دمّر ذلك الهدف وأوقع بخصمك ضررًا يساوي هجوم ذلك الهدف الأصلي."
    },
    "atk": 0,
    "defense": 0,
@@ -35123,7 +35123,7 @@
    },
    "descriptions": {
     "eng": "When an \"Elemental HERO Clayman\" you control is targeted for an attack (even if it is face-down, but reveal it to your opponent in that case): Destroy the attacking monster and that \"Elemental HERO Clayman\", and inflict 800 damage to your opponent.",
-    "ara": "عندما يُستهدف \"بطل العناصر كليمان\" الذي تتحكم به بهجوم (حتى لو كان مقلوبًا، لكن اكشفه للخصم في هذه الحالة): دمّر الوحش المهاجم وذلك الـ\"كليمان\"، وأوقع بخصمك 800 ضرر."
+    "ara": "عندما يُستهدف \"رجل الطين، بطل العناصر\" الذي تتحكم به بهجوم (حتى لو كان مقلوبًا، لكن اكشفه للخصم في هذه الحالة): دمّر الوحش المهاجم وذلك الـ\"رجل الطين، بطل العناصر\"، وأوقع بخصمك 800 ضرر."
    },
    "atk": 0,
    "defense": 0,
@@ -35310,7 +35310,7 @@
    },
    "descriptions": {
     "eng": "If this card is Normal or Special Summoned: You can add 1 \"Polymerization\" from your Deck to your hand. During your Main Phase: You can activate this effect; you cannot Special Summon monsters for the rest of this turn, except Fusion Monsters, also send 1 \"Elemental HERO\" monster from your Deck to the GY, except \"Elemental HERO Blazeman\", and if you do, this card's Attribute and ATK/DEF become the same as the monster sent to the GY, until the end of this turn. You can only use 1 \"Elemental HERO Blazeman\" effect per turn, and only once that turn.",
-    "ara": "إذا استُدعيت هذه البطاقة استدعاءً عاديًا أو خاصًا: يمكنك إضافة \"بولي ميريزيشن\" واحدة من الدك إلى يدك. خلال مرحلتك الرئيسية: يمكنك تفعيل هذا التأثير؛ لا يمكنك الاستدعاء الخاص لبقية هذا الدور إلا لوحوش الاندماج، وأرسل وحش \"بطل العناصر\" واحدًا من الدك إلى المقبرة، ما عدا \"بليزمان\"، وإذا فعلت، تصبح سمة هذه البطاقة وهجومها/دفاعها مثل الوحش المرسل حتى نهاية هذا الدور. يمكنك استخدام تأثير واحد فقط من تأثيرات \"بليزمان\" في الدور، ومرة واحدة فقط في ذلك الدور."
+    "ara": "إذا استُدعيت هذه البطاقة استدعاءً عاديًا أو خاصًا: يمكنك إضافة \"الانصهار (بوليميريزيشن)\" واحدة من الدك إلى يدك. خلال مرحلتك الرئيسية: يمكنك تفعيل هذا التأثير؛ لا يمكنك الاستدعاء الخاص لبقية هذا الدور إلا لوحوش الاندماج، وأرسل وحش \"بطل العناصر\" واحدًا من الدك إلى المقبرة، ما عدا \"بليزمان، بطل العناصر\"، وإذا فعلت، تصبح سمة هذه البطاقة وهجومها/دفاعها مثل الوحش المرسل حتى نهاية هذا الدور. يمكنك استخدام تأثير واحد فقط من تأثيرات \"بليزمان، بطل العناصر\" في الدور، ومرة واحدة فقط في ذلك الدور."
    },
    "atk": 1200,
    "defense": 1800,
@@ -35828,7 +35828,7 @@
    },
    "descriptions": {
     "eng": "\"Elemental HERO Sparkman\" + \"Elemental HERO Necroshade\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. If this card attacks a Defense Position monster, inflict piercing Battle Damage to your opponent. If this card attacks, change it to Defense Position at the end of the Damage Step. If this card is destroyed: Target 1 monster your opponent controls; destroy that target.",
-    "ara": "\"رجل الشرارة، بطل العناصر\" + \"ظل الموت، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. إذا هاجمت هذه البطاقة وحشًا في وضعية الدفاع ، فألحق ضرر معركة نافذًا بخصمك. إذا هاجمت هذه البطاقة، غيرها إلى وضعية الدفاع في نهاية خطوة الضرر. إذا تم تدمير هذه البطاقة: استهدف وحشًا 1 يتحكم به خصمك؛ دمر ذلك الهدف."
+    "ara": "\"رجل الشرارة، بطل العناصر\" + \"نيكروشيد، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. إذا هاجمت هذه البطاقة وحشًا في وضعية الدفاع ، فألحق ضرر معركة نافذًا بخصمك. إذا هاجمت هذه البطاقة، غيرها إلى وضعية الدفاع في نهاية خطوة الضرر. إذا تم تدمير هذه البطاقة: استهدف وحشًا 1 يتحكم به خصمك؛ دمر ذلك الهدف."
    },
    "atk": 2000,
    "defense": 1000,
@@ -36119,7 +36119,7 @@
    },
    "descriptions": {
     "eng": "\"Elemental HERO Heat\" + \"Elemental HERO Lady Heat\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. If this card battles a WATER monster, this card gains 1000 ATK during the Damage Step only.",
-    "ara": "\"الحراري، بطل العناصر\" + \"الحرارية سيدة بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. إذا هاجمت هذه البطاقة وحشًا بعنصر الماء، تكسب هذه البطاقة 1000 نقطة هجوم خلال خطوة الضرر فقط."
+    "ara": "\"الحرارة، بطل العناصر\" + \"السيدة الحرارة، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. إذا هاجمت هذه البطاقة وحشًا بعنصر الماء، تكسب هذه البطاقة 1000 نقطة هجوم خلال خطوة الضرر فقط."
    },
    "atk": 2300,
    "defense": 1600,
@@ -36162,7 +36162,7 @@
    },
    "descriptions": {
     "eng": "\"Elemental HERO Ocean\" + \"Elemental HERO Woodsman\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. You can Tribute 1 face-up \"Elemental HERO\" monster; this card gains ATK equal to the Tributed monster's ATK, until the End Phase.",
-    "ara": "\"المحيط، بطل العناصر\" + \"رجل الغابة، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بطرق أخرى. يمكنك التضحية بوحش 1 مكشوف \"بطل العناصر\"؛ تكسب هذه البطاقة نقاط هجوم مساوية لنقاط هجوم ذلك الوحش المضحى به، حتى مرحلة النهاية."
+    "ara": "\"المحيط، بطل العناصر\" + \"الحطّاب، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بطرق أخرى. يمكنك التضحية بوحش 1 مكشوف \"بطل العناصر\"؛ تكسب هذه البطاقة نقاط هجوم مساوية لنقاط هجوم ذلك الوحش المضحى به، حتى مرحلة النهاية."
    },
    "atk": 2500,
    "defense": 2000,
@@ -37247,7 +37247,7 @@
    },
    "descriptions": {
     "eng": "\"Elemental HERO Wildheart\" + \"Elemental HERO Necroshade\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. When this card is Special Summoned: Target 1 monster your opponent controls; destroy that target, then Special Summon 1 monster from your opponent's Graveyard to their side of the field.",
-    "ara": "\"القلب الشرس، بطل العناصر\" + \"ظل الموت، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بأية طرق أخرى. عندما تُستدعى هذه البطاقة بشكل خاص: استهدف وحش 1 يتحكم به خصمك؛ دمّر ذلك الهدف، ثمّ استدعِ وحش 1 بشكل خاص من مقبرة خصمك إلى جانبه من الملعب."
+    "ara": "\"القلب الشرس، بطل العناصر\" + \"نيكروشيد، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بأية طرق أخرى. عندما تُستدعى هذه البطاقة بشكل خاص: استهدف وحش 1 يتحكم به خصمك؛ دمّر ذلك الهدف، ثمّ استدعِ وحش 1 بشكل خاص من مقبرة خصمك إلى جانبه من الملعب."
    },
    "atk": 1900,
    "defense": 1800,
@@ -37694,7 +37694,7 @@
    },
    "descriptions": {
     "eng": "1 \"Elemental HERO\" monster + 1 Warrior monster\n(This card is not treated as a \"Guardian\" card.)\nIf this card is Special Summoned: You can Special Summon 1 \"Elemental HERO\" monster from your Deck, then if your opponent controls a card, you can inflict 400 damage to your opponent for each, also you cannot Special Summon from the Extra Deck for the rest of this turn, except \"HERO\" monsters. You can only use this effect of \"Elemental HERO Clay Guardian\" once per turn. Other \"Elemental HERO\" monsters you control cannot be destroyed by battle or card effects.",
-    "ara": "وحش 1 \"بطل العناصر\" + وحش محارب 1\n(لا تُعامل هذه البطاقة كبطاقة \"حارس\".)\n(1) إذا تم استدعاء هذه البطاقة بشكل خاص: يمكنك استدعاء وحش 1 \"بطل العناصر\" بشكل خاص من مجموعتك، ثم إذا كان خصمك يتحكم ببطاقة، فيمكنك إلحاق 400 نقطة ضرر بخصمك لكل بطاقة يتحكم بها، أيضًا لا يمكنك الاستدعاء بشكل خاص من المجموعة الإضافية لبقية هذا الدور، باستثناء وحوش \"بطل\". يمكنك فقط استخدام هذا التأثير لـ\"بطل العناصر، حارس الطين\" مرة كل دور.\n(2) لا يمكن تدمير وحوش \"بطل العناصر\" الأخرى التي تتحكم بها بالمعركة أو بتأثيرات البطاقات."
+    "ara": "وحش 1 \"بطل العناصر\" + وحش محارب 1\n(لا تُعامل هذه البطاقة كبطاقة \"حارس\".)\n(1) إذا تم استدعاء هذه البطاقة بشكل خاص: يمكنك استدعاء وحش 1 \"بطل العناصر\" بشكل خاص من مجموعتك، ثم إذا كان خصمك يتحكم ببطاقة، فيمكنك إلحاق 400 نقطة ضرر بخصمك لكل بطاقة يتحكم بها، أيضًا لا يمكنك الاستدعاء بشكل خاص من المجموعة الإضافية لبقية هذا الدور، باستثناء وحوش \"بطل\". يمكنك فقط استخدام هذا التأثير لـ\"حارس الطين، بطل العناصر\" مرة كل دور.\n(2) لا يمكن تدمير وحوش \"بطل العناصر\" الأخرى التي تتحكم بها بالمعركة أو بتأثيرات البطاقات."
    },
    "atk": 0,
    "defense": 2800,
@@ -38236,7 +38236,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Normal Summoned or Set. Must be Special Summoned with \"Rose Bud\" and cannot be Special Summoned by other ways. Each time this card inflicts Battle Damage to your opponent: It gains 200 ATK and loses 200 DEF. Your opponent can only target \"Elemental HERO Poison Rose\" for attacks.",
-    "ara": "لا يمكن استدعاؤها بشكل عادي ولا محجوب. يجب استدعاؤها بشكل خاص بـ\"برعم الوردة\" ولا يمكن استدعاؤها بشكل خاص بطرق أخرى. في كل مرة تلحق هذه البطاقة ضرر معركة بخصمك: تكسب 200 نقطة هجوم وتخسر 200 نقطة دفاع. لا يمكن لخصمك استهداف وحش للهجوم غير \"وردة السمّ سيدة بطل العناصر\"."
+    "ara": "لا يمكن استدعاؤها بشكل عادي ولا محجوب. يجب استدعاؤها بشكل خاص بـ\"برعم الوردة\" ولا يمكن استدعاؤها بشكل خاص بطرق أخرى. في كل مرة تلحق هذه البطاقة ضرر معركة بخصمك: تكسب 200 نقطة هجوم وتخسر 200 نقطة دفاع. لا يمكن لخصمك استهداف وحش للهجوم غير \"وردة السم، بطل العناصر\"."
    },
    "atk": 1900,
    "defense": 2000,
@@ -38689,7 +38689,7 @@
    },
    "descriptions": {
     "eng": "If your LP are lower than your opponent's: Add to your hand, or Special Summon, 1 \"Elemental HERO\" monster, \"Kuriboh\" monster, or \"Neo-Spacian\" monster from your Deck or GY, with ATK less than or equal to the difference in LPs, also for the rest of this turn, you cannot activate cards, or the effects of cards, with the same name as that card. You can only activate 1 \"Generation Next\" per turn.",
-    "ara": "إذا كانت نقاط حياتك أقل من نقاط خصمك: أضف إلى يدك أو استدعِ بشكل خاص، وحش 1 \"بطل العناصر\" أو وحش \"كوريبو\" أو وحش \"الفضائي المستحدث\" من مجموعتك أو مقبرتك، بنقاط هجوم أقل من أو مساوية لفارق نقاط الحياة، أيضا لبقية هذا الدور، لا يمكنك تفعيل بطاقة ولا تأثير بطاقات بنفس اسم تلك البطاقة. يمكنك فقط تفعيل 1 \"الجيل القادم\" كل دور."
+    "ara": "إذا كانت نقاط حياتك أقل من نقاط خصمك: أضف إلى يدك أو استدعِ بشكل خاص، وحش 1 \"بطل العناصر\" أو وحش \"كوريبوه\" أو وحش \"الفضائي المستحدث\" من مجموعتك أو مقبرتك، بنقاط هجوم أقل من أو مساوية لفارق نقاط الحياة، أيضا لبقية هذا الدور، لا يمكنك تفعيل بطاقة ولا تأثير بطاقات بنفس اسم تلك البطاقة. يمكنك فقط تفعيل 1 \"الجيل القادم\" كل دور."
    },
    "atk": 0,
    "defense": 0,
@@ -38726,7 +38726,7 @@
    },
    "descriptions": {
     "eng": "Banish \"H - Heated Heart\", \"E - Emergency Call\", \"R - Righteous Justice\" and \"O - Oversoul\" from your Graveyard; Special Summon 1 \"Elemental HERO\" Normal Monster from your Deck. All \"Elemental HERO\" Normal Monsters you currently control can attack your opponent directly this turn.",
-    "ara": "استبعد \"القلب الحامي\"، \"النداء الطارئ\"، \"العدالة النزيهة\" و \"الروح العليا\" من مقبرتك؛ استدع وحش عادي 1 \"بطل العناصر\" من مجموعتك. يمكن لكل الوحوش العادية \"بطل العناصر\" التي تتحكم بها حاليا الهجوم مباشرة على خصمك في هذا الدور."
+    "ara": "استبعد \"القلب الحامي\"، \"نداء الطوارئ\"، \"العدالة النزيهة\" و \"الروح العليا\" من مقبرتك؛ استدع وحش عادي 1 \"بطل العناصر\" من مجموعتك. يمكن لكل الوحوش العادية \"بطل العناصر\" التي تتحكم بها حاليا الهجوم مباشرة على خصمك في هذا الدور."
    },
    "atk": 0,
    "defense": 0,
@@ -39949,7 +39949,7 @@
       },
       "descriptions": {
         "eng": "(This card is always treated as an \"Exodd\" and \"Obliterate!!!\" card.)\nIf you control a Level 10 or higher \"Exodia\" monster: Destroy all cards your opponent controls. If this card is in your GY, except the turn it was sent there: You can banish it, then activate 1 of these effects;\n● Add 1 \"Forbidden One\" monster from your Deck or GY to your hand.\n● Shuffle up to 5 \"Forbidden One\" monsters from your GY and/or banishment into the Deck.\nYou can only use each effect of \"Exxod Fires of Rage\" once per turn.",
-        "ara": "(تعامل هذه البطاقة دائما كبطاقة \"امحهم!!!\" و \"إكسودو\".)\nإذا كنت تتحكم بوحش \"إكسوديا\" من المستوى 10 أو أعلى: دمر كل البطاقات التي يتحكم بها خصمك. إذا كانت هذه البطاقة من مقبرتك، إلا في الدور الذي أرسلت فيه: يمكنك استبعادها، ثم فعل 1 من هذه التأثيرات؛\n● أضف وحش 1 \"المحظور\" من مجموعتك أو مقبرتك إلى يدك.\n● اخلط ما يصل إلى 5 وحوش \"المحظور\" التي في مقبرتك و/أو مستبعدة لك إلى المجموعة.\nيمكنك فقط استخدام كل تأثير لـ\"نيران غضب إكسودو\" مرة كل دور."
+        "ara": "(تعامل هذه البطاقة دائما كبطاقة \"امحهم!!!\" و \"امحهم!!!\".)\nإذا كنت تتحكم بوحش \"إكسوديا\" من المستوى 10 أو أعلى: دمر كل البطاقات التي يتحكم بها خصمك. إذا كانت هذه البطاقة من مقبرتك، إلا في الدور الذي أرسلت فيه: يمكنك استبعادها، ثم فعل 1 من هذه التأثيرات؛\n● أضف وحش 1 \"المحظور\" من مجموعتك أو مقبرتك إلى يدك.\n● اخلط ما يصل إلى 5 وحوش \"المحظور\" التي في مقبرتك و/أو مستبعدة لك إلى المجموعة.\nيمكنك فقط استخدام كل تأثير لـ\"نيران غضب إكسودو\" مرة كل دور."
       },
       "atk": 0,
       "defense": 0,
@@ -40860,7 +40860,7 @@
    },
    "descriptions": {
     "eng": "(You can also treat this card as \"Legendary Dragon Hermos\")\nYou can send 1 \"Red-eyes\" monster or 1 Spell/Trap that mentions \"Red-eyes Black Dragon\", from your Deck or face-up field to the GY; then Special Summon this card from your hand. During your Main Phase: You can Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your Deck or hand, including 1 \"Red-eyes\" monster. You can use each effect of \"Hermos the Support Dragon\" once per turn. While this card is on the Field, Dragon & Warrior monsters gain 500 ATK.",
-    "ara": "(يمكنك أيضًا معاملة هذه البطاقة كـ \"التنين الأسطوري هيرموس\")\nيمكنك إرسال وحش \"عيون حمراء\" 1 أو سحر/فخ 1 يذكر \"التنين الأسود ذو العيون الحمراء\"، من مجموعتك أو من الملعب وهو مكشوف إلى المقبرة؛ ثم استدع هذه البطاقة بشكل خاص من يدك. خلال مرحلتك الرئيسية: يمكنك استدعاء وحش دمج 1 من مجموعتك الإضافية بالدمج، باستخدام وحوش من مجموعتك أو يدك، بما فيها وحش \"عيون حمراء\" 1. يمكنك استخدام كل تأثير من تأثيرات \"هيرموس تنين الدعم\" مرة كل دور. بينما توجد هذه البطاقة في الملعب، تكسب وحوش التنين والمحارب 500 نقطة هجوم."
+    "ara": "(يمكنك أيضًا معاملة هذه البطاقة كـ \"التنين الأسطوري هيرموس\")\nيمكنك إرسال وحش \"عيون حمراء\" 1 أو سحر/فخ 1 يذكر \"التنين الأسود أحمر العينين\"، من مجموعتك أو من الملعب وهو مكشوف إلى المقبرة؛ ثم استدع هذه البطاقة بشكل خاص من يدك. خلال مرحلتك الرئيسية: يمكنك استدعاء وحش دمج 1 من مجموعتك الإضافية بالدمج، باستخدام وحوش من مجموعتك أو يدك، بما فيها وحش \"عيون حمراء\" 1. يمكنك استخدام كل تأثير من تأثيرات \"هيرموس تنين الدعم\" مرة كل دور. بينما توجد هذه البطاقة في الملعب، تكسب وحوش التنين والمحارب 500 نقطة هجوم."
    },
    "atk": 2800,
    "defense": 1800,
@@ -42340,7 +42340,7 @@
    },
    "descriptions": {
     "eng": "If you control a Fusion Monster that must be Special Summoned with \"Dark Fusion\", you can Special Summon this card (from your hand). You can only Special Summon \"Evil HERO Dead-End Prison\" once per turn this way. You can send 1 \"HERO\" monster from your Deck to the GY; if you Fusion Summon a \"HERO\" monster this turn, this face-up card can be used as a substitute for 1 material mentioned by name, but all other Fusion Materials must be correct. You can only use this effect of \"Evil HERO Dead-End Prison\" once per turn.",
-    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الاندماج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"البطل الشرير سجن الطريق المسدود\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال وحش 1 \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم، لكن يجب أن تكون جميع مواد الدمج الأخرى صحيحة. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير سجن الطريق المسدود\" مرة واحدة كل دور."
+    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الدمج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"البطل الشرير سجن الطريق المسدود\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال وحش 1 \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم، لكن يجب أن تكون جميع مواد الدمج الأخرى صحيحة. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير سجن الطريق المسدود\" مرة واحدة كل دور."
    },
    "atk": 1700,
    "defense": 1100,
@@ -42380,7 +42380,7 @@
    },
    "descriptions": {
     "eng": "When this card declares an attack: You can target 1 face-up Spell your opponent controls; destroy it, and if you do, inflict 500 damage to your opponent. While you have no cards in your hand, except the turn this card was sent to the GY: You can banish this card and 1 \"Destiny HERO\" monster from your GY; draw 2 cards. You can only use this effect of \"Destiny HERO - Celestial\" once per turn.",
-    "ara": "(1) عندما تُعلِن هذه البطاقة هجوماً: فيمكنك استهداف سحر 1 مكشوف يتحكم به خصمك؛ دمِّره، وإذا فعلت، فألحق 500 نقطة ضرر بخصمك. (2) بينما لا توجد أي بطاقات في يدك، باستثناء الدور الذي أُرسِلت فيه هذه البطاقة إلى المقبرة: يمكنك استبعاد هذه البطاقة و وحش 1 اخر \" بطل المصير \" من مقبرتك؛ اسحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ\"السماوي - بطل المصير\" مرة واحدة كل دور."
+    "ara": "(1) عندما تُعلِن هذه البطاقة هجوماً: فيمكنك استهداف سحر 1 مكشوف يتحكم به خصمك؛ دمِّره، وإذا فعلت، فألحق 500 نقطة ضرر بخصمك. (2) بينما لا توجد أي بطاقات في يدك، باستثناء الدور الذي أُرسِلت فيه هذه البطاقة إلى المقبرة: يمكنك استبعاد هذه البطاقة و وحش 1 اخر \" بطل المصير \" من مقبرتك؛ اسحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ\"بطل المصير - السماوي\" مرة واحدة كل دور."
    },
    "atk": 1600,
    "defense": 1400,
@@ -42553,7 +42553,7 @@
    },
    "descriptions": {
     "eng": "You can target 1 \"HERO\" monster on the field; Special Summon this card from your hand in Defense Position, and if you do, that monster gains 300 ATK. You can only use this effect of \"Evil HERO Vicious Claws\" once per turn. If a monster(s) you control is destroyed by battle or card effect, while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions \"Dark Fusion\" in your GY, you can destroy 1 card on the field. You can only use this effect of \"Evil HERO Vicious Claws\" once per Duel.",
-    "ara": "(1) يمكنك استهداف وحش 1 \"بطل\" في الملعب؛ استدع هذه البطاقة بشكل خاص من يدك في وضعية الدفاع، وإذا فعلت، يكسب ذلك الوحش 300 نقطة هجوم. يمكنك فقط استخدام هذا التأثير لـ\"بطل الشر ذو المخلب الشرس\" مرة كل دور.\n(2) إذا تم تدمير وحش(وحوش) تتحكم به بالمعركة أو بتأثير بطاقة: فيمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك، ثم، إذا كنت تملك وحشًا في مقبرتك يتضمن \"الدمج المظلم\"، فيمكنك تدمير بطاقة 1 في الملعب. يمكنك فقط استخدام هذا التأثير لـ\"بطل الشر ذو المخلب الشرس\" مرة كل مباراة."
+    "ara": "(1) يمكنك استهداف وحش 1 \"بطل\" في الملعب؛ استدع هذه البطاقة بشكل خاص من يدك في وضعية الدفاع، وإذا فعلت، يكسب ذلك الوحش 300 نقطة هجوم. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير المخالب الشرسة\" مرة كل دور.\n(2) إذا تم تدمير وحش(وحوش) تتحكم به بالمعركة أو بتأثير بطاقة: فيمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك، ثم، إذا كنت تملك وحشًا في مقبرتك يتضمن \"الدمج المظلم\"، فيمكنك تدمير بطاقة 1 في الملعب. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير المخالب الشرسة\" مرة كل مباراة."
    },
    "atk": 2500,
    "defense": 2500,
@@ -43136,7 +43136,7 @@
      },
      "descriptions": {
         "eng": "Special Summon any number of \"Valkyrie\" monsters with different names from your hand. If you Special Summoned 3 or more monsters with this effect, you take no battle damage until the end of the next turn. During the End Phase of the turn you activated this card, shuffle all monsters you control into the Deck. You can banish this card from your GY; add 1 \"Mischief of the Time Goddess\" from your Deck to your hand. You can only use this effect of \"Ride of the Valkyries\" once per turn.",
-        "ara": "استدعِ أي عدد من وحوش \"فالكيري\" بأسماء مختلفة بشكل خاص من يدك. إذا اِستَدعَيت 3 وحوش أو أكثر بهذا التأثير، لن تتلقى ضرر معركة حتى نهاية الدور التالي. خلال مرحلة النهاية الدور الذي فَعَلتَ فيه هذه البطاقة، اخلط جميع الوحوش التي تتحكم بها إلى المجموعة. يمكنك استبعاد هذه البطاقة من مقبرتك؛ أضف 1 \"ضرر إلهة الزمن\" من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ\"ركوب الفالكيري\" مرة واحدة كل دور."
+        "ara": "استدعِ أي عدد من وحوش \"فالكيري\" بأسماء مختلفة بشكل خاص من يدك. إذا اِستَدعَيت 3 وحوش أو أكثر بهذا التأثير، لن تتلقى ضرر معركة حتى نهاية الدور التالي. خلال مرحلة النهاية الدور الذي فَعَلتَ فيه هذه البطاقة، اخلط جميع الوحوش التي تتحكم بها إلى المجموعة. يمكنك استبعاد هذه البطاقة من مقبرتك؛ أضف 1 \"عبث سيدة الزمن\" من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ\"ركوب الفالكيري\" مرة واحدة كل دور."
      },
      "atk": 0,
      "defense": 0,
@@ -43298,7 +43298,7 @@
      },
      "descriptions": {
         "eng": "If this card is Special Summoned from your hand by a Spell effect: You can target 1 \"Mischief of the Time Goddess\" in your GY; add it to your hand. If you control a \"Valkyrie\" monster other than \"Valkyrie Erste\": You can banish 1 monster from your opponent's GY, then this card's ATK becomes equal to the banished monster's original ATK, until the end of this turn. You can only use each effect of \"Valkyrie Erste\" once per turn.",
-        "ara": "إذا اُستُدعِيَت هذه البطاقة بشكل خاص من يدك بتأثير سحر: يمكنك استهداف 1 \"أذى إلهة الزمن\" في مقبرتك، أضفها إلى يدك. إذا كنت تتحكم بوحش \"فالكيري\" آخر غير \"الفالكيري الأولى\" (تأثير سريع): يمكنك استبعاد وحش 1 من مقبرة خصمك، ثم تصبح نقاط هجوم هذه البطاقة بنفس نقاط الهجوم الأصلية للوحش المستبعد حتى نهاية هذا الدور. يمكنك فقط استخدام كل تأثير لـ\"الفالكيري الأولى\" مرة واحدة كل دور."
+        "ara": "إذا اُستُدعِيَت هذه البطاقة بشكل خاص من يدك بتأثير سحر: يمكنك استهداف 1 \"عبث سيدة الزمن\" في مقبرتك، أضفها إلى يدك. إذا كنت تتحكم بوحش \"فالكيري\" آخر غير \"الفالكيري الأولى\" (تأثير سريع): يمكنك استبعاد وحش 1 من مقبرة خصمك، ثم تصبح نقاط هجوم هذه البطاقة بنفس نقاط الهجوم الأصلية للوحش المستبعد حتى نهاية هذا الدور. يمكنك فقط استخدام كل تأثير لـ\"الفالكيري الأولى\" مرة واحدة كل دور."
      },
      "atk": 1600,
      "defense": 1800,
