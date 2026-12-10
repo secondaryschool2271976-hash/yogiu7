@@ -951,6 +951,13 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			# Spirit Ryu: the card text only has the discard Quick Effect (+1000 ATK/DEF, custom_effects_monsters_1);
 			# there is no per-Dragon-in-hand bonus, and the rival's machine cannot see the hand anyway.
 			pass
+		3245:
+			# Neo-Spacian Flare Scarab (c89621922): "Gains 400 ATK for each Spell/Trap your opponent controls."
+			# A count, not a lookup: count_st(..., true) includes the Field Zone, the same read 2594 and the
+			# 4768 arm in custom_effects_monsters_2 use for the same phrase. Nothing is stored, so the ATK follows
+			# the board - a second set card raises it, a destroyed one lowers it, and the value is recomputed
+			# whenever the engine asks for the stat.
+			atk_add = CustomDuelOps.count_st(duel, opp, true) * 400
 		3034:
 			# Mirage Knight (c49217579): the card text says the gain happens DURING DAMAGE
 			# CALCULATION ONLY, so the damage-step branch in custom_effects_monsters_2.gd is the right
@@ -1376,6 +1383,8 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 				v[0] += 1000
 		2758:
 			pass # see the Core branch: no hand-size bonus in the card text
+		3245:
+			v[0] += CustomDuelOps.count_st(duel, opp, true) * 400 # see the Core arm: 400 per opponent S/T, Field Zone included
 		3034:
 			# Same card text as the Core arm above: damage calculation only, paid by the damage-step
 			# branch. Removed on the core evidence; the Joey path is unproven and a cell is owed.

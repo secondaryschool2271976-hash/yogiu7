@@ -2352,3 +2352,51 @@ switches off the no-delta guard, so the value is only a measurement when a cell 
 `static_expect_mutant`. No mutant, no green: without the twin the cell reports UNMEASURED and the file exits 4, which is
 neither a pass nor a card finding. `probe_627_witchs_apprentice.json` is the working pattern, five MUTANT cells named by
 the five static probes they license.
+
+## A card id found in the source is not a clause site: four false-positive classes (2026-12-10)
+
+A card-id grep over a two-layer engine produces hits that are not the card. The 123-id audit behind
+`native_sites_read_85.md` (2026-12-10) discarded hits of the four shapes below before it called anything
+absent, and each shape had already produced a confident wrong answer at least once. Read this before
+treating a grep count as a finding, and before writing "no site" for a card whose id is small.
+
+1. **The id is also a location constant.** `custom_duel_ops.gd:16` is `const LOC_HAND := 11`, and
+   `duel_mem.gd:46` is the same value as `0xb`. Card 11 Swamp Battleguard therefore matches every
+   hand-pile read and write in the custom layer: 1,008 hits, none of them its own effect. Small card ids
+   collide with pile constants (`LOC_DECK 1`, `LOC_HAND 11`, `LOC_GRAVE 16` are the ones hit here).
+   Distinguishing line: the hit is an argument to `pile_count` / `find_pile_index_by_id` / `pile_idx`,
+   not a card id in a match arm or an id list.
+2. **The id is also a type or property constant.** Spell is type 22 (`duel_port_m.gd:1151` is
+   `if type == 22:`, and the same value appears as `0x16` throughout `duel_port_l.gd`). Card 22's every
+   hit is the spell type. Distinguishing line: the number is compared against a value read from a card's
+   header word, never against a literal id.
+3. **The id is also a memory offset.** `joey_port_h.gd:574` is
+   `f47c4d0(m.u32(_JH_GRAPHICS) + 0xe68 + (p << 6), 0)`, and `0xe68` is 3688. Card 3688 Dusktopia gets a
+   hit from a struct offset in the Joey LP block. Distinguishing line: the number is added to a base
+   address or passed to `m.u8/u16/u32`. A card that has a real site can also have offset hits - 3688 is
+   in `HERO_IDS` and `DESTINY_HERO_IDS` as well - so offset hits do not make the real site go away; they
+   only mean the count was never the evidence.
+4. **The id is also an op code, message id, or a member of another card's list.** `duel_cmds.gd:192` is
+   `0xea: ["f402f70", []]`, an entry in the command table, and `duel_port_m.gd:1426` issues
+   `(defender << 15) | 0xea` as a message id; `0xea` is 234, which is why card 234's only hits are
+   op-code hits. The list shape is the one that survives a careful read: a card id inside `HERO_IDS`,
+   `DESTINY_HERO_IDS`, `ns_ids` or `NEOSPACIAN_IDS` is a membership test for a class, and membership is
+   not an implementation of anything the card prints. Distinguishing line: the id sits in a `const [...] :=`
+   list or a `has()` / `in` test, and no arm of any match statement branches on it.
+
+The rule that follows: a hit proves only that the number is in the tree. A clause site is a branch that
+runs because of the card, and the only test that settles it is a board where the card's printed effect
+either happens or does not. See "A clause site is not a green" above.
+
+## A card whose text splits into a reachable half and an engine gap ships the half, with the gap in the cell's name (2026-12-10)
+
+Some cards print two effects where one is a card clause and the other is a facility the engine does not have. 3243 Dark
+Panther is the worked case: "this card's name becomes that monster's original name, also replace this effect with that
+monster's original effects". The name half is a zone flag that name_matches already reads (the 3502 hermos_copy_cid
+pattern); the effect half needs a per-zone redirect consulted by every can_activate, resolve and hook, because dispatch
+is by card id through CustomCardEffects.handles(cid). The card ships with the name half and the effect half is a NAMED
+GAP written into the cell's own name, so no corpus read can mistake the half for the whole card. The redirect is its own
+row (Phantom of Chaos and Copycat are the same shape), not a Dark Panther row.
+
+The rule: do not refuse the whole card because one half is an engine gap, and do not ship the reachable half silently.
+Ship it, and put the gap in the cell name where a reader meets it first.

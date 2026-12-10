@@ -28,6 +28,15 @@ const IDS: Array[int] = [
 	3903, # Valkyrie Sechste: Special-Summon trigger (Special Summon 1 Valkyrie from the Deck) + Main Phase mill of 2
 	3904, # Valkyrie Sigrun: Special-Summon trigger (Level 8 or lower Valkyrie from hand or GY). Clause 1, the hand ignition, is a NAMED GAP.
 	3905, # Valkyrie Erste: field ignition (banish 1 monster from the opponent's GY, ATK becomes its original ATK). Clause 1, the Spell-summon search, is a NAMED GAP.
+	# 2026-12-10 (Neo-Spacian lane): the seven 3240-3246 rows appear in this tree only as fusion MATERIALS - in
+	# CONTACT_FUSION_RECIPES below and in NEOSPACIAN_IDS (extra_card_effects.gd:198, a class test for material
+	# matching). Neither is an effect, so handles() was false for all seven, the router never asked them anything,
+	# and the 123-id audit recorded them ABSENT. An IDS entry is what makes can_activate/resolve reachable at all.
+	3242, # Neo-Spacian Air Hummingbird: once per turn, gain 500 LP per card in the opponent's hand
+	3241, 3246, # Neo-Spacian Aqua Dolphin / Marine Dolphin: once per turn, discard 1, look at the opponent's hand,
+	# pick 1 monster, destroy it and burn 500 if my biggest ATK covers it, otherwise take 500. Same clause on both
+	# cards, one code path, so a divergence between them cannot happen by accident.
+	3244, # Neo-Spacian Grand Mole: Damage Step, return both itself and the monster it battles to the hand
 	2800, 2803, 2805, 2811, 2812, 2813, 2814, 2816, 2817, 2818,
 	2819, 2820, 2822, 2823, 2826, 2833, 2835, 2836, 2839, 2840,
 	2841, 2842, 2843, 2844, 2847, 2848, 2849, 2850, 2854, 2855,
@@ -1304,6 +1313,30 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			and _thousand_blades_hand(duel, p) >= 0 and _thousand_blades_deck(duel, p) >= 0
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield: send this card from the hand to the GY while you control a "Heroic" monster
 		return _heroic_faceup_count(duel, p) > 0
+	if (cid == 3241 or cid == 3246) and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Neo-Spacian Aqua Dolphin / Marine Dolphin
+		# "Once per turn: You can discard 1 card; look at your opponent's hand and choose 1 monster." Two gates: the
+		# discard is a cost, so my hand must hold a card; and the clause names a monster in the opponent's hand, so
+		# with no monster there the effect has nothing to act on and is not offered (the same reading 3242 uses, and
+		# the empty board is a cell of its own). 3246 Marine Dolphin prints the same clause with the same cost, and
+		# its "also treated as Neo-Spacian Aqua Dolphin" identity is already honoured where this tree uses it: the
+		# contact-fusion recipes list 3246 beside 3241 (CONTACT_FUSION_RECIPES) and NEOSPACIAN_IDS holds both.
+		if z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+			return false
+		return CustomDuelOps.can_opt(duel, p, cid, z) \
+			and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 \
+			and CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_HAND, func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx), true) >= 0
+	if cid == 3242 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Neo-Spacian Air Hummingbird
+		# "Once per turn: You can gain 500 LP for each card in your opponent's hand." The gate is "there is
+		# something to gain": with an empty opposing hand the clause pays 0, and this tree does not offer an effect
+		# that can only do nothing (3683 and 3278 are gated the same way). That is this patch's reading, not the
+		# card's text, and the empty-hand board is its own cell so the reading is visible instead of assumed.
+		if z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+			return false
+		return CustomDuelOps.can_opt(duel, p, 3242, z) and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
 	return false
 
 
@@ -1794,6 +1827,46 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.special_summon_from_st(duel, p, z)
 		return
 	match cid:
+		3241, 3246: # Neo-Spacian Aqua Dolphin / Marine Dolphin
+			# Order: discard (the cost) first, then the once-per-turn is spent, then the look. The look is a real pick
+			# over the opponent's hand - pick_pile_then asks the player which of those cards it is - and the scoring
+			# pick is only the no-local-player fallback. The ATK test is against the chosen card's PRINTED ATK (it sits
+			# in a hand, where nothing modifies it) and against the highest face-up ATK I control, which includes this
+			# card itself because it is a monster I control.
+			var dl_self: int = cid
+			var dl_z: int = z
+			var dl_opp: int = opp
+			var dl_any := func(_d, _idx, _i) -> bool: return true
+			var dl_mon := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx)
+			var dl_pick := func(pi: int) -> void:
+				if pi < 0:
+					return
+				var dl_ch: int = CustomDuelOps.pile_idx(duel, dl_opp, CustomDuelOps.LOC_HAND, pi)
+				var dl_atk: int = CustomDuelOps.base_atk(duel, dl_ch)
+				var dl_mine: int = 0
+				for dl_mz in 5:
+					if CustomDuelOps.zone_idx(duel, p, dl_mz) != 0 and CustomDuelOps.is_face_up(duel, p, dl_mz):
+						dl_mine = maxi(dl_mine, CustomDuelOps.eff_atk(duel, p, dl_mz))
+				if dl_mine >= dl_atk:
+					CustomDuelOps.move_pile_card(duel, dl_opp, CustomDuelOps.LOC_HAND, pi, dl_opp, CustomDuelOps.LOC_GRAVE)
+					CustomDuelOps.damage(duel, dl_opp, 500)
+				else:
+					CustomDuelOps.damage(duel, p, 500)
+			var dl_discard := func(di: int) -> void:
+				if di < 0:
+					return
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, di, p, CustomDuelOps.LOC_GRAVE)
+				CustomDuelOps.mark_opt(duel, p, dl_self, dl_z)
+				CustomDuelOps.pick_pile_then(duel, p, dl_opp, CustomDuelOps.LOC_HAND, dl_mon, true, dl_pick, CustomDuelOps.lang_text("اختر وحشا من يد الخصم", "Elige un monstruo de la mano del rival", "Choose 1 monster in the opponent's hand"))
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, dl_any, true, dl_discard)
+		3242: # Neo-Spacian Air Hummingbird
+			# The hand size is read HERE, at resolution, not at activation: the opponent's hand at resolution is what
+			# the printed clause pays for. 500 per card, and the count is not cached in a flag, so a second
+			# activation in the same turn pays the new number.
+			var ah_n: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
+			CustomDuelOps.mark_opt(duel, p, 3242, z)
+			if ah_n > 0:
+				CustomDuelOps.heal(duel, p, ah_n * 500)
 		3174: # Elemental HERO Blazeman: send an Elemental HERO from the Deck to the GY, copy its Attribute and ATK/DEF
 			var bz_t: int = CustomDuelOps.turn_number(duel)
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.raw_id(d, idx) != 3174, true, func(bz_i: int) -> void:
@@ -3208,6 +3281,27 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 	if dcid == 3202 and CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)) == 3:
 		CustomDuelOps.add_stat_mod(duel, def_p, def_z, 1000, 0, true)
 		CustomDuelOps.state(duel)["inferno_ds"] = "%d:%d" % [def_p, def_z]
+	# Neo-Spacian Grand Mole (3244): "At the start of the Damage Step, if this card battles an opponent's monster: You
+	# can return both the opponent's monster and this card to the hand." on_damage_calc is the earliest battle hook
+	# this tree has and both cards are still in their zones here, so both can be returned and the battle then has
+	# nothing left to calculate. That is not the literal start of the Damage Step; it is the hook that exists, and it
+	# is written down rather than assumed. Whichever side Grand Mole is on, the OTHER zone is the one it battles.
+	for gm_p in [atk_p, def_p]:
+		var gm_z: int = atk_z if gm_p == atk_p else def_z
+		var gm_oz: int = def_z if gm_p == atk_p else atk_z
+		if gm_z < 0 or gm_z >= 5 or gm_oz < 0 or gm_oz >= 5:
+			continue
+		if CustomDuelOps.zone_id(duel, gm_p, gm_z) != 3244:
+			continue
+		if CustomDuelOps.zone_idx(duel, 1 - gm_p, gm_oz) == 0:
+			continue
+		var gm_owner: int = gm_p
+		var gm_sz: int = gm_z
+		var gm_tz: int = gm_oz
+		CustomDuelOps.optional_effect(duel, gm_owner, 3244, func() -> void:
+			# Both bounces are unconditional once the player says yes: the card returns both monsters, not one.
+			CustomDuelOps.bounce_zone(duel, gm_owner, gm_sz)
+			CustomDuelOps.bounce_zone(duel, 1 - gm_owner, gm_tz))
 	if dcid == 2983 and CustomDuelOps.turn_player(duel) == atk_p: # Cat's Ear Tribe
 		CustomDuelOps.add_battle_atk(duel, atk_p, atk_z, 200 - CustomDuelOps.eff_atk(duel, atk_p, atk_z))
 	if dcid == 2987 and CustomDuelOps.is_atk_pos(duel, def_p, def_z): # Reflect Bounder

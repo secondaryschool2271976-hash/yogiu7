@@ -1,0 +1,175 @@
+{
+ "_note": "Neo-Spacian seven, batch 1 (3245 Flare Scarab continuous ATK, 3242 Air Hummingbird once-per-turn LP gain). Both cards printed an effect and had no site: 3240-3246 appear in this tree only as fusion MATERIALS (CONTACT_FUSION_RECIPES, extra_card_effects.gd:198 NEOSPACIAN_IDS), so handles() was false and the router never asked them anything. Each claim has a mutation twin on the same board that must go RED, and the twin is named by the claim's static_expect_mutant. Addresses are decimal because JSON has no hex literals: p1 S/T zone 5 is 0xa12994 = 10561940 (DuelMem.pl(1) 0xa12698 + P_ZONES 0x18 + 5*ZONE_SIZE 0x94), p1 hand count byte is 0xa1269a = 10561178.",
+ "scenarios": [
+  {
+   "name": "3245 MUTANT TWIN: opponent's S/T zone 5 emptied in memory (0xa12994, low 12 bits), so the 1300 cannot stand",
+   "note": "Twin for the 3245 claim, same board. The mutation removes one of the two Spell/Trap the opponent controls, so the printed count falls to 1 and the ATK to 900. The cell asserts the claim's own number (1300) and must fail: a mutation that changed nothing would pass here and the claim would then be unwitnessed.",
+   "field": [
+    [
+     {
+      "card": 3245,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1027,
+      "zone": 6,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561940,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3245 CLAIM: opponent controls 2 Spell/Trap, Flare Scarab reads 500 + 2x400 = 1300",
+   "note": "The claim is a static read - a continuous ATK bonus has no act that moves it - so it declares allow_static_expect and names the twin above, which must have gone RED first.",
+   "field": [
+    [
+     {
+      "card": 3245,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1027,
+      "zone": 6,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 3
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3245 MUTANT TWIN: opponent's S/T zone 5 emptied in memory (0xa12994, low 12 bits), so the 1300 cannot stand",
+   "expect": {
+    "p0.atk.0": 1300
+   }
+  },
+  {
+   "name": "3242 MUTANT TWIN: opponent's hand count byte cut from 5 to 2 in memory (0xa1269a), so the 10500 cannot stand",
+   "note": "Twin for the 3242 claim, same board. The mutation cuts the opponent's hand count byte to 2, so the same activation pays 2x500 = 1000 and the LP lands on 9000, not 10500. The cell asserts the claim's number and must fail; this is also the evidence that the multiplier reads the hand size rather than paying a fixed 2500.",
+   "field": [
+    [
+     {
+      "card": 3242,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561178,
+      1,
+      "set",
+      2
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "card": 3242,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 10500
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3242 CLAIM: opponent holds 5 cards, Air Hummingbird pays 5x500 = 2500, 8000 -> 10500",
+   "note": "Delta cell: 8000 before the act, 10500 after it, so no static declaration is needed. The 500-per-card multiplier is read from the opponent's hand at resolution.",
+   "field": [
+    [
+     {
+      "card": 3242,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 3242,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 10500
+   }
+  },
+  {
+   "name": "3242 REFUSAL: opponent's hand emptied (clear_hand 1), the clause has nothing to pay for and must not be offered",
+   "note": "The gate's own reading, made visible: with an empty opposing hand the clause would pay 0, and this patch refuses to offer it. This is the patch's reading of the text, not the text itself.",
+   "field": [
+    [
+     {
+      "card": 3242,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "clear_hand": 1,
+   "act": {
+    "p": 0,
+    "card": 3242,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}
