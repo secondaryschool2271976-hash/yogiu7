@@ -1,0 +1,218 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "MENUDELTA 3205 Wild Wingman: taking the zone-menu entry destroys the set Spell and discards my only card",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 335,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "p": 0,
+    "z": 0,
+    "action": 3,
+    "loc": "field",
+    "card": 3205,
+    "frames": 45,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p0.hand.has:2555": false
+   }
+  },
+  {
+   "name": "MENUDELTA 3210 Glow Neos: taking the zone-menu entry destroys the opponent monster and the no-attack flag is set",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "p": 0,
+    "z": 0,
+    "action": 3,
+    "loc": "field",
+    "card": 3210,
+    "frames": 45,
+    "answers": [
+     0
+    ],
+    "targets": [
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2555": false,
+    "p0.zflag.0.no_atk_turn": 1
+   },
+   "phase": 2
+  },
+  {
+   "name": "MENUDELTA 3222 Aqua Neos: taking the zone-menu entry discards my only card and destroys 1 random card in the opponent's hand",
+   "hand": [
+    [
+     2555
+    ],
+    [
+     2566,
+     3200
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "p": 0,
+    "z": 0,
+    "action": 3,
+    "loc": "field",
+    "card": 3222,
+    "frames": 45,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": false,
+    "p1.grave.count": 1
+   }
+  },
+  {
+   "name": "MENUDELTA 3224 Grand Neos: taking the zone-menu entry returns the opponent's only monster to the hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3224,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "p": 0,
+    "z": 0,
+    "action": 3,
+    "loc": "field",
+    "card": 3224,
+    "frames": 45,
+    "answers": [
+     0
+    ],
+    "targets": [
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2555": false,
+    "p1.hand.has:2555": true
+   }
+  },
+  {
+   "name": "MENUDELTA 3228 Marine Neos: taking the zone-menu entry destroys exactly 1 random card in the opponent's hand",
+   "hand": [
+    [],
+    [
+     2555,
+     2566
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3228,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "p": 0,
+    "z": 0,
+    "action": 3,
+    "loc": "field",
+    "card": 3228,
+    "frames": 45,
+    "answers": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

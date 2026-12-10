@@ -157,3 +157,37 @@ Cell changes, not card changes: 3205, 3232, 3233 (see the cross-cut section).
 3226 Flare Neos is UNMEASURED on both cuts for a stated reason: the ATK clause asserts `p0.atk.0 = 2900` with one Spell/Trap on the field and the value does not move, so the act produces no delta. Unjudgeable here means the cell cannot see a change, not that the card is unreachable.
 
 Rig quirk, recorded so nobody chases it: on this box the FIRST Godot launch after a `pkill` prints only the engine banner and hangs to the timeout; the second launch in a fresh call runs normally. Two rc=124s on 2026-12-09 were that, not cells.
+
+## MENU-DRIVEN DELTA CELLS (zz_menupath_delta.json): 5 cells, 5 GREEN on 1.3.7 and 5 GREEN on 1.3.10
+
+The six fmenu_zone cells above read the mask the zone menu offers. These five TAKE the entry: `card_action`
+with action 3 dispatches f53a400 at loc=field, z=0, which is the same entry the menu offers, then answers the
+activation prompt and lets the effect resolve, and the cell asserts the board delta the handler cell already
+proved. A green here means the effect is reachable and lands through the player path, not only through the
+handler.
+
+- 3205 Wild Wingman: the set Spell is destroyed and the only card in my hand is discarded.
+- 3210 Glow Neos (phase 2): the opponent's monster is destroyed and p0.zflag.0.no_atk_turn is set.
+- 3222 Aqua Neos: my only card is discarded and exactly one card leaves the opponent's hand.
+- 3224 Grand Neos: the opponent's only monster returns to the hand.
+- 3228 Marine Neos: exactly one card leaves the opponent's hand.
+
+Answer convention: the activation prompt is msg 7 with two buttons, and 0 is the answer that resolves it.
+Answering 1 leaves the board untouched and every one of these cells reds with no dialog following: that is the
+shape of a wrong answer, not a card defect.
+
+Where a discard is a cost the hand holds exactly one card, so the discard is forced and no cell's claim rests
+on which card a picker chose.
+
+1.3.7 (39d6b742, harness f1460590): 5 cells, 5 GREEN, 0 RED, rc=0, asserted=9, auto_answered=0. The pick is
+the player's on this cut.
+1.3.10 (2b759fc8, harness a878c9c8): 5 cells, 5 GREEN, 0 RED, rc=0, asserted=9, auto_answered=7. Same fixture,
+same answers. On this cut the effect's windows arrive after the act's frame budget and the harness answers them
+in its closing pump, so the 1.3.10 greens establish reachability and outcome, NOT a specific player pick. Read
+them as outcome greens; the clean player-path count is the 1.3.7 one.
+
+No must-fail control is filed with this file. The board that would control it (a card with no legal target)
+does not open the entry at all, so every assert already holds before the act and the cell measures nothing: it
+came out as a PUMP GAP plus trivially-true asserts and was dropped rather than dressed as a pass. The
+counterfactuals for these five cards are the handler cells in hero_ign.json, where 3205 carries an
+ALREADY-WORKING cell.
