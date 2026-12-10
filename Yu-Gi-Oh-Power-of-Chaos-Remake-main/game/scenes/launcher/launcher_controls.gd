@@ -328,7 +328,13 @@ func _repo_row() -> int:
 ## las palabras se salian por los dos extremos redondeados y la pastilla desaparecia detras de ellas,
 ## con lo que la fila se leia como una sola linea de texto. Un porcentaje que hoy encaja hay que
 ## reajustarlo el dia que entre otra lengua; el ancho de la columna no.
+##
+## Caja del boton Revertir. Vacia cuando la fila no existe: la fila solo se dibuja si hay una
+## instantanea de desbloqueo, y una caja valida sin fila es justo la que acaba en un dibujo fantasma
+## el dia que alguien recorra las filas en vez de preguntar por _has_revert_row().
 func _revert_rect() -> Rect2:
+	if not _has_revert_row():
+		return Rect2()
 	return _control_rect(_revert_row())
 
 
