@@ -37,9 +37,11 @@ const IDS: Array[int] = [
 	# pick 1 monster, destroy it and burn 500 if my biggest ATK covers it, otherwise take 500. Same clause on both
 	# cards, one code path, so a divergence between them cannot happen by accident.
 	3244, # Neo-Spacian Grand Mole: Damage Step, return both itself and the monster it battles to the hand
-	3243, # Neo-Spacian Dark Panther: Normal Summon trigger, copy the name and the field-activated effects of 1 face-up
-	# monster the opponent controls (a COPY BINDING, CustomDuelOps.COPY_BINDINGS). Triggered and continuous effects are
-	# NOT copied - Hermos's scope, inherited deliberately. Expiry "end_phase", swept in this file's on_end_phase.
+	3243, # Neo-Spacian Dark Panther: ONCE PER TURN, in any Main Phase, copy the name and the field-activated effects
+	# of 1 face-up monster the opponent controls (a COPY BINDING, CustomDuelOps.COPY_BINDINGS). The printed clause is
+	# an ignition effect, NOT a summon trigger - it was one until 2026-12-10; see the resolve arm. Triggered and
+	# continuous effects are NOT copied, and a copied card whose effect lives in the pck's native table copies
+	# nothing: both limits are named in the arm. Expiry "end_phase", swept in this file's on_end_phase.
 	3240, # Neo-Spacian Glow Moss: attack or be attacked, the opponent draws 1 and the drawn card's type picks
 	# the arm (Monster ends the Battle Phase, Trap changes this card to Defense Position, Spell is a NAMED GAP: no
 	# retarget primitive at declaration). The draw and the type read are measured; the Monster arm needs BOTH
@@ -1018,6 +1020,13 @@ static func _gainer_pred(p: int, self_z: int) -> Callable:
 			and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 3
 
 
+## The zones a Dark Panther copy may name: face-up monsters the OPPONENT controls. One predicate for the offer,
+## the pick and the can_activate gate, so a target that can be offered cannot be one the pick then refuses.
+static func _panther_copy_filter(opp: int) -> Callable:
+	return func(d, pl, zz, idx) -> bool:
+		return pl == opp and zz >= 0 and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz)
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -1347,6 +1356,21 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
 			return false
 		return CustomDuelOps.can_opt(duel, p, 3242, z) and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
+	if cid == 3243 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Neo-Spacian Dark Panther
+		# PRINTED, quoted from assets/cards/extra_cards.json: "Once per turn: You can target 1 face-up monster your
+		# opponent controls; until the End Phase, this card's name becomes that monster's original name, also
+		# replace this effect with that monster's original effects (if any)."
+		# That is an IGNITION effect: once per turn, in any Main Phase. Until 2026-12-10 it was written on the Normal
+		# Summon hook (kind == "normal") only, so the card copied on the turn it landed and never again and had no
+		# once-per-turn, and its comment quoted the card as "When this card is Normal Summoned", a sentence the data
+		# does not print. The once-per-turn is the opt store 3241 and 3242 use.
+		if z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+			return false
+		if not CustomDuelOps.can_opt(duel, p, 3243, z):
+			return false
+		return not CustomDuelOps.collect_matching_zones(duel, _panther_copy_filter(opp)).is_empty()
 	return false
 
 
@@ -1892,6 +1916,32 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.mark_opt(duel, p, 3242, z)
 			if ah_n > 0:
 				CustomDuelOps.heal(duel, p, ah_n * 500)
+		3243: # Neo-Spacian Dark Panther
+			# PRINTED (assets/cards/extra_cards.json): "Once per turn: You can target 1 face-up monster your opponent
+			# controls; until the End Phase, this card's name becomes that monster's original name, also replace this
+			# effect with that monster's original effects (if any)."
+			# The binding is written on THIS zone and read by three readers that share one predicate: can_activate and
+			# resolve_chain_link through CustomLegendary.copied_effect_cid, and name_matches through
+			# CustomDuelOps.copy_binding. The copied name and the copied dispatch therefore cannot disagree.
+			# SCOPE, stated rather than implied: only FIELD-ACTIVATED effects are copied. Triggered and continuous
+			# effects are not - Hermos's scope, inherited deliberately, and the reason this is a partial implementation
+			# of a clause that prints "effects" with no qualifier.
+			# REACH, stated for the same reason: dispatch is by id into GDScript modules, so a copied card whose effect
+			# is a row in the pck's native effect table (id < 2500 and not in NATIVE_OVERRIDES) has no arm to dispatch to
+			# and copies nothing. The six IDS lists hold 898 numeric entries, the base pack is 1114 rows and the custom
+			# pool 840: the custom half is the copyable half.
+			# EXPIRY: "until the End Phase" is expiry "end_phase", swept by clear_end_phase_copy_bindings at the top
+			# of this file's on_end_phase.
+			var dp_z: int = z
+			CustomDuelOps.mark_opt(duel, p, 3243, dp_z)
+			var dp_on_pick := func(pick: Dictionary) -> void:
+				if dp_z < 0 or dp_z >= 5 or CustomDuelOps.zone_id(duel, p, dp_z) != 3243:
+					return
+				var dp_tgt: int = CustomDuelOps.zone_id(duel, int(pick["p"]), int(pick["z"]))
+				if dp_tgt > 0:
+					CustomDuelOps.set_copy_binding(duel, p, dp_z, dp_tgt, CustomDuelOps.turn_number(duel))
+			CustomDuelOps.choose_zone_then(duel, p, _panther_copy_filter(opp), false, false, dp_on_pick,
+				CustomDuelOps.lang_text("اختر وحشا مكشوفا للخصم", "Elige un monstruo boca arriba del rival", "Choose 1 face-up monster your opponent controls"))
 		3174: # Elemental HERO Blazeman: send an Elemental HERO from the Deck to the GY, copy its Attribute and ATK/DEF
 			var bz_t: int = CustomDuelOps.turn_number(duel)
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.raw_id(d, idx) != 3174, true, func(bz_i: int) -> void:
@@ -2261,35 +2311,6 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, cs_pick)
 				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3238), cs_add):
 					cs_add.call()
-	if cid == 3243 and kind == "normal":
-		# Neo-Spacian Dark Panther: "When this card is Normal Summoned: You can target 1 face-up monster your opponent
-		# controls; this card's name becomes that monster's name, also it gains that monster's effects." The copy is a
-		# COPY BINDING: can_activate and resolve_chain_link are dispatched under the copied id through
-		# CustomLegendary.copied_effect_cid, and name_matches reads the same predicate, so the name and the effect
-		# cannot disagree. SCOPE, stated rather than implied: triggered and continuous effects of the copied card are
-		# NOT copied - that is Hermos's scope and this card inherits it instead of widening it. EXPIRY: "until the End
-		# Phase" is expiry "end_phase", swept by clear_end_phase_copy_bindings at the top of this file's on_end_phase.
-		var dp_self_z: int = z
-		var dp_flt := func(d, pl, zz, idx) -> bool:
-			return pl == opp and zz >= 0 and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz)
-		if CustomDuelOps.is_skill_drain_active(duel):
-			return
-		if CustomDuelOps.collect_matching_zones(duel, dp_flt).is_empty():
-			return
-		var dp_on_pick := func(pick: Dictionary) -> void:
-			if CustomDuelOps.zone_idx(duel, p, dp_self_z) == 0 or CustomDuelOps.zone_id(duel, p, dp_self_z) != 3243:
-				return
-			var dp_tgt: int = CustomDuelOps.zone_id(duel, int(pick["p"]), int(pick["z"]))
-			if dp_tgt > 0:
-				CustomDuelOps.set_copy_binding(duel, p, dp_self_z, dp_tgt, CustomDuelOps.turn_number(duel))
-		CustomDuelOps.optional_text(duel, p, CustomDuelOps.lang_text(
-				"نسخ اسم وتأثيرات وحش مكشوف للخصم؟",
-				"¿Copiar el nombre y los efectos de un monstruo boca arriba del rival?",
-				"Copy the name and effects of 1 face-up monster your opponent controls?"), func() -> void:
-			if CustomDuelOps.zone_idx(duel, p, dp_self_z) == 0 or CustomDuelOps.zone_id(duel, p, dp_self_z) != 3243:
-				return
-			CustomDuelOps.choose_zone_then(duel, p, dp_flt, false, false, dp_on_pick,
-					CustomDuelOps.lang_text("اختر وحشا مكشوفا للخصم", "Elige un monstruo boca arriba del rival", "Choose 1 face-up monster your opponent controls")))
 	if cid == 3916 and kind == "special":
 		# Destiny HERO - Dreadmaster clause 2: "After this card is Special Summoned, for the rest of this turn,
 		# 'Destiny HERO' monsters you control cannot be destroyed, also you take no battle damage from battles

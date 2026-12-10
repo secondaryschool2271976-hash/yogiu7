@@ -1,8 +1,8 @@
 {
  "scenarios": [
   {
-   "name": "DP1 TRIGGER: Normal Summon 3243 with 3242 face up on the opponent's side writes the copy binding",
-   "note": "The trigger is the only production writer of a 3243 binding. Board: 3243 face up in p0 zone 0, 3242 (Neo-Spacian Air Hummingbird) face up in p1 zone 0, three cards in p1's hand so the copied clause has something to count. answers [1] = Yes to the optional. The assertion is the binding itself, not the summon: p0.zflag.0.panther_copy_cid must read 3242. Control is DP1c, the same act with no legal target: it must write nothing.",
+   "name": "DP1 ACTIVATION: activating 3243 in a Main Phase with 3242 face up on the opponent's side writes the copy binding",
+   "note": "The printed clause is an IGNITION effect - \"Once per turn: You can target 1 face-up monster your opponent controls\" - so the writer is an activation, not a summon. Until 2026-12-10 this cell drove act kind summon_trigger, because the arm fired on kind == \"normal\"; that act is gone and this cell now takes the route the card prints. prompt_picks [0] is the opponent's zone 0, the only face-up monster they control. The assertion is the binding itself: p0.zflag.0.panther_copy_cid must read 3242. Control is DP1c, the same activation with no legal target, where the effect must not even be offered.",
    "phase": 2,
    "field": [
     [
@@ -29,15 +29,11 @@
     ]
    ],
    "act": {
-    "kind": "summon_trigger",
+    "kind": "activate",
     "p": 0,
     "card": 3243,
     "loc": "field",
     "z": 0,
-    "how": "normal",
-    "answers": [
-     1
-    ],
     "prompt_picks": [
      0
     ]
@@ -49,8 +45,8 @@
    "needs_prompt": true
   },
   {
-   "name": "DP1c TRIGGER CONTROL: with no face-up monster on the opponent's side the trigger writes no binding",
-   "note": "Same act, same card, empty opponent field. summoned_turn is written by the same hook for every landing, so it proves the hook ran; panther_copy_cid must still be absent. If this cell ever reads a binding it means the trigger copied something that was not there, which is the failure the candidate check exists to prevent.",
+   "name": "DP1c CONTROL: with no face-up monster on the opponent's side the ignition effect is not offered at all",
+   "note": "Same activation, empty opponent field. A REFUSAL cell, in the shape the harness README documents: expect_can false and NO expect block, because a refused act never runs and a post-board assertion on it can only restate the pre-board state. MEASURED 2026-12-10 by the ship lane: with an expect block in place this cell was reported green while every key in it already held its value, so it measured nothing either way. The claim is the gate can_activate asks - no legal target, no offer - and it is measured against DP1, which is this board plus a face-up target and is allowed.",
    "phase": 2,
    "field": [
     [
@@ -71,22 +67,17 @@
     ]
    ],
    "act": {
-    "kind": "summon_trigger",
+    "kind": "activate",
     "p": 0,
     "card": 3243,
     "loc": "field",
-    "z": 0,
-    "how": "normal"
+    "z": 0
    },
-   "expect": {
-    "p0.field.0": 3243,
-    "p0.zflag.0.summoned_turn": 1,
-    "p0.zflag.0.panther_copy_cid": false
-   }
+   "expect_can": false
   },
   {
    "name": "DP2 JOIN: a live binding dispatches 3242's clause under the copier's zone",
-   "note": "The join the whole row is about: the zone holds 3243 and the dispatch resolves 3242. 3243 has no activation branch of its own, so can_activate TRUE here can only come from the copy. The binding is seeded with act.zflag at a LIVE turn (this rig's turn_number floors at 1, so until=1), which is what the trigger writes in production (DP1). The heal is 500 per card in the opponent's hand: three declared plus the two the rig draws = 5, so 8000 + 2500.",
+   "note": "The join the whole row is about: the zone holds 3243 and the dispatch resolves 3242. 3243 now HAS an activation branch of its own (it writes a binding), so can_activate TRUE no longer proves the copy by itself - the LP assertion does: 3243's own effect cannot heal, and only 3242's clause pays 500 per card in the opponent's hand. The binding is seeded with act.zflag at a LIVE turn (this rig's turn_number floors at 1, so until=1), which is what the trigger writes in production (DP1). The heal is 500 per card in the opponent's hand: three declared plus the two the rig draws = 5, so 8000 + 2500.",
    "phase": 2,
    "field": [
     [
@@ -140,8 +131,8 @@
    }
   },
   {
-   "name": "DP2c JOIN CONTROL: the same board with no binding is not activatable and heals nothing",
-   "note": "The control that makes DP2 mean something: identical board, identical act, no seeded binding. can_activate must be false - 3243 has no activation branch of its own, so a true here would mean the dispatch resolved a card that was never copied. Without this cell a dispatch that resolved every monster to 3242 would pass DP2.",
+   "name": "DP2c JOIN CONTROL: the same board with NO binding must not run 3242's clause - the board stays at 8000",
+   "note": "The control that makes DP2 mean something, RE-CUT 2026-12-10 after the ship lane measured it red: identical board, identical act, no seeded binding. The old claim was expect_can false, on the reasoning that 3243 has no activation branch of its own - that sentence stopped being true when the ignition effect was added, and with it the cell asked can_activate to deny the card's own printed effect. What must NOT happen without a binding is 3242's CLAUSE running, so the negative is the LP: DP2 on this exact board with a seeded binding heals to 10500, and here the board stays at 8000 while the activation writes a binding of its own. DELTA KEY ADDED 2026-12-10 (ship lane, on the owner's direction): p0.zflag.0.panther_copy_cid == 3242 is what the activation itself writes - DP1 asserts the same value on the same act - so the cell now proves the act ran and only then claims the LP did not move. Without it the whole claim was a value that already held before the act, and the harness said so (UNMEASURED, 1 of 1).",
    "phase": 2,
    "field": [
     [
@@ -172,9 +163,16 @@
     "p": 0,
     "card": 3243,
     "loc": "field",
-    "z": 0
+    "z": 0,
+    "prompt_picks": [
+     0
+    ]
    },
-   "expect_can": false
+   "expect": {
+    "p0.zflag.0.panther_copy_cid": 3242,
+    "p0.lp": 8000
+   },
+   "expect_can": true
   },
   {
    "name": "DP3 EXPIRY: the End Phase sweep erases the binding",

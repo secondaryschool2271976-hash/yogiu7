@@ -49,6 +49,11 @@ static func ritual_offer_refused(duel, p: int, idx: int) -> bool:
 	return duel.f56ac80(p & 1, row) == 0
 
 
+## A COPIER IS HANDLED even when no module claims its id. The 17 gates that call this function run BEFORE
+## can_activate, so a copier that is not in an IDS list never reaches the redirect there and its copy silently does
+## nothing: 3502 Hermos works today only by accident of its hooks. CustomLegendary.handles has existed all along
+## without ever being called from here, and COPY_BINDINGS.has(cid) is the same guarantee for the next copier, so
+## nobody has to remember a rule written in a comment.
 static func handles(cid: int) -> bool:
 	if cid < 2500:
 		return overrides(cid)
@@ -59,6 +64,8 @@ static func handles(cid: int) -> bool:
 		or CustomEffectsMonsters2.handles(cid)
 		or CustomEffectsHorus.handles(cid)
 		or CustomEffectsHeroRemoval.handles(cid)
+		or CustomLegendary.handles(cid)
+		or CustomDuelOps.COPY_BINDINGS.has(cid)
 	)
 
 
