@@ -2190,8 +2190,11 @@ wss.on("connection", (ws) => {
         sendWsJson(ws, { type: "hosted", code: claimCode, game, pool: reservedPool });
         if (reservedRoom.guest && reservedRoom.guest.readyState === WebSocket.OPEN) {
           reservedRoom.pairedAt = Date.now();
-          sendWsJson(reservedRoom.host, { type: "ready", code: claimCode, role: "host", pool: reservedPool, opponent: reservedRoom.guestName });
-          sendWsJson(reservedRoom.guest, { type: "ready", code: claimCode, role: "guest", pool: reservedPool, opponent: reservedRoom.hostName });
+          // opponentId rides beside opponent so a hosted duel can log who it was against: a room's
+          // ready message used to carry the name only, and a match row is keyed on the id. Additive:
+          // an older client ignores the field, and a missing id costs a row, never the room.
+          sendWsJson(reservedRoom.host, { type: "ready", code: claimCode, role: "host", pool: reservedPool, opponent: reservedRoom.guestName, opponentId: reservedRoom.guestId });
+          sendWsJson(reservedRoom.guest, { type: "ready", code: claimCode, role: "guest", pool: reservedPool, opponent: reservedRoom.hostName, opponentId: reservedRoom.hostId });
         }
         return;
       }
@@ -2217,8 +2220,12 @@ wss.on("connection", (ws) => {
         reserved: false,
         host: ws,
         hostName: name,
+        // The seat's account, from the verified token. A room made from a typed code recorded no ids,
+        // so its ready message had nothing to put in opponentId and the match row was dropped.
+        hostId: hostPlayerId || null,
         guest: null,
         guestName: "",
+        guestId: null,
         createdAt: Date.now(),
         pairedAt: 0,
         watchable: true,
@@ -2287,6 +2294,9 @@ wss.on("connection", (ws) => {
       }
       room.guest = ws;
       room.guestName = name;
+      // Same on the other seat: keep the verified account id on a room built from a typed code.
+      // A matchmaking-reserved room already carries it, and that value is the credential checked above.
+      if (!room.reserved) room.guestId = guestPlayerId || null;
       // The guest's own switch counts too: being watched is about the guest's board as much as the
       // host's, so one player saying no is enough to close the room to spectators.
       room.guestAllowsWatch = msg.allowWatch !== false;
@@ -2297,8 +2307,8 @@ wss.on("connection", (ws) => {
 
       if (room.host && room.host.readyState === WebSocket.OPEN) {
         room.pairedAt = Date.now();
-        sendWsJson(room.host, { type: "ready", code, role: "host", pool: roomPool, opponent: room.guestName });
-        sendWsJson(room.guest, { type: "ready", code, role: "guest", pool: roomPool, opponent: room.hostName });
+        sendWsJson(room.host, { type: "ready", code, role: "host", pool: roomPool, opponent: room.guestName, opponentId: room.guestId });
+        sendWsJson(room.guest, { type: "ready", code, role: "guest", pool: roomPool, opponent: room.hostName, opponentId: room.hostId });
       }
       return;
     }

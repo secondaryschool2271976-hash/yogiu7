@@ -1066,7 +1066,18 @@ func _on_relay_control(text: String) -> void:
 				online_pool = r_pool
 			_ws_paired = true
 			_remote_peer = 1
-			_log("rival online emparejado (%s)" % str(msg.get("opponent", "")))
+			# Who the opponent is, kept where the match log reads it. The room's ready message carries
+			# the name and, from the relay that sends it, the id; without the id record_online_match
+			# refuses the row (online_service.gd:951), which is why a hosted duel used to leave no
+			# history at all. A relay that predates the field sends no id and the row is simply lost.
+			var opp_name: String = str(msg.get("opponent", ""))
+			var opp_id: String = str(msg.get("opponentId", ""))
+			if is_instance_valid(Online):
+				if opp_name != "":
+					Online.opponent_name = opp_name
+				if opp_id != "":
+					Online.opponent_id = opp_id
+			_log("rival online emparejado (%s #%s)" % [opp_name, opp_id])
 			_send_hello()
 		"peer_left":
 			peer_left_reason = str(msg.get("reason", "peer_left"))
