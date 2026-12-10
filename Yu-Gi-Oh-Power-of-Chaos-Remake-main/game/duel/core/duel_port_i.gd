@@ -90,7 +90,15 @@ func f556820(a: int) -> int:
 			if effect_card_id(m.u16(zone) & 0xfff) == 0x14d and effect_card_id(m.u16(a)) != 0x14d:
 				f54cbb0(0, 0x58f)
 				f54cbb0(1, 0x58f)
-		issue((m.u16(a + 2) << 15) | 0x11, f542ce0(effect_card_id(m.u16(a))), 1, 0)
+	# 0x11 fija el terreno (nibble bajo de 0xa133ec). Estaba DENTRO del test de ocupación de arriba, así que
+	# la PRIMERA magia de campo de un duelo no fijaba terreno: sólo se trataba el caso de sustitución.
+	# Se decide por la respuesta de la tabla del propio motor (f542ce0) y no por un rango de ids: nuestros ids
+	# personalizados están por encima de 0x60b y la tabla no tiene terreno para ellos, así que pedirle un
+	# terreno que no tiene emitiría 0x11 con a=0 y borraría el nibble que el paso personalizado va a fijar.
+	# Para esas cartas el paso personalizado sigue siendo el único escritor.
+	var terrain := f542ce0(effect_card_id(m.u16(a)))
+	if terrain != 0:
+		issue((m.u16(a + 2) << 15) | 0x11, terrain, 1, 0)
 	return 0
 
 ## FUN_00556910: cambia el control siguiendo el jugador del turno.
