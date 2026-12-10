@@ -43732,6 +43732,48 @@
      "frame_type": "effect",
      "card_shape": "effect",
      "custom_effect": false
+  },
+  {
+   "index": 1940,
+   "internal_id": 3207,
+   "password": "16605586",
+   "ara_source": "translation from English; no official Arabic printing found",
+   "names": {
+    "eng": "Destiny HERO - Denier",
+    "ara": "بطل المصير - المانع"
+   },
+   "descriptions": {
+    "eng": "If this card is Normal or Special Summoned: You can take 1 of your \"Destiny HERO\" monsters from your Deck, GY, or that is banished, and place it on top of your Deck. You can only use this effect of \"Destiny HERO - Denier\" once per turn. If you have a \"Destiny HERO\" monster on your field or in your GY, other than \"Destiny HERO - Denier\": You can Special Summon this card from your GY. You can only use this effect of \"Destiny HERO - Denier\" once per Duel.",
+    "ara": "(1) إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: يمكنك أخذ وحش \"بطل المصير\" واحد من مجموعتك أو مقبرتك أو من المنفيين، ووضعه أعلى مجموعتك. يمكنك استخدام هذا التأثير لـ\"بطل المصير - المانع\" مرة واحدة فقط في الدور.\n(2) إذا كان لديك وحش \"بطل المصير\" على ميدانك أو في مقبرتك، غير \"بطل المصير - المانع\": يمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك. يمكنك استخدام هذا التأثير مرة واحدة فقط في المباراة."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 0,
+   "image": null,
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 1100,
+   "defense": 600,
+   "level": 3,
+   "attribute": "dark",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 1190452284,
+   "subcategory": "normal",
+   "monster_kind": "effect",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false
   }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "3207 Denier clause 2 GREEN: from the GY, with another Destiny HERO on the field, Special Summon this card.",
+   "note": "3626 Destiny HERO - Captain Tenacious is the partner on the field. Activation is a GY ignition: loc grave, kind activate. The assertion is the card leaving the GY and arriving on the field.",
+   "field": [
+    [
+     {
+      "card": 3626,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3207,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3207": true,
+    "p0.grave.has:3207": false
+   }
+  },
+  {
+   "name": "3207 Denier clause 2 CONTROL: same board, once-per-Duel use already spent (opd_seed), so the activation must be refused.",
+   "note": "Only difference from the GREEN cell is opd_seed [[0,3207]]. The board is otherwise identical and legal, so a true here means the card ignores the opd store and the GREEN cell above is not measuring a once-per-Duel limit. expect_guards 1 is declared for the harness's own REFUSED guard (an act that can_activate refuses raises a guard, and an undeclared guard is charged); the card claim in this cell is expect_can false, read against a board that is legal in every other respect. Shaped like the refusal cells in bead_persist.json: the claim is expect_can false alone, with no expect block, because an act that never runs cannot satisfy a post-board claim.",
+   "field": [
+    [
+     {
+      "card": 3626,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "opd_seed": [
+    [
+     0,
+     3207
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3207,
+    "loc": "grave",
+    "kind": "activate",
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": false
+  }
+ ]
+}

@@ -25,7 +25,7 @@ const IDS: Array[int] = [
 	2713, 2721, 2723, 2728, 2730, 2731, 2732, 2733, 2735, 2738,
 	2739, 2741, 2742, 2744, 2746, 2754, 2757, 2758, 2761, 2762,
 	2763, 2765, 2767, 2768, 2770, 2771, 2772, 2777, 2778, 2782,
-	2785, 2790, 2794, 2795, 3247,
+	2785, 2790, 2794, 2795, 3247, 3207,
 ]
 
 const TOON_MONSTERS_M1 := [2667, 2668, 2669, 2670, 2671, 2672]
@@ -769,6 +769,17 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if z >= 0 and z < 5 and bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
 		return false
+	# Destiny HERO - Denier (3207) clause 2: "If you have a "Destiny HERO" monster on your field or in your GY,
+	# other than "Destiny HERO - Denier": You can Special Summon this card from your GY. You can only use this
+	# effect of "Destiny HERO - Denier" once per Duel." A GY ignition, so it activates from the GY only, and the
+	# once-per-Duel limit is the engine's opd store - nothing applies that on this card's behalf, so it is applied
+	# here. The partner clause is the control: no other Destiny HERO on field or in GY means no activation.
+	if cid == 3207:
+		if loc != CustomDuelOps.LOC_GRAVE or not CustomDuelOps.can_opd(duel, p, 3207):
+			return false
+		if CustomDuelOps.free_monster_zone(duel, p) < 0:
+			return false
+		return _denier_partner(duel, p)
 	match cid:
 		2500: # Obelisk: Tribute 2 monsters, destroy all opp monsters
 			# c10000000: cost = Release 2 monsters you control (Obelisk itself may be one) and Obelisk has not attacked
@@ -981,6 +992,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		3207: # Destiny HERO - Denier clause 2: Special Summon this card from your GY, once per Duel
+			var den_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3207)
+			if den_gy >= 0 and CustomDuelOps.can_opd(duel, p, 3207) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				CustomDuelOps.mark_opd(duel, p, 3207)
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, den_gy, p, true, false)
 		2500: # Obelisk: Release 2 monsters you control (the player picks them, Obelisk itself allowed), destroy all opp monsters
 			if CustomDuelOps.count_monsters(duel, p, false) >= 2:
 				CustomDuelOps.set_zflag_net(duel, p, z, "cannot_atk_turn", t)
@@ -1709,6 +1725,25 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
 	if cid == 2574 and (kind == "normal" or kind == "tribute"):
 		exodia_fix_on_summon(duel, p, z)
+	# Destiny HERO - Denier (3207) clause 1: "If this card is Normal or Special Summoned: You can take 1 of your
+	# "Destiny HERO" monsters from your Deck, GY, or that is banished, and place it on top of your Deck. You can
+	# only use this effect of "Destiny HERO - Denier" once per turn." A Tribute Summon IS a Normal Summon, so
+	# "tribute" belongs with "normal" here. The top write is the primitive that already exists - move_pile_card
+	# with to_bottom false reaches _core_put_pile_entry and the deck's top writer - and the once-per-turn limit is
+	# the hopt store, applied here because the activation dispatch applies no counter of its own.
+	if cid == 3207 and (kind == "normal" or kind == "tribute" or kind == "special") \
+			and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.can_hopt(duel, p, 3207):
+		var den_top := func() -> void:
+			if not CustomDuelOps.can_hopt(duel, p, 3207):
+				return
+			# Deck, then GY, then banishment: the player takes it from whichever of the three holds one.
+			for den_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_BANISH]:
+				var den_i: int = CustomDuelOps.choose_pile_card(duel, p, den_loc, func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx) and (CustomDuelOps.raw_id(d, idx) in ExtraCardEffects.DESTINY_HERO_IDS or CustomDuelOps.raw_id(d, idx) == 3207), true)
+				if den_i >= 0:
+					CustomDuelOps.mark_hopt(duel, p, 3207)
+					CustomDuelOps.move_pile_card(duel, p, den_loc, den_i, p, CustomDuelOps.LOC_DECK)
+					return
+		CustomDuelOps.optional_effect(duel, p, 3207, den_top)
 	if kind == "special":
 		var hist: Array = zf.get("ss_turn_hist", [])
 		hist.append(t)
@@ -3252,6 +3287,28 @@ static func check_win(duel) -> int:
 
 ## The player picks `n` distinct zones (own or opponent's, as `target_opp` says) that satisfy `pred(d, pl, zz, idx)`; `done` gets the zones as [[p, z], ...].
 ## Fewer than `n` matches: `done` gets what exists.
+## Destiny HERO - Denier (3207) clause 2 condition: "If you have a "Destiny HERO" monster on your field or in
+## your GY, other than "Destiny HERO - Denier"". Denier itself is in the GY when this is asked, so the GY scan
+## skips the card's own pile index, and any other copy of Denier is skipped by id because 3207 is not in the
+## archetype list. A Destiny HERO on the field satisfies it on its own.
+static func _denier_partner(duel, p: int) -> bool:
+	for zz in 5:
+		var zi: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if zi == 0:
+			continue
+		var fid: int = CustomDuelOps.raw_id(duel, zi)
+		if fid != 3207 and fid in ExtraCardEffects.DESTINY_HERO_IDS:
+			return true
+	var own: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3207)
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		if i == own:
+			continue
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in ExtraCardEffects.DESTINY_HERO_IDS:
+			return true
+	return false
+
+
 static func _pick_zones(duel, p: int, pred: Callable, n: int, target_opp: bool, done: Callable, chosen: Array = []) -> void:
 	done = CustomDuelOps._own_cbn(duel, done)
 	if chosen.size() >= n:
