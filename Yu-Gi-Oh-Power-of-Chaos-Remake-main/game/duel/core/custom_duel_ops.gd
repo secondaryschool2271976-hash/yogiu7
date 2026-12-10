@@ -1989,6 +1989,9 @@ static func reseed_custom_rand(duel, t: int, ph: int) -> void:
 	if r == null:
 		r = MsvcRand.new()
 		st["custom_rng"] = r
+	# Counted so the harness witness can say how many times this cell's generator was overwritten from (turn, phase).
+	# Test-only reader: nothing in the game reads rng_reseeds.
+	st["rng_reseeds"] = int(st.get("rng_reseeds", 0)) + 1
 	r.srand(0x5eed1234 ^ (t * 7919) ^ (ph * 104729))
 
 
