@@ -1364,6 +1364,10 @@ func _on_ws_message(text: String) -> void:
 				return
 			if inv_pool not in ["competitive", "sandbox"]:
 				inv_pool = "competitive"
+			# When the player opted out for this session, refuse incoming challenges immediately.
+			if not play_online_this_session:
+				decline_duel_invite(f_id, r_code)
+				return
 			# En un duelo no se aceptan desafios: se rechaza solo, sin aviso en pantalla.
 			if is_instance_valid(Game) and Game.is_in_match():
 				decline_duel_invite(f_id, r_code)
