@@ -1180,6 +1180,10 @@ func _draw_cloud_badge(c: Vector2, r: float, hot: bool) -> void:
 		var pt := c + Vector2(cos(rad), sin(rad)) * (s - 0.5)
 		_diamond(pt, 2.4, GOLD_LIGHT if hot else GOLD)
 	draw_icon_on(self, "cloud", c, ICON_SIZE * (1.10 if hot else 1.0), Color.WHITE if hot else CYAN_SOFT)
+	# Sin vincular no se dibuja el punto: un punto gris apagado sobre el boton se lee como un
+	# aviso sin leer. El estado sigue en _cloud_dot() y el punto vuelve al vincular la cuenta.
+	if CloudSync.state == "off":
+		return
 	var dot_pos := c + Vector2(16, -16)
 	draw_circle(dot_pos, 6.2, STONE)
 	draw_circle(dot_pos, 4.6, _cloud_dot())
