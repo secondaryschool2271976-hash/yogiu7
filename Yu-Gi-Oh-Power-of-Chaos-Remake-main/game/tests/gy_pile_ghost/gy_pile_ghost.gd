@@ -43,7 +43,9 @@ const ZONE := 2
 const FRAMES := 60
 ## The silent-take bound, measured on 1.4.1 (7718ea44): the effect's length, not one frame more.
 const SILENT_TAKE_BOUND := 41
-## The deck-by-id window, measured on 1.4.1 (7718ea44): the length of the destroyed card's move.
+## deck_by_id_late_move asserts zero blank frames: the ownership rule in table.take() holds it there.
+## The window measured 10 frames before that rule (7718ea44), which is what the number was pinned at
+## until the fix landed in the same commit that moved it to 0.
 const LATE_MOVE_BLANK := 0
 ## gy_revive: the events special_summon_from_pile emits now ("move" then "special"). Measures 0.
 ## gy_revive_no_move: the same summon with only "special" - the stream the code emitted before the
@@ -52,13 +54,16 @@ const LATE_MOVE_BLANK := 0
 ##   his "hidden then shown", fixed by 4d22b8e60.
 ## deck_by_id: special_summon_by_id (Apprentice Magician's replacement): "move" of the destroyed card
 ##   to the GY, then "special" with special_by_id for the card that arrives in the same zone.
-## deck_by_id_late_move: THE ORDER THE REPORT DESCRIBES. The "special" comes first, so special_by_id
-##   places the replacement's zone object at the start of the effect and it is drawn from frame 0.
-##   The destroyed card's "move" is presented after it, and when that move starts it calls
-##   table.take() on zone 0, which clears the slot BY POSITION with no check that the object there is
-##   the card it moves. The replacement loses its image for the length of the move (10 frames
-##   measured) and nothing re-places it until the next sync. This is the third instance's mechanism,
-##   and it is neither of the other two: no pile, no detach, no guard in that path.
+## deck_by_id_late_move: THE ORDER THE REPORT DESCRIBES, and now an ordinary regression cell for the
+##   ownership rule. The "special" comes first, so special_by_id places the replacement's zone object
+##   at the start of the effect and it is drawn from frame 0; the destroyed card's "move" is presented
+##   after it. The move's table.take() used to clear zone 0 BY POSITION with no check that the object
+##   there was the card it moved, so the replacement lost its image for the length of the move (10
+##   frames measured) until the next sync. take() now leaves a slot holding a different card alone and
+##   the handler flies the card the move claims, so the window is 0.
+##   GREEN HERE MEANS THE RULE HOLDS. It goes red if a future change lets a move blank a slot that
+##   holds a different card. Neither of the other two instances covers this: no pile, no detach, no
+##   guard in that path.
 ## silent_take_stuck: THE SILENT-TAKE SHAPE. No "move" (a take with f570790 that presents none, as
 ##   the equip/relocation sites do) AND the GY pile left with an inflight entry nobody clears - the
 ##   two conditions together, which is the only way this ghost can still happen on shipped code,
@@ -124,10 +129,9 @@ func _run(v: String) -> void:
 	elif v == "deck_by_id_late_move":
 		# THE ORDER THE REPORT DESCRIBES. special_summon_by_id presents "special" with special_by_id,
 		# which places the replacement's zone object at the START of the effect, so it is drawn from
-		# the first frame. The destroyed card's "move" is presented AFTER it here, and when that move
-		# starts it calls table.take() on zone 0 - which clears the slot by position, with no check
-		# that the object there is the card being moved. The replacement loses its image for the rest
-		# of the move, and nothing re-places it until the next sync.
+		# the first frame. The destroyed card's "move" is presented AFTER it here. That move's take()
+		# used to clear zone 0 by position with no check that the object there was the card being
+		# moved, and the replacement lost its image for the rest of the move. take() now checks.
 		_put_zone(0, 2501)
 		pres.reset(duel)
 		_engine_kill_zone(0, 2501)
