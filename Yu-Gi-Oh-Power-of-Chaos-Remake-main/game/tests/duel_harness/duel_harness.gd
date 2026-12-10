@@ -277,6 +277,59 @@ var _strict_decl := false   # OFF by default: an unused declared choice is its O
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
+## THE KEYS THIS FILE ACTUALLY READS FROM act{} AND steps[] (2026-12-10), generated from every act.get/act[ ] and
+## stp.get/stp[ ] in the file. The unknown-key check at the top of the cell reads the SCENARIO dict only, so a decorative
+## or misspelled key one level down was invisible: `jdlg` declared at scenario level was caught, the same key declared
+## inside an act kind that does not read it was not. Print-only: a key a route reads through a variable shows up here as
+## unknown, so the population is measured before anything is charged.
+const ACT_KEYS_READ := [
+	"_plate_at" ,"action" ,"activate_first" ,"activate_z" ,"ai_idx" ,"amount" ,"ans" ,"answer",
+	"answer_all" ,"answer_at" ,"answer_now" ,"answers" ,"ap" ,"arm" ,"atk_destroyed" ,"attack",
+	"attackers" ,"auto_answer" ,"auto_dlg" ,"az" ,"bp" ,"btn" ,"by_battle" ,"bytes",
+	"bz" ,"call_slots" ,"card" ,"cases" ,"cause" ,"cause_p" ,"chain_card" ,"chain_entry",
+	"chain_run" ,"choice" ,"choose_owner" ,"chunk" ,"clear_a54e5c" ,"consume" ,"counters" ,"cpu",
+	"ctx" ,"custom_destroy" ,"damage" ,"dbg" ,"decline_after_first" ,"def_destroyed" ,"designate_accept" ,"dest",
+	"direct" ,"dlg" ,"dlg_ans" ,"dlg_answer" ,"dlg_any" ,"dlg_map" ,"dlg_seq" ,"dp",
+	"drain" ,"drawer" ,"drive" ,"drive_frames" ,"dump_cmds" ,"dump_from" ,"dump_n" ,"dump_row",
+	"dz" ,"dzs" ,"empty_only" ,"end_turn" ,"engine" ,"engine_p" ,"ep" ,"event",
+	"every" ,"expect_activate" ,"expect_atk" ,"expect_can" ,"expect_cid" ,"expect_dialogs" ,"expect_f850" ,"expect_list",
+	"expect_mask_has" ,"expect_mask_not" ,"expect_no_dialog" ,"expect_phases" ,"expect_state" ,"expect_summon" ,"expect_text" ,"expect_turn",
+	"extra" ,"face" ,"face_down" ,"files" ,"flip" ,"flip_first" ,"force_a558b4" ,"force_ans",
+	"frames" ,"frames_after" ,"from" ,"from_loc" ,"from_p" ,"from_phase" ,"from_z" ,"gy_zones",
+	"handler" ,"hi" ,"hook" ,"hover" ,"how" ,"human" ,"id" ,"ids",
+	"inject_dialog" ,"iters" ,"jdlg" ,"keep_marks" ,"kind" ,"kind_code" ,"kind_loc" ,"link",
+	"links" ,"list_ans" ,"list_picks" ,"lo" ,"loc" ,"max" ,"max_frames" ,"menu_after",
+	"mod" ,"mode" ,"msg" ,"n" ,"native_loop" ,"net" ,"net_answers" ,"net_picks",
+	"net_val" ,"next_turn_first" ,"no_idle" ,"no_input" ,"only_mode" ,"opp_effect" ,"p" ,"phase",
+	"pick" ,"pick2" ,"pick_ids" ,"pick_mark" ,"picks" ,"pile_card" ,"pile_loc" ,"plates",
+	"pos" ,"pos_flags" ,"position" ,"post_frames" ,"pre_resolve" ,"probe" ,"probe_ids" ,"probe_spell",
+	"probes" ,"pump_frames" ,"raw" ,"raw_refs" ,"rclick_pick" ,"repeat" ,"resolve" ,"resp",
+	"resp2" ,"route" ,"router_funcs" ,"run_all" ,"rz" ,"seq" ,"set" ,"set_phase",
+	"set_target" ,"settle" ,"sink" ,"src" ,"standby_p" ,"standby_turn_p" ,"start_state" ,"steps",
+	"stop_atk" ,"stop_when_phases" ,"taps" ,"target" ,"target_card" ,"targets" ,"temp" ,"then_destroy",
+	"then_end_phase" ,"then_ep" ,"then_menu_card" ,"then_on_destroyed" ,"then_remove" ,"then_summon" ,"tick_after" ,"tick_p",
+	"tick_phase" ,"ticks_p0" ,"ticks_p1" ,"times" ,"to" ,"tp" ,"tp2" ,"tphase",
+	"trace" ,"trap_engine_p" ,"tribs" ,"turn" ,"turn_after" ,"turn_engine_p" ,"turn_ep" ,"turn_hi",
+	"turn_p" ,"turns" ,"tz" ,"tz2" ,"ui_ans" ,"ui_target" ,"value" ,"via",
+	"wait" ,"watch_p" ,"watch_z" ,"which" ,"z" ,"zflag" ,"zflags" ,"zones",
+]
+
+const STEP_KEYS_READ := [
+	"action" ,"answer_tail_frames" ,"answers" ,"atk_destroyed" ,"atk_idx" ,"auto_answer" ,"battle" ,"bp_ans",
+	"by_battle" ,"calls" ,"can" ,"card" ,"clear" ,"count" ,"cpu" ,"ctx",
+	"dbg" ,"dbg_frames" ,"declare_picks" ,"def_destroyed" ,"def_idx" ,"designate" ,"designate_accept" ,"direct",
+	"discard_pick" ,"dlg" ,"dlg_ans" ,"do" ,"dp" ,"dz" ,"eff_pick" ,"end_ans",
+	"expect" ,"expect_activate_bit" ,"expect_can" ,"expect_counters_after" ,"expect_flag_after" ,"expect_legal" ,"expect_mask_set" ,"expect_negated",
+	"expect_phase" ,"expect_refused" ,"expect_ret" ,"expect_route" ,"face_up" ,"flags" ,"forced_z" ,"frames",
+	"from" ,"from_loc" ,"how" ,"idx" ,"index" ,"kind" ,"label" ,"list_ans",
+	"list_pick" ,"list_picks" ,"loc" ,"log_invoke" ,"mask_has" ,"mask_not" ,"max_reenter" ,"mode",
+	"n" ,"op" ,"opp" ,"opp_effect" ,"owner" ,"p" ,"phase" ,"pick_i",
+	"pick_ids" ,"pick_loc" ,"pick_p" ,"picks" ,"pile_picks" ,"resolve" ,"responder_card" ,"responder_zone",
+	"set" ,"settle" ,"src_p" ,"targeted" ,"temp" ,"to" ,"tp" ,"tribute",
+	"tribute_atks" ,"tributed_for" ,"tributes" ,"trigger" ,"turn" ,"ui_ans" ,"want" ,"was_tributed_for_p",
+	"win_auto" ,"win_kinds" ,"z" ,"zone",
+]
+
 const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
@@ -2308,6 +2361,16 @@ func _run() -> void:
 				if _strict:
 					failures += 1
 					_uk_fail += 1
+		# PRINT-ONLY (parent ruling 2026-12-10): act{} and steps[] keys are checked against what this file reads.
+		var _actd: Dictionary = sc.get("act", {}) if typeof(sc.get("act", {})) == TYPE_DICTIONARY else {}
+		for _ak in _actd:
+			if not ACT_KEYS_READ.has(str(_ak)):
+				print("  !! UNKNOWN ACT KEY '%s' in '%s' (kind %s): no act.get/act[ ] in this file reads it, so whatever it was meant to set was never applied" % [str(_ak), _sc_name, str(_actd.get("kind", "activate"))])
+		for _stp in (_actd.get("steps", []) if typeof(_actd.get("steps", [])) == TYPE_ARRAY else []):
+			if typeof(_stp) == TYPE_DICTIONARY:
+				for _sk in _stp:
+					if not STEP_KEYS_READ.has(str(_sk)):
+						print("  !! UNKNOWN STEP KEY '%s' in '%s' (op %s): no stp.get/stp[ ] in this file reads it" % [str(_sk), _sc_name, str((_stp as Dictionary).get("op", ""))])
 		if str(sc.get("kind", "")) == "dna_net":
 			var f0 := failures
 			var a0 := _asserted
