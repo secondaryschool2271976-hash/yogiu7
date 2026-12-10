@@ -506,63 +506,63 @@ func _refresh_online_button() -> void:
 func _refresh_reward_buttons() -> void:
 	if is_instance_valid(_special_wheel_button):
 		if Assets.lang == "a":
-			_special_wheel_button.text = "📦 المجموعات الجاهزة"
+			_special_wheel_button.text = "المجموعات الجاهزة"
 		elif Assets.lang == "s":
-			_special_wheel_button.text = "📦 Mazos Listos"
+			_special_wheel_button.text = "Mazos Listos"
 		else:
-			_special_wheel_button.text = "📦 Ready Decks"
+			_special_wheel_button.text = "Ready Decks"
 		_special_wheel_button.tooltip_text = Tips.text("special_wheel", Assets.lang)
 		_special_wheel_button.reset_size()
 	if is_instance_valid(_code_button):
 		if Assets.lang == "a":
-			_code_button.text = "🔑 كود البطاقة"
+			_code_button.text = "كود البطاقة"
 		elif Assets.lang == "s":
-			_code_button.text = "🔑 Código de carta"
+			_code_button.text = "Código de carta"
 		else:
-			_code_button.text = "🔑 Card Code"
+			_code_button.text = "Card Code"
 		_code_button.tooltip_text = Tips.text("card_code", Assets.lang)
 		_code_button.reset_size()
 	if is_instance_valid(_card_back_button):
 		if Assets.lang == "a":
-			_card_back_button.text = "🎴 البطاقات والخلفية"
+			_card_back_button.text = " البطاقات والخلفية"
 		elif Assets.lang == "s":
-			_card_back_button.text = "🎴 Cartas y Fondo"
+			_card_back_button.text = " Cartas y Fondo"
 		else:
-			_card_back_button.text = "🎴 Cards & BG"
+			_card_back_button.text = " Cards & BG"
 		_card_back_button.tooltip_text = Tips.text("card_back", Assets.lang)
 		_card_back_button.reset_size()
 	if is_instance_valid(_admin_code_button):
 		if Assets.lang == "a":
-			_admin_code_button.text = "🎁 إنشاء كود"
+			_admin_code_button.text = "إنشاء كود"
 		elif Assets.lang == "s":
-			_admin_code_button.text = "🎁 Crear código"
+			_admin_code_button.text = "Crear código"
 		else:
-			_admin_code_button.text = "🎁 Create Code"
+			_admin_code_button.text = "Create Code"
 		_admin_code_button.tooltip_text = Tips.text("admin_code", Assets.lang)
 		_admin_code_button.reset_size()
 	if is_instance_valid(_ydc_button):
 		if Assets.lang == "a":
-			_ydc_button.text = "📂 استيراد YDC"
+			_ydc_button.text = "استيراد YDC"
 		elif Assets.lang == "s":
-			_ydc_button.text = "📂 Importar .YDC"
+			_ydc_button.text = "Importar .YDC"
 		else:
-			_ydc_button.text = "📂 Import .YDC"
+			_ydc_button.text = "Import .YDC"
 		_ydc_button.reset_size()
 	if is_instance_valid(_ydc_export_button):
 		if Assets.lang == "a":
-			_ydc_export_button.text = "📤 تصدير YDC"
+			_ydc_export_button.text = "تصدير YDC"
 		elif Assets.lang == "s":
-			_ydc_export_button.text = "📤 Exportar .YDC"
+			_ydc_export_button.text = "Exportar .YDC"
 		else:
-			_ydc_export_button.text = "📤 Export .YDC"
+			_ydc_export_button.text = "Export .YDC"
 		_ydc_export_button.reset_size()
 	if is_instance_valid(_card_test_button):
 		if Assets.lang == "a":
-			_card_test_button.text = "🧪 اختبار تأثير البطاقة"
+			_card_test_button.text = "اختبار تأثير البطاقة"
 		elif Assets.lang == "s":
-			_card_test_button.text = "🧪 Prueba de efecto"
+			_card_test_button.text = "Prueba de efecto"
 		else:
-			_card_test_button.text = "🧪 Card Effect Test"
+			_card_test_button.text = "Card Effect Test"
 		_card_test_button.reset_size()
 	_refresh_wheel_label()
 
@@ -574,19 +574,19 @@ func _refresh_wheel_label() -> void:
 	var new_text := ""
 	if rem <= 0:
 		if Assets.lang == "a":
-			new_text = "🎡 عجلة الحظ · جاهزة!"
+			new_text = " عجلة الحظ · جاهزة!"
 		elif Assets.lang == "s":
-			new_text = "🎡 Ruleta · ¡Lista!"
+			new_text = " Ruleta · ¡Lista!"
 		else:
-			new_text = "🎡 Lucky Wheel · Ready!"
+			new_text = " Lucky Wheel · Ready!"
 	else:
 		var t_str := RewardModals.format_duration(rem)
 		if Assets.lang == "a":
-			new_text = "🎡 عجلة الحظ · \u200e%s\u200e" % t_str
+			new_text = " عجلة الحظ · \u200e%s\u200e" % t_str
 		elif Assets.lang == "s":
-			new_text = "🎡 Ruleta · %s" % t_str
+			new_text = " Ruleta · %s" % t_str
 		else:
-			new_text = "🎡 Wheel · %s" % t_str
+			new_text = " Wheel · %s" % t_str
 	if _wheel_button.text != new_text:
 		_wheel_button.text = new_text
 
