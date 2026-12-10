@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "3238 Heroic Challenger - Clasp Sword CLAIM: Special Summoned by the effect of a Heroic Challenger monster (3708 Thousand Blades), it adds a Heroic Challenger monster (3638 Double Lance) from the Deck to the hand.",
+   "note": "Printed text: 'When this card is Special Summoned by the effect of a \"Heroic Challenger\" monster: You can add 1 \"Heroic Challenger\" monster from your Deck to your hand. You can only use the effect of \"Heroic Challenger - Clasp Sword\" once per turn.' The summoner is 3708's field ignition: it discards the Heroic card 3185 as the cost and Special Summons the first Heroic monster in the Deck, which the deck_top order makes 3238. The trigger then reads CustomDuelOps.summon_source for WHO summoned it; that is the whole clause, so the cell drives the real effect path rather than placing the card with a fixture. deck_top order: the harness places each listed card at deck index 0 in turn, so 3638 is listed first and 3238 second - 3238 must end on TOP because 3708 summons the FIRST Heroic monster in the Deck, and the first run with the opposite order summoned 3638 instead.",
+   "field": [
+    [
+     {
+      "card": 3708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3185
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3638,
+     3238
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3708,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.any:3238": true,
+    "p0.hand.has:3638": true,
+    "p0.deck.has:3638": false
+   }
+  },
+  {
+   "name": "3238 Heroic Challenger - Clasp Sword CONTROL: Special Summoned by a NON-Heroic-Challenger effect (Monster Reborn), it adds nothing - the trigger reads who summoned it.",
+   "note": "The negative half of the same clause. Monster Reborn 1008 revives 3238 from the GY, so the summon source is a Spell, not a 'Heroic Challenger' monster, and the arm must refuse. The delta this cell measures is the summon itself (3238 was in the GY before); the two absence keys say the search did not happen: 3638 is still in the Deck and never reached the hand. Act shape copied from zz_engine_gap_summon_source_native.json, which drives Monster Reborn through the native hand_activate steps and reads summon_source. INSTRUMENT, stated rather than hidden: this cell logs two AUTO-ANSWERED windows (msg 94 and msg 247) because Monster Reborn's own targeting windows are answered by the port inside the native hand_activate step; declaring answers for them was tried and they were never consumed. They belong to Reborn's resolution, not to 3238: 3238's own optional prompt never opens here, which is exactly the claim.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3238
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3638
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "watch_summon_source"
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160
+     },
+     {
+      "op": "expect_summon_source",
+      "expect": {
+       "state": "id",
+       "cid": 1008
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3238": true,
+    "p0.hand.has:3638": false,
+    "p0.deck.has:3638": true
+   }
+  }
+ ]
+}

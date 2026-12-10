@@ -1153,6 +1153,17 @@ deck to be found. The Brain Controller cell uses that shape, with a control cell
 stays empty and the card stays in the deck when the effect does not search. Measured: before the act hand=[] and
 deck=15, after hand=[2522] and deck=14.
 
+## `deck_top` places each listed card at index 0 IN TURN, so the card that must end on TOP is listed LAST (2026-12-10)
+
+A cell that makes a card search the Deck needs to know which card the search will find, and the order in `deck_top`
+decides it. The harness places each listed card at deck index 0 one after another, so the LAST card in the list is
+the one at the top when the act runs.
+
+Measured on 3238 Heroic Challenger - Clasp Sword: `deck_top [[3238, 3638]]` with 3708 Thousand Blades summoning
+"the first Heroic monster in the Deck" summoned **3638**, not 3238 - the cell went red with `p0.field.any:3238` false
+and looked exactly like a broken card. `deck_top [[3638, 3238]]` summons 3238 and the cell is green. When a summon
+from the Deck reads wrong, read the deck order before reading the card.
+
 ## `deck_top` keeps a card in the deck when the fixture has NO `deck_only`
 
 Measured 2026-12-09 on harness 07e1d288, seed 1234, `--game=yugi`, on the two cells that search the Deck

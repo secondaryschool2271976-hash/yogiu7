@@ -84,6 +84,7 @@ const IDS: Array[int] = [
 	# gate): without an IDS entry handles() is false and the router skips the card before its clause is asked - the
 	# same trap the notes above record for 3249, 3212 and 3685.
 	3613, 3618, 3625, 3695, 3696,
+	3238, # Heroic Challenger - Clasp Sword: its summon trigger is gated on WHO summoned it, read from summon_source.
 	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
 	# 2026-12-08 (summon-primitive lane). Each of these is reached through can_activate, can_special_summon or a
 	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
@@ -2234,6 +2235,32 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	# Heroic Challenger - Clasp Sword (3238): "When this card is Special Summoned by the effect of a 'Heroic Challenger'
+	# monster: You can add 1 'Heroic Challenger' monster from your Deck to your hand. You can only use the effect of
+	# 'Heroic Challenger - Clasp Sword' once per turn." The trigger is DEPENDENT on who summoned it, so it reads
+	# CustomDuelOps.summon_source, which answers "id" for the card whose effect placed this one; a zone-gain hook on its
+	# own cannot tell a Heroic Challenger summon from any other. An "unknown" source (a native summoner the tree cannot
+	# name) answers false, so this refuses rather than guessing - the direction that reader documents for its callers.
+	if cid == 3238 and kind == "special" and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.can_hopt(duel, p, 3238):
+		var cs_src: Dictionary = CustomDuelOps.summon_source(duel, p, z)
+		var cs_ok := false
+		if str(cs_src.get("state", "")) == "id":
+			var cs_by: int = int(cs_src.get("cid", 0))
+			var cs_idx: int = CustomDuelOps.card_idx(duel, cs_by)
+			cs_ok = cs_idx != 0 and CustomDuelOps.name_matches(duel, cs_idx, "heroic challenger")
+		if cs_ok:
+			var cs_pick: int = -1
+			for cs_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+				var cs_di: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, cs_i)
+				if cs_di != 0 and CustomDuelOps.is_monster(duel, cs_di) and CustomDuelOps.name_matches(duel, cs_di, "heroic challenger"):
+					cs_pick = cs_i
+					break
+			if cs_pick >= 0:
+				var cs_add: Callable = func() -> void:
+					CustomDuelOps.mark_hopt(duel, p, 3238)
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, cs_pick)
+				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3238), cs_add):
+					cs_add.call()
 	if cid == 3243 and kind == "normal":
 		# Neo-Spacian Dark Panther: "When this card is Normal Summoned: You can target 1 face-up monster your opponent
 		# controls; this card's name becomes that monster's name, also it gains that monster's effects." The copy is a

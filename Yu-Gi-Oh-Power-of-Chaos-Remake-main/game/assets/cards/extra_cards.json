@@ -44022,7 +44022,7 @@
    "frame_type": "effect",
    "card_shape": "effect",
    "custom_effect": false
-  }
-],
+  },
+{"index": 2052, "internal_id": 3238, "password": "28194325", "names": {"eng": "Heroic Challenger - Clasp Sword", "ara": "المتحدي البطولي - السيف المُطبِق"}, "descriptions": {"eng": "When this card is Special Summoned by the effect of a \"Heroic Challenger\" monster: You can add 1 \"Heroic Challenger\" monster from your Deck to your hand. You can only use the effect of \"Heroic Challenger - Clasp Sword\" once per turn.", "ara": "عندما يتم استدعاء هذه البطاقة استدعاءً خاصًا بواسطة تأثير وحش \"المتحدي البطولي\": يمكنك إضافة وحش 1 \"المتحدي البطولي\" من مجموعتك إلى يدك. يمكنك استخدام تأثير \"المتحدي البطولي - السيف المُطبِق\" مرة واحدة فقط في كل دور."}, "atk": 300, "defense": 100, "level": 1, "attribute": "earth", "type_id": 15, "kind_bits": 1, "category": "monster", "pack": 0, "games": ["yugi", "kaiba", "joey"], "image": null, "prop": 2733915146, "monster_kind": "effect", "effect_alias": 0, "ygojson_id": "", "abilities": [], "classifications": ["effect"], "monster_card_types": [], "subcategory": "normal", "divine": false, "series": [], "frame_type": "effect", "card_shape": "effect", "custom_effect": true, "ara_source": "translation from English; no official Arabic printing found"}],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }
