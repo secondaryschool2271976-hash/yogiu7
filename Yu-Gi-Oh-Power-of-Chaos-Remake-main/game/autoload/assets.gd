@@ -8,6 +8,17 @@ extends Node
 const _EnglishBoss := preload("res://translations/english_boss.gd")
 const LANG_FALLBACK := "e"
 const LANGUAGES := {"a": "العربية", "s": "Español", "e": "English", "g": "Deutsch", "f": "Français", "i": "Italiano", "j": "日本語"}
+## Labels for languages whose own name the UI font cannot draw. Japanese is a real locale here (the
+## card database carries jpn names and the content setup has its strings), so it stays in the list and
+## only its label changes: 日本語 renders as three tofu boxes in every menu that prints it.
+const LANGUAGES_LATIN := {"j": "Japanese"}
+
+
+## The name to print for a language: its own, except where the font has no glyphs for it.
+func language_name(code: String) -> String:
+	if LANGUAGES_LATIN.has(code):
+		return str(LANGUAGES_LATIN[code])
+	return str(LANGUAGES.get(code, "English"))
 const TEXT_LANGUAGES := {"a": "ara", "s": "spa", "e": "eng", "g": "ger", "f": "fra", "i": "ita", "j": "jpn"}
 # Rotulos propios del selector; traducciones del port, no recursos del original.
 const PORT_LABELS := {

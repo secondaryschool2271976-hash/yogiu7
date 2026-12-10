@@ -932,7 +932,7 @@ func _refresh_wheel_label() -> void:
 
 
 func _refresh_language_button() -> void:
-	var lang_name: String = str(Assets.LANGUAGES.get(Assets.lang, "English"))
+	var lang_name: String = Assets.language_name(Assets.lang)
 	_language.text = "🌐 %s ▾" % lang_name
 	_language.tooltip_text = Tips.text("language", Assets.lang)
 
@@ -1034,7 +1034,7 @@ func _build_language_modal() -> void:
 		row_btn.add_theme_color_override("font_color", GOLD_LIGHT)
 		row_btn.add_theme_color_override("font_hover_color", Color.WHITE)
 		row_btn.add_theme_constant_override("h_separation", 14)
-		row_btn.text = str(Assets.LANGUAGES[code])
+		row_btn.text = Assets.language_name(code)
 		row_btn.icon = DialogTheme.radio_icon(code == Assets.lang)
 		row_btn.pressed.connect(_select_language_code.bind(code))
 		vbox.add_child(row_btn)

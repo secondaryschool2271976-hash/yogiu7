@@ -178,7 +178,7 @@ func _ready() -> void:
 	_setup_profile_avatar()
 	_setup_reward_controls()
 	for key: String in Assets.LANGUAGES:
-		_language.add_item(Assets.LANGUAGES[key])
+		_language.add_item(Assets.language_name(key))
 	_language.item_selected.connect(_select_language)
 	_style_control(_language)
 	add_child(_language)
