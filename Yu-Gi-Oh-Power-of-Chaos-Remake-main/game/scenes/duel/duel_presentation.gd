@@ -14,9 +14,15 @@ const SIZE := DuelGeometry.FIELD_SIZE
 ## time between the flight ending and the effect). This keeps the picked card outlined for that window.
 ## It does not make the engine faster: the frame count of the window is unchanged.
 const PICK_MARK_MS := 6000
+## Ceiling on the mark's total life, measured from the pick. The refresh while a card is in flight
+## must not be able to hold the outline forever: a move is 8 animation frames stretched to 14 ticks
+## at ANIM_SLOW (1.25), which is about 5.9 s on the slowest rig measured here (0.42 s/frame), so 3x
+## that leaves room for a legitimate flight plus its hold and still clears a stuck one inside 18 s.
+const PICK_MARK_CEILING_MS := 18000
 var _pick_mark_center := Vector2.ZERO
 var _pick_mark_size := SIZE
 var _pick_mark_until := 0
+var _pick_mark_armed_at := 0
 var _pick_mark_armed := false
 ## Capa del retrato de reaccion, sobre las cifras de dano (capa 100 en duel_basic_effects).
 const PORTRAIT_Z := 110
@@ -181,6 +187,7 @@ func pick_mark(point: Vector2) -> void:
 		_pick_mark_center = point
 		_pick_mark_size = DuelGeometry.HAND_SIZE
 	_pick_mark_until = Time.get_ticks_msec() + PICK_MARK_MS
+	_pick_mark_armed_at = Time.get_ticks_msec()
 	_pick_mark_armed = true
 
 
@@ -213,7 +220,15 @@ func _tick_pick_mark() -> void:
 	if not _pick_mark_armed:
 		return
 	var mode := String(active.get("mode", ""))
-	if mode in ["card_effect", "multi", "card_effect_special"] or Time.get_ticks_msec() >= _pick_mark_until:
+	# The hold is measured from when the outline lands, not from when the flight began: a slow renderer
+	# stretches the flight, and the deadline used to run out mid-air, so on that rig the outline never
+	# reached the destination zone at all (measured 2026-12-10 at 0.4 s/frame). Refreshing here while
+	# the card is in flight keeps the number where it is and gives a slow rig the same visible hold as
+	# a fast one. The bound still holds everywhere else: the deadline only stops counting while the
+	# card is actually moving.
+	if mode == "move":
+		_pick_mark_until = Time.get_ticks_msec() + PICK_MARK_MS
+	if mode in ["card_effect", "multi", "card_effect_special"] or Time.get_ticks_msec() >= _pick_mark_armed_at + PICK_MARK_CEILING_MS or (mode != "move" and Time.get_ticks_msec() >= _pick_mark_until):
 		_pick_mark_armed = false
 		return
 	# The flight itself keeps the outline on the hand slot (measured: the card is visibly flying, so the

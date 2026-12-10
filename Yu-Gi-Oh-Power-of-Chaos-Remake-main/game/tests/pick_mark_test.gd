@@ -62,5 +62,18 @@ func _ready() -> void:
 	dp.call("_render_pick_mark")
 	_check("deadline clears the mark when no card_effect arrives", not bool(dp.get("_pick_mark_armed")) and _outlines(dp).size() == 0)
 	_check("deadline is bounded at %d ms" % DP.PICK_MARK_MS, DP.PICK_MARK_MS > 0 and DP.PICK_MARK_MS <= 8000)
+	# A card in flight keeps the outline alive past the deadline (the hold starts at landing), but a
+	# flight that never lands must not hold it forever: the ceiling clears it whatever the mode is.
+	dp.call("pick_mark", Vector2(319.0, 552.0))
+	dp.set("active", {"mode": "move"})
+	dp.set("_pick_mark_until", Time.get_ticks_msec() - 1)
+	dp.call("_tick_pick_mark")
+	_check("a flight refreshes the deadline instead of clearing the mark", bool(dp.get("_pick_mark_armed")))
+	_check("the ceiling is longer than the hold (%d > %d ms)" % [DP.PICK_MARK_CEILING_MS, DP.PICK_MARK_MS], DP.PICK_MARK_CEILING_MS > DP.PICK_MARK_MS)
+	dp.set("_pick_mark_armed_at", Time.get_ticks_msec() - DP.PICK_MARK_CEILING_MS - 1)
+	dp.call("_tick_pick_mark")
+	_wipe(dp)
+	dp.call("_render_pick_mark")
+	_check("a flight that never lands clears the mark at the ceiling", not bool(dp.get("_pick_mark_armed")) and _outlines(dp).size() == 0)
 	print("PICK MARK ", "PASS" if failed == 0 else "FAIL")
 	get_tree().quit(0 if failed == 0 else 1)
