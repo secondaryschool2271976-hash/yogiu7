@@ -1238,30 +1238,7 @@ func _draw_panel() -> void:
 		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة", "الدبلجة"] if arabic else (
 		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta", "Doblaje"] if spanish else
 		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back", "Dubbing"]))
-	var aspects := (
-		["متوازن (ملء الشاشة)", "ممتد (ملء العرض)", "أصلي بدون خلفية", "إطار جانبي (Overlay)"] if arabic else (
-		["Equilibrado", "Estirado", "Original sin fondo", "Overlay"] if spanish else
-		["Balanced (Fullscreen)", "Stretched", "Original, no background", "Overlay"]))
-	var aspect_idx := LauncherSettings.ASPECTS.find(LauncherSettings.aspect)
-	var trans_label := ("العربية (مفعّلة)" if arabic else (
-		("Mejoradas (ES)" if spanish else "Enhanced (ES)") if LauncherSettings.improved_card_texts else ("Originales" if spanish else "Original")))
-	var card_style_lbl := LauncherSettings.card_style_label(LauncherSettings.card_style, Assets.lang)
-	var bg_label := LauncherSettings.bg_style_label(LauncherSettings.bg_style, Assets.lang)
-	var back_label := _CardBackArt.label_for(LauncherSettings.card_back, Assets.lang)
-	# El numero y su unidad son un run latino dentro de una frase arabe. Sin aislarlo, bidi pone
-	# "Hz" delante del numero y la fila lee "Hz 60". LRI/PDI lo fijan sin dejar un RLM invisible
-	# dentro de la cadena de formato, que es lo que se pierde en la siguiente edicion.
-	var fps_value := "%d Hz" % LauncherSettings.display_fps()
-	var fps_label := ("الشاشة (" + "\u2066" + fps_value + "\u2069" + ")") if arabic else ("Display (%s)" % fps_value)
-	var values := [str(aspects[maxi(0, aspect_idx)]),
-		(fps_label if LauncherSettings.frame_rate == 0 else str(LauncherSettings.frame_rate)),
-		_tr("عادي", "Normal", "Normal") if LauncherSettings.simulation_speed == 1.0 else "2×",
-		_tr("مفعّل", "Activado", "On") if LauncherSettings.fast_play else _tr("معطّل", "Desactivado", "Off"),
-		trans_label,
-		card_style_lbl,
-		bg_label,
-		back_label,
-		"العربية" if Assets.dub_lang() == "a" else "English"]
+	var values := option_values()
 	var keys := SLIDER_KEYS + OPTION_KEYS
 	for row in OPTION_KEYS.size() + SLIDERS:
 		var line := _row_rect(row)
@@ -1335,6 +1312,38 @@ func _draw_panel() -> void:
 		var width := minf(_font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, r.size.x - 72)
 		draw_string(_font, Vector2(r.get_center().x - width / 2.0, foot + _baseline(12)), status,
 			HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, 12, Color(CYAN_SOFT, 0.75))
+
+
+## Valores que el panel dibuja hoy en cada fila de selector, en el idioma activo. Getter de solo
+## lectura: el panel lo usa para dibujar y la celda lo usa para medir cada cadena contra su caja.
+func option_values() -> Array:
+	var arabic := Assets.lang == "a"
+	var spanish := Assets.lang == "s"
+	var aspects := (
+		["متوازن (ملء الشاشة)", "ممتد (ملء العرض)", "أصلي بدون خلفية", "إطار جانبي (Overlay)"] if arabic else (
+		["Equilibrado", "Estirado", "Original sin fondo", "Overlay"] if spanish else
+		["Balanced (Fullscreen)", "Stretched", "Original, no background", "Overlay"]))
+	var aspect_idx := LauncherSettings.ASPECTS.find(LauncherSettings.aspect)
+	var trans_label := ("العربية (مفعّلة)" if arabic else (
+		("Mejoradas (ES)" if spanish else "Enhanced (ES)") if LauncherSettings.improved_card_texts else ("Originales" if spanish else "Original")))
+	var card_style_lbl := LauncherSettings.card_style_label(LauncherSettings.card_style, Assets.lang)
+	var bg_label := LauncherSettings.bg_style_label(LauncherSettings.bg_style, Assets.lang)
+	var back_label := _CardBackArt.label_for(LauncherSettings.card_back, Assets.lang)
+	# El numero y su unidad son un run latino dentro de una frase arabe. Sin aislarlo, bidi pone
+	# "Hz" delante del numero y la fila lee "Hz 60". LRI/PDI lo fijan sin dejar un RLM invisible
+	# dentro de la cadena de formato, que es lo que se pierde en la siguiente edicion.
+	var fps_value := "%d Hz" % LauncherSettings.display_fps()
+	var fps_label := ("الشاشة (" + "\u2066" + fps_value + "\u2069" + ")") if arabic else ("Display (%s)" % fps_value)
+	var values := [str(aspects[maxi(0, aspect_idx)]),
+		(fps_label if LauncherSettings.frame_rate == 0 else str(LauncherSettings.frame_rate)),
+		_tr("عادي", "Normal", "Normal") if LauncherSettings.simulation_speed == 1.0 else "2×",
+		_tr("مفعّل", "Activado", "On") if LauncherSettings.fast_play else _tr("معطّل", "Desactivado", "Off"),
+		trans_label,
+		card_style_lbl,
+		bg_label,
+		back_label,
+		"العربية" if Assets.dub_lang() == "a" else "English"]
+	return values
 
 
 ## Selector: valor centrado entre dos chevrones que indican que se puede cambiar.

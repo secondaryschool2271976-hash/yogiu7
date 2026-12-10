@@ -60,5 +60,26 @@ func _run() -> void:
 		var check_width: float = controls._font.get_string_size(check_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		print("LAYOUT %d pildora de actualizaciones: etiqueta %.1f px en caja %.1f px" % [height, check_width, check_box.size.x])
 		_check("%d: la etiqueta de actualizaciones cabe en su pildora" % height, check_width <= check_box.size.x - 8.0, "%.1f en %.1f" % [check_width, check_box.size.x])
+		# Cada valor de selector se dibuja a 16 px centrado en su caja y los chevrones ocupan 16 px
+		# por lado, asi que la cadena tiene que caber en la caja menos 32. Se mide en los tres idiomas
+		# porque el ancho de la columna no depende de la lengua.
+		var assets: Node = root.get_node_or_null("Assets")
+		var lang_before: String = assets.lang
+		for lang in ["a", "s", "e"]:
+			assets.lang = lang
+			var vals: Array = controls.option_values()
+			var widest := 0.0
+			var widest_txt := ""
+			var room := 0.0
+			for i in range(vals.size()):
+				var opt_box: Rect2 = controls._option_rect(i)
+				var w: float = controls._font.get_string_size(str(vals[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+				room = opt_box.size.x - 32.0
+				if w > widest:
+					widest = w
+					widest_txt = str(vals[i])
+			print("LAYOUT %d lang=%s valor de selector mas ancho %.1f px (%s) en %.1f px" % [height, lang, widest, widest_txt, room])
+			_check("%d %s: cada valor de selector cabe entre sus chevrones" % [height, lang], widest <= room, "%.1f en %.1f" % [widest, room])
+		assets.lang = lang_before
 	print("panel del launcher: %s" % ("todas las comprobaciones pasan" if _fail == 0 else "%d fallan" % _fail))
 	quit(0 if _fail == 0 else 1)
