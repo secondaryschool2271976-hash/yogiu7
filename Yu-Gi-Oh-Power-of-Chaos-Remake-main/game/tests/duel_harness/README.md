@@ -95,6 +95,29 @@ Each of these was measured on this rig; they are the readings that separate a ve
 
 The data pack extracts to a local folder (root README, MediaFire, 307 MB, 8,336 files) and a stand-in relay on port 8111 speaks the client's host/join/ready/ping/peer_left subset, which ran a real two-process online duel end to end - host rtt 22 ms, 400 frames, guest paired, both sides `RESULT fail=0`. The relay is committed at `rigs/relay/` with `README.md` (what it is for), `RIG-STANDUP.md` (how to stand it up, and the clean-directory run that proved it needs nothing but `ws`), `DATA-PACK.md` and `extract.gd` (where the pack comes from and how it is unpacked). The 307 MB folder and `node_modules` are not committed; rebuild them.
 
+## Named gaps: what this rig cannot measure yet
+
+### A scenario-level `answers` / `list_picks` on a Tribute Summon is never consumed
+
+Measured 2026-12-10 on `god_core_pick.json` cell 0 ("core god Obelisk 3 tributes vs BTH (pick injection)"), which is RED on the release line: `p0.field.0` is 81 not 2500, `p0.grave.count` is 0, `p0.grave.has:81` is false. Four shapes, same board, same seed, each run alone:
+
+- no declaration at all - `!! AUTO-ANSWERED PROMPT ... (dlg): msg 2 literal '' - no declared answer was consumed for this window` and `!! AUTO_ANSWER 0 IMPLICIT`;
+- scenario-level `"answers": [1]` - `PUMP GAP (declared choice not exercised, NOT a PASS under --strict): 1 of 1 declared answers were never used`;
+- adding `"list_picks": [0]` - `PUMP GAP ... 1 of 1 declared answers were never used` and `PUMP GAP ... 1 of 1 declared list_picks were never used (no list window opened for them)`;
+- `allow_open_prompt: true` with no list_picks - the answers gap again.
+
+In every shape the trailer reads `ANSWERS kind=core_hand_action declared=1 consumed=1`, which is the act's own `dlg_answer` being consumed, and the board is identical. So on this act kind the Tribute window is answered by `act.dlg_answer`, a scenario-level declaration buys nothing, and the cell's red is the summon not completing rather than a declaration artefact.
+
+The consequence for the picks rule: a fourth pick does not move the board either (`p0.field.0` 81, `p0.grave.count` 0 in both the three-pick and four-pick arms), so this cell cannot separate "three picks are not enough" from "the summon never completes for another reason". The three-Tribute "one pick per Tribute plus one" rule is therefore NOT in this README: it is neither confirmed nor refuted, and a rule the corpus file next to it contradicts is worse than a missing rule.
+
+### A cut whose PUMP GAP line is unchanged is a wrong-level cut
+
+After any edit meant to change what a cell declares, the PUMP GAP line has to change, or the edit did not land. Measured by the player-choice lane: a declaration was popped at the scenario top level, the file looked edited, and the run printed the identical `1 of 1 declared list_picks were never used` - a no-op that reads exactly like a correct edit until the gap line is diffed.
+
+### A negate arm cannot host a positive key from its own effect
+
+"the effect was blocked" and "the effect never ran" produce the same board, so a must-not-happen arm that carries a positive key from the effect it is negating measures nothing. The honest verdict is UNMEASURED with that reason, and the proof that the arm is worth anything is the HOLDS sibling whose key does move. Worked example: `necrovalley_2846` cell 0 asserts a card stayed in the GY and a field slot is empty - both already true at setup and equally true if the card did nothing; cell 1 is the real measurement because `field.0` becomes 2555, which is not true at setup.
+
 ## THE MUTATION STEP: a green that cannot be shown red is not a green (2026-12-09)
 
 Any assertion that is new or changed gets inverted once, and the report names the exact line the inversion produced. A green that has never been shown to be able to be red is a green nobody should rely on. This is the one check the instrument cannot do for the cell author, so it belongs to the author.
