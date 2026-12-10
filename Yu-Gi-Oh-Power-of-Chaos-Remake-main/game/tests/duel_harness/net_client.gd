@@ -9,6 +9,10 @@ var duel: Duel
 var role := ""
 var frames := 0
 var _fail := 0
+## Set when --scale_probe was asked for, and when the SCALE line actually printed. A run that asked
+## and did not print lost its evidence, and _verdict_code turns that into a failure.
+var _probe_requested := false
+var _probe_printed := false
 
 
 func _dump(tag: String) -> void:
@@ -47,8 +51,8 @@ func _run() -> void:
 		"battle", "board_every", "bp_tab", "break_identity", "card", "click2_at", "click2_xy", "click_at",
 		"click_from", "click_gap", "click_zone", "codefile", "data", "deckadd", "def_card", "def_pos",
 		"direct_resolve", "dlg_ans", "dragon", "dragonfd", "driver", "equip_card", "extra", "fdmon", "field",
-		"filler", "frames", "fusion_ids", "game", "goto", "lang", "save", "storage", "grave", "gy", "gyadd", "gyzombie", "ha_frames", "ha_turn",
-		"hand_action", "hand_card", "hand_ids", "handmon", "hc", "hc_action", "hc_reenter", "hold_frames",
+		"filler", "frames", "fusion_ids", "game", "grave", "gy", "gyadd", "gyzombie", "ha_frames", "ha_turn",
+		"aspect", "mipmap", "probe_shot", "goto", "storage", "save", "lang", "ha_every_frame", "hand_sym", "scale_probe", "hand_action", "hand_card", "hand_dump", "hand_ids", "handmon", "hc", "hc_action", "hc_reenter", "hold_frames",
 		"hov_i", "hov_id", "hov_zone", "jk_card", "jk_role", "jk_turn", "list_ans", "list_tap_at", "lp0", "mats",
 		"mats_at", "mixdeck", "mode", "mon_card", "nogy", "noset", "old_client", "oppgy", "opts", "pickhook",
 		"pilepick", "probe", "probe_at", "prompt_picks", "reenter", "relay", "reqtest", "resolve", "resolve_at",
@@ -67,6 +71,9 @@ func _run() -> void:
 	var game := _arg("game", "yugi")
 	var data := _arg("data")
 	var max_frames := int(_arg("frames", "600"))
+	# Recorded where the probe is ASKED for, not where it runs: a run whose probe frame is never
+	# reached still asked for evidence, and _verdict_code must be able to say it never arrived.
+	_probe_requested = _arg("scale_probe", "0") != "0"
 	await get_tree().process_frame
 	if role == "host":
 		var err: int = Lan.host_online(relay, "Host", game, "competitive")
@@ -233,7 +240,12 @@ func _run() -> void:
 				hand_mine.append(int(hs2))
 		if eq != 0 and _is_driver():
 			hand_mine.append(eq)
-		var w2 := duel.apply_scenario({"hands": [hand_mine, []], "field": [mine2, rival2], "grave": [[], []], "lp": []})
+		var hand_rival: Array = []
+		if _arg("hand_sym", "0") == "1" and _arg("hand_ids", "") != "" and not _is_driver():
+			# --hand_sym=1: the host's sim also holds the driver's hand (as p1), so its mirror of that hand is the real one.
+			for hs3 in _arg("hand_ids", "").split(","):
+				hand_rival.append(int(hs3))
+		var w2 := duel.apply_scenario({"hands": [hand_mine, hand_rival], "field": [mine2, rival2], "grave": [[], []], "lp": []})
 		_log("attack scenario warnings=%s" % str(w2))
 	if scen == "setact":
 		# Set-then-activate online: the driver holds the card in hand (both sims agree), Sets it, ends the turn, the opponent
@@ -594,7 +606,16 @@ func _run() -> void:
 		if not bool(_c[1]): _failed += 1
 	print("TRAILER role=%s executed=1 asserted=%d failed=%d unasserted=0" % [role, _checks.size(), _failed])
 	Lan.close()
-	get_tree().quit(4 if _fail > 0 else 0)
+	get_tree().quit(_verdict_code())
+
+
+## A run that asked for the scale probe and never printed the SCALE line lost its evidence. That must not
+## exit 0: a green from a run whose numbers were never printed is the failure mode this guard exists for.
+func _verdict_code() -> int:
+	if _probe_requested and not _probe_printed:
+		_fail += 1
+		_log("FAIL scale_probe was requested and the SCALE line never printed; this run carries no evidence")
+	return 4 if _fail > 0 else 0
 
 
 func _brief() -> String:
@@ -1345,8 +1366,6 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 		Game.goto(scene)
 		# Game.goto frees the previous screen and adds the new one with add_child.call_deferred, so the
 		# frame loop below would read a scene that is not in the tree yet (Nil on scene.get("_duel")).
-		# Waiting for the member is the fix, not a fixed number of frames: it does not depend on one
-		# frame being enough, and the count in the log is what makes the wait checkable.
 		var guard := 0
 		while scene.get("_duel") == null and guard < 300:
 			await get_tree().process_frame
@@ -1371,6 +1390,9 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	var _tap_count := 0
 	while frames < max_frames:
 		frames += 1
+		if not is_instance_valid(scene):
+			_log("HARNESS scene freed at frame %d; stopping the loop" % frames)
+			break
 		if _arg("scenario", "") == "attack" and frames == int(_arg("fixture_at", "60")):
 			# ATTACK FIXTURE: this setup used to live only in _run(), which the scene rig never calls, so every
 			# scene-rig cell that depended on it ran without it and reported success. The "attack fixture
@@ -1405,6 +1427,8 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 					_log("attack fixture set-zone marks p%d z5 %04x -> %04x" % [owp, fl2, afd.m.u16(zb2 + 0x8e)])
 		_dlgans(scene, frames)
 		_atkplay(scene, frames)
+		if _arg("scale_probe", "0") != "0" and frames == int(_arg("scale_probe", "0")):
+			_scale_probe(scene)
 		if _arg("board_every", "0") != "0" and frames % int(_arg("board_every", "0")) == 0 and scene.get("_duel") != null:
 			_log("BOARD f=%d %s" % [frames, _probe_state(scene.get("_duel"))])
 		if probe != "":
@@ -1780,7 +1804,7 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 			_log("scene f=%d %s" % [frames, st])
 		await get_tree().process_frame
 	_log("done scene")
-	get_tree().quit(4 if _fail > 0 else 0)
+	get_tree().quit(_verdict_code())
 
 
 func _collect_buttons(n: Node, out: Array) -> void:
@@ -1988,6 +2012,19 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 ## --scenario=attack: LP, phase and turn on both machines, logged whenever they change (the numbers to compare across clients).
 
 func _script_attack(f: int) -> void:
+	# --hand_dump=A-B: every frame in [A,B] print both hands slot by slot (slot:idx:id, idx 0 is an empty slot) and the field.
+	var hd_arg: String = _arg("hand_dump", "")
+	if hd_arg != "":
+		var hd_r: PackedStringArray = hd_arg.split("-")
+		if f >= int(hd_r[0]) and f <= int(hd_r[hd_r.size() - 1]):
+			var hd_out := PackedStringArray()
+			for hp in 2:
+				var sl := PackedStringArray()
+				for si in CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_HAND):
+					var sx: int = CustomDuelOps.pile_idx(duel, hp, CustomDuelOps.LOC_HAND, si)
+					sl.append("%d:%s" % [si, "EMPTY" if sx == 0 else str(CustomDuelOps.raw_id(duel, sx))])
+				hd_out.append("p%d.hand(%d)=[%s]" % [hp, CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_HAND), " ".join(sl)])
+			_log("HSLOT f=%d %s | %s" % [f, " ".join(hd_out), _field()])
 	var mine: bool = (duel.m.u8(0xa133f2) & 1) == 0
 	if mine and not _atk_was_mine:
 		_atk_turns += 1
@@ -2020,7 +2057,7 @@ func _script_attack(f: int) -> void:
 		return
 	var ph: int = (duel.m.u16(0xa133f2) >> 1) & 7
 	if _is_driver() and _atk_turns >= int(_arg("attack_turn", "2")):
-		if f % 10 != 0:
+		if f % 10 != 0 and not (_arg("ha_every_frame", "0") == "1" and not _ha_done):
 			return
 		var hover := {}
 		var press := 0
@@ -2143,3 +2180,129 @@ func _watch_lp() -> void:
 		_last_lp = st
 		_log("LP f=%d %s" % [frames, st])
 
+
+
+## --scale_probe=N: at frame N print the window, the canvas scaling settings, every visible card-like textured node
+## grouped by (texture size, global scale, filter), the field card's size on the canvas and in window pixels, and a
+## sharpness number (mean luminance gradient) inside the field card. --aspect=stretch|balanced|original applies what the
+## game applies on a screen change (LauncherSettings.gameplay_aspect); the harness scene never goes through that.
+## --mipmap=1 regenerates every card texture with mipmaps and switches those nodes to LINEAR_WITH_MIPMAPS (A/B).
+## --shot=PATH saves the window framebuffer as PNG. Off by default.
+func _card_nodes() -> Array:
+	var out: Array = []
+	var stack: Array = [get_tree().root]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for c in nd.get_children():
+			stack.append(c)
+		if nd is TextureRect and (nd as TextureRect).is_visible_in_tree():
+			if (nd as TextureRect).texture != null and (nd as TextureRect).texture.get_width() >= 60:
+				out.append(nd)
+		elif nd is Sprite2D and (nd as Sprite2D).is_visible_in_tree():
+			if (nd as Sprite2D).texture != null and (nd as Sprite2D).texture.get_width() >= 60:
+				out.append(nd)
+	return out
+
+func _find_cards() -> Array:
+	var out: Array = []
+	for nd in _card_nodes():
+		var t: Texture2D = (nd as CanvasItem).texture
+		if t.get_width() >= 90 and t.get_width() <= 110 and t.get_height() >= 140 and t.get_height() <= 150:
+			out.append(nd)
+	return out
+
+func _node_rect(nd: Node) -> Rect2:
+	if nd is Control:
+		return (nd as Control).get_global_rect()
+	var sp := nd as Sprite2D
+	var sz := Vector2(sp.texture.get_width(), sp.texture.get_height())
+	var xf: Transform2D = sp.get_global_transform()
+	var pts: Array = [xf * (-sz / 2.0), xf * (Vector2(sz.x, -sz.y) / 2.0), xf * (sz / 2.0), xf * (Vector2(-sz.x, sz.y) / 2.0)]
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for q in pts:
+		r = r.expand(q)
+	return r
+
+func _sharpness(img: Image, r: Rect2) -> float:
+	var x0 := clampi(int(r.position.x), 1, img.get_width() - 3)
+	var y0 := clampi(int(r.position.y), 1, img.get_height() - 3)
+	var x1 := clampi(int(r.end.x), x0 + 1, img.get_width() - 2)
+	var y1 := clampi(int(r.end.y), y0 + 1, img.get_height() - 2)
+	var sum := 0.0
+	var n := 0
+	for y in range(y0, y1, 2):
+		for x in range(x0, x1, 2):
+			var c: Color = img.get_pixel(x, y)
+			var l := c.get_luminance()
+			sum += abs(img.get_pixel(x + 1, y).get_luminance() - l) + abs(img.get_pixel(x, y + 1).get_luminance() - l)
+			n += 1
+	return 0.0 if n == 0 else sum / float(n)
+
+func _scale_probe(root: Node) -> void:
+	var w: Window = get_tree().root
+	var asp := _arg("aspect", "")
+	if asp != "":
+		LauncherSettings.aspect = asp
+		w.content_scale_aspect = LauncherSettings.gameplay_aspect()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var xf: Transform2D = w.get_final_transform()
+	_log("SCALE win=%s content_size=%s mode=%d aspect=%d(%s) saved=%s final_xf_scale=(%.4f,%.4f) origin=%s" % [str(w.size), str(w.content_scale_size), w.content_scale_mode, w.content_scale_aspect, asp, LauncherSettings.aspect, xf.get_scale().x, xf.get_scale().y, str(xf.origin)])
+	_probe_printed = true
+	var cards := _card_nodes()
+	var card_nodes := _find_cards()
+	var waited := 0
+	while card_nodes.is_empty() and waited < 90:
+		await get_tree().process_frame
+		cards = _card_nodes()
+		card_nodes = _find_cards()
+		waited += 1
+	if waited > 0:
+		_log("PROBE waited %d frames for card textures" % waited)
+	if _arg("mipmap", "0") == "1":
+		var swap := {}
+		for nd in card_nodes:
+			var ci := nd as CanvasItem
+			var tex: Texture2D = ci.texture
+			var img: Image = tex.get_image()
+			if img == null:
+				continue
+			var key := str(tex.get_instance_id())
+			if not swap.has(key):
+				img.generate_mipmaps()
+				swap[key] = ImageTexture.create_from_image(img)
+			ci.texture = swap[key]
+			ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var groups := {}
+	for nd in cards:
+		var ci := nd as CanvasItem
+		var tex: Texture2D = ci.texture
+		var gs := Vector2.ONE
+		if nd is Control:
+			gs = (nd as Control).get_global_transform().get_scale()
+		else:
+			gs = (nd as Node2D).global_scale
+		var key := "tex=%dx%d gscale=(%.3f,%.3f) filter=%d" % [tex.get_width(), tex.get_height(), gs.x, gs.y, ci.texture_filter]
+		groups[key] = int(groups.get(key, 0)) + 1
+	for k in groups:
+		_log("CARDTEX x%d %s" % [groups[k], k])
+	var shown := 0
+	for nd in card_nodes:
+		if shown >= 3:
+			break
+		var r := _node_rect(nd)
+		_log("CARD %s canvas_rect=%s canvas_size=%s window_px=%s" % [str(get_path_to(nd)), str(r.position), str(r.size), str(r.size * xf.get_scale())])
+		shown += 1
+	var field_r := Rect2()
+	if not card_nodes.is_empty():
+		var r := _node_rect(card_nodes[0])
+		field_r = Rect2(xf * r.position, r.size * xf.get_scale())
+		_log("FIELD_SIZE texture=%dx%d canvas=%s window_px=%s cards=%d mipmap=%s" % [card_nodes[0].texture.get_width(), card_nodes[0].texture.get_height(), str(r.size), str(r.size * xf.get_scale()), card_nodes.size(), _arg("mipmap", "0")])
+	var shot := _arg("probe_shot", "")
+	if shot != "":
+		var img: Image = get_tree().root.get_texture().get_image()
+		img.save_png(shot)
+		var sr := field_r if field_r.size.x > 0.0 else Rect2(0, 0, img.get_width(), img.get_height())
+		_log("SHOT %s %dx%d field_grad=%.5f frame_grad=%.5f" % [shot, img.get_width(), img.get_height(), _sharpness(img, sr), _sharpness(img, Rect2(0, 0, img.get_width(), img.get_height()))])

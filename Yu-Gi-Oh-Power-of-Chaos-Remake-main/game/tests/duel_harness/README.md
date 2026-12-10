@@ -2114,6 +2114,44 @@ file does to the table with no `--aspect` flag in sight: seed the value in
 is not in the tree when the frame loop starts. The flag waits for `scene.get("_duel")` to appear (up to
 300 frames) and logs `goto: duel ready after N frames`. Without that wait the run dies on a Nil `_duel`.
 
+### --scale_probe, --aspect, --mipmap, --probe_shot (dev-only instrument)
+
+These four exist to answer one question: what size does a card actually land at in window pixels, and why.
+`--scale_probe=N` at frame N prints the window size, the canvas scaling mode and aspect, the final
+transform, every visible card-like texture grouped by (texture size, global scale, filter), the field
+card's rect on the canvas and in window pixels, and a sharpness number inside it. `--aspect=` applies what
+the game applies on a screen change, for A/B against a value the settings file would have supplied.
+`--mipmap=1` regenerates the card textures with mipmaps for an A/B. `--probe_shot=PATH` saves the window.
+
+They are dev-only: no cell, no shipped path and no player ever runs them. They are in the tree because
+every measurement of the online table's geometry was made with them, and a measurement whose instrument
+is not recorded is a claim with no arm.
+
+`--rig=scene` is required for the probe to fire at all; without it the probe never runs and you get no
+shot and no SCALE line.
+
+Working two-client recipe:
+
+    cd relay-server && npm install && PORT=8099 node server.js &
+    Xvfb :96 -screen 0 540x960x24 &
+    # host first, guest nine seconds later, both with the same flags:
+    godot --path game res://tests/duel_harness/net_client.tscn -- --role=host|guest \
+      --data=DIR --relay=ws://127.0.0.1:8099 --codefile=/tmp/room.txt --frames=520 \
+      --game=yugi --scenario=attack --rig=scene --scale_probe=300 --probe_shot=FILE
+
+### Reading a run: the SCALE line is the evidence
+
+A freed-instance error (`Cannot call method 'get' on a previously freed instance`) is expected after the
+probe, when Game.goto tears the screen down. Before the probe it is not harmless: it means the loop was
+reading a scene that no longer exists, so the SCALE line you were waiting for may never print while the
+run still exits 0.
+
+Two guards now make that visible instead of silent. The frame loop stops with
+`HARNESS scene freed at frame N; stopping the loop` instead of erroring on every later frame, and a run
+that asked for `--scale_probe` and never printed the SCALE line ends with
+`FAIL scale_probe was requested and the SCALE line never printed; this run carries no evidence` and exit 4.
+So the rule for a reader is: exit 0 plus a SCALE line, or the run proves nothing, whatever else it printed.
+
 ## The setup guard, and the two states it does not cover (2026-12-09)
 
 A cell whose declared `field` entry is not on the board when the act runs now prints `!! FIELD ENTRY LOST AT SETUP '<cell>': player N zone Z declared <id> (<name>), board now holds <id>` and is charged to the guard count, not to the cell's assertions, so a cell cannot stay green by declaring the empty board it ends up with. It resolves a name through `_id()` (`duel_harness.gd:2805`); a name that resolves to nothing gets its own line, `FIELD ENTRY NAME NOT RESOLVED AT SETUP`, and is not counted as a loss, because "could not check" and "was not there" are different facts.
