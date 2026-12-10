@@ -171,11 +171,39 @@ func pick_mark(point: Vector2) -> void:
 					found = true
 					break
 			if found: break
+	if not found and duel != null:
+		var hit := _field_zone_at(duel, point)
+		if hit.size() == 2:
+			_pick_mark_center = hit[0]
+			_pick_mark_size = hit[1]
+			found = true
 	if not found:
 		_pick_mark_center = point
 		_pick_mark_size = DuelGeometry.HAND_SIZE
 	_pick_mark_until = Time.get_ticks_msec() + PICK_MARK_MS
 	_pick_mark_armed = true
+
+
+## The field zone under the point, as [centre, drawn size], or [] when the point is not on one.
+## A field card is drawn at FIELD_SIZE, sideways when it is in defence, so both orientations are
+## tested and the outline follows the one that matched. The tap is a press point on the card and not
+## the zone centre: anchoring on it drew a 108x153 box (HAND_SIZE + 8) on a 50x72 card, leaving the
+## card in the lower-left corner of the outline with an empty zone above it (measured 2026-12-10).
+func _field_zone_at(duel, point: Vector2) -> Array:
+	var near: Array = []
+	var near_d := 60.0
+	for p in 2:
+		for z in 11:
+			var c: Vector2 = zone(p, z)
+			var sideways := (int(duel.m.u8(DuelMem.zone(p, z) + 6)) & 1) == 1
+			var size: Vector2 = Vector2(SIZE.y, SIZE.x) if sideways else SIZE
+			if Rect2(c - size / 2.0, size).has_point(point):
+				return [c, size]
+			var d := c.distance_to(point)
+			if d <= near_d:
+				near_d = d
+				near = [c, size]
+	return near
 
 
 ## Hard clear: the mark never outlives PICK_MARK_MS, so a missing card_effect (disconnect, cancel,
