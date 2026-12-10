@@ -38,7 +38,7 @@
     "p1.cantgt.0.0.0": true,
     "p1.cantgt.0.0.1": false
    },
-   "note": "PAIR: the witness is cell 1, CONTROL 2604 - the same board with the Glasses removed, where p1.cantgt.0.0.0 is false and the opponent may target the other monster. The act here is a standby tick, which does nothing to a targeting restriction, so this arm asserts the board it built and can never carry a delta on its own. p1.cantgt.0.0.0 is the key the pair moves in opposite directions: true only while the Glasses are face-up."
+   "note": "PAIR: the witness is cell 1, CONTROL 2604 - the same board with the Glasses removed, where p1.cantgt.0.0.0 is false and the opponent may target the other monster. The act here is a standby tick, which does nothing to a targeting restriction, so this arm asserts the board it built and can never carry a delta on its own. p1.cantgt.0.0.0 is the key the pair moves in opposite directions: true only while the Glasses are face-up. KIND, added 2026-12-10: a STATE THAT CANNOT MOVE. standby_tick with turn_p 1 does nothing to a targeting restriction, so both keys hold before the act exactly as after it and the cell reads UNMEASURED. The evidence lives in cell 1's verdict (CONTROL 2604, GREEN). Not a names fixture either: the ids are integers and the run prints PF-PACK UNNAMED IDS 0 distinct."
   },
   {
    "name": "CONTROL 2604: the same board without the Glasses lets it attack the other monster (must fail)",

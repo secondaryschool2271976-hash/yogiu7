@@ -35,7 +35,7 @@
     "p0.hand.has:1542": true,
     "p0.dlgseen": 0
    },
-   "note": "PAIR: the witness is cell 1, DS-NEG-a2 - the same board and the same sanct_place act with I (1541) in hand instead of N, where the letter is placed, leaves the hand and the replacement prompt opens and is answered (p0.dlgseen 1, p0.field.0 1541, p0.hand.has:1541 false). This arm's claim is the negative half of that same key: p0.dlgseen 0 and the letter still in hand. An arm that says 'no prompt opened' is only a measurement next to the arm where one does."
+   "note": "PAIR: the witness is cell 1, DS-NEG-a2 - the same board and the same sanct_place act with I (1541) in hand instead of N, where the letter is placed, leaves the hand and the replacement prompt opens and is answered (p0.dlgseen 1, p0.field.0 1541, p0.hand.has:1541 false). This arm's claim is the negative half of that same key: p0.dlgseen 0 and the letter still in hand. An arm that says 'no prompt opened' is only a measurement next to the arm where one does. KIND, added 2026-12-10: a COUNT THAT MUST STAY AT ZERO. p0.dlgseen == 0 is the claim and not a side effect - had a prompt opened and been answered, dlgseen would be at least 1 and this cell would be RED on its own declaration rather than pre-held. No key here can move, so the cell reads UNMEASURED; the evidence lives in cell 1's verdict (DS-NEG-a2, GREEN, 9 asserted)."
   },
   {
    "name": "DS-NEG-a2 pair for a1: the same board and the same act with I (1541) in hand instead of N - the engine places I as a Dark Sanctuary monster in Monster Zone 0, the S/T zone 6 stays empty, the card leaves the hand and the replacement prompt opens and is answered yes",
