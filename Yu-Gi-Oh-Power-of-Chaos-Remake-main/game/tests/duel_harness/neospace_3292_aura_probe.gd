@@ -11,12 +11,13 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ##       not have to activate their effects during the End Phase that shuffle them into the Extra Deck.
 ##   ara "نيوس، بطل العناصر" وكل وحوش الدمج التي تتضمن تحديدا ... 500 نقطة هجوم ... (same two clauses)
 ##
-## WHY THIS CELL EXISTS: the id 3292 appears in the field-terrain map (custom_duel_ops.gd:2415-2417) and in the list
-## of cards that stay on the field (custom_effects_spells.gd:746), and its pack row says `custom_effect: false`, so the
-## first read of the tree said the 500 ATK was simply not there. THE FIRST READ WAS WRONG: the aura is implemented at
-## extra_card_effects.gd:1069-1078 with the membership test at :272, and arm 1 passes on the tip. This cell is kept
-## because it is the measurement of that claim plus the two things around it - the not-a-Neos guard, and the Alius
-## record of the Gemini simplification.
+## WHY THIS CELL EXISTS: the id 3292 does NOT appear at its own aura site, and that is why the census called this card
+## no-code. The aura is applied by a predicate that names the card's MEMBERS, not the card: the site is
+## extra_card_effects.gd:1069-1078, which asks _neos_or_neos_fusion (defined at :270-279) about the monster being
+## statted. So a grep for 3292 finds only the field-terrain map (custom_duel_ops.gd:2415-2417), the stays-on-field list
+## (custom_effects_spells.gd:746) and its own pack row's `custom_effect: false`. All three readings are misleading, and
+## a reader who greps 3292 today will meet them again: THE GREP WAS WRONG, and this cell is the run that proved it.
+## Arm 1 reads 3000/2000 with the card face up and 2500/2000 without it.
 ##
 ## ARMS
 ##   0  CONTROL   Neos on the field, no Neo Space           2500/2000   must pass on every tree
@@ -34,6 +35,11 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## written as a record so the shortcut is PINNED: if someone narrows the membership or implements Gemini, this arm
 ## goes red and that person has to decide on purpose. 1900 under full rules; 2400 here because Gemini is not
 ## implemented and Alius would otherwise do nothing.
+##
+## THE GENERAL LESSON, since this file is the first one anyone opens: a RECORD arm pins a deliberate shortcut; a GUARD
+## arm asserts a fact you have evidence for. Writing the second when you mean the first is how a cell reports a
+## question as a finding. This arm was written as a guard asserting 1900 - that a Gemini placed by fixture reads its
+## printed ATK - which nothing in the tree supported, and the run turned that assumption into the finding.
 ##
 ## The ATK and DEF are read through CustomDuelOps.eff_atk / eff_def, the same functions board() reads, so the numbers
 ## here are the numbers the board would show. The field zone itself is read through CustomDuelOps.zone_id(d, 0, 10),
