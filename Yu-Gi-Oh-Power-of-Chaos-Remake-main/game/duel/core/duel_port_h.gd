@@ -782,9 +782,14 @@ func f555e60(e: int) -> int:
 
 ## FUN_00555ee0: daño de 500 por objetivo contrario válido.
 func f555ee0(e: int) -> int:
-	var p := 1 - (m.u8(e + 2) & 1)
-	# 265 Princesa de Tsurugi: cuenta las Magias/Trampas del LADO DEL RIVAL (texto en ingles: "your opponent has") y le hace el dano.
-	var count := f543480(p, 0, 0, 1)
+	var ctrl := m.u8(e + 2) & 1
+	var p := 1 - ctrl
+	# 265 Princesa de Tsurugi: la carta cuenta las Magias/Trampas del PROPIO controlador ("on your side of
+	# the field"). The port counted the RIVAL's side, which is the card inverted: measured on 61492c73, the
+	# opponent's two set Spell/Trap gave exactly 1000 and the controller's own one gave 0. The Arabic string
+	# on the panel already said "your side"; the English string describes the old behaviour and has to be
+	# corrected with this fix, in every locale the card carries.
+	var count := f543480(ctrl, 0, 0, 1)
 	if not (m.u8(e + 4) & 4) and count > 0:
 		f54ef90(p, count * 500)
 	return 0
