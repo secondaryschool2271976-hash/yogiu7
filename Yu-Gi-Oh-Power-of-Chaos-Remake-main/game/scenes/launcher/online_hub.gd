@@ -70,6 +70,7 @@ var _picker_status: Label
 
 # Hub header & tabs
 var _hub_me_label: Label
+var _hub_presence_dot: Label
 var _hub_copy_id_btn: Button
 var _game_switch_btns: Dictionary = {}
 var _tab_duel_btn: Button
@@ -1514,6 +1515,12 @@ func _build_hub_panel(_center: Control) -> void:
 	top.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	root_v.add_child(top)
 
+	_hub_presence_dot = Label.new()
+	_hub_presence_dot.text = "●"
+	_hub_presence_dot.add_theme_font_size_override("font_size", 20)
+	_hub_presence_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(_hub_presence_dot)
+
 	_hub_me_label = Label.new()
 	_hub_me_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hub_me_label.clip_text = true
@@ -1586,6 +1593,17 @@ func _build_hub_panel(_center: Control) -> void:
 	_hub_status_label.add_theme_font_size_override("font_size", 14)
 	root_v.add_child(_hub_status_label)
 
+func _hub_availability_color() -> Color:
+	return Color(0.28, 0.88, 0.42) if Online.play_online_this_session else Color(0.95, 0.24, 0.24)
+
+
+func _update_hub_presence_marker() -> void:
+	if not is_instance_valid(_hub_presence_dot):
+		return
+	_hub_presence_dot.text = "●"
+	_hub_presence_dot.modulate = _hub_availability_color()
+
+
 func _switch_selected_game(game_id: String) -> void:
 	if not Paths.has_game(game_id):
 		_set_hub_status(_t("need_game") % _game_name(game_id), Color(1.0, 0.58, 0.45))
@@ -1600,9 +1618,9 @@ func _switch_selected_game(game_id: String) -> void:
 
 
 func _refresh_hub_header() -> void:
-	var dot: String = "● " if Online.presence_connected else "○ "
+	_update_hub_presence_marker()
 	var pool_tag: String = "  ·  " + Online.pool_label(Online.effective_pool())
-	_hub_me_label.text = "%s%s  ·  %s%s" % [dot, Online.display_name, Online.id_text(), pool_tag]
+	_hub_me_label.text = "%s  ·  %s%s" % [Online.display_name, Online.id_text(), pool_tag]
 	var f_txt: String = _t("tab_friends")
 	var fr_badge: int = Online.incoming_request_count + Online.total_dm_unread()
 	if fr_badge > 0:
