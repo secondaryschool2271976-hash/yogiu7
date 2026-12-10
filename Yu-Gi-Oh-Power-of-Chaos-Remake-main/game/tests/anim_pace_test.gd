@@ -56,19 +56,24 @@ func _ready() -> void:
 	_check("online move x ONLINE_MOVE_DELTA == offline move (wall-clock speed equal)", is_equal_approx(DP.clock_scale_for(true, true, "move", "") * DP.ONLINE_MOVE_DELTA, DP.clock_scale_for(false, false, "move", "")))
 	# control: the unpatched scale (1.0) must NOT satisfy the slowdown check
 	_check("CONTROL: scale 1.0 is not the slowed scale", not is_equal_approx(1.0, 1.0 / DP.ANIM_SLOW))
-	# THE SPLIT (2026-12-10): a draw (deck -> hand) and a flip take DRAW_SLOW; a placement flight
-	# (hand -> field zone) is also mode "move" and keeps ANIM_SLOW. 0xd = LOC_DECK, 0xb = LOC_HAND.
+	# DRAW AND FLIP ARE SEPARATE (2026-12-10, the user: offline card drawing got slower on 1.4.2).
+	# A deck-to-hand draw is mode "move" and takes ANIM_SLOW like a placement; only a flip takes
+	# FLIP_SLOW. 0xd = LOC_DECK, 0xb = LOC_HAND.
 	var draw_item := {"mode": "move", "src": [0, 0xd, 0], "dst": [0, 0xb, -1]}
 	var place_item := {"mode": "move", "src": [0, 0xb, 2], "dst": [0, 3, 0]}
-	_check("draw item is draw-like", DP._draw_like(draw_item))
-	_check("placement item is NOT draw-like", not DP._draw_like(place_item))
-	_check("flip is draw-like", DP._draw_like({"mode": "flip"}))
-	_check("summon is not draw-like", not DP._draw_like({"mode": "summon"}))
-	_check("draw scale is 1/DRAW_SLOW (%.2f)" % DP.DRAW_SLOW, is_equal_approx(DP.clock_scale_for(false, false, "move", "", true), 1.0 / DP.DRAW_SLOW))
-	_check("placement scale is still 1/ANIM_SLOW (%.2f)" % DP.ANIM_SLOW, is_equal_approx(DP.clock_scale_for(false, false, "move", "", false), 1.0 / DP.ANIM_SLOW))
-	var want_draw := int(ceil(8.0 * DP.DRAW_SLOW))
-	var t_draw := _ticks(8, DP.clock_scale_for(false, false, "move", "", true))
-	_check("draw flight takes ceil(8 x DRAW_SLOW)=%d ticks, got %d" % [want_draw, t_draw], t_draw >= want_draw and t_draw <= want_draw + 1)
-	print("  draw flight: %d ticks = %.3f s at 30 Hz (target 0.60)" % [t_draw, t_draw / 30.0])
+	_check("a draw is not flip-like", not DP._flip_like(draw_item))
+	_check("a placement is not flip-like", not DP._flip_like(place_item))
+	_check("flip is flip-like", DP._flip_like({"mode": "flip"}))
+	_check("summon is not flip-like", not DP._flip_like({"mode": "summon"}))
+	_check("draw scale is 1/ANIM_SLOW (%.2f)" % DP.ANIM_SLOW, is_equal_approx(DP.clock_scale_for(false, false, "move", "", DP._flip_like(draw_item)), 1.0 / DP.ANIM_SLOW))
+	_check("flip scale is 1/FLIP_SLOW (%.2f)" % DP.FLIP_SLOW, is_equal_approx(DP.clock_scale_for(false, false, "flip", "", true), 1.0 / DP.FLIP_SLOW))
+	var want_draw := int(ceil(8.0 * DP.ANIM_SLOW))
+	var t_draw := _ticks(8, DP.clock_scale_for(false, false, "move", "", DP._flip_like(draw_item)))
+	var want_flip := int(ceil(8.0 * DP.FLIP_SLOW))
+	var t_flip := _ticks(8, DP.clock_scale_for(false, false, "flip", "", true))
+	_check("draw flight takes ceil(8 x ANIM_SLOW)=%d ticks, got %d" % [want_draw, t_draw], t_draw >= want_draw and t_draw <= want_draw + 1)
+	_check("flip flight takes ceil(8 x FLIP_SLOW)=%d ticks, got %d" % [want_flip, t_flip], t_flip >= want_flip and t_flip <= want_flip + 1)
+	print("  draw flight: %d ticks = %.3f s at 30 Hz (back to the 1.4.1 value)" % [t_draw, t_draw / 30.0])
+	print("  flip flight: %d ticks = %.3f s at 30 Hz (kept at %.1f)" % [t_flip, t_flip / 30.0, DP.FLIP_SLOW])
 	print("ANIM PACE ", "PASS" if failed == 0 else "FAIL")
 	get_tree().quit(0 if failed == 0 else 1)
