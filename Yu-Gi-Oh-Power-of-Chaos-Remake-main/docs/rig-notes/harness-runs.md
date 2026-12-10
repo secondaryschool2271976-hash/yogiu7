@@ -64,3 +64,33 @@ Cure, once per worktree, before the first run:
     /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --import
 
 Seventeen seconds on this box. After it the harness runs normally on that worktree.
+
+## The cold-tree trap in one place: one cause, three signatures
+
+A worktree created with `git worktree add` has no `.godot/` import cache, so the global class registry is empty.
+The failure does not announce itself as a missing import, and by 2026-12-10 it had been discovered three separate
+times because it wears three different coats:
+
+1. **Undefined autoload classes, then a hang.** `BuildInfo`, `Layout` and `ArabicDialogs` undefined, and the run
+   sits in `platform_input.gd:155` until it times out. Looks like a hang in the harness.
+2. **Undefined project classes.** `Identifier "DuelVisualMath" not declared`, `Identifier "DuelMem" not declared`,
+   and `Cannot pass a value of type "null" as "Vector2"`, ending in `Failed to compile depended scripts` and
+   `Failed to load script ... with error "Compilation failed"`.
+3. **`_screen_host` Nil.** Autoloads fail to instantiate and `platform_input.gd:155` spins: 18,642 error lines in
+   20 seconds and no harness output at all.
+
+Cure, once per worktree, before anything else:
+
+    cd game
+    godot --headless --path game --import      # ~21s on this box
+
+Two ways to get this wrong, both measured on 2026-12-10:
+
+- **Copying the cache to the wrong directory.** The cache belongs at `game/.godot`, not `<worktree>/.godot`.
+  Copied to the worktree root it does nothing, and signature 2 is what you see.
+- **A killed import leaves a half-built cache.** On a loaded box `--import` can be killed (exit 137, the log ends
+  in `Killed`) after `first_scan_filesystem | Creating autoload scripts...`. The cache is then incomplete and the
+  next run fails with `Identifier not found: Audio` even though `Audio` is a declared autoload in
+  `project.godot:33`. Re-run the import to completion and check its exit code before trusting any run after it.
+
+The four signatures are one cause. Check the import before you check the tree.
