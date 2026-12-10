@@ -4964,18 +4964,38 @@ static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := 
 	return false
 
 
+## PROBE (2026-12-10, inert unless the environment sets OPT_PROBE=1): every call and every declination is printed, so a
+## cell whose optional clause never opened can be ATTRIBUTED to one of the four conditions instead of guessed at. This is
+## an instrument for the corpus audit, not a behaviour change: with the variable unset it prints nothing and does nothing.
 static func _ask_optional_ui(duel, p: int, text: String, on_yes: Callable, on_no: Callable, extra: Dictionary, net: bool) -> bool:
+	var _probe: bool = OS.get_environment("OPT_PROBE") == "1"
+	if _probe:
+		print("  OPT_ASK p=%d net=%s joey=%s game_mode=%s auto_answer=%s hot_seat=%s display=%s busy=%s text='%s'" % [
+			p & 1, str(net), str(is_joey(duel)),
+			str(int(duel.game_mode)) if (duel is Duel) else "n/a",
+			str(int(duel.auto_answer)) if (duel is Duel) else "n/a",
+			str(duel.get("hot_seat")), DisplayServer.get_name(),
+			str(not duel.dialog_open.is_empty() or not duel.list_open.is_empty()), text.substr(0, 70)])
 	if is_joey(duel):
 		var hook: Callable = duel.custom_prompt
 		if hook.is_valid():
 			return bool(hook.call(p & 1, text, on_yes, on_no, extra))
+		if _probe:
+			print("  OPT_DECLINE reason=joey_no_hook")
 		return false
 	if not (duel is Duel):
+		if _probe:
+			print("  OPT_DECLINE reason=not_duel")
 		return false
 	var local_side_ok := (p & 1) == 0 or ((p & 1) == 1 and bool(duel.hot_seat))
 	if not net and (not local_side_ok or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1):
+		if _probe:
+			var _why: String = "asker_not_local" if not local_side_ok else (("game_mode_%d" % int(duel.game_mode)) if int(duel.game_mode) != DuelBase.GAME_NORMAL else ("auto_answer_%d" % int(duel.auto_answer)))
+			print("  OPT_DECLINE reason=%s" % _why)
 		return false
 	if DisplayServer.get_name() == "headless":
+		if _probe:
+			print("  OPT_DECLINE reason=headless")
 		return false
 	var st = state(duel)
 	var queue: Array = st.get_or_add("optional_prompts", [])
