@@ -271,7 +271,7 @@ func _process(delta: float) -> void:
 	_clock = minf(_clock + NativeClock.ticks(delta), 4.0)
 	while _clock >= 1.0:
 		_clock -= 1.0
-		_tick()
+		_tick(delta)
 		_released = false
 		_keys.clear()
 		if not is_inside_tree():
@@ -282,8 +282,9 @@ func _process(delta: float) -> void:
 		layer.queue_redraw()
 
 
-func _tick() -> void:
-	_text.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.step()
+func _tick(delta: float) -> void:
+	# El panel revela por reloj: el tope de ticks por fotograma no puede estirar el texto.
+	_text.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.advance(delta)
 	_update_detail_scroll_range()
 	_glide_step()
 	_blend.tick()
