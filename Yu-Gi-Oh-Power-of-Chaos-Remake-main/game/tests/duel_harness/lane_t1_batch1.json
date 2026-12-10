@@ -4,42 +4,42 @@
    "name": "LANE1 680 House of Adhesive Tape: opponent summons 483 Ameba (DEF 350 <= 500) -> destroyed",
    "hand": [[483], []],
    "field": [[], [{"card": 680, "zone": 5, "c": 1}]],
-   "act": {"p": 0, "card": 483, "loc": "hand", "kind": "core_hand_action", "action": 0, "dlg_answer": 1, "post_frames": 200},
+   "act": {"p": 0, "card": 483, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 200},
    "expect": {"p0.field.0": 0, "p0.grave.has:483": true}
   },
   {
    "name": "LANE1 681 Eatgaboon: opponent summons 483 Ameba (ATK 300 <= 500) -> destroyed",
    "hand": [[483], []],
    "field": [[], [{"card": 681, "zone": 5, "c": 1}]],
-   "act": {"p": 0, "card": 483, "loc": "hand", "kind": "core_hand_action", "action": 0, "dlg_answer": 1, "post_frames": 200},
+   "act": {"p": 0, "card": 483, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 200},
    "expect": {"p0.field.0": 0, "p0.grave.has:483": true}
   },
   {
    "name": "LANE1 1425 Torrential Tribute: summon 77 -> every monster on the field destroyed",
    "hand": [[77], []],
    "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 1425, "zone": 5, "c": 1}, {"card": 81, "zone": 0, "c": 0}]],
-   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "action": 0, "dlg_answer": 1, "post_frames": 240},
+   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 240},
    "expect": {"p0.field.0": 0, "p1.field.0": 0, "p0.grave.has:77": true, "p1.grave.has:81": true}
   },
   {
    "name": "LANE1 969 Chain Destruction: summon 77, the copy still in hand is destroyed, the summoned one stays",
    "hand": [[77, 77], []],
    "field": [[], [{"card": 969, "zone": 5, "c": 1}]],
-   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "action": 0, "dlg_answer": 1, "post_frames": 240},
+   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 240},
    "expect": {"p0.field.0": 77, "p0.grave.has:77": true}
   },
   {
    "name": "LANE1 1028 Solemn Judgment: opponent summons 77 -> summon negated, half LP paid by the trap's owner",
    "hand": [[77], []],
    "field": [[], [{"card": 1028, "zone": 5, "c": 1}]],
-   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "action": 0, "dlg_answer": 1, "post_frames": 240},
+   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 240},
    "expect": {"p0.field.0": 0, "p0.grave.has:77": true, "p1.lp": 4000}
   },
   {
    "name": "LANE1 1031 Horn of Heaven: opponent tributes 81 to negate the summon of 77",
    "hand": [[77], []],
    "field": [[], [{"card": 1031, "zone": 5, "c": 1}, {"card": 81, "zone": 0, "c": 0}]],
-   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "action": 0, "dlg_answer": 1, "post_frames": 240},
+   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 240},
    "expect": {"p0.field.0": 0, "p0.grave.has:77": true, "p1.field.0": 0, "p1.grave.has:81": true}
   },
   {

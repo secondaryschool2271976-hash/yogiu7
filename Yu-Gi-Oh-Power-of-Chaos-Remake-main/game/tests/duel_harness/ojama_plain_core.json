@@ -9,7 +9,7 @@
     []
    ],
    "act": {
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "p": 0,
     "card": 3177,
     "loc": "hand",
@@ -139,7 +139,7 @@
     []
    ],
    "act": {
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "p": 0,
     "card": 3178,
     "loc": "hand",

@@ -38,7 +38,7 @@
     "p": 0,
     "card": 1122,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0,
     "answers": [
      1,
@@ -97,7 +97,7 @@
     "p": 0,
     "card": 1122,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0,
     "answers": [
      1,
@@ -156,7 +156,7 @@
     "p": 0,
     "card": 1122,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0,
     "answers": [
      1,
@@ -215,7 +215,7 @@
     "p": 0,
     "card": 1122,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0,
     "answers": [
      1,
@@ -274,7 +274,7 @@
     "p": 0,
     "card": 1122,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0,
     "answers": [
      1,
@@ -335,7 +335,7 @@
     "p": 0,
     "card": 1122,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0,
     "answers": [
      1,
@@ -394,7 +394,7 @@
     "p": 0,
     "card": 1122,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0,
     "answers": [
      1,
@@ -453,7 +453,7 @@
     "p": 0,
     "card": 1122,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0,
     "answers": [
      1,

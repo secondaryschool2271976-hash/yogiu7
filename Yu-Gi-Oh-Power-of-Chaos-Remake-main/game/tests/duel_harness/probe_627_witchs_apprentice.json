@@ -7,7 +7,7 @@
    "field": [[{"card": 2000, "zone": 1, "c": 0}], []],
    "deck_top": [[2556], []],
    "phase": 2,
-   "act": {"kind": "core_hand_action", "p": 0, "card": 2555, "loc": "hand", "action": 0, "phase": 2, "post_frames": 240},
+   "act": {"kind": "core_hand_action", "expect_mask_has": [1], "p": 0, "card": 2555, "loc": "hand", "action": 0, "phase": 2, "post_frames": 240},
    "expect": {"p0.field.0": 2555, "p0.atk.1": 3000}
   },
   {
@@ -17,7 +17,7 @@
    "field": [[{"card": 2000, "zone": 1, "c": 0}], []],
    "deck_top": [[2556], []],
    "phase": 2,
-   "act": {"kind": "core_hand_action", "p": 0, "card": 627, "loc": "hand", "action": 0, "phase": 2, "post_frames": 240},
+   "act": {"kind": "core_hand_action", "expect_mask_has": [1], "p": 0, "card": 627, "loc": "hand", "action": 0, "phase": 2, "post_frames": 240},
    "expect": {"p0.field.0": 627, "p0.atk.1": 2600, "p0.atk.0": 1050}
   }
  ]

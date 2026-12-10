@@ -17,7 +17,7 @@
     "p": 0,
     "card": 2667,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0
    },
    "expect": {
@@ -47,7 +47,7 @@
     "p": 0,
     "card": 2667,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0
    },
    "expect": {
@@ -72,7 +72,7 @@
     "p": 0,
     "card": 2670,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0
    },
    "expect": {
@@ -96,7 +96,7 @@
     "p": 0,
     "card": 2671,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0
    },
    "expect": {
@@ -120,7 +120,7 @@
     "p": 0,
     "card": 2672,
     "loc": "hand",
-    "kind": "core_hand_action",
+    "kind": "core_hand_action", "expect_mask_has": [1],
     "action": 0
    },
    "expect": {
