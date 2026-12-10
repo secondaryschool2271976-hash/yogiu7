@@ -363,6 +363,32 @@ func _seed_key_sets() -> void:
 		_ACT_KEYS_ALL[_m.get_string(1)] = true
 		_STEP_KEYS_ALL[_m.get_string(1)] = true
 
+## OVER-APPROXIMATING SEED FOR SCENARIO KEYS (parent ruling 2026-12-10, second patch). KNOWN_KEYS is a hand
+## list, so a scenario key that the code reads through a dictionary held in a variable printed UNKNOWN and
+## charged a failure event under --strict. _seed_known_keys() adds every literal key this file names as the
+## first argument of a .get( call or inside a ["..."] index. Over-approximates on purpose: a missed key costs
+## one noise line, an invented one costs the validator. "No UNKNOWN SCENARIO KEY" therefore means "no key this
+## file never names", NOT "every declared key is checked".
+var _KNOWN_KEYS_ALL: Dictionary = {}
+
+func _seed_known_keys() -> void:
+	if not _KNOWN_KEYS_ALL.is_empty():
+		return
+	for _k in KNOWN_KEYS:
+		_KNOWN_KEYS_ALL[str(_k)] = true
+	var _f := FileAccess.open("res://tests/duel_harness/duel_harness.gd", FileAccess.READ)
+	if _f == null:
+		return
+	var _txt := _f.get_as_text()
+	_f.close()
+	var _re := RegEx.new()
+	_re.compile("\\.get\\(\\s*\"([A-Za-z0-9_]+)\"")
+	for _m in _re.search_all(_txt):
+		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
+	_re.compile("\\[\\s*\"([A-Za-z0-9_]+)\"\\s*\\]")
+	for _m in _re.search_all(_txt):
+		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
+
 const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
@@ -2117,6 +2143,7 @@ func _godot_guard_postflight() -> void:
 
 func _run() -> void:
 	_seed_key_sets()
+	_seed_known_keys()
 	await get_tree().process_frame
 	_t_proc = Time.get_ticks_msec()
 	# ARGUMENTS FIRST. A run whose invocation was not understood measures nothing, so it refuses (rc=2, no trailer)
@@ -2387,7 +2414,7 @@ func _run() -> void:
 		var _uk_fail := 0
 		var _uk_guard := 0
 		for _k in sc:
-			if not KNOWN_KEYS.has(str(_k)) and not str(_k).begins_with("expect_ids_dead") and not str(_k).begins_with("expect_baseline_atk"):
+			if not _KNOWN_KEYS_ALL.has(str(_k)) and not str(_k).begins_with("expect_ids_dead") and not str(_k).begins_with("expect_baseline_atk"):
 				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
 				print("  !! UNKNOWN SCENARIO KEY '%s' in '%s': no code reads it, so whatever it was meant to check is not checked" % [str(_k), _sc_name])
 				guard_failures += 1
