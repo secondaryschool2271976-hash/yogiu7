@@ -2650,6 +2650,14 @@ which heading it anchored to, so the lane holding the tip can grep for that head
 the presentation frees every child each frame (_render -> _clear), so an overlay held as a node across frames is freed and never draws; build it inside the render pass.
 
 a clear deadline in milliseconds is a bound, not a schedule: 3000 ms cut a legitimate 5.96 s window on the slow rig, so the bound must clear the window at its slowest, not at its nominal 0.57 s.
+## Two checks that report an identity they have not computed (2026-12-10)
+
+Both were caught in one morning, and both are the same failure wearing different clothes: a check returns a value and the report calls it proof.
+
+- A POST-IMAGE HASH ONLY COMPARES ON A FILE THAT IS OTHERWISE THE PATCH'S BASE. On a file that has moved since the patch was cut, the hunk applies at an offset and the whole-file hash cannot match even when every added line is right - the check is "every added line present and nothing else changed", and the hash comparison is dropped rather than reported as identical. (Paid for on 0011: the README's added lines were all present and the commit body still claimed a blob match it never computed.)
+- A PURE PREDICATE IS JUDGED BY A DECLARED `predicate_mutant`, NOT BY A MEMORY MUTATION. The cell names the function and the argument it flips, the harness runs the cell twice and requires the answer to differ, AND the cell still asserts the predicate's answer - a mutant that only demands a difference is satisfied by a predicate that ignores its input. Folding a predicate into a cell that has a delta is the fallback for when no argument flip is meaningful, not the default: can_normal is answered from cid and is_set with no memory input, and four allow_static_expect cells that tried the fallback read UNMEASURED forever and are being retired.
+
+
 ## Two instrument rules from the coin lane (2026-12-10)
 
 - A VERDICT LINE THAT PRINTS, FOLLOWED BY A TEARDOWN ABORT, IS A COMPLETE READING WITH AN UNUSABLE EXIT CODE. `custom_coin_present_probe` prints all three arms and its verdict, then the process dies at exit with `corrupted size vs. prev_size in fastbins` and rc=134. Discriminated on 9aabb9bf in four readings: a cell that runs no effect exits 0, a non-coin custom trap (2779, activated, resolved) exits 0, a coin cell in that probe exits 134, and `coin_call_2774.json` - the same Fiend Comedian coin cells, the same answer hook, the same tree, driven by the harness's own file loop - exits 0. So the abort is a probe that quits from `_ready` with a coin scenario behind it: the fixture's teardown, not the harness's run and not the coin code, and not a crash a player can reach mid-duel. Read the printed lines as the verdict; never read rc alone when the log is long.
