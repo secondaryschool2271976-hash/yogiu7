@@ -8,6 +8,16 @@ extends Node
 ## The bubble is triggered by this cell calling the real layer's show_message(), which is the same
 ## function joey_native_normal.gd:169 calls for a peer's quick-message event.
 ##
+## NEVER VERDICTED ON THE PACKING BOX: this cell drives two clients and needs a paired local relay.
+## There it refuses at pairing - "CHECK FAIL the two clients paired on the relay" - because the worktree
+## has no relay-server/ beside it, and it therefore reports no C_FITS, C_CAP or G_SWEEP numbers at all.
+## A refusal is loud and is worth having; a silent pass would not be. Run it from a tree that has the
+## relay: --role=host and --role=guest, --relay=ws://127.0.0.1:<port>, --codefile=<file>.
+##
+## THE SIBLING PATCH quick_msg_reveal_only IS DEAD, NOT PENDING: it edits from base blob 13655d4f, which
+## is neither the file at 7ca593a9 nor at 145dc8fd, and its end state is a strict subset of 649f0713
+## (the reveal window without the paging). Do not apply it on top of this file.
+##
 ## WHAT IT READS, per message: autowrap mode, label size, content height, line count, visible
 ## characters, _bubble, _top, the chosen bubble texture's height, and the longest prefix of the
 ## message that fits the label width in pixels. Then it forces the typewriter to its end
@@ -205,29 +215,94 @@ func _run() -> void:
 		_check(probe.size.y <= float(bh), "the label is not taller than the bubble it was given")
 		await _shot("qmw_long_capped")
 		# E: the page that does not fit the 32-tick reveal budget, driven naturally to its last tick.
-		qm.set_process(true)
-		probe.fit_content = true
-		(qm.get("_page") as Array)[0] = 3
-		qm.call("_show_page", 0)
-		await _frames(2)
-		var maxvis3 := 0
-		var page3_chars := 0
-		var ticks3 := 0
-		var f3 := 0
-		# Stop the moment the page advances: advance_tick moves to page 4 on the same tick that ends
-		# page 3, so a loop on the timer alone would measure page 4 instead.
-		while f3 < 600 and int(qm.get("_page")[0]) == 3:
-			await get_tree().process_frame
-			f3 += 1
-			ticks3 = int(qm.get("_ticks")[0])
-			page3_chars = probe.get_total_character_count()
-			if probe.visible_characters > maxvis3:
-				maxvis3 = probe.visible_characters
-			if int(qm.get("_page")[0]) == 3 and int(qm.get("timers")[0]) == 1:
-				await _shot("qmw_page3_natural")
-		print("E_PAGE3 frames=%d max_visible_chars=%d total_chars=%d page_chars=%d window_ticks=%d full=%s next_page=%d" % [
-			f3, maxvis3, page3_chars, str((qm.get("_pages")[0] as Array)[3]).length(),
-			ticks3, str(maxvis3 >= page3_chars), int(qm.get("_page")[0])])
+		# Guarded on the page count: a dialog that pages into fewer than four pages has no page 3 to
+		# walk, and indexing one anyway used to abort _run before the report and the quit, so the
+		# failure left no verdict. The walk is skipped and the report still runs.
+		if pages.size() > 3:
+			qm.set_process(true)
+			probe.fit_content = true
+			(qm.get("_page") as Array)[0] = 3
+			qm.call("_show_page", 0)
+			await _frames(2)
+			var maxvis3 := 0
+			var page3_chars := 0
+			var ticks3 := 0
+			var f3 := 0
+			# Stop the moment the page advances: advance_tick moves to page 4 on the same tick that ends
+			# page 3, so a loop on the timer alone would measure page 4 instead.
+			while f3 < 600 and int(qm.get("_page")[0]) == 3:
+				await get_tree().process_frame
+				f3 += 1
+				ticks3 = int(qm.get("_ticks")[0])
+				page3_chars = probe.get_total_character_count()
+				if probe.visible_characters > maxvis3:
+					maxvis3 = probe.visible_characters
+				if int(qm.get("_page")[0]) == 3 and int(qm.get("timers")[0]) == 1:
+					await _shot("qmw_page3_natural")
+			print("E_PAGE3 frames=%d max_visible_chars=%d total_chars=%d page_chars=%d window_ticks=%d full=%s next_page=%d" % [
+				f3, maxvis3, page3_chars, str((qm.get("_pages")[0] as Array)[3]).length(),
+				ticks3, str(maxvis3 >= page3_chars), int(qm.get("_page")[0])])
+		else:
+			print("E_PAGE3 skipped: id=%d pages into %d page(s), there is no page 3 to walk" % [long_id, pages.size()])
+	# G: is a page taller than the tallest frame reachable from the shipped pack at all? The paging
+	# half cuts every page to the tallest frame, so this sweep says what the cap below is (and is
+	# not) protecting against. A dialog whose whole text fits the tallest frame pages to one page;
+	# only a dialog taller than the frame is paged at all, and each of its pages is measured.
+	var dialogs_g: Variant = Assets.dialog_texts()
+	var sweep_tall := 0
+	var sweep_over := 0
+	var sweep_max := 0.0
+	var sweep_max_id := -1
+	var max_h_g := 0.0
+	if dialogs_g is Array:
+		var probe_g: RichTextLabel = qm.get("_labels")[0]
+		for i in 3:
+			max_h_g = maxf(max_h_g, Assets.texture_size("joey/tutorial/" + qm.get("_layout").resource(i)).y)
+		var re_g := RegEx.create_from_string("@[0-9]|<[^>]+>")
+		for i in (dialogs_g as Array).size():
+			var raw_g := str((dialogs_g as Array)[i])
+			probe_g.text = re_g.sub(raw_g.replace("<BR>", "\n"), "", true)
+			if probe_g.get_content_height() <= max_h_g:
+				continue
+			sweep_tall += 1
+			for pg in (qm.call("_build_pages", 0, raw_g) as Array):
+				probe_g.text = str(pg)
+				var h_g := probe_g.get_content_height()
+				if h_g > sweep_max:
+					sweep_max = h_g
+					sweep_max_id = i
+				if h_g > max_h_g + 0.5:
+					sweep_over += 1
+	print("G_SWEEP dialogs=%d taller_than_frame=%d pages_over_frame=%d max_page_h=%.1f at_id=%d frame_h=%.1f" % [
+		(dialogs_g as Array).size() if dialogs_g is Array else 0, sweep_tall, sweep_over,
+		sweep_max, sweep_max_id, max_h_g])
+	_check(sweep_over == 0, "no page the shipped pack produces is taller than the tallest frame")
+	# F: the cap itself. _layout_message clamps the label to the bubble when the content is taller
+	# than the tallest frame, so an oversized page is clipped to the frame instead of painted over
+	# the board. G shows the shipped pack never produces such a page, so the precondition is forced
+	# here with a page of the product's own shape - a single unbroken token, which _fit_pages cannot
+	# split - pushed through _show_page, the same call show_message makes. FORCED PAGE, not a pack
+	# dialog: the measurement is of the cap, not of a player path.
+	qm.set_process(true)
+	(qm.get("_pages") as Array)[0] = ["X".repeat(900)]
+	(qm.get("_page") as Array)[0] = 0
+	qm.call("_show_page", 0)
+	await _frames(2)
+	qm.set_process(false)
+	(qm.get("_labels")[0] as RichTextLabel).visible_characters = -1
+	await _frames(3)
+	var cap_label: RichTextLabel = qm.get("_labels")[0]
+	var cap_bh := Assets.texture_size("joey/tutorial/" + qm.get("_layout").resource(int(qm.get("_bubble")[0]))).y
+	var cap_content := cap_label.get_content_height()
+	var cap_top := float(qm.get("_top")[0])
+	print("C_CAP content_h=%.1f bubble_h=%d label_size=%s fit=%s clip=%s top=%.1f label_top=%.1f label_bottom=%.1f" % [
+		cap_content, cap_bh, str(cap_label.size), str(cap_label.fit_content), str(cap_label.clip_contents),
+		cap_top, cap_label.position.y, cap_label.position.y + cap_label.size.y])
+	_check(cap_content > float(cap_bh), "the oversized page really is taller than the frame (the cap's precondition)")
+	_check(cap_label.size.y <= float(cap_bh) + 0.5, "the label is clamped to the frame instead of keeping its content height")
+	_check(cap_label.clip_contents and not cap_label.fit_content, "the label is clipped rather than grown past the frame")
+	_check(cap_label.position.y >= cap_top - 0.5 and cap_label.position.y + cap_label.size.y <= cap_top + float(cap_bh) + 0.5, "the label box stays inside the frame")
+	await _shot("qmw_cap_oversize")
 	# D: the typewriter's own budget, unfrozen - what a player actually gets to read.
 	qm.set_process(true)
 	for id in [msg_id, long_id]:
