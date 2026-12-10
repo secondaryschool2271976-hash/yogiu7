@@ -2574,6 +2574,14 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "rejected" if (failures > f7) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f7)
 			continue
+		# RED ARM: one of the four net_send_flag keys, raw op 13/14 vs the setter's op 23 name form, same window.
+		if str(sc.get("kind", "")) == "net_raw_send":
+			var f9 := failures
+			_net_raw_send(data, sc)
+			_native_net.append("%s [net_raw_send, measurement+assert, %s]" % [_sc_name, "FAIL" if failures > f9 else "ran"])
+			_cell_bucket(_sc_name, "rejected" if (failures > f9) else "passed")
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f9)
+			continue
 		# The fg9 echo shape: BOTH machines run the same effect and write the same key on the same monster. Each must
 		# keep its own value; the peer's op-14 copy must not leave its numbering behind on either machine.
 		if str(sc.get("kind", "")) == "turn_echo":
@@ -15970,6 +15978,7 @@ func _turn_card(data: String, sc: Dictionary) -> void:
 		da.frame()
 		db.frame()
 	var tc_zone: int = int(sc.get("tc_zone", 0))
+	var tc_tp: int = int(sc.get("tc_tp", 0))
 	var tc_frames: int = int(sc.get("tc_frames", 4000))
 	var reached: bool = false
 	var f_used: int = -1
@@ -15981,7 +15990,7 @@ func _turn_card(data: String, sc: Dictionary) -> void:
 		da.frame()
 		db.frame()
 		# The host's own turn, its Draw Phase: the one window where the two machines' turn numbers differ.
-		if (da.m.u16(0xa133f2) & 1) == 0 and ((da.m.u16(0xa133f2) >> 1) & 7) == 0 and da.m.u16(0xa133f0) >= 1:
+		if (da.m.u16(0xa133f2) & 1) == tc_tp and ((da.m.u16(0xa133f2) >> 1) & 7) == 0 and da.m.u16(0xa133f0) >= 1:
 			reached = true
 			f_used = f
 			break
@@ -16026,6 +16035,109 @@ func _turn_card(data: String, sc: Dictionary) -> void:
 ## each machine holds ITS OWN value, and both machines' reader answers agree. Before the overwrite the peer's op-14
 ## copy stayed behind (the guest's own monster went 1 -> 2 at f=971); that is the regression this cell exists to
 ## catch, so it asserts rather than prints.
+## RED ARM for the four net_send_flag keys: ONE *_turn key written twice at the SAME window, once through
+## net_send_flag (op 13/14 only - the defect path) and once through set_pflag_net (op 23 name form, translated),
+## and what the peer holds after each. The raw path is the assertion; the setter path is the control.
+func _net_raw_send(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "turn_card")))
+	var tc_game: String = _arg("game", str(sc.get("game", "yugi")))
+	var da: Duel = Duel.create(data, tc_game)
+	var db: Duel = Duel.create(data, tc_game)
+	if da == null or db == null:
+		printerr("turn_card: Duel.create failed (check --data)")
+		failures += 1
+		return
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A"
+	tb.tag = "B"
+	ta.peer = tb
+	tb.peer = ta
+	var hands: Array = sc.get("hand", [[], []])
+	var fld: Array = sc.get("field", [[], []])
+	var mkdeck := func(own: int, hh: Array, ff: Array) -> Dictionary:
+		var main := _filler()
+		for id in _ids(hh[own]):
+			main.append(id)
+		for e in ff[own]:
+			main.append(_id(e["card"]))
+		return {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
+	var decksA: Array[Dictionary] = [mkdeck.call(0, hands, fld), mkdeck.call(1, hands, fld)]
+	var decksB: Array[Dictionary] = [mkdeck.call(1, hands, fld), mkdeck.call(0, hands, fld)]
+	da.start_network(decksA, 0, 1234, ta)
+	db.start_network(decksB, 1, 1234, tb)
+	var fa := [[], []]
+	var fb := [[], []]
+	for p in 2:
+		for e in fld[p]:
+			var ee := {"card": _id(e["card"]), "zone": int(e.get("zone", 0)), "c": int(e.get("c", 0))}
+			fa[p].append(ee)
+			fb[1 - p].append(ee)
+	da.apply_scenario({"hands": [_ids(hands[0]), _ids(hands[1])], "field": fa, "grave": [[], []], "lp": []})
+	db.apply_scenario({"hands": [_ids(hands[1]), _ids(hands[0])], "field": fb, "grave": [[], []], "lp": []})
+	for i in int(sc.get("boot", 600)):
+		ta.frame_no = i
+		tb.frame_no = i
+		da.frame()
+		db.frame()
+	var tc_zone: int = int(sc.get("tc_zone", 0))
+	var tc_tp: int = int(sc.get("tc_tp", 0))
+	var tc_frames: int = int(sc.get("tc_frames", 4000))
+	var reached: bool = false
+	var f_used: int = -1
+	for f in tc_frames:
+		_ft_drive(da, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		_ft_drive(db, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		ta.frame_no = f
+		tb.frame_no = f
+		da.frame()
+		db.frame()
+		# The host's own turn, its Draw Phase: the one window where the two machines' turn numbers differ.
+		if (da.m.u16(0xa133f2) & 1) == tc_tp and ((da.m.u16(0xa133f2) >> 1) & 7) == 0 and da.m.u16(0xa133f0) >= 1:
+			reached = true
+			f_used = f
+			break
+	var t_a: int = int(CustomDuelOps.turn_number(da))
+	var t_b: int = int(CustomDuelOps.turn_number(db))
+	print("  TC window f%d reached=%s | A raw=%d turn_number=%d | B raw=%d turn_number=%d" % [f_used, str(reached),
+		da.m.u16(0xa133f0), t_a, db.m.u16(0xa133f0), t_b])
+	if CustomDuelOps.zone_id(da, 0, tc_zone) == 0:
+		print("  !! TC NO MONSTER in the host's zone %d - the fixture did not place one, nothing to read" % tc_zone)
+		failures += 1
+		return
+	var key: String = str(sc.get("raw_key", "no_battle_damage_turn"))
+	var translated: int = t_b + (t_a - t_a)
+	CustomDuelOps.pflags(da, 0).erase(key)
+	CustomDuelOps.pflags(db, 1).erase(key)
+	CustomDuelOps.pflags(db, 0).erase(key)
+	CustomDuelOps.net_send_flag(da, 0, -1, key, t_a)
+	for i in 8:
+		da.frame()
+		db.frame()
+	var raw_b: int = int(CustomDuelOps.pflags(db, 1).get(key, -1))
+	if raw_b < 0:
+		raw_b = int(CustomDuelOps.pflags(db, 0).get(key, -1))
+	print("  NR window f%d | A raw=%d turn_number=%d | B raw=%d turn_number=%d" % [f_used, da.m.u16(0xa133f0), t_a, db.m.u16(0xa133f0), t_b])
+	print("  NR net_send_flag sent %s=%d (sender turn %d); the peer holds %d, the translated value is %d" % [key, t_a, t_a, raw_b, translated])
+	CustomDuelOps.pflags(da, 0).erase(key)
+	CustomDuelOps.pflags(db, 1).erase(key)
+	CustomDuelOps.pflags(db, 0).erase(key)
+	CustomDuelOps.set_pflag_net(da, 0, key, t_a)
+	for i in 8:
+		da.frame()
+		db.frame()
+	var set_b: int = int(CustomDuelOps.pflags(db, 1).get(key, -1))
+	if set_b < 0:
+		set_b = int(CustomDuelOps.pflags(db, 0).get(key, -1))
+	print("  NR set_pflag_net sent %s=%d; the peer holds %d, the translated value is %d" % [key, t_a, set_b, translated])
+	var raw_diff: bool = raw_b != translated
+	var set_diff: bool = set_b != translated
+	print("  NR VERDICT net_send_flag=%s setter=%s | %s" % ["DIVERGES" if raw_diff else "clean", "DIVERGES" if set_diff else "clean", ("RED: net_send_flag leaves the peer at %d where the setter leaves %d (translated %d)" % [raw_b, set_b, translated]) if raw_diff else "no divergence at this window"])
+	if raw_diff:
+		failures += 1
+
 func _turn_echo(data: String, sc: Dictionary) -> void:
 	ran += 1
 	print("=== %s" % str(sc.get("name", "turn_echo")))

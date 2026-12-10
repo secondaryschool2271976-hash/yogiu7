@@ -1,0 +1,23 @@
+{
+ "scenarios": [
+  {
+   "name": "Tribute Doll cannot_attack_turn, GUEST-turn window (tc_tp=1)",
+   "kind": "turn_card",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "tc_zone": 0,
+   "tc_frames": 6000,
+   "record_only": true,
+   "record_reason": "measurement of a flag the card writes and of both engines' can_attack answer for the same monster; it asserts the peer stores the translated value and that both machines decide alike, and declares no card-value claim",
+   "tc_tp": 1
+  }
+ ]
+}
