@@ -4047,7 +4047,8 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 	if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		if event.pressed and not _swap:
 			var step := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
-			if _button_at(event.position) == "filter_label":
+			var pointed := _button_at(event.position)
+			if pointed == "filter_label" or _over_filter_button_column(event.position):
 				_set_filter(FILTERS[wrapi(FILTERS.find(_filter) + step, 0, FILTERS.size())])
 			else:
 				_trunk_scroll = clampi(_trunk_scroll + step, 0, maxi(0, _view.size() - TRUNK_ROWS))
@@ -4151,6 +4152,19 @@ func _move_deck_zone(step: int) -> void:
 		if not _deck[z].is_empty():
 			_deck_cursor = {"zone": z, "index": 0}
 			return
+
+
+func _over_filter_button_column(pos: Vector2) -> bool:
+	var buttons := _buttons()
+	var column := Rect2()
+	var found := false
+	for name in FILTER_BUTTONS:
+		if not buttons.has(name):
+			continue
+		var rect: Rect2 = buttons[name]["rect"]
+		column = rect if not found else column.merge(rect)
+		found = true
+	return found and column.has_point(pos)
 
 
 func _button_at(pos: Vector2) -> String:
