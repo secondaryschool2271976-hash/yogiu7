@@ -6285,7 +6285,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			elif b_dest == "grave":
 				eng.f54e340(p, bz, int(bool(act.get("face_down", false))), DuelMem.REMOVE_GRAVE)
 			elif b_dest == "":
-				eng.f54e340(p, bz, int(bool(act.get("face_down", false))))
+				# REFUSED, NOT DEFAULTED (2026-12-10, removal-destination row, parent ruling). This branch used to call
+				# f54e340 with three arguments and inherit the primitive's default, and on this tree that default is
+				# REMOVE_KEEP_RANGE: the card-id range rule, which is the primitive's own guess and not the caller's
+				# intent. e0930584 gave the omitted case its own cell (zz_removal_dest arm 0) to make that guess
+				# visible, and the cell came back GREEN on it - a board nobody declared, credited as measured. An
+				# omission is now a loud refusal instead, and arm 0 is retired with the row rather than rewritten to
+				# declare a destination it never declared. f54e340 itself is untouched by this patch.
+				print("  !! FBANISH REFUSED: route=\"engine\" names no destination, so f54e340 would pick the pile from its own default. Declare \"dest\": \"banish\" or \"grave\"; nothing was removed and no expect below is a measurement.")
+				guard_failures += 1
+				failures += 1
+				return
 			else:
 				push_error("field_banish: dest must be \"banish\", \"grave\" or omitted; got '%s'" % b_dest)
 				b_ok = false
