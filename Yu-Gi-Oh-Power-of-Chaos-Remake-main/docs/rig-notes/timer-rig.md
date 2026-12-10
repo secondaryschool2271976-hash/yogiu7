@@ -40,3 +40,17 @@ setsid nohup $G --headless --path game res://tests/duel_harness/timer_pair.tscn 
   clock columns freeze and then one side reports `left=local_timeout finished=true`.
 - Worktrees do not belong in `/tmp` on this box: `/tmp` is wiped between sessions, which is what cost the
   earlier timer lane its rig. Clone or worktree under the workspace and re-run `--import` per checkout.
+
+## What this pair cannot measure
+
+- **The prompt-grace arm of the concession.** `PROMPT_GRACE_SEC` (100 s, `core/online_turn_timer.gd`)
+  only counts while `turn_owner == 1` and a local prompt is open, so it needs a side holding an open
+  window on the opponent's turn. A pair where both clients idle never opens one: the idle side reaches
+  zero on its own clock and concedes through `must_concede()` (`auto_fail`), and the run prints the same
+  `FORFEIT reason=timeout` line as the grace arm would. Separating the two arms needs a fixture that
+  opens a prompt and holds it, which is the online-hang lane's instrument, not this pair.
+- **A screen-level fix.** A probe proves a function; only a run proves the screen, because the notice,
+  the band and the result panel are three different layers. When a change lands on the end-of-duel
+  screen, re-run this pair and read the text in both screenshots rather than trusting the probe. That is
+  how the loss notice went from "Points: 0 (+0)" to "Points: 0" (59cd750c) and how the timeout band was
+  placed at the bottom, under the replay prompt, instead of behind the points notice.
