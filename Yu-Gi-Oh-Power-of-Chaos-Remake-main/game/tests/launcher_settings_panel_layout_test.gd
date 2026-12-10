@@ -240,6 +240,39 @@ func _run() -> void:
 				last_end + controls.FOOTER_ROOM <= panel.size.y + 0.01,
 				"%.2f + 40 vs %.2f" % [last_end, panel.size.y])
 
+	# La linea de aviso del modo se dibuja en la banda entre la fila del modo y la siguiente, y usa el
+	# ancho del panel entero, no la columna de rotulos. Esta celda mide la banda y el texto en los tres
+	# idiomas: si cambia la fuente, el paso o el texto, falla aqui en vez de recortarse en silencio.
+	var assets: Node = root.get_node("/root/Assets")
+	var settings: Node = root.get_node("/root/LauncherSettings")
+	var lang_kept: String = assets.lang
+	var aspect_kept: String = settings.aspect
+	for spec in [[540, 600], [1280, 1024]]:
+		root.size = Vector2i(spec[0], spec[1])
+		root.content_scale_size = Vector2i(spec[0], spec[1])
+		await process_frame
+		await process_frame
+		var line: Rect2 = controls._row_rect(controls.SLIDERS)
+		var next: Rect2 = controls._row_rect(controls.SLIDERS + 1)
+		var text_h: float = controls._font.get_ascent(16) + controls._font.get_descent(16)
+		var hint_top: float = line.end.y + 10.0 - text_h / 2.0
+		var hint_bottom: float = line.end.y + 10.0 + text_h / 2.0
+		_check("%dx%d: the hint line fits between its row and the next" % [spec[0], spec[1]],
+			hint_top >= line.end.y and hint_bottom <= next.position.y,
+			"row_end=%.1f hint=%.1f..%.1f next=%.1f" % [line.end.y, hint_top, hint_bottom, next.position.y])
+		var hint_room: float = controls._panel_rect().size.x - 36.0 - controls.PANEL_INSET
+		for lang in ["a", "s", "e"]:
+			assets.set("lang", lang)
+			var widest := 0.0
+			for a in settings.ASPECTS:
+				settings.aspect = a
+				widest = maxf(widest, controls._font.get_string_size(
+					controls._aspect_hint(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+			_check("%dx%d/lang=%s: the hint line fits the panel width" % [spec[0], spec[1], lang],
+				widest <= hint_room, "%.1f vs %.1f" % [widest, hint_room])
+	assets.set("lang", lang_kept)
+	settings.aspect = aspect_kept
+
 	if had:
 		save.data["pre_unlock"] = kept
 	else:

@@ -55,7 +55,12 @@ const ROW_AIR := 10.0             # aire minimo entre la ultima fila y el filete
 const ROW_GAP := 6.0              # el rectangulo de una fila es este tanto mas bajo que el paso
 const KEY_STEP := 0.01            # one percent per key press (ui_left / ui_right)
 const SLIDERS := 3                # row 0 = music, row 1 = voices, row 2 = effects; selectors start after them
-const ASPECT_HINT_PITCH := 24.0   # aire extra bajo la fila del modo para su linea de aviso
+## Aire extra bajo la fila del modo para su linea de aviso. Medido, no supuesto: a 16 px la linea
+## mide 19 px de alto (ascenso 15, descenso 4) y se dibuja centrada 10 px bajo el rectangulo de la
+## fila, asi que ocupa 19.5 de los 30 que dejan este valor mas ROW_GAP. El suelo es ese 19.5: mas
+## abajo la linea choca con la fila siguiente, y por arriba ya queda a 0.5 px del rectangulo. El ancho
+## a 16 px es 292 arabe, 460 espanol, 374 ingles, contra 476 de panel en un lienzo de 540.
+const ASPECT_HINT_PITCH := 24.0
 const SLIDER_KEYS := ["slider", "voice_slider", "sfx_slider"]
 const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
