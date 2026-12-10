@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "1540 Cyclon Laser preequipped on Gradius 1339: read the ATK (probe, no claim yet)",
+   "name": "1540 Cyclon Laser set on my side, then activated onto Gradius 1339: its ATK goes 1200 -> 1500",
    "hand": [
     [],
     []
@@ -24,23 +24,34 @@
    "act": {
     "kind": "st_native",
     "p": 0,
+    "card": 1540,
+    "loc": "st",
     "steps": [
      {
       "op": "next_turn",
       "n": 1
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "dlg_ans": 1,
+      "ui_ans": 0
      }
     ]
    },
-   "preequip": [
-    {
-     "p": 0,
-     "eq": 5,
-     "tgt": 0
-    }
-   ]
+   "expect": {
+    "p0.atk.0": 1500
+   }
   },
   {
-   "name": "1540 CONTROL: Gradius 1339 with no equip (probe, no claim yet)",
+   "name": "1540 CONTROL: the same board with the equip never activated - Gradius 1339 stays 1200 (declares no claim: the act moves no value, so there is no delta to assert)",
    "hand": [
     [],
     []
@@ -67,7 +78,7 @@
    }
   },
   {
-   "name": "1448 Scroll of Bewitchment activated on 40 with a designate and one answer (probe)",
+   "name": "1448 Scroll of Bewitchment: record of the designate feed on a native activation (declares no claim: the observable is the target's ATTRIBUTE and no reader exposes it)",
    "hand": [
     [
      1448
@@ -107,7 +118,6 @@
         "z": 0
        }
       ],
-      "designate_frames": 300,
       "frames": 300
      }
     ]
