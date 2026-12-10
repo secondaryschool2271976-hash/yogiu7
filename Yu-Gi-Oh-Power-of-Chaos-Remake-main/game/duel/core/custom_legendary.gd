@@ -438,10 +438,16 @@ static func on_targeted_for_attack(duel, def_p: int, def_z: int, cid: int) -> vo
 
 
 ## A copier's field-activated effects are the copied monster's (activate and resolve are dispatched under the copied
-## id). Triggered and continuous effects of the copied card are NOT copied, and that is a stated limit, not an
-## accident: this function is consulted at exactly two places - CustomCardEffects.can_activate and resolve_chain_link -
-## and no trigger or continuous hook asks it. Legendary Knight Hermos (3502) wrote the mechanism for itself; Neo-Spacian
-## Dark Panther (3243) is the second copier and the table lives in CustomDuelOps.COPY_BINDINGS, so neither card owns it.
+## id). Triggered effects of the copied card are NOT copied, and that is still a stated limit. Continuous clauses are
+## read through the binding since 2026-12-10: can_activate, resolve_chain_link, and nine continuous sites -
+## can_attack, must_attack_zone, can_attack_target, battle_damage_blocked, can_direct_attack, has_pierce, max_attacks,
+## and the two stat arms (extra_card_effects compute_stat_bonuses_core and apply_own_effect_joey). on_continuous_enforce
+## is an 8-line delegator to four modules and is NOT among them yet, so a clause those modules enforce on their own walk
+## of the zones still reads the zone's raw id. The five triggered hooks (on_attack_declare, on_damage_calc,
+## on_battle_end, the standby tick, on_set_card_destroyed) do not ask it either - that is Tier 2, deferred because 67
+## identity guards inside those arms re-read their own id from the zone. Legendary Knight Hermos (3502) wrote the
+## mechanism for itself; Neo-Spacian Dark Panther (3243) is the second copier and the table lives in
+## CustomDuelOps.COPY_BINDINGS, so neither card owns it.
 static func copied_effect_cid(duel, p: int, cid: int, loc: int, z: int) -> int:
 	if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z > 4:
 		return cid

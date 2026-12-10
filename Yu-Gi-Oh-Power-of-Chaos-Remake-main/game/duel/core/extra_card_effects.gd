@@ -884,6 +884,9 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 	var raw_id: int = duel.cards.id_of(m.u16(out) & 0xfff)
 	if raw_id < 2500:
 		return Vector2i.ZERO
+	# TIER 1 stat arm: a copier's continuous stat clause is the copied card's. Resolve the id this match dispatches on
+	# through the binding, so a copier of a stat booster reads the booster's clause (CustomLegendary.copied_effect_cid).
+	raw_id = CustomLegendary.copied_effect_cid(duel, p & 1, raw_id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	# 0x1000 is written by the placement primitive as a constant (duel_prims.gd:582, f5422b0), so it
 	# means "on the field" and not "this card's effect is off". The base is still zeroed for the cards
 	# whose printed stat is a placeholder, but the function no longer returns here: returning skipped the
@@ -1339,6 +1342,8 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 	var raw_id: int = duel.cards.id_of(m.u16(out) & 0xfff)
 	if raw_id < 2500:
 		return
+	# TIER 1 stat arm, Joey path: see compute_stat_bonuses_core for the same redirect and the same reason.
+	raw_id = CustomLegendary.copied_effect_cid(duel, p & 1, raw_id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	if _joey_skill_drain_active(duel):
 		if raw_id in [2501, 2502, 2505, 2574, 2583, 2584, 2660, 2661, 2663, 2664, 2677, 2991, 3030, 3121]:
 			m.set_u32(out + 4, 0)

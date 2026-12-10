@@ -1533,6 +1533,9 @@ static func _cancel_skipped_draw(duel, draw_p: int, count: int) -> bool:
 
 static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# TIER 1: the clause this site enforces is the COPIED card's when the zone holds a binding. Resolve the id
+	# this site dispatches on through CustomLegendary.copied_effect_cid before asking anything about it.
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	var zf: Dictionary = CustomDuelOps.zflags(duel, p & 1, z)
 	if bool(zf.get("cannot_attack", false)):
 		return false
@@ -1591,7 +1594,11 @@ static func must_attack_zone(duel, p: int, z: int) -> bool:
 	var idx: int = CustomDuelOps.zone_idx(duel, p & 1, z)
 	if z < 0 or z >= 5 or idx == 0 or not CustomDuelOps.is_face_up(duel, p & 1, z):
 		return false
-	if CustomDuelOps.zone_id(duel, p & 1, z) == 3125 and not CustomDuelOps.is_skill_drain_active(duel):
+	# The one SELF-identity guard among the ten Tier 1 sites: it asks "am I still me", so under a borrowed id it would
+	# silently stop applying. Every other zone_id-versus-literal in these functions asks what is in THAT zone and stays
+	# correct, which is why this line is the only one re-cut.
+	var ma_eff: int = CustomLegendary.copied_effect_cid(duel, p & 1, CustomDuelOps.zone_id(duel, p & 1, z), CustomDuelOps.LOC_FIELD_MONSTER, z)
+	if ma_eff == 3125 and not CustomDuelOps.is_skill_drain_active(duel):
 		return true
 	return int(CustomDuelOps.zflags(duel, p & 1, z).get("must_attack_turn", -1)) == CustomDuelOps.turn_number(duel)
 
@@ -1599,6 +1606,10 @@ static func must_attack_zone(duel, p: int, z: int) -> bool:
 static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
 	if def_z < 0 or def_z >= 5 or CustomDuelOps.zone_idx(duel, def_p, def_z) == 0:
 		return true
+	# The DEFENDER may be a copier (a zone holding 3243 that copied this clause). Every "except X itself" test below
+	# asks whether the target IS the card whose clause is running, which is a self-identity question, so it reads the
+	# RESOLVED id. Found by tests/tools/check_copy_binding_identity.py after the first cut of this patch missed all four.
+	var tg_eff: int = CustomLegendary.copied_effect_cid(duel, def_p, CustomDuelOps.zone_id(duel, def_p, def_z), CustomDuelOps.LOC_FIELD_MONSTER, def_z)
 	var t: int = CustomDuelOps.turn_number(duel)
 	if not CustomDuelOps.is_face_up(duel, def_p, def_z):
 		if int(CustomDuelOps.pflags(duel, 0).get("cannot_attack_facedown_turn", -1)) == t \
@@ -1619,20 +1630,20 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 				if rg_tz >= 0 and rg_tz < 5 and CustomDuelOps.zone_idx(duel, def_p, rg_tz) != 0 and rg_tz != def_z:
 					return false
 	# Amazoness Tiger (2907): the opponent's monsters can't attack "Amazoness" monsters except Tiger itself.
-	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2907) and CustomDuelOps.zone_id(duel, def_p, def_z) != 2907 \
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2907) and tg_eff != 2907 \
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, def_z), "amazoness") \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
 	# Vilepawn Archfiend (3058): the opponent's monsters cannot attack any "Archfiend" monster you control,
 	# except Vilepawn itself.
-	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 3058) and CustomDuelOps.zone_id(duel, def_p, def_z) != 3058 \
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 3058) and tg_eff != 3058 \
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)) in CustomDuelOps.ARCHFIEND_IDS \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
 	# Elemental HERO Poison Rose (3272): "Your opponent can only target Elemental HERO Poison Rose for attacks."
 	# The shape is inverted relative to the entries above - it protects every OTHER monster its controller has, so
 	# the opponent is forced onto Poison Rose itself. Same structure and the same Skill Drain gate as 2907/3058.
-	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 3272) and CustomDuelOps.zone_id(duel, def_p, def_z) != 3272 \
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 3272) and tg_eff != 3272 \
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
 	# Spirit Message monster placed by Dark Sanctuary: cannot be targeted for attacks.
@@ -1660,7 +1671,7 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			return false
 	if (atk_p & 1) != (def_p & 1) and not CustomDuelOps.is_skill_drain_active(duel):
 		var tg_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
-		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
+		var tg_id: int = tg_eff # resolved at the top of this function: the defender may be a copier
 		# The Winged Dragon of Ra - Sphere Mode (2503): "Your opponent cannot target this card for attacks or by card effects."
 		if tg_id == 2503 and CustomDuelOps.is_face_up(duel, def_p, def_z):
 			return false
@@ -1683,7 +1694,7 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			if mc_z >= 0 and mc_z < 5:
 				return false
 	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2604) \
-			and CustomDuelOps.zone_id(duel, def_p, def_z) != 2603:
+			and tg_eff != 2603:
 		for z in 5:
 			if CustomDuelOps.zone_idx(duel, def_p, z) != 0 and CustomDuelOps.zone_id(duel, def_p, z) == 2603:
 				# the Glasses only count as a Spell/Trap in the back row
@@ -1704,6 +1715,12 @@ static func hand_limit(duel, p: int) -> int:
 static func battle_damage_blocked(duel, p: int, z: int) -> bool:
 	if z < 0 or z >= 5:
 		return false
+	# TIER 1: a copied protection clause is the copied card's. Yubel (3230) and its two evolutions are the only cards
+	# with this sentence, and a copier of one of them is protected by it - the helpers below read the zone's own id.
+	var bd_eff: int = CustomLegendary.copied_effect_cid(duel, p & 1, CustomDuelOps.zone_id(duel, p & 1, z), CustomDuelOps.LOC_FIELD_MONSTER, z)
+	if bd_eff != CustomDuelOps.zone_id(duel, p & 1, z) and bd_eff in CustomDuelOps.YUBEL_BATTLE_IDS \
+			and CustomDuelOps.is_face_up(duel, p & 1, z) and not CustomDuelOps.is_skill_drain_active(duel):
+		return true
 	if bool(CustomDuelOps.zflags(duel, p & 1, z).get("no_battle_dmg_to_controller", false)):
 		return true
 	# Destiny HERO - Dreadmaster (3916) clause 2, the damage half: "you take no battle damage from battles
@@ -1717,6 +1734,9 @@ static func battle_damage_blocked(duel, p: int, z: int) -> bool:
 
 static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# TIER 1: the clause this site enforces is the COPIED card's when the zone holds a binding. Resolve the id
+	# this site dispatches on through CustomLegendary.copied_effect_cid before asking anything about it.
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	var zf: Dictionary = CustomDuelOps.zflags(duel, p & 1, z)
 	if int(zf.get("cannot_direct_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return false
@@ -1751,6 +1771,9 @@ static func has_pierce(duel, p: int, z: int, cid := -1) -> bool:
 	if int(CustomDuelOps.pflags(duel, p & 1).get("piercing_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return true
 	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# TIER 1: the clause this site enforces is the COPIED card's when the zone holds a binding. Resolve the id
+	# this site dispatches on through CustomLegendary.copied_effect_cid before asking anything about it.
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	# Dragon's Rage (2745): los monstruos Dragon del jugador perforan mientras la trampa siga boca arriba.
 	if CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, z)) == 1 and CustomDuelOps.has_faceup_id(duel, p, 2745):
 		return true
@@ -1759,6 +1782,9 @@ static func has_pierce(duel, p: int, z: int, cid := -1) -> bool:
 
 static func max_attacks(duel, p: int, z: int, cid := -1) -> int:
 	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# TIER 1: the clause this site enforces is the COPIED card's when the zone holds a binding. Resolve the id
+	# this site dispatches on through CustomLegendary.copied_effect_cid before asking anything about it.
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	var granted: int = int(CustomDuelOps.zflags(duel, p & 1, z).get("max_attacks", 0))
 	return maxi(maxi(CustomEffectsMonsters1.max_attacks(duel, p, z, id), CustomEffectsMonsters2.max_attacks(duel, p, z, id)), granted)
 
