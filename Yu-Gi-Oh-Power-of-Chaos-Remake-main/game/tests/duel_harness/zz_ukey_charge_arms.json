@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "UKEY-CONTROL the same cell with one bogus scenario key: the charge must land on THIS cell",
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "native_destroy",
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000
+   },
+   "role": "control",
+   "zz_bogus_key_nothing_reads": 1
+  },
+  {
+   "name": "UKEY-CLEAN the same cell with no bogus key: must stay GREEN beside the control",
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "native_destroy",
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}
