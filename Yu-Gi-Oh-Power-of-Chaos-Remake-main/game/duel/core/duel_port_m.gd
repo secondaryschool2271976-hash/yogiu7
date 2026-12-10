@@ -1388,6 +1388,7 @@ func f574420(p: int) -> int:
 				if p != defender: _m_damage_trigger(p, defender, source, target, p, own_damage, true)
 				if effect_card_id(m.u16(0xa114c6 + p * 12)) == 0x2da and s16(f5451f0(p, source)) != -1 and other_prevent == 0: f54ef90(1 - p, own_damage)
 				CustomCardEffects.on_battle_damage(self, defender, target, p, own_damage)
+				CustomDuelOps._guardian_slime_after_damage(self, p) # Guardian Slime (2588): "If you take battle damage"
 			m.set_u8(0xa133f4, 1)
 			return 0
 		1:
@@ -1401,6 +1402,7 @@ func f574420(p: int) -> int:
 				if p != defender: _m_damage_trigger(p, defender, source, target, defender, other_damage, false)
 				if effect_card_id(m.u16(0xa114d2 - p * 12)) == 0x2da and s16(f5451f0(defender, target)) != -1 and own_prevent == 0: f54ef90(1 - defender, other_damage)
 				CustomCardEffects.on_battle_damage(self, p, source, defender, other_damage, (flags & 4) != 0) # flags & 4 = direct attack
+				CustomDuelOps._guardian_slime_after_damage(self, defender) # Guardian Slime (2588): "If you take battle damage"
 			m.set_u8(0xa133f4, 3)
 			return 0
 		10:

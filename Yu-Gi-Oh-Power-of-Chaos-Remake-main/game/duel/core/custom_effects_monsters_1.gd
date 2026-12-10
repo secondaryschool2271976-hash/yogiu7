@@ -2763,7 +2763,7 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, true)
 		2588: # Guardian Slime: sent from hand or field to GY -> add Ra S/T
 			if (from_loc < 11 or from_loc == CustomDuelOps.LOC_HAND) and CustomDuelOps.can_hopt(duel, p, 2588, 2):
-				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2507, 2517, 2604, 2652, 2659], true, func(si: int) -> void:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2507, 2517, 2610, 2652, 3407], true, func(si: int) -> void:
 					CustomDuelOps.mark_hopt(duel, p, 2588, 2)
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, si), true)
 static func on_draw(duel, draw_p: int, count: int) -> void:

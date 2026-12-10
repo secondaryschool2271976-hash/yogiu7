@@ -387,8 +387,10 @@ func f5a2990(p: int) -> int:
 			f578540(m.u8(b) >> 6 & 1 ^ other, dmg_b, a, b)
 			if dmg_a > 0:
 				CustomCardEffects.on_battle_damage(self, other, _jt_def(), m.u8(a) >> 6 & 1 ^ p, dmg_a)
+				CustomDuelOps._guardian_slime_after_damage(self, m.u8(a) >> 6 & 1 ^ p)
 			if dmg_b > 0:
 				CustomCardEffects.on_battle_damage(self, p, _jt_atk(), m.u8(b) >> 6 & 1 ^ other, dmg_b, (m.u32(_JT_B) & 4) != 0)
+				CustomDuelOps._guardian_slime_after_damage(self, m.u8(b) >> 6 & 1 ^ other)
 			f579890()
 		2: f59d090()
 		10: f5bcf40(other, 0x39)
