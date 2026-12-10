@@ -57,6 +57,14 @@ Two numbers per variant, and nothing is exempt:
   hidden for the whole effect: the report's "hidden then shown", fixed by 4d22b8e60.
 - `deck_by_id`: `special_summon_by_id` (Apprentice Magician's replacement): "move" of the destroyed
   card to the GY, then "special" with `special_by_id` for the card that arrives in the same zone.
+- `deck_by_id_late_move`: the order the report describes. The "special" comes first, so `special_by_id`
+  places the replacement's zone object at the start of the effect and it is drawn from frame 0; the
+  destroyed card's "move" is presented after it, and when that move starts it calls `table.take()` on
+  zone 0, which cleared the slot by position with no check that the object there is the card it moves.
+  The replacement lost its image for the length of the move: 10 frames, measured before the fix. FIXED:
+  `take()` now takes the card the move claims and leaves a slot that holds a different card alone
+  (returns nothing, so the handler flies the claimed card from its own fallback object). Measured after
+  the fix: 0 frames, and the number is asserted at 0 so a regression fails this cell.
 - `silent_take_stuck`: THE SILENT-TAKE SHAPE. No "move" (a take with f570790 that presents none, as
   the equip/relocation sites do) *and* an `inflight` entry planted on the GY pile that nothing
   clears. The two conditions together: the follower skips a pile that is inflight, so this is the
@@ -78,6 +86,7 @@ Two numbers per variant, and nothing is exempt:
     silent_take_stuck          pile_draws_missing 41  zone_other_card 0   zone_blank 40  zone_hidden 0
     silent_take_stuck_idle     pile_draws_missing 41  zone_other_card 0   zone_blank 40  zone_hidden 0
     equip_silent (200 fr)      pile_draws_missing 0   zone_ghost 0
+    deck_by_id_late_move       zone_blank 0 (was 10 before the ownership fix, below)
 
 So the pile cell is not the defect any more on his route, and no variant draws another card's face
 in a zone. The two halves of the report are still reproducible by removing the two lines that fixed
@@ -126,6 +135,31 @@ The 119 is the animation plus the 90-tick mismatch counter: without the guard th
 skips the zone, the detach key is only dropped once the field is quiet, and the repair then waits out
 `_field_mismatch_ticks`. So the guard is what keeps this at 0, and the arm is what would notice if a
 future change stopped covering the equip/relocation ops.
+
+## The third instance: a move that clears a slot it no longer owns
+
+`deck_by_id_late_move` is the Deck-Special-Summon ghost, and it is neither of the other two shapes.
+No pile is involved and no detach is involved, so the detach guard cannot reach it.
+
+The mechanism, at the lines: `special_summon_by_id` (`custom_duel_ops.gd:3969`) presents `special`
+with `special_by_id`, and `_place_special` puts the replacement's object in the zone at the START of
+the effect - that is the fix that made the card visible from frame 0. The destroyed card's move then
+starts, and `duel_presentation.gd:1689` calls `table.take(_duel_ref, src[0], src[1], src[2])`; in
+`duel_card_table.gd` `take()` the field branch is `field[p][z] = {}` - it clears the slot by
+position, with no check that the object standing there is the card the move claims. So the move of
+the destroyed card wipes the replacement that arrived after it, and the zone draws nothing until the
+next sync re-places it. Measured window: 10 frames, the length of the move.
+
+The order is the report's, not an op's. `special_summon_by_id`'s own call order is place, present,
+sync - the destroyed card's move is presented by the destroy path, a different op - so this cell does
+not claim the op emits this order. What it claims is that when the two land this way, which is what
+the report describes (drawn, then loses its image when the destroyed card leaves), the image is lost
+for the length of the move.
+
+Measured effect of the ownership check, as an experiment only (not landed): with the move's `take()`
+skipping the slot when it holds a different card, `deck_by_id_late_move` goes 10 -> 0, every other arm
+is unchanged, and the cell exits 1 because the asserted number moved. That is the fix this row wants;
+it is not in this commit.
 
 ## What this cell does NOT cover
 

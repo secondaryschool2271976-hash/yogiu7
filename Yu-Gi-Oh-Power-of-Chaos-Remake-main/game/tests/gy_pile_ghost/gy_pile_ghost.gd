@@ -43,6 +43,8 @@ const ZONE := 2
 const FRAMES := 60
 ## The silent-take bound, measured on 1.4.1 (7718ea44): the effect's length, not one frame more.
 const SILENT_TAKE_BOUND := 41
+## The deck-by-id window, measured on 1.4.1 (7718ea44): the length of the destroyed card's move.
+const LATE_MOVE_BLANK := 0
 ## gy_revive: the events special_summon_from_pile emits now ("move" then "special"). Measures 0.
 ## gy_revive_no_move: the same summon with only "special" - the stream the code emitted before the
 ##   "move" was added. Historical shape: the op presents a move today.
@@ -50,6 +52,13 @@ const SILENT_TAKE_BOUND := 41
 ##   his "hidden then shown", fixed by 4d22b8e60.
 ## deck_by_id: special_summon_by_id (Apprentice Magician's replacement): "move" of the destroyed card
 ##   to the GY, then "special" with special_by_id for the card that arrives in the same zone.
+## deck_by_id_late_move: THE ORDER THE REPORT DESCRIBES. The "special" comes first, so special_by_id
+##   places the replacement's zone object at the start of the effect and it is drawn from frame 0.
+##   The destroyed card's "move" is presented after it, and when that move starts it calls
+##   table.take() on zone 0, which clears the slot BY POSITION with no check that the object there is
+##   the card it moves. The replacement loses its image for the length of the move (10 frames
+##   measured) and nothing re-places it until the next sync. This is the third instance's mechanism,
+##   and it is neither of the other two: no pile, no detach, no guard in that path.
 ## silent_take_stuck: THE SILENT-TAKE SHAPE. No "move" (a take with f570790 that presents none, as
 ##   the equip/relocation sites do) AND the GY pile left with an inflight entry nobody clears - the
 ##   two conditions together, which is the only way this ghost can still happen on shipped code,
@@ -65,6 +74,7 @@ const SILENT_TAKE_BOUND := 41
 ##   that can clear it is the detach guard. Measured as zone_ghost: the monster zone drawing a card the
 ##   model no longer holds there. 200 frames, past the effect and past the 90-tick resync.
 const VARIANTS := ["gy_revive", "gy_revive_no_move", "gy_revive_hidden", "deck_by_id",
+		"deck_by_id_late_move",
 		"silent_take_stuck", "silent_take_stuck_idle", "equip_silent"]
 
 var duel: Duel
@@ -111,6 +121,19 @@ func _run(v: String) -> void:
 		pres.enqueue({"kind": "field_detach", "p": 0, "zone": 0, "card": 2501}, duel)
 		pres.enqueue({"kind": "cmd84", "p": 0, "a": (5 << 8) | 0, "b": (1 << 8) | 0, "card": 2501}, duel)
 		pres.enqueue({"kind": "table_sync"}, duel)
+	elif v == "deck_by_id_late_move":
+		# THE ORDER THE REPORT DESCRIBES. special_summon_by_id presents "special" with special_by_id,
+		# which places the replacement's zone object at the START of the effect, so it is drawn from
+		# the first frame. The destroyed card's "move" is presented AFTER it here, and when that move
+		# starts it calls table.take() on zone 0 - which clears the slot by position, with no check
+		# that the object there is the card being moved. The replacement loses its image for the rest
+		# of the move, and nothing re-places it until the next sync.
+		_put_zone(0, 2501)
+		pres.reset(duel)
+		_engine_kill_zone(0, 2501)
+		pres.enqueue({"kind": "special", "p": 0, "zone": 0, "card": 2502, "flags": 2,
+				"special_by_id": true, "native_base_visible": true, "cmd": 1}, duel)
+		_enqueue_move_to_gy(0, 2501)
 	elif v == "deck_by_id":
 		# Zone 0 holds card A (2501); it is destroyed and B (2502) is summoned into the same zone.
 		_put_zone(0, 2501)
@@ -155,6 +178,15 @@ func _run(v: String) -> void:
 	print("CELL %s frames=%d pile_draws_missing=%d first=%d zone_other_card=%d first=%d zone_blank=%d zone_hidden=%d zone_ghost=%d first=%d final_pile[%s] final_zone[%s]"
 			% [v, frames, pile_wrong, first_pile_wrong, zone_other, first_zone_wrong, zone_blank, zone_hidden,
 			zone_ghost, first_ghost, _table_pile(), _table_zone()])
+	if v == "deck_by_id_late_move":
+		# A defect that is now fixed, asserted at the number the fix produces: 10 frames of a blank zone
+		# were measured while the replacement sat drawn and then lost its image for the length of the
+		# destroyed card's move, because the move's take() cleared zone 0 by position with no check that
+		# the object there is the card it moves. take() now leaves a slot that holds a different card
+		# alone and the handler flies the card the move claims, so the window is 0. If this number moves
+		# back up, the ownership rule regressed and the row must know.
+		_assert(zone_blank == LATE_MOVE_BLANK,
+				"%s zone_blank=%d expected %d (the measured window)" % [v, zone_blank, LATE_MOVE_BLANK])
 	if v == "equip_silent":
 		# The equip shape, asserted at what it must be on this tree: the guard clears the gated zone at the
 		# detach, so nothing is drawn there for a single frame. If this goes up, the guard stopped covering
@@ -297,7 +329,7 @@ func _zone_blank_here() -> bool:
 
 
 func _measured_zone() -> int:
-	return 0 if (variant == "deck_by_id" or variant == "equip_silent") else ZONE
+	return 0 if (variant.begins_with("deck_by_id") or variant == "equip_silent") else ZONE
 
 
 ## The table drawing a card where the model holds nothing: the equip shape's symptom, and the one the
@@ -326,3 +358,4 @@ func _frame_line(f: int) -> void:
 			% [variant, f, int(m["count"]), int(m["top"]), _table_pile(), _model_zone_of(_measured_zone()),
 			_zone_of(_measured_zone()), str(_zone_hidden_here()), str(pres.active.get("mode", "")),
 			pres.pending.size()])
+

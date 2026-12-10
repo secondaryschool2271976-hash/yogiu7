@@ -1718,7 +1718,7 @@ func _begin_objects() -> void:
 		if dst[1] in [12, 13, 14] or (game == "joey" and dst[1] == DuelMem.LOC_BANISH):
 			active["to_pos"] = pile_object_position(dst[0], dst[1], dst[2])
 		if active.get("instant", false): active["from_pos"] = active["to_pos"]
-		var obj := table.take(_duel_ref, src[0], src[1], src[2])
+		var obj := table.take(_duel_ref, src[0], src[1], src[2], int(active.get("card", -1)))
 		if obj.is_empty() or int(obj.get("card", -1)) < 0:
 			if int(active.get("card", -1)) in [-1, 0xffff] or (active.get("from_mailbox", false) and src[1] < 12):
 				# Sin objeto ni carta (salida repetida tras vaciar la zona): nada que mover.
