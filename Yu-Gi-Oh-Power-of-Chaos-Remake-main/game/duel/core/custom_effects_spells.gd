@@ -21,7 +21,20 @@ const IDS: Array[int] = [
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659, 3913, 3311,
 	3615, 3697, 3698, 3900, 3901, 3915, 3902, 3909, 3911, 3912,
-	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700
+	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700,
+	# TARGETED REGISTRATION (2026-12-10). 3798 Dark City at Midnight. Both of its printed clauses were already written
+	# in this file (clause 1 is dark_city_boost at the end of the file, clause 2 is the Main Phase search in
+	# can_activate and resolve) and neither could ever run: 3798 was in no IDS array, so handles() answered false and
+	# the router skipped the card before can_activate was ever asked. Measured before this line, tree f9d85b14, harness
+	# e8d32479 @17,278, display X11: "activate 3798 can:false" with the Field Spell face up in zone 10.
+	# This entry is a TARGETED REGISTRATION and NOT a fix of the predicate. handles() still under-reports eleven other
+	# implemented cards: 3184, 3187, 3202, 3235, 3248, 3250, 3267, 3269, 3654, 3704, 3797. They are named in
+	# todo-01M9FM3899DSZGTA08SBAFM65P. A registry repaired card by card drifts again, so the class fix is still owed.
+	# WHAT THIS REGISTRATION DOES NOT BUY: clause 3 of the same card - "If this card is destroyed: You can Special
+	# Summon 1 'Destiny HERO' monster from your Deck (this is treated as a Special Summon with 'Clock Tower Prison')" -
+	# is NOT implemented. on_field_spell_destroyed below is still an empty dispatcher, so a destroyed Dark City summons
+	# nothing. Clauses 1 and 2 are reachable from this line; clause 3 is a separate gap and the card is not complete.
+	3798
 ]
 
 
@@ -690,6 +703,35 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return not _dc_targets(duel, p).is_empty()
 	if cid == 3700: # Dark Fusion: a Fiend Fusion in the Extra Deck whose materials are in my hand or on my field
 		return not _df_targets(duel, p).is_empty()
+	if cid == 3798: # Dark City at Midnight, clause 2
+		# PRINTED: "You can only use each of the following effects of 'Dark City at Midnight' once per turn. During
+		# your Main Phase, if this card was activated this turn: You can add 1 'Destiny HERO' monster or 1 card that
+		# mentions a 'Destiny HERO' monster by name from your Deck to your hand."
+		# THREE LOCATIONS, three answers, and the face-down one is why this block is not a single return:
+		#  - from the hand, playing the card: legal, no condition of its own. The activation is recorded in resolve.
+		#  - face-down in the Field Zone, the activation of a Set Field Spell: also an ACTIVATION, so also legal. A
+		#    refusal here would stop a Set Field Spell from being flipped at all (2680 records the same shape).
+		#  - face-up in the Field Zone: the effect, which needs its own Main Phase, the activation record, the
+		#    once-per-turn, and a legal card in the Deck.
+		if loc == CustomDuelOps.LOC_HAND:
+			return true
+		if loc != CustomDuelOps.LOC_FIELD_SPELL and loc != CustomDuelOps.LOC_FIELD_ST:
+			return false
+		if z != 10:
+			return false
+		if not CustomDuelOps.is_face_up(duel, p, z):
+			return true
+		if CustomDuelOps.turn_player(duel) != p:
+			return false
+		if CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M1 and CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M2:
+			return false
+		# "if this card was activated this turn": the record resolve writes, keyed on the turn number so it expires by
+		# itself. Without it a copy that has been face-up since an earlier turn could search on every one of its turns.
+		if int(CustomDuelOps.pflags(duel, p).get("darkcity_activated_turn", -1)) != t:
+			return false
+		if not CustomDuelOps.can_opt(duel, p, 3798, 0):
+			return false
+		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, _dc_midnight_pred(), true) >= 0
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -1300,6 +1342,28 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3295: # Neos Fusion: send the two materials from hand, Deck or field to the GY, then Special Summon it
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _nf_sources(d, p, CustomDuelOps.raw_id(d, idx)).size() == 2, true, func(fi: int) -> void:
 			_nf_fuse(duel, p, fi))
+		return true
+	if cid == 3798: # Dark City at Midnight
+		# Clause 2's condition is "if this card was activated this turn", and THIS is where that record is written.
+		# The card's own activation reaches resolve with loc = LOC_HAND: duel_port_f.gd builds cloc from the chain
+		# entry's zone (11 -> LOC_HAND) and passes z = -1. The activation of a SET Field Spell reaches it with the card
+		# already in the Field Zone and the record not yet written. Both are activations, so both write the record and
+		# neither searches; only the face-up effect, which needs the record already set, runs the search. Reading the
+		# record instead of the loc is what makes the flip case right, and it is also what makes the condition the
+		# card prints rather than a guess about which call site this is.
+		if loc == CustomDuelOps.LOC_HAND:
+			CustomDuelOps.set_pflag_net(duel, p, "darkcity_activated_turn", t)
+			return true
+		if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
+			if int(CustomDuelOps.pflags(duel, p).get("darkcity_activated_turn", -1)) != t:
+				CustomDuelOps.set_pflag_net(duel, p, "darkcity_activated_turn", t)
+				return true
+			CustomDuelOps.mark_opt(duel, p, 3798, 0)
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, _dc_midnight_pred(), true, func(dc_i: int) -> void:
+				if dc_i < 0:
+					return
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, dc_i)
+				CustomDuelOps.shuffle_deck(duel, p))
 		return true
 	match cid:
 		1532: # Skull Lair: elige el monstruo a destruir; su Nivel N = monstruos a desterrar del Cementerio
@@ -4149,3 +4213,34 @@ static func dark_city_boost(duel, p: int, z: int, cid: int) -> void:
 		var idx: int = CustomDuelOps.zone_idx(duel, p & 1, mz)
 		if idx != 0 and CustomDuelOps.is_face_up(duel, p & 1, mz) and CustomDuelOps.monster_race(duel, idx) == 15:
 			CustomDuelOps.add_stat_mod(duel, p & 1, mz, 300, 0, false)
+
+
+## Dark City at Midnight (3798), clause 2: "add 1 'Destiny HERO' monster or 1 card that mentions a 'Destiny HERO'
+## monster by name from your Deck to your hand".
+## THE MONSTER HALF IS THE ARCHETYPE BY PRINTED NAME - name_matches "destiny hero", the test 3258 Dangerous uses -
+## and NOT ExtraCardEffects.DESTINY_HERO_IDS. That list holds 16 of the 20 printed members and omits 3207 Denier,
+## 3208 Doom Overlord, 3704 Double Dude and 3709 Drawhand, so a search built on it would refuse four real targets
+## while looking like an archetype test. Measured 2026-12-10 over the 891 rows of assets/cards/extra_cards.json.
+## THE MENTIONS HALF IS A CURATED TABLE, because this tree has no card-text lookup (the same reason 3232 Spirit of
+## Yubel carries YUBEL_SPELLTRAP_IDS instead of searching text). MEASURED 2026-12-10 over the same 891 rows: looking
+## for every printed "Destiny HERO - ..." name inside every English description returns exactly two cards - 3687
+## Destiny HERO - Dreadnought Master, which is an Extra Deck Fusion and can never be searched from the Deck, and
+## 3797 Clock Tower Prison, whose text Special Summons "Destiny HERO - Dreadmaster" (3916) BY NAME. So this table is
+## one id long today and is the whole of that half; a card that names a Destiny HERO ships its id here, nothing else.
+const DESTINY_HERO_MENTION_IDS := [3797]
+
+
+## The Deck card Dark City at Midnight's clause 2 may add: a "Destiny HERO" monster, or a card whose text names one.
+## The Extra Deck is excluded on the monster half because a Fusion Monster cannot be added from the Deck, and the
+## pile this predicate is used on is the Deck - the exclusion is stated rather than left to the pile. One predicate
+## for the offer and for the pick, so a card the gate can offer cannot be one the pick then refuses.
+static func _dc_midnight_pred() -> Callable:
+	return func(d, idx, _s) -> bool:
+		if idx == 0:
+			return false
+		if CustomDuelOps.is_monster(d, idx):
+			if CustomDuelOps.is_extra_deck_monster(d, idx):
+				return false
+			if CustomDuelOps.name_matches(d, idx, "destiny hero"):
+				return true
+		return CustomDuelOps.raw_id(d, idx) in DESTINY_HERO_MENTION_IDS
