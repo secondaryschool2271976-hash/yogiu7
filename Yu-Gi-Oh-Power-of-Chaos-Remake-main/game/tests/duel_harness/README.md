@@ -2698,9 +2698,10 @@ from scratch. One line each: what it asserts, why it is red, what closes it. A r
   its control and is green today with `[[1547,1003,2984]] rows=3`.
 - `zz_anki_3248_add.json` cell 2 of 3: asserts 3697 leaves the hand and enters the deck; measured the other way on every tree
   tried. Recorded in NOTES 11.93.3. Undiagnosed - two suspects, no verdict, so nothing closes it yet.
-- `zz_3900_cost_window.json`: RED for instrumentation, not behaviour - it declares a `hand_exact` key this harness does not have,
-  so its board is partly ignored and its own guard prints "UNDECLARED GUARD: 1 guard past the declared expect_guards=0". Closes
-  when the cell is re-cut to keys this harness knows.
+- `zz_3900_cost_window.json`: CLOSED 2026-12-10 - it was RED for instrumentation, not behaviour, because it declared a
+  `hand_exact` key this harness did not have, so its board was partly ignored and its own guard printed "UNDECLARED GUARD: 1
+  guard past the declared expect_guards=0". `hand_exact` is now a KNOWN_KEY (see the section on it below) and the cell is green
+  with the seed in.
 - `res://tests/mode_screen_layout_cell.tscn`: 8 failed - the back button starts above the panel bottom for yugi/kaiba/joey in both
   the design and phone layouts, and joey's rows spill -26 past the cut panel's bottom edge. Reproduced with `duel_mode_screen.gd`
   reverted to its pre-patch blob, so it is not from the footer-band or difficulty-label work. Has its own row; nothing here fixes it.
