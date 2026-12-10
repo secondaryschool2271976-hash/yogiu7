@@ -197,3 +197,28 @@ Two corollaries.
 - The failure mode is silent on the verdict line: the cells still print GREEN while the errors pile
   up on stderr, so grep the log for `SCRIPT ERROR` before believing any cell line. A cascade of
   `Nonexistent ... constructor` in files you did not edit means the cache, not the patch.
+
+## 10. A hand-activated Spell carries neither slot key, on either engine (2026-12-10)
+
+Chasing why `custom_effects_spells.gd:2405` (2918 Double Spell) reads a key that is absent: the answer is that
+the hand Spell route writes NO slot key at all, on either engine, so a `pile_i`/`hand_slot` guard there can
+never fire. Code read on `38726519`, no cell.
+
+- The hand menu arm `duel_port_f.gd:187` is gated `ctype(index) < 0x15`. Traps are `0x15` and Spells `0x16`
+  (`custom_duel_ops.gd:1145-1150`), so that arm is monsters-only - and it is the one that writes
+  `{"hand_slot": z}` at `duel_port_f.gd:195`. A hand-activated Spell never comes through it.
+- A hand-activated Spell enters resolution through the chain-entry arm at `duel_port_f.gd:1652` (joey twin
+  `joey_port_w.gd:648`). It computes `cloc = LOC_HAND` for `cz == 11`, builds
+  `cctx = CustomCardEffects.build_core_ctx(self, entry, cprev, 1 if cz == 11 else 0)`, and calls
+  `resolve_chain_link(self, cp, raw_id, cloc, cz if cz <= 10 else -1, cctx)`.
+- `build_core_ctx` (`custom_card_effects.gd:151-157`) writes `"hand": hand` - a 0/1 FLAG - plus `event`,
+  `other`, `target_*`, `chain_*`, `destroyed_*`. No `hand_slot`, no `pile_i`. `build_joey_ctx` is the same
+  shape.
+- The only product arms that write a slot key are `duel_port_f.gd:195` (hand, `hand_slot`, monsters only),
+  `joey_port_w.gd:138` (hand, `pile_i`), `duel_port_f.gd:105` and `joey_port_w.gd:49` (GY, `pile_i`), and
+  `custom_duel_ops.gd:5397`, which is dead: `NET_HAND_ACT_REPLAY := false` at `custom_duel_ops.gd:5357`.
+
+So a guard keyed on `pile_i` or `hand_slot` under `loc == LOC_HAND` is dead code on the player route,
+including the `sr_hand` half of the 3013 fix - 3013's measured effect came from its GRAVE half, which reads
+`pile_i` on a route that does write it. The harness act kind writes `ctx["pile_i"]` itself
+(`duel_harness.gd:6067`), which is why a harness cell can prove such a guard and cannot prove the route.
