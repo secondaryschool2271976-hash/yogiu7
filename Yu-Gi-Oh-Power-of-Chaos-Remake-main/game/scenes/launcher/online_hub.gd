@@ -4124,6 +4124,13 @@ var _live_list: VBoxContainer
 var _live_note: Label
 var _live_asked_at := 0
 var _live_got_reply := false
+## The screen the watch button opens. It is the same viewer that can be launched by hand
+## (`godot --path game res://scenes/duel/spectate_view.tscn -- --url= --code=`), so a live match looks
+## the same whether it was reached from the hub or from a terminal.
+const SPECTATE_VIEW_SCENE := "res://scenes/duel/spectate_view.tscn"
+## The viewer that is on screen right now, if any. One at a time: a second press while a board is open
+## would stack a second socket on the same room.
+var _spectator_view: Control = null
 
 
 func _tab_label(tab: String) -> String:
@@ -4386,9 +4393,52 @@ func _live_row(m: Variant) -> Control:
 	b.text = _t("live_watch")
 	b.custom_minimum_size = Vector2(112, 40)
 	b.add_theme_font_size_override("font_size", 14)
-	b.disabled = true
+	# The code is the relay's own, taken from the row and not rebuilt here: pressing the button
+	# attaches this client to that room as an observer and shows the board.
+	b.pressed.connect(_on_watch_pressed.bind(str(d.get("code", ""))))
 	row.add_child(b)
 	return box
+
+
+## Watching a match is the relay's own spectator path, not a second list: the code comes from the
+## watch_list row, the url is the relay this client already talks to, and the screen that follows is the
+## viewer in scenes/duel/spectate_view.gd. Until now the button was disabled with no handler, so the row
+## promised "watch" and nothing could happen.
+func _on_watch_pressed(code: String) -> void:
+	var clean: String = code.strip_edges()
+	if clean == "":
+		_set_hub_status(_t("live_offline"))
+		return
+	if is_instance_valid(_spectator_view):
+		# One board at a time. A second press would open a second socket on the same room and leave the
+		# first one attached with nobody looking at it.
+		return
+	var url: String = Lan.normalize_relay_url(Online.server_url)
+	if url == "":
+		_set_hub_status(_t("live_offline"))
+		return
+	var view: Control = load(SPECTATE_VIEW_SCENE).instantiate()
+	# Called before the node enters the tree, so _ready() builds the client with the room already set
+	# instead of reading a command line that is not there.
+	view.call("open_match", url, clean, Online.display_name)
+	view.connect("exit_requested", _close_spectator_view)
+	_spectator_view = view
+	add_child(view)
+	# The viewer draws in this layer, so the hub has to get out of the way rather than sit underneath it.
+	_hub_panel.hide()
+	_backdrop.hide()
+
+
+## Back from the board. The hub was hidden, not rebuilt, so it comes back on the tab it was left on. The
+## viewer is freed, which closes its socket: a spectator that keeps its seat after leaving the screen
+## keeps the host's emitter running for nobody.
+func _close_spectator_view() -> void:
+	if is_instance_valid(_spectator_view):
+		_spectator_view.queue_free()
+	_spectator_view = null
+	_backdrop.show()
+	_hub_panel.show()
+	_refresh_live_list()
 
 
 # --- Tab: settings, two permissions -------------------------------------

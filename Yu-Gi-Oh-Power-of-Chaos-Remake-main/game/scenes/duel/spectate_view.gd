@@ -39,10 +39,17 @@ extends Control
 const ZONES := 11
 const MONSTER_ZONES := 5
 
+## Pedido de volver: solo lo emite el boton que existe cuando el visor se abre desde dentro de la app
+## (el boton "ver" del hub). Lanzado desde la linea de comandos no hay a donde volver.
+signal exit_requested
+
 var _client: SpectateClient
 var _url := ""
 var _code := ""
 var _display_name := ""
+## true cuando la escena la instancia la app con la sala ya elegida (open_match). Es lo unico que
+## enciende el boton de volver: una prueba lanzada por linea de comandos no debe tenerlo.
+var _in_app := false
 var _shot_path := ""
 var _shot_after_ms := 2500
 ## Tamano de lienzo pedido por una prueba (--size=720x1280). Vacio: el del proyecto.
@@ -65,6 +72,16 @@ var _captions: Array = [[], []]
 ## Tamano base de la leyenda de cada jugador, el que fija _fit_slots. Una leyenda puede bajarlo para
 ## que una palabra larga quepa entera, pero la fila de numeros se coloca siempre con este.
 var _font_size: Array = [10, 10]
+
+
+## Abre una sala concreta desde dentro de la app. Se llama ANTES de anadir la escena al arbol, para que
+## _ready() construya el cliente con la sala ya puesta en vez de leer una linea de comandos que no existe.
+func open_match(relay_url: String, room_code: String, display_name: String) -> void:
+	_url = relay_url
+	_code = room_code
+	if display_name.strip_edges() != "":
+		_display_name = display_name
+	_in_app = true
 
 
 func _ready() -> void:
@@ -137,6 +154,13 @@ func _build_ui() -> void:
 
 	var top := HBoxContainer.new()
 	column.add_child(top)
+	if _in_app:
+		var back := Button.new()
+		back.name = "Back"
+		back.text = _tr("رجوع", "Volver", "Back")
+		back.custom_minimum_size = Vector2(96, 44)
+		back.pressed.connect(func() -> void: exit_requested.emit())
+		top.add_child(back)
 	_title = Label.new()
 	_title.text = _tr("مباراة مباشرة", "Partida en directo", "Live match")
 	_title.add_theme_font_size_override("font_size", 22)
