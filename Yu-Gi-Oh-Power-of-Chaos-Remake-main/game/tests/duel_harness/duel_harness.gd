@@ -196,6 +196,15 @@ var _no_delta_keys: Array[String] = []
 var _pre_step: Dictionary = {}
 var _step_moved: int = 0
 var _sc_unmeasured_nodelta: bool = false
+## ABSENCE (2026-12-10): a cell whose claim is an ABSENCE ("cannot be Normal Summoned", "is not a Blue-Eyes") has no
+## delta in the passing direction - when it is right nothing in the state moves, so the no-delta rule would file it as
+## UNMEASURED forever, and a card's negative clauses would drown the unmeasured count. It gets its own bucket, and the
+## entry requirement is that the cell NAMES ITS RED WITNESS: the arm or the run that shows it goes red when the
+## predicate matches. No witness, no bucket - it stays unmeasured, so this cannot launder a blind cell.
+var _absence_cells: Dictionary = {}
+var _absence_order: Array = []
+var _absence_this_cell: String = ""
+var _sc_absence: int = 0
 ## AUTO-ANSWERED PROMPTS. A prompt that opened while the cell declared no answer was answered by the ENGINE, and a cell
 ## that meant to declare a pick and forgot is then green on a choice nobody made (zz_levelup_pick: nine cells named
 ## "the player picks X", not one declaring a pick). One line per such prompt, with the cell name, and a trailer count.
@@ -406,7 +415,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2303,6 +2312,7 @@ func _run() -> void:
 	var _file_fail0: int = 0
 	var _file_scfail0: int = 0
 	var _file_ended: Array[String] = []
+	var _file_abs0: int = 0
 	_self_identity()
 	# LOAD-TIME VOCABULARY CHECK. A malformed expect field used to crash inside a prompt hook at run time, and a
 	# hook that dies disables the assertion while the effect under test runs anyway - a false green with extra
@@ -2407,13 +2417,14 @@ func _run() -> void:
 			var _f_here: String = str(_file_of[mini(_sc_idx, _file_of.size() - 1)])
 			if _f_here != _file_now:
 				if _file_now != "":
-					print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d failure_events=%d" % [_file_now, int(_file_counts.get(_file_now, 0)), ran - _file_ran0, _sc_failed - _file_scfail0, failures - _file_fail0])
+					print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d failure_events=%d absence=%d%s" % [_file_now, int(_file_counts.get(_file_now, 0)), ran - _file_ran0, _sc_failed - _file_scfail0, failures - _file_fail0, _absence_order.size() - _file_abs0, "" if _absence_order.size() == _file_abs0 else " names=" + ",".join(_absence_order.slice(_file_abs0))])
 					_file_ended.append(_file_now)
 				print("== FILE START path=%s scenarios=%d (file %d of %d in this run)" % [_f_here, int(_file_counts.get(_f_here, 0)), _file_ended.size() + 1, _paths.size()])
 				_file_now = _f_here
 				_file_ran0 = ran
 				_file_fail0 = failures
 				_file_scfail0 = _sc_failed
+				_file_abs0 = _absence_order.size()
 		_sc_idx += 1
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
 			# Recorded, not just printed: a deliberate --only run must stay green, so the cells it filtered
@@ -2613,6 +2624,7 @@ func _run() -> void:
 		_step_moved = 0
 		_no_delta_keys.clear()
 		_sc_unmeasured_nodelta = false
+		_absence_this_cell = ""
 		var guard_before := guard_failures - _uk_guard
 		var asserted_before := _asserted
 		var _ga_before := guards_absorbed
@@ -2867,11 +2879,26 @@ func _run() -> void:
 			elif _covered:
 				print("  .. NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s); witnessed by mutation control '%s', which went RED on the same board" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys), _mut_twin])
 			else:
-				_sc_unmeasured = "every asserted key already held its expected value before the act (%d of %d: %s) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
-				_sc_unmeasured_nodelta = true
-				_sc_unmeasured_count += 1
-				_unmeasured_cells.append(_sc_name)
-				print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
+				var _abs_w: String = str(sc.get("red_witness", "")).strip_edges()
+				if bool(sc.get("absence", false)) and _abs_w != "":
+					# An absence claim is RIGHT when nothing moves, so "no delta" is its passing shape, not a hole. The
+					# witness is the price of the bucket: the cell names the arm or run that turns it red.
+					_absence_this_cell = _abs_w
+					_absence_cells[_sc_name] = _abs_w
+					_absence_order.append(_sc_name)
+					print("  .. ABSENCE '%s': the claim is an absence, so nothing moves when it is right (%d key(s): %s). RED WITNESS named by the cell: %s" % [_sc_name, _no_delta_keys.size(), ", ".join(_no_delta_keys), _abs_w])
+				elif bool(sc.get("absence", false)):
+					_sc_unmeasured = "declares an absence but names no red_witness, so there is no evidence it can go red when the predicate matches - an absence with no witness stays unmeasured"
+					_sc_unmeasured_nodelta = true
+					_sc_unmeasured_count += 1
+					_unmeasured_cells.append(_sc_name)
+					print("  == ABSENCE WITHOUT A WITNESS '%s': %s." % [_sc_name, _sc_unmeasured])
+				else:
+					_sc_unmeasured = "every asserted key already held its expected value before the act (%d of %d: %s) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
+					_sc_unmeasured_nodelta = true
+					_sc_unmeasured_count += 1
+					_unmeasured_cells.append(_sc_name)
+					print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
 		# ONE QUESTION, N PENDING WINDOWS (parent ruling 2026-12-10). _ask_optional_ui appends a queue entry on every
 		# caller frame while a question is unanswered, so one clause entry can queue 121 identical windows and each
 		# declared answer spends itself on the next copy. Counted by signature and PRINT-ONLY: a second identical
@@ -2984,6 +3011,9 @@ func _run() -> void:
 		elif _cell_role == "control":
 			_cell_bucket(_sc_name, "controls_broken")
 			_sc_role_control_broken += 1
+		elif _absence_this_cell != "":
+			_cell_bucket(_sc_name, "absence")
+			_sc_absence += 1
 		elif _sc_unmeasured != "":
 			_cell_bucket(_sc_name, "unmeasured")
 		elif _cell_red:
@@ -3016,6 +3046,8 @@ func _run() -> void:
 			_cell_verdict = "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)"
 		elif _cell_weak_reason != "" and not _cell_red:
 			_cell_verdict = "WEAK (asserted, but its own declaration says the claim cannot catch a defect: %s - not a pass, not a card finding)" % _cell_weak_reason
+		elif _absence_this_cell != "":
+			_cell_verdict = "ABSENCE (an absence claim, right when nothing moves; red witness named by the cell: %s - its own bucket, never counted as unmeasured and never a pass)" % _absence_this_cell
 		elif _sc_unmeasured != "":
 			_cell_verdict = ("UNMEASURED (%s - not a pass, not a card finding)" % _sc_unmeasured) if (_sc_unmeasured_instrument or _sc_unmeasured_nodelta) else ("UNMEASURED (the engine asked and nobody answered: %s - not a pass, not a card finding)" % _sc_unmeasured)
 		elif _ua_here > 0:
@@ -3060,7 +3092,7 @@ func _run() -> void:
 	# of six ok cells and one red. Both numbers are printed now, and the old phrase is kept so a grep still matches.
 	if not _file_of.is_empty():
 		if _file_now != "":
-			print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d failure_events=%d" % [_file_now, int(_file_counts.get(_file_now, 0)), ran - _file_ran0, _sc_failed - _file_scfail0, failures - _file_fail0])
+			print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d failure_events=%d absence=%d%s" % [_file_now, int(_file_counts.get(_file_now, 0)), ran - _file_ran0, _sc_failed - _file_scfail0, failures - _file_fail0, _absence_order.size() - _file_abs0, "" if _absence_order.size() == _file_abs0 else " names=" + ",".join(_absence_order.slice(_file_abs0))])
 			_file_ended.append(_file_now)
 		var _file_missing: Array[String] = []
 		for _fp in _paths:
@@ -3069,7 +3101,7 @@ func _run() -> void:
 		print("== GROUP SUMMARY files=%d ended=%d missing=%d%s" % [_paths.size(), _file_ended.size(), _file_missing.size(), "" if _file_missing.is_empty() else " :: a file with no FILE END above is a file this run did not finish, and its numbers are NOT part of this run's totals: " + ",".join(_file_missing)])
 	print("== CHUNK declared=%d executed=%d failure_events=%d failed_scenarios=%d not_run=%d%s" % [_declared, ran, failures, _sc_failed, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
 	if _file_of.is_empty():
-		print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d" % [path, _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures])
+		print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d absence=%d%s" % [path, _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures, _absence_order.size(), "" if _absence_order.is_empty() else " names=" + ",".join(_absence_order)])
 	else:
 		print("== FILE END GROUP paths=%d declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d (per-file numbers are on the FILE END path= lines above)" % [_paths.size(), _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures])
 	print("== %d scenarios, %d failed (failure_events=%d, failed_scenarios=%d: one cell can raise several events)" % [ran, _sc_failed, failures, _sc_failed])
@@ -3087,7 +3119,7 @@ func _run() -> void:
 	# UNMEASURED is a bucket too (the third state): it was counted in _cell_bucket and left out of this sum, so a
 	# run with one UNMEASURED cell printed CENSUS MISMATCH "1 cell landed in no bucket" - a counter that does not add up
 	# is the defect this whole lane is about, so it is in the sum.
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -3167,7 +3199,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
