@@ -1273,13 +1273,13 @@ func _draw_panel() -> void:
 	var reset_hot := _hover == "reset" or (_focused_row == _reset_row() and _save_choice == "reset")
 	_label_mid(_tr("بيانات الحفظ", "Partida", "Save data"), Vector2(r.position.x + 36, reset_box.get_center().y), 16, GOLD_LIGHT)
 	_round_rect(reset_box, Color(0.24, 0.04, 0.07), 7, GOLD if reset_hot else Color(GOLD, 0.35))
-	var reset_label := "Reset"
+	var reset_label := _tr("إعادة الضبط", "Reiniciar", "Reset")
 	_label_mid(reset_label, reset_box.get_center() - Vector2(_font.get_string_size(reset_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 2.0, 0), 15, GOLD_LIGHT)
 	if _pack_available():
 		var pack_box := _save_rect("pack")
 		var pack_hot := _hover == "pack" or (_focused_row == _reset_row() and _save_choice == "pack")
 		_round_rect(pack_box, STONE, 7, CYAN if pack_hot else Color(CYAN, 0.35))
-		var pack_label := "Import .pck"
+		var pack_label := _tr("استيراد .pck", "Importar .pck", "Import .pck")
 		_label_mid(pack_label, pack_box.get_center() - Vector2(_font.get_string_size(pack_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2.0, 0), 14, GOLD_LIGHT)
 	var export_box := _backup_rect("export_save")
 	var import_box := _backup_rect("import_save")
@@ -1361,7 +1361,8 @@ func option_values() -> Array:
 func backup_labels() -> Array:
 	return [_tr("حفظ الورق على جهازك", "Guardar al equipo", "Save cards to device"),
 		_tr("استرداد الورق من جهازك", "Cargar del equipo", "Load cards from device"),
-		"Import .ydc", "Export .ydc"]
+		_tr("استيراد .ydc", "Importar .ydc", "Import .ydc"),
+		_tr("تصدير .ydc", "Exportar .ydc", "Export .ydc")]
 
 
 ## Selector: valor centrado entre dos chevrones que indican que se puede cambiar.
