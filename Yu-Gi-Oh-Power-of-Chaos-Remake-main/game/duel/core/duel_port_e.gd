@@ -160,7 +160,7 @@ func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 	# the leave-field trigger fired for every destroy, the card's own controller's effect included. Read the source
 	# instead: the same variable resolve_chain_link sets and the same test destroy_zone's own call makes. The
 	# by_battle argument is left exactly as the branch now threads it; this change does not touch it.
-	CustomCardEffects.on_destroyed(self, p, raw_destroyed, by_battle, int(CustomDuelOps.state(self).get("effect_source_p", -1)) == 1 - p)
+	CustomCardEffects.on_destroyed(self, p, raw_destroyed, by_battle, int(CustomDuelOps.state(self).get("effect_source_p", -1)) == 1 - p, -1, z)
 	CustomCardEffects.on_sent_to_gy(self, p, raw_destroyed, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 	# sent_gy_this_turn must also see native field->GY sends (2988, 3139); the custom move routes append on their own.
 	CustomDuelOps.state(self)["sent_gy_this_turn"][p].append(raw_destroyed)

@@ -60,7 +60,7 @@ func f576960(info: int, mask: int, kind: int, flags: int) -> int:
 				var raw_id := cards.id_of(m.u16(JoeyMem.zone(q, z)) & 0xfff) & 0xffff
 				var was_set_facedown: bool = z >= 5 and (m.u8(JoeyMem.zone(q, z) + JoeyMem.Z_FLAGS) & 2) == 0
 				if f576b30(q, z, k, (int(side != q) + flags) & 0xffffffff, m.u16(info)) != 0 and (k == 0xe or k == 0xf):
-					CustomCardEffects.on_destroyed(self, q, raw_id, jb_by_battle, side != q)
+					CustomCardEffects.on_destroyed(self, q, raw_id, jb_by_battle, side != q, -1, z)
 					if k == 0xe:
 						CustomCardEffects.on_sent_to_gy(self, q, raw_id, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 						# Joey parity with f54de00: native sends must also register in sent_gy_this_turn (2988, 3139).

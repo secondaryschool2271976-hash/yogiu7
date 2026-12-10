@@ -1294,7 +1294,13 @@ static func on_banished(duel, p: int, cid: int, turn: int) -> void:
 	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2533), dre_run)
 
 
-static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
+static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1, z := -1) -> void:
+	# Field Spell destruction: one dispatcher, hung on the zone this hook was handed, so a Field Spell with a
+	# "if this card is destroyed" clause does not need a destruction path of its own. z is -1 for every caller
+	# that does not pass a zone, and a Field Spell can only be destroyed from the Field Zone, so nothing else
+	# reaches the branch. The battle call sites leave it at -1: a Field Spell is never battle-destroyed.
+	if z == CustomDuelOps.LOC_FIELD_SPELL:
+		CustomEffectsSpells.on_field_spell_destroyed(duel, p, cid, by_battle, opp_effect)
 	# Reverse of Neos (3311) triggers off a monster destruction, so the Spell layer gets the same event the monster
 	# tables do. Its own body decides whether the destroyed card is a "Neos" Fusion Monster.
 	CustomEffectsSpells.on_monster_destroyed(duel, p, cid)

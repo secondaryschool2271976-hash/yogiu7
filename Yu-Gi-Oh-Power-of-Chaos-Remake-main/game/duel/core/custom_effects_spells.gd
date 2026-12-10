@@ -4097,3 +4097,20 @@ static func _df_fuse(duel, p: int, fi: int) -> void:
 	# NET_FLAG_KEYS lists, set on the zone the monster actually landed in.
 	if df_z >= 0:
 		CustomDuelOps.set_zflag_net(duel, p, df_z, "untargetable_until_turn", CustomDuelOps.turn_number(duel))
+
+
+## Field Spell destruction dispatcher. Every Field Spell with a "if this card is destroyed" clause hangs here, so no
+## card owns a destruction path of its own.
+## CALLED WITH: duel; p = the controller of the destroyed card (0 or 1); cid = that card's raw id; by_battle = true
+## when a battle destroyed it; opp_effect = true when the opponent's effect did it.
+## WHAT IS TRUE AT THIS MOMENT, and the reason this note sits at the top: the destroyed card is NOT yet in the
+## GRAVEYARD (duel_port_e.gd records the same fact for its own hook) and its zone has NOT been cleared yet
+## (clear_zone_state runs after the hook in duel_port_e.gd). So an arm added here takes the card from cid, must not
+## look for itself in the GY, and must not read zone state that the clear is about to sweep.
+## WHO CALLS IT: CustomCardEffects.on_destroyed, when the zone it was given is LOC_FIELD_SPELL. Every destruction
+## route reaches that hook (custom destroy_zone through the engine primitive f54de00, the native destroy path), so
+## one body here covers every Field Spell.
+## ONLINE: the destroy packet is applied on both machines, so an arm added here must be idempotent per
+## (turn, owner, cid) or gated by CustomDuelOps.net_remote_owner, the way the on_sent_to_gy arms are.
+static func on_field_spell_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool) -> void:
+	pass
