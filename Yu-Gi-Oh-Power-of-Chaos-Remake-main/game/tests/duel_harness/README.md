@@ -219,6 +219,8 @@ The ones that decide a verdict most often:
 
 The player prefix (`pN`) is mapped once, before the match, by `_rp()`: identity on Core and Kaiba, `1 - p` on Joey. A reader that must read the raw engine player says so by name in `_RAW_P_KEYS`. `chainneg.<n>` is handled before the match and takes an entry index, not a player.
 
+ONE KEY IS THE EXCEPTION, and it is an argument rather than a prefix: `pP.cantgt.Z.D.E` passes D as written (`int(parts[3])`), because `def_player` is not remapped on Joey - the comment at `duel_harness.gd:12649` says so and the lane's cells are Core-only. A Joey cell using `cantgt` therefore asserts the RAW engine player for D while every other player in the same cell is the scenario's, and the failure that produces looks like a card defect with no cause. `_RAW_P_KEYS` is EMPTY (`const _RAW_P_KEYS: Array = []`), so this is the only place the mapping does not reach; if a second one is ever needed, it belongs in that constant and in this paragraph, not in a comment.
+
 ## THE MUTATION STEP: a green that cannot be shown red is not a green (2026-12-09)
 
 Any assertion that is new or changed gets inverted once, and the report names the exact line the inversion produced. A green that has never been shown to be able to be red is a green nobody should rely on. This is the one check the instrument cannot do for the cell author, so it belongs to the author.

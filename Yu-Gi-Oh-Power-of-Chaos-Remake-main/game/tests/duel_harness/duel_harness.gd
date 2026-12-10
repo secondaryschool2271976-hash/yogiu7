@@ -7002,6 +7002,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u8(JoeyMem.MODE, eng.m.u8(JoeyMem.MODE) | 0x6)
 		eng.recorded.clear()
 		print("  HANDACT ep=%d idx=%d id=%d lvl=%d kind_code=%d" % [ep4, eidx4, CustomDuelOps.raw_id(eng, eidx4), eng.f4026c0(eidx4) & 0xffff, int(act.get("kind_code", 10))])
+		if eng.has_method("_ju_god_ns_active"):
+			# READ HERE, ON THE REQUEST THE ACT JUST WROTE, AND NOT AFTER THE ACT. a57802 is the engine's own hand-action
+			# pointer and the frames the act runs re-point it, so a read taken afterwards describes whatever card the pointer
+			# held by then - not the summon the cell made. Measured 2026-12-10: the 2500 Normal Summon cell printed
+			# god_ns=false id_of=2521 after the act while it was summoning 2500, and two lanes read that as "the god path is
+			# unarmed". The gate is derived (_ju_god_ns_active, joey_port_u.gd:512), so it is only meaningful on the request.
+			print("   GATE REQUEST god_ns=%s a57802=%d a57804=0x%x id_of=%d kind=%d set=%d (read on the request, before the act runs)" % [str(eng._ju_god_ns_active()), eng.m.u16(0xa57802), eng.m.u32(0xa57804), eng.cards.id_of(eng.m.u16(0xa57802) & 0xfff) & 0xffff, (eng.m.u32(0xa57804) >> 3) & 15, int(act.get("set", 1))])
 		for it in 8:
 			var rr4: int = eng.f59df40(int(act.get("face", 1)), int(act.get("set", 1)), 0)
 			print("   iter %d ret=%d state=%d ui_pending=%s a558b4=%d" % [it, rr4, eng.m.u8(0xa57809), str(duel.ui_pending).substr(0, 120), eng.m.u16(0xa558b4)])
@@ -7017,8 +7024,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var menu6: int = eng.f5a02a0(eidx4, ep4, pi4)
 		print("   menu_before=0x%x" % menu6)
 		_idle(duel, 4000)
-		if eng.has_method("_ju_god_ns_active"):
-			print("   GATE god_ns=%s a57802=%d a57804=0x%x id_of=%d" % [str(eng._ju_god_ns_active()), eng.m.u16(0xa57802), eng.m.u32(0xa57804), eng.cards.id_of(eng.m.u16(0xa57802) & 0xfff) & 0xffff])
+		if eng.has_method("_ju_god_ns_active") and int(eng.m.u16(0xa57802)) != eidx4:
+			# The pointer moved, so this is stated as what it is instead of being printed as a second gate reading. A line
+			# that prints a number a reader will trust while describing a different card is worse than no line.
+			print("   (a57802 now reads %d / id_of=%d: the engine re-pointed it during the act, so that is NOT this cell's request - the GATE REQUEST line above is)" % [eng.m.u16(0xa57802), eng.cards.id_of(eng.m.u16(0xa57802) & 0xfff) & 0xffff])
 		for _k6 in 60:
 			duel.frame()
 			if act.has("answer") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
