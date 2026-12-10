@@ -83,9 +83,14 @@ func _ready() -> void:
 func reload_native_tables() -> void:
 	_native.clear()
 	var table := Paths.data_dir.path_join("common/audio_native.json")
-	if FileAccess.file_exists(table):
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(table))
-		if parsed is Dictionary: _native = parsed
+	if not FileAccess.file_exists(table):
+		push_error("audio: %s is missing; the native audio table stays empty" % table)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(table))
+	if parsed is Dictionary:
+		_native = parsed
+	else:
+		push_error("audio: %s did not parse to an object; the native audio table stays empty" % table)
 
 
 func _setup_players() -> void:

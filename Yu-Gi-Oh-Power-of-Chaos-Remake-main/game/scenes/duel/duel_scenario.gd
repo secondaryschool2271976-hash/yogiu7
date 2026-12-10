@@ -166,7 +166,15 @@ static func _card_list() -> Array:
 	if _cards_cache.is_empty():
 		var path := ProjectSettings.globalize_path("res://../data/common/db/cards.json").simplify_path()
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		_cards_cache = parsed if parsed is Array else []
+		if not parsed is Array or parsed.is_empty():
+			# Sin base de cartas el escenario se juega con el mazo vacio y la prueba miente sobre
+			# lo que probo. Se para en vez de seguir con una lista vacia.
+			printerr("SCENARIO REFUSED: %s is missing, empty or does not parse to an array of cards." % path)
+			printerr("SCENARIO REFUSED: the scenario would run with no cards; nothing was tested.")
+			if tree != null:
+				tree.quit(1)
+			return []
+		_cards_cache = parsed
 	return _cards_cache
 
 

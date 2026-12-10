@@ -972,6 +972,10 @@ func _find_remote() -> Dictionary:
 	if _sync.get("file_id", "") != "":
 		var response := await _api_request(HTTPClient.METHOD_GET, "%s/drive/v3/files/%s?fields=%s,trashed" % [_api, _sync.file_id, FILE_FIELDS])
 		var meta := _json(response)
+		if response.code == 200 and meta.is_empty():
+			# Un 200 sin metadatos no es "no hay archivo": si se sigue, decide() ve el md5 remoto
+			# vacio, elige "upload" y la copia local pisa la de la nube. Se para la sincronizacion.
+			return {"error": "Drive devolvio una respuesta ilegible; sincronizacion detenida para no sobrescribir la copia de la nube. / Drive returned an unreadable response; sync stopped to avoid overwriting the cloud copy."}
 		if response.code == 200 and not meta.get("trashed", false):
 			save_meta = meta
 		elif response.code not in [404, 200]:
@@ -991,6 +995,8 @@ func _find_remote() -> Dictionary:
 			return found
 		if found.files.is_empty():
 			return {}
+		if not found.files[0] is Dictionary:
+			return {"error": "Drive devolvio una lista de archivos ilegible; sincronizacion detenida. / Drive returned an unreadable file list; sync stopped."}
 		save_meta = found.files[0]
 		_sync["file_id"] = str(save_meta.id)
 		_save_state()
@@ -1185,8 +1191,16 @@ func _request(method: int, url: String, headers: Array, body: PackedByteArray) -
 
 
 func _json(response: Dictionary) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(response.get("body", PackedByteArray()).get_string_from_utf8())
-	return parsed if parsed is Dictionary else {}
+	var text: String = response.get("body", PackedByteArray()).get_string_from_utf8()
+	var parsed: Variant = JSON.parse_string(text)
+	if parsed is Dictionary:
+		return parsed
+	# Un 200 con un cuerpo que no es un objeto (una pagina de error, un proxy, una respuesta
+	# cortada) devuelto como {} se lee mas arriba como "la nube esta vacia" y la partida local
+	# acaba subiendose encima de la remota. Se avisa con el codigo y el principio del cuerpo.
+	if int(response.get("code", 0)) == 200 and not text.strip_edges().is_empty():
+		push_error("cloud_sync: HTTP 200 con un cuerpo que no es un objeto JSON (%d bytes): %s" % [text.length(), text.left(120)])
+	return {}
 
 
 func _error_text(response: Dictionary, data: Dictionary) -> String:

@@ -39,7 +39,13 @@ static func deck_table() -> Dictionary:
 			return _decks
 		var parsed: Variant = JSON.parse_string(text)
 		if parsed is Dictionary:
-			_decks = parsed.get("original", {})
+			var original: Variant = parsed.get("original", {})
+			if original is Dictionary:
+				_decks = original
+			else:
+				push_error("duel_level: %s has no \"original\" object; the ladder deck table stays empty" % REGISTRY)
+		else:
+			push_error("duel_level: %s did not parse to an object; the ladder deck table stays empty" % REGISTRY)
 	return _decks
 
 
