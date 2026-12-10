@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "0 IS BLUE-EYES: display_name(0) returns a name, not an empty string",
+   "name": "CARD ID 0 IS NOT A CARD: display_name(0) returns a non-empty string, and it does so independently of BLUE_EYES_IDS (measured 2026-12-10: unchanged with 0 removed from the list). The old title claimed a membership this cell never tested",
    "lang": "e",
    "phase": 2,
    "hand": [

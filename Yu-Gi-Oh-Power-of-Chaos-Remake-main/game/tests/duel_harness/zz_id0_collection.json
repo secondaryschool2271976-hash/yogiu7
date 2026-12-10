@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "0 IS BLUE-EYES: the online collection payload carries card id 0",
+   "name": "CARD ID 0 IS NOT A CARD: the online collection payload carries the key \"0\" because the cell hands it in through collection_probe - this does NOT go through BLUE_EYES_IDS (measured 2026-12-10: unchanged with 0 removed from the list)",
    "lang": "e",
    "phase": 2,
    "hand": [

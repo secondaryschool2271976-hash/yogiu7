@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "0 IS BLUE-EYES: SaveData.is_playable_card(0) is true, so the deck editor does not call the card unplayable",
+   "name": "CARD ID 0 IS NOT A CARD: SaveData.is_playable_card(0) is true independently of BLUE_EYES_IDS (measured 2026-12-10: unchanged with 0 removed from the list), so the deck editor does not call it unplayable",
    "lang": "e",
    "phase": 2,
    "hand": [
