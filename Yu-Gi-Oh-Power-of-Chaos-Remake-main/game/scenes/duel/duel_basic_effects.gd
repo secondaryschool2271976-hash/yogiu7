@@ -176,7 +176,13 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 		if not d.has("card"): d["card"] = duel.cards.id_of(duel.m.u16(DuelMem.zone(p, z)) & 0xfff)
 		d["flags"] = flags
 		d["hide"] = [d["center"]]
-		var texture: Texture2D = CardDB.card_texture(d["card"], not hand) if flags & 2 else Assets.texture("common/card/card_ura.png" if hand else "common/mini/card_ura.png")
+		# A destroyed card is public. It leaves for the Graveyard face up (duel_presentation.gd:1630 for the
+		# move, :1593 for the pile flip) and command 0x79 names it in the detail panel (duel_port_a.gd:565),
+		# so `flags & 2` says how the card sat on the field, not what the player may see when it breaks. With
+		# the check the victim shattered as the card back while the Graveyard showed its face one frame later.
+		# Both branches of 0x79 end in the Graveyard, and a card destroyed from the hand or the deck
+		# (native_pile_destroy, Chain Destruction) is revealed too, so every arm uses the card's own art.
+		var texture: Texture2D = CardDB.card_texture(d["card"], not hand)
 		if texture:
 			var image := texture.get_image().duplicate() as Image
 			if hand: image.resize(int(Geometry.HAND_SIZE.x), int(Geometry.HAND_SIZE.y), Image.INTERPOLATE_NEAREST)
