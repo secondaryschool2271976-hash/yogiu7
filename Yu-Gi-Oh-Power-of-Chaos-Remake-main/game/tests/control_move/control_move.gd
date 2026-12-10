@@ -25,11 +25,21 @@ const A := 2501
 ## steal_return: both legs of the theft - p0 zone 2 to p1 zone 2, then back at the end phase.
 ## steal_return_detached: the same with the 0x78 shape in front of each leg (the source index
 ##   retired before its object moves), which is what plants table.detached.
-const VARIANTS := ["steal_return", "steal_return_detached", "detach_no_move", "detach_then_late_move"]
+const VARIANTS := ["steal_return", "steal_return_detached", "detach_no_move", "detach_then_late_move", "detach_key_other_side"]
 
 var duel: Duel
 var pres: Node2D
 var variant := ""
+var _failures: Array = []
+var _executed := 0
+var _guards := 0
+
+
+## Every arm states what it expects. A cell that only prints cannot fail.
+func _assert(ok: bool, label: String) -> void:
+	_guards += 1
+	if not ok: _failures.append(label)
+
 var _returned := false
 
 
@@ -37,10 +47,13 @@ func _ready() -> void:
 	for v in VARIANTS:
 		variant = v
 		_run(v)
-	get_tree().quit(0)
+	for f in _failures: print("FAIL %s" % f)
+	print("CELLS declared=%d executed=%d failed=%d guards=%d" % [VARIANTS.size(), _executed, _failures.size(), _guards])
+	get_tree().quit(1 if (not _failures.is_empty() or _guards == 0) else 0)
 
 
 func _run(v: String) -> void:
+	_executed += 1
 	_returned = false
 	duel = _make_duel()
 	pres = PRES.new("joey", false)
@@ -52,7 +65,30 @@ func _run(v: String) -> void:
 	var first_stuck := -1
 	var face_bad := 0
 	var key_frames := 0
+	var key0 := 0
+	var key1 := 0
 	var stuck_after_effect := 0
+	if v == "detach_key_other_side":
+		# The adapter builds the detach key from the DESTINATION player and the move key from the
+		# SOURCE player. Here they differ: the detach names p1 zone 2, the object is in p0 zone 2.
+		pres.enqueue({"kind": "field_detach", "p": 1, "zone": ZONE, "card": A}, duel)
+		_engine_move_zone(0, ZONE, 1, ZONE, A, true)
+		_enqueue_move(0, ZONE, 1, ZONE, A, true)
+		for f in FRAMES:
+			pres.advance(1.0 / 30.0)
+			if _stuck_here(): stuck += 1
+			if first_stuck < 0 and _stuck_here(): first_stuck = f
+			if pres.table.detached.has("%d:%d" % [0, ZONE]): key0 += 1
+			if pres.table.detached.has("%d:%d" % [1, ZONE]): key1 += 1
+			if pres.active.is_empty() and pres.pending.is_empty() and _stuck_here(): stuck_after_effect += 1
+		print("CELL %s frames=%d stuck=%d first=%d stuck_after_effect=%d key_p0=%d key_p1=%d final[p0=%d p1=%d key0=%s key1=%s]" % [v, FRAMES, stuck, first_stuck, stuck_after_effect, key0, key1, _zone_of(0, ZONE), _zone_of(1, ZONE), str(pres.table.detached.has("0:2")), str(pres.table.detached.has("1:2"))])
+		# The negative this arm exists for: a detach key built from the destination player does NOT
+		# survive, because place() erases the destination zone the detach named.
+		_assert(stuck == 0, "%s stuck=%d expected 0" % [v, stuck])
+		_assert(key0 == 0 and key1 == 0, "%s stale keys p0=%d p1=%d expected 0/0" % [v, key0, key1])
+		pres.queue_free()
+		pres = null
+		return
 	if v == "detach_no_move" or v == "detach_then_late_move":
 		# The online shape: his client gets the index retired (0x78) and the model moved, but no
 		# move event ever arrives for the object that is still drawn in the zone.
@@ -108,6 +144,12 @@ func _run(v: String) -> void:
 	print("CELL %s frames=%d stuck=%d first=%d stuck_after_effect=%d face_bad=%d key0_frames=%d final[p0=%d p1=%d key0=%s]"
 			% [v, FRAMES, stuck, first_stuck, stuck_after_effect, face_bad, key_frames,
 			_zone_of(0, ZONE), _zone_of(1, ZONE), str(pres.table.detached.has("%d:%d" % [0, ZONE]))])
+	if v == "detach_no_move":
+		# The defect itself, asserted as measured: no move, so nothing clears the gate.
+		_assert(stuck == FRAMES * 8, "%s stuck=%d expected %d (the measured defect)" % [v, stuck, FRAMES * 8])
+	else:
+		_assert(stuck <= 10, "%s stuck=%d expected <=10" % [v, stuck])
+	_assert(face_bad == 0, "%s face_bad=%d expected 0" % [v, face_bad])
 	pres.queue_free()
 	pres = null
 

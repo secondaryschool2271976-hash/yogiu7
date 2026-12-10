@@ -39,16 +39,29 @@ const VARIANTS := ["gy_revive", "gy_revive_no_move", "gy_revive_hidden", "deck_b
 var duel: Duel
 var pres: Node2D
 var variant := ""
+var _failures: Array = []
+var _executed := 0
+var _guards := 0
+
+
+## Every arm states what it expects. A cell that only prints cannot fail.
+func _assert(ok: bool, label: String) -> void:
+	_guards += 1
+	if not ok: _failures.append(label)
+
 
 
 func _ready() -> void:
 	for v in VARIANTS:
 		variant = v
 		_run(v)
-	get_tree().quit(0)
+	for f in _failures: print("FAIL %s" % f)
+	print("CELLS declared=%d executed=%d failed=%d guards=%d" % [VARIANTS.size(), _executed, _failures.size(), _guards])
+	get_tree().quit(1 if (not _failures.is_empty() or _guards == 0) else 0)
 
 
 func _run(v: String) -> void:
+	_executed += 1
 	duel = _make_duel()
 	pres = PRES.new("joey", false)
 	add_child(pres)
@@ -99,6 +112,13 @@ func _run(v: String) -> void:
 	print("CELL %s frames=%d pile_draws_missing=%d first=%d zone_other_card=%d first=%d zone_blank=%d zone_hidden=%d final_pile[%s] final_zone[%s]"
 			% [v, frames, pile_wrong, first_pile_wrong, zone_other, first_zone_wrong, zone_blank, zone_hidden,
 			_table_pile(), _table_zone()])
+	if v == "gy_revive_no_move_stuck" or v == "gy_revive_no_move_stuck_idle":
+		# A known defect, asserted as it is: with no move and an orphaned inflight entry the pile keeps
+		# the card until the effect ends. If this number changes, the bound changed and the row must know.
+		_assert(pile_wrong == 41, "%s pile_draws_missing=%d expected 41 (the measured bound)" % [v, pile_wrong])
+	else:
+		_assert(pile_wrong == 0, "%s pile_draws_missing=%d expected 0" % [v, pile_wrong])
+	_assert(zone_other == 0, "%s zone_other_card=%d expected 0" % [v, zone_other])
 	pres.queue_free()
 	pres = null
 

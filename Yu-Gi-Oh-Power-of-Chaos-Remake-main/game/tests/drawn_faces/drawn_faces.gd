@@ -24,21 +24,40 @@ var duel: Duel
 var viewer: Node2D
 var pres: Node2D
 var variant := ""
+var _failures: Array = []
+var _executed := 0
+var _guards := 0
+
+
+## Every arm states what it expects. A cell that only prints cannot fail.
+func _assert(ok: bool, label: String) -> void:
+	_guards += 1
+	if not ok: _failures.append(label)
+
 var face_ids: Array = []
 var _zone_sprite_count := 0
 
 
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		# Under --headless the viewer assigns no card textures: every frame reads "nothing drawn",
+		# which is an empty green. Refuse rather than pass.
+		print("REFUSED: this cell needs a renderer (run under xvfb-run); headless draws no card faces")
+		get_tree().quit(2)
+		return
 	Assets.reindex()
 	for id in range(2500, 2512): face_ids.append(id)
 	face_ids.append(2855)
 	for v in VARIANTS:
 		variant = v
 		_run(v)
-	get_tree().quit(0)
+	for f in _failures: print("FAIL %s" % f)
+	print("CELLS declared=%d executed=%d failed=%d guards=%d" % [VARIANTS.size(), _executed, _failures.size(), _guards])
+	get_tree().quit(1 if (not _failures.is_empty() or _guards == 0) else 0)
 
 
 func _run(v: String) -> void:
+	_executed += 1
 	duel = _make_duel()
 	viewer = VIEWER.new("joey", "replay")
 	viewer._duel = duel
@@ -107,6 +126,9 @@ func _run(v: String) -> void:
 	print("DIAG %s sprites=%d textured=%d sample=%s" % [v, _count_nodes(viewer, true), _count_nodes(viewer, false), str(_sample(viewer))])
 	print("CELL %s frames=%d drawn_missing=%d first=%d leftover_after_effect=%d zone_sprite_bad=%d first=%d drawn_cards=%s model=%s"
 			% [v, frames, missing, first, leftover, zone_bad, first_zone_bad, str(drawn_seen.keys()), _model_state()])
+	_assert(missing == 0, "%s drawn_missing=%d expected 0" % [v, missing])
+	_assert(leftover == 0, "%s leftover_after_effect=%d expected 0" % [v, leftover])
+	_assert(drawn_seen.size() > 0, "%s drew no card face at all (an empty green)" % v)
 	if v == "place_then_detach":
 		print("FINAL %s zone_sprite_holds_model=%s detached_has_zone=%s resync_max_ticks=%d zone=%d model=%d drawn=%s" % [v, str(_zone_holds_model()), str(pres.table.detached.has("0:0")), max_ticks, _zone_of_drawn(), _model_zone_card(), str(drawn_seen.keys())])
 	viewer.queue_free()
