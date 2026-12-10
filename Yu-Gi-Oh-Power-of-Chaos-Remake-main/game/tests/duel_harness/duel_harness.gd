@@ -182,6 +182,12 @@ var _sc_refused_sent: String = ""
 ## per arm is legitimate, and reachability is not a count. That case gets a printed line that says it is an
 ## approximation in its own text.
 var _sc_refused_guard: String = ""
+## R-DU (parent ruling 2026-12-10): a cell that DECLARES an answer and whose scenario consumes none of it is refused.
+## It used to be charged only when --strict-decl was passed, while the line it printed said "NOT A PASS under --strict"
+## - so the tree printed a charge that named a flag which did not charge it, and 3187's seeded-in-GY control read
+## GREEN with "UNCONSUMED DECLARATION (COUNT ONLY, nothing charged)" and the run exited 0 under --strict. A cell whose
+## declared choice no window exercised measured nothing about the player's choice, so it is a third outcome, refused.
+var _sc_refused_decl: String = ""
 var _sc_unmeasured_count: int = 0
 var _sc_unmeasured_instrument: bool = false
 ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
@@ -2822,6 +2828,7 @@ func _run() -> void:
 		_sc_refused_aa = ""
 		_sc_refused_sent = ""
 		_sc_refused_guard = ""
+		_sc_refused_decl = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
 		_accuse_pending.clear()
@@ -3243,6 +3250,11 @@ func _run() -> void:
 		if _sc_refused_guard != "":
 			_refused_cells[_sc_name] = "R-GA :: %s" % _sc_refused_guard
 			_cell_bucket(_sc_name, "refused")
+		if _sc_refused_decl != "":
+			# R-DU: the cell declared a choice and its scenario consumed none of it. Registered here, in the same
+			# voice as R-AA/R-SENT/R-GA, so == REFUSED cells=N and the exit code see it without a second mechanism.
+			_refused_cells[_sc_name] = "R-DU :: %s" % _sc_refused_decl
+			_cell_bucket(_sc_name, "refused")
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
 		elif _cell_record_reason != "":
@@ -3285,6 +3297,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-SENT: %s - neither a pass nor a card finding)" % _sc_refused_sent
 		elif _sc_refused_guard != "":
 			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
+		elif _sc_refused_decl != "":
+			_cell_verdict = "REFUSED (R-DU: %s - a declared choice no window consumed, so the cell measured nothing about it)" % _sc_refused_decl
 		elif _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
@@ -14202,11 +14216,15 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
 	if kind == "decl_unused":
 		# THE DECLARATION WAS NOT EXERCISED, and that is not the same claim as "the harness could not prove this".
 		# Its own line, its own trailer field, no guard charge: a cell whose assertions all pass keeps its verdict.
-		print("  !! UNUSED DECLARATION ", msg)
+		print("  !! UNUSED DECLARATION (R-DU: refused, the cell gets no verdict) ", msg)
 		_decl_unused_total += 1
 		if not _decl_unused_cells.has(_sc_cur):
 			_decl_unused_cells.append(_sc_cur)
 		_pump_gaps.append(msg)
+		# REFUSED BY DEFAULT (parent ruling 2026-12-10). --strict-decl no longer decides this: a declared answer that
+		# no window consumed is a third outcome, and the cell gets no verdict. The flag is kept as a no-op so existing
+		# invocations do not change meaning, and the line names the rule instead of a flag that did not charge it.
+		_sc_refused_decl = msg
 		if _strict_decl:
 			failures += 1
 		return
