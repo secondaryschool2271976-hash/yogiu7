@@ -36,7 +36,7 @@
    "act": {"p": 0, "kind": "p16_steps", "steps": [{"op": "destroy", "p": 0, "z": 0, "by_battle": true}]},
    "answers": [1],
    "expect": {"p0.grave.has:2844": true, "p0.hand.has:61": true},
-   "note": "Printed text: \"When this card is destroyed by battle and sent to the Graveyard: You can add 1 \"Harpie Lady\" from your Deck to your hand.\" The optional is answered Yes (answers [1] is Yes on a Yes/No dialog, never 0), and 61 is NATIVE_HARPIE_LADY in custom_duel_ops.gd:155."
+   "note": "Printed text: \"When this card is destroyed by battle and sent to the Graveyard: You can add 1 \"Harpie Lady\" from your Deck to your hand.\" The optional is answered Yes (answers [1] is Yes on a Yes/No dialog, never 0), and 61 is the printed Harpie Lady id. The search now runs through CustomDuelOps.name_matches, which pairs 61 with 1249 Cyber Harpie, and it asks which copy to take: measured 2026-12-10 at bec28405, this cell still passes (61 reaches the hand) and the log carries WINDOW ANSWERED AT CELL END, because the one-row window opens after the p16_steps act and the end-of-cell pump answers it with row 0. No list_picks is declared: a declaration here would be unconsumed."
   },
   {
    "name": "2931 Pixie Knight: sent to the Graveyard by battle, the opponent picks the Spell 1003 in my Graveyard and it goes to the top of my Deck",

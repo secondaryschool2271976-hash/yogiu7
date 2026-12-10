@@ -4405,10 +4405,16 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, pick_run1069)
 		2844: # Birdface: efecto opcional ("puedes")
 			if by_battle:
-				var hi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_HARPIE_LADY)
-				if hi >= 0:
+				# "add 1 'Harpie Lady' from your Deck to your hand" is a NAME search, not an id lookup: the engine's own
+				# equality test (f541c10) pairs 61 Harpie Lady with 1249 Cyber Harpie, so both are legal answers, and the
+				# player chooses which copy when there is more than one. It used to look up NATIVE_HARPIE_LADY (61) with
+				# find_pile_index_by_id, which took the first 61 in deck order and could not see 1249 at all.
+				var birdface_flt := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "harpie lady")
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, birdface_flt, true) >= 0:
 					var birdface_take: Callable = func() -> void:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, hi)
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, birdface_flt, true, func(bf_i: int) -> void:
+							if bf_i >= 0:
+								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bf_i))
 					if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2844), birdface_take):
 						birdface_take.call()
 		2850: # Yomi Ship: "Destroy the monster that destroyed this card" is resolved in on_battle_end (it needs the attacker).

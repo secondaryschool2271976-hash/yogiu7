@@ -1,0 +1,346 @@
+{
+ "_note": "1249 Cyber Harpie alias verdict cell, cut against bec28405. Not a fix: measures whether the alias path reaches a real requirement.",
+ "scenarios": [
+  {
+   "name": "WITNESS 61 on the same slot: the isnamed read is board-derived, so this deliberately wrong expectation must fail",
+   "note": "Witness for ISNAMED CONTROL 2555, not a card finding: same board shape with 61 Harpie Lady in zone 0 and the expectation deliberately written as false. It must FAIL, and its failure is what proves the isnamed read answers about the card in the slot instead of being a constant.",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.isnamed.0.Harpie Lady": false
+   }
+  },
+  {
+   "name": "MAIN 1249 Cyber Harpie: Birdface (2844) destroyed by battle must be able to add the Cyber Harpie in the Deck as a 'Harpie Lady'",
+   "note": "Printed text of 2844: 'When this card is destroyed by battle and sent to the Graveyard: You can add 1 \"Harpie Lady\" from your Deck to your hand.' The engine's own card-equality primitive f541c10 (duel/core/duel_prims.gd:96, FUN_00541c10) says 0x3d (61 Harpie Lady) and 0x4e1 (1249 Cyber Harpie) are the same card, so a deck copy of 1249 is a legal answer to this search. The custom handler (custom_effects_monsters_2.gd:4354) looks up a hard NATIVE_HARPIE_LADY (61) with find_pile_index_by_id, so the deck copy of 1249 is invisible. deck_only + clear_hand removes the filler deck: the deck cannot supply a 61 here, so the false on hand.has:1249 is about the id, not about deck order. No answers declared: today the handler finds nothing and asks nothing, so a declared answer would be an unconsumed declaration (PUMP GAP), not evidence. Cell 2 is the same board with a 61 in the deck.",
+   "clear_hand": 0,
+   "deck_only": [
+    [
+     1249,
+     1249,
+     1249,
+     1249,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2844,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 385,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_destroy_flow",
+    "dp": 0,
+    "dz": 0,
+    "ap": 1,
+    "az": 0
+   },
+   "expect": {
+    "p0.grave.has:2844": true,
+    "p0.hand.has:1249": true,
+    "p0.hand.has:2555": false
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "CONTROL 61 Harpie Lady: same board, deck holds Harpie Lady, the add must fire",
+   "note": "Positive control for the main cell: identical board, act and deck size; only the deck's Harpie card changes (61 instead of 1249). answers [1] takes the optional and list_picks [0] takes the only candidate.",
+   "clear_hand": 0,
+   "deck_only": [
+    [
+     61,
+     61,
+     61,
+     61,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2844,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 385,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_destroy_flow",
+    "dp": 0,
+    "dz": 0,
+    "ap": 1,
+    "az": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:2844": true,
+    "p0.hand.has:61": true
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "PICK two candidates: deck holds 61 and 1249, both must be answers and one must arrive",
+   "note": "Proves the filter admits both ids and that a pick decides: the deck holds two 61 and two 1249, so the window has four rows; the declared pick chooses one and only that one arrives. Before the fix only 61 was a candidate at all. The window opens only when there are two or more matching cards (measured: a one-candidate deck takes the automatic pick and opens no window).",
+   "clear_hand": 0,
+   "deck_only": [
+    [
+     61,
+     61,
+     1249,
+     1249,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2844,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 385,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_destroy_flow",
+    "dp": 0,
+    "dz": 0,
+    "ap": 1,
+    "az": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:2844": true,
+    "p0.hand.has:1249": true,
+    "p0.hand.has:61": false
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "ISNAMED 1249: the custom name reader must say Cyber Harpie is named 'Harpie Lady'",
+   "note": "p0.isnamed.Z.<words> asks CustomDuelOps.name_matches (duel_harness.gd:12732), the single function every 'named X' effect in the custom layer calls. 1249 is in HARPIE_IDS (custom_duel_ops.gd:90) so the ARCHETYPE arm 'harpie' answers true for it, but name_matches has no 'harpie lady' arm and falls through to the printed-name substring, which 'Cyber Harpie' does not contain.",
+   "field": [
+    [
+     {
+      "card": 1249,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.isnamed.0.Harpie Lady": true
+   }
+  },
+  {
+   "name": "ISNAMED CONTROL 2555: a card that is not a Harpie must read false",
+   "note": "Control so a green cannot come from the reader always answering true. The value is a board property, so it holds before and after the act: allow_static_expect, witnessed by the cell named in static_expect_mutant, which puts a Harpie Lady on the same slot and must go RED.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS 61 on the same slot: the isnamed read is board-derived, so this deliberately wrong expectation must fail",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.isnamed.0.Harpie Lady": false
+   }
+  },
+  {
+   "name": "ENGINE 1249: Harpie's Pet Dragon (385) must count Cyber Harpie as a Harpie Lady, printed 2000 + 300",
+   "note": "The engine's own Harpie count (duel/core/duel_port_c.gd:738-739) sums f542f30(p,0x4e1) and f542f30(p,0x3d): 1249 and 61 are both counted. 385 is a NATIVE card, so this reading comes from the engine's own routine, not from the custom layer. Board: Pet Dragon in zone 0, one Harpie in zone 1. Printed ATK of 385 is 2000, so 2300 is the alias at work.",
+   "field": [
+    [
+     {
+      "card": 385,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1249,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   }
+  },
+  {
+   "name": "ENGINE CONTROL 61: the same board with Harpie Lady also reads 2300",
+   "note": "Control for the ENGINE 1249 cell: same board, only the zone-1 card changes (61 instead of 1249). If both read 2300 the engine counts the two ids the same way and the difference in the Birdface cells is the custom layer, not the engine.",
+   "field": [
+    [
+     {
+      "card": 385,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 61,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   }
+  },
+  {
+   "name": "ENGINE CONTROL non-Harpie: the same board with Avian reads the printed 2000",
+   "note": "Second control so 2300 cannot come from the board shape: a non-Harpie in zone 1 must leave Pet Dragon at its printed 2000.",
+   "field": [
+    [
+     {
+      "card": 385,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 2000
+   }
+  }
+ ]
+}

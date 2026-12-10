@@ -241,6 +241,9 @@ const NATIVE_MAGICIAN_BLACK_CHAOS := 721
 const NATIVE_BLUE_EYES := [0, 2000]
 const NATIVE_BEUD := 379
 const NATIVE_RED_EYES := [81, 2081]
+## The printed id of Harpie Lady. NOT a name test: a "Harpie Lady" clause is satisfied by every id the engine's
+## equality test pairs with this one (f541c10: 1249 Cyber Harpie), so name_matches("harpie lady") is the reader and
+## a bare id comparison here is how 1249 went unseen.
 const NATIVE_HARPIE_LADY := 61
 const NATIVE_SUMMONED_SKULL := 21
 const NATIVE_FLAME_SWORDSMAN := 14
@@ -1515,6 +1518,37 @@ static func clear_end_phase_copy_bindings(duel) -> void:
 				clear_copy_binding(duel, p, z)
 
 
+## The native ids whose PRINTED English name is exactly `low`, cached per name. The alias table the engine's own
+## equality test carries is about native cards (61 Harpie Lady <-> 1249 Cyber Harpie, 34 <-> 1210, 1003 <-> 1034, and
+## the 2000-series alternate art of every id), so the scan stops before 2500, where this tree's own cards begin.
+## Cached because name_matches runs inside pile filters: the scan costs once per name per process, not once per card.
+static var _native_ids_by_name := {}
+
+static func native_ids_printing(duel, low: String) -> Array:
+	if _native_ids_by_name.has(low):
+		return _native_ids_by_name[low]
+	var out: Array = []
+	if low != "":
+		for i in 2500:
+			if card_name(duel, i).to_lower() == low:
+				out.append(i)
+	_native_ids_by_name[low] = out
+	return out
+
+
+## Is the card at `idx` the same card as native id `nid` by the ENGINE's own equality test? f541c10
+## (duel_prims.gd, FUN_00541c10) is the game's "these two cards are equal" routine: it folds the 2000-series alternate
+## art onto the base id and carries the known pairs, so 0x3d (61 Harpie Lady) and 0x4e1 (1249 Cyber Harpie) compare
+## equal there. f401ad0 is the id -> card-table index step that f541c10 compares with.
+static func same_native_card(duel, idx: int, nid: int) -> bool:
+	if not duel.has_method("f541c10") or not duel.has_method("f401ad0"):
+		return false
+	var nidx: int = int(duel.f401ad0(nid))
+	if nidx == 0xffff:
+		return false
+	return int(duel.f541c10(idx, nidx)) != 0
+
+
 static func name_matches(duel, idx: int, substr: String) -> bool:
 	# THE EMPTINESS TEST IS THE INSTANCE INDEX, NOT THE CARD ID. raw_id masks the index and answers 0 for index 0
 	# (see raw_id above), so `idx == 0` is the engine's own way of saying "empty slot" - zone_idx/pile_idx return 0
@@ -1591,6 +1625,14 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 		"ojama": return cid in OJAMA_IDS
 		"union": return cid in UNION_IDS
 		"dark scorpion": return cid in DARK_SCORPION_IDS
+	# A NAME THE CARD DOES NOT PRINT: the engine's own equality test says two ids are the same card, so a card can
+	# satisfy an exact name it does not carry. Asked here, after the archetype arms and before the printed-name
+	# substring, so an alias answers only where the printed name does not. 1249 Cyber Harpie is the case that found
+	# this: f541c10 pairs it with 61 Harpie Lady, while the "harpie" arm above also answers for 62 Harpie Lady Sisters,
+	# 385 Harpie's Pet Dragon and 1174 Harpie's Brother, so widening that arm was never the fix.
+	for _alias_id in native_ids_printing(duel, low):
+		if same_native_card(duel, idx, _alias_id):
+			return true
 	var nm = card_name(duel, cid).to_lower()
 	if nm != "":
 		return nm.find(low) >= 0
