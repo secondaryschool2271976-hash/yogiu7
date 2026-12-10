@@ -33,6 +33,13 @@ var phase_gate_fn: Callable = Callable()
 ## starts again: measured 2026-12-10, two items sat in pending for 10+ frames with the plate done.
 var _gate_held := false
 var frame := 0
+## Sub-tick fraction for the three slowed card motions. Their clock runs at 1/ANIM_SLOW or
+## 1/FLIP_SLOW, so part of a tick is spent without a new engine frame and the previous frame would be
+## drawn again (8 frames over 10 ticks at 0.8, measured in tests/anim_pace). Drawing between two
+## ticks removes the repeated draw without touching the constant the user asked for. At a whole tick
+## (0.0) every formula below reduces to the integer one, so the frame the native engine draws is
+## drawn identically; only the frames between ticks are new.
+var _draw_frac := 0.0
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
@@ -2326,6 +2333,15 @@ func _card(id: int, pos: Vector2, face: bool, size: Vector2 = SIZE, angle: float
 	add_child(sprite)
 	return sprite
 
+## cos_fx sampled between two table entries, for the sub-tick draw above. At a whole angle it
+## returns exactly cos_fx(angle), so a whole tick draws what the integer formula draws.
+static func _cos_fx_sub(angle: float) -> int:
+	var i := floori(angle)
+	var f := angle - float(i)
+	if f <= 0.0: return DuelVisualMath.cos_fx(i)
+	return int(round(lerpf(float(DuelVisualMath.cos_fx(i)), float(DuelVisualMath.cos_fx(i + 1)), f)))
+
+
 static func _rotation_between(source: float, target: float, counter: int) -> float:
 	var src := roundi(source * 512 / TAU) & 511
 	var dst := roundi(target * 512 / TAU) & 511
@@ -2576,7 +2592,11 @@ func _render() -> void:
 				if node is CanvasItem: (node as CanvasItem).z_index = PORTRAIT_Z
 		return
 	var mode: String = active["mode"]
-	var t = clampf(float(frame) / active["frames"], 0, 1)
+	_draw_frac = 0.0
+	if NativeClock.interpolate and mode in ANIM_SLOW_MODES:
+		_draw_frac = clampf(_clock, 0.0, 0.999)
+	var sub: float = float(frame) + _draw_frac
+	var t = clampf(sub / active["frames"], 0, 1)
 	var center: Vector2 = active.get("center", Vector2.ZERO)
 	match mode:
 		"zone_marker_joey":
@@ -2595,10 +2615,10 @@ func _render() -> void:
 				var transfer := 0 if counter < 128 else (counter - 128) * 4
 				_card(active.get("card", 0), DuelVisualMath.interpolate(from, to, transfer), true, Vector2(200, 290) * scale_fx / 65536.0, PI if (active.get("a", 0) & 1) else 0)
 				return
-			var weight := DuelVisualMath.cos_fx(mini(frame * 32, 256) / 2 - 128)
+			var weight := _cos_fx_sub(minf(sub * 32.0, 256.0) / 2.0 - 128.0)
 			var angle_from: float = active.get("from_angle", PI if active.get("p", 0) == 1 else 0)
 			var angle_to: float = active.get("to_angle", angle_from)
-			var counter := mini(frame * 32, 256)
+			var counter := roundi(minf(sub * 32.0, 256.0))
 			var face: bool = not active.get("hidden", false)
 			var squeeze := 1.0
 			if active.has("face_from"):
@@ -2635,10 +2655,10 @@ func _render() -> void:
 			var angle := PI / 2 if (flags & 1) else 0.0
 			if active.get("p", 0) == 1: angle += PI
 			if mode == "change_position":
-				_card(active["card"], center, (flags & 2) != 0 or active.get("b", 0) != 0, SIZE, _rotation_between(angle, angle + (PI / 2 if (flags & 1) == 0 else -PI / 2), frame * 32))
+				_card(active["card"], center, (flags & 2) != 0 or active.get("b", 0) != 0, SIZE, _rotation_between(angle, angle + (PI / 2 if (flags & 1) == 0 else -PI / 2), roundi(sub * 32.0)))
 			else:
 				var sprite = _card(active["card"], center, ((flags & 2) != 0) if t < 0.5 else ((flags & 2) == 0), SIZE, angle)
-				if sprite: sprite.scale.x *= absf(DuelVisualMath.cos_fx(mini(frame * 32, 256))) / 65536.0
+				if sprite: sprite.scale.x *= absf(_cos_fx_sub(minf(sub * 32.0, 256.0))) / 65536.0
 		"card_blink":
 			_draw_card_blink(active, 0x100 - frame * 16)
 		"chain_disable":
