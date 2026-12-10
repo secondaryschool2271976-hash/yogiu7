@@ -1200,6 +1200,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.can_opt(duel, p, cid, 0) and _hero_zone_count(duel) > 0
 	if cid == 3227 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # second effect: discard 1 "HERO" monster, gain its ATK
 		return CustomDuelOps.can_opt(duel, p, cid, 1) and _hero_pile_index(duel, p, CustomDuelOps.LOC_HAND, cid) >= 0
+	if cid == 3293 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Neo Space Connector, clause 2: Tribute this card, then target 1 "Neo-Spacian" monster or 1 "Elemental HERO Neos" in the GY
+		return CustomDuelOps.can_opt(duel, p, cid, 1) and not CustomDuelOps.is_skill_drain_active(duel) and _neo_space_gy_index(duel, p) >= 0
 	if cid == 3212 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Spirit of Neos: Main Phase, shuffle this card into the Deck and Special Summon an Elemental HERO Normal Monster
 		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.phase(duel) == 2 and _spirit_normal_hero_index(duel, p) >= 0
 	if cid == 2974 and loc == CustomDuelOps.LOC_FIELD_ST: # Kiryu: only while it is equipped to a monster
@@ -1781,6 +1783,21 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		if sn_i >= 0:
 			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, sn_i, p, true, false)
 			CustomDuelOps.shuffle_deck(duel, p)
+		return
+	if cid == 3293 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Neo Space Connector, clause 2: Tribute this card, then Special Summon the target from the GY in Defense Position
+		CustomDuelOps.mark_opt(duel, p, cid, 1)
+		if _neo_space_gy_index(duel, p) < 0:
+			return
+		# The Tribute is the cost and it is paid before the target is picked: a refused Tribute must not summon
+		# anything. The summoned monster then takes the FIRST FREE zone, not the zone the Tribute freed: the engine's
+		# zone word still holds the tributed card until the command queue drains, and monster_zone_usable reads that
+		# word, so the freed zone is not usable yet even when it is handed over as forced_z. Placement, not effect -
+		# and a full field is already covered by special_summon_from_pile's core_tribute_pending deferral.
+		if not CustomDuelOps.tribute_zone(duel, p, z):
+			return
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, _neo_space_pred, false, func(ns_gi: int) -> void:
+			if ns_gi >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ns_gi, p, true, true))
 		return
 	if cid == 3265 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Divine Neos
 		CustomDuelOps.mark_opt(duel, p, cid, z)
@@ -2661,7 +2678,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true, func(ls_i: int) -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ls_i, p, true, false)))
 	if cid == 3293 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Neo Space Connector
-		var ns_ids: Array = [3240, 3241, 3242, 3243, 3244, 3245, 3246, 2561]
+		var ns_ids: Array = NEO_SPACE_TARGET_IDS
 		var ns_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in ns_ids
 		if CustomDuelOps.free_monster_zone(duel, p) >= 0 and (CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ns_pred, true) >= 0 or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ns_pred, true) >= 0):
 			CustomDuelOps.optional_effect(duel, p, 3293, func() -> void:
@@ -5551,6 +5568,25 @@ static func _hero_pile_index(duel, p: int, loc: int, not_cid: int) -> int:
 
 
 ## Elemental HERO Spirit of Neos (3212): Deck index of an "Elemental HERO" NORMAL Monster, or -1.
+## Neo Space Connector (3293): "1 'Neo-Spacian' monster or 1 'Elemental HERO Neos'". One list, read by both
+## of the card's clauses: clause 1 summons from the hand or Deck and clause 2 from the GY, and a list that had to
+## agree in two places is the shape that drifts.
+const NEO_SPACE_TARGET_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246, 2561]
+
+
+static func _neo_space_pred(d, idx, _s) -> bool:
+	return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in NEO_SPACE_TARGET_IDS
+
+
+## Index in p's GY of the first legal Neo Space Connector clause-2 target, or -1.
+static func _neo_space_gy_index(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx != 0 and _neo_space_pred(duel, idx, i):
+			return i
+	return -1
+
+
 static func _spirit_normal_hero_index(duel, p: int) -> int:
 	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
 		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, i)

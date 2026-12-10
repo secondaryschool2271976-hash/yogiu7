@@ -128,6 +128,10 @@ func _run() -> void:
 	var base1: Texture2D = (t1.get("_menus")["duel"] as Dictionary)["base"]
 	print("OPEN base_null=%s base_art=[%s] back_visible=%s back_rect=%s"
 			% [str(base1 == null), str(base1.resource_path if base1 != null else ""), str(back1.visible), str(rect1)])
+	var strip1: Node2D = t1.get("_level_strip")
+	var strip1_vis: bool = strip1 != null and strip1.visible
+	print("STRIP visible=%s base_null=%s" % [str(strip1_vis), str(base1 == null)])
+	_check(strip1_vis == (base1 != null), "the level strip is drawn only when the pack has the menu base art")
 	if shot != "":
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(shot)

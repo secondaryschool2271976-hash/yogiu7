@@ -422,10 +422,13 @@ func _open_menu(menu: String) -> void:
 		# arte: la banda entre el borde superior del panel y la primera fila. Lee board_line(), el
 		# mismo numero que el badge del tablero (scenes/duel/duel_level_badge.gd), asi que el
 		# submenu, la pantalla de modo y el tablero no pueden desviarse. Sin estrellas.
-		_level_strip.visible = menu == "duel"
-		if menu == "duel":
-			var base_tex: Texture2D = m["base"] as Texture2D
-			var base_size: Vector2 = base_tex.get_size() if base_tex != null else Vector2.ZERO
+		# Sin arte de panel no hay banda donde ponerlo: la banda se colapsa a cero y el texto se dibuja
+		# recortado contra el borde izquierdo. Un arte ausente tiene que verse ausente, no como un resto
+		# de texto. Medido en tests/layout_missing_menu_base_cell.gd y tests/layout_menu_base_present_cell.gd.
+		var strip_base: Texture2D = m["base"] as Texture2D
+		_level_strip.visible = menu == "duel" and strip_base != null
+		if _level_strip.visible:
+			var base_size: Vector2 = strip_base.get_size()
 			var first: Rect2 = _row_rect(0)
 			var top: float = m["base_pos"].y + 2.0
 			var h: float = maxf(14.0, first.position.y - top - 3.0)
