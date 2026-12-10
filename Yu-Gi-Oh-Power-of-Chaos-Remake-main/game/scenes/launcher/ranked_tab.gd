@@ -482,7 +482,7 @@ func _row(r: Dictionary, own: bool) -> Control:
 	names.add_theme_constant_override("separation", 0)
 	var name_lbl := Label.new()
 	name_lbl.clip_text = true
-	name_lbl.text = "%s   (#%s)%s" % [str(r["name"]), str(r["id"]), ("   ·  " + _text("you")) if own else ""]
+	name_lbl.text = "%s   (%s)%s" % [str(r["name"]), ("#" + str(r["id"]) if str(r["id"]).strip_edges() != "" else "—"), ("   ·  " + _text("you")) if own else ""]
 	name_lbl.add_theme_font_override("font", Assets.ui_font(700))
 	name_lbl.add_theme_font_size_override("font_size", 15)
 	names.add_child(name_lbl)

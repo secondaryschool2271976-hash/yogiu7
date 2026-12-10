@@ -20,6 +20,8 @@ signal matchmaking_error_received(code: String)
 signal global_chat_received(message: Dictionary)
 signal dm_received(message: Dictionary)
 signal chat_error_received(code: String)
+## The relay's answer to {"type":"watch_list"}: one entry per live match that both players allow watching.
+signal watch_list_received(matches: Array)
 
 const DEFAULT_SERVER_URL := "https://poc-online-relay.onrender.com"
 ## Per-account local saves and the remembered account list. See core/account_switcher.gd.
@@ -1129,6 +1131,22 @@ func fetch_global_chat() -> Dictionary:
 	return await _request(HTTPClient.METHOD_GET, "/api/chat/global", null, true)
 
 
+## Asks the relay for the live matches. Returns false when there is no open session, so a caller can
+## say "offline" instead of leaving rows on screen that were true a minute ago.
+## The player id as a screen should print it. An empty id must not become a bare "#": that is what a
+## player with no session sees, and it reads as a bug rather than as "not signed in".
+func id_text() -> String:
+	var clean: String = player_id.strip_edges()
+	return "#" + clean if clean != "" else "—"
+
+
+func request_watch_list() -> bool:
+	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed:
+		return false
+	_ws.send_text('{"type":"watch_list"}')
+	return true
+
+
 func send_global_chat(text: String) -> bool:
 	var cleaned: String = text.strip_edges()
 	if cleaned == "" or _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed:
@@ -1218,6 +1236,9 @@ func _on_ws_message(text: String) -> void:
 				session_changed.emit()
 			if _pending_challenge_target != "" and _pending_invite_room_code != "":
 				send_duel_invite(_pending_challenge_target, _pending_invite_room_code, _pending_challenge_game, _pending_challenge_pool)
+		"watch_list":
+			var rows: Variant = msg.get("matches", [])
+			watch_list_received.emit(rows if rows is Array else [])
 		"friend_request":
 			incoming_request_count += 1
 			session_changed.emit()

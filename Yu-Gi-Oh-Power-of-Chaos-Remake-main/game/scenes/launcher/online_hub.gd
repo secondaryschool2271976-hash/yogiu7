@@ -257,6 +257,10 @@ func _t(key: String) -> String:
 			"live_title": return "مباريات جارية الآن"
 			"live_sub": return "اختار مباراة تتفرج عليها من غير ما تلعب."
 			"live_stub": return "قائمة تجريبية — بانتظار قناة المشاهدة على السيرفر"
+			"tab_live": return "بث مباشر"
+			"chat_empty": return "مفيش نشاط بيتعرض دلوقتي. الشات العام تحت."
+			"friends_empty": return "لسه مفيش أصدقاء ولا طلبات. ابحث بالـ ID فوق وابعت طلب."
+			"players_empty": return "اكتب ID أو اسم اللاعب فوق، أو سيب البحث فاضي وشوف المتصلين."
 			"live_empty": return "مفيش مباريات بتتذاع دلوقتي. أول ما تفتح مباراة للمشاهدة هتلاقيها هنا."
 			"live_watchers": return "%d متفرج"
 			"live_watch": return "مشاهدة"
@@ -266,6 +270,8 @@ func _t(key: String) -> String:
 			"set_watch_desc": return "لما تقفلها، مفيش حد يقدر يشوف مبارياتك."
 			"set_copy": return "خلّي الناس تنسخ مجموعتي"
 			"set_copy_desc": return "لما تفتحها، أي لاعب يقدر ينسخ مجموعة الأوراق بتاعتك عنده."
+			"live_offline": return "مفيش اتصال بالسيرفر دلوقتي، فمفيش قائمة مباريات حيّة."
+			"copy_note": return "نسخ مجموعة أوراقك عند لاعب تاني مش متاح لسه."
 			"set_on": return "مفتوح"
 			"set_off": return "مقفول"
 			"record_title": return "آخر المباريات"
@@ -445,6 +451,10 @@ func _t(key: String) -> String:
 			"live_title": return "Partidas en curso"
 			"live_sub": return "Elige una partida para mirar."
 			"live_stub": return "Lista de prueba: falta el canal de espectadores"
+			"tab_live": return "En vivo"
+			"chat_empty": return "No hay actividad que mostrar ahora. El chat publico esta abajo."
+			"friends_empty": return "Todavia no hay amigos ni solicitudes. Busca por ID arriba y manda una."
+			"players_empty": return "Escribe un ID o un nombre arriba, o deja la busqueda vacia para ver quien esta conectado."
 			"live_empty": return "No hay partidas abiertas ahora."
 			"live_watchers": return "%d mirando"
 			"live_watch": return "Mirar"
@@ -454,6 +464,8 @@ func _t(key: String) -> String:
 			"set_watch_desc": return "Cerrado: nadie puede ver tus partidas."
 			"set_copy": return "Dejar copiar mi coleccion"
 			"set_copy_desc": return "Abierto: cualquiera puede copiar tus cartas."
+			"live_offline": return "Sin conexion con el servidor: no hay lista de partidas en vivo."
+			"copy_note": return "Copiar tu coleccion en el perfil de otro jugador todavia no esta disponible."
 			"set_on": return "Abierto"
 			"set_off": return "Cerrado"
 			"record_title": return "Ultimas partidas"
@@ -632,6 +644,10 @@ func _t(key: String) -> String:
 		"live_title": return "Matches running now"
 		"live_sub": return "Pick a match to watch without playing."
 		"live_stub": return "Sample list: waiting for the spectator channel"
+		"tab_live": return "Live"
+		"chat_empty": return "Nothing to show right now. The public chat is below."
+		"friends_empty": return "No friends or requests yet. Search by ID above and send a request."
+		"players_empty": return "Type an ID or name above, or leave the search empty to see who is online."
 		"live_empty": return "No matches open to spectators right now."
 		"live_watchers": return "%d watching"
 		"live_watch": return "Watch"
@@ -641,6 +657,8 @@ func _t(key: String) -> String:
 		"set_watch_desc": return "Closed: nobody can watch your matches."
 		"set_copy": return "Let people copy my collection"
 		"set_copy_desc": return "Open: any player can copy your cards."
+		"live_offline": return "Not connected to the server, so there is no live match list."
+		"copy_note": return "Copying your collection to another player is not available yet."
 		"set_on": return "On"
 		"set_off": return "Off"
 		"record_title": return "Recent matches"
@@ -838,6 +856,7 @@ func _ready() -> void:
 	Online.global_chat_received.connect(_on_global_chat_received)
 	Online.dm_received.connect(_on_dm_received)
 	Online.chat_error_received.connect(_on_chat_error_received)
+	Online.watch_list_received.connect(_on_watch_list)
 
 
 func _exit_tree() -> void:
@@ -869,6 +888,8 @@ func _exit_tree() -> void:
 		Online.dm_received.disconnect(_on_dm_received)
 	if Online.chat_error_received.is_connected(_on_chat_error_received):
 		Online.chat_error_received.disconnect(_on_chat_error_received)
+	if Online.watch_list_received.is_connected(_on_watch_list):
+		Online.watch_list_received.disconnect(_on_watch_list)
 
 
 func _fit_panels_to_viewport() -> void:
@@ -1343,7 +1364,7 @@ func _build_picker_panel(parent: Control) -> void:
 
 func _refresh_picker_cards() -> void:
 	var dot: String = "● " if Online.presence_connected else "○ "
-	_picker_me_label.text = "%s%s   ·   ID: #%s" % [dot, Online.display_name, Online.player_id]
+	_picker_me_label.text = "%s%s   ·   ID: %s" % [dot, Online.display_name, Online.id_text()]
 	var f_txt: String = _t("tab_friends")
 	var fr_badge: int = Online.incoming_request_count + Online.total_dm_unread()
 	if fr_badge > 0:
@@ -1539,7 +1560,7 @@ func _switch_selected_game(game_id: String) -> void:
 func _refresh_hub_header() -> void:
 	var dot: String = "● " if Online.presence_connected else "○ "
 	var pool_tag: String = "  ·  " + Online.pool_label(Online.effective_pool())
-	_hub_me_label.text = "%s%s  ·  #%s%s" % [dot, Online.display_name, Online.player_id, pool_tag]
+	_hub_me_label.text = "%s%s  ·  %s%s" % [dot, Online.display_name, Online.id_text(), pool_tag]
 	var f_txt: String = _t("tab_friends")
 	var fr_badge: int = Online.incoming_request_count + Online.total_dm_unread()
 	if fr_badge > 0:
@@ -1610,9 +1631,42 @@ func _switch_tab(tab: String) -> void:
 		_load_global_chat()
 	elif tab == "profile":
 		_build_profile_view()
+	elif tab == "live":
+		_build_live_view()
 	elif tab == "settings":
 		_build_settings_view()
 	_ui_scale(_hub_content, 1.22)
+
+## The id as a screen should print it: an empty id must not become a bare "#", which is what a player
+## with no session sees and which reads as a bug rather than as "not signed in".
+func _id_text(id: String) -> String:
+	var clean: String = id.strip_edges()
+	return "#" + clean if clean != "" else "—"
+
+
+## Tab: بث مباشر. Its own tab, as he asked; the room tools stay in المبارزة and the live list lives here.
+func _build_live_view() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hub_content.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	scroll.add_child(body)
+	_append_live_section(body)
+
+
+## One line that explains an empty space instead of leaving a void, so no tab reads as broken when the
+## honest answer is "there is nothing here yet".
+func _empty_line(key: String) -> Label:
+	var l := Label.new()
+	l.text = _t(key)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", Color(0.74, 0.78, 0.74))
+	return l
+
 
 func _build_duel_view() -> void:
 	var scroll := ScrollContainer.new()
@@ -1960,7 +2014,6 @@ func _build_duel_view() -> void:
 	_duel_lan_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	wv.add_child(_duel_lan_status)
 
-	_append_live_section(body)
 	_build_trace_row(body)
 	_refresh_pool_selector_ui()
 
@@ -2259,6 +2312,7 @@ func _build_players_view() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hub_content.add_child(_empty_line("players_empty"))
 	_hub_content.add_child(scroll)
 
 	_players_list = VBoxContainer.new()
@@ -2431,6 +2485,7 @@ func _build_friends_view() -> void:
 	_style_accent_button(s_btn, Color(0.14, 0.34, 0.64, 0.98), Color(0.20, 0.44, 0.80, 1.0), DialogTheme.CYAN)
 	s_btn.pressed.connect(_search_in_friends_tab)
 	bar.add_child(s_btn)
+	_hub_content.add_child(_empty_line("friends_empty"))
 
 	var add_id_btn := Button.new()
 	add_id_btn.text = _t("add_friend")
@@ -2823,8 +2878,8 @@ func _render_profile_contents() -> void:
 	var title_lbl := Label.new()
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_lbl.text = "%s %s  ·  ID: #%s  ·  %s: %d  ·  %s: %d" % [
-		"●" if is_on else "○", pname, pid,
+	title_lbl.text = "%s %s  ·  ID: %s  ·  %s: %d  ·  %s: %d" % [
+		"●" if is_on else "○", pname, _id_text(pid),
 		_t("wins_lbl"), int(st.get("wins", 0)),
 		_t("losses_lbl"), int(st.get("losses", 0))
 	]
@@ -3842,10 +3897,13 @@ func _input(event: InputEvent) -> void:
 
 # --- Full-screen hub shell: mode strip, seven tabs, live list, settings ---
 
-const HUB_TABS := ["profile", "chat", "friends", "ranked", "players", "duel", "settings"]
+const HUB_TABS := ["profile", "chat", "friends", "ranked", "players", "duel", "live", "settings"]
 
 var _tab_btns := {}
 var _live_list: VBoxContainer
+var _live_note: Label
+var _live_asked_at := 0
+var _live_got_reply := false
 
 
 func _tab_label(tab: String) -> String:
@@ -3854,12 +3912,13 @@ func _tab_label(tab: String) -> String:
 	# font 13 and keeps the full words instead of shortening them.
 	if Assets.lang == "a":
 		match tab:
-			"profile": return "ملفي والأوراق"
+			"profile": return "ملف شخصي"
 			"chat": return "الشات العام"
 			"friends": return "الأصدقاء"
 			"ranked": return "التصنيف"
 			"players": return "اللاعبين"
-			"duel": return "المبارزة الأونلاين"
+			"duel": return "المبارزة"
+			"live": return "بث مباشر"
 			"settings": return "الإعدادات"
 	match tab:
 		"profile": return _t("tab_profile")
@@ -3868,6 +3927,7 @@ func _tab_label(tab: String) -> String:
 		"ranked": return RankedTab.tab_label()
 		"players": return _t("tab_players")
 		"duel": return _t("tab_duel")
+		"live": return _t("tab_live")
 		"settings": return _t("tab_settings")
 	return tab
 
@@ -3918,20 +3978,6 @@ func _section_head(title: String, sub: String) -> VBoxContainer:
 	return v
 
 
-func _stub_badge(text: String) -> PanelContainer:
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", _make_box(Color(0.20, 0.14, 0.04, 0.96), DialogTheme.GOLD, 6, 1, 6))
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 12)
-	l.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
-	box.add_child(l)
-	return box
-
-
-# --- Mode strip: pool + the four ways into a match -----------------------
-
 func _build_activity_view() -> void:
 	var feed := PanelContainer.new()
 	feed.custom_minimum_size = Vector2(0, 330)
@@ -3949,18 +3995,8 @@ func _build_activity_view() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
-	for r: Variant in _activity_sample():
-		list.add_child(_feed_row(r))
+	list.add_child(_empty_line("chat_empty"))
 	_build_chat_into(_hub_content)
-
-
-func _activity_sample() -> Array:
-	return [
-		{"who": "لاعب A", "what": "كسب مبارزة ترتيب ضد لاعب B", "when": "الآن"},
-		{"who": "لاعب C", "what": "فتح غرفة جديدة (كود 418203)", "when": "من دقيقة"},
-		{"who": "لاعب D", "what": "طلب صداقة من لاعب A", "when": "من 3 دقايق"},
-		{"who": "لاعب B", "what": "وصل للمستوى الفضي في التصنيف", "when": "من 8 دقايق"},
-	]
 
 
 func _feed_row(r: Variant) -> Control:
@@ -3987,35 +4023,57 @@ func _feed_row(r: Variant) -> Control:
 
 # --- Tab: live matches (stub until the spectator relay lands) ------------
 
-## The rows below carry exactly the fields the spectator lane's watch_list entry has:
-## code, game, pool, host, guest, watchers, startedAt. Two names and a count, no
-## spectator names. Swap this function for the {type:"watch_list"} reply when the
-## relay serves it; nothing else in the tab has to change.
-func _live_matches_stub() -> Array:
-	return [
-		{"code": "418203", "game": "yugi", "pool": "competitive", "host": "لاعب A", "guest": "لاعب B", "watchers": 3, "startedAt": "الآن"},
-		{"code": "771905", "game": "kaiba", "pool": "sandbox", "host": "لاعب C", "guest": "لاعب D", "watchers": 1, "startedAt": "من 2 دقيقة"},
-		{"code": "305511", "game": "yugi", "pool": "competitive", "host": "لاعب E", "guest": "لاعب F", "watchers": 12, "startedAt": "من 5 دقايق"},
-	]
 
-
-## Matches to watch live here, under the room tools, so the tab row stays at the seven tabs
-## he already has. One section, same stub shape as the {type:"watch_list"} reply.
+## Live matches come from the relay: the presence socket answers {"type":"watch_list"} with one entry per
+## match both players allow watching (code, game, pool, host, guest, watchers, startedAt in ms). There is
+## no invented row anywhere in this section - if the socket is down the list says so.
 func _append_live_section(body: VBoxContainer) -> void:
 	body.add_child(_section_head(_t("live_title"), _t("live_sub")))
-	body.add_child(_stub_badge(_t("live_stub")))
 	_live_list = VBoxContainer.new()
 	_live_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_live_list.add_theme_constant_override("separation", 8)
 	body.add_child(_live_list)
-	for m: Variant in _live_matches_stub():
-		_live_list.add_child(_live_row(m))
-	var empty := Label.new()
-	empty.text = _t("live_empty")
-	empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	empty.add_theme_font_size_override("font_size", 13)
-	empty.add_theme_color_override("font_color", Color(0.75, 0.78, 0.74))
-	body.add_child(empty)
+	_live_note = Label.new()
+	_live_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_live_note.add_theme_font_size_override("font_size", 13)
+	_live_note.add_theme_color_override("font_color", Color(0.75, 0.78, 0.74))
+	body.add_child(_live_note)
+	_refresh_live_list()
+
+
+func _refresh_live_list() -> void:
+	if not is_instance_valid(_live_list):
+		return
+	_clear_children(_live_list)
+	_live_asked_at = Time.get_ticks_msec()
+	_live_got_reply = false
+	if not Online.request_watch_list():
+		_set_live_note(_t("live_offline"))
+
+
+func _on_watch_list(matches: Array) -> void:
+	if _hub_tab != "duel" or not is_instance_valid(_live_list):
+		return
+	_live_got_reply = true
+	_clear_children(_live_list)
+	if matches.is_empty():
+		_set_live_note(_t("live_empty"))
+		return
+	_set_live_note("")
+	for m: Variant in matches:
+		if m is Dictionary:
+			_live_list.add_child(_live_row(m))
+
+
+func _set_live_note(text: String) -> void:
+	if is_instance_valid(_live_note):
+		_live_note.text = text
+
+
+func _clear_children(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
 
 
 func _live_row(m: Variant) -> Control:
@@ -4036,7 +4094,7 @@ func _live_row(m: Variant) -> Control:
 	names.add_theme_color_override("font_color", Color(0.95, 0.90, 0.72))
 	v.add_child(names)
 	var meta := Label.new()
-	meta.text = "%s · %s · %s" % [_game_name(str(d.get("game", ""))), str(d.get("pool", "")), str(d.get("startedAt", ""))]
+	meta.text = "%s · %s · %s" % [_game_name(str(d.get("game", ""))), str(d.get("pool", "")), _format_match_time(int(d.get("startedAt", 0)) / 1000)]
 	meta.add_theme_font_size_override("font_size", 12)
 	meta.add_theme_color_override("font_color", Color(0.72, 0.78, 0.80))
 	v.add_child(meta)
@@ -4063,10 +4121,15 @@ func _privacy_path() -> String:
 	return dir.path_join("online_privacy.cfg")
 
 
-## Las dos casillas nacen encendidas: el dueno puede apagarlas, pero nadie tiene que encenderlas.
-## Antes solo allow_watch nacia encendida y la de copiar salia apagada en una instalacion nueva, que
-## decia lo contrario de lo que el relevo hace por defecto.
+## "allow_watch" is not a hub-private preference: the host enforces it when it emits a room
+## (autoload/lan.gd:673) and sends it to the relay with every room (lan.gd:990), so this switch has to
+## read the value the game actually enforces. It used to read the local file below, which nothing in
+## the tree reads: a player turned watching off and lan.gd kept admitting spectators.
+## "allow_copy" does have a real source on this line - the relay holds it per account and withholds the
+## collection from other players when it is off - so it keeps the local file and the push.
 func _privacy_get(key: String) -> bool:
+	if key == "allow_watch":
+		return LauncherSettings.allow_watch
 	var def := true
 	var cf := ConfigFile.new()
 	if cf.load(_privacy_path()) != OK:
@@ -4075,6 +4138,10 @@ func _privacy_get(key: String) -> bool:
 
 
 func _privacy_set(key: String, value: bool) -> void:
+	if key == "allow_watch":
+		LauncherSettings.set_allow_watch(value)
+		_set_hub_status("%s: %s" % [_t("set_watch"), _t("set_on") if value else _t("set_off")])
+		return
 	var cf := ConfigFile.new()
 	cf.load(_privacy_path())
 	cf.set_value("privacy", key, value)
@@ -4082,7 +4149,7 @@ func _privacy_set(key: String, value: bool) -> void:
 	if err != OK:
 		_set_hub_status("save failed: %d" % err, Color(1.0, 0.6, 0.5))
 		return
-	_set_hub_status("%s: %s" % [_t("set_watch") if key == "allow_watch" else _t("set_copy"), _t("set_on") if value else _t("set_off")])
+	_set_hub_status("%s: %s" % [_t("set_copy"), _t("set_on") if value else _t("set_off")])
 
 
 ## La cuenta manda cuando ya hay sesion: si el interruptor se apago en otro telefono, esta pantalla
@@ -4177,19 +4244,6 @@ func _style_switch_btn(btn: Button, on: bool) -> void:
 
 # --- Profile: record, online deck, copy gate -----------------------------
 
-func _recent_matches_sample() -> Array:
-	# STUB rows, but ordered and dated exactly like the relay log will be: endedAt is
-	# unix seconds and the list is sorted newest first, so the top row is the last match.
-	var now: int = int(Time.get_unix_time_from_system())
-	var rows: Array = [
-		{"opp": "لاعب A", "win": true, "game": "yugi", "pool": "competitive", "endedAt": now - 22 * 60},
-		{"opp": "لاعب B", "win": false, "game": "kaiba", "pool": "competitive", "endedAt": now - 6 * 60 * 60},
-		{"opp": "لاعب C", "win": true, "game": "yugi", "pool": "sandbox", "endedAt": now - 3 * 24 * 60 * 60},
-	]
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["endedAt"]) > int(b["endedAt"]))
-	return rows
-
-
 func _format_match_time(ts: int) -> String:
 	if ts <= 0:
 		return ""
@@ -4254,33 +4308,13 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 			open_online_deck_editor_requested.emit(g))
 		deck_row.add_child(eb)
 
-	var rows: Array = _recent_matches_sample()
-	if rows.is_empty():
-		var el := Label.new()
-		el.text = _t("record_empty")
-		el.add_theme_font_size_override("font_size", 13)
-		v.add_child(el)
-	else:
-		v.add_child(_stub_badge(_t("record_stub")))
-		for r: Variant in rows:
-			var rd: Dictionary = r
-			var line := HBoxContainer.new()
-			line.add_theme_constant_override("separation", 10)
-			v.add_child(line)
-			var mark := Label.new()
-			var won: bool = bool(rd.get("win", false))
-			mark.text = _t("record_wins") if won else _t("record_losses")
-			mark.custom_minimum_size = Vector2(64, 0)
-			mark.add_theme_font_override("font", Assets.ui_font(700))
-			mark.add_theme_font_size_override("font_size", 14)
-			mark.add_theme_color_override("font_color", Color(0.62, 0.95, 0.66) if won else Color(1.0, 0.62, 0.52))
-			line.add_child(mark)
-			var opp := Label.new()
-			opp.text = "%s · %s" % [str(rd.get("opp", "")), _format_match_time(int(rd.get("endedAt", 0)))]
-			opp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			opp.add_theme_font_size_override("font_size", 14)
-			opp.add_theme_color_override("font_color", Color(0.90, 0.90, 0.84))
-			line.add_child(opp)
+	# No invented rows and no sample badge: until the relay serves a match log the record says it is empty.
+	var empty := Label.new()
+	empty.text = _t("record_empty")
+	empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	empty.add_theme_font_size_override("font_size", 13)
+	empty.add_theme_color_override("font_color", Color(0.74, 0.78, 0.74))
+	v.add_child(empty)
 
 	if not is_self:
 		var crow := HBoxContainer.new()
