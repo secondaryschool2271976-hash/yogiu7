@@ -115,3 +115,46 @@ Not measured here: the field at the 2649 step and 25 frames later. That needs a 
 activates 2649 and lets it resolve, because a driver that calls the summon line itself cannot see
 the payment half. The throwaway probe behind the two PRINT lines was deleted; the numbers are the
 artefact.
+
+## 8. The rig in nine minutes, from a sandbox with no engine and no data (2026-12-10)
+
+A lane that had neither built both from scratch in nine minutes. Every number here was run in that sandbox;
+base tree `38726519`. If you are about to route a cell to another lane or declare yourself blocked for want of
+a rig, read this first - the wall is nine minutes, and six seconds of it are downloads.
+
+- **Engine, 1 s, 78 MB.** `https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip`,
+  unzip, `chmod +x`. Binary md5 `41cc7569f3c82bd7feedac31c11f109a`, `--version` prints
+  `4.7.2.stable.official.ed1daf0bf`. That md5 is the same engine every number in `docs/rig-notes/` came from,
+  so it is the right build and not just a working one.
+- **Data pack, 6 s, 307,552,788 bytes.** The link in the root README,
+  `https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file`. The page does not serve the file;
+  fetch the page, pull the `https://download*.mediafire.com/...YU_GI_OH_DATA.pck` URL out of it, and curl that.
+  Measured: 307,552,788 bytes, first four bytes `GDPC`, md5 `25c970ccefa30bb49e661e3e05916ecd`.
+- **Unpack it to a folder, 0.3 s.** The harness wants a folder, not a pack. In a throwaway project
+  (`project.godot` with `config_version=5` and `config/features=PackedStringArray("4.7")`), run a `SceneTree`
+  script that calls `ProjectSettings.load_resource_pack("/path/YU_GI_OH_DATA.pck", false)`, walks `res://data`
+  with `DirAccess` and copies each file out with `FileAccess.get_file_as_bytes`, skipping `.webp`, `.png`,
+  `.jpg`, `.ogg`, `.wav`, `.mp3`. Measured: `FILES=1191 BYTES=11780376`, and `common/bin/card_id.bin`,
+  `card_intid.bin`, `card_prop.bin`, `card_pack.bin`, `common/duel/yugi_image.bin`, `kaiba_image.bin`,
+  `joey_image.bin` all present. That is everything the harness asks for.
+- **Import once per worktree, 21 s.** `godot --headless --path <game dir> --import`. Every fresh worktree,
+  every time. Then:
+- **A cell runs in 26 s.** `xvfb-run -a godot --path <game dir> res://tests/duel_harness/duel_harness.tscn --
+  --data=/tmp/data --scenarios=res://tests/duel_harness/<cell>.json`. **No `--headless`**: headless makes
+  `_local_human_awaiting_pick` false, so every pick silently takes its automatic branch and a cell about a
+  prompt measures nothing. One job at a time (RAM).
+
+Two ways it bites, both hit tonight:
+
+- **A worktree you never imported does not fail, it hangs.** Autoloads come up nil and the run repeats
+  `SCRIPT ERROR: Invalid access to property or key '_screen_host' on a base object of type 'Nil'` at
+  `autoload/platform_input.gd:155` - 67,018 lines of it in the run that taught me this - until the timeout
+  kills it and you see exit 124. That is an unimported tree, not a broken patch.
+- **Never copy `.godot` between worktrees.** It produces SCRIPT ERRORs in files the diff never touches
+  ("Nonexistent 'bool' constructor", "Nonexistent 'int' constructor") that read exactly like a broken patch.
+
+What a verdict looks like, from this rig on `sr3013.json`, same board, two trees: the fixed tree prints
+`LIST ENTRIES [[1547,1003,2984]] rows=3` and `== 2 scenarios, 0 failed`, exit 0; the pre-fix tree prints
+`LIST ENTRIES [[1003,2984]] rows=2` with the GY pick returning 1003, `== 2 scenarios, 3 failed`, exit 1, and
+the reverse control reports `CONTROL BROKEN`. Lines to read: `CHECK`, `=>`, `!!`, `LIST ENTRIES`, `LIST PICK`,
+and the `== N scenarios, M failed` trailer.
