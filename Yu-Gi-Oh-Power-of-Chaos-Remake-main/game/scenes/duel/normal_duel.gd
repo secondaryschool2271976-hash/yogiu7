@@ -1261,19 +1261,35 @@ func _setup_online_timer_hud() -> void:
 		return
 	# Top-right corner, immediately left of the version label (BuildInfo top-right label, right-aligned
 	# at x=792, y=6). The box is sized to the "MM:SS" text, so nothing is under or over it.
-	var font_size := 12
+	#
+	# Two measurements on 1.3.10-... (2026-12-10, /tmp/hud_before):
+	#   - The old code placed the panel from a re-measured string width of the version label
+	#     (get_string_size at 12 = 160 px) and a 6 px gap, but the label's own plate is 178 px wide
+	#     (the string lays out to 168 plus 5 px of content margin on each side). Panel right edge
+	#     came out at 626 while the plate starts at 614: 12 px of the timer sat under the version
+	#     text. The gap has to be taken from the label's real rect, never from a second measurement.
+	#   - The LP display is not in this corner (native digits end at x=222 for Yugi, 143 for Kaiba),
+	#     so the timer cannot reach it; LP_LEFT_LIMIT keeps that true by construction even if the
+	#     version string were to grow, instead of relying on today's string.
+	var font_size := 11
 	var font: Font = Assets.ui_font(700)
 	var tw := font.get_string_size("00:00", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var pad := 4.0
+	var pad := 3.0
 	var box_w := ceilf(tw) + pad * 2.0 + 2.0
-	var box_h := 20.0
-	var ver_w := 0.0
+	var box_h := 16.0
+	const VERSION_GAP := 6.0
+	## Right edge of the widest LP display (Yugi 4 digits: x=222) plus 18 px of air. The timer panel
+	## never crosses it, so it cannot cover an LP number at any LP value.
+	const LP_LEFT_LIMIT := 240.0
+	var right_edge := 792.0 - VERSION_GAP
 	var ver := get_node_or_null("BuildVersionLabel") as Label
 	if ver != null:
-		ver_w = ver.get_theme_font("font").get_string_size(ver.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	var right_edge := 792.0 - ver_w - 6.0
+		var ver_left: float = ver.position.x
+		if ver_left <= 0.0:
+			ver_left = 792.0 - ver.size.x
+		right_edge = minf(right_edge, ver_left - VERSION_GAP)
 	var panel := Control.new()
-	panel.position = Vector2(right_edge - box_w, 3)
+	panel.position = Vector2(maxf(LP_LEFT_LIMIT, right_edge - box_w), 2)
 	panel.size = Vector2(box_w, box_h)
 	panel.z_as_relative = false
 	panel.z_index = 4096
@@ -1291,8 +1307,8 @@ func _setup_online_timer_hud() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
 	var lbl := Label.new()
-	lbl.position = Vector2(1, 1)
-	lbl.size = Vector2(box_w - 2.0, box_h - 5.0)
+	lbl.position = Vector2(1, 0)
+	lbl.size = Vector2(box_w - 2.0, box_h - 3.0)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_override("font", font)
@@ -1300,8 +1316,8 @@ func _setup_online_timer_hud() -> void:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(lbl)
 	var bar := ColorRect.new()
-	bar.position = Vector2(1, box_h - 3.0)
-	bar.size = Vector2(box_w - 2.0, 2)
+	bar.position = Vector2(1, box_h - 2.0)
+	bar.size = Vector2(box_w - 2.0, 1)
 	bar.color = Color(0.85, 0.70, 0.28, 0.96)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bar)
