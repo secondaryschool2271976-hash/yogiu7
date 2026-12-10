@@ -44,11 +44,25 @@ func index_of(resource: String, from := 0) -> int:
 	return -1
 
 
+## Un indice fuera de rango no devuelve nada: GDScript cuenta los negativos desde el final, asi que
+## resource(-1) entregaba en silencio el ultimo recurso del script (y con el, su arte y su posicion)
+## cuando un nombre no estaba. Medido en tests/layout_missing_menu_base_cell.gd.
+func _in_range(index: int, who: String) -> bool:
+	if index >= 0 and index < items.size():
+		return true
+	push_error("Layout.%s: indice %d fuera de rango (%d entradas) en %s" % [who, index, items.size(), path])
+	return false
+
+
 func resource(index: int) -> String:
+	if not _in_range(index, "resource"):
+		return ""
 	return str(items[index]["resource"])
 
 
 func value(index: int) -> Variant:
+	if not _in_range(index, "value"):
+		return null
 	return items[index]["value"]
 
 

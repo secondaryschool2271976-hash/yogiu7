@@ -433,9 +433,13 @@ func _open_menu(menu: String) -> void:
 					Rect2(m["base_pos"].x + 6.0, top, base_size.x - 12.0, h))
 	if _back_row != null:
 		# La fila de vuelta va debajo del panel, fuera del arte: no es una quinta opcion.
-		_back_row.visible = menu == "duel"
-		if menu == "duel":
-			_back_row.setup(game, m["base_pos"], m["base"].get_size())
+		# Sin arte de panel (paquete incompleto) no hay sitio donde colgarla: se oculta en vez de
+		# quedarse en su rect por defecto, que dejaba el unico "volver" util en la esquina 242x16
+		# de arriba a la izquierda. Medido en tests/layout_missing_menu_base_cell.gd.
+		var back_base: Texture2D = m["base"] as Texture2D
+		_back_row.visible = menu == "duel" and back_base != null
+		if _back_row.visible:
+			_back_row.setup(game, m["base_pos"], back_base.get_size())
 			_back_row.set_hovered(false)
 	_update_glow()
 
