@@ -26,8 +26,9 @@
     "kind": "fusion_list"
    },
    "expect": {
-    "p0.fusion.has:3267": 1
-   }
+    "p0.fusion.has:3267": true
+   },
+   "note": " 2026-12-11: the expect declared 1 against a `has:` reader that returns a bool, so the cell could never pass (`expected p0.fusion.has:3267 == 1.0, got true`). Corrected to true. The claim this cell actually makes is the FL line it prints (result=1 for a valid recipe, result=0 for an invalid one), not the pile contents, which the fixture set up itself."
   },
   {
    "name": "FU-HOOK diag3: 3266 Electrum from the four materials in hand, to see whether a 4-material fusion validates.",
@@ -57,8 +58,9 @@
     "kind": "fusion_list"
    },
    "expect": {
-    "p0.fusion.has:3266": 1
-   }
+    "p0.fusion.has:3266": true
+   },
+   "note": " 2026-12-11: the expect declared 1 against a `has:` reader that returns a bool, so the cell could never pass (`expected p0.fusion.has:3267 == 1.0, got true`). Corrected to true. The claim this cell actually makes is the FL line it prints (result=1 for a valid recipe, result=0 for an invalid one), not the pile contents, which the fixture set up itself."
   }
  ]
 }
