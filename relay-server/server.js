@@ -596,8 +596,11 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     online: isOnline(player.playerId),
     inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
-    // The owner's switch, and only the switch. Every account that never touched it reads true, which
-    // is the default the feature shipped with.
+    // The owner's switch, and only the switch. Every account that never touched it reads true, and that
+    // true arrived with the field: the column was added with a true default so accounts created before
+    // it kept being served, and the client's own default was flipped from off to on to match in the same
+    // commit (119cb1e9). The feature did not ship open before that commit - the client shipped copy off -
+    // so this value is a migration choice, not evidence of what a new account should start with.
     allowCopy: player.allowCopy !== false,
     stats: player.stats || {},
     lastSeenAt: player.lastSeenAt || 0,
