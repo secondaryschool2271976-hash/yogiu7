@@ -14215,12 +14215,12 @@ func _nohandler_claim(sc: Dictionary, sc_name: String) -> void:
 	var rest: String = sc_name.substr(10).strip_edges()
 	var id_txt: String = rest.split(" ")[0] if rest != "" else ""
 	var cid: int = int(id_txt) if id_txt.is_valid_int() else int(act_d.get("card", 0))
-	# `_asserted` and `_sc_checks` only: this claim comes from the cell's NAME, not from a declared key, so charging
-	# it as a declared claim made COVERAGE report "asserts 1 more claim than its declared keys count". The red still
-	# fires through `failures`, which is what the verdict reads.
+	# `_asserted` and `_sc_checks` carry the verdict (the red fires through `failures`); `_asserted_claim` carries
+	# COVERAGE. The declared side counts this claim too (_count_declared reads the same name prefix), so the evaluated
+	# side has to count it or a claim that DID run prints "declared=1 evaluated=0 NEVER RAN 1 of 1". Both are charged
+	# only where the table is actually consulted: a nameless cell and a named blind spot evaluate nothing.
 	_asserted += 1
 	_sc_checks += 1
-	_cov_note_asserted("nohandler")   # so COVERAGE names it evaluated, not "CLAIMS THAT NEVER RAN: nohandler"
 	if cid <= 0:
 		failures += 1
 		print("  !! NOHANDLER WITH NO CARD ID in '%s': the name must start 'NOHANDLER <id>' and neither the name nor act.card carried an id" % sc_name)
@@ -14236,6 +14236,10 @@ func _nohandler_claim(sc: Dictionary, sc_name: String) -> void:
 		_sc_checks -= 1
 		print("  !! NOHANDLER %d IS A BLIND SPOT in '%s': %s claims this card, and CustomCardEffects.handles does not aggregate that table - so 'no handler' cannot be established here and this cell asserts nothing about it" % [cid, sc_name, _blind])
 		return
+	# THE TABLE WAS CONSULTED: the claim was evaluated, whatever it concluded. Noted here rather than at entry, so a
+	# blind spot and a nameless cell do not read as evaluated when they asserted nothing.
+	_asserted_claim += 1
+	_cov_note_asserted("nohandler")
 	if CustomCardEffects.handles(cid):
 		failures += 1
 		print("  !! NOHANDLER %d BUT A HANDLER CLAIMS IT in '%s': CustomCardEffects.handles(%d) is true, so the claim this cell's name makes is false - either a handler was added and the cell is stale, or the name carries the wrong id" % [cid, sc_name, cid])
