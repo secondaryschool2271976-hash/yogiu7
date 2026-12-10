@@ -173,6 +173,11 @@ var _sc_unmeasured_instrument: bool = false
 ## and the cell reads GREEN asserted+1 with nothing measured.
 var _pre_expect: Dictionary = {}
 var _no_delta_keys: Array[String] = []
+# GAP A (2026-12-10): a step-level expect is a measurement too. _pre_step snapshots the value each step expect
+# will read, before the act runs, and _step_moved counts the step expects that came out DIFFERENT - the act did
+# produce a change the cell can point at even when every CELL-level key coincides with the opening board.
+var _pre_step: Dictionary = {}
+var _step_moved: int = 0
 var _sc_unmeasured_nodelta: bool = false
 ## AUTO-ANSWERED PROMPTS. A prompt that opened while the cell declared no answer was answered by the ENGINE, and a cell
 ## that meant to declare a pick and forgot is then green on a choice nobody made (zz_levelup_pick: nine cells named
@@ -2397,6 +2402,8 @@ func _run() -> void:
 		_cell_answers_declared = false
 		_sc_allow_open = false
 		_pre_expect.clear()
+		_pre_step.clear()
+		_step_moved = 0
 		_no_delta_keys.clear()
 		_sc_unmeasured_nodelta = false
 		var guard_before := guard_failures - _uk_guard
@@ -2623,7 +2630,11 @@ func _run() -> void:
 		# or a list of the keys that are meant to be unchanged) - the declaration is the whole mechanism, so a cell that
 		# legitimately asserts something unchanged says so, and everything else stops passing by accident.
 		var _ex_n: int = _pre_expect.size()
-		if _ex_n > 0 and _no_delta_keys.size() == _ex_n and failures == fail_before and _sc_unmeasured == "":
+		# GAP A (2026-12-10): say WHY a cell that looks static is a measurement. A step-level expect whose value
+		# changed during the act is a change the cell can point at, and it clears the NO DELTA guard below.
+		if _step_moved > 0:
+			print("  .. STEP DELTA: %d step-level expect(s) moved during the act, so this cell did produce a change%s" % [_step_moved, ("; the cell-level key(s) that coincide with the opening board are %s and are backed by that measurement" % ", ".join(_no_delta_keys)) if not _no_delta_keys.is_empty() else ""])
+		if _ex_n > 0 and _no_delta_keys.size() == _ex_n and _step_moved == 0 and failures == fail_before and _sc_unmeasured == "":
 			var _static_decl: Variant = sc.get("allow_static_expect", false)
 			var _covered: bool = false
 			if _static_decl is bool:
@@ -4226,6 +4237,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_dlg_seen = 0
 	_prompt_log = []
 	_pre_expect.clear()
+	_pre_step.clear()
+	_step_moved = 0
 	_no_delta_keys.clear()
 	var _ex_pre: Dictionary = sc.get("expect", {}) if typeof(sc.get("expect")) == TYPE_DICTIONARY else {}
 	for _pk in _ex_pre:
@@ -4236,6 +4249,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if guard_failures != _gf0:
 			continue
 		_pre_expect[str(_pk)] = _pv
+	# GAP A: the same snapshot for every STEP-level expect, so a step key that moves can be told from one that did not.
+	for _stp0 in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
+		if typeof(_stp0) != TYPE_DICTIONARY:
+			continue
+		var _se0: Variant = (_stp0 as Dictionary).get("expect", {})
+		if typeof(_se0) != TYPE_DICTIONARY:
+			continue
+		for _sk0 in (_se0 as Dictionary):
+			if _pre_step.has(str(_sk0)) or _is_blocked_key(str(_sk0)):
+				continue
+			var _gf1: int = guard_failures
+			var _sv0: Variant = _query(duel, str(_sk0))
+			if guard_failures != _gf1:
+				continue
+			_pre_step[str(_sk0)] = _sv0
 	# MUTATION CONTROL (2026-12-09). allow_static_expect switches off the NO-DELTA guard, so a green on an unchanged
 	# value is only a measurement when a mutation on the SAME board turns it red. A cell that declares `mutant` is that
 	# mutation: the harness applies it here, after the before-snapshot and before the act, so the board is identical
@@ -13216,6 +13244,10 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 		elif loud and not _in_control and _pre_expect.has(str(key)) and _same(_pre_expect[str(key)], got):
 			# The claim holds AND it already held before the act: the act did not produce this value.
 			_no_delta_keys.append(str(key))
+		elif loud and not _in_control and _pre_step.has(str(key)) and not _same(_pre_step[str(key)], got):
+			# GAP A: a step-level expect that MOVED. The act did produce this change, so a cell-level key that
+			# coincides with the opening board is backed by a real measurement rather than by the setup.
+			_step_moved += 1
 	return bad
 
 
