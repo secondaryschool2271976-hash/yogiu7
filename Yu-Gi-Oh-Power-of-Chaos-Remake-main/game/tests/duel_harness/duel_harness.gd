@@ -12721,11 +12721,13 @@ func _query(duel, q: String) -> Variant:
 			# pP.fusedids.Z = how many material ids state["fused_ids"] holds for the card now in P's Monster Zone Z,
 			# or -1 when that zone has NO entry at all. -1 and 0 are different states on purpose: an empty list is a
 			# fusion that recorded nothing, -1 is a card nothing ever recorded for (a non-fusion Special Summon). The
-			# store is keyed by the card index in the zone, the same key _note_fusion_materials writes. Read-only.
+			# store is keyed by the ZONE (CustomDuelOps.fusion_key), the same key _note_fusion_materials writes. It
+			# used to be keyed by str(zone_idx), the card's row index, which every copy of a card shares: two copies
+			# on the field read one entry. Read-only.
 			var fi_z := int(parts[2])
 			var fi_idx: int = CustomDuelOps.zone_idx(duel, p, fi_z)
 			var fi_all: Dictionary = CustomDuelOps.state(duel).get("fused_ids", {})
-			var fi_key := str(fi_idx)
+			var fi_key := CustomDuelOps.fusion_key(p, fi_z)
 			if fi_idx == 0 or not fi_all.has(fi_key):
 				print("  FUSEDIDS p%d.z%d NO ENTRY -> -1" % [p, fi_z])
 				return -1

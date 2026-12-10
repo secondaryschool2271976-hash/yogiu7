@@ -1725,7 +1725,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 ## (invocada por otro medio) no hay bono ni se pueden Tributar.
 static func _note_fusion_materials(duel, p: int, z: int, cid: int) -> void:
 	var mats: Array = CustomDuelOps.take_fusion_check(duel, p, cid)
-	var key: String = str(CustomDuelOps.zone_idx(duel, p, z))
+	var key: String = CustomDuelOps.fusion_key(p, z)
 	var st: Dictionary = CustomDuelOps.state(duel)
 	st.get_or_add("fused_normal", {})[key] = false
 	st.get_or_add("knight_bonus", {})[key] = 0
@@ -2114,7 +2114,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 						CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "machine")
 					CustomDuelOps.optional_effect(duel, p, 2535, nach_run))
 		2539: # Cyber End Decisive Strike: search Limiter Removal for 4000 LP
-			if kind == "special" and bool(CustomDuelOps.state(duel).get("fused_light", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), false)) and CustomDuelOps.can_hopt(duel, p, 2539) and CustomDuelOps.can_pay_lp(duel, p, 4000):
+			if kind == "special" and bool(CustomDuelOps.state(duel).get("fused_light", {}).get(CustomDuelOps.fusion_key(p, z), false)) and CustomDuelOps.can_hopt(duel, p, 2539) and CustomDuelOps.can_pay_lp(duel, p, 4000):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.name_matches(d, idx, "limiter removal"), true, func(li: int) -> void:
 					CustomDuelOps.mark_hopt(duel, p, 2539)
 					CustomDuelOps.pay_lp(duel, p, 4000)
@@ -3219,7 +3219,7 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + dn * 500
 		2564: # Neos Knight: half the original ATK of the Warrior Fusion Material (not Neos), saved when it was Fusion Summoned
 			var kb: Dictionary = CustomDuelOps.state(duel).get("knight_bonus", {})
-			out["atk_delta"] = int(out.get("atk_delta", 0)) + int(kb.get(str(CustomDuelOps.zone_idx(duel, p, z)), 0))
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + int(kb.get(CustomDuelOps.fusion_key(p, z), 0))
 		2565: # Shining Flare Wingman: +300 per E-HERO in GY
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + _count_ids_in_gy(duel, p, CustomDuelOps.ELEMENTAL_HERO_IDS) * 300
 		2575: # Exodius: +1000 per Normal Monster in GY

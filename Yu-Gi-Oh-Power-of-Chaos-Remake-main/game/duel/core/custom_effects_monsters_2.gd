@@ -2269,7 +2269,7 @@ static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
 		3233: # Yubel - The Loving Defender Forever: "If this card is Fusion Summoned: You can inflict 500 damage to
 			# your opponent for each material used." The count is the materials actually used (state written by
 			# _note_fusion_materials, take_fusion_check as the fallback), never a constant.
-			var lv_n: int = int(CustomDuelOps.state(duel).get("fused_count", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), 0))
+			var lv_n: int = int(CustomDuelOps.state(duel).get("fused_count", {}).get(CustomDuelOps.fusion_key(p, z), 0))
 			if lv_n <= 0:
 				lv_n = CustomDuelOps.take_fusion_check(duel, p, cid).size()
 			if lv_n > 0 and int(CustomDuelOps.pflags(duel, p).get("loving_burn_turn", -1)) != CustomDuelOps.turn_number(duel):
@@ -5145,12 +5145,12 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 	var opp = 1 - p
 	match cid:
 		3183: # Wake Up Your Elemental HERO: "Gains 300 ATK for each material used for its Summon."
-			var wu_n: int = int(CustomDuelOps.state(duel).get("fused_count", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), 0))
+			var wu_n: int = int(CustomDuelOps.state(duel).get("fused_count", {}).get(CustomDuelOps.fusion_key(p, z), 0))
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + 300 * wu_n
 		3215: # Elemental HERO Grandmerge: "Gains ATK/DEF equal to the combined original Levels of the materials
 			# used for its Fusion Summon x 300." The material ids are recorded by _note_fusion_materials.
 			var gm_lv: int = 0
-			for gm_i in CustomDuelOps.state(duel).get("fused_ids", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), []):
+			for gm_i in CustomDuelOps.state(duel).get("fused_ids", {}).get(CustomDuelOps.fusion_key(p, z), []):
 				if int(gm_i) != 0:
 					gm_lv += CustomDuelOps.monster_level(duel, int(gm_i))
 			out["atk_set"] = gm_lv * 300
@@ -5370,7 +5370,7 @@ static func max_attacks(duel, p: int, z: int, cid: int) -> int:
 		# Wake Up Your Elemental HERO: "can make a number of attacks on monsters each Battle Phase, up to the number
 		# of Fusion Monsters used as material for its Summon." Read from the recorded material ids, floor 1.
 		var wu_f: int = 0
-		for wu_i in CustomDuelOps.state(duel).get("fused_ids", {}).get(str(CustomDuelOps.zone_idx(duel, p & 1, z)), []):
+		for wu_i in CustomDuelOps.state(duel).get("fused_ids", {}).get(CustomDuelOps.fusion_key(p & 1, z), []):
 			if int(wu_i) != 0 and CustomDuelOps.is_extra_deck_monster(duel, int(wu_i)):
 				wu_f += 1
 		return max(1, wu_f)

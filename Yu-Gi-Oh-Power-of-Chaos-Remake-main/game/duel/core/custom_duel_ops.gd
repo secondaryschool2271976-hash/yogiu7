@@ -808,6 +808,11 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 	st["set_def"].erase(k)
 	st["zone_flags"].erase(k)
 	st["trap_monsters"].erase(k)
+	# The fusion record of the copy that just left: same key space as fusion_key, so a different card arriving in
+	# this zone can never read the previous occupant's materials.
+	for fk in ["fused_ids", "fused_count", "fused_normal", "knight_bonus", "fused_light"]:
+		if st.has(fk) and st[fk] is Dictionary:
+			(st[fk] as Dictionary).erase(k)
 	for ck in st["counters"].keys():
 		if str(ck).begins_with(k + ":"):
 			st["counters"].erase(ck)
@@ -1224,6 +1229,15 @@ static func zone_idx(duel, p: int, z: int) -> int:
 
 static func zone_id(duel, p: int, z: int) -> int:
 	return raw_id(duel, zone_idx(duel, p, z))
+
+
+## Key of the per-copy state that belongs to the card sitting in p/z (the fused_* store, and anything else that must
+## not be shared). NOT str(zone_idx(...)): that is the card's row index in extra_cards.json, one number for every copy
+## of the card, so two copies on the field shared a single entry and the second one read the first one's materials
+## (measured 2026-12-10: two Grandmerge, the second fused with Avian L3 + Neos L7 read 1800 instead of 3000).
+## Keyed by the zone instead, and clear_zone_state erases the same keys when the card leaves.
+static func fusion_key(p: int, z: int) -> String:
+	return "%d:%d" % [p & 1, z]
 
 
 static func is_face_up(duel, p: int, z: int) -> bool:

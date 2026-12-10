@@ -825,10 +825,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 		# set with an empty fusion check, so this hook records an EMPTY list for a summon that fused nothing.
 		# Readers count materials, so empty and absent read the same and no clause changes; the empty entry is not
 		# a material record. That mis-marking is a defect of its own, filed separately, not fixed here.
-		# Guarded on the zone key so the custom path's own write, which also sets fused_normal and knight_bonus,
-		# is never reset to defaults by a second call.
-		if not (CustomDuelOps.state(duel).get("fused_ids", {}) as Dictionary).has(str(CustomDuelOps.zone_idx(duel, p & 1, z))):
-			CustomEffectsMonsters1._note_fusion_materials(duel, p & 1, z, cid)
+		# No guard here any more. It existed to stop a second call from resetting the custom path's own write, but
+		# the store it guarded was keyed by the card's row index, which every copy of a card shares: the guard then
+		# refused the SECOND COPY's write, so a correctly Fusion Summoned copy read the first copy's materials
+		# (measured 2026-12-10, 1800 where 3000 was correct). The store is keyed by the zone now and
+		# clear_zone_state erases it when the card leaves, so the write is idempotent and always this copy's own.
+		CustomEffectsMonsters1._note_fusion_materials(duel, p & 1, z, cid)
 	if not flip_remote_skip:
 		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
