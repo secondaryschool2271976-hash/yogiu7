@@ -16,6 +16,13 @@ var hidden_hand: bool
 var pending: Array[Dictionary] = []
 var overlays: Array[Dictionary] = []
 var active: Dictionary = {}
+## Optional gate: while this returns true the native phase plate is still drawing, so a queued card
+## animation must not start over it. Set by the screen that owns the panel; unset means no gate.
+var phase_gate_fn: Callable = Callable()
+## Set when a queued item was held by the gate. The completion path that calls _begin() is
+## edge-triggered (it runs once, when an item finishes), so without this retry a held item never
+## starts again: measured 2026-12-10, two items sat in pending for 10+ frames with the plate done.
+var _gate_held := false
 var frame := 0
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
@@ -1377,6 +1384,8 @@ func advance(delta: float) -> void:
 	while _clock >= 1 and (not active.is_empty() or not pending.is_empty() or not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0 or _shade_moving() or _chains_busy()):
 		_clock -= 1
 		stepped = true
+		if _gate_held and active.is_empty() and not pending.is_empty():
+			_begin()
 		if field_tick < visual_tick:
 			field_tick += 1
 			table.tick_piles()
@@ -1930,6 +1939,15 @@ func _place_special(event: Dictionary) -> void:
 
 func _begin() -> void:
 	if pending.is_empty(): return
+	# The phase plate animates on its own clock in normal_duel (_ph_intro/_ph_fade), outside this queue.
+	# Measured online 2026-12-10 (guest, draw): the plate's own busy test releases at phfade 128 of 256, so
+	# the draw's move animation flew while the plate was still fading (phfade 160, 216). The gate holds the
+	# card until the plate has actually finished drawing.
+	var head: String = String(pending[0].get("mode", ""))
+	if head != "phase_native" and head != "portrait_native" and phase_gate_fn.is_valid() and bool(phase_gate_fn.call()):
+		_gate_held = true
+		return
+	_gate_held = false
 	active = pending.pop_front()
 	frame = 0
 	if net_skip_voice_wait and bool(active.get("wait_voice", false)):

@@ -175,6 +175,8 @@ func _deck_error_dialog(n: int) -> void:
 
 
 func _ready() -> void:
+	if _visual != null:
+		_visual.phase_gate_fn = Callable(self, "_phase_gate")
 	var probe := Paths.cmdline_value("probe-phase")
 	if probe != "":
 		_probe_phase = probe.to_int()
@@ -386,6 +388,9 @@ var _scenario_start_done := false
 var _scenario_start_diag := 0
 
 func _process(_delta: float) -> void:
+	# _visual is built by the base screen after this scene's _ready, so the gate is attached here.
+	if _visual != null and not _visual.phase_gate_fn.is_valid():
+		_visual.phase_gate_fn = Callable(self, "_phase_gate")
 	_perf_tick()
 	if _duel == null or _forfeit_handled:
 		return
@@ -911,6 +916,15 @@ func _phase_hover_kaiba(pos: Vector2i) -> int:
 
 
 ## 0x460b80: el panel esta animando (volteo de entrada o fundido de la fase actual).
+## True while the phase plate is still drawing. `_phase_busy()` (the tap guard) releases at _ph_fade 0x80
+## of 0x100, which is half the fade: measured online 2026-12-10, the draw's card move started at phfade 160
+## with the plate still fading. This gate holds a queued card animation until the fade has actually ended.
+func _phase_gate() -> bool:
+	if _probe_phase >= 0:
+		return false
+	return _ph_intro < 0x200 or _ph_fade < 0x100
+
+
 func _phase_busy() -> bool:
 	if _probe_phase >= 0:
 		return false
