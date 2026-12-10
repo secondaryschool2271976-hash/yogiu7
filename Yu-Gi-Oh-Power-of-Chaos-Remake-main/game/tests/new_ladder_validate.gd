@@ -29,6 +29,24 @@ func _check(ok: bool, line: String) -> void:
 		print("FAIL " + line)
 
 
+## The strip prints Arabic-Indic digits in Arabic (٣, not 3), so a check for a level number has to
+## accept either form. Looking only for the western digit goes red on the shipped build and a test
+## that is red on the tip stops being read.
+## Only the level part of a strip line: the progress fraction after the dot is made of the same
+## digits, so a plain substring check would pass a wrong level that happens to sit next to a count.
+func _level_part(line: String) -> String:
+	var cut := line.find("·")
+	return line if cut < 0 else line.substr(0, cut)
+
+
+func _has_number(line: String, n: int) -> bool:
+	var western := str(n)
+	var eastern := ""
+	for ch in western:
+		eastern += String.chr(0x0660 + int(ch))
+	return line.contains(western) or line.contains(eastern)
+
+
 func _deck_facts(where: String, cards: Array, reasons: Dictionary, mixed := true) -> void:
 	var copies := {}
 	var missing := 0
@@ -217,7 +235,7 @@ func _ready() -> void:
 		strip.free()
 		var want := "6" if prog == "new" else "3"
 		print("STRIP progression=%s -> %s" % [prog, line])
-		_check(line.contains(want), "STRIP %s shows level %s in %s" % [prog, want, line])
+		_check(_has_number(_level_part(line), int(want)), "STRIP %s shows level %s in %s" % [prog, want, line])
 	LauncherSettings.set_offline_setup("yugi", "orig", "", "")
 
 	# ---- a pick made for one duelist must not move another duelist's level or deck
@@ -239,12 +257,12 @@ func _ready() -> void:
 	sy.set("game", "yugi")
 	var syt := str(sy.call("text"))
 	sy.free()
-	_check(syt.contains("1"), "SCOPE yugi strip reads his own level 1: %s" % syt)
+	_check(_has_number(_level_part(syt), 1), "SCOPE yugi strip reads his own level 1: %s" % syt)
 	var sk: Node = load("res://scenes/title/duel_level_strip.gd").new()
 	sk.set("game", "kaiba")
 	var skt := str(sk.call("text"))
 	sk.free()
-	_check(skt.contains("8"), "SCOPE kaiba strip reads his own level 8: %s" % skt)
+	_check(_has_number(_level_part(skt), 8), "SCOPE kaiba strip reads his own level 8: %s" % skt)
 
 	# ---- a deck picked in the setup is the deck the duel plays, and the strip stops naming a level
 	LauncherSettings.set_offline_setup("yugi", "orig", "yugi/file/cpu04.json", "")
