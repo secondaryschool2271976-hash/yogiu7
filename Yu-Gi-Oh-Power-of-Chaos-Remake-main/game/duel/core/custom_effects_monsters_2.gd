@@ -4197,6 +4197,21 @@ static func _wu_fusion_summoned(duel, p: int) -> bool:
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int) -> void:
+	# INVARIANT, GY AT HOOK ENTRY (2026-12-10, HERO 35 lane). The destroyed card must NOT already be in its owner's
+	# GY when this hook runs. Measured on both seats (probe diag_gy_at_hook.json: an ATK tie destroys an attacker and a
+	# defender in one battle, and 3269 destroyed as the defender): at hook entry the pile is EMPTY and the card lands
+	# after the hook returns. custom_card_effects.gd:1327 states the same thing about the zone. Three clauses read their
+	# own GY presence inside this hook (3269, 3797 clause 3, 3187 clause 2) and the first was broken by exactly this
+	# state, silently: it gated its whole body on find_pile_index_by_id and got -1. Guarding it here means the day
+	# someone moves the pile insert above this call, every battle cell in the corpus prints this line and names the card.
+	# One pile lookup per destruction, additive, and silent while the invariant holds.
+	if cid > 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid) >= 0:
+		# The counter is what makes this a guard rather than a comment: the state dictionary is the thing the harness
+		# can read, so a nonzero "invariant_gy_at_hook" at FILE END can be turned into a failure event by a reader.
+		# A print alone is an absence that reads as a pass, which is the class this guard exists to catch.
+		var _inv_st: Dictionary = CustomDuelOps.state(duel)
+		_inv_st["invariant_gy_at_hook"] = int(_inv_st.get("invariant_gy_at_hook", 0)) + 1
+		print("  !! INVARIANT GY-AT-HOOK VIOLATED: card=", cid, " p=", p, " by_battle=", by_battle, " is ALREADY in its owner's GY when on_destroyed runs (state invariant_gy_at_hook=", int(_inv_st["invariant_gy_at_hook"]), "). The destroyed card must not be in the pile at hook entry (custom_card_effects.gd:1327). A clause that reads its own GY presence here is now reading a different state: 3269 and 3797 clause 3 are the known family; 3187 clause 2 is NOT (it never reaches this hook).")
 	# Skill Drain negates "the effects of all face-up monsters while they are face-up on the field" (2644). Every
 	# branch below is a trigger that resolves AFTER the card has been destroyed and sent to the GY, so the card is
 	# not on the field when its effect applies and Skill Drain cannot negate it. Those branches are deliberately
