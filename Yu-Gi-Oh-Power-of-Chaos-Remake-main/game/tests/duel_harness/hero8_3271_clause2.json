@@ -1,0 +1,148 @@
+{
+  "scenarios": [
+    {
+      "name": "3271 Liquid Soldier clause 2: used as Fusion Material for a HERO Fusion Summon, the deck's top two are drawn and one is discarded (route: Polymerization 1003 -> custom recipe 2569 [9001, 9003] -> the Fusion-Material hook)",
+      "note": "MEASURED RED, and it is the clause and not the instrument. On c2c690b0 (harness 053423cc) the Polymerization resolves INSIDE the act: field 0 lands 2569 Thunder Giant - Voltic Thunder at 2400 and the GY holds [3271, 2555, 1003], so the instrument reached the fusion and the Fusion-Material hook is the only thing that did not fire. The single failing assert is p0.hand.has:2557 == true: nothing was drawn. _note_fusion_materials (custom_effects_monsters_1.gd:1707) records fused_normal, knight_bonus, fused_count, fused_ids and fused_light and has no 3271 branch, and no other .gd mentions 3271 in a fusion context, so the clause has no code on this tip. THE ROUTE THAT WORKS, for the next lane: st_native hand_activate on 1003 with frame-timed picks [{f:40,loc:11,i:0},{f:60,loc:11,i:1}] - without the picks the material windows open after the act's step queue and are auto-answered by the engine, the fusion never lands, and the red blames nothing. 3271 is WATER and 2555 WIND, which is what recipe 2569 (9001+9003) asks for. Two dialogs (msg 91/92) are still answered by the engine in this cell; they are the material confirmations and they do not change what the fusion did.",
+      "hand": [
+        [
+          1003,
+          3271,
+          2555
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          2556,
+          2557
+        ],
+        []
+      ],
+      "field": [
+        [],
+        []
+      ],
+      "act": {
+        "kind": "st_native",
+        "card": 1003,
+        "loc": "hand",
+        "p": 0,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 1003,
+            "list_ans": 0,
+            "dlg_ans": 1,
+            "ui_ans": 0,
+            "frames": 420,
+            "picks": [
+              {
+                "f": 40,
+                "loc": 11,
+                "i": 0
+              },
+              {
+                "f": 60,
+                "loc": 11,
+                "i": 1
+              }
+            ]
+          }
+        ]
+      },
+      "answers": [
+        1
+      ],
+      "list_picks": [
+        0,
+        0
+      ],
+      "expect": {
+        "p0.field.0": 2569,
+        "p0.hand.has:2557": true,
+        "p0.grave.has:3271": true
+      },
+      "fusion": [
+        [
+          2569
+        ],
+        []
+      ],
+      "list_close_capture": true
+    },
+    {
+      "name": "3271 clause 2 CONTROL: the same Polymerization and the same deck top, but the fusion is Avian 2555 + Burstinatrix 2557 into Flame Wingman 2559, so no card in this fusion prints the clause and the deck's top two stay in the Deck",
+      "note": "MEASURED GREEN. The same act, the same frame-timed picks, the same deck top: Avian 2555 + Burstinatrix 2557 fuse into Flame Wingman 2559 (field 0 2559@2100, GY [2555, 2557, 1003]) and the deck's top two stay in the Deck, so the draw is not firing on any HERO Fusion Summon. This control can fail: if the draw fired on the Summon rather than on Liquid Soldier being a material, 2556 would be in hand and the cell would go red.",
+      "hand": [
+        [
+          1003,
+          2555,
+          2557
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          2556,
+          2558
+        ],
+        []
+      ],
+      "field": [
+        [],
+        []
+      ],
+      "act": {
+        "kind": "st_native",
+        "card": 1003,
+        "loc": "hand",
+        "p": 0,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 1003,
+            "list_ans": 0,
+            "dlg_ans": 1,
+            "ui_ans": 0,
+            "frames": 420,
+            "picks": [
+              {
+                "f": 40,
+                "loc": 11,
+                "i": 0
+              },
+              {
+                "f": 60,
+                "loc": 11,
+                "i": 1
+              }
+            ]
+          }
+        ]
+      },
+      "answers": [
+        1
+      ],
+      "list_picks": [
+        0,
+        0
+      ],
+      "expect": {
+        "p0.field.0": 2559,
+        "p0.hand.has:2556": false,
+        "p0.deck.has:2556": true
+      },
+      "fusion": [
+        [
+          2559
+        ],
+        []
+      ],
+      "list_close_capture": true
+    }
+  ]
+}
