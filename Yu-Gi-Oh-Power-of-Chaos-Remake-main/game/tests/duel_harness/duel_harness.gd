@@ -10614,6 +10614,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					elif not cpu_atk and curph == 3 and declared and dz2 >= 0:
 						hov = {"p": 1 - ap, "loc": 0, "i": dz2, "card": eng.f5419b0(1 - ap, 0, dz2)}
 						pressed = 0x200
+					elif not cpu_atk and curph == 3 and declared and dz2 < 0:
+						# DIRECT ATTACK (dz -1): there is no defender zone to click, so the confirm press goes with no
+						# hover at all. Before this branch the op selected the attacker and then only pumped frames, so
+						# no fixture could drive a direct attack and every direct-attack card was unmeasurable.
+						pressed = 0x200
 					# 0xc0, not 0x40: the engine sets 0x80 and CLEARS 0x40 when the response window is an attack
 					# declaration (duel_port_l.gd:1104; measured a16092=0x80, a16091=0x11, kind 0x10). Testing only
 					# 0x40 meant this op never clicked the Set trap in that state - chain count stayed 1 and both
