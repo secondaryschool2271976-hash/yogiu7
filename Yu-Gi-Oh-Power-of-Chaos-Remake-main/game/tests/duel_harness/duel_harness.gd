@@ -10394,7 +10394,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var _drv_dlg: int = int(sc.get("jdlg", 1))
 				if not sc.has("jdlg"):
 					print("  DRIVE dlg answer defaulting to 1 (declare jdlg to choose)")
-				_drive_auto(duel, int(sc["drive"]), _drv_dlg, 0)
+				_drive_auto(duel, int(sc["drive"]), _drv_dlg, 0, null, false, sc.has("jdlg"))
 			print("special_summon -> zone ", zone, " joey=", CustomDuelOps.is_joey(eng), " script=", duel.get_script().resource_path)
 			for _k in int(sc.get("settle", 0)):
 				duel.frame()
@@ -11136,7 +11136,7 @@ func _charge_budget_red() -> void:
 	failures += 1
 	print("  !! CELL BUDGET RED: '%s' exceeded its %dms budget. This is a failure of the run, counted in failure_events whatever the cell declares (expect_guards, expect_fail, characterization do not apply)." % [_sc_cur, _cell_budget_ms])
 
-func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = null, expect_dlg := false) -> void:
+func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = null, expect_dlg := false, dlg_declared := false) -> void:
 	var answered := 0
 	for i in frames:
 		if _budget_hit():
@@ -11173,7 +11173,15 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 				dans = int(sq[0])
 				sq.remove_at(0)
 			print("   AUTO_DLG f%d %s -> %d" % [i, str(eng.dialog_open).substr(0, 180), dans])
+			var _dlg_sig: String = _window_sig(eng, "dlg")  # BEFORE the answer: answering closes the window
 			_answer(eng, dans)
+			# CREDIT WHERE APPLIED (2026-12-10): when the fixture DECLARED this answer (dlg_declared), the cell chose it
+			# and the drive only carried it to the window. Without this, a route whose only answer channel is this driver
+			# could never clear AUTO-ANSWERED no matter what the fixture declared: measured on 3617 Toxic Bubble, which
+			# declared jdlg and was still charged "the ENGINE answered it". Gated on the declaration, so the DEFAULT
+			# answer (no key declared) is still charged as an engine answer.
+			if dlg_declared:
+				_credit_declared("jdlg", _dlg_sig)
 			answered += 1
 		elif not eng.list_open.is_empty():
 			if eng.list_open.get("closing", false):
