@@ -16,6 +16,11 @@ extends Node
 ##   xvfb-run -a godot --path game res://tests/layout_missing_menu_base_cell.tscn -- \
 ##     --data=/tmp/pdata_nobase --shot=/tmp/lmb_corner.png
 ##
+## Read the red this cell gives without the guards correctly: it is a red about a build no player
+## has. As shipped, yugi, kaiba and joey all carry their duel base line, so nothing here fires for
+## a player. The red is legitimate only because it proves the guard is load-bearing, not because
+## the no-base pack is a broken build someone has to fix.
+##
 ## The clicks are real InputEventMouseButton presses through Input.parse_input_event, so they arrive
 ## through _input/_unhandled_input/_retail_input the way a click from the OS does. Nothing here calls
 ## _back() or _retail_input() directly.

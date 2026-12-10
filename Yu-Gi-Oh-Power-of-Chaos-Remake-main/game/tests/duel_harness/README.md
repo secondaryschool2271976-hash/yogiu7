@@ -2700,3 +2700,31 @@ from scratch. One line each: what it asserts, why it is red, what closes it. A r
 RULE FOR CELL AUTHORS: a cell using `hand_exact` that expects a RESPONSE from a player must declare that player's hand. The key trims every player, so a cell that declares only p0 leaves p1 with no hand, and an empty hand cannot respond - the response assertion would then pass for the wrong reason. If the cell declares a hand the deal cannot honour, the seed refuses, names the cards it could not place, counts a guard and fails the cell rather than dealing fillers.
 
 SELF-TEST, ON DEMAND ONLY: `selftests/hand_exact_refusal.json` checks that the seed REFUSES a declared hand it cannot honour. It is deliberately RED, so it must never enter the corpus: the sweep globs `*.json` in the harness directory only (sweep/sweep.py line 12), which is why it lives in `selftests/`. Run it when you change the seed, with `--scenarios=res://tests/duel_harness/selftests/hand_exact_refusal.json`, and read the "declared card(s) ... are not in player 0's hand" line as the pass condition.
+
+## A guard cell needs a second arm on a pack where nothing is missing (2026-12-10)
+
+A guard for a missing asset can be wrong in the other direction, and the cell that
+proves the guard fires cannot see it: hide the element always, and every
+missing-asset cell stays green while the screen has quietly lost a working
+element. The failure mode of this whole family is a guard that turned the screen
+blank.
+
+So a guard cell is two runs, and the second one is not optional:
+
+- on the pack with the asset missing: the guarded element is absent, and the way
+  out a player still has (right click, Esc) still works;
+- on a pack where NOTHING is missing: the element is still drawn, at the place it
+  was drawn before. Assert the element, not the absence of a crash.
+
+`tests/layout_missing_menu_base_cell.gd` and `tests/layout_menu_base_present_cell.gd`
+are the pair to copy. The second one fails 3 of 3 against the missing-asset pack,
+so it can fail; a "present" arm that cannot fail is another green that tests
+nothing.
+
+Two traps that cost a run each on that pair, both silent rather than loud:
+
+- The cells need a display. `texture_card_deferred` and friends return early under
+  `DisplayServer` "headless", so a headless run measures nothing.
+- Do not pass `--shot=` without `--shot-frames=`. `autoload/debug.gd` reads
+  `--shot` itself and quits the tree at its own frame 60 (default), so a plain
+  `--shot` run stops after the first instance and prints no verdict at all.
