@@ -243,7 +243,8 @@ function sanitizeDeckPayload(value) {
     const ids = [];
     for (const raw of list) {
       const id = Number(raw);
-      if (!Number.isInteger(id) || id <= 0 || id > 0xffff) return null;
+      // Card id 0 is a real card: `id <= 0` refused the whole payload (400 invalid_deck).
+      if (!Number.isInteger(id) || id < 0 || id > 0xffff) return null;
       ids.push(id);
     }
     out[zone] = ids;
@@ -276,7 +277,8 @@ function sanitizeCollection(raw) {
     if (keys >= 2000) break;
     const id = Number.parseInt(k, 10);
     const count = Number.parseInt(String(v), 10);
-    if (Number.isInteger(id) && id >= 1 && id <= 9999 && Number.isInteger(count) && count >= 1 && count <= 99) {
+    // Card id 0 is a real card (Blue-Eyes White Dragon): the range starts at 0, not 1.
+    if (Number.isInteger(id) && id >= 0 && id <= 9999 && Number.isInteger(count) && count >= 1 && count <= 99) {
       out[String(id)] = count;
       keys += 1;
     }
@@ -302,7 +304,8 @@ function sanitizeDeckList(raw, max) {
   for (const v of raw) {
     if (out.length >= max) break;
     const n = Number.parseInt(String(v), 10);
-    if (Number.isInteger(n) && n >= 1 && n <= 9999) out.push(n);
+    // Card id 0 is a real card: dropping it here stored a 40-card deck as 37 with no error.
+    if (Number.isInteger(n) && n >= 0 && n <= 9999) out.push(n);
   }
   return out;
 }
