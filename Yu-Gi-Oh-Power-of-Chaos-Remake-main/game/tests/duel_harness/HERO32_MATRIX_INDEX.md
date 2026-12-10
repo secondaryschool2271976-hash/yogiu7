@@ -124,3 +124,36 @@ That Kaiba and yugi agreeing cell for cell is why the other 33 cards are left yu
 
 - **3265 Divine Neos, cost-arm control** asserts `p0.grave.has:2521` false and 2521 is a filler id, so the control cannot fail for the reason its name states. The harness prints a fixture warning for it on every run. Fix or rename before it is trusted.
 
+## Counts, recounted per cell (2026-12-10)
+
+The 74/54/6/14 at the top of this file counted ROWS across pins, not cells: the source TSV holds 114 rows for 76 distinct cell texts, and 31 texts were measured on two pins, so a cell measured twice was counted twice. Recounted by cell, keeping each cell's newest run, the board is **76 cells: 54 GREEN, 6 RED, 16 UNMEASURED** - pins 4e09d54f/8db49fa9 (42 cells), 78138798/add46f6a (12), 7a197161/cb68656c (15), 4eed724c/add46f6a (5), 54da0fa1/a8caddc1 (2), each cell carrying its own pin in the row above.
+
+The six RED cells by cell, not by row: 3277 Bubble Shuffle, 3186 Double Hero Attack, 3215's pile cell, 3265's +500, 3235's route cell, 3201 Voltic. Two of the six are route reds (below); the other four are real on the pin that measured them and GREEN on 1.3.10 (below).
+
+## Path: every count on this board is a HANDLER count (2026-12-10)
+
+Every cell above drives the effect handler - act kind `activate`, `st_native`, `fgate2`, `summon_trigger` - and answers its prompts. None of them asks whether a player can reach the effect. That distinction is the whole of a player report that said every Elemental HERO effect is dead while these cells were green.
+
+The first player-path cells in this series are `zz_menupath_hero2.json` (2026-12-10, 6 cells, 6 GREEN, rc=0 on 1.3.7 39d6b742 / harness f1460590): act kind `fmenu_zone` reads the MONSTER ZONE menu with the hover given as real input, and bit 0x8 is the engine's ignition bit, set only when `f570850(index, z, p)` is non-zero. 3205, 3210, 3222, 3224 and 3228 are each offered bit 0x8 on their own legal board (mask 0x28, f570850=1); the 2555 Avian control, which has no ignition effect, is refused (mask 0x20, bit absent, f570850=0).
+
+**The empty-board caveat, stated so nobody repeats it:** the same five cells on an EMPTY opponent board refused 3205, 3210 and 3224. That refusal is correct behaviour - 3205 needs a set Spell to destroy, 3210 and 3224 need an opponent's monster - and it proves nothing about those cards. Only a board that can legally allow the effect answers the question.
+
+## Cross-cut state: judged on 1.3.10, unjudgeable on 1.3.7 (2026-12-10)
+
+Three cells are GREEN on 1.3.10 and UNMEASURED on 1.3.7, and the fixture differs between the two cuts in each case, so these are the INSTRUMENT moving, not the card: 3205 "no Spell/Trap on the field, activation not offered", 3232 "Spirit of Yubel not destroyed, no battle damage", 3233 E3 "cannot be destroyed by card effects". Each gained `allow_static_expect` with a note naming a counterfactual in the same file (the q10/q12/q16 work), which the 1.3.7 cut predates. The card is judged on 1.3.10 and unjudgeable on the build he holds - a state of its own, neither a flip nor a green.
+
+## Build sweep: 1.3.7 (39d6b742) against 1.3.10 (2b759fc8), 2026-12-10
+
+17 board files exist on both cuts and all 17 ran on both with ZERO regressions. A difference counts as a card change only when the fixture is byte-identical on both trees; every line below says which kind it is. The 19 file names in the source TSV are those 17 plus two that are not fixtures: `3232` is a column artifact (those cells live in yubel_battle.json, which ran on both cuts), and hero97_attack_gate.json, which exists on one cut only.
+
+Fixed after 1.3.7, fixture-identical, RED on his build and GREEN on 1.3.10: 3201 Voltic (inflicting battle damage now Special Summons a banished Elemental HERO), 3265 Divine Neos (+500 ATK banish clause), 3277 Bubble Shuffle, 3186 Double Hero Attack.
+
+Route reds - a red that asks a route the route cannot answer, NOT a card defect, each proved by re-running the same card on a route that can: 3215's pile cell (the pile cannot list a category recipe; the card is GREEN by Polymerization on both cuts) and 3235's route cell (a synthetic special summon never delivers the on-Special-Summon hook; the Fusion Gate controls are 2/2 GREEN on both cuts).
+
+Cell changes, not card changes: 3205, 3232, 3233 (see the cross-cut section).
+
+`hero97_attack_gate.json` exists on 1.3.10 and later only: it was added by cb0fffd9 with the attack-declaration fix, so there is nothing to run on 1.3.7 - the fixture is not in that cut, which is a fact about the cut and not a missing measurement. On 1.3.10 (2b759fc8, harness a878c9c8) it is 5 cells, 5 GREEN, 0 RED, rc=0, asserted=18, trailer clean: the gate witness resolves and the four refusals (3215, 3157, 2669, 2616) hold.
+
+3226 Flare Neos is UNMEASURED on both cuts for a stated reason: the ATK clause asserts `p0.atk.0 = 2900` with one Spell/Trap on the field and the value does not move, so the act produces no delta. Unjudgeable here means the cell cannot see a change, not that the card is unreachable.
+
+Rig quirk, recorded so nobody chases it: on this box the FIRST Godot launch after a `pkill` prints only the engine banner and hangs to the timeout; the second launch in a fresh call runs normally. Two rc=124s on 2026-12-09 were that, not cells.
