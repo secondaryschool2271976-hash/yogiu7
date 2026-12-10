@@ -809,6 +809,17 @@ var _pf21_unattr_keys: int = 0
 var _pf21_unattr_pairs: Array = []   # "file::cell"
 var _pf21_unattr_rows: Array = []   # "file :: cell :: key :: reader"
 var _pf21_warn_pairs: Array = []    # "file::cell", same rule as the unattributable container
+# PF25 (2026-12-10): the same wrong-player test as PF21, extended to the two key families whose card can be recovered
+# WITHOUT the key naming it. `p0.atk.0` names a zone, and a zone either holds a card this cell declared or it does not;
+# `p0.grave.count` names a pile the same way. So the id comes from the cell's own declarations instead of from the key -
+# and that is exactly why `p0.lp` is NOT in this guard. An LP key names no zone, no pile and no card: the only offline
+# rule that catches a wrong-side LP claim is "a non-default LP asserted for the player the subject was not declared
+# for", which is bit-identical to the ordinary shape of combat damage. Measured 2026-12-10 over 1,199 files: that rule
+# fires on 111 cells and 57 cards, so it stays a hand method on the flip-and-measure row. This is a deliberate
+# exclusion, not an oversight; LP keys remain counted as pf21_unattributable above.
+var _pf25_zone_keys: int = 0
+var _pf25_count_keys: int = 0
+var _pf25_pairs: Array = []   # "file::cell", same container rule as PF21
 # PF24 TURN STEP WITHOUT "tp" (parent ruling 2026-12-06): a turn step writes the turn COUNTER only. Without "tp" the
 # engine's turn-player byte keeps its old value, so the step changes half of what its name says and reports nothing -
 # the same shape as the unknown step op. It produced one RED that blamed a card (phoenix_2630 scenario 1: "the
@@ -1683,6 +1694,7 @@ func _pf_file(path: String, fname: String) -> void:
 			continue
 		_pf_scenario(fname, sc)
 		_pf_player_namespace(fname, str((sc as Dictionary).get("name", (sc as Dictionary).get("card", "?"))), sc as Dictionary)
+		_pf_wrong_player_zone(fname, str((sc as Dictionary).get("name", (sc as Dictionary).get("card", "?"))), sc as Dictionary)
 		_pf_turn_steps(fname, str((sc as Dictionary).get("name", (sc as Dictionary).get("card", "?"))), sc as Dictionary)
 
 
@@ -1965,6 +1977,167 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 	return drv
 
 
+## PF25: the declarations a cell makes, in the three shapes this guard needs - card -> players, "p:z" -> the cards
+## in that zone, "p:pile" -> the cards in that pile. Same placement keys _pf_driven_players reads, so the two guards
+## cannot disagree about what a cell declared.
+func _pf25_board(sc: Dictionary) -> Dictionary:
+	var drv: Dictionary = {}
+	var zones: Dictionary = {}
+	var piles: Dictionary = {}
+	for key in ["hand", "field", "grave", "banish", "deck_top", "deck_only", "deck_extra", "fusion", "summon_post", "gy_post", "bd_gy"]:
+		var v: Variant = sc.get(key)
+		if typeof(v) != TYPE_ARRAY:
+			continue
+		var arr: Array = v
+		if arr.size() != 2 or typeof(arr[0]) != TYPE_ARRAY or typeof(arr[1]) != TYPE_ARRAY:
+			continue
+		for p in 2:
+			for e in (arr[p] as Array):
+				var cid: int = -1
+				var z: int = -1
+				if typeof(e) == TYPE_DICTIONARY and (e as Dictionary).has("card"):
+					cid = int((e as Dictionary)["card"])
+					if (e as Dictionary).has("zone"):
+						z = int((e as Dictionary)["zone"])
+				elif typeof(e) == TYPE_INT or typeof(e) == TYPE_FLOAT:
+					cid = int(e)
+				elif typeof(e) == TYPE_STRING and str(e).is_valid_int():
+					cid = int(e)
+				if cid < 0:
+					continue
+				if not drv.has(cid):
+					drv[cid] = []
+				if not (drv[cid] as Array).has(p):
+					(drv[cid] as Array).append(p)
+				var pk := "%d:%s" % [p, key]
+				if not piles.has(pk):
+					piles[pk] = []
+				(piles[pk] as Array).append(cid)
+				if z >= 0:
+					var zk := "%d:%d" % [p, z]
+					if not zones.has(zk):
+						zones[zk] = []
+					(zones[zk] as Array).append(cid)
+	for key in ["jfield", "jplace", "jgy", "jst", "jst_up"]:
+		var v2: Variant = sc.get(key)
+		if typeof(v2) != TYPE_ARRAY:
+			continue
+		for e2 in (v2 as Array):
+			if typeof(e2) != TYPE_DICTIONARY or not (e2 as Dictionary).has("card"):
+				continue
+			var cid2: int = int((e2 as Dictionary)["card"])
+			var p2: int = int((e2 as Dictionary).get("p", 0))
+			if not drv.has(cid2):
+				drv[cid2] = []
+			if not (drv[cid2] as Array).has(p2):
+				(drv[cid2] as Array).append(p2)
+			if (e2 as Dictionary).has("zone"):
+				var zk2 := "%d:%d" % [p2, int((e2 as Dictionary)["zone"])]
+				if not zones.has(zk2):
+					zones[zk2] = []
+				(zones[zk2] as Array).append(cid2)
+	var act: Variant = sc.get("act")
+	if typeof(act) == TYPE_DICTIONARY and (act as Dictionary).has("card"):
+		var ac: int = int((act as Dictionary)["card"])
+		var ap: int = int((act as Dictionary).get("p", 0))
+		if not drv.has(ac):
+			drv[ac] = []
+		if not (drv[ac] as Array).has(ap):
+			(drv[ac] as Array).append(ap)
+	return {"drv": drv, "zones": zones, "piles": piles}
+
+
+## PF25: which card the cell is about, for the stat and count keys that name a zone or a pile instead of a card.
+## The act's own card first; then whatever the act's target zone holds; then the cell's only declared card. A cell
+## that names several cards and gives the act neither a card nor a zone has NO subject here and is left alone: a
+## guard that guesses its subject is the failure mode this pass exists to name.
+func _pf25_subject(sc: Dictionary, board: Dictionary) -> int:
+	var act: Variant = sc.get("act")
+	if typeof(act) == TYPE_DICTIONARY:
+		if (act as Dictionary).has("card"):
+			return int((act as Dictionary)["card"])
+		if (act as Dictionary).has("z") and (act as Dictionary).has("p"):
+			var zk := "%d:%d" % [int((act as Dictionary).get("p", 0)), int((act as Dictionary)["z"])]
+			var zs: Variant = (board["zones"] as Dictionary).get(zk)
+			if typeof(zs) == TYPE_ARRAY and (zs as Array).size() == 1:
+				return int((zs as Array)[0])
+	var drv: Dictionary = board["drv"]
+	if drv.size() == 1:
+		return int(drv.keys()[0])
+	return -1
+
+
+## PF25: atk/def/level on a zone the cell's own declarations left EMPTY, and a pile count for a player with nothing
+## declared in that pile. Both are wrong-player shapes PF21 cannot see - the key carries no card id, so PF21 counts
+## them as unattributable and says nothing about them. Warning, not a refusal, for the same reason PF21 is one: a card
+## that arrives by effect can legitimately be asserted where the cell never placed it, so read the act before repairing.
+## `field.count` is deliberately left out: `pN.field.N` already attributes the same key shape to a card id, and this
+## guard does not get to disagree with PF21 about what a key means.
+func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void:
+	var exp: Variant = sc.get("expect")
+	if typeof(exp) != TYPE_DICTIONARY or (exp as Dictionary).is_empty():
+		return
+	var board: Dictionary = _pf25_board(sc)
+	var drv: Dictionary = board["drv"]
+	var subj: int = _pf25_subject(sc, board)
+	if subj < 0 or not drv.has(subj):
+		return
+	var owners: Array = drv[subj]
+	var _moves_to := {}
+	for _mv in sc.get("moves_to", []):
+		if typeof(_mv) == TYPE_ARRAY and (_mv as Array).size() >= 2:
+			_moves_to[int(_mv[0])] = int(_mv[1])
+	if _moves_to.has(subj) and owners.has(int(_moves_to[subj])):
+		return
+	for k in (exp as Dictionary):
+		var ks := str(k)
+		if not (ks.begins_with("p0.") or ks.begins_with("p1.")):
+			continue
+		var p: int = int(ks.substr(1, 1))
+		if owners.has(p) or int(_moves_to.get(subj, -1)) == p:
+			continue
+		var rest: String = ks.substr(3)
+		var fam := ""
+		if rest.begins_with("atk.") or rest.begins_with("def.") or rest.begins_with("level."):
+			var parts: PackedStringArray = rest.split(".")
+			if parts.size() < 2 or not str(parts[1]).is_valid_int():
+				continue
+			var zs2: Variant = (board["zones"] as Dictionary).get("%d:%d" % [p, int(parts[1])])
+			if typeof(zs2) == TYPE_ARRAY and (zs2 as Array).size() > 0:
+				continue
+			fam = "stat"
+		elif rest.ends_with(".count"):
+			var pile: String = rest.substr(0, rest.length() - 6)
+			if pile == "field":
+				continue
+			# THE PILE MAP IS KEYED BY THE PLACEMENT KEY AND THERE IS NO "deck" KEY: a deck declaration arrives as
+			# deck_top, deck_only or deck_extra, so a bare pN.deck.count compared against "deck" reads as an empty
+			# pile every time and warns on a claim that is perfectly legitimate. Six cells did exactly that in the
+			# first measurement (2026-12-10) - a guard that cannot see a deck is a false-positive generator.
+			var pile_keys: Array = [pile]
+			if pile == "deck":
+				pile_keys = ["deck_top", "deck_only", "deck_extra"]
+			var pile_filled := false
+			for pk2 in pile_keys:
+				var cand: Variant = (board["piles"] as Dictionary).get("%d:%s" % [p, str(pk2)])
+				if typeof(cand) == TYPE_ARRAY and (cand as Array).size() > 0:
+					pile_filled = true
+					break
+			if pile_filled:
+				continue
+			fam = "count"
+		else:
+			continue
+		if fam == "stat":
+			_pf25_zone_keys += 1
+		else:
+			_pf25_count_keys += 1
+		var pair := "%s::%s" % [fname, sname]
+		if not _pf25_pairs.has(pair):
+			_pf25_pairs.append(pair)
+		print("  !! WRONG PLAYER (zone/pile, warning, not a refusal): '%s' asserts %s = %s but this cell declares card %d only for player(s) %s and p%d %s holds nothing this cell declared - a card that arrives by effect can make this correct, so read the act before repairing it" % [sname, ks, str((exp as Dictionary)[k]), subj, str(owners), p, ("zone" if fam == "stat" else "pile")])
+
+
 ## Validates every fixture in `dir_path` (the census) and/or the single file the run named, and reports.
 ## Returns the number of rejects; the caller decides whether that refuses the run or skips the cells.
 func _preflight_fixtures(dir_path: String, also_file: String) -> int:
@@ -2032,6 +2205,12 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	print("== PF21 WRONG-PLAYER warnings=%d across %d file::cell pair(s) / %d cell name(s): only claims this guard could ATTRIBUTE to a card id (the %d it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other." % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_keys])
 	for _wc in _pf21_warn_pairs:
 		print("== PF21 warned pair (file::cell): %s" % str(_wc))
+	# PF25 HEADER, same rule as PF21: the count AND every cell, because a sweep record that reads the header must not
+	# be able to miss a wrong-player claim in the two families PF21 cannot attribute. LP is named here as an exclusion
+	# with its reason, so the next reader does not take the missing family for an oversight.
+	print("== PF25 WRONG-PLAYER zone/pile warnings: %d stat key(s) + %d count key(s) across %d file::cell pair(s) - the two key families PF21 cannot attribute (a zone or a pile either holds a card this cell declared or it does not). LP is EXCLUDED ON PURPOSE: an LP key names no card, and the offline rule that would catch a wrong-side LP claim also fires on ordinary combat damage (111 cells / 57 cards measured over 1,199 files on 2026-12-10), so it stays a hand method on the flip-and-measure row." % [_pf25_zone_keys, _pf25_count_keys, _pf25_pairs.size()])
+	for _zc in _pf25_pairs:
+		print("== PF25 warned pair (file::cell): %s" % str(_zc))
 	# PF24 HEADER, same rule as PF21: the count AND every cell, in the header, because a sweep record that reads the
 	# header must not be able to miss a turn step that never said whose turn it is. Steps and cells are two numbers.
 	print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
