@@ -10971,31 +10971,28 @@ func _list_row_card(target, row: int) -> int:
 	var lv: Variant = target.get("list_open")
 	if typeof(lv) != TYPE_DICTIONARY or (lv as Dictionary).is_empty():
 		return -1
-	var l: Dictionary = lv
-	# A custom list carries its rows as pick data, not as location entries, so the engine address reader does not
-	# describe it: -1, not a number that is not an id.
-	if l.has("custom_pick"):
-		# A custom list holds its rows in the pick data, not in engine memory: custom_pick["keep"] is the list of
-		# pile entries the window drew, in row order (probe_3155_keepmap: keep=[19,37] and row 0 is entry 19,
-		# Avian 2555). Resolve the row through the same raw_id every other id goes through. -1 only when there is
-		# no keep array or the row is past its end, so a -1 means "not applicable", never "unknown card".
-		var cp: Variant = l["custom_pick"]
-		if cp is Dictionary:
-			var keep: Variant = (cp as Dictionary).get("keep", null)
-			if keep is Array and row < (keep as Array).size():
-				return int(CustomDuelOps.raw_id(target, int((keep as Array)[row]) & 0xfff))
+	# THE CARD A ROW SHOWS IS THE ENTRY THE WINDOW DRAWS - for a custom list too.
+	# custom_pick["keep"] does NOT hold the card each row shows. It holds the PILE POSITION of every drawn row:
+	# ask_pile_card appends the loop index of the entry it kept (custom_duel_ops.gd:6132) and finish_pile_pick
+	# hands that same position to the effect as the pile index (custom_duel_ops.gd:6205). Resolving it through
+	# raw_id - which masks and calls cards.id_of(index), card_tables.gd:147 - prints the card whose TABLE INDEX
+	# happens to equal the position: a real id for a card that was never in the window (row 0 of a two-row grave
+	# list printed 1504, and the tap had added a different card entirely). Reading it that way is how
+	# probe_3155_keepmap blessed the wrong model: position 19 is where the first survivor sat, not "entry 19".
+	# ask_pile_card compacts the engine buffer down to the kept entries and clears the tail
+	# (custom_duel_ops.gd:6129-6140), so drawn row k is buffer entry k exactly as it is for a native list. Both
+	# kinds read f4073f0 here - the same read the LIST ENTRIES line prints - so the two lines cannot disagree.
+	# A native list is read the same way: f5419b0 is the ADDRESS of a row's entry (duel_prims.gd: loc 0xd ->
+	# 0xa120f8 + q + i*4), and returning that as "the card" printed 0xa120f8 on a one-row list. f4073f0 is what
+	# the window draws, and it is what both kinds must report.
+	if not target.has_method("f4073f0") or not target.has_method("f4073e0"):
 		return -1
-	if not target.has_method("f5419b0"):
+	var n_rows: int = int(target.f4073e0())
+	# Silent here: this helper is also called per pile row by the pile_view instrument, where "no list entry for
+	# this index" is ordinary. The two logging sites below the pick (CHOICE list / LIVE_CHOICE list) turn a -1 into
+	# a loud line, so a missing row is never mistaken for a card.
+	if row >= n_rows:
 		return -1
-	# f5419b0 is the ADDRESS of the row's entry (duel_prims.gd: loc 0xd -> 0xa120f8 + q + i*4), not a card id. The
-	# old code returned that address as "the card": it printed 0xa120f8 and 0xa12238 on a one-row list, neither of
-	# which is a card in either database. Read the word AT the address, mask 0xfff and resolve it - the same pair of
-	# calls board() uses for hand_ids (pile_entry then raw_id). Read here, inside the pick path, so the field is what
-	# the row holds at the MOMENT OF THE PICK, not what the list held when it opened.
-	# A native list is the engine buffer itself, and the window draws row k from f4073f0(k) (duel_list_window.gd
-	# _draw). Reading the row through f5419b0 + a masked word gave 0 and 1122 on a list whose rows were 669/673/720/
-	# 958, because that address pair describes the selection/graveyard lists (loc 0xd/0xe), not loc -1. Read the
-	# entry the window draws and resolve it, so this number is the card the player had under his finger.
 	var e: int = int(target.f4073f0(row))
 	if e == 0:
 		return -1
@@ -13173,6 +13170,8 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 				_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
 			li += 1
 			var _row_card: int = _list_row_card(ui, row)
+			if _row_card < 0:
+				print("  !! LIST ROW %d HAS NO ENTRY: the window holds %d rows, so row_card=-1 is the absence of a card, not a card id" % [row, n_rows])
 			# The KIND on the line, because two different list kinds print through this same format and nothing said
 			# which produced the value. A native claim measured on a custom board reads identically without it.
 			print("  CHOICE list row %d (loc=%s) kind=%s card=%d" % [row, str(ui.list_open.get("loc", -1)), ("custom" if ui.list_open.has("custom_pick") else "native"), _row_card])
@@ -14261,6 +14260,8 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			_ents.append(int(duel.cards.id_of(_e)) if _e != 0 else 0)
 		print("  LIST ENTRIES [", str(_ents).replace(" ", ""), "] rows=", n_rows)
 		var _lrow_card: int = _list_row_card(duel, row)
+		if _lrow_card < 0:
+			print("  !! LIST ROW %d HAS NO ENTRY: the window holds %d rows, so row_card=-1 is the absence of a card, not a card id" % [row, n_rows])
 		print("  LIVE_CHOICE list row %d of %d kind=%s (custom_pick=%s) card=%d" % [row, n_rows, ("custom" if duel.list_open.has("custom_pick") else "native"), str(duel.list_open.get("custom_pick", {}).keys()), _lrow_card])
 		_log_list_pick(duel, row, _lrow_card)
 		_live_seen.append("list#%d=row%d/%d" % [li + 1, row, n_rows])

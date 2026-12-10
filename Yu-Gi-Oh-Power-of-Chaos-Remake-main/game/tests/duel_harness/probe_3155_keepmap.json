@@ -1,7 +1,8 @@
 {
  "scenarios": [
   {
-   "name": "keep=[19,37]: drawn row 0 is the first survivor, entry 19, Avian 2555",
+   "name": "keep=[19,37]: row 0 is the first survivor, at pile position 19; the pick must add 2555",
+  "note": "keep holds pile POSITIONS, not entries: 19 is where the first survivor sat. This probe asserts the card the pick added, which is behaviour, and it CANNOT tell the old row_card reader (id_of(position), which printed a real id for a card never in the window) from the corrected one (id_of(f4073f0(row))), because the pick path never read keep as an entry. What proves the reader is the LIST PICK row_card value equalling the drawn row's card.",
    "hand": [
     [
      3155
@@ -38,7 +39,8 @@
    }
   },
   {
-   "name": "keep=[19,37]: drawn row 1 is the second survivor, entry 37, Sparkman 2566",
+   "name": "keep=[19,37]: row 1 is the second survivor, at pile position 37; the pick must add 2566",
+  "note": "Same board as the row-0 cell: the position is not the entry, and the assertion is the card in hand, not the reader.",
    "hand": [
     [
      3155
