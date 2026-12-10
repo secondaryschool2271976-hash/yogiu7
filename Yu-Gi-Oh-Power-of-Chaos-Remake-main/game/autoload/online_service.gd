@@ -45,6 +45,8 @@ var friend_count := 0
 var friend_ids := {}
 var google_auth_enabled := false
 var presence_connected := false
+## Session-only answer to the launch prompt. No persistence: each launch asks again.
+var play_online_this_session := false
 var startup_prompt_dismissed := false
 var matchmaking_active := false
 var matchmaking_game := ""

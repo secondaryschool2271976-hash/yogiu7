@@ -86,6 +86,7 @@ var _ydc_button := Button.new()
 var _ydc_export_button := Button.new()
 var _card_test_button := Button.new()
 var _online_hub: CanvasLayer = null
+var _online_launch_prompt: CanvasLayer = null
 var _reward_modals: CanvasLayer = null
 var _card_back_modal: CanvasLayer = null
 var _resume_button := Button.new()
@@ -108,6 +109,9 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	_music.stop()
 	_music.stream = null
+	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
+		_online_launch_prompt.queue_free()
+		_online_launch_prompt = null
 	if is_instance_valid(Online) and Online.session_changed.is_connected(_refresh_online_button):
 		Online.session_changed.disconnect(_refresh_online_button)
 	if _online_hub != null and is_instance_valid(_online_hub):
@@ -175,6 +179,7 @@ func _ready() -> void:
 	_style_control(_setup_button)
 	add_child(_setup_button)
 	_setup_online_controls()
+	_show_online_launch_prompt()
 	_setup_profile_avatar()
 	_setup_reward_controls()
 	for key: String in Assets.LANGUAGES:
@@ -186,6 +191,68 @@ func _ready() -> void:
 	_controls.changed.connect(_language_updated)
 	_language_updated()
 	_layout()
+
+
+func _show_online_launch_prompt() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_online_launch_prompt = CanvasLayer.new()
+	_online_launch_prompt.layer = 110
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.012, 0.015, 0.045, 0.78)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_online_launch_prompt.add_child(backdrop)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.add_child(center)
+	var panel := PanelContainer.new()
+	panel.theme = DialogTheme.theme()
+	panel.add_theme_stylebox_override("panel", _online_prompt_panel_style())
+	panel.custom_minimum_size = Vector2(420, 0)
+	center.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 22)
+	panel.add_child(content)
+	var question := Label.new()
+	question.text = "هل ستلعب أونلاين؟"
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	question.add_theme_font_override("font", Assets.ui_font(700))
+	question.add_theme_font_size_override("font_size", 24)
+	question.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	content.add_child(question)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 16)
+	content.add_child(buttons)
+	for choice in [{"label": "نعم", "value": true}, {"label": "لا", "value": false}]:
+		var button := Button.new()
+		button.text = choice["label"]
+		button.custom_minimum_size = Vector2(128, 44)
+		button.theme = DialogTheme.theme()
+		button.add_theme_font_override("font", Assets.ui_font(700))
+		button.pressed.connect(_on_online_launch_choice.bind(bool(choice["value"])))
+		buttons.add_child(button)
+	add_child(_online_launch_prompt)
+
+
+func _online_prompt_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = DialogTheme.BACKGROUND
+	style.border_color = DialogTheme.CYAN.lerp(DialogTheme.GOLD, 0.55)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(24)
+	style.anti_aliasing = true
+	return style
+
+
+func _on_online_launch_choice(will_play_online: bool) -> void:
+	Online.play_online_this_session = will_play_online
+	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
+		_online_launch_prompt.queue_free()
+		_online_launch_prompt = null
 
 
 ## Copia con mipmaps: los logos se dibujan reducidos y sin ellos se ven dentados.
