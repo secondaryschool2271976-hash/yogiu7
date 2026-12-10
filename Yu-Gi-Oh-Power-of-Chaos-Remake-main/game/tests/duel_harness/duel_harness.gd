@@ -167,7 +167,10 @@ const ACT_KINDS := [
 var blocked_by_engine := 0
 var _blocked_keys := {}
 var _all_blocked_cell: bool = false   # this cell's every expect key was BLOCKED-BY-ENGINE: no claim was tested, so no GREEN
-var _sc_unmeasured: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
+var _sc_unmeasured: String = ""
+# HARD REFUSAL (parent ruling 2026-12-10): a window the ENGINE answered because the cell declared an answer and
+# did not consume it is not a measurement. Non-empty = this cell is REFUSED under rule R-AA, whatever colour it earned.
+var _sc_refused_aa: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
 var _sc_unmeasured_count: int = 0
 var _sc_unmeasured_instrument: bool = false
 ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
@@ -951,7 +954,7 @@ func _pf_read_id_file(p: String, id_keys: Array) -> Dictionary:
 					if (rv as Dictionary).has(kk):
 						rid = int((rv as Dictionary)[kk])
 						break
-			if rid > 0:
+			if rid >= 0:   # id 0 is a CARD (internal_id 0 = Blue-Eyes White Dragon), not an absence
 				out[rid] = true
 	elif typeof(rows) == TYPE_ARRAY:
 		for r in rows:
@@ -959,7 +962,7 @@ func _pf_read_id_file(p: String, id_keys: Array) -> Dictionary:
 				for kk2 in id_keys:
 					if (r as Dictionary).has(kk2):
 						var rid2: int = int((r as Dictionary)[kk2])
-						if rid2 > 0:
+						if rid2 >= 0:   # id 0 is a CARD, not an absence
 							out[rid2] = true
 						break
 			elif typeof(r) == TYPE_INT or typeof(r) == TYPE_FLOAT:
@@ -1358,8 +1361,12 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		_pf_pack_decl_cells += 1
 	for did in dec.keys():
 		var k: int = int(did)
-		if k <= 0:
-			_pf_rej(fname, sname, "%s holds a card that resolves to %d" % [_pf_where(dec, k), k], "_id() returns -1 for a name the custom pack does not carry, and the UNKNOWN CARD guard skips every id <= 0, so the card vanishes with no guard", "PF11")
+		if k < 0:
+			# id 0 IS A CARD, a negative id is a NAME THAT DID NOT RESOLVE (2026-12-10). `<= 0` refused both, so a
+			# fixture could not board internal_id 0 (Blue-Eyes White Dragon) at all, and a misspelt name was refused
+			# with a message about ids. The two are different facts and now print as such; id 0 falls through to PF12,
+			# which checks it against the engine's card tables like any other id.
+			_pf_rej(fname, sname, "%s holds a card NAME that resolves to no id" % _pf_where(dec, k), "a name the harness's card index does not carry resolves to -1 (_id()), so the deal would drop it and the cell would measure a board without it. id 0 is NOT this case: internal_id 0 is Blue-Eyes White Dragon", "PF11")
 			continue
 		if _pf_allow_unknown:
 			continue
@@ -2546,6 +2553,7 @@ func _run() -> void:
 				failures += 1
 		var fail_before := failures - _uk_fail
 		_sc_unmeasured = ""
+		_sc_refused_aa = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
 		_accuse_pending.clear()
@@ -2886,6 +2894,11 @@ func _run() -> void:
 		if _cell_red and _cell_record_reason != "":
 			_record_fail_events += failures - fail_before
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
+		if _sc_refused_aa != "":
+			# REFUSED, and deliberately before every other bucket: a cell whose answer the engine supplied has no verdict
+			# to bucket, and letting it land in "passed" is the defect this rule exists to stop.
+			_refused_cells[_sc_name] = "R-AA :: %s" % _sc_refused_aa
+			_cell_bucket(_sc_name, "refused")
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
 		elif _cell_record_reason != "":
@@ -2919,7 +2932,9 @@ func _run() -> void:
 		else:
 			_cell_bucket(_sc_name, "passed")
 		var _cell_verdict: String = "GREEN"
-		if _sc_wrong_dialect:
+		if _sc_refused_aa != "":
+			_cell_verdict = "REFUSED (R-AA: %s - neither a pass nor a card finding)" % _sc_refused_aa
+		elif _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
 			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
@@ -3766,10 +3781,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for idk in _declared_ids(sc[kdecl]):
 				declared[int(idk)] = kdecl
 		for cidk in declared.keys():
-			if int(cidk) <= 0:
-				continue
-			if not (eng.cards.ids as PackedInt32Array).has(int(cidk)):
-				print("  !! UNKNOWN CARD %d (declared in '%s'): not in this engine's card table, so the deal will drop it and every expect below measures something else. Check the 'cards:' line of this log." % [int(cidk), str(declared[cidk])])
+			var _cid0: int = int(cidk)
+			# THREE CASES, NOT ONE (2026-12-10). id 0 is a REAL CARD - internal_id 0 is Blue-Eyes White Dragon in the
+			# base table - and the empty slot is the 12-bit INSTANCE INDEX, a different space, so an id of 0 must be
+			# checked against the card table like any other. A NEGATIVE id is a name that did not resolve (_id returns
+			# -1), and `<= 0` used to skip that too: the card vanished, nothing printed, and the cell measured a board
+			# without it. The middle case is the one that has been costing measurements.
+			if _cid0 < 0:
+				print("  !! CARD NAME DID NOT RESOLVE (declared in '%s'): the name resolved to no card id, so the deal drops it and every expect below measures a board without it. Check the spelling against the 'cards:' line of this log." % str(declared[cidk]))
+				_guard_raise("card-name-did-not-resolve-in-s")
+				failures += 1
+			elif not (eng.cards.ids as PackedInt32Array).has(_cid0):
+				print("  !! UNKNOWN CARD %d (declared in '%s'): not in this engine's card table, so the deal will drop it and every expect below measures something else. Check the 'cards:' line of this log." % [_cid0, str(declared[cidk])])
 				_guard_raise("unknown-card-d-declared-in-s")
 				failures += 1
 	var act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
@@ -11456,6 +11479,13 @@ func _resolve_accusations(duel = null) -> void:
 		if not _auto_answered_cells.has(_sc_cur):
 			_auto_answered_cells.append(_sc_cur)
 		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): %s - no declared answer was consumed for this window, so the ENGINE answered it and the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, _k, str(_ac.get("ident", ""))])
+		# HARD REFUSAL (parent ruling 2026-12-10). This used to be a note beside a verdict that still counted. A cell
+		# that declared an answer and consumed none of it was answered by the ENGINE, so the choice it measures is not a
+		# player's and it is not a measurement at all: it is refused, by name, in the refusal voice, and the exit turns
+		# non-zero on the refused count alone. allow_open_prompt is the only exemption and it is a key on the cell
+		# (_note_prompt returns before any accusation when it is set), so a probe cannot inherit it from a title.
+		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: the %s window was answered by the ENGINE, so the choice this cell measures is not a player's" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _k]
+		print("== REFUSED [R-AA] %s :: %s" % [_sc_cur, _sc_refused_aa])
 	# A CREDIT WHOSE WINDOW IS STILL OPEN (parent ruling 2026-12-10). The 3641 clause-2 board was answered four times,
 	# credited four times, and the question was STILL open: each declared answer bought one more re-ask. A credit that
 	# names a window which is still open at cell end did not answer it, so it is charged by name. allow_open_prompt
