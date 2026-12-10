@@ -2152,6 +2152,19 @@ that asked for `--scale_probe` and never printed the SCALE line ends with
 `FAIL scale_probe was requested and the SCALE line never printed; this run carries no evidence` and exit 4.
 So the rule for a reader is: exit 0 plus a SCALE line, or the run proves nothing, whatever else it printed.
 
+### Reading Arabic labels: NEAREST at 10x, every time
+
+A smoothing filter is a measurement instrument, and it can lie. LANCZOS at 4x merges the three dots
+above ق into one blob, and مقفول then reads as مفعول - a word that does not exist in the project. Two
+lanes read that crop the same way in one night and one of them filed it as a finding about a second
+label table that was never there.
+
+So: any Arabic label shorter than a word or two is cropped and scaled with NEAREST at 10x before it is
+quoted, in a report, in a todo, or in a message to the parent. NEAREST keeps every pixel of a dot
+discrete; anything that interpolates invents pixels between them. Same family as "an assertion that was
+true before the act is not a claim": the instrument has to be able to resolve the thing before the
+reading counts.
+
 ## The setup guard, and the two states it does not cover (2026-12-09)
 
 A cell whose declared `field` entry is not on the board when the act runs now prints `!! FIELD ENTRY LOST AT SETUP '<cell>': player N zone Z declared <id> (<name>), board now holds <id>` and is charged to the guard count, not to the cell's assertions, so a cell cannot stay green by declaring the empty board it ends up with. It resolves a name through `_id()` (`duel_harness.gd:2805`); a name that resolves to nothing gets its own line, `FIELD ENTRY NAME NOT RESOLVED AT SETUP`, and is not counted as a loss, because "could not check" and "was not there" are different facts.
