@@ -2614,3 +2614,12 @@ from scratch. One line each: what it asserts, why it is red, what closes it. A r
 - `res://tests/mode_screen_layout_cell.tscn`: 8 failed - the back button starts above the panel bottom for yugi/kaiba/joey in both
   the design and phone layouts, and joey's rows spill -26 past the cut panel's bottom edge. Reproduced with `duel_mode_screen.gd`
   reverted to its pre-patch blob, so it is not from the footer-band or difficulty-label work. Has its own row; nothing here fixes it.
+
+
+## hand_exact: declaring a hand of an exact size
+
+`hand_exact: true` trims the dealt hand to exactly the cards the cell declares, moving every undeclared card to the bottom of the deck, and prints `HAND_EXACT hands=[p0=N, p1=N] decks=[...] removed=[...]` so the built hands are visible in the log.
+
+RULE FOR CELL AUTHORS: a cell using `hand_exact` that expects a RESPONSE from a player must declare that player's hand. The key trims every player, so a cell that declares only p0 leaves p1 with no hand, and an empty hand cannot respond - the response assertion would then pass for the wrong reason. If the cell declares a hand the deal cannot honour, the seed refuses, names the cards it could not place, counts a guard and fails the cell rather than dealing fillers.
+
+SELF-TEST, ON DEMAND ONLY: `selftests/hand_exact_refusal.json` checks that the seed REFUSES a declared hand it cannot honour. It is deliberately RED, so it must never enter the corpus: the sweep globs `*.json` in the harness directory only (sweep/sweep.py line 12), which is why it lives in `selftests/`. Run it when you change the seed, with `--scenarios=res://tests/duel_harness/selftests/hand_exact_refusal.json`, and read the "declared card(s) ... are not in player 0's hand" line as the pass condition.

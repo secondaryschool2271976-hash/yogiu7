@@ -272,7 +272,7 @@ var _strict_decl := false   # OFF by default: an unused declared choice is its O
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -3366,6 +3366,36 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	for w in warns:
 		print("  warn: ", w)
 	_idle(duel, 4000)
+	# HAND_EXACT: the deal hands every player six cards (five opening plus the turn-1 draw), so no fixture could
+	# declare a small hand and no cell could ask what a card does when its cost cannot be paid. Under this key the
+	# hand is TRIMMED to exactly the declared cards after the deal: every undeclared card goes to the BOTTOM of the
+	# deck (move_pile_card's last argument is bottom), so deck_top and the deck count stay what the cell declared.
+	# Off by default, like seed_deck40: no existing cell changes.
+	if bool(sc.get("hand_exact", false)):
+		var hx_hand: Array = [0, 0]
+		var hx_deck: Array = [0, 0]
+		var hx_removed: Array = [0, 0]
+		for hp in 2:
+			var hx_want: Array = []
+			hx_want.append_array(hands[hp])
+			var hx_slot := 0
+			while hx_slot < CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_HAND):
+				var hx_rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, hp, CustomDuelOps.LOC_HAND, hx_slot))
+				if hx_want.has(hx_rid):
+					hx_want.erase(hx_rid)
+					hx_slot += 1
+				else:
+					CustomDuelOps.move_pile_card(duel, hp, CustomDuelOps.LOC_HAND, hx_slot, hp, CustomDuelOps.LOC_DECK, true)
+					hx_removed[hp] = int(hx_removed[hp]) + 1
+			if not hx_want.is_empty():
+				print("  !! HARNESS: hand_exact: declared card(s) %s are not in player %d's hand after the deal" % [str(hx_want), hp])
+				guard_failures += 1
+				failures += 1
+			hx_hand[hp] = CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_HAND)
+			hx_deck[hp] = CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_DECK)
+		# Every player's hand size is printed, not only the one the cell declared: a cell that declares p0 and leaves
+		# p1 at zero passes any response-window assertion vacuously, and a reader must be able to see that from the log.
+		print("  HAND_EXACT hands=[p0=%d, p1=%d] decks=[p0=%d, p1=%d] removed=[p0=%d, p1=%d] (undeclared cards went to the bottom of the deck)" % [int(hx_hand[0]), int(hx_hand[1]), int(hx_deck[0]), int(hx_deck[1]), int(hx_removed[0]), int(hx_removed[1])])
 	# The setup idle is where the engine raises its own opening-phase response message (type 1, msg 204,
 	# response_prompt true) while the board is still being dealt. Every act then starts with that message
 	# standing, and a cell that measures what the ACT does ends up reporting the setup's message as an open
