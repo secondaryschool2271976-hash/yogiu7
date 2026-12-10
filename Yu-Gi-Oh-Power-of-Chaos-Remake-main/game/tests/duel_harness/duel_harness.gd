@@ -9911,10 +9911,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# auto_turn cell had NO producer for "a window opened" and a "no prompt" claim here could not be
 				# falsified by the cell that made it.
 				_log_prompt(duel, "dlg")
+				# DECLARED, NOT ONLY USED (parent order 2026-12-10): `dlg_ans` IS a declaration - the cell says what it
+				# will answer with - and answering without declaring it made every auto_turn cell that answers anything
+				# read R-AA "declared answers=0, consumed dlg=0" while a dialog really was answered (3903 SEC-B).
+				_ans_declared += 1
+				_credit_declared("answers", _window_sig(duel, "dlg"))
 				duel.answer_dialog(at_ans)
 			elif at_lst:
 				duel.set_frame_input(0, 0, {}, -1)
 				duel.frame()
+				_ans_declared += 1
+				_credit_declared("list_picks", _window_sig(duel, "list"))
 				print("  AT LIST f%d body=%s -> %d" % [at_f, str(duel.list_open).substr(0, 160), int(act.get("list_ans", 0))])
 				duel.list_close(int(act.get("list_ans", 0)))
 				duel.list_gone()
