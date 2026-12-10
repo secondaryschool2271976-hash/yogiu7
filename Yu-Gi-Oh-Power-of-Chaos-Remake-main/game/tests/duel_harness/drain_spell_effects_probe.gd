@@ -1,0 +1,350 @@
+extends "res://tests/duel_harness/duel_harness.gd"
+## QUESTION: Skill Drain negates the effects of face-up MONSTERS. Does it also switch off an effect that belongs to a
+## SPELL? It must not. Four sites in this tree do exactly that today, so a Spell's own effect stops working while
+## Skill Drain is face up. This cell asserts the rule in one direction only, for every arm, with no mode variable and
+## no environment switch: a Spell's effect is not negated by Skill Drain. A monster's effect still is.
+##
+## THE FOUR SITES, read on this tree (release/1.4.1 at 61492c73, duel_harness.gd md5
+## bb19027a93bb2f884afe7e7eb3e6c76c, custom_duel_ops.gd a63d39a1):
+##
+##   #  site                                            card whose effect dies          reader
+##   1  custom_effects_horus.gd:399   ks_protects      King's Sarcophagus 3400 (Field) destroy_zone -> ks_protects
+##                                    returns false on drain before it reads anything
+##   2  custom_duel_ops.gd:2715       the drain gate   King's Sarcophagus 3400         native_effect_destroy_blocked
+##                                    returns before ks_protects_native is asked at :2728
+##   3  custom_ojama.gd:171           the drain term   Ojamagic 3255 (Spell)           CustomOjama.ojamagic_sent_to_gy
+##                                    returns before the search
+##   4  custom_effects_monsters_2.gd:4049 the not-is_skill_drain_active term
+##                                    Pandemonium 3078 (Field)                     the Pandemonium branch of on_destroyed
+##
+## Site 4 is at :4049 on this tree. The spec this cell was written from says :3998, which is where the term sat on an
+## earlier cut; the branch is now further down the function. Grep the term, not the line.
+##
+## Sites 1 and 2 are the same card on two paths: a fix at horus.gd:399 alone leaves native removal still killing the
+## same monster, which is why both arms exist.
+##
+## EXPECTED LADDER, measured, not assumed:
+##   today                        four red: arms 1, 3, 5, 7
+##   + sites 1 and 2 fixed        two red:  arms 5 and 7
+##   + all four sites fixed       ten green, arms 8 and 9 included
+## Even arms are the no-drain controls and are green at every step. If a control is red, the control is measuring the
+## wrong thing: stop and read it rather than the test.
+##
+## ARM 8 IS THE CONTROL THAT MAKES A SWEEP FAIL. Ojama Blue 3252 is a MONSTER destroyed by battle; Skill Drain must
+## keep its own effect negated, so it adds nothing. A patch that deletes every drain gate in custom_ojama.gd turns
+## arm 5 green and arm 8 red, in the same file. Arm 9 isolates arm 0/1: the same destroy with no Sarcophagus on the
+## board must go through, so the protection measured in arms 0 and 1 comes from the Spell and not from the monster.
+##
+## WHAT THIS CELL DOES NOT MEASURE: the targeting halves of any clause, and any Spell whose effect arrives by a path
+## this cell does not call.
+##
+## ARM 6/7 WINDOWS: Pandemonium's add is optional and its pick opens the engine's list. A headless cell is the
+## "nobody to ask" case, where choose_pile_then keeps the scored pick, so each arm runs the duel to idle before
+## reading the hand and asserts on the hand DELTA rather than on a window. If a window does block in this build, that
+## is a finding about the harness and gets reported; the assertion is not weakened to accommodate it.
+##
+## RUN:
+##   godot --headless --path game res://tests/duel_harness/drain_spell_effects_probe.tscn -- --data=<pack>
+
+const SKILL_DRAIN := 2644
+const HORUS := 2593        # Horus the Black Flame Dragon LV8: name matches "horus", which is what horus_zone tests.
+                           # NOT 2592: that one gets spell_immune (custom_effects_monsters_1.gd:3062) and would
+                           # confound every arm, because the monster itself would then block the destroy.
+const SARCO := 3400        # King's Sarcophagus: the Spell whose protection is switched off
+const RAIZEKI := 336       # a native Spell in CustomEffectsHorus.NATIVE_NONTARGET_REMOVERS, required by ks_protects_native
+const OJAMAGIC := 3255     # the Spell whose trigger is switched off
+const OJAMA_GREEN := 2999
+const OJAMA_YELLOW := 3177
+const OJAMA_BLACK := 3178
+const PANDEMONIUM := 3078  # the Field Spell whose trigger is switched off
+const BLACK_SKULL := 2694  # an Archfiend, Level 9, destroyed by a card effect: what fires Pandemonium
+const VILEPAWN := 3058     # Level 2 Archfiend in the Deck
+const SHADOW_TAMER := 2728 # Level 3 Archfiend in the Deck
+const OJAMA_BLUE := 3252   # the MONSTER control: its own effect must stay negated under Skill Drain
+const SETTLE := 1500
+
+var failed := 0
+
+
+func _check(label: String, ok: bool, detail: String) -> void:
+	if ok:
+		print("  OK   %s (%s)" % [label, detail])
+	else:
+		failed += 1
+		print("  FAIL %s (%s)" % [label, detail])
+
+
+## Whether a flag read counts as a grant. Three states, not two: the key is absent (null, which is what a gated write
+## leaves behind), present and false, present and true. Only the last is a grant. bool(null) throws in Godot 4, and a
+## missing flag is exactly what a successful fix looks like, so every flag read goes through here.
+func _granted(v: Variant) -> bool:
+	match typeof(v):
+		TYPE_NIL:
+			return false
+		TYPE_BOOL:
+			return bool(v)
+		TYPE_INT, TYPE_FLOAT:
+			return int(v) != 0
+		_:
+			return true
+
+
+## A board this cell cannot build is UNVERIFIED (exit 2), never a red arm: a red arm means the rule was measured and
+## failed, and an arm that could not be built measured nothing.
+func _unverified(why: String) -> void:
+	print("  UNVERIFIED %s" % why)
+	get_tree().quit(2)
+
+
+func _locate(duel, p: int, cid: int) -> Array:
+	for loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_BANISH, CustomDuelOps.LOC_FUSION]:
+		var i: int = CustomDuelOps.find_pile_index_by_id(duel, p, loc, cid)
+		if i >= 0:
+			return [loc, i]
+	return [-1, -1]
+
+
+## One duel per arm: p0's deck is the filler plus whatever this arm names, so the opening draw takes fillers off the
+## front and the named cards stay where the arm expects them.
+func _duel(data: String, p0_extra: Array) -> Variant:
+	var duel: Duel = Duel.create(data, "yugi")
+	var mainc := _filler()
+	for c in p0_extra:
+		mainc.append(int(c))
+	duel.start_normal([
+		{"main": mainc, "side": PackedInt32Array(), "fusion": PackedInt32Array()},
+		{"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()},
+	], 0, 1234)
+	duel.run_until_idle(SETTLE)
+	return duel
+
+
+func _summon(duel, p: int, cid: int) -> int:
+	var li: Array = _locate(duel, p, cid)
+	if int(li[0]) < 0:
+		return -1
+	# ignore_conditions: 2593 prints "must be Special Summoned by Horus LV6's effect", which this cell is not doing -
+	# it is placing the board, not performing the summon.
+	var z: int = CustomDuelOps.special_summon_from_pile(duel, p, int(li[0]), int(li[1]), p, true, false, -1, true)
+	duel.run_until_idle(SETTLE)
+	return z
+
+
+func _place_st(duel, cid: int) -> int:
+	var li: Array = _locate(duel, 0, cid)
+	if int(li[0]) < 0:
+		return -1
+	if int(li[0]) != CustomDuelOps.LOC_HAND:
+		if CustomDuelOps.move_pile_card(duel, 0, int(li[0]), int(li[1]), 0, CustomDuelOps.LOC_HAND) <= 0:
+			return -1
+	var hi: int = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_HAND, cid)
+	if hi < 0:
+		return -1
+	var z: int = CustomDuelOps.set_st_from_pile(duel, 0, CustomDuelOps.LOC_HAND, hi, 0, true)
+	if z < 0:
+		return -1
+	if CustomDuelOps.zone_id(duel, 0, z) != cid or not CustomDuelOps.is_face_up(duel, 0, z):
+		return -1
+	return z
+
+
+func _to_hand(duel, p: int, cid: int) -> bool:
+	var li: Array = _locate(duel, p, cid)
+	if int(li[0]) < 0:
+		return false
+	if int(li[0]) == CustomDuelOps.LOC_HAND:
+		return true
+	return CustomDuelOps.move_pile_card(duel, p, int(li[0]), int(li[1]), p, CustomDuelOps.LOC_HAND) > 0
+
+
+func _to_grave(duel, p: int, cid: int) -> bool:
+	var li: Array = _locate(duel, p, cid)
+	if int(li[0]) < 0:
+		return false
+	if int(li[0]) == CustomDuelOps.LOC_GRAVE:
+		return true
+	return CustomDuelOps.move_pile_card(duel, p, int(li[0]), int(li[1]), p, CustomDuelOps.LOC_GRAVE) > 0
+
+
+func _hand_ids(duel, p: int) -> Array:
+	var out: Array = []
+	var n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+	for i in n:
+		out.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, i)))
+	return out
+
+
+## Multiset difference: what the hand gained, by id. The delta and not the count, because the opening draw already put
+## fillers in every hand and a bare count proves only that a number changed.
+func _delta(before: Array, after: Array) -> Array:
+	var rest: Array = before.duplicate()
+	var gained: Array = []
+	for cid in after:
+		var at: int = rest.find(cid)
+		if at >= 0:
+			rest.remove_at(at)
+		else:
+			gained.append(cid)
+	return gained
+
+
+## The state a destroy-by-a-Spell path leaves behind. ks_protects refuses when nothing names an effect, so every
+## destroy arm sets this: the protection is measured as a Spell's grant, which is what the rule is about.
+func _effect_state(duel) -> void:
+	var st: Dictionary = CustomDuelOps.state(duel)
+	st["effect_source"] = "spell"
+	st["effect_source_p"] = 1
+	st["effect_targeted"] = false
+	st["native_src"] = {"p": 1, "type": 0x16, "cid": RAIZEKI}
+
+
+## Drain, when the arm wants it, placed last and checked: an arm that believes it has Skill Drain and does not is
+## measuring the wrong board.
+func _maybe_drain(duel, with_drain: bool, arm: int) -> void:
+	if with_drain:
+		if _place_st(duel, SKILL_DRAIN) < 0:
+			_unverified("arm %d: Skill Drain 2644 could not be placed" % arm)
+		duel.run_until_idle(SETTLE)
+	if CustomDuelOps.is_skill_drain_active(duel) != with_drain:
+		_unverified("arm %d: is_skill_drain_active=%s, wanted %s" % [arm, str(CustomDuelOps.is_skill_drain_active(duel)), str(with_drain)])
+
+
+## Arms 0/1 and 2/3: King's Sarcophagus protects a face-up Horus from a non-targeting card effect. `path` picks the
+## reader: "zone" is destroy_zone (site 1), "native" is native_effect_destroy_blocked (site 2).
+func _sarc_arm(data: String, path: String, with_drain: bool, arm: int) -> void:
+	var d = _duel(data, [HORUS, SARCO, SKILL_DRAIN, RAIZEKI])
+	var z: int = _summon(d, 0, HORUS)
+	if z < 0 or CustomDuelOps.zone_id(d, 0, z) != HORUS or not CustomDuelOps.is_face_up(d, 0, z):
+		_unverified("arm %d: Horus 2593 could not be placed face up" % arm)
+	if _place_st(d, SARCO) < 0:
+		_unverified("arm %d: King's Sarcophagus 3400 could not be placed" % arm)
+	d.run_until_idle(SETTLE)
+	if not CustomDuelOps.has_faceup_id(d, 0, SARCO):
+		_unverified("arm %d: King's Sarcophagus is not face up after placement" % arm)
+	_maybe_drain(d, with_drain, arm)
+	_effect_state(d)
+	var held: bool = false
+	if path == "native":
+		held = CustomDuelOps.native_effect_destroy_blocked(d, 0, z, RAIZEKI)
+	else:
+		var destroyed: bool = CustomDuelOps.destroy_zone(d, 0, z, false)
+		d.run_until_idle(SETTLE)
+		var gone: bool = CustomDuelOps.zone_idx(d, 0, z) == 0
+		# Consistent means destroyed and gone agree: refused (false/false) or removed (true/true). A destroy that
+		# reports true while the zone still holds the card, or false while the card is gone, is the instrument
+		# disagreeing with the board, and that is a failure of the cell rather than of the rule.
+		if destroyed != gone:
+			print("  FAIL arm%d destroy_zone disagrees with the board (destroyed=%s gone=%s)" % [arm, str(destroyed), str(gone)])
+			failed += 1
+		held = not destroyed
+	print("  PRINT arm%d King's Sarcophagus 3400 vs Horus 2593, path=%s drain=%s held=%s" % [arm, path, str(with_drain), str(held)])
+	_check("arm%d Sarcophagus still protects under drain=%s" % [arm, str(with_drain)], held, "held=%s want=true" % str(held))
+
+
+## Arms 4/5: Ojamagic 3255 sent from the hand to the GY adds one each of the three Ojamas. No prompt: the three cards
+## are named, so the only thing that can stop it is the gate.
+func _ojamagic_arm(data: String, with_drain: bool, arm: int) -> void:
+	var d = _duel(data, [OJAMAGIC, OJAMA_GREEN, OJAMA_YELLOW, OJAMA_BLACK, SKILL_DRAIN])
+	if not _to_hand(d, 0, OJAMAGIC):
+		_unverified("arm %d: Ojamagic 3255 could not be put in hand" % arm)
+	d.run_until_idle(SETTLE)
+	_maybe_drain(d, with_drain, arm)
+	var before: Array = _hand_ids(d, 0)
+	CustomOjama.ojamagic_sent_to_gy(d, 0, CustomDuelOps.LOC_HAND)
+	d.run_until_idle(SETTLE)
+	var after: Array = _hand_ids(d, 0)
+	var gained: Array = _delta(before, after)
+	print("  PRINT arm%d Ojamagic 3255 from hand drain=%s hand=%s" % [arm, str(with_drain), str(gained)])
+	var one_each: bool = gained.count(OJAMA_GREEN) == 1 and gained.count(OJAMA_YELLOW) == 1 and gained.count(OJAMA_BLACK) == 1 and gained.size() == 3
+	_check("arm%d Ojamagic adds one each of 2999/3177/3178 under drain=%s" % [arm, str(with_drain)], one_each, "hand=%s" % str(gained))
+
+
+## Arms 6/7: Pandemonium 3078, an Archfiend destroyed by an effect (not by battle) adds a lower-Level Archfiend from
+## the Deck. The destroyed card's Level is read from the GY pile, so 2694 has to be there before the call.
+func _pandemonium_arm(data: String, with_drain: bool, arm: int) -> void:
+	var d = _duel(data, [PANDEMONIUM, BLACK_SKULL, VILEPAWN, SHADOW_TAMER, SKILL_DRAIN])
+	if _place_st(d, PANDEMONIUM) < 0:
+		_unverified("arm %d: Pandemonium 3078 could not be placed" % arm)
+	if not _to_grave(d, 0, BLACK_SKULL):
+		_unverified("arm %d: Black Skull Dragon 2694 could not be put in the GY" % arm)
+	d.run_until_idle(SETTLE)
+	if not CustomDuelOps.has_faceup_id(d, 0, PANDEMONIUM):
+		_unverified("arm %d: Pandemonium is not face up after placement" % arm)
+	_maybe_drain(d, with_drain, arm)
+	var before: Array = _hand_ids(d, 0)
+	CustomEffectsMonsters2.on_destroyed(d, 0, BLACK_SKULL, false, true, -1)
+	d.run_until_idle(SETTLE)
+	var after: Array = _hand_ids(d, 0)
+	var gained: Array = _delta(before, after)
+	print("  PRINT arm%d Pandemonium 3078, Archfiend 2694 destroyed by effect drain=%s hand=%s" % [arm, str(with_drain), str(gained)])
+	var ok: bool = gained.size() == 1 and int(gained[0]) in CustomDuelOps.ARCHFIEND_IDS
+	var detail: String = "hand=%s" % str(gained)
+	if ok:
+		var hi: int = CustomDuelOps.find_pile_index_by_id(d, 0, CustomDuelOps.LOC_HAND, int(gained[0]))
+		var lv: int = CustomDuelOps.monster_level(d, CustomDuelOps.pile_idx(d, 0, CustomDuelOps.LOC_HAND, hi)) if hi >= 0 else -1
+		ok = lv >= 0 and lv < 9
+		detail = "hand=%s level=%d" % [str(gained), lv]
+	_check("arm%d Pandemonium adds one lower-Level Archfiend under drain=%s" % [arm, str(with_drain)], ok, detail)
+
+
+## Arm 8: the MONSTER control. Ojama Blue 3252 destroyed by battle is a monster's own effect, so Skill Drain keeps it
+## negated and it adds nothing. This is what a sweep of every drain gate in custom_ojama.gd would break.
+func _blue_arm(data: String, arm: int) -> void:
+	var d = _duel(data, [OJAMA_BLUE, OJAMA_GREEN, OJAMA_YELLOW, OJAMA_BLACK, SKILL_DRAIN])
+	if not _to_grave(d, 0, OJAMA_BLUE):
+		_unverified("arm %d: Ojama Blue 3252 could not be put in the GY" % arm)
+	d.run_until_idle(SETTLE)
+	_maybe_drain(d, true, arm)
+	var before: Array = _hand_ids(d, 0)
+	CustomOjama.on_destroyed(d, 0, OJAMA_BLUE, true)
+	d.run_until_idle(SETTLE)
+	var after: Array = _hand_ids(d, 0)
+	var gained: Array = _delta(before, after)
+	print("  PRINT arm%d Ojama Blue 3252 destroyed by battle drain=true hand=%s" % [arm, str(gained)])
+	_check("arm%d Ojama Blue's own effect stays negated under drain" % arm, gained.is_empty(), "hand=%s want=[]" % str(gained))
+
+
+## Arm 9: the isolation control. Same destroy as arms 0/1, no Sarcophagus on the board, no drain: the monster must go.
+func _isolation_arm(data: String, arm: int) -> void:
+	var d = _duel(data, [HORUS, SARCO, SKILL_DRAIN])
+	var z: int = _summon(d, 0, HORUS)
+	if z < 0 or CustomDuelOps.zone_id(d, 0, z) != HORUS:
+		_unverified("arm %d: Horus 2593 could not be placed" % arm)
+	d.run_until_idle(SETTLE)
+	if CustomDuelOps.has_faceup_id(d, 0, SARCO) or CustomDuelOps.has_faceup_id(d, 1, SARCO):
+		_unverified("arm %d: a King's Sarcophagus is on the board, so this arm would not isolate anything" % arm)
+	if CustomDuelOps.is_skill_drain_active(d):
+		_unverified("arm %d: Skill Drain is active on a no-drain arm" % arm)
+	_effect_state(d)
+	var destroyed: bool = CustomDuelOps.destroy_zone(d, 0, z, false)
+	d.run_until_idle(SETTLE)
+	var gone: bool = CustomDuelOps.zone_idx(d, 0, z) == 0
+	var held: bool = not destroyed
+	print("  PRINT arm%d Horus 2593 with NO Sarcophagus, no drain held=%s gone=%s" % [arm, str(held), str(gone)])
+	_check("arm%d without the Sarcophagus the destroy goes through" % arm, not held and gone, "held=%s gone=%s" % [str(held), str(gone)])
+
+
+func _ready() -> void:
+	var data := ""
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--data="):
+			data = str(a).substr(7)
+	if data == "":
+		print("  UNVERIFIED no --data=<pack> on the command line")
+		get_tree().quit(2)
+		return
+	print("== drain vs spell effects")
+
+	_sarc_arm(data, "zone", false, 0)
+	_sarc_arm(data, "zone", true, 1)
+	_sarc_arm(data, "native", false, 2)
+	_sarc_arm(data, "native", true, 3)
+	_ojamagic_arm(data, false, 4)
+	_ojamagic_arm(data, true, 5)
+	_pandemonium_arm(data, false, 6)
+	_pandemonium_arm(data, true, 7)
+	_blue_arm(data, 8)
+	_isolation_arm(data, 9)
+
+	print("== DRAIN SPELL EFFECTS %s" % ("PASS" if failed == 0 else "FAIL"))
+	get_tree().quit(0 if failed == 0 else 1)
