@@ -4286,10 +4286,11 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 		var crow := HBoxContainer.new()
 		crow.add_theme_constant_override("separation", 10)
 		v.add_child(crow)
-		# El valor lo dice el relevo (allowCopy); el nombre viejo queda como respaldo para un
-		# cliente contra un servidor que todavia no lo manda, y en ese caso la coleccion tampoco
-		# llega, asi que el boton se queda cerrado.
-		var allowed: bool = bool(p.get("allowCopy", p.get("allow_copy", true)))
+		# The relay says whether copying is allowed (allowCopy). A relay that does not send the field
+		# also does not send the collection, so an unknown answer reads as no: a permission that
+		# defaults to yes when the answer is unknown draws an enabled button over nothing. This is not
+		# the switch's own default, which is the owner's call.
+		var allowed: bool = bool(p.get("allowCopy", p.get("allow_copy", false)))
 		var cb := Button.new()
 		cb.text = _t("copy_collection")
 		cb.custom_minimum_size = Vector2(200, 42)
