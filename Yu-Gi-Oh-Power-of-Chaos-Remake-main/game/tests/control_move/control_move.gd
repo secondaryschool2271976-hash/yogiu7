@@ -95,8 +95,11 @@ func _run(v: String) -> void:
 		pres.enqueue({"kind": "field_detach", "p": 0, "zone": ZONE, "card": A}, duel)
 		_engine_move_zone(0, ZONE, 1, ZONE, A, true)
 		for f in FRAMES * 8:
-			if v == "detach_then_late_move" and f == 10:
-				# The move event arrives late instead of never: does it clear the gate?
+			if v == "detach_then_late_move" and f == 0:
+				# The product's order: change_control queues the move in the same call that writes the
+				# 0x78 detach (custom_duel_ops.gd:4429 then :4431), so the move is already in the queue
+				# when the detach is handled. The old arm queued it at frame 10, which is a sequence
+				# the product cannot make; what takes time here is the flight, not the gate.
 				_enqueue_move(0, ZONE, 1, ZONE, A, true)
 			pres.advance(1.0 / 30.0)
 			if _stuck_here(): stuck += 1
@@ -114,12 +117,12 @@ func _run(v: String) -> void:
 				_zone_of(0, ZONE), _zone_of(1, ZONE), str(pres.table.detached.has("%d:%d" % [0, ZONE]))])
 		# Both detach arms asserted here, before the return: below it the block that used to hold
 		# these assertions is unreachable, so the two arms that carry the row measured and never
-		# failed. Numbers are what the pushed tip measures (89 and 10 of 720), not what an earlier
-		# base measured (720 for both), so a regression fails the arm and a fix has to move it.
-		if v == "detach_no_move":
-			_assert(stuck == 89, "%s stuck=%d expected 89 (measured on the pushed tip)" % [v, stuck])
-		else:
-			_assert(stuck == 10, "%s stuck=%d expected 10 (measured on the pushed tip)" % [v, stuck])
+		# failed. MEASURED BEFORE the detach gate learned to look at the queue: 89 of 720 for
+		# detach_no_move and 10 of 720 for the late arm, which enqueued its move ten frames after the
+		# detach - a sequence the product cannot make, since change_control queues both together.
+		# MEASURED NOW: 0 and 0. Asserted at 0, so keeping the gate when nothing is queued for the
+		# object fails this arm (verified: 89 against 0 on that tree).
+		_assert(stuck == 0, "%s stuck=%d expected 0 (was 89 before the queue check)" % [v, stuck])
 		_assert(face_bad == 0, "%s face_bad=%d expected 0" % [v, face_bad])
 		pres.queue_free()
 		pres = null

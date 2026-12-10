@@ -568,8 +568,18 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		return
 	if kind == "field_detach":
 		# 0x78 / Joey 405020 retiran el indice logico; el objeto visual sigue en la zona hasta
-		# que un comando lo mueva (0x7a, 0xb5...). La tabla no cambia.
-		_field_detached["%d:%d" % [p, e["zone"]]] = int(e.get("card", -1))
+		# que un comando lo mueva (0x7a, 0xb5...). La tabla no cambia mientras ese comando exista.
+		var dkey := "%d:%d" % [p, e["zone"]]
+		_field_detached[dkey] = int(e.get("card", -1))
+		# Pero el detach es una promesa de que un movimiento viene detras, y quien la hace es el op:
+		# change_control llama a f570790 (el 0x78) y acto seguido presenta el "move" del mismo objeto
+		# (custom_duel_ops.gd:4429 y :4431), asi que el movimiento ya esta en la cola cuando este
+		# detach se maneja. Si no hay nada en la cola para este objeto, la promesa no se puede
+		# cumplir: la zona se limpia ahora en vez de esperar al contador de 90 ticks.
+		if not _move_claims(p, int(e["zone"]), int(e.get("card", -1))):
+			table.field[p][int(e["zone"])] = {}
+			table.revision += 1
+			_field_detached.erase(dkey)
 		return
 	if kind == "field_remove":
 		table.take(duel, p, int(e["zone"]), 0)
@@ -1900,6 +1910,21 @@ func _clear_stuck_pile_flights() -> void:
 			table.inflight[pp].erase(pl)
 			table.revision += 1
 			print("[diag] ctl vis pile inflight leak p%d loc%d cleared with nothing playing" % [pp, pl])
+
+
+## True when a move already in the queue (or playing) names this object: the detach's promise is
+## kept by a command that exists, so the zone waits for it instead of being repaired underneath it.
+func _move_claims(p: int, z: int, card: int) -> bool:
+	for e in pending:
+		if String(e.get("mode", "")) != "move": continue
+		if int(e.get("card", -1)) == card: return true
+		for k in ["from", "to"]:
+			if not e.has(k): continue
+			var loc: int = int(e[k])
+			if (loc & 1) == p and ((loc >> 1) & 31) == z: return true
+	if not active.is_empty() and String(active.get("mode", "")) == "move" and int(active.get("card", -1)) == card:
+		return true
+	return false
 
 
 func _resync_idle_field() -> void:
