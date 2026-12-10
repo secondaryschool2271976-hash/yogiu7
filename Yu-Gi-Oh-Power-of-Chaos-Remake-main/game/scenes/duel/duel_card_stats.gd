@@ -96,7 +96,6 @@ func step(tick: int) -> void:
 	if _duel == null:
 		return
 	_step_counters()
-	var swap := CustomOjama.country_swap_active(_duel)
 	for p in 2:
 		for z in 5:
 			var key := p * 5 + z
@@ -104,7 +103,7 @@ func step(tick: int) -> void:
 			if ix == 0:
 				_shown.erase(key)
 				continue
-			var now := _current(p, z, swap)
+			var now := _current(p, z)
 			if not _shown.has(key) or _shown[key][0] != ix:
 				# Fuera de la zona de monstruo la carta guarda sus valores base (0x410890).
 				_shown[key] = [ix, _duel.f445810(ix) & 0xffff, _duel.f445850(ix) & 0xffff]
@@ -114,20 +113,11 @@ func step(tick: int) -> void:
 	queue_redraw()
 
 
-## ATK y DEF reales de la carta de la zona (FUN_00546470), con los modificadores que el duelo
-## aplica por encima del motor: el intercambio de Ojama Country no esta en f546470, vive en
-## CustomDuelOps.eff_atk/eff_def, y sin aplicarlo aqui el panel pinta el valor sin intercambiar
-## mientras el combate se resuelve con el intercambiado.
-func _current(p: int, z: int, swap := false) -> Array[int]:
+## ATK y DEF reales de la carta de la zona (FUN_00546470).
+func _current(p: int, z: int) -> Array[int]:
 	var buf := _duel.m.local(0x10)
 	_duel.f546470(p, z, buf)
-	var atk := _s32(_duel.m.u32(buf + 4))
-	var dfn := _s32(_duel.m.u32(buf + 8))
-	if swap and z < 5:
-		var pair := CustomOjama.country_swap_stats(_duel, _duel.m.u16(DuelMem.zone(p, z)) & 0xfff, atk, dfn)
-		atk = int(pair[0])
-		dfn = int(pair[1])
-	return [atk, dfn]
+	return [_s32(_duel.m.u32(buf + 4)), _s32(_duel.m.u32(buf + 8))]
 
 
 static func _s32(v: int) -> int:

@@ -245,16 +245,6 @@ static func country_swap_active(duel) -> bool:
 	return false
 
 
-## Intercambio de Ojama Country aplicado a un ATK/DEF ya leido del motor. eff_atk/eff_def lo
-## resuelven con su propio atajo; esto es para cualquier otro lector que ensene la estadistica
-## (el panel del campo, DuelCardStats), que si no pinta el valor sin intercambiar mientras el
-## combate se resuelve con el intercambiado.
-static func country_swap_stats(duel, idx: int, atk: int, dfn: int) -> Array[int]:
-	if idx != 0 and country_swap_active(duel):
-		return [CustomDuelOps.orig_stat(duel, idx, true), CustomDuelOps.orig_stat(duel, idx, false)]
-	return [atk, dfn]
-
-
 static func country_can_activate(duel, p: int, z: int) -> bool:
 	if not CustomDuelOps.can_opt(duel, p, COUNTRY, z):
 		return false
