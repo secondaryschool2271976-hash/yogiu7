@@ -160,6 +160,7 @@
   },
   {
    "name": "CPU-SAMPLE 3104: CPU-owned face-down trap in the attack-declaration window (p0 attacks 81) (p0 has a def-position monster)",
+   "allow_open_prompt": true,
    "hand": [
     [],
     []

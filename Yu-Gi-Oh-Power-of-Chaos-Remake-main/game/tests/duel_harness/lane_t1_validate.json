@@ -81,6 +81,7 @@
   },
   {
    "name": "LANE1 validate 1056 Mirror Force: CPU 81 attacks 3136 -> attack negated, 81 destroyed, LP untouched",
+   "allow_open_prompt": true,
    "hand": [
     [
      1056
