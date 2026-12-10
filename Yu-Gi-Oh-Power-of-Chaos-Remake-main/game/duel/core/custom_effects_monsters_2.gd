@@ -3987,8 +3987,7 @@ static func on_left_field(duel, p: int, left_cid: int) -> void:
 	if left_cid != 3231:
 		return
 	p &= 1
-	if CustomDuelOps.is_skill_drain_active(duel):
-		return
+	# 3231's trigger resolves after the card has left the field, so Skill Drain cannot negate it: no drain gate.
 	if not _yubel_ss_available(duel, p, 3234):
 		return
 	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
@@ -4019,7 +4018,11 @@ static func _wu_fusion_summoned(duel, p: int) -> bool:
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int) -> void:
-	if cid == 3183 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 \
+	# Skill Drain negates "the effects of all face-up monsters while they are face-up on the field" (2644). Every
+	# branch below is a trigger that resolves AFTER the card has been destroyed and sent to the GY, so the card is
+	# not on the field when its effect applies and Skill Drain cannot negate it. Those branches are deliberately
+	# not gated on drain; the branches in this file that DO act while the card is face-up still are.
+	if cid == 3183 and CustomDuelOps.free_monster_zone(duel, p) >= 0 \
 			and _wu_fusion_summoned(duel, p):
 		# Wake Up Your Elemental HERO: "If this Fusion Summoned card is destroyed: Special Summon 1 Warrior monster
 		# from your hand or Deck." Warrior is race 15. Hand first, then Deck, one pick.
@@ -4032,7 +4035,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, wd_pred, true, func(wi2: int) -> void:
 				if wi2 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, wi2, p, true, false))
-	if cid == 3263 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+	if cid == 3263 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 		# Elemental HERO Core: "When this card is destroyed by battle or card effect: You can target 1 Level 8 or
 		# lower 'Elemental HERO' Fusion Monster in your Graveyard; Special Summon it, ignoring its Summoning
 		# conditions." Ignoring conditions is the engine's own flag on special_summon_from_pile.
@@ -4073,31 +4076,29 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 			# Special Summon 1 'Yubel - Terror Incarnate' from your hand, Deck, or GY." Its own End Phase
 			# tribute-or-destroy clause destroys this card itself and that destruction is excluded: the arm marks the
 			# card in yubel_own_destroy before it calls destroy_zone and the mark is consumed here.
-			if not CustomDuelOps.is_skill_drain_active(duel):
-				var yu_own: Array = CustomDuelOps.state(duel).get("yubel_own_destroy", [])
-				var yu_by_self: bool = yu_own.size() == 2 and int(yu_own[0]) == 3230 and int(yu_own[1]) == CustomDuelOps.turn_number(duel)
-				if yu_by_self:
-					CustomDuelOps.state(duel).erase("yubel_own_destroy")
-				elif _yubel_ss_available(duel, p, 3231):
-					CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
-						"يوبل: هل تريد استدعاء خاصا لـ يوبل - التجسيد المرعب من اليد أو المجموعة أو المقبرة؟",
-						"Yubel: ¿Invocar por Procedimiento Especial a Yubel - El Terror Encarnado de la mano, Deck o Cementerio?",
-						"Yubel: Special Summon 1 Yubel - Terror Incarnate from your hand, Deck, or GY?"),
-						func() -> void:
-							_yubel_ss_from_hand_deck_gy(duel, p, 3231))
+			var yu_own: Array = CustomDuelOps.state(duel).get("yubel_own_destroy", [])
+			var yu_by_self: bool = yu_own.size() == 2 and int(yu_own[0]) == 3230 and int(yu_own[1]) == CustomDuelOps.turn_number(duel)
+			if yu_by_self:
+				CustomDuelOps.state(duel).erase("yubel_own_destroy")
+			elif _yubel_ss_available(duel, p, 3231):
+				CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
+					"يوبل: هل تريد استدعاء خاصا لـ يوبل - التجسيد المرعب من اليد أو المجموعة أو المقبرة؟",
+					"Yubel: ¿Invocar por Procedimiento Especial a Yubel - El Terror Encarnado de la mano, Deck o Cementerio?",
+					"Yubel: Special Summon 1 Yubel - Terror Incarnate from your hand, Deck, or GY?"),
+					func() -> void:
+						_yubel_ss_from_hand_deck_gy(duel, p, 3231))
 		3232: # Spirit of Yubel: "If this card is destroyed: You can Special Summon 1 of your 'Yubel' that is banished
 			# or in your hand, Deck, or GY."
-			if not CustomDuelOps.is_skill_drain_active(duel):
-				CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
-					"روح يوبيل: هل تريد استدعاء يوبل من البطاقات المستبعدة أو اليد أو المجموعة أو المقبرة؟",
-					"Espíritu de Yubel: ¿Invocar por Procedimiento Especial a un Yubel desterrado o en la mano, Deck o Cementerio?",
-					"Spirit of Yubel: Special Summon 1 of your Yubel that is banished or in your hand, Deck, or GY?"),
-					func() -> void:
-						_yubel_ss_any(duel, p, [CustomDuelOps.LOC_BANISH, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]))
+			CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
+				"روح يوبيل: هل تريد استدعاء يوبل من البطاقات المستبعدة أو اليد أو المجموعة أو المقبرة؟",
+				"Espíritu de Yubel: ¿Invocar por Procedimiento Especial a un Yubel desterrado o en la mano, Deck o Cementerio?",
+				"Spirit of Yubel: Special Summon 1 of your Yubel that is banished or in your hand, Deck, or GY?"),
+				func() -> void:
+					_yubel_ss_any(duel, p, [CustomDuelOps.LOC_BANISH, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]))
 		3184: # Elemental HERO Darkbright: "If this card is destroyed by battle and sent to the Graveyard: Target 1
 			# monster your opponent controls; destroy that target." The predicate reads a raw id rather than
 			# is_monster(), which is false for Fusion Monsters (a legal target here).
-			if by_battle and not CustomDuelOps.is_skill_drain_active(duel):
+			if by_battle:
 				var db_pred := func(d, pl, zz, idx) -> bool: return pl == opp and zz < 5 and CustomDuelOps.raw_id(d, idx) != 0
 				CustomDuelOps.choose_zone_then(duel, p, db_pred, true, true, func(pick) -> void:
 					if not pick.is_empty():
@@ -4107,23 +4108,22 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 		3187: # Elemental HERO Shadow Mist: sent to the GY -> the player may add 1 "HERO" monster from the Deck to the hand
 			# (except another copy of this card). The player picks: choose_pile_then, never the scored pick, because the
 			# text gives the choice to the player.
-			if not CustomDuelOps.is_skill_drain_active(duel):
-				var sm_flt := func(d, idx, _s) -> bool:
-					var hr: int = CustomDuelOps.raw_id(d, idx)
-					return CustomDuelOps.is_monster(d, idx) and hr != 3187 and (hr in CustomDuelOps.HERO_IDS)
-				var sm_add: Callable = func() -> void:
-					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sm_flt, false, func(di: int) -> void:
-						if di >= 0:
-							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
-							CustomDuelOps.shuffle_deck(duel, p))
-				# The text says "you can": the player is offered the add, not handed it. The CPU/net/replay path has no
-				# local choice, and ask_or_queue runs the body there, so those arms are unchanged.
-				CustomDuelOps.optional_effect(duel, p, 3187, sm_add)
+			var sm_flt := func(d, idx, _s) -> bool:
+				var hr: int = CustomDuelOps.raw_id(d, idx)
+				return CustomDuelOps.is_monster(d, idx) and hr != 3187 and (hr in CustomDuelOps.HERO_IDS)
+			var sm_add: Callable = func() -> void:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sm_flt, false, func(di: int) -> void:
+					if di >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
+						CustomDuelOps.shuffle_deck(duel, p))
+			# The text says "you can": the player is offered the add, not handed it. The CPU/net/replay path has no
+			# local choice, and ask_or_queue runs the body there, so those arms are unchanged.
+			CustomDuelOps.optional_effect(duel, p, 3187, sm_add)
 		3269: # Elemental HERO Flash: destroyed by battle and sent to the GY -> banish this card and 3 "Elemental HERO"
 			# monsters with different names from the GY, then add 1 Normal Spell from the GY to the hand.
 			# Normal Spell is read from the card row (CardDB.card_subcategory), never from a prop mask: csub() on this
 			# very card returns 2 because it is a monster, so a mask with no is_spell guard matches monsters.
-			if by_battle and not CustomDuelOps.is_skill_drain_active(duel):
+			if by_battle:
 				var fl_self: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3269)
 				var fl_seen := {}
 				var fl_spell_ok := false
@@ -4150,7 +4150,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 									CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, si)))
 					CustomDuelOps.optional_effect(duel, p, 3269, fl_go)
 		3315: # Wroughtweiler: destroyed by battle and sent to the GY -> add 1 "Elemental HERO" card and 1 "Polymerization"
-			if by_battle and not CustomDuelOps.is_skill_drain_active(duel):
+			if by_battle:
 				var wr_hero := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "elemental hero")
 				var wr_poly := func(d, idx, _s) -> bool:
 					var wr_pc: int = CustomDuelOps.raw_id(d, idx)
@@ -4469,7 +4469,8 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	# of these tokens reads the slot's. The printed lock ("you cannot Special Summon other monsters the turn you
 	# activate this effect") is NOT implemented: special_locked only reads cannot_summon_until_turn, colosseum_blocks
 	# and Horus, and a per-card summon lock would be a new engine mechanism invented for one card.
-	if not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.free_monster_zone(duel, turn_p) >= 0 \
+	# Double Dude 3704: "if this card is in your Graveyard" - the effect applies from the GY, so no drain gate.
+	if CustomDuelOps.free_monster_zone(duel, turn_p) >= 0 \
 			and CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3704) >= 0 \
 			and CustomDuelOps.can_hopt(duel, turn_p, 3704, 1):
 		CustomDuelOps.optional_effect(duel, turn_p, 3704, func() -> void:
@@ -4484,10 +4485,10 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	# ("destroyed by battle: banish it instead" and "a card effect would send it from the hand or Deck: banish it
 	# instead") are NOT implemented: the tree has no replacement for a hand/Deck send and the battle half is per-card
 	# glue in on_destroyed that nothing here can reach without inventing a hook.
-	if not CustomDuelOps.is_skill_drain_active(duel):
-		var dp_i: int = CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3627)
-		if dp_i >= 0 and CustomDuelOps.free_monster_zone(duel, opp) >= 0:
-			CustomDuelOps.special_summon_from_pile(duel, turn_p, CustomDuelOps.LOC_GRAVE, dp_i, opp, true, false)
+	# Departed 3627: "if this card is in your Graveyard" - the effect applies from the GY, so no drain gate.
+	var dp_i: int = CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3627)
+	if dp_i >= 0 and CustomDuelOps.free_monster_zone(duel, opp) >= 0:
+		CustomDuelOps.special_summon_from_pile(duel, turn_p, CustomDuelOps.LOC_GRAVE, dp_i, opp, true, false)
 	# 3626 Destiny HERO - Captain Tenacious: "During your Standby Phase: You can Special Summon 1 "Destiny HERO"
 	# monster from your GY that was destroyed by battle since your last Standby Phase, if you controlled this face-up
 	# card when it was destroyed." The battle-death record (bd_gy) is kept per player, not per watcher, so the last
@@ -4515,7 +4516,8 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	# GY since your last Standby Phase: You can Special Summon 1 "Destiny HERO" monster from your GY, except "Destiny
 	# HERO - Fear Monger"." Optional, so it is offered; with no local player the scored pick takes the first Destiny
 	# HERO that is not another Fear Monger. The card stays in the GY: it summons another monster, not itself.
-	if not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.was_battle_destroyed(duel, turn_p, 3633):
+	# Fear Monger 3633 was destroyed by battle and is in the GY when this resolves: no drain gate.
+	if CustomDuelOps.was_battle_destroyed(duel, turn_p, 3633):
 		var fmg_i: int = CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3633)
 		if fmg_i >= 0 and CustomDuelOps.free_monster_zone(duel, turn_p) >= 0:
 			var fmg_pred := func(d, idx, _s) -> bool:
