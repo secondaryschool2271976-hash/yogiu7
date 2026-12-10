@@ -753,6 +753,11 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 		# activated. The zone's own idx is stored with it, so a flag left behind by an earlier card in the same zone
 		# cannot be read as this card's.
 		CustomDuelOps.set_zflag_net(duel, p & 1, z, "ss_idx", CustomDuelOps.zone_idx(duel, p & 1, z))
+		# Dark City at Midnight (3798), clause 1: "Each time you Special Summon a Level 8 or higher "Destiny HERO"
+		# monster(s): Warrior monsters you control gain 300 ATK." Fired here, at the one landing choke point every
+		# Special Summon route goes through, and below the sof claim above, so one landing boosts exactly once even
+		# when a second call site dispatches the same summon.
+		CustomEffectsSpells.dark_city_boost(duel, p & 1, z, cid)
 	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
 	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
 			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))

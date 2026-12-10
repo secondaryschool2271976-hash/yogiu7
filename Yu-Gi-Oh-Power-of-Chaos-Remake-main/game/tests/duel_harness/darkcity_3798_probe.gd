@@ -43,7 +43,9 @@ const WARRIOR := 2764       # Warrior Dai Grepher, a Warrior, 1700/1600
 const FIEND := 2708         # Opticlops, a Fiend and not a Warrior, 1800/1700
 const FIELD_ZONE := 10
 const SETTLE := 2500
-const MODES := ["bug", "fixed"]
+## clause1: arms 0-3 only (the +300 rule) with clause 3 printed as SKIPPED instead of counted. That is the cell for
+## the clause 1 patch; `fixed` still counts every arm, so nothing is hidden by default.
+const MODES := ["bug", "fixed", "clause1"]
 
 var failed := 0
 var unverified := false
@@ -181,25 +183,28 @@ func _ready() -> void:
     # 3 GUARD: the boost is for Warriors only.
     _atk_of(data, "arm 3 GUARD Dark City up, SS Plasma, read the Fiend", true, PLASMA, "fiend", [1800, 1700])
 
-    # 4 CLAUSE 3 (may-bail): the card is destroyed and a Destiny HERO must come out of the Deck.
-    var b: Variant = _board(data, true, PLASMA)
-    if b == null:
-        _bail("arm 4: the board could not be built as the arm describes")
+    if mode == "clause1":
+        print("  PRINT arm 4 SKIPPED clause 3 has no code in this tree; run NV_3798EXPECT=fixed for the whole card")
     else:
-        var duel = b["duel"]
-        var destroyed: bool = CustomDuelOps.destroy_zone(duel, 0, FIELD_ZONE)
-        duel.run_until_idle(SETTLE)
-        var arrived := -1
-        for z in range(0, 5):
-            if CustomDuelOps.zone_id(duel, 0, z) == DREADMASTER:
-                arrived = z
-        var in_gy: bool = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_GRAVE, DARK_CITY) >= 0
-        print("  PRINT arm 4 destroyed=%s city_in_gy=%s dreadmaster_zone=%d" % [str(destroyed), str(in_gy), arrived])
-        if not destroyed or not in_gy:
-            _bail("arm 4: the Field Spell was not destroyed into the GY, so the clause's condition was never met")
+        # 4 CLAUSE 3 (may-bail): the card is destroyed and a Destiny HERO must come out of the Deck.
+        var b: Variant = _board(data, true, PLASMA)
+        if b == null:
+            _bail("arm 4: the board could not be built as the arm describes")
         else:
-            _check("arm 4 CLAUSE 3 (may-bail) destroyed -> a Destiny HERO from the Deck", arrived >= 0,
-                    "dreadmaster zone %d, want a monster zone" % arrived)
+            var duel = b["duel"]
+            var destroyed: bool = CustomDuelOps.destroy_zone(duel, 0, FIELD_ZONE)
+            duel.run_until_idle(SETTLE)
+            var arrived := -1
+            for z in range(0, 5):
+                if CustomDuelOps.zone_id(duel, 0, z) == DREADMASTER:
+                    arrived = z
+            var in_gy: bool = CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_GRAVE, DARK_CITY) >= 0
+            print("  PRINT arm 4 destroyed=%s city_in_gy=%s dreadmaster_zone=%d" % [str(destroyed), str(in_gy), arrived])
+            if not destroyed or not in_gy:
+                _bail("arm 4: the Field Spell was not destroyed into the GY, so the clause's condition was never met")
+            else:
+                _check("arm 4 CLAUSE 3 (may-bail) destroyed -> a Destiny HERO from the Deck", arrived >= 0,
+                        "dreadmaster zone %d, want a monster zone" % arrived)
 
     if unverified:
         print("== DARKCITY 3798 UNVERIFIED")

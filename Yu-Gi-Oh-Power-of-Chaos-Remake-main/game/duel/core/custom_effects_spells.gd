@@ -4114,3 +4114,26 @@ static func _df_fuse(duel, p: int, fi: int) -> void:
 ## (turn, owner, cid) or gated by CustomDuelOps.net_remote_owner, the way the on_sent_to_gy arms are.
 static func on_field_spell_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool) -> void:
 	pass
+
+
+## Dark City at Midnight (3798), clause 1: "Each time you Special Summon a Level 8 or higher "Destiny HERO"
+## monster(s): Warrior monsters you control gain 300 ATK."
+## Called from CustomCardEffects.on_summon_or_flip on every special landing, below the sof claim, so one summon
+## event boosts exactly once however many call sites dispatch it. The gain is permanent (perm_atk, not "until the
+## End Phase") and clear_zone_state drops it when the zone's card leaves, so a boost never passes to a later
+## occupant of the same zone. Two gates keep the rule from being too broad: the summoned card must be a Destiny HERO
+## of Level 8 or higher (a Level 4 one, Celestial 3641, does not boost), and only Warrior monsters (race 15) gain.
+static func dark_city_boost(duel, p: int, z: int, cid: int) -> void:
+	if z < 0 or z > 4:
+		return
+	if not CustomDuelOps.has_faceup_id(duel, p & 1, 3798):
+		return
+	if not (cid in ExtraCardEffects.DESTINY_HERO_IDS):
+		return
+	var sidx: int = CustomDuelOps.zone_idx(duel, p & 1, z)
+	if sidx == 0 or CustomDuelOps.monster_level(duel, sidx) < 8:
+		return
+	for mz in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p & 1, mz)
+		if idx != 0 and CustomDuelOps.is_face_up(duel, p & 1, mz) and CustomDuelOps.monster_race(duel, idx) == 15:
+			CustomDuelOps.add_stat_mod(duel, p & 1, mz, 300, 0, false)
