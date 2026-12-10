@@ -3099,12 +3099,26 @@ func _run() -> void:
 		for _sg in _sig_n.keys():
 			if int(_sig_n[_sg]) > 2:
 				print("  !! ONE QUESTION, %d PENDING WINDOWS in '%s': %s opened %d times in this cell; the caller re-issues its question while it is unanswered, and each declared answer spends itself on the next copy" % [int(_sig_n[_sg]), _sc_cur, _sg, int(_sig_n[_sg])])
+		var _win_n: int = _accuse_pending.size()   # windows this cell opened, read BEFORE the resolution clears it
 		_resolve_accusations(_cur)
-		if _ans_declared > 0 or _ans_consumed > 0:
-			# `consumed` counts answers DELIVERED on any route; the verdict is decided by the credited counters below,
-			# which _resolve_accusations reads. They disagree whenever a route delivers an answer without crediting it,
-			# and the old line showed only the first - which made a live false notice look fixed for hours. Print both.
-			print("  ANSWERS kind=%s declared=%d consumed=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_kind, _ans_declared, _ans_consumed, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+		if _ans_declared > 0 or _ans_consumed > 0 or not _credit_log.is_empty():
+			# FOUR POPULATIONS, LABELLED AS FOUR (parent ruling 2026-12-10). These numbers are not one arithmetic and
+			# reading them as one produced "declared=2 consumed=1 credited_dlg=2 credited_list=1" - three credits
+			# against two declarations. `declared_answers` is the length of the `answers` array only (:4167);
+			# `declared_any_key` counts every key family a declaration can arrive in; `consumed` is a route-local
+			# counter that three sites (:5259 net hook, :5503 jplay, :8955 p16 pump) increment without a window
+			# precondition, so it can move with nothing to consume (measured: 265 flip, declared=0 consumed=1);
+			# `credited_any_key` counts _credit_declared calls; `windows` is how many windows the cell actually
+			# opened. A credit that names no window of this cell cannot be a decision this cell made.
+			# AND THE LINE NAMES ITS CELL (2026-12-10). It used to carry no identity, so a reader mapped four
+			# ANSWERS lines to four cell names BY POSITION and got every one of them wrong - the retraction that
+			# cost two lanes a day. Cells run in the order they are written in the file unless a filter skips some
+			# (`filter_skipped` in the trailer), so position is a hint and never an identity: the name is here.
+			var _cred_any: int = _decl_consumed_dlg + _decl_consumed_list
+			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key(sc), _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else "  <<< DECLARED AND NEVER READ"])
+			if _cred_any > _win_n:
+				failures += 1
+				print("  !! ANSWERS IMPOSSIBLE in '%s': %d declared answer(s) landed as %d credit(s) against %d window(s) this cell opened - a credit that names no window of this cell cannot be a decision this cell made" % [_sc_cur, _declared_any_key(sc), _cred_any, _win_n])
 		# The flag set by the resolution loop only covers cells that go through it, so the audit reads the SCENARIO: a
 		# cell that declares no answers/list_picks/declare_picks/pick_ids anywhere lets the port answer its windows,
 		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
@@ -11785,6 +11799,25 @@ func _note_prompt(kind: String) -> void:
 	_accuse_pending.append({"kind": kind, "ident": _ident, "sig": _sig})
 
 
+func _declared_any_key(sc: Dictionary) -> int:
+	# HOW MANY DECLARATIONS A CELL MADE, over every key family a declared answer can arrive in. `_ans_declared` (:4167)
+	# counts the `answers` array ONLY, while _credit_declared credits six families - so the old line compared a one-key
+	# count against a six-key count and printed arithmetic that cannot be true. This is the population the credits
+	# belong to: a cell that declares nothing here cannot have a credit.
+	var a: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var n: int = 0
+	for k in ["answers", "list_picks", "declare_picks", "pick_ids"]:
+		var v: Variant = sc.get(k, a.get(k, []))
+		if typeof(v) == TYPE_ARRAY:
+			n += (v as Array).size()
+		elif v != null:
+			n += 1
+	for k in ["dlg_ans", "dlg_answer", "list_ans", "answer", "confirm_answers", "prompt_pick", "prompt_picks", "pile_picks", "net_picks"]:
+		if sc.has(k) or a.has(k):
+			n += 1
+	return n
+
+
 ## Decide, at the end of a cell, which logged windows were really the engine's choice. A window of a kind whose
 ## declared answer the pump consumed is NOT an accusation: the answer arrived, whatever key carried it. Windows are
 ## credited in the order they opened, which is the order the pump answers them in - so a cell that declares one answer
@@ -11814,10 +11847,14 @@ func _resolve_accusations(duel = null) -> void:
 				_elsewhere = str((_credit_log[_ci] as Dictionary).get("sig", ""))
 				break
 		if _elsewhere != "":
-			# PRINT-ONLY in this commit: it names the mis-credit instead of leaving it to be inferred from counts, and
-			# it is counted so the population can be measured before anything is charged for it.
+			# CHARGED (parent ruling 2026-12-10). This was print-only while the population was being measured; the
+			# population is measured now and the shape is a real defect: the cell's declared answer decided a window
+			# that is not the one under test, so the window the cell names was answered by the ENGINE and the cell
+			# measured no decision of its own. Charged by name, like every other refusal.
 			_wrong_window_n += 1
-			print("  !! ANSWER SPENT ON ANOTHER WINDOW in '%s' (%s): this window (%s) has no declared answer of its own, and a declared answer landed on %s instead - declared==consumed cannot see this" % [_sc_cur, _k, _sig, _elsewhere])
+			_wrong_window_charged += 1
+			failures += 1
+			print("  !! ANSWER SPENT ON ANOTHER WINDOW in '%s' (%s): this window (%s) has no declared answer of its own, and a declared answer landed on %s instead - so the window under test was answered by the ENGINE and this cell measured no decision of its own" % [_sc_cur, _k, _sig, _elsewhere])
 		_auto_answered += 1
 		_auto_answered_total += 1
 		if not _auto_answered_cells.has(_sc_cur):
