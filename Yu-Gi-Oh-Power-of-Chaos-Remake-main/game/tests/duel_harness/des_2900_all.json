@@ -30,7 +30,8 @@
     "z": 0,
     "card": 2900,
     "action": 1,
-    "frames": 90
+    "frames": 90,
+    "list_picks": [0]
    },
    "expect": {
     "p1.field.0": 0,
@@ -120,7 +121,7 @@
     "card": 2900,
     "action": 1,
     "frames": 90,
-    "answer": 0
+    "list_picks": [0]
    },
    "expect": {
     "p1.field.0": 0,
