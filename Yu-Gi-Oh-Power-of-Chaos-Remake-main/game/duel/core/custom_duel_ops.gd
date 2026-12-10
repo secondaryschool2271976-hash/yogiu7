@@ -2712,8 +2712,6 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	# Fallen Paradise (2576): the opponent cannot destroy its controller's Sacred Beasts.
 	if bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p:
 		return true
-	if is_skill_drain_active(duel):
-		return false
 	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
 	# Whether the removing card targets comes from its own printed text (CustomEffectsHorus.NATIVE_*_REMOVERS), not
 	# from the resolver. src_cid is 0 when the port cannot name the removing card: then the protection stays off.
@@ -2727,6 +2725,12 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
 	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
 		return true
+	# Skill Drain negates the effects of face-up MONSTERS, and King's Sarcophagus is a Spell, so its protection is
+	# asked ABOVE this gate. Everything below is a monster's own grant and stays below it, which is why the gate was
+	# MOVED here rather than deleted: deleting it would let a monster's own indest_effect stand under drain.
+	# MEASURED 2026-12-10, drain_spell_effects_probe arm 3.
+	if is_skill_drain_active(duel):
+		return false
 	if bool(zf.get("indest_effect", false)):
 		return true
 	# "Cannot be destroyed by Spell/Trap effects" stops only a Spell/Trap source, not a native monster effect.

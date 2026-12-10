@@ -168,7 +168,11 @@ static func _add_from_deck(duel, p: int, left: int, added: int) -> void:
 static func ojamagic_sent_to_gy(duel, p: int, from_loc: int) -> void:
 	if from_loc != CustomDuelOps.LOC_HAND and from_loc != CustomDuelOps.LOC_FIELD_ST and from_loc != CustomDuelOps.LOC_FIELD_SPELL and from_loc != CustomDuelOps.LOC_FIELD_MONSTER:
 		return
-	if CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
+	# Ojamagic is a SPELL. Skill Drain negates the effects of face-up monsters and has no business here; the drain term
+	# that used to sit in this gate is why the three Ojamas were never added while Skill Drain was face up.
+	# MEASURED 2026-12-10, drain_spell_effects_probe arm 5. The gate in on_destroyed above is a MONSTER's effect and
+	# keeps its drain term: removing that one too turns arm 5 green and arm 8 red in the same file.
+	if CustomDuelOps.net_remote_owner(duel, p):
 		return
 	var added := 0
 	for want in [GREEN, YELLOW, BLACK]:

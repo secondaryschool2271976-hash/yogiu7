@@ -4046,7 +4046,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 	p &= 1
 	var opp = 1 - p
 	# Pandemonium (3078): an Archfiend destroyed and sent to the GY, except by battle -> owner adds a lower-Level Archfiend from the Deck
-	if not by_battle and cid in CustomDuelOps.ARCHFIEND_IDS and not CustomDuelOps.is_skill_drain_active(duel) and (CustomDuelOps.has_faceup_id(duel, 0, 3078) or CustomDuelOps.has_faceup_id(duel, 1, 3078)):
+	# Pandemonium (3078) is a Field SPELL, so its trigger is not a monster's effect and Skill Drain does not touch it:
+	# the drain term that used to sit in this condition is why the Archfiend search never happened under drain.
+	# MEASURED 2026-12-10, drain_spell_effects_probe arm 7.
+	if not by_battle and cid in CustomDuelOps.ARCHFIEND_IDS and (CustomDuelOps.has_faceup_id(duel, 0, 3078) or CustomDuelOps.has_faceup_id(duel, 1, 3078)):
 		var pd_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
 		var pd_lv: int = -1
 		if pd_gi >= 0:

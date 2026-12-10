@@ -396,8 +396,9 @@ static func shielded(duel, def_p: int, def_z: int) -> bool:
 ## King's Sarcophagus protection used by destroy_zone: a face-up Horus monster cannot be destroyed by a card effect that does not
 ## target it while its controller has King's Sarcophagus face-up.
 static func ks_protects(duel, p: int, z: int) -> bool:
-	if CustomDuelOps.is_skill_drain_active(duel):
-		return false
+	# King's Sarcophagus is a SPELL. Skill Drain negates the effects of face-up monsters, so it has no business
+	# switching this protection off: the gate that used to sit here is why a face-up Horus died under Skill Drain on
+	# the custom path while its Sarcophagus was on the field. MEASURED 2026-12-10, drain_spell_effects_probe arm 1.
 	var src: String = str(CustomDuelOps.state(duel).get("effect_source", ""))
 	if int(CustomDuelOps.state(duel).get("effect_source_p", -1)) < 0 and src == "":
 		return false # not an effect (rules destruction)
