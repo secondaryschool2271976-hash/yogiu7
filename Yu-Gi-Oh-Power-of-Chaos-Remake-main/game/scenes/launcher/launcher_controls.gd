@@ -192,6 +192,11 @@ func _process(delta: float) -> void:
 ## Pantalla visible: el selector se estira al ancho del monitor (aspecto EXPAND), asi que los
 ## botones van a las esquinas reales y el panel al centro real.
 func _screen() -> Vector2:
+	# Fuera del arbol get_viewport_rect() imprime un ERROR del motor que el build de Android rechaza: es el
+	# mismo motivo que release_footer.band_height documenta. Mientras no esta dentro se responde con el
+	# tamano del propio Control, que es el que el layout le acaba de dar; el viewport manda ya dentro.
+	if not is_inside_tree():
+		return size
 	return get_viewport_rect().size
 
 
