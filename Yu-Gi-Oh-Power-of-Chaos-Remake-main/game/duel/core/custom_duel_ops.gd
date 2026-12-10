@@ -3933,6 +3933,14 @@ static func set_st_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, 
 	var idx = pile_idx(duel, src_p, loc, i)
 	if idx == 0:
 		return -1
+	if loc == LOC_GRAVE and is_necrovalley_active(duel):
+		# Necrovalley (2846): the same clause special_summon_from_pile already refuses on (:3626) and the same one
+		# move_pile_card refuses on (:2278). This is the third and last pile exit: _core_take_pile_entry is called in
+		# exactly three places (move_pile_card:2290, special_summon_from_pile:3654 and here), so with the guard here
+		# every port route out of the Graveyard refuses with Necrovalley up. Measured open before this line: Reactor
+		# Slime (2626) Set a Trap out of the GY, Wedju Temple (2680) placed a Millennium monster from the GY, and the
+		# legendary Knights (3500/3501) Set a Spell/Trap from the GY, all with Necrovalley face up.
+		return -1
 	var cid: int = raw_id(duel, idx)
 	var is_field = (ctype(duel, idx) == 0x16 and csub(duel, idx) == 2)
 	var tz = 10 if is_field else free_st_zone(duel, target_p)
