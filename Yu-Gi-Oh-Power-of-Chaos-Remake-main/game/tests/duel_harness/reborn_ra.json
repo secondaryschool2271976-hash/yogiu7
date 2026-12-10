@@ -37,7 +37,10 @@
       "list_ans": 0,
       "dlg_ans": 1,
       "ui_ans": 0,
-      "frames": 160
+      "frames": 160,
+      "expect": {
+       "p0.field.0": 2501
+      }
      },
      {
       "op": "end_phase",
@@ -46,17 +49,19 @@
     ]
    },
    "expect": {
-    "p0.grave.has:2501": true
+    "p0.grave.has:2501": true,
+    "p0.grave.has:1008": true
    },
    "set_pflags": [
     {
      "reborn_ra_turn": 1
     },
     {}
-   ]
+   ],
+   "note": "With the 2610 flag Ra IS summoned (step expect on the field) and then sent to the GY in the End Phase. The scenario keys keep the cell measured now that the card ends where it started."
   },
   {
-   "name": "reborn_ra native + End Phase NO flag: Ra stays on field",
+   "name": "reborn_ra native + End Phase NO flag: Ra is NOT revived, the card stays in the GY",
    "hand": [
     [
      1008
@@ -92,7 +97,10 @@
       "list_ans": 0,
       "dlg_ans": 1,
       "ui_ans": 0,
-      "frames": 160
+      "frames": 160,
+      "expect": {
+       "p0.field.0": 0
+      }
      },
      {
       "op": "end_phase",
@@ -101,8 +109,10 @@
     ]
    },
    "expect": {
-    "p0.grave.has:2501": false
-   }
+    "p0.grave.has:2501": true,
+    "p0.grave.has:1008": true
+   },
+   "note": "Re-aimed 2026-12-10 by the native-route lane: this cell used to assert the defect (Ra revived with no 2610 flag)."
   },
   {
    "name": "CONTROL reborn_ra End Phase expects Ra NOT in GY (must fail)",

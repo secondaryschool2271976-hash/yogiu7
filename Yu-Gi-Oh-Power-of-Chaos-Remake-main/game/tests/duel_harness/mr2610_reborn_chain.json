@@ -123,7 +123,7 @@
    "expect": {}
   },
   {
-   "name": "CHARACTERIZATION no 2610 activation: Monster Reborn revives Ra anyway (current behaviour, not gated)",
+   "name": "GATED no 2610 activation: Monster Reborn may not revive Ra - the card stays in the GY",
    "hand": [
     [
      1008
@@ -160,13 +160,17 @@
       "ui_ans": 0,
       "frames": 160,
       "expect": {
-       "p0.field.0": 2501,
-       "p0.grave.has:2501": false
+       "p0.field.0": 0,
+       "p0.grave.has:1008": true
       }
      }
     ]
    },
-   "expect": {}
+   "expect": {
+    "p0.grave.has:2501": true,
+    "p0.grave.has:1008": true
+   },
+   "note": "Re-aimed 2026-12-10 by the native-route lane: was the CHARACTERIZATION of the defect, now asserts the gate."
   },
   {
    "name": "CONTROL chain expects Ra NOT on field after Reborn (must fail)",
