@@ -674,8 +674,13 @@ static func _sun_god_effect(duel, p: int) -> void:
 
 ## (2) "Monsters, except 'The Winged Dragon of Ra', cannot attack the turn they are Special Summoned."
 static func blocks_attack(duel, p: int, z: int) -> bool:
-	if CustomDuelOps.is_skill_drain_active(duel):
-		return false
+	# NO SKILL DRAIN GATE HERE, on purpose. The True Sun God (3407) is a SPELL (type_id 22): Skill Drain negates the
+	# effects of face-up monsters and cannot switch this restriction off. A gate used to sit here and it was wrong in a
+	# way a flag search could not see - the effect is a return value the attack path consumes, not a zflag - so it
+	# survived until the drain lane read the file. It also read is_skill_drain_active as a bare question about the
+	# duel, with no side and no effect type, so the OPPONENT flipping Skill Drain switched off this player's Spell.
+	# MEASURED 2026-12-10, drain_spell_effects_probe arm 10; arms 12, 13 and 14 are the ones that fail a re-added or
+	# widened gate, so this deletion cannot pass on its own.
 	if not (CustomDuelOps.has_faceup_id(duel, 0, SUN_GOD) or CustomDuelOps.has_faceup_id(duel, 1, SUN_GOD)):
 		return false
 	var idx: int = CustomDuelOps.zone_idx(duel, p & 1, z)
