@@ -194,7 +194,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 					and CustomDuelOps.has_faceup_id(duel, p, 2555)
 		3286: # Hero Spirit: an Elemental HERO of yours was destroyed by battle this turn
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and _hero_battle_destroyed_turn(duel, p)
-		3288: # Kid Guard: Tribute 1 "Hero Kid" (no card in the pool carries that name, so this is never legal today)
+		3288: # Kid Guard: Tribute 1 "Hero Kid". The pool HAS that card: 3614 Hero Kid, printed "Hero Kid" (ara "الفتى الشجاع")
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and _hero_kid_zone(duel, p) >= 0 and _ehero_in_deck(duel, p)
 		3291: # Mirror Gate: the attack targets a face-up Elemental HERO you control
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p \
@@ -1802,9 +1802,13 @@ static func _hero_battle_destroyed_turn(duel, p: int) -> bool:
 	return false
 
 
-## Kid Guard (3288): the zone of a face-up "Hero Kid" this player controls, or -1. No card in the pool carries that
-## name (checked against assets/cards/extra_cards.json and the pack's common/db/cards.json), so the cost of the card
-## cannot be paid and it is never legal; the lookup is the card's real cost, not a placeholder.
+## Kid Guard (3288): the zone of a face-up "Hero Kid" this player controls, or -1.
+## The pool HAS that card: 3614 Hero Kid, English name "Hero Kid" (Arabic "الفتى الشجاع"), a row of
+## assets/cards/extra_cards.json. So the cost is payable and the card is legal whenever a face-up Hero Kid is
+## controlled and an "Elemental HERO" is in the Deck. The name test resolves CustomDuelOps.name_matches ->
+## card_name(cid) -> CardDB.name_of(cid, "eng") -> a lowercase substring match, and CardDB indexes the extra rows
+## (card_db.gd EXTRA_CARDS_PATH), so "hero kid" matches 3614's printed English name. The lookup is the card's
+## real cost, not a placeholder.
 static func _hero_kid_zone(duel, p: int) -> int:
 	for z in 5:
 		if CustomDuelOps.zone_idx(duel, p, z) != 0 and CustomDuelOps.is_face_up(duel, p, z) \
