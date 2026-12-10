@@ -171,6 +171,11 @@ var _sc_unmeasured: String = ""
 # HARD REFUSAL (parent ruling 2026-12-10): a window the ENGINE answered because the cell declared an answer and
 # did not consume it is not a measurement. Non-empty = this cell is REFUSED under rule R-AA, whatever colour it earned.
 var _sc_refused_aa: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
+## R-SENT (2026-12-10): a p16_steps "sent" step declares the zone the card was sent FROM. If that zone does not hold
+## the card on the board the cell built, the board is one the product cannot make: the trigger is called for a card that
+## was never there, and a green on it proves the handler runs when the event arrives and nothing about the card. Refused,
+## with the reason saying FIXTURE so nobody reads it as a card finding.
+var _sc_refused_sent: String = ""
 var _sc_unmeasured_count: int = 0
 var _sc_unmeasured_instrument: bool = false
 ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
@@ -2585,6 +2590,7 @@ func _run() -> void:
 		var fail_before := failures - _uk_fail
 		_sc_unmeasured = ""
 		_sc_refused_aa = ""
+		_sc_refused_sent = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
 		_accuse_pending.clear()
@@ -2930,6 +2936,11 @@ func _run() -> void:
 			# to bucket, and letting it land in "passed" is the defect this rule exists to stop.
 			_refused_cells[_sc_name] = "R-AA :: %s" % _sc_refused_aa
 			_cell_bucket(_sc_name, "refused")
+		if _sc_refused_sent != "":
+			# Same rule, different defect: an impossible board is not a measurement either. Registered in the same
+			# place, in the same voice, so == REFUSED cells=N and the exit code see it without a second mechanism.
+			_refused_cells[_sc_name] = "R-SENT :: %s" % _sc_refused_sent
+			_cell_bucket(_sc_name, "refused")
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
 		elif _cell_record_reason != "":
@@ -2965,6 +2976,8 @@ func _run() -> void:
 		var _cell_verdict: String = "GREEN"
 		if _sc_refused_aa != "":
 			_cell_verdict = "REFUSED (R-AA: %s - neither a pass nor a card finding)" % _sc_refused_aa
+		elif _sc_refused_sent != "":
+			_cell_verdict = "REFUSED (R-SENT: %s - neither a pass nor a card finding)" % _sc_refused_sent
 		elif _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
@@ -8900,8 +8913,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# Without the aliases a fixture carrying them armed nothing and read the defaults in silence.
 				var sent_from: int = int(step.get("from", step.get("from_loc", 11)))
 				var sent_opp: bool = bool(step.get("opp", step.get("opp_effect", false)))
-				print("  STEP sent card=%d from=%d opp_effect=%s" % [int(step["card"]), sent_from, str(sent_opp)])
-				CustomCardEffects.on_sent_to_gy(eng, sp, int(step["card"]), sent_from, sent_opp)
+				var sent_cid: int = int(step["card"])
+				print("  STEP sent card=%d from=%d opp_effect=%s" % [sent_cid, sent_from, str(sent_opp)])
+				# R-SENT: the declared FROM zone has to hold the card, or the board is one the product cannot make. The
+				# trigger would then be called for a card that was never in that zone, which is why a green on such a
+				# cell proves the handler runs when the event arrives and nothing about the card. Refused by name, and
+				# the effect is NOT called: an impossible trigger is not evidence in either direction.
+				if not _loc_holds_card(eng, sp, sent_from, sent_cid):
+					_sc_refused_sent = "op 'sent' card %d declares from=%d, but location %d does not hold card %d on this board (it is in %s) :: THE FIXTURE DESCRIBES A BOARD THE PRODUCT CANNOT MAKE, so nothing here is a finding about the card" % [sent_cid, sent_from, sent_from, sent_cid, _where_card_is(eng, sp, sent_cid)]
+					print("== REFUSED [R-SENT] %s :: %s" % [_sc_cur, _sc_refused_sent])
+				else:
+					CustomCardEffects.on_sent_to_gy(eng, sp, sent_cid, sent_from, sent_opp)
 			elif typ == "summon" or typ == "summon_trigger":
 				# This fires the summon TRIGGER (on_summon_or_flip) and does NOT put a card on the field. It used to be
 				# called "summon" and cells were written expecting a real Normal Summon, which it never performed.
@@ -13582,6 +13604,39 @@ func _pick_id_row_in_pile(duel, p: int, loc: int, want_id: int, where: String) -
 			return i
 	_pick_id_guard(want_id, pnm, n, where + " pile loc=" + str(loc))
 	return -1
+
+
+## WHICH LOCATION HOLDS THIS CARD (2026-12-10). Reads the board the cell built, not the cell's declaration: a zone or
+## pile index, the card index in it, and the id the pack resolves. Zones are scanned 0-4 for both field locations; every
+## other location is a pile. Used by the `sent` step's R-SENT guard.
+func _loc_holds_card(eng, p: int, loc: int, cid: int) -> bool:
+	if eng == null:
+		return false
+	if loc == CustomDuelOps.LOC_FIELD_MONSTER or loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL:
+		for _z in 5:
+			if int(CustomDuelOps.zone_id(eng, p & 1, _z)) == cid:
+				return true
+		return false
+	var _n: int = int(CustomDuelOps.pile_count(eng, p & 1, loc))
+	for _i in _n:
+		if int(CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, p & 1, loc, _i))) == cid:
+			return true
+	return false
+
+
+## Where a card actually IS, in the words the refusal uses, so the reason names the board instead of only denying it.
+func _where_card_is(eng, p: int, cid: int) -> String:
+	if eng == null:
+		return "no engine"
+	var _hits: Array = []
+	if _loc_holds_card(eng, p, CustomDuelOps.LOC_FIELD_MONSTER, cid):
+		_hits.append("field")
+	if _loc_holds_card(eng, p, CustomDuelOps.LOC_FIELD_ST, cid):
+		_hits.append("st")
+	for _lp in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_BANISH, CustomDuelOps.LOC_FUSION]:
+		if _loc_holds_card(eng, p, _lp, cid):
+			_hits.append(str(_lp))
+	return str(_hits) if not _hits.is_empty() else "nowhere on p%d" % (p & 1)
 
 
 func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: String) -> bool:
