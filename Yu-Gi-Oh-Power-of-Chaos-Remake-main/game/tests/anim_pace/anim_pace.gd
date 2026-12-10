@@ -17,7 +17,7 @@ extends Node
 ##     still, which is what the effect looks like after the flight, not choppiness. Withdrawn.)
 ##   - motion window: the frames that moved at all, counted inside the flight's own window.
 ##     Measured 8 of 8 steps moved over 9 samples. Asserted: moved >= samples - 3.
-## Second arm, "is it general": a flip runs at 1/FLIP_SLOW (0.4545) instead of 1/ANIM_SLOW (0.8), so
+## Second arm, "is it general": a flip runs at 1/ANIM_SLOW (0.8) like every other slowed motion, so
 ## if the cause is the fractional animation clock the duplicated draws must appear at the flip's own
 ## cadence. MEASURED BEFORE THE SUB-TICK DRAW: 18 advance() calls for 8 animation frames, 8 ticks,
 ## 5 duplicated draws over the 9 calls that draw the flipping card, and 10 repeats of the engine
@@ -166,7 +166,7 @@ func _flying_sprite() -> Sprite2D:
 
 
 ## Second arm: is the duplicated draw specific to this flight, or does every slowed animation get it?
-## A flip runs at 1/FLIP_SLOW (2.2) instead of 1/ANIM_SLOW (1.25), so if the cause is the fractional
+## A flip runs at 1/ANIM_SLOW (1.25) like every other slowed motion, so if the cause is the fractional
 ## clock the duplicates must appear at the flip's own cadence. Counts how often a call to advance()
 ## does not move the presentation's own animation frame - a draw that shows the previous frame again.
 func _run_flip() -> void:

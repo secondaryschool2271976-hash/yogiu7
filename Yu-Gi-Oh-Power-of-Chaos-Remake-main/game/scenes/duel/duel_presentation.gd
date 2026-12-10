@@ -40,7 +40,7 @@ var phase_gate_fn: Callable = Callable()
 var _gate_held := false
 var frame := 0
 ## Sub-tick fraction for the three slowed card motions. Their clock runs at 1/ANIM_SLOW or
-## 1/FLIP_SLOW, so part of a tick is spent without a new engine frame and the previous frame would be
+## 1/ANIM_SLOW, so part of a tick is spent without a new engine frame and the previous frame would be
 ## drawn again (8 frames over 10 ticks at 0.8, measured in tests/anim_pace). Drawing between two
 ## ticks removes the repeated draw without touching the constant the user asked for. At a whole tick
 ## (0.0) every formula below reduces to the integer one, so the frame the native engine draws is
@@ -83,13 +83,13 @@ const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wa
 ## response pacing are NOT affected. A draw is queued as mode "move".
 const ANIM_SLOW := 1.25
 ## A flip gets its own scale. It shares mode "move" with a placement? No: a flip is queued as mode
-## "flip", but it takes the same ANIM_SLOW as a placement, and the player reads it as the card
-## turning over rather than as a card arriving.
-## Draws USED to take this constant too (2026-12-10, p8). The user played 1.4.2 and said offline
-## card drawing got slower, so a deck-to-hand move went back to ANIM_SLOW and only the flip keeps
-## this: 8 frames -> 10 ticks at 30 Hz for a draw, 18 for a flip. Measured both ways in
-## tests/anim_pace_test.gd.
-const FLIP_SLOW := 2.2
+## A flip takes the same ANIM_SLOW as a placement: the player reads it as the card turning over
+## rather than as a card arriving. FLIP_SLOW (2.2) was removed on 2026-12-10 and a flip is back to
+## ANIM_SLOW, 8 frames -> 10 ticks at 30 Hz, the 1.3.5 value. FLIP_SLOW came from c91344e0, which
+## introduced 2.2 to slow a DRAW; the flip was never measured ("bounded, not measured": a set
+## monster could not be flipped by the probe) and 2.2 was arithmetic picked to land 18 ticks. When
+## 7503f01b put the draw back on ANIM_SLOW after the user reported 1.4.2 drawing slower, the flip
+## kept 2.2 with no measured defect behind it, which made every flip 1.80x slower than 1.3.5.
 const ANIM_SLOW_MODES: Array[String] = ["move", "flip", "change_position"]
 ## Online: normal_duel multiplies every frame delta by this before the presentation sees it
 ## (`vis_delta := _delta * (1.65 if _lan else 1.0)`). A card move cancels it below so an online
@@ -131,7 +131,9 @@ var uncollected_events := Callable()
 ##   online, effect/chain/wait -> NET_EFFECT_RATE
 ##   online, anything else     -> 1.0 (native, same as offline)
 static func clock_scale_for(online: bool, fast: bool, active_mode: String, pending_mode: String, flip_like: bool = false) -> float:
-	var slow: float = FLIP_SLOW if flip_like else ANIM_SLOW
+	# flip_like is kept in the signature so the call sites do not change; a flip is no longer
+	# paced differently from any other card motion.
+	var slow: float = ANIM_SLOW
 	var mode := active_mode if active_mode != "" else pending_mode
 	if mode == "":
 		return 1.0
