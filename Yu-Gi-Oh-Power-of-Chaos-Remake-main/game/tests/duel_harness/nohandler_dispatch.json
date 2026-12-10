@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "name": "NOHANDLER 3908 Valkyrie Erda: no handler in the dispatch table",
+   "hand": [
+    [
+     3908
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3908,
+    "loc": "hand",
+    "kind": "core_menu",
+    "phase": 2
+   }
+  },
+  {
+   "name": "NOHANDLER 3910 Mischief of the Time Goddess: no handler in the dispatch table",
+   "hand": [
+    [
+     3910
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3910,
+    "loc": "hand",
+    "kind": "core_menu",
+    "phase": 2
+   }
+  }
+ ]
+}
