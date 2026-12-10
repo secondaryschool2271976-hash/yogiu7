@@ -1,1 +1,290 @@
-{"scenarios": [{"name": "NOHANDLER 3275 Bubble Blaster (equip): the card has no code path, so it must not be activatable and must stay in hand", "hand": [[3275], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3275, "loc": "hand", "kind": "activate"}, "expect_can": false, "expect": {"p0.hand.has:3275": true, "p0.field.5": 0}, "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."}, {"name": "NOHANDLER 3311 Reverse of Neos: the card has no code path, so it must not be activatable and must stay in hand", "hand": [[3311], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3311, "loc": "hand", "kind": "activate"}, "expect_can": false, "expect": {"p0.hand.has:3311": true, "p0.field.5": 0}, "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."}, {"name": "NOHANDLER 3901 Ride of the Valkyries: the card has no code path, so it must not be activatable and must stay in hand", "hand": [[3901], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3901, "loc": "hand", "kind": "activate"}, "expect_can": false, "expect": {"p0.hand.has:3901": true, "p0.field.5": 0}, "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."}, {"name": "NOHANDLER 3909 Valkyrie's Embrace: the card has no code path, so it must not be activatable and must stay in hand", "hand": [[3909], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3909, "loc": "hand", "kind": "activate"}, "expect_can": false, "expect": {"p0.hand.has:3909": true, "p0.field.5": 0}, "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."}, {"name": "NOHANDLER 3910 Mischief of the Time Goddess: the card has no code path, so it must not be activatable and must stay in hand", "hand": [[3910], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3910, "loc": "hand", "kind": "activate"}, "expect_can": false, "expect": {"p0.hand.has:3910": true, "p0.field.5": 0}, "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."}, {"name": "NOHANDLER 3911 Final Light: the card has no code path, so it must not be activatable and must stay in hand", "hand": [[3911], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3911, "loc": "hand", "kind": "activate"}, "expect_can": false, "expect": {"p0.hand.has:3911": true, "p0.field.5": 0}, "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."}, {"name": "NOHANDLER 3912 Nibelung's Treasure: the card has no code path, so it must not be activatable and must stay in hand", "hand": [[3912], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3912, "loc": "hand", "kind": "activate"}, "expect_can": false, "expect": {"p0.hand.has:3912": true, "p0.field.5": 0}, "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."}, {"name": "NOHANDLER 3913 Nibelung's Ring (equip): the card has no code path, so it must not be activatable and must stay in hand", "hand": [[3913], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3913, "loc": "hand", "kind": "activate"}, "expect_can": false, "expect": {"p0.hand.has:3913": true, "p0.field.5": 0}, "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."}, {"name": "CONTROL 3008 Tryce (equip, has a handler): same board, equip slot, can_activate must be TRUE", "hand": [[3008], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 3008, "loc": "hand", "kind": "activate"}, "expect_can": true, "expect": {"p0.atk.0": 1500}, "note": "Positive control for the equip-shaped NO HANDLER cells (3275, 3913). 2555 reads 1000; Tryce is -500, so 1500 is the effect, not just the activation."}, {"name": "CONTROL 2984 Spellbook Organization (normal spell, has a handler): can_activate must be TRUE", "hand": [[2984], []], "field": [[{"card": 2555, "zone": 0, "c": 1}], []], "phase": 2, "act": {"p": 0, "card": 2984, "loc": "hand", "kind": "activate"}, "expect_can": true, "expect": {"p0.hand.has:2984": false}, "note": "Positive control for the normal/quickplay NO HANDLER cells. If this is red, those cells measure the board shape and not the cards."}]}
+{
+ "scenarios": [
+  {
+   "name": "NOHANDLER 3275 Bubble Blaster (equip): the card has no code path, so it must not be activatable and must stay in hand",
+   "hand": [
+    [
+     3275
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3275,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3275": true,
+    "p0.field.5": 0
+   },
+   "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."
+  },
+  {
+   "name": "NOHANDLER 3311 Reverse of Neos: the card has no code path, so it must not be activatable and must stay in hand",
+   "hand": [
+    [
+     3311
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3311,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3311": true,
+    "p0.field.5": 0
+   },
+   "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."
+  },
+  {
+   "name": "NOHANDLER 3909 Valkyrie's Embrace: the card has no code path, so it must not be activatable and must stay in hand",
+   "hand": [
+    [
+     3909
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3909,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3909": true,
+    "p0.field.5": 0
+   },
+   "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."
+  },
+  {
+   "name": "NOHANDLER 3910 Mischief of the Time Goddess: the card has no code path, so it must not be activatable and must stay in hand",
+   "hand": [
+    [
+     3910
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3910,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3910": true,
+    "p0.field.5": 0
+   },
+   "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."
+  },
+  {
+   "name": "NOHANDLER 3911 Final Light: the card has no code path, so it must not be activatable and must stay in hand",
+   "hand": [
+    [
+     3911
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3911,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3911": true,
+    "p0.field.5": 0
+   },
+   "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."
+  },
+  {
+   "name": "NOHANDLER 3912 Nibelung's Treasure: the card has no code path, so it must not be activatable and must stay in hand",
+   "hand": [
+    [
+     3912
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3912,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3912": true,
+    "p0.field.5": 0
+   },
+   "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."
+  },
+  {
+   "name": "NOHANDLER 3913 Nibelung's Ring (equip): the card has no code path, so it must not be activatable and must stay in hand",
+   "hand": [
+    [
+     3913
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3913,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3913": true,
+    "p0.field.5": 0
+   },
+   "note": "Control for the whole file is the last cell: the same board shape with 2863 Terraforming, which has a handler, must read can_activate true. If the control is red the file measures the board, not the cards."
+  },
+  {
+   "name": "CONTROL 3008 Tryce (equip, has a handler): same board, equip slot, can_activate must be TRUE",
+   "hand": [
+    [
+     3008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3008,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 1500
+   },
+   "note": "Positive control for the equip-shaped NO HANDLER cells (3275, 3913). 2555 reads 1000; Tryce is -500, so 1500 is the effect, not just the activation."
+  },
+  {
+   "name": "CONTROL 2984 Spellbook Organization (normal spell, has a handler): can_activate must be TRUE",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2984": false
+   },
+   "note": "Positive control for the normal/quickplay NO HANDLER cells. If this is red, those cells measure the board shape and not the cards."
+  }
+ ]
+}
