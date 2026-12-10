@@ -1712,10 +1712,17 @@ const COUNTER_KINDS := ["spell", "reflector", "balloon", "clock"]
 
 ## Flags set by the owner's effect (immunity, Blaze Cannon...): wrapper over the flag ops 13/14 (z < 0 or > 10 = player flag).
 static func net_send_flag(duel, p: int, z: int, flag: String, value: int) -> void:
+	# The NAME form, the same packet the setters send (:5374, :5367). Ops 13/14 carry no sender turn, so a *_turn
+	# key written through them lands on the peer in the sender's numbering and the peer's reader - which compares
+	# with == against its own turn_number() (:547, duel_port_f.gd:553, joey_port_t.gd:911) - then reads false on
+	# the turn the writer thinks it wrote. This wrapper never wrote memory of its own and all six call sites
+	# already go through a setter that sends both packets, so the raw send here landed AFTER the translated one
+	# and overwrote it: last writer wins. The setter still sends the raw op for a peer that predates op 23, so
+	# nothing is lost by dropping it here. Measured by tests/duel_harness/net_raw_send.json.
 	if z < 0 or z > 10:
-		_net_flag_send(duel, 14, p, 0, flag, value)
+		_net_flag_send_name(duel, p, -1, flag, value)
 	else:
-		_net_flag_send(duel, 13, p, z, flag, value)
+		_net_flag_send_name(duel, p, z, flag, value)
 
 
 ## LP changed by a custom effect (direct memory write): the final value goes to the peer as an absolute s32 (op 20).
