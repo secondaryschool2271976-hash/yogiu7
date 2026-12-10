@@ -341,3 +341,93 @@ func _process(_dt: float) -> void:
 		else:
 			_fails += 1
 			print("WALK FAIL parse ", ex.get_error_text())
+
+
+## --- Drawn-window accessors ---------------------------------------------------------------
+## The engine's message/selection boxes and its list window are DRAWN, not Controls: they never
+## appear in controls(), and the engine's own dialog_open / list_open dictionaries read EMPTY
+## while one is on screen. An eval or waitfor gated on dlg() therefore reads "nothing happened"
+## while a box is plainly visible - measured on the Polymerization row, where dlg(), dlg_text()
+## and dlg_list() all read empty through five boxes. These read the drawn nodes themselves.
+## Read-only: they never press anything.
+
+## The drawn box's own text and its children as {text, nodes}. {} when no box is up.
+## Gate a step on the box's own words, not on a sleep:
+##   {"waitfor": "\"Fusion material\" in str(box_rects())"}
+func box_rects() -> Dictionary:
+	var box: Variant = _var_value("_dialog_box")
+	if box == null or not is_instance_valid(box):
+		return {}
+	var out: Array = []
+	_walk_rects(box, out, 0)
+	return {"text": str(box.get("_text")) if box.get("_text") != null else "", "nodes": out}
+
+
+func _walk_rects(n: Node, out: Array, depth: int) -> void:
+	if depth > 3:
+		return
+	for c in n.get_children():
+		var e := {"name": str(c.name), "cls": c.get_class()}
+		if c is Control:
+			e["rect"] = (c as Control).get_global_rect()
+		elif c is Node2D:
+			e["pos"] = (c as Node2D).global_position
+		if c is Label:
+			e["text"] = (c as Label).text
+		out.append(e)
+		_walk_rects(c, out, depth + 1)
+
+
+## The drawn list window's slots as [{i, id, pos}], pos = canvas centre of the slot.
+## Ids come from the duel's own pile calls, so a click lands on the card by ID rather than on a
+## fixed point: the hand row and the list row both shift with how many cards are in them.
+func list_slots() -> Array:
+	var out: Array = []
+	var w := _list_window()
+	var d = duel()
+	if w == null or d == null:
+		return out
+	var n: int = int(d.call("f4073e0"))
+	var row := int(w.get("row"))
+	for i in 8:
+		if row + i >= n:
+			break
+		var id: int = int(d.call("f4073f0", row + i))
+		if id == 0:
+			continue
+		out.append({"i": i, "id": id, "pos": Vector2(w.call("_slot_pos", i))})
+	return out
+
+
+## Canvas centre of the list window slot holding this card id, or (-1,-1) when it is not listed.
+func list_slot_for(id: int) -> Vector2:
+	for e in list_slots():
+		if int(e["id"]) == int(id):
+			return e["pos"]
+	return Vector2(-1, -1)
+
+
+func _list_window() -> Node:
+	var w: Variant = _var_value("_list_window")
+	return w if w != null and is_instance_valid(w) else null
+
+
+## The value of a property on whichever node owns it: the current screen first, then a tree search.
+## The screen that owns a box or a list window is not always the one _screen() returns, because the
+## margins host also carries _duel.
+func _var_value(v: String) -> Variant:
+	var scr := _screen()
+	if scr != null and is_instance_valid(scr) and scr.get(v) != null:
+		return scr.get(v)
+	var owner := _find_var_owner(get_tree().root, v)
+	return null if owner == null else owner.get(v)
+
+
+func _find_var_owner(n: Node, v: String) -> Node:
+	if n.get(v) != null:
+		return n
+	for c in n.get_children():
+		var r := _find_var_owner(c, v)
+		if r != null:
+			return r
+	return null
