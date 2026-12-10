@@ -106,7 +106,7 @@
    "name": "3250 CONTROL: with Skill Drain 2644 face-up the Fusion Summon still lands but the halving must not happen",
    "lang": "e",
    "allow_open_prompt": true,
-   "note": "Control for the clause, and the reason it is built on Skill Drain rather than on a plain special summon: on this rig a fusion monster placed on the field already reads as Fusion Summoned (is_fusion_summon reads zone bit 14, and the placement sets it), so a placed-card control cannot falsify anything - measured 16:31 on this file's first cut, where a how=special trigger on a placed 3250 halved Bladedge anyway and both controls came back CONTROL BROKEN. Skill Drain is the guard the branch itself checks (custom_effects_monsters_2.gd:2276, is_skill_drain_active), so the same real Fusion Gate route runs, the fusion lands, and the halving must be skipped. The cell asserts the claim's outcome (1300) and the fusion (p0.field.0=3250), so the ATK assert must go RED while the fusion assert passes: the red is the clause and not a failed fusion.",
+   "note": "Control for the clause, and the reason it is built on Skill Drain rather than on a plain special summon: on this rig a fusion monster placed on the field already reads as Fusion Summoned (is_fusion_summon reads zone bit 14, and the placement sets it), so a placed-card control cannot falsify anything - measured 16:31 on this file's first cut, where a how=special trigger on a placed 3250 halved Bladedge anyway and both controls came back CONTROL BROKEN. Skill Drain is the guard the branch itself checks (custom_effects_monsters_2.gd:2276, is_skill_drain_active), so the same real Fusion Gate route runs, the fusion lands, and the halving must be skipped. The cell asserts the claim's outcome (1300) and the fusion (p0.field.0=3250), so the ATK assert must go RED while the fusion assert passes: the red is the clause and not a failed fusion. 2026-12-11 CORRECTION (parent order): this cell's expect held the DRAIN-IGNORED value, contradicting the cell's own name. Measured A/B with the drain the only difference: without it 3250 halves Bladedge 2600 -> 1300; with 2644 face-up at p1 zone 5 nothing is written and Bladedge stays 2600. The gate is the first line of the body, custom_effects_monsters_2.gd:2312 'if not (cid in FUSION_SUMMON_IDS) or CustomDuelOps.is_skill_drain_active(duel): return'; the reader is custom_duel_ops.gd:7123. The expect now states the honoured-drain value and role:control is dropped: as a control it went red when the drain was honoured (which read as 'designed') while the file recorded the wrong behaviour as the thing that would make it pass - a false red nobody would chase. As a positive cell it greens when the drain is honoured and reds if the clause ever writes through the drain.",
    "hand": [
     [
      2555,
@@ -152,9 +152,8 @@
    },
    "expect": {
     "p0.field.0": 3250,
-    "p1.atk.0": 1300
-   },
-   "role": "control"
+    "p1.atk.0": 2600
+   }
   },
   {
    "name": "3267 Elemental HERO Gaia CLAIM: Fusion Summoned through Fusion Gate from Avian 2555 (Elemental HERO) + Clayman 2558 (EARTH), the opponent's face-up Avian 2555 is halved from 1000 to 500 and Gaia gains the 500",
@@ -264,7 +263,7 @@
    "name": "3267 CONTROL: with Skill Drain 2644 face-up the Fusion Summon still lands but the halving and the ATK gain must not happen",
    "lang": "e",
    "allow_open_prompt": true,
-   "note": "Same control shape as the 3250 one and for the same reason: a placed fusion monster already reads as Fusion Summoned here, so the falsifying board has to be Skill Drain, which the branch checks before it does anything (custom_effects_monsters_2.gd:2276). Gaia still arrives (p0.field.0=3267) and Avian must stay at 1000 while Gaia stays at its printed 2200, so both ATK asserts must go RED.",
+   "note": "Same control shape as the 3250 one and for the same reason: a placed fusion monster already reads as Fusion Summoned here, so the falsifying board has to be Skill Drain, which the branch checks before it does anything (custom_effects_monsters_2.gd:2276). Gaia still arrives (p0.field.0=3267) and Avian must stay at 1000 while Gaia stays at its printed 2200, so both ATK asserts must go RED. 2026-12-11 CORRECTION (parent order), same defect as the 3250 control: the expect held the drain-ignored values (Avian 500, Gaia 2700) while the name says both must not happen. Measured with 2644 face-up at p1 zone 5: the fusion still lands, Avian stays 1000 and Gaia stays at its printed 2200. Expect corrected to those values and role:control dropped, so the cell greens when the drain is honoured and reds on a regression.",
    "hand": [
     [
      2555,
@@ -310,10 +309,9 @@
    },
    "expect": {
     "p0.field.0": 3267,
-    "p1.atk.0": 500,
-    "p0.atk.0": 2700
-   },
-   "role": "control"
+    "p1.atk.0": 1000,
+    "p0.atk.0": 2200
+   }
   }
  ]
 }
