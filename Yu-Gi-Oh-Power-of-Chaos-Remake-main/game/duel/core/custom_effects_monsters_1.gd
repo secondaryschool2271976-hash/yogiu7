@@ -2573,7 +2573,7 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	# Deck with no such card raises no prompt at all (zz_anki_3248_add's no-Change control).
 	if acid == 3248 and def_destroyed and def_p != atk_p and not CustomDuelOps.net_remote_owner(duel, atk_p) \
 			and CustomDuelOps.can_hopt(duel, atk_p, 3248):
-		var anki_fi: int = CustomDuelOps.choose_pile_card(duel, atk_p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return _is_change_quickplay_idx(d, idx), true)
+		var anki_fi: int = CustomDuelOps.choose_pile_card(duel, atk_p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_change_quickplay_idx(d, idx), true)
 		if anki_fi >= 0:
 			var anki_search: Callable = func() -> void:
 				CustomDuelOps.mark_hopt(duel, atk_p, 3248)
@@ -3345,29 +3345,6 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 	if int(CustomDuelOps.pflags(duel, p).get("skip_bp_turn", -1)) == t:
 		return false
 	return true
-
-
-## Masked HERO Anki (3248) clause 2: "1 "Change" Quick-Play Spell Card". Both halves are read from the card row, the
-## same source _is_normal_spell_row (custom_effects_monsters_2.gd) uses: the printed ENGLISH name for "Change", and
-## CardDB.card_subcategory for "quickplay". A name test alone would take Change of Heart (Normal Spell) and 3173 Change
-## of Hero - Reflector Ray (a Trap), so the subtype test is the half that makes this the printed category and not a
-## guess from a word. A missing row answers false: an unreadable card is never offered.
-static func _is_change_quickplay_idx(duel, idx: int) -> bool:
-	if not CustomDuelOps.is_spell(duel, idx):
-		return false
-	if not CustomDuelOps.name_matches(duel, idx, "change"):
-		return false
-	if Engine.get_main_loop() != null:
-		var root = Engine.get_main_loop().get("root") as Node
-		var db = root.get_node_or_null("CardDB") if root != null else null
-		if db != null and db.has_method("by_id") and db.has_method("card_subcategory"):
-			var row: Dictionary = db.by_id(CustomDuelOps.raw_id(duel, idx))
-			if row.is_empty():
-				return false
-			if str(row.get("category", "")) != "spell":
-				return false
-			return str(db.call("card_subcategory", row)) == "quickplay"
-	return false
 
 
 static func can_direct_attack(duel, p: int, _z: int, cid: int) -> bool:

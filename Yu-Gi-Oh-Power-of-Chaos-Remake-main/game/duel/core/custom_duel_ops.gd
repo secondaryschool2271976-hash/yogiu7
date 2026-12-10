@@ -1025,6 +1025,30 @@ static func is_monster(duel, idx: int) -> bool:
 	return idx > 0 and (t > 0 and t < 0x15 or t == 0x18 or not trap_monster_at(duel, idx).is_empty())
 
 
+## "1 "Change" Quick-Play Spell Card": both halves read from the card row, the same source _is_normal_spell_row uses -
+## the printed ENGLISH name for "Change", and CardDB.card_subcategory for "quickplay". A name test alone would take
+## Change of Heart (Normal Spell) and 3173 Change of Hero - Reflector Ray (a Trap), so the subtype test is the half that
+## makes this the printed category and not a guess from a word. A missing row answers false: an unreadable card is
+## never offered. LIFTED out of custom_effects_monsters_1 so Masked HERO Anki 3248 and Elemental HERO Shadow Mist 3187
+## read ONE predicate: two copies that must agree is the shape that drifts.
+static func is_change_quickplay_idx(duel, idx: int) -> bool:
+	if not is_spell(duel, idx):
+		return false
+	if not name_matches(duel, idx, "change"):
+		return false
+	if Engine.get_main_loop() != null:
+		var root = Engine.get_main_loop().get("root") as Node
+		var db = root.get_node_or_null("CardDB") if root != null else null
+		if db != null and db.has_method("by_id") and db.has_method("card_subcategory"):
+			var row: Dictionary = db.by_id(raw_id(duel, idx))
+			if row.is_empty():
+				return false
+			if str(row.get("category", "")) != "spell":
+				return false
+			return str(db.call("card_subcategory", row)) == "quickplay"
+	return false
+
+
 static func is_spell(duel, idx: int) -> bool:
 	return idx > 0 and ctype(duel, idx) == 0x16
 

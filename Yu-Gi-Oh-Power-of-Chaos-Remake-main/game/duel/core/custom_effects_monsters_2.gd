@@ -2663,6 +2663,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			CustomDuelOps.optional_effect(duel, p, 3617, func() -> void:
 				CustomDuelOps.mark_hopt(duel, p, 3617, 1)
 				CustomDuelOps.draw(duel, p, 2))
+	if cid == 3187 and kind == "special": # Elemental HERO Shadow Mist, clause 1: "If this card is Special Summoned: You can add 1 "Change" Quick-Play Spell Card from your Deck to your hand."
+		# ONE counter for both clauses: the card prints "You can only use 1 Shadow Mist effect per turn", so the slot
+		# clause 2 marks is the slot read here. Two counters would let a player use both in one turn.
+		if CustomDuelOps.can_hopt(duel, p, 3187) and not CustomDuelOps.is_skill_drain_active(duel):
+			var sm_ss_fi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_change_quickplay_idx(d, idx), true)
+			if sm_ss_fi >= 0:
+				var sm_ss_add: Callable = func() -> void:
+					CustomDuelOps.mark_hopt(duel, p, 3187)
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, sm_ss_fi)
+					CustomDuelOps.shuffle_deck(duel, p)
+				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3187), sm_ss_add):
+					sm_ss_add.call()
 	if cid == 3273 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Solid Soldier
 		var ss_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
@@ -4155,19 +4167,22 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 		3512: # Timaeus the Knight of Destiny: destroyed by battle -> may Special Summon 3 Legendary Knights
 			CustomLegendary.on_knight_of_destiny_destroyed(duel, p, by_battle)
 		3187: # Elemental HERO Shadow Mist: sent to the GY -> the player may add 1 "HERO" monster from the Deck to the hand
-			# (except another copy of this card). The player picks: choose_pile_then, never the scored pick, because the
-			# text gives the choice to the player.
-			var sm_flt := func(d, idx, _s) -> bool:
-				var hr: int = CustomDuelOps.raw_id(d, idx)
-				return CustomDuelOps.is_monster(d, idx) and hr != 3187 and (hr in CustomDuelOps.HERO_IDS)
-			var sm_add: Callable = func() -> void:
-				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sm_flt, false, func(di: int) -> void:
-					if di >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
-						CustomDuelOps.shuffle_deck(duel, p))
-			# The text says "you can": the player is offered the add, not handed it. The CPU/net/replay path has no
-			# local choice, and ask_or_queue runs the body there, so those arms are unchanged.
-			CustomDuelOps.optional_effect(duel, p, 3187, sm_add)
+			if CustomDuelOps.can_hopt(duel, p, 3187) and not CustomDuelOps.is_skill_drain_active(duel):
+				# (except another copy of this card). The player picks: choose_pile_then, never the scored pick, because the
+				# text gives the choice to the player.
+				var sm_flt := func(d, idx, _s) -> bool:
+					var hr: int = CustomDuelOps.raw_id(d, idx)
+					return CustomDuelOps.is_monster(d, idx) and hr != 3187 and (hr in CustomDuelOps.HERO_IDS)
+				var sm_add: Callable = func() -> void:
+					# The card printed ONE limit for both effects; this clause shipped with none until 2026-12-10.
+					CustomDuelOps.mark_hopt(duel, p, 3187)
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sm_flt, false, func(di: int) -> void:
+						if di >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
+							CustomDuelOps.shuffle_deck(duel, p))
+				# The text says "you can": the player is offered the add, not handed it. The CPU/net/replay path has no
+				# local choice, and ask_or_queue runs the body there, so those arms are unchanged.
+				CustomDuelOps.optional_effect(duel, p, 3187, sm_add)
 		3269: # Elemental HERO Flash: destroyed by battle and sent to the GY -> banish this card and 3 "Elemental HERO"
 			# monsters with different names from the GY, then add 1 Normal Spell from the GY to the hand.
 			# Normal Spell is read from the card row (CardDB.card_subcategory), never from a prop mask: csub() on this
