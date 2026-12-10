@@ -246,6 +246,16 @@ var _decl_unused_total: int = 0
 # only - the verdict does not move - but a reader must be able to tell this from a window the act answered.
 var _pump_at_end_cells: Array = []
 var _pump_at_end_total: int = 0
+## CELL-SCOPED COUNTERS, and the run totals above are now the SUM OF THESE, never a second count of the same events.
+## A run trailer that reads unconsumed_decl=2 decl_unused=2 pump_at_end=2 because two OTHER cells were refused cannot
+## be read beside a clean cell's GREEN: the number is true of the run and false of the cell in front of you, and it
+## blocked two quotable greens on 2026-12-10 (parent ruling). Each event now increments exactly one cell counter, the
+## cell verdict line prints its own three numbers, and the trailer adds them up once at cell end.
+var _c_decl_unused: int = 0
+var _c_pump_at_end: int = 0
+var _c_unconsumed_decl: int = 0
+var _refused_dropped: int = 0     # failure events given back because the cell was refused; printed on its line
+var _sc_refused_key: String = ""   # R-KEY: an expect key that cannot be parsed, so the assertion measures nothing
 var _auto_answered_cells: Array[String] = []
 ## Windows the cell logged, in order, with the identity of each, plus how many of each kind a DECLARED answer actually
 ## decided. The accusation is resolved at cell end from these two facts: a window counts as the engine's choice only if
@@ -2846,6 +2856,7 @@ func _run() -> void:
 		_sc_refused_sent = ""
 		_sc_refused_guard = ""
 		_sc_refused_decl = ""
+		_sc_refused_key = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
 		_accuse_pending.clear()
@@ -2855,6 +2866,10 @@ func _run() -> void:
 		_credit_log.clear()
 		_ans_declared = 0
 		_ans_consumed = 0
+		_c_decl_unused = 0
+		_c_pump_at_end = 0
+		_c_unconsumed_decl = 0
+		_refused_dropped = 0
 		_cell_answers_declared = false
 		_sc_allow_open = false
 		_pre_expect.clear()
@@ -3267,6 +3282,7 @@ func _run() -> void:
 		# credits). The credited counters are the ones that mean a window was decided by the declaration.
 		if (_ans_declared + _uc_picks) > 0 and (_decl_consumed_dlg + _decl_consumed_list) == 0:
 			_unconsumed_decl_cells.append(_sc_name)
+			_c_unconsumed_decl += 1
 			print("  == UNCONSUMED DECLARATION (COUNT ONLY, nothing charged): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
 	# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
@@ -3292,27 +3308,43 @@ func _run() -> void:
 			# REFUSED, and deliberately before every other bucket: a cell whose answer the engine supplied has no verdict
 			# to bucket, and letting it land in "passed" is the defect this rule exists to stop.
 			_refused_cells[_sc_name] = "R-AA :: %s" % _sc_refused_aa
-			_cell_bucket(_sc_name, "refused")
 		if _sc_refused_sent != "":
 			# Same rule, different defect: an impossible board is not a measurement either. Registered in the same
 			# place, in the same voice, so == REFUSED cells=N and the exit code see it without a second mechanism.
 			_refused_cells[_sc_name] = "R-SENT :: %s" % _sc_refused_sent
-			_cell_bucket(_sc_name, "refused")
 		if _sc_refused_guard != "":
 			_refused_cells[_sc_name] = "R-GA :: %s" % _sc_refused_guard
-			_cell_bucket(_sc_name, "refused")
 		if _sc_refused_decl != "":
 			# R-DU: the cell declared a choice and its scenario consumed none of it. Registered here, in the same
 			# voice as R-AA/R-SENT/R-GA, so == REFUSED cells=N and the exit code see it without a second mechanism.
 			_refused_cells[_sc_name] = "R-DU :: %s" % _sc_refused_decl
-			_cell_bucket(_sc_name, "refused")
 		if _sc_refused_op != "":
 			# R-OP: an st_native step named an op that does not exist, so nothing ran and the act stopped. Registered
 			# in the same voice as R-DU/R-AA/R-SENT/R-GA: == REFUSED cells=N and the exit code see it, nothing charged.
-			# The BUCKET is set in the elif chain below, not here: bucketing here and letting the red/passed chain run
-			# afterwards bucketed the same cell twice (DOUBLE BUCKET), and a second bucket is a finding.
 			_refused_cells[_sc_name] = "R-OP :: %s" % _sc_refused_op
-		if _sc_wrong_dialect:
+		if _sc_refused_key != "":
+			_refused_cells[_sc_name] = "R-KEY :: %s" % _sc_refused_key
+		# ONE CELL, ONE BUCKET (measured 2026-12-10). The refusal blocks above used to bucket "refused" and then fall
+		# straight through into this chain, so every refused cell was bucketed a SECOND time - SEC-B, SEC-B-CONTROL,
+		# ojama 3181, ACCT-CHARGE and ERA-A-CONTROL all printed "DOUBLE BUCKET ... 'refused' ... again as 'passed'".
+		# _cell_bucket's first-call-wins kept judged_passed honest (it read 2, not 4), so this never inflated a pass
+		# total; the damage was a line that reads as a double count plus _double_bucket forcing a second non-zero exit
+		# reason on top of the refusal's own.
+		# ONE REFUSED CELL CONTRIBUTES ONE REFUSED AND NOTHING ELSE (parent ruling 2026-12-10). A refusal is not a
+		# verdict: whatever the cell charged before it was stopped is given back here, the bucket is set here and
+		# NOWHERE else, and the verdict line prints how many events were dropped so the log still carries them.
+		# Measured on erda_cells ERA-PROBE, which refused by name on two dotless keys and then landed RED with two
+		# guards charged and claim=never_ran.
+		# THE CONDITION NAMES NO REFUSAL RULE. It used to list aa, sent, guard, decl and key, so every new rule had to be
+		# added here or it kept charging a cell that was already refused - which is exactly what happened to R-OP on the
+		# ship tree, where a refusal still charged one failure event. _refused_cells is written by every registration
+		# above (R-OP's included), so a rule added tomorrow is covered without touching this line.
+		if _refused_cells.has(_sc_name):
+			_refused_dropped = (failures - fail_before) + (guard_failures - guard_before)
+			failures = fail_before
+			guard_failures = guard_before
+			_cell_bucket(_sc_name, "refused")
+		elif _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
 		elif _cell_record_reason != "":
 			# RECORD, never GREEN. A record-only cell has no claim to pass, so the verdict says what it is; the failure
@@ -3321,8 +3353,6 @@ func _run() -> void:
 			_record_cells[_sc_name] = _cell_record_reason
 			if _cell_red:
 				_sc_record_red += 1
-		elif _sc_refused_op != "":
-			_cell_bucket(_sc_name, "refused")
 		elif _ua_here > 0:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
@@ -3360,6 +3390,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-DU: %s - a declared choice no window consumed, so the cell measured nothing about it)" % _sc_refused_decl
 		elif _sc_refused_op != "":
 			_cell_verdict = "REFUSED (R-OP: %s - neither a pass nor a card finding)" % _sc_refused_op
+		elif _sc_refused_key != "":
+			_cell_verdict = "REFUSED (R-KEY: %s - neither a pass nor a card finding)" % _sc_refused_key
 		elif _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
@@ -3392,7 +3424,11 @@ func _run() -> void:
 		var _claim_field: String = ""
 		if _cell_red and _own_fail_events <= 0 and (guard_failures - guard_before) > 0:
 			_claim_field = " claim=never_ran"
-		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _claim_field])
+		# THE RUN TOTALS ARE THE SUM OF THE CELLS, folded here and nowhere else, so a trailer number and a cell's own
+		# number can never disagree: they are the same increments, added once.
+		_decl_unused_total += _c_decl_unused
+		_pump_at_end_total += _c_pump_at_end
+		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d refused_dropped+%d%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _refused_dropped, _claim_field])
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
@@ -3401,7 +3437,10 @@ func _run() -> void:
 		_guard_raise("nothing-ran-0-scenarios-executed-wrong")
 		if _strict:
 			failures += 1
-	elif _asserted == 0 and _controls == 0 and ran > 0 and _wrong_dialect.size() + _sc_unasserted_cells < ran:
+	# A REFUSED CELL IS NOT A CELL THAT ASSERTED NOTHING. It was stopped before it could assert, so this guard charges
+	# the cells that really asserted nothing, never a refusal: measured on the R-OP fixture at harness 95f37eb3 @18267,
+	# where the cell's own line read failure_events+0 and this guard charged failed=1 guards=1 on top of it.
+	elif _asserted == 0 and _controls == 0 and ran > 0 and _wrong_dialect.size() + _sc_unasserted_cells + _sc_refused_n < ran:
 		if _sc_record >= ran:
 			# Every executed cell is record-only by its own marker, so there was nothing to assert: that is the
 			# record-only family doing its job, not a file whose assertions went missing. Charging the guard here
@@ -3448,7 +3487,9 @@ func _run() -> void:
 	# UNMEASURED is a bucket too (the third state): it was counted in _cell_bucket and left out of this sum, so a
 	# run with one UNMEASURED cell printed CENSUS MISMATCH "1 cell landed in no bucket" - a counter that does not add up
 	# is the defect this whole lane is about, so it is in the sum.
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence
+	# REFUSED IS ONE OF THE BOOKS (parent ruling 2026-12-10). It was bucketed and then left out of this sum, so any run
+	# with a refusal printed "buckets sum to 2 but executed=4" - the cells were counted as refused and as nothing else.
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -3528,7 +3569,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -12535,6 +12576,7 @@ var _sc_failed := 0
 # not_judgeable (a no-expect cell is broken under every instrument). One cell counts once, and it raises no failure
 # event; the run still exits non-zero on it, so the debt bites without being charged twice.
 var _sc_unasserted_cells := 0
+var _sc_refused_n := 0   # cells bucketed "refused" this run, counted where the bucket is decided
 # Unasserted cells that ALSO raised a failure event (a guard, an abort). One bucket per cell: the cell is unasserted,
 # the event still shows on failed=, and the overlap is subtracted from judged_rejected so nothing is counted twice
 # (bth_controls_joey read judged_passed=-1 before this).
@@ -12653,6 +12695,8 @@ func _cell_bucket(name: String, bucket: String) -> void:
 		_sc_ctl_broken += 1
 	elif bucket == "record":
 		_sc_record += 1
+	elif bucket == "refused":
+		_sc_refused_n += 1
 
 ## Record that this cell asserted claim `key`, so the coverage block can NAME the claim that never ran instead of
 ## reporting how many did not. Called from the sites that actually compare, never from the declared side.
@@ -13232,6 +13276,10 @@ func _query(duel, q: String) -> Variant:
 	# dotless keys, two script errors, and the cell read a verdict anyway. Refused by name now, with the key quoted.
 	if parts.size() < 2:
 		print("  !! EXPECT KEY '%s' HAS NO '.': it cannot be parsed, so any assertion written with it measures nothing. Write it as p<player>.<what>[.<index>]" % q)
+		# A REFUSAL, NOT A RED (parent ruling 2026-12-10). The guard alone charged the cell and let it carry a verdict:
+		# erda_cells ERA-PROBE refused by name on two dotless keys, both printed, and then landed RED with two guards
+		# charged and claim=never_ran. A cell that cannot parse its own claim has no verdict to give.
+		_sc_refused_key = "expect key '%s' has no '.', so the assertion written with it measures nothing" % q
 		_guard_raise("expect-key-with-no-dot")
 		return null
 	# ONE mapping for every key below: the scenario's player -> the engine's player (identity on Core/Kaiba, 1 - p on
@@ -14334,7 +14382,7 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
 		# THE DECLARATION WAS NOT EXERCISED, and that is not the same claim as "the harness could not prove this".
 		# Its own line, its own trailer field, no guard charge: a cell whose assertions all pass keeps its verdict.
 		print("  !! UNUSED DECLARATION (R-DU: refused, the cell gets no verdict) ", msg)
-		_decl_unused_total += 1
+		_c_decl_unused += 1
 		if not _decl_unused_cells.has(_sc_cur):
 			_decl_unused_cells.append(_sc_cur)
 		# ITS OWN TRAILER LINE, under its own rule. It used to be appended to _pump_gaps, so the trailer printed
@@ -14782,7 +14830,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	var _ae_pick: int = _pick_used
 	_pump_choices(duel, sc)
 	if _ans_used != _ae_ans or _pick_used != _ae_pick:
-		_pump_at_end_total += 1
+		_c_pump_at_end += 1
 		if not _pump_at_end_cells.has(_sc_cur):
 			_pump_at_end_cells.append(_sc_cur)
 		print("  !! WINDOW ANSWERED AT CELL END in '%s': %d answer(s) and %d pick(s) were consumed by the end-of-cell pump, not by the act, so the act measured this cell's aftermath" % [_sc_cur, _ans_used - _ae_ans, _pick_used - _ae_pick])
