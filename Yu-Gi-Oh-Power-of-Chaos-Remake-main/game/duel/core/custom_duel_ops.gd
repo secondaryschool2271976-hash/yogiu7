@@ -1500,9 +1500,14 @@ static func clear_end_phase_copy_bindings(duel) -> void:
 
 
 static func name_matches(duel, idx: int, substr: String) -> bool:
-	var cid = raw_id(duel, idx)
-	if cid <= 0:
+	# THE EMPTINESS TEST IS THE INSTANCE INDEX, NOT THE CARD ID. raw_id masks the index and answers 0 for index 0
+	# (see raw_id above), so `idx == 0` is the engine's own way of saying "empty slot" - zone_idx/pile_idx return 0
+	# for one, and every caller already checks it. Card id 0 is Blue-Eyes White Dragon in this pack, so the old
+	# `if cid <= 0: return false` refused the classic Blue-Eyes to every search that goes through here, and every
+	# cell stayed green because the 2000 reprint is a different id.
+	if (idx & 0xfff) == 0:
 		return false
+	var cid = raw_id(duel, idx)
 	# "This card's name becomes ..." (3214 Prisma records the sent monster here): a per-card-index override replaces the
 	# printed id for every name lookup, for the turn it was set. Written once, read by every name_matches caller.
 	var nov: Dictionary = state(duel).get("name_ov", {})

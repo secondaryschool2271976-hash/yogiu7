@@ -1,0 +1,48 @@
+{
+ "scenarios": [
+  {
+   "name": "0 IS BLUE-EYES: a blue-eyes search on the instance whose card id is 0 answers YES (it draws), and an EMPTY zone still answers NO",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "draw_if_match": true,
+    "hand_expected": true,
+    "empty_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "CONTROL: the same probe on a card that IS in another archetype (81 Red-Eyes, substr red-eyes) also answers YES, so the probe is not a constant no",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "draw_if_match": true,
+    "hand_expected": true,
+    "empty_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  }
+ ]
+}
