@@ -112,6 +112,15 @@ func _run(v: String) -> void:
 		print("CELL %s frames=%d stuck=%d first=%d stuck_after_effect=%d face_bad=%d key0_frames=%d final[p0=%d p1=%d key0=%s]"
 				% [v, FRAMES * 8, stuck, first_stuck, stuck_after_effect, face_bad, key_frames,
 				_zone_of(0, ZONE), _zone_of(1, ZONE), str(pres.table.detached.has("%d:%d" % [0, ZONE]))])
+		# Both detach arms asserted here, before the return: below it the block that used to hold
+		# these assertions is unreachable, so the two arms that carry the row measured and never
+		# failed. Numbers are what the pushed tip measures (89 and 10 of 720), not what an earlier
+		# base measured (720 for both), so a regression fails the arm and a fix has to move it.
+		if v == "detach_no_move":
+			_assert(stuck == 89, "%s stuck=%d expected 89 (measured on the pushed tip)" % [v, stuck])
+		else:
+			_assert(stuck == 10, "%s stuck=%d expected 10 (measured on the pushed tip)" % [v, stuck])
+		_assert(face_bad == 0, "%s face_bad=%d expected 0" % [v, face_bad])
 		pres.queue_free()
 		pres = null
 		return
@@ -144,11 +153,7 @@ func _run(v: String) -> void:
 	print("CELL %s frames=%d stuck=%d first=%d stuck_after_effect=%d face_bad=%d key0_frames=%d final[p0=%d p1=%d key0=%s]"
 			% [v, FRAMES, stuck, first_stuck, stuck_after_effect, face_bad, key_frames,
 			_zone_of(0, ZONE), _zone_of(1, ZONE), str(pres.table.detached.has("%d:%d" % [0, ZONE]))])
-	if v == "detach_no_move":
-		# The defect itself, asserted as measured: no move, so nothing clears the gate.
-		_assert(stuck == FRAMES * 8, "%s stuck=%d expected %d (the measured defect)" % [v, stuck, FRAMES * 8])
-	else:
-		_assert(stuck <= 10, "%s stuck=%d expected <=10" % [v, stuck])
+	_assert(stuck <= 10, "%s stuck=%d expected <=10" % [v, stuck])
 	_assert(face_bad == 0, "%s face_bad=%d expected 0" % [v, face_bad])
 	pres.queue_free()
 	pres = null
