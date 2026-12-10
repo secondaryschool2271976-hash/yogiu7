@@ -5936,7 +5936,7 @@ static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick
 ## Coste "descarta 1 carta": el jugador local elige cual de su mano (Si = esta, No = la siguiente) y
 ## `then` corre despues del descarte. Sin jugador local (CPU, red, repeticion) se descarta la
 ## primera de la mano como antes y `then` corre al momento.
-static func discard_cost(duel, p: int, then: Callable, trigger := 1, cancelable := false) -> void:
+static func discard_cost(duel, p: int, then: Callable, trigger := 1, cancelable := false, exclude_cid := 0) -> void:
 	then = _own_cbn(duel, then)
 	p &= 1
 	if pile_count(duel, p, LOC_HAND) <= 0:
@@ -5946,7 +5946,25 @@ static func discard_cost(duel, p: int, then: Callable, trigger := 1, cancelable 
 		discard_hand_slot(duel, p, int(slot), trigger)
 		then.call()
 	var title: String = lang_text("اختر البطاقة التي ستتخلص منها", "Elige la carta que descartar", "Choose the card to discard")
-	if not ask_or_queue(duel, p, func() -> bool: return ask_hand_pick(duel, p, title, func(_d, _idx, _s): return true, on_pick, cancelable)):
+	# exclude_cid: a card cannot pay its own discard cost. When the card being activated is still in the hand at the
+	# moment this cost is paid, the window must not offer it - UDE FAQ, D. D. Designator (the same "discard 1 card"
+	# cost): "You can't activate ... if 'D. D. Designator' is the only card in your hand", and Netrep: "You MUST have
+	# another card in your hand besides 'D. D. Designator' in order to activate this card." 0 keeps the old filter, so
+	# every caller that does not pass it behaves exactly as before; a caller that passes it is asserting the rule.
+	var cost_flt := func(_d, idx, _s) -> bool:
+		return exclude_cid == 0 or raw_id(duel, idx) != exclude_cid
+	# One legal candidate opens no window (ask_pick returns false for it), so the candidate is taken here instead of
+	# falling through to the slot-0 fallback below - that fallback is what took the card being activated when the
+	# exclusion left exactly one other card. With exclude_cid 0 this is the same card the fallback would have taken.
+	var cost_cand: Array[int] = matching_pile_indices(duel, p, LOC_HAND, cost_flt)
+	if cost_cand.size() == 1:
+		on_pick.call(int(cost_cand[0]))
+		return
+	if cost_cand.is_empty() and exclude_cid != 0:
+		# Nothing is left that may pay the cost: the cost is not paid and the effect does not happen. Only reachable
+		# on the opt-in path - a caller that excludes its own card must also refuse to activate without another one.
+		return
+	if not ask_or_queue(duel, p, func() -> bool: return ask_hand_pick(duel, p, title, cost_flt, on_pick, cancelable)):
 		discard_hand_slot(duel, p, 0, trigger)
 		then.call()
 

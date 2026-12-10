@@ -1008,7 +1008,13 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			# propia la activacion se rechazaba (medido, celda 1 de gryphons_feather_duster_3118.json).
 			return CustomDuelOps.count_st(duel, p, true) > 0
 		3900: # Monster Reincarnation: a card from the hand is the cost, a monster in the GY is the target
-			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true) >= 0
+			# "> 0" counted the card being activated, which is in the hand when this gate runs, so the spell satisfied
+			# its own cost requirement and resolved with nothing else in hand (measured: hand [3900] alone, can_activate
+			# true, the spell discarded ITSELF and the GY monster came back). A card cannot pay its own discard cost -
+			# UDE FAQ, D. D. Designator, the same "discard 1 card" cost: "You can't activate ... if 'D. D. Designator' is
+			# the only card in your hand", and Netrep states it as "You MUST have another card in your hand besides
+			# 'D. D. Designator' in order to activate this card." One other card is the requirement, so "> 1".
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 1 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true) >= 0
 	return false
 
 
@@ -1239,9 +1245,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							CustomDuelOps.destroy_zone(duel, wn_p, wn_z)))
 		return true
 	if cid == 3900: # Monster Reincarnation: discard 1 card (the player picks which), then add 1 monster from the GY (the player picks which)
+		# exclude_cid 3900: the spell itself is still in the hand when this cost is paid, and a card cannot pay its own
+		# discard cost (D. D. Designator ruling, quoted in CustomDuelOps.discard_cost). Without it the window offered the
+		# spell as row 0 and the automatic pick took it, so the other card in hand was never the one paid.
 		CustomDuelOps.discard_cost(duel, p, func() -> void:
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(mr_i: int) -> void:
-				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mr_i)))
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mr_i)), 1, false, 3900)
 		return true
 	if cid == 3290: # Miracle Contact: shuffle the materials from hand, field or GY into the Deck, then Special Summon
 		CustomDuelOps.mark_hopt(duel, p, 3290, 1)
