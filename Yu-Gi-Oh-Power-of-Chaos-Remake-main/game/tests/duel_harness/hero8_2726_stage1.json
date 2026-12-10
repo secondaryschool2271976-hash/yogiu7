@@ -118,7 +118,8 @@
    },
    "answers": [
     false
-   ]
+   ],
+   "weak_claim": "the re-roll prompt DOES open on this seed (measured: p0.dlgseen reads 1), but the run prints WINDOW ANSWERED AT CELL END - the answer is consumed by the end-of-cell pump, not by the act, so the act measures this cell's aftermath. Keying dlgseen here would turn a known-false green into a plausible-looking one, which is worse than a red. It needs the decline issued INSIDE the act (the async pick path used for list windows), not a new key"
   },
   {
    "name": "seed6 2726 FACE-UP: same claim, second seed",
@@ -179,7 +180,8 @@
    },
    "answers": [
     false
-   ]
+   ],
+   "weak_claim": "the re-roll prompt DOES open on this seed (measured: p0.dlgseen reads 1), but the run prints WINDOW ANSWERED AT CELL END - the answer is consumed by the end-of-cell pump, not by the act, so the act measures this cell's aftermath. Keying dlgseen here would turn a known-false green into a plausible-looking one, which is worse than a red. It needs the decline issued INSIDE the act (the async pick path used for list windows), not a new key"
   }
  ]
 }
