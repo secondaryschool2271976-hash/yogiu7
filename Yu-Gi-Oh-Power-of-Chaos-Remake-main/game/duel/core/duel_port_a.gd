@@ -735,7 +735,9 @@ func f405f90() -> int:
 				present("reaction_flip", {"p": p, "card": f401a70(index), "cmd_72": true})
 			next_step()
 		2:
-			present("card_effect", {"p": p, "card": f401a70(index), "loc": loc, "c": cmd_c()})
+			# cmd_a/index crudos: la guarda de dibujo los registra si el id no tiene fila, para nombrar
+			# la carta que el cliente no puede dibujar.
+			present("card_effect", {"p": p, "card": f401a70(index), "loc": loc, "c": cmd_c(), "cmd_a": cmd_a(), "index": index})
 			present("detail", {"card": f401a70(index)}) # 5af76c+0x38, metodo +0x24.
 			next_step()
 		3:

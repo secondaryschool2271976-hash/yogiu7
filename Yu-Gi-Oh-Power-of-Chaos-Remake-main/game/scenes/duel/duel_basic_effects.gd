@@ -483,11 +483,12 @@ static func _shuffle(owner: Node2D, event: Dictionary, counter: int) -> void:
 	var pos := center + Vector2(Math.trunc_div(int(deck.x - center.x) * weight, 256), Math.trunc_div(int(deck.y - center.y) * weight, 256))
 	_asset(owner, "deck_shuf_waku_?", pos, (128 + transition * 2) * 256, transition * 4)
 
-## Un card_effect solo se descarta cuando su id es el centinela de "sin carta". Ese centinela es
-## 0xffff, no 0: cards.index_of y cards.id_of devuelven 0xffff para un indice fuera de rango, y con el
-## se presenta un destello sin carta. CardDB.card_texture dibuja para el la cara UNKNOWN (marco dorado,
-## caja de arte vacia, sin nombre) y la activacion grande la pone a 200x290 sobre el centro del campo:
-## eso es el panel de carta en blanco que reporto el jugador.
+## Un card_effect se descarta cuando su id no tiene fila en la tabla de cartas de este duelo. Sin fila
+## no hay ruta de arte ni objeto al que volver, y CardDB.card_texture dibuja la cara UNKNOWN (marco
+## dorado, caja de arte vacia, sin nombre); la activacion grande la pone a 200x290 sobre el centro del
+## campo, que es el panel de carta en blanco que reporto el jugador. El centinela 0xffff es el caso
+## normal -cards.index_of y cards.id_of lo devuelven para un indice fuera de rango-, pero la regla es
+## la fila y no el numero: cualquier id que no resuelva se descarta igual, no solo el centinela.
 ## El id 0 NO se descarta: la fila 0 de la tabla es una carta de verdad (Blue-Eyes White Dragon,
 ## 89631139), y un monstruo revivido desde una pila presenta su card_effect al ponerse boca arriba. Un
 ## id que si es una carta se dibuja siempre, aunque CardDB no lo conozca todavia (una fila que solo
@@ -495,6 +496,8 @@ static func _shuffle(owner: Node2D, event: Dictionary, counter: int) -> void:
 ## Las ranuras de relleno de la tabla (indices 1897-1903 devuelven id 0) son un problema de la tabla,
 ## no del dibujo: se registran aqui y no se arreglan en este punto.
 static var _unresolved_card_logged: Dictionary = {}
+## Tramos de descarte en curso, para escribir una linea por evento y no por fotograma.
+static var _skip_spans: Dictionary = {}
 
 const CARD_ID_INVALID := 0xffff
 
@@ -512,25 +515,44 @@ static func _skip_unresolved_card(owner: Node2D, event: Dictionary) -> bool:
 	if not event.has("card"):
 		return false
 	var id := int(event.get("card", 0))
-	if id != CARD_ID_INVALID:
-		if not CardDB.by_id(id).is_empty():
-			return false
+	if not CardDB.by_id(id).is_empty():
+		return false
+	var duel: Duel = owner.get("_duel_ref") as Duel
+	if id != CARD_ID_INVALID and (duel == null or duel.cards.index_of(id) != 0xffff):
 		var key_known := "%d:%d" % [owner.get_instance_id(), id]
 		if not _unresolved_card_logged.has(key_known):
 			_unresolved_card_logged[key_known] = true
 			push_warning("card_effect: card id %d is not in CardDB; drawing it anyway (p=%s loc=%s zone=%s c=%s)" % [
 				id, str(event.get("p", -1)), str(event.get("loc", -1)), str(event.get("zone", -1)), str(event.get("c", -1))])
 		return false
-	var key := "%d:%d" % [owner.get_instance_id(), id]
-	if _unresolved_card_logged.has(key):
+	# La ruta de arte sale de la propia entrada de la carta (image/arab_image), asi que un id sin fila
+	# no tiene ruta. Una linea por evento y no por fotograma: el cmd_a crudo y el indice nombran la
+	# carta que el cliente no puede dibujar, y el tramo de ticks dice si el comando se repite.
+	var tick := int(owner.get("visual_tick"))
+	var span_key := "%d:%d:%d:%d" % [owner.get_instance_id(), id, int(event.get("cmd_a", -1)), int(event.get("loc", -1))]
+	var span: Dictionary = _skip_spans.get(span_key, {})
+	if span.is_empty() or tick - int(span["last"]) > 1:
+		if not span.is_empty(): _close_skip_span(span, int(span["last"]))
+		_skip_spans[span_key] = {
+			"start": tick, "last": tick, "frames": maxi(1, int(event.get("frames", 33))),
+			"id": id, "cmd_a": int(event.get("cmd_a", -1)), "index": int(event.get("index", -1)),
+			"p": int(event.get("p", -1)), "loc": int(event.get("loc", -1)),
+			"c": int(event.get("c", -1)), "flags": int(event.get("flags", -1))}
 		return true
-	_unresolved_card_logged[key] = true
-	# La ruta de arte sale de la propia entrada de la carta (image/arab_image), asi que un id que no
-	# es una carta no tiene ruta: se registra el id y el sitio del evento que lo pidio.
-	push_warning("card_effect: card id %d is not a card; not drawn (p=%s loc=%s zone=%s c=%s flags=%s)" % [
-		id, str(event.get("p", -1)), str(event.get("loc", -1)), str(event.get("zone", -1)),
-		str(event.get("c", -1)), str(event.get("flags", -1))])
+	span["last"] = tick
+	if tick - int(span["start"]) + 1 >= int(span["frames"]):
+		_skip_spans.erase(span_key)
+		_close_skip_span(span, tick)
 	return true
+
+
+## Cierra el tramo de un descarte: una sola linea con el primer y el ultimo tick.
+static func _close_skip_span(span: Dictionary, end_tick: int) -> void:
+	var index := int(span["index"])
+	push_warning("card_effect: skipped id=%d (cmd_a=%d index=%d/0x%s) ticks %d..%d span=%d p=%d loc=%d c=%d flags=%d" % [
+		int(span["id"]), int(span["cmd_a"]), index, "?" if index < 0 else "%x" % index,
+		int(span["start"]), end_tick, end_tick - int(span["start"]) + 1,
+		int(span["p"]), int(span["loc"]), int(span["c"]), int(span["flags"])])
 
 
 static func _activation(owner: Node2D, event: Dictionary, counter: int) -> void:
