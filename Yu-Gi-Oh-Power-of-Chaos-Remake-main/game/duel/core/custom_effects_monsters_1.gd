@@ -3819,7 +3819,11 @@ static func _millennium_st_summon(duel, p: int, cid: int, z: int) -> void:
 ## Own once-per-turn (hopt slot 1). Called from CustomCardEffects.on_chain_link_added.
 static func on_millennium_chain(duel, last_p: int) -> void:
 	var rp: int = 1 - last_p
-	if CustomDuelOps.is_skill_drain_active(duel) or CustomDuelOps.free_monster_zone(duel, rp) < 0:
+	# No drain gate: the clause is this card's own effect WHILE IT IS A CONTINUOUS SPELL ("If your opponent activates a
+	# card or effect, while this card is a Continuous Spell: You can Special Summon this card"), and 2644 negates the
+	# effects of face-up monsters only. The card becomes a monster when the effect resolves, after it has applied
+	# (cell: drain_spell_owned_probe arm 7, controls arms 8 and 9).
+	if CustomDuelOps.free_monster_zone(duel, rp) < 0:
 		return
 	for cid in [2578, 2601]:
 		for zz in range(5, 10):

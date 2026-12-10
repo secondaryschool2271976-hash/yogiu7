@@ -1378,9 +1378,11 @@ static func count_st(duel, p: int, include_field := false) -> int:
 
 ## The Seal of Orichalcos (3915), clause 5: "You cannot Special Summon monsters from your Extra Deck." (Arabic: "لا يمكنك
 ## استدعاء وحوش بشكل خاص من مجموعتك الإضافية"). It is the controller's OWN Extra Deck (the fusion pile of player p), any monster,
-## any route, so the test is the summoner's side only; the opponent's Seal does not lock p. Skill Drain-style negation turns it off.
+## any route, so the test is the summoner's side only; the opponent's Seal does not lock p. No Skill Drain gate: 3915 is a
+## Field Spell and 2644 negates the effects of face-up MONSTERS, so the lock holds while Skill Drain is face up
+## (cell: drain_spell_owned_probe arm 1, controls arms 2 and 3).
 static func extra_deck_locked(duel, p: int) -> bool:
-	return not is_skill_drain_active(duel) and has_faceup_id(duel, p & 1, ORICHALCOS_ID)
+	return has_faceup_id(duel, p & 1, ORICHALCOS_ID)
 
 
 static func has_faceup_id(duel, p: int, cid: int) -> bool:
@@ -2899,8 +2901,8 @@ static func orichalcos_destroy_protect(duel, p: int, z: int) -> bool:
 	var idx: int = zone_idx(duel, p, z)
 	if idx == 0 or raw_id(duel, idx) != ORICHALCOS_ID or not is_face_up(duel, p, z):
 		return false
-	if is_skill_drain_active(duel):
-		return false
+	# No drain gate: the rule belongs to a Field Spell and 2644 reaches face-up monsters only
+	# (cell: drain_spell_owned_probe arm 4, controls arms 5 and 6).
 	if not can_hopt(duel, p, ORICHALCOS_ID):
 		return false
 	mark_hopt(duel, p, ORICHALCOS_ID)
@@ -4700,7 +4702,9 @@ static func _fiend_skull_on_target(duel, target_p: int, target_z: int) -> void:
 ## Card." Not optional, any player's Spell, but never this Rod itself.
 static func _rod_of_silence_on_target(duel, target_p: int, target_z: int) -> void:
 	target_p &= 1
-	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+	# No drain gate: 3081 is an Equip Spell, and the effect that negates is the Rod's own, not a monster's
+	# (cell: drain_spell_owned_probe arm 10, control arm 11).
+	if target_z < 0 or target_z >= 5:
 		return
 	var st: Dictionary = state(duel)
 	if str(st.get("effect_source", "")) != "spell" or not equipped_with(duel, target_p, target_z, 3081):
