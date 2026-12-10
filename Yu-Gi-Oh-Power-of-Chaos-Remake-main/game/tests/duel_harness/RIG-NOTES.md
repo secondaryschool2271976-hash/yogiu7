@@ -158,3 +158,42 @@ What a verdict looks like, from this rig on `sr3013.json`, same board, two trees
 `LIST ENTRIES [[1003,2984]] rows=2` with the GY pick returning 1003, `== 2 scenarios, 3 failed`, exit 1, and
 the reverse control reports `CONTROL BROKEN`. Lines to read: `CHECK`, `=>`, `!!`, `LIST ENTRIES`, `LIST PICK`,
 and the `== N scenarios, M failed` trailer.
+
+## 9. A .godot import cache copied between worktrees fakes a broken patch (2026-12-10)
+
+`.godot/` is gitignored, so a worktree never gets one from a checkout. Copying it from another
+worktree to save the per-worktree import (about 21 s) is what this lane had been doing all evening.
+It works most of the time and then, on a tree that had also been edited, it produced a cascade of
+script errors in files the diff did not touch:
+
+```
+SCRIPT ERROR: Invalid call. Nonexistent 'bool' constructor.
+          at: on_continuous_enforce (res://duel/core/custom_effects_monsters_1.gd:3127)
+SCRIPT ERROR: Invalid call. Nonexistent 'bool' constructor.
+          at: is_skill_drain_active (res://duel/core/custom_duel_ops.gd:7016)
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: check_win (res://duel/core/custom_card_effects.gd:1802)
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: CardTables.effect_id_of (res://duel/core/card_tables.gd:208)
+```
+
+Every one of those lines is a builtin constructor lookup failing, which is a symptom of the script
+cache disagreeing with the sources, not of a bad edit: the same fixture on the same tree, after
+`rm -rf .godot` and one editor pass, ran with zero SCRIPT ERRORs and byte-identical verdicts. The
+cost was a wasted run plus an hour of suspecting a five-file diff that was fine.
+
+The fix, and the rule for every tree from now on: never copy `.godot` between worktrees. Create it
+in place.
+
+```
+rm -rf .godot
+xvfb-run -a $GODOT --path . --headless --editor --quit   # ~21 s, writes .godot/imported
+```
+
+Two corollaries.
+
+- A verdict is only quotable from a tree whose `.godot` was built by an import in that tree. If the
+  cache came from elsewhere, the run is unmeasured until it is repeated.
+- The failure mode is silent on the verdict line: the cells still print GREEN while the errors pile
+  up on stderr, so grep the log for `SCRIPT ERROR` before believing any cell line. A cascade of
+  `Nonexistent ... constructor` in files you did not edit means the cache, not the patch.
