@@ -499,7 +499,7 @@ var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left o
 
 ## Flags this file reads as --name=value. Anything else WITH a value is refused: a flag nobody reads is a lane
 ## believing it set something, and that is how `--game kaiba` (space form) ran every "Kaiba" cell as Yugi.
-const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump", "cases", "pack-md5", "rng-witness"]
+const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump", "cases", "pack-md5", "rng-witness", "expect-harness-md5"]
 ## Bare flags (presence only) that this file or its runners pass. --strict is the default and is accepted so
 ## corpus.sh keeps working; --control and --lenient are read by the runner below.
 const ARG_BARE_NAMES := ["control", "lenient", "strict", "refuse-unanswerable"]
@@ -2493,6 +2493,21 @@ func _run() -> void:
 	var _file_ended: Array[String] = []
 	var _file_abs0: int = 0
 	_self_identity()
+	# THE INSTRUMENT CAN BE PINNED (parent ruling 2026-12-10). Detection was never missing - this file computes and
+	# prints its own md5 - but a line in a log has to be NOTICED, and tonight three lanes ran three different copies
+	# and could not tell whose numbers were whose. With --expect-harness-md5=<md5> the run refuses to produce
+	# verdicts from a file that is not the one the caller believes it is. Optional, and it defaults to
+	# print-and-continue, so a worktree lane is not broken by it; the corpus CI passes it, and then "am I on the
+	# right harness" is a refusal instead of something a reader has to spot. Same refusal shape as the vocabulary
+	# check below: quit(2), nothing ran, so a wrong-harness run cannot leave half a log that looks like a result.
+	var _want_md5: String = _arg("expect-harness-md5", "").strip_edges().to_lower()
+	if not _want_md5.is_empty():
+		if _want_md5 != _self_md5:
+			printerr("!! HARNESS IDENTITY MISMATCH (run refused, nothing ran): --expect-harness-md5=%s but this file is md5=%s lines=%d - a verdict from this file is not a verdict about the harness that was asked for" % [_want_md5, _self_md5, _self_lines])
+			CustomDuelOps.net_test_hook = Callable()
+			get_tree().quit(2)
+			return
+		print("== HARNESS IDENTITY PINNED md5=%s lines=%d (matches --expect-harness-md5, so every verdict below is about this file)" % [_self_md5, _self_lines])
 	# LOAD-TIME VOCABULARY CHECK. A malformed expect field used to crash inside a prompt hook at run time, and a
 	# hook that dies disables the assertion while the effect under test runs anyway - a false green with extra
 	# steps, in the one cell whose job is to fail. A null or wrongly typed expect now refuses the whole file
