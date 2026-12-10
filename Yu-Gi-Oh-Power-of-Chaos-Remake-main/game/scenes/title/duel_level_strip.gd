@@ -123,7 +123,12 @@ func ladder_text() -> String:
 			return "Nivel %d" % level
 		return "Level %d" % level
 	if Assets.lang == "a":
-		return arabic_digits("المستوى %d · %d/%d" % [level, done, total])
+		# The Arabic-Indic zero is a dot, and beside the slash it reads as a second digit: at 1x the
+		# fraction ٠/٤ is read as ٤٠. Padding the slash with spaces fixes the gap but a space breaks
+		# the number run, and the fraction then comes out reversed (٤/٠) - measured on this font, not
+		# guessed. So the padded fraction is held in a left-to-right override: the gap grows, the
+		# order stays 0 then 4. Arabic only; the English and Spanish lines are byte-identical.
+		return arabic_digits("المستوى %d · \u202D%d\u2009/\u2009%d\u202C" % [level, done, total])
 	if Assets.lang == "s":
 		return "Nivel %d · %d/%d" % [level, done, total]
 	return "Level %d · %d/%d" % [level, done, total]
