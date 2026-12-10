@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "3208 Destiny HERO - Doom Overlord CLAIM clause 2: activated with a Destiny HERO and Clock Tower Prison (3797) in the Deck, it sends the Destiny HERO to the GY as its cost and adds Clock Tower Prison to the hand.",
+   "note": "Printed text: 'You can send 1 \"Destiny HERO\" monster from your Deck to the GY; add 1 \"Clock Tower Prison\" or \"Dark City at Midnight\" from your Deck or GY to your hand, also you cannot Special Summon for the rest of this turn, except DARK \"HERO\" monsters.' Deck top is [3207 Destiny HERO - Denier, 3797 Clock Tower Prison]: 3207 is the only Destiny HERO in the Deck and 3797 the only named target, so the cell can tell a cost that was paid from one that was not, and an add that happened from one that did not. 3797 is a DORMANT row added with this patch - the card is in the pool with no effect code of its own - which is exactly what this cell needs: the search is what is being measured, not Clock Tower Prison. The two once-per-turn limits are separate per clause, so this activation must not consume clause 1's slot; that is not asserted here because no second effect runs in this cell.",
+   "field": [
+    [
+     {
+      "card": 3208,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3207,
+     3797
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3208,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3797": true,
+    "p0.deck.has:3797": false,
+    "p0.grave.has:3207": true
+   }
+  },
+  {
+   "name": "3208 Destiny HERO - Doom Overlord CLAIM clause 2: activated with a Destiny HERO and Dark City at Midnight (3798) in the Deck, it sends the Destiny HERO to the GY as its cost and adds Dark City at Midnight to the hand.",
+   "note": "Printed text: '...add 1 \"Clock Tower Prison\" or \"Dark City at Midnight\" from your Deck or GY to your hand...'. This is the OR's SECOND branch: the Deck holds 3207 (the only Destiny HERO, so the only legal cost) and 3798 Dark City at Midnight, and no Clock Tower Prison anywhere, so the only add that can happen is Dark City at Midnight. Same dormant-row caveat as the Clock Tower cell: 3798 has no effect code of its own, the search is what is measured. Both branches are celled because the code matches the two cards by name, and one green on one name does not prove the other name is matched.",
+   "field": [
+    [
+     {
+      "card": 3208,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3207,
+     3798
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3208,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3798": true,
+    "p0.deck.has:3798": false,
+    "p0.grave.has:3207": true
+   }
+  }
+ ]
+}

@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3208 Destiny HERO - Doom Overlord clause 2 REFUSAL: with a Destiny HERO in the Deck but neither \"Clock Tower Prison\" nor \"Dark City at Midnight\" in the Deck or the GY, the effect cannot be activated.",
-   "note": "Printed text: 'You can send 1 \"Destiny HERO\" monster from your Deck to the GY; add 1 \"Clock Tower Prison\" or \"Dark City at Midnight\" from your Deck or GY to your hand, also you cannot Special Summon for the rest of this turn, except DARK \"HERO\" monsters.' BOTH target cards are absent from both pools (assets/cards/extra_cards.json and the pack's common/db/cards.json, zero hits by name), so there is no board this engine can build on which the add resolves. This cell is the half that IS measurable today: the activation is refused because the effect has no legal target, and the Destiny HERO that would have been its cost is still in the Deck. It is a refusal, not a measurement of the add.",
+   "note": "Neither named card is in this cell's Deck or GY, so the activation is refused because the effect has no legal target, and the Destiny HERO that would have been its cost is still in the Deck. Both named cards now exist as dormant rows in extra_cards.json (3797 Clock Tower Prison, 3798 Dark City at Midnight), so the add itself is measured in zz_doom_3208_claim.json, not here.",
    "field": [
     [
      {
