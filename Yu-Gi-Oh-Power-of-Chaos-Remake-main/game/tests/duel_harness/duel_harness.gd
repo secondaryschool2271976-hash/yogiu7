@@ -10471,7 +10471,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						failures += 1
 				_check_expect(eng, stp)
 				continue
-			elif sop == "attack" or sop == "p_attack":
+			elif sop == "attack" or sop == "p_attack" or sop == "bp_attack":
 				# Native attack declaration. Enters the Battle Phase through the engine's outer state machine
 				# (main-phase handler f576e40 -> "to Battle Phase?" dialog 0xe5 answered 0 = Battle; 1 = next
 				# phase, 2 = back to main), picks the attacker with the field-menu attack action (mask bit 2 ->
@@ -10490,7 +10490,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var tp2: int = eng.m.u8(0xa133f2) & 1
 				var ph2: int = (eng.m.u8(0xa133f2) >> 1) & 7
 				var want_tp: int = (1 - ap) if cpu_atk else ap
-				if tp2 != want_tp or (ph2 != 2 and ph2 != 4):
+				# bp_attack is the same input path without the M1/M2 -> BP transition. Never seed a phase or
+				# touch the main-phase handler on that path. Check the battle machine is waiting for an attacker.
+				var inside_bp: bool = sop == "bp_attack"
+				if inside_bp and (cpu_atk or ap != 0 or tp2 != ap or ph2 != CustomDuelOps.PHASE_BP or ((eng.m.u16(0xa133f2) >> 7) & 0xff) != 1 or eng.m.u8(0xa133f4) > 1):
+					print("  !! ST_NATIVE bp_attack needs the human player's Battle Phase at attacker selection: p=%d turn_p=%d phase=%d battle_step=%d substate=%d cpu=%s" % [ap, tp2, ph2, (eng.m.u16(0xa133f2) >> 7) & 0xff, eng.m.u8(0xa133f4), str(cpu_atk)])
+					_guard_raise("st-native-bp-attack-need-attacker-selection")
+					failures += 1
+					continue
+				if not inside_bp and (tp2 != want_tp or (ph2 != 2 and ph2 != 4)):
 					print("  !! ST_NATIVE attack: need main phase of player ", want_tp, " (turn=", tp2, " phase=", ph2, ")")
 					_guard_raise("st-native-attack-need-main-phase")
 					failures += 1
@@ -10512,7 +10520,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# declaration is then READ back from the engine, never assumed. "attack" stays beside it as the
 				# negative control: it must reach the same board without any input on the attacker, so a red on
 				# p_attack is a statement about the route and not about the card.
-				var input_declare: bool = sop == "p_attack"
+				var input_declare: bool = sop == "p_attack" or inside_bp
 				var adecl_frames: int = 0
 				var adlg_seq: int = 0   # dlg_ans as a sequence: how many windows this step has answered
 				var alp_entry: int = eng.m.u8(0xa133f2)
@@ -10523,7 +10531,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# gets end_ans (default 1 = end the turn), a response window (0xa16092 bit 0x40, kind in
 				# 0xa1608a) gets 1 when its kind is in win_kinds (default [0x10] = attack declaration) and 0
 				# otherwise; an accepted window then needs a cursor pick of the S/T zone (pick_i, loc 5).
-				eng.m.set_u8(0xa133fc, 10)
+				if not inside_bp:
+					eng.m.set_u8(0xa133fc, 10)
 				var win_kinds: Array = []
 				for wkx in stp.get("win_kinds", [16]):
 					win_kinds.append(int(wkx))
@@ -10610,12 +10619,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						declared = true
 						dframe = af
 						print("  ST_NATIVE cpu attack declared at af%d: a114c0=%x" % [af, eng.m.u32(0xa114c0)])
-					if input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap and (eng.m.u8(0xa133f4) >= 2 or eng.m.u32(0xa114c0) != 0):
+					# bp_attack may inherit nonzero battle flags from the previous attack. Only the attacker-pick
+					# state transition can prove a fresh declaration on that path.
+					var saw_declaration: bool = eng.m.u8(0xa133f4) >= 2 or (not inside_bp and eng.m.u32(0xa114c0) != 0)
+					if input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap and saw_declaration:
 						# The engine declared it: f53a400 action 2 set the battle object going (state >= 2) or wrote
 						# the attacker into 0xa114c0. Nothing here writes either register.
 						declared = true
 						dframe = af
-						print("  ST_NATIVE p_attack DECLARED BY INPUT af%d sb=%d a114c0=%x a13408=0x%x a1340a=0x%x" % [af, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u32(0xa13408), eng.m.u16(0xa1340a)])
+						print("  ST_NATIVE %s DECLARED BY INPUT af%d sb=%d a114c0=%x a13408=0x%x a1340a=0x%x" % [sop, af, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u32(0xa13408), eng.m.u16(0xa1340a)])
 					if not cpu_atk and not input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap:
 						declared = true
 						var aidx2: int = CustomDuelOps.zone_idx(eng, ap, az2)
@@ -10661,11 +10673,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_asserted += 1
 					_sc_checks += 1
 					var want_refused: bool = bool(stp["expect_refused"])
+					var no_declare_reason := "was refused in the current Battle Phase" if inside_bp else "never reached a Battle Phase"
 					if want_refused == declared:
-						print("  !! ST_NATIVE attack: step declared expect_refused=%s but the declaration %s (%s)" % [str(want_refused), "went through" if declared else "never reached a Battle Phase", _state(eng)])
+						print("  !! ST_NATIVE attack: step declared expect_refused=%s but the declaration %s (%s)" % [str(want_refused), "went through" if declared else no_declare_reason, _state(eng)])
 						failures += 1
 					else:
-						print("  .. ST_NATIVE attack expect_refused=%s: the declaration %s, which is what the step claims" % [str(want_refused), "went through" if declared else "never reached a Battle Phase"])
+						print("  .. ST_NATIVE attack expect_refused=%s: the declaration %s, which is what the step claims" % [str(want_refused), "went through" if declared else no_declare_reason])
 				elif not declared:
 					print("  !! ST_NATIVE attack: ", "CPU never declared an attack" if cpu_atk else "never reached a Battle Phase for player %d" % ap, " (", _state(eng), ")")
 					_guard_raise("st-native-attack")

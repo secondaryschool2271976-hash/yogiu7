@@ -530,17 +530,13 @@ Two coverage blind spots, found 2026-12-10, both instrument facts and not card f
   p1field0=0`). **Every p1-seat battle cell in the corpus therefore measures the AI's judgement, not the declaration,
   unless the cell sets `hot_seat`.** p0 never takes that branch, so a p0-seat cell measures the declaration, and the
   attacker's seat is part of what a battle cell declares.
-- **The corpus can only declare an attack from a main phase, so a second attack is not measurable at all.** Both
-  attack ops enter the Battle Phase themselves and then refuse to run from the phase they just entered: `attack`
-  (`duel_harness.gd:10076`) and `direct_attack` (`:9968`) both guard `ph2 != 2 and ph2 != 4`, which are `PHASE_M1` and
-  `PHASE_M2` (`duel/core/custom_duel_ops.gd:6-11`), while after one attack the phase register reads 3, `PHASE_BP`. That
-  3 is the engine's own advance, measured live (`direct_attack entry ... phase=2 turn=2`, then `direct_attack f5 ...
-  phase=3 turn=2` five frames later, before any declaration), and nothing on the attack route writes the phase bits: the
-  only `0xa133f2` phase writes in the harness belong to the `phase`, `turn` and menu steps (`:6288`, `:6655`, `:6848`,
-  `:6899`, `:6947`). `attack_declare` (`:5023`) is not a battle route, it calls `CustomCardEffects.on_attack_declare` and
-  idles. A second attack from inside the Battle Phase is legal in the game and no op can declare one, so a card whose
-  clause needs one cannot be measured by this rig at all: 3704's second attack is unmeasured for this reason, and it is
-  not red.
+- **To declare again in the same Battle Phase, use `bp_attack`.** The `attack`, `p_attack` and `direct_attack` steps
+  all start in Main Phase and enter Battle Phase themselves. After an attack, `bp_attack` starts from the engine's
+  existing Battle Phase, at attacker selection on p0's turn. It fails loudly outside that state and never writes the
+  phase. Use `{"op":"bp_attack","p":0,"z":0,"expect_refused":false}` for a direct attack on an empty field, or add
+  `"dz"` to select the opponent's monster zone. The op sends the same cursor/button input as `p_attack` and requires
+  a fresh battle substate transition; stale flags from the preceding attack do not count. The companion `expect_refused`
+  arm checks that the game did not accept the declaration. Assert the resulting LP or board separately.
 
 **A staging key that does not fire in your act kind measures nothing, and it looks identical to a dead card.** The
 scenario-level `mill` key is read in the `mill` block, which the `kind: joey_net` act runs over its two engines

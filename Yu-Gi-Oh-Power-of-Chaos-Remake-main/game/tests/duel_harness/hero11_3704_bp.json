@@ -1,0 +1,158 @@
+{
+  "scenarios": [
+    {
+      "lang": "e",
+      "allow_open_prompt": true,
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 3704,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 2
+          },
+          {
+            "op": "direct_attack",
+            "p": 0,
+            "z": 0,
+            "frames": 300,
+            "bp_ans": 0,
+            "expect": {
+              "p1.lp": 7000
+            }
+          },
+          {
+            "op": "bp_attack",
+            "p": 0,
+            "z": 0,
+            "frames": 120,
+            "expect_refused": false
+          }
+        ]
+      },
+      "expect": {
+        "p1.lp": 6000,
+        "p0.lp": 8000,
+        "p0.field.0": 3704
+      },
+      "name": "3704 Double Dude: second attack from the current Battle Phase"
+    },
+    {
+      "lang": "e",
+      "allow_open_prompt": true,
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2555,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 2
+          },
+          {
+            "op": "direct_attack",
+            "p": 0,
+            "z": 0,
+            "frames": 300,
+            "bp_ans": 0,
+            "expect": {
+              "p1.lp": 7000
+            }
+          },
+          {
+            "op": "bp_attack",
+            "p": 0,
+            "z": 0,
+            "frames": 120,
+            "expect_refused": true
+          }
+        ]
+      },
+      "expect": {
+        "p1.lp": 7000,
+        "p0.lp": 8000,
+        "p0.field.0": 2555
+      },
+      "name": "2555 Avian: already attacked, second declaration refused in the same Battle Phase"
+    },
+    {
+      "lang": "e",
+      "allow_open_prompt": true,
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2555,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 2
+          },
+          {
+            "op": "direct_attack",
+            "p": 0,
+            "z": 0,
+            "frames": 300,
+            "bp_ans": 0,
+            "expect": {
+              "p1.lp": 7000
+            }
+          },
+          {
+            "op": "bp_attack",
+            "p": 0,
+            "z": 0,
+            "frames": 120,
+            "expect_refused": true
+          }
+        ]
+      },
+      "expect": {
+        "p1.lp": 6000,
+        "p0.lp": 8000,
+        "p0.field.0": 2555
+      },
+      "name": "CONTROL: the once-per-phase attacker cannot produce Double Dude second-attack damage",
+      "role": "control"
+    }
+  ]
+}
