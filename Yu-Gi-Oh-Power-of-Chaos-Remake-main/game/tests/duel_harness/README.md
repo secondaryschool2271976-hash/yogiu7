@@ -2901,3 +2901,57 @@ in the wrong base produced a conclusion about the engine from a number that neve
 is in and what each field means. Where the line already exists and lanes grep it (as here), the base is named once
 in this section and every cell that quotes the value says "hex" beside it. `a114a8` and `a13408` on the same line are
 hex too, and `a13408` carries the cursor action in bits 2-5 - read as decimal it is a different number entirely.
+
+### Which claims can only be established inside a run, and what a report carries when it cites one
+
+Outside a run you can establish exactly five things: what the code says at a sha, what a fixture declares, what a cell
+would assert, what a data pack contains, and arithmetic over numbers somebody already measured. Everything else in this
+repo needs a run. A report that does not say which of those it is doing cannot be checked, and once a code read and a
+verdict sit in the same paragraph a reader cannot tell them apart.
+
+There are five classes of claim here. Each carries a different set, and the class is the first line of the report.
+
+**1. THE TREE (a code read).** "The handler at X does Y", "the call site passes Z", "the fixture declares W".
+- Carries: `file:line` at the sha you read, and the sha. Line numbers move: on 2026-12-10 a lane quoted 8987-8992 for the
+  `auto_turn` dialog branch, and the branch is at 9156-9187 on the current tip, so a line number without its sha is a
+  citation to a file that no longer exists.
+- Does NOT carry a verdict, and does not carry "the stub says": `duel_decl.gd` is a file of stubs and the derived ports
+  override them, so name the port you read. Reading a stub and stopping produced a wrong report saying the command was
+  unported.
+- Distinguishing line: it names a file and a line, and no cell.
+
+**2. ONE RUN, ONE BOX.** "This card does this", "this cell is green", "the prompt is not raised".
+- Carries: tree sha, harness md5 and line count, invocation (X11 or `--headless`), data path, the cell's own DONE line,
+  and the must-fail control that went red beside it.
+- Does NOT travel. A green from a cell that only works on one machine is a green on one machine: the five
+  `*_frame_missing_cell` cells read 5/5 PASS on one box and 3/5 control-FAIL on another, same tree, same intact pack.
+- Distinguishing line: `== FILE START` with a matching `== FILE END` and a `DONE` line for the cell. A START with no END
+  is TIMEOUT - not a red, not a pass, and not a bucket.
+
+**3. A DIFFERENCE BETWEEN BUILDS.** "Draw is 10 ticks on 1.3.5 and 89 on 1.4.2".
+- Carries: each build's commit AND tree sha, the instrument's md5 and line count, the proof that the instrument file was
+  identical in every tree (md5 compared, not assumed), the sample and its window (1200 frames, warm 90), and the box's
+  renderer line.
+- Does NOT come from a commit range. The version a player sees comes from the build, not the commit: three commits whose
+  own `config/version` lines disagree with what shipped.
+- Distinguishing line: two instrument md5s printed side by side, or it is two different instruments being compared.
+
+**4. WHAT A PLAYER SEES.** "The panel is blank", "the box draws", "it stutters on my phone".
+- Carries: the picture and the frame it was taken at, the display it came from (xvfb + Mesa llvmpipe on this box), and a
+  sentence saying what that display does not prove.
+- Does NOT establish a phone, a phone GPU or a phone frame rate: a capture proves what that display drew, and the render
+  arm dies with the sandbox.
+- Distinguishing line: a `SCALE` line or a named frame number, plus the renderer string out of the same log.
+
+**5. TWO MACHINES.** "Online behaves like this", "the flag replicates".
+- Carries: which relay (the stand-in `rigs/relay` or the real `relay-server`), the two roles, the run id, the `done:`
+  line, and whether the driver was `--driver=host` (flaky: about half the runs stall with the trap face-up, and a rerun
+  is part of the method, not a retry after a mistake).
+- Does NOT survive the sandbox: the relay dies with it (bd28543), so the claim is re-established in the run that cites it.
+- Distinguishing line: `done:` with both sides' state, not one side's.
+
+**What every report carries, in this order.** (1) the class; (2) the base - tree sha, instrument md5, line count; (3) the
+invocation - X11 or `--headless`, and the data path; (4) the control, and whether it went red; (5) the limit in its own
+words, which is what this measurement cannot answer. A number without (2) is not comparable to anything, including
+itself tomorrow. A green without (4) is not a result. A claim without (5) is the one that reaches the owner as a defect
+and gets retracted an hour later.
