@@ -430,6 +430,91 @@ static func joey_queue_busy(duel) -> bool:
 	return duel.m.u16(JoeyMem.QUEUE_COUNT) != 0 or (duel.m.u32(JoeyMem.CMD_STATE) & 0x4000) != 0
 
 
+## Give each Core battle snapshot its own destruction record before either the hook or destination runs.
+## The hook sees this record, and the actual local FIFO command carries it without changing command bytes.
+## This is process-local bookkeeping: no replay or network command field is changed.
+static func reset_core_battle_destruction(duel) -> void:
+	state(duel).erase("core_battle_snapshots")
+
+
+static func register_core_battle_destruction(duel, snapshot: int, p: int, z: int, cid: int) -> void:
+	if cid <= 0 or int(duel.game_mode) != DuelBase.GAME_NORMAL or duel.commands_from_outside():
+		return
+	var st := state(duel)
+	var event_id := int(st.get("core_battle_event_id", 0)) + 1
+	st["core_battle_event_id"] = event_id
+	var rec := {"id": event_id, "p": p, "z": z, "cid": cid, "gy_slot": -1}
+	var snapshots: Dictionary = st.get_or_add("core_battle_snapshots", {})
+	snapshots[snapshot] = rec
+
+
+static func core_battle_destruction_at(duel, snapshot: int) -> Dictionary:
+	return state(duel).get("core_battle_snapshots", {}).get(snapshot, {})
+
+
+static func bind_core_battle_grave(duel, snapshot: int, p: int, z: int, ordinal: int) -> void:
+	var st := state(duel)
+	var rec := core_battle_destruction_at(duel, snapshot)
+	if rec.is_empty() or int(rec.p) != p or int(rec.z) != z:
+		return
+	var scheduled: Dictionary = st.get_or_add("core_battle_grave_cmds", {})
+	scheduled[ordinal] = rec
+
+
+static func take_core_battle_grave(duel, ordinal: int) -> Dictionary:
+	var scheduled: Dictionary = state(duel).get("core_battle_grave_cmds", {})
+	var rec: Dictionary = scheduled.get(ordinal, {})
+	scheduled.erase(ordinal)
+	return rec
+
+
+static func commit_core_battle_grave(duel, rec: Dictionary, owner: int, slot: int) -> void:
+	if raw_id(duel, pile_idx(duel, owner, LOC_GRAVE, slot)) != int(rec.cid):
+		return
+	rec["gy_owner"] = owner
+	rec["gy_slot"] = slot
+	if not rec.has("on_gy"):
+		return
+	var st := state(duel)
+	var tracked: Dictionary = st.get_or_add("core_battle_grave_entries", {})
+	tracked[rec.id] = rec
+	var ready: Array = st.get_or_add("core_battle_grave_ready", [])
+	ready.append(rec)
+
+
+static func run_core_battle_grave_callbacks(duel) -> void:
+	if is_joey(duel):
+		return
+	var st := state(duel)
+	var ready: Array = st.get("core_battle_grave_ready", [])
+	if ready.is_empty() or core_queue_busy(duel):
+		return
+	st.erase("core_battle_grave_ready")
+	for rec: Dictionary in ready:
+		var cb: Callable = rec.on_gy
+		rec.erase("on_gy")
+		cb.call(rec)
+
+
+static func release_core_battle_grave(duel, rec: Dictionary) -> void:
+	var tracked: Dictionary = state(duel).get("core_battle_grave_entries", {})
+	tracked.erase(rec.id)
+
+
+## Every Core GY compaction or reorder passes through one of these callers. A removed entry cannot be replaced by
+## an equal entry at the same slot. A reorder moves the tracked entry itself or shifts the intervening slots.
+static func shift_core_battle_grave(duel, p: int, from_slot: int, to_slot := -1) -> void:
+	var tracked: Dictionary = state(duel).get("core_battle_grave_entries", {})
+	for rec: Dictionary in tracked.values():
+		if int(rec.gy_owner) != (p & 1):
+			continue
+		var slot := int(rec.gy_slot)
+		if slot == from_slot:
+			rec.gy_slot = to_slot
+		elif slot > from_slot and (to_slot < 0 or slot <= to_slot):
+			rec.gy_slot = slot - 1
+
+
 static func core_tribute_pending(duel, p: int) -> bool:
 	if is_joey(duel):
 		return false

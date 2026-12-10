@@ -871,6 +871,7 @@ static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
 static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 	CustomDuelOps.run_grave_wait(duel)
 	CustomDuelOps.run_after_queue(duel)
+	CustomDuelOps.run_core_battle_grave_callbacks(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	var st = CustomDuelOps.state(duel)
 	var t = CustomDuelOps.turn_number(duel)
@@ -1310,7 +1311,7 @@ static func on_banished(duel, p: int, cid: int, turn: int) -> void:
 	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2533), dre_run)
 
 
-static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1, z := -1) -> void:
+static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1, z := -1, destruction: Dictionary = {}) -> void:
 	# Field Spell destruction: one dispatcher, hung on the zone this hook was handed, so a Field Spell with a
 	# "if this card is destroyed" clause does not need a destruction path of its own. z is -1 for every caller
 	# that does not pass a zone, and a Field Spell can only be destroyed from the Field Zone, so nothing else
@@ -1357,7 +1358,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 		check_and_apply_win(duel)
 		return
 	CustomEffectsMonsters1.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
-	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
+	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p, destruction)
 	# Yubel - Terror Incarnate (3231): "When this face-up card leaves the field" - every destroy, battle or effect.
 	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	CustomOjama.on_destroyed(duel, p, cid, by_battle)  # Ojama Blue (3252): battle destruction only

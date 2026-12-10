@@ -477,7 +477,7 @@ func f544e00(p: int) -> int:
 # --- Cementerio y excluidas -------------------------------------------------------------
 
 ## FUN_00544300: manda la carta al cementerio de su propietario.
-func f544300(entry_addr: int) -> int:
+func f544300(entry_addr: int, destruction: Dictionary = {}) -> int:
 	var entry := m.u32(entry_addr)
 	var owner := (entry >> 12) & 1
 	var q := owner * PS
@@ -495,6 +495,8 @@ func f544300(entry_addr: int) -> int:
 	m.set_u32(entry_addr, m.u32(entry_addr) & 0xfffbffff)
 	f541cb0(0xa12238 + n * 4 + q, entry_addr)
 	m.set_u8(0xa11948 + q, m.u8(0xa11948 + q) + 1)
+	if not destruction.is_empty():
+		CustomDuelOps.commit_core_battle_grave(self, destruction, owner, n)
 	return 0
 
 
@@ -526,6 +528,7 @@ func f5446c0(p: int, i: int) -> int:
 	var count_at := 0xa11948 + q
 	if i >= m.u8(count_at):
 		return 0
+	CustomDuelOps.shift_core_battle_grave(self, p, i)
 	m.set_u8(count_at, m.u8(count_at) - 1)
 	var at := 0xa12238 + q + i * 4
 	while i < m.u8(count_at):
@@ -541,6 +544,7 @@ func f544740(p: int, i: int, out_addr: int) -> int:
 	var count_at := 0xa11948 + q
 	if i >= m.u8(count_at):
 		return 0
+	CustomDuelOps.shift_core_battle_grave(self, p, i)
 	var at := 0xa12238 + q + i * 4
 	f541cb0(out_addr, at)
 	var n := m.u8(count_at)

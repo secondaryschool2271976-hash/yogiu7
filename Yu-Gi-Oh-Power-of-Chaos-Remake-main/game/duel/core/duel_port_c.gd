@@ -205,6 +205,7 @@ func f544890(p: int, index: int) -> int:
 		i -= 1
 	if i < 0:
 		return 0
+	CustomDuelOps.shift_core_battle_grave(self, p, i, n - 1)
 	var at := 0xa12238 + q + i * 4
 	f541cc0(at, 0xa12238 + q + n * 4)
 	while i < m.u8(0xa11948 + q):
@@ -1043,7 +1044,8 @@ func f548000() -> int:
 	v = v ^ ((f401ad0(cmd_a() & 0xfff) ^ v) & 0xfff)
 	m.set_u32(tmp, v)
 	if (v & 0xfff) != 0:
-		f544300(tmp)
+		var destruction := CustomDuelOps.take_core_battle_grave(self, executed)
+		f544300(tmp, destruction)
 	finish()
 	return 0
 

@@ -427,6 +427,7 @@ func f54cf50(source_p: int, p: int, z: int, entry: int) -> int:
 		return 0
 	var id := effect_card_id(m.u16(entry) & 0xfff)
 	var mask := 0x8000 if p != 0 else 0
+
 	if id > 0x77f and id < 2000:
 		m.set_u32(entry, m.u32(entry) | 0x200000)
 		issue(mask | 0x7a, z, 0, 0)
@@ -437,7 +438,10 @@ func f54cf50(source_p: int, p: int, z: int, entry: int) -> int:
 	m.set_u16(0xa1608a, 0x13)
 	m.set_u32(entry, m.u32(entry) | 0x200000)
 	issue(mask | 0x7a, z, 0, 0)
+	var queued := m.u16(DuelMem.QUEUE_COUNT)
 	issue(mask | 0x7d, m.u16(entry), m.u16(entry + 2), 0)
+	if m.u16(DuelMem.QUEUE_COUNT) == queued + 1:
+		CustomDuelOps.bind_core_battle_grave(self, entry, p, z, executed + queued + 1)
 	if ctype(m.u16(entry) & 0xfff) < 0x15:
 		var flag := DuelMem.pl(p & 1) + 0x11
 		m.set_u8(flag, m.u8(flag) | 0x80)

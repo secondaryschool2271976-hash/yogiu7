@@ -1278,6 +1278,7 @@ func f574d20(p: int) -> int:
 		m.set_u8(0xa133f4, 2)
 		return 0
 	if state == 2:
+		CustomDuelOps.reset_core_battle_destruction(self)
 		if m.u16(0xa1160c) != 0xffff or m.u16(0xa1160e) != 0xffff: f56a380(defender, 0x13, m.u16(0xa1160c) | (m.u16(0xa1160e) << 16))
 		return 1
 	if own_id == 0x18e or own_id == 0x188:
@@ -1455,11 +1456,13 @@ func f574420(p: int) -> int:
 			if atk_dead:
 				var atk_raw: int = cards.id_of(m.u16(0xa114c6 + p * 12) & 0xfff) & 0xffff
 				if atk_raw > 0:
-					CustomCardEffects.on_destroyed(self, p, atk_raw, true, false)
+					CustomCardEffects.on_destroyed(self, p, atk_raw, true, false, -1, -1,
+						CustomDuelOps.core_battle_destruction_at(self, 0xa114dc + p * 0x94))
 			if def_dead and (flags & 4) == 0:
 				var def_raw: int = cards.id_of(m.u16(0xa114d2 - p * 12) & 0xfff) & 0xffff
 				if def_raw > 0:
-					CustomCardEffects.on_destroyed(self, defender, def_raw, true, false)
+					CustomCardEffects.on_destroyed(self, defender, def_raw, true, false, -1, -1,
+						CustomDuelOps.core_battle_destruction_at(self, 0xa11570 - p * 0x94))
 			# The engine has already cleared a destroyed monster's zone: keep the battle record for the hooks.
 			CustomDuelOps.state(self)["battle_rec"] = {"atk_idx": m.u16(0xa114c6 + p * 12) & 0xfff, "def_idx": 0 if (flags & 4) != 0 else (m.u16(0xa114d2 - p * 12) & 0xfff)}
 			var pf_code: Variant = CustomDuelOps.state(self).get("pending_flip", null)

@@ -907,7 +907,7 @@ func f544210(_p: int, _z: int) -> int:
 func f544280(_p: int, _skip: int) -> int:
 	return _unported(0x544280)
 
-func f544300(_entry_addr: int) -> int:
+func f544300(_entry_addr: int, _destruction: Dictionary = {}) -> int:
 	return _unported(0x544300)
 
 func f5443a0(_entry_addr: int) -> int:

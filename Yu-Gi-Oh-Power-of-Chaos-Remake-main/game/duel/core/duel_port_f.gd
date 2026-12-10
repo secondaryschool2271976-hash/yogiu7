@@ -556,6 +556,11 @@ func f539ac0(p: int, zero_attack: int) -> int:
 			m.set_u16(def + 10, 0)
 		for out in [0xa114c4, 0xa114d0]:
 			m.set_u8(out, m.u8(out) ^ (((m.u8(out) * 4) ^ m.u8(out)) & 0x20))
+	CustomDuelOps.reset_core_battle_destruction(self)
+	if (m.u8(atk) & 8) != 0:
+		CustomDuelOps.register_core_battle_destruction(self, 0xa114dc + p * 0x94, p, source, cards.id_of(m.u16(atk + 2) & 0xfff) & 0xffff)
+	if (flags & 4) == 0 and (m.u8(def) & 8) != 0:
+		CustomDuelOps.register_core_battle_destruction(self, 0xa11570 - p * 0x94, other, target, cards.id_of(m.u16(def + 2) & 0xfff) & 0xffff)
 	return 0
 
 func _f_battle_prevent_destruction(out: int, p: int) -> void:

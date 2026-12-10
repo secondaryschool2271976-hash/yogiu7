@@ -4200,22 +4200,12 @@ static func _wu_fusion_summoned(duel, p: int) -> bool:
 	return false
 
 
-static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int) -> void:
-	# INVARIANT, GY AT HOOK ENTRY (2026-12-10, HERO 35 lane). The destroyed card must NOT already be in its owner's
-	# GY when this hook runs. Measured on both seats (probe diag_gy_at_hook.json: an ATK tie destroys an attacker and a
-	# defender in one battle, and 3269 destroyed as the defender): at hook entry the pile is EMPTY and the card lands
-	# after the hook returns. custom_card_effects.gd:1327 states the same thing about the zone. Three clauses read their
-	# own GY presence inside this hook (3269, 3797 clause 3, 3187 clause 2) and the first was broken by exactly this
-	# state, silently: it gated its whole body on find_pile_index_by_id and got -1. Guarding it here means the day
-	# someone moves the pile insert above this call, every battle cell in the corpus prints this line and names the card.
-	# One pile lookup per destruction, additive, and silent while the invariant holds.
-	if cid > 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid) >= 0:
-		# The counter is what makes this a guard rather than a comment: the state dictionary is the thing the harness
-		# can read, so a nonzero "invariant_gy_at_hook" at FILE END can be turned into a failure event by a reader.
-		# A print alone is an absence that reads as a pass, which is the class this guard exists to catch.
-		var _inv_st: Dictionary = CustomDuelOps.state(duel)
-		_inv_st["invariant_gy_at_hook"] = int(_inv_st.get("invariant_gy_at_hook", 0)) + 1
-		print("  !! INVARIANT GY-AT-HOOK VIOLATED: card=", cid, " p=", p, " by_battle=", by_battle, " is ALREADY in its owner's GY when on_destroyed runs (state invariant_gy_at_hook=", int(_inv_st["invariant_gy_at_hook"]), "). The destroyed card must not be in the pile at hook entry (custom_card_effects.gd:1327). A clause that reads its own GY presence here is now reading a different state: 3269 and 3797 clause 3 are the known family; 3187 clause 2 is NOT (it never reaches this hook).")
+static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int, destruction: Dictionary = {}) -> void:
+	# The invariant describes this destruction, not any older copy of the card.
+	if not destruction.is_empty() and int(destruction.gy_slot) >= 0:
+		var inv_state := CustomDuelOps.state(duel)
+		inv_state["invariant_gy_at_hook"] = int(inv_state.get("invariant_gy_at_hook", 0)) + 1
+		print("  !! INVARIANT GY-AT-HOOK VIOLATED: card=", cid, " p=", p, " event=", destruction.id, " already committed before on_destroyed")
 	# Skill Drain negates "the effects of all face-up monsters while they are face-up on the field" (2644). Every
 	# branch below is a trigger that resolves AFTER the card has been destroyed and sent to the GY, so the card is
 	# not on the field when its effect applies and Skill Drain cannot negate it. Those branches are deliberately
@@ -4323,36 +4313,9 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				# The text says "you can": the player is offered the add, not handed it. The CPU/net/replay path has no
 				# local choice, and ask_or_queue runs the body there, so those arms are unchanged.
 				CustomDuelOps.optional_effect(duel, p, 3187, sm_add)
-		3269: # Elemental HERO Flash: destroyed by battle and sent to the GY -> banish this card and 3 "Elemental HERO"
-			# monsters with different names from the GY, then add 1 Normal Spell from the GY to the hand.
-			# Normal Spell is read from the card row (CardDB.card_subcategory), never from a prop mask: csub() on this
-			# very card returns 2 because it is a monster, so a mask with no is_spell guard matches monsters.
-			if by_battle:
-				var fl_self: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3269)
-				var fl_seen := {}
-				var fl_spell_ok := false
-				for fl_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
-					var fl_rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, fl_i))
-					if fl_rid != 3269 and (fl_rid in CustomDuelOps.ELEMENTAL_HERO_IDS):
-						fl_seen[fl_rid] = true
-					if _is_normal_spell_row(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, fl_i)):
-						fl_spell_ok = true
-				# All-or-nothing cost: never banish this card and then find the 3 names are not there.
-				if fl_self >= 0 and fl_seen.size() >= 3 and fl_spell_ok:
-					var fl_spell := func(d, idx, _s) -> bool: return _is_normal_spell_row(d, idx)
-					var fl_go: Callable = func() -> void:
-						var fi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3269)
-						# Necrovalley (2846): the self-banish and the three names are one cost; a refused banish must
-						# not go on to banish the names or search.
-						if fi >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fi) <= 0:
-							return
-						_flash_banish(duel, p, [], 3, func(ok: bool) -> void:
-							if not ok:
-								return
-							CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, fl_spell, true, func(si: int) -> void:
-								if si >= 0:
-									CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, si)))
-					CustomDuelOps.optional_effect(duel, p, 3269, fl_go)
+		3269: # Elemental HERO Flash: only the battle-destroyed copy that actually reaches its owner's GY.
+			if by_battle and not destruction.is_empty():
+				destruction["on_gy"] = func(rec: Dictionary) -> void: _flash_offer(duel, rec)
 		3315: # Wroughtweiler: destroyed by battle and sent to the GY -> add 1 "Elemental HERO" card and 1 "Polymerization"
 			if by_battle:
 				var wr_hero := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "elemental hero")
@@ -5559,6 +5522,49 @@ static func apply_bp_end_positions(duel) -> void:
 				continue
 			CustomDuelOps.change_position(duel, pl, z, 1, -1)
 			CustomDuelOps.set_zflag_net(duel, pl, z, "lock_pos_until_turn", t + 2)
+
+static func _flash_can_pay(duel, p: int, rec: Dictionary) -> bool:
+	var self_slot := int(rec.gy_slot)
+	if self_slot < 0 or CustomDuelOps.is_necrovalley_active(duel) \
+			or CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, self_slot)) != 3269:
+		return false
+	var names := {}
+	var spell := false
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx := CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		var cid := CustomDuelOps.raw_id(duel, idx)
+		if cid != 3269 and cid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_monster(duel, idx):
+			names[cid] = true
+		if _is_normal_spell_row(duel, idx):
+			spell = true
+	return names.size() >= 3 and spell
+
+
+static func _flash_offer(duel, rec: Dictionary) -> void:
+	var p := int(rec.gy_owner)
+	var release := func() -> void: CustomDuelOps.release_core_battle_grave(duel, rec)
+	var accept := func() -> void:
+		release.call()
+		if not _flash_can_pay(duel, p, rec):
+			return
+		if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(rec.gy_slot)) <= 0:
+			return
+		_flash_banish(duel, p, [], 3, func(ok: bool) -> void:
+			if not ok:
+				return
+			var spell := func(d, idx, _s) -> bool: return _is_normal_spell_row(d, idx)
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, spell, true, func(si: int) -> void:
+				if si >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, si)))
+	var ask := func() -> bool:
+		if not _flash_can_pay(duel, p, rec):
+			release.call()
+			return true
+		return CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3269), accept, release,
+			{"guard": func() -> bool: return _flash_can_pay(duel, p, rec)})
+	if not CustomDuelOps.ask_or_queue(duel, p, ask):
+		accept.call()
+
 
 ## 3269 (Elemental HERO Flash): the cost is 3 "Elemental HERO" monsters with different names, so each pick
 ## excludes the names already chosen. Asks the local player; without one the scored pick is used.

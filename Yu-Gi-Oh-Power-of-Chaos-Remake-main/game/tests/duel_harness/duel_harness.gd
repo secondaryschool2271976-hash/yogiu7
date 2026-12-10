@@ -10487,6 +10487,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# end_ans (default 1 = end the turn), then the engine's own CPU turn runs (its AI, f57eb90,
 				# declares the attacks) while the op only pumps frames and answers the defender's windows
 				# (dlg_ans / list_ans). p is the attacking player (the CPU).
+				# Opt in to consume this cell's exact ordered answers/picks during the native attack itself.
+				var scripted_windows: bool = bool(stp.get("script_attack_windows", false))
 				var ap: int = spp
 				var az2: int = int(stp.get("z", 0))
 				var dz2: int = int(stp.get("dz", -1))
@@ -10577,7 +10579,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						pressed = 0x200
 					duel.set_frame_input(pressed, 0, hov, -1)
 					duel.frame()
-					if not duel.dialog_open.is_empty():
+					if scripted_windows and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty()):
+						_script_attack_window(duel, sc)
+					elif not duel.dialog_open.is_empty():
 						if cpu_atk:
 							# A DECLARED ANSWER IS STILL DECLARED WHEN THE OP TYPES IT. This path answers every dialog
 							# itself, so a cell that declared win_kinds / end_ans had its answer delivered here and was
@@ -10614,7 +10618,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 								_answer(duel, da_val)
 							else:
 								_answer(duel, int(da_v))
-					if not duel.list_open.is_empty() and stp.has("list_ans"):
+					if not duel.list_open.is_empty() and not scripted_windows and stp.has("list_ans"):
 						_close_list_like_window(duel, stp); duel.list_gone()
 					if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
 						duel.ui_answer(int(stp["ui_ans"]))
@@ -10664,7 +10668,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# cpu mode: done when the CPU's battle ends (sub-state 12+ = end-of-battle, or phase left 3).
 					if declared and cpu_atk and af - dframe >= 5 and (curph != 3 or ((eng.m.u16(0xa133f2) >> 7) & 0xff) >= 12):
 						break
-					if declared and not cpu_atk and curph == 3 and ((eng.m.u16(0xa133f2) >> 7) & 0xff) == 1 and eng.m.u8(0xa133f4) <= 1 and af > int(stp.get("settle", 30)) and duel.dialog_open.is_empty() and duel.ui_pending.is_empty():
+					if declared and not cpu_atk and curph == 3 and ((eng.m.u16(0xa133f2) >> 7) & 0xff) == 1 and eng.m.u8(0xa133f4) <= 1 and af > int(stp.get("settle", 30)) and duel.dialog_open.is_empty() and (not scripted_windows or duel.list_open.is_empty()) and duel.ui_pending.is_empty():
 						# attack resolution finished, back to picking attackers
 						break
 				# expect_refused: a cell whose whole claim is that the declaration is REFUSED says so with this key,
@@ -13509,6 +13513,11 @@ func _query(duel, q: String) -> Variant:
 				return CustomDuelOps.pile_count(duel, p, loc)
 			if parts[2].begins_with("has:"):
 				return CustomDuelOps.find_pile_index_by_id(duel, p, loc, int(parts[2].substr(4))) >= 0
+			# Ordered GY identity test: membership alone cannot tell which same-ID copy the move removed.
+			if parts[1] == "grave" and parts[2].is_valid_int():
+				var slot := int(parts[2])
+				if slot >= 0 and slot < CustomDuelOps.pile_count(duel, p, loc):
+					return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, loc, slot))
 	return null
 
 
@@ -15627,10 +15636,43 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		duel.ui_answer(int(stp.get("ui_ans", 0)))
 
 
-func _close_list_like_window(duel, stp: Dictionary) -> void:
+## Separate, opt-in native attack driver. It applies the declared choice at the live window and records the same
+## ordered consumption read by the verdict. It does not use or change the end-of-cell fallback.
+func _script_attack_window(duel, sc: Dictionary) -> void:
+	if not duel.dialog_open.is_empty():
+		var answers: Array = sc.get("answers", [])
+		if _ans_used >= answers.size():
+			_pump_gap(sc, "native attack opened an undeclared dialog " + _window_sig(duel, "dlg"))
+			return
+		var answer := int(answers[_ans_used])
+		_ans_used += 1
+		_ans_consumed += 1
+		print("  NATIVE ATTACK SCRIPT dialog ", _window_sig(duel, "dlg"), " answer=", answer)
+		_answer(duel, answer, "answers")
+		return
+	var picks: Array = sc.get("list_picks", [])
+	if _pick_used >= picks.size():
+		_pump_gap(sc, "native attack opened an undeclared list " + _window_sig(duel, "list"))
+		return
+	var row := int(picks[_pick_used])
+	if row < 0 or row >= int(duel.f4073e0()):
+		_pump_gap(sc, "native attack list row %d is not on screen" % row)
+		return
+	_pick_used += 1
+	_ans_consumed += 1
+	_log_prompt(duel, "list")
+	_credit_declared("list_picks", _window_sig(duel, "list"))
+	var card := _list_row_card(duel, row)
+	print("  NATIVE ATTACK SCRIPT list ", _window_sig(duel, "list"), " row=", row, " card=", card)
+	_log_list_pick(duel, row, card)
+	_close_list_like_window(duel, {"list_ans": row, "list_pick": row}, false)
+	duel.list_gone()
+
+
+func _close_list_like_window(duel, stp: Dictionary, credit := true) -> void:
 	if stp.has("list_pick") and int(duel.list_open.get("mode", 0)) == 1:
 		duel.f4073a0(int(stp["list_pick"]))
-	if stp.has("list_ans"):
+	if credit and stp.has("list_ans"):
 		_credit_declared("list_ans", _window_sig(duel, "list"))
 	duel.list_close(int(stp["list_ans"]))
 ## Special Summon audit: monster zones as "p:z" -> "id:face" (engine player numbering).
