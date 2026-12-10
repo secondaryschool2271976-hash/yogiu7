@@ -91,3 +91,27 @@ Consequence for the data question: a Fusion Monster in a main deck is a fixture'
 pack-data defect, and no Fusion can sit in the main deck in play. What is measured here is the
 engine's redirect on three Neos Fusions plus one that never left the Extra Deck - not all 891 pack
 rows against a pile column.
+
+## 7. The Ra refusal refuses with a free zone, so it is not a room problem (2026-12-10)
+
+Read on 9b5154d1 (custom_duel_ops.gd blob 567b6e1f), one fresh yugi duel, no cell: 2501 The
+Winged Dragon of Ra moved deck -> hand at hand index 6 with all five monster zones empty, then
+`special_summon_from_pile(duel, 0, LOC_HAND, 6, 0)`. The two lines that matter, verbatim:
+
+     PRINT ra_gi=6 free_zone=0 ss_intrinsic_refuses(2501,HAND)=true
+     PRINT special_summon_from_pile(0, HAND, 6, 0) RETURNED -1 ; field z0..z4=[0,0,0,0,0] ; hand_has_2501=true
+
+IT REFUSED WITH A FREE ZONE. free_zone=0 and every zone empty, and the call still returned -1
+with the card back in the hand. That one fact is what separates this from every "no room on the
+field" explanation, and it is the line to quote when the row is re-litigated.
+
+The gate, at the same sha: `SS_FORBIDDEN_IDS` at custom_duel_ops.gd:3581 with 2501 first,
+`ss_intrinsic_refuses` at :3589, its `if cid in SS_FORBIDDEN_IDS` at :3592, and the refusal
+inside `special_summon_from_pile` at :3736. The card that hits it, 2649 Soul Crossing, calls
+`special_summon_from_pile(duel, p, LOC_HAND, gi, p)` at custom_effects_spells.gd:2935 - a Special
+Summon for a printed Tribute Summon.
+
+Not measured here: the field at the 2649 step and 25 frames later. That needs a cell that
+activates 2649 and lets it resolve, because a driver that calls the summon line itself cannot see
+the payment half. The throwaway probe behind the two PRINT lines was deleted; the numbers are the
+artefact.
