@@ -6300,9 +6300,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# contact fusions are Special Summoned from the fusion pile (loc 12) by this same card-action handler.
 		# With neither key set the act does exactly what it did before: hand pile 11, index from ctx["pile_i"].
 		var _ploc: int = int(act.get("pile_loc", 11))
-		var cpi: int = int(ctx["pile_i"])
+		# pile_i IS READ ONLY WHEN pile_card IS ABSENT (2026-12-10). The read used to be unconditional, so a pile_loc
+		# cell that names its card threw `Invalid access to property or key 'pile_i'` before pile_card was consulted and
+		# died with no CMENU and no CACT (probe_lane12b, three cells). Neither key at all is a cell that cannot address a
+		# card: it is refused by name, because a guessed index would measure another card and come back green.
+		var cpi: int = -1
 		if act.has("pile_card"):
 			cpi = CustomDuelOps.find_pile_index_by_id(eng, p, _ploc, int(act["pile_card"]))
+		elif ctx.has("pile_i"):
+			cpi = int(ctx["pile_i"])
+		else:
+			failures += 1
+			print("  !! core_hand_action REFUSED: the act declares neither pile_card nor a pile_i context, so it cannot address a card in pile %d - a guessed index would measure another card" % _ploc)
+			return
 		var cidx: int = CustomDuelOps.pile_idx(eng, p, _ploc, cpi)
 		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
 		var cmask: int = eng.f570450(p, cpi, cidx)
