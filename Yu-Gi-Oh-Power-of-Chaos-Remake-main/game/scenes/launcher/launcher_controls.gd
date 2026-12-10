@@ -254,7 +254,15 @@ func _settings_center() -> Vector2:
 ## aviso del modo. El pie (separador y nota de traducciones) cuelga del borde inferior del panel, asi
 ## que al crecer el panel el pie baja con el y no puede chocar con la ultima fila.
 func _panel_content_height() -> float:
-	return (560.0 if _mobile_controls() else 549.0) + (_base_pitch() if _has_revert_row() else 0.0) + ASPECT_HINT_PITCH
+	return _row_top() + float(_last_row()) * _base_pitch() + (_base_pitch() - 6.0) \
+			+ ASPECT_HINT_PITCH + _panel_air() + FOOTER_ROOM
+
+
+## Aire entre la ultima fila y el pie. Sale del paso de fila (19 con 31, 18 con 30), que es lo que el
+## panel ya media: los dos numeros fijos que habia aqui (560 y 549) escondian el pie y el relleno
+## dentro del alto como si fueran filas.
+func _panel_air() -> float:
+	return _base_pitch() - 12.0
 
 
 ## Alto maximo que cabe en el lienzo; si el contenido lo supera, solo entonces se aprieta el paso de fila.

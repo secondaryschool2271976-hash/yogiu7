@@ -194,6 +194,38 @@ func _run() -> void:
 			_check("%dx%d: the pitch is still the base pitch" % [spec[0], spec[1]],
 				is_equal_approx(pitch, controls._base_pitch()), "%.3f" % pitch)
 
+	# El alto del panel es la suma de sus partes, no un numero suelto que esconde el pie dentro. Los
+	# valores de abajo son los que el panel ya media en 0033: esta celda es la prueba de que el cambio
+	# no mueve nada, y falla si alguien vuelve a escribir una constante en lugar de la suma.
+	_check("the panel air is between 0 and one row pitch",
+		controls._panel_air() > 0.0 and controls._panel_air() < controls._base_pitch(),
+		"%.1f" % controls._panel_air())
+	var expected := {false: 584.0 if mobile else 573.0, true: 614.0 if mobile else 604.0}
+	for spec in [[540, 600], [560, 600], [720, 1280], [1280, 1024]]:
+		root.size = Vector2i(spec[0], spec[1])
+		root.content_scale_size = Vector2i(spec[0], spec[1])
+		for snapshot in [false, true]:
+			if snapshot:
+				save.data["pre_unlock"] = {}
+			else:
+				save.data.erase("pre_unlock")
+			await process_frame
+			await process_frame
+			var label := "%dx%d/%s" % [spec[0], spec[1], "snapshot" if snapshot else "no snapshot"]
+			var content: float = controls._panel_content_height()
+			var parts: float = controls._row_top() + float(controls._last_row()) * controls._base_pitch() \
+				+ (controls._base_pitch() - 6.0) + controls.ASPECT_HINT_PITCH \
+				+ controls._panel_air() + controls.FOOTER_ROOM
+			var panel: Rect2 = controls._panel_rect()
+			var last_end: float = controls._row_rect(controls._last_row()).end.y - panel.position.y
+			_check("%s: the panel height is the sum of its parts" % label,
+				is_equal_approx(content, parts), "%.2f vs %.2f" % [content, parts])
+			_check("%s: the height is the one the panel already had (%.0f)" % [label, expected[snapshot]],
+				is_equal_approx(content, expected[snapshot]), "%.2f" % content)
+			_check("%s: the last row plus the footer fits inside the panel" % label,
+				last_end + controls.FOOTER_ROOM <= panel.size.y + 0.01,
+				"%.2f + 40 vs %.2f" % [last_end, panel.size.y])
+
 	if had:
 		save.data["pre_unlock"] = kept
 	else:
