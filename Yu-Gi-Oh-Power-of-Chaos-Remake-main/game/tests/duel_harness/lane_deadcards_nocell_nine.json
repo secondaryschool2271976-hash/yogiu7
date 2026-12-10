@@ -29,8 +29,8 @@
    }
   },
   {
-   "name": "1901 Kuriboh :: CLAIM (route gap named) :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"أثناء دور خصمك، عندما يهاجم وحش لخصمك: يمكنك إلقاء هذه البطاقة من يدك؛ لا تتكبد أي ضرر معركة من تلك المعركة.\"",
-   "note": "Sites that exist: duel/core/duel_port_n.gd:324 and :331 (0x76d is in the `special` pre-response question set, and shares the 0x39 prompt message 0xe3) and duel/core/duel_port_m.gd:1430. What the mechanism shows is the QUESTION box and the answer stored at 0xa15b98; the damage cancellation that reads that answer was NOT located in this batch, so the clause is only half-traced. ROUTE GAP: st_native has no `discard` op and no attack op with a named attacker (its op table is activate/battle_rec/chain_entry/core_summon/destroy/diag_equip/direct_attack/end_phase/hand_activate/next_turn/place_after_setup/require_st/send_gy/set/st_menu/standby_probe/sweep_probe/watch_summon_source), so the discard-during-opponent's-attack step cannot be driven from here. The act list is therefore the setup only and this cell CANNOT pass as written: it ships to name the missing instrument, not to claim a green.",
+   "name": "1901 Kuriboh :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"أثناء دور خصمك، عندما يهاجم وحش لخصمك: يمكنك إلقاء هذه البطاقة من يدك؛ لا تتكبد أي ضرر معركة من تلك المعركة.\"",
+   "note": "Sites: duel/core/duel_port_n.gd:324 and :331 (0x76d is in the `special` pre-response question set and shares the 0x39 prompt message 0xe3) and duel/core/duel_port_m.gd:1430. What the mechanism shows is the question box and the answer stored at 0xa15b98; the damage cancellation that reads that answer was not located in this batch, so the clause is half-traced and this cell is the test of that half. HARNESS: st_native `discard` with TRIGGER 1 - trigger 0 is the default and suppresses the engine's discard activation for effect ids 0x215 and 0x1ce, so the hook would not fire and the cell would look inert for a reason that has nothing to do with the card. Attack is st_native `attack` with z/dz, which picks the attacker by ZONE and not by card id, so 3310 is placed in zone 0 and the cell depends on that. Sequence: next_turn to p1, discard Kuriboh with trigger 1, then p1's direct attack. UNMEASURED.",
    "hand": [
     [
      1901
@@ -49,6 +49,20 @@
      "op": "next_turn",
      "p": 1,
      "n": 2
+    },
+    {
+     "kind": "st_native",
+     "op": "discard",
+     "card": 1901,
+     "p": 0,
+     "trigger": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "attack",
+     "p": 1,
+     "z": 0,
+     "dz": 0
     }
    ],
    "expect": {
@@ -83,7 +97,7 @@
   },
   {
    "name": "735 / 1170 Blast Sphere / Kiseitai (one cell) :: CLAIM (route gap named) :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"إذا هاجم خصمك هذه البطاقة وهي مقلوبة في وضعية الدفاع، فقبل حساب الضرر: جهّز هذه البطاقة بالوحش المهاجم. ... / عندما يهاجم وحش لخصمك هذه البطاقة وهي مقلوبة في وضع الدفاع، تصبح هذه البطاقة بطاقة سحر تجهيز مجهّزة للوحش المهاجم (ولا يُجرى حساب ضرر).\"",
-   "note": "Sites: duel/core/duel_port_f.gd:1332 `if id == 0x2df or id == 0x492:` and duel/core/duel_port_m.gd:1783 the same pair, one shared arm for both cards, which is why they are one cell. ROUTE GAP: the clause needs the opponent's attack declared INTO a face-down defender, and st_native has no attack-with-named-attacker op (see the 1901 note for the op list); the `field` declaration does not set face-down defense either. The act list is the setup only; this cell ships naming the missing instrument and CANNOT pass as written.",
+   "note": "Sites: duel/core/duel_port_f.gd:1332 `if id == 0x2df or id == 0x492:` and duel/core/duel_port_m.gd:1783 the same pair, one shared arm for both cards, which is why they are one cell. ROUTE GAP: the clause needs the opponent's attack declared INTO a face-down defender, and st_native has no attack-with-named-attacker op (see the 1901 note for the op list); the `field` declaration does not set face-down defense either. The act list is the setup only; this cell ships naming the missing instrument and CANNOT pass as written. HARNESS UPDATE: the attack half is now expressible - st_native `attack` with z/dz picks the attacker by ZONE, not by card id - but the clause needs the DEFENDER face-down in defense and no st_native op places a monster face-down (`set` is the S/T zone route). So this cell is still blocked on face-down monster placement, and that is the one thing it waits on.",
    "hand": [
     [],
     []
@@ -177,7 +191,7 @@
   },
   {
    "name": "113 White Magical Hat :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"عندما يسبب هذا الوحش ضرر معركة لخصمك، يجب على خصمك إلقاء بطاقة واحدة عشوائياً من يده إلى المقبرة.\"",
-   "note": "Site: duel/core/duel_port_m.gd:1363 `elif id == 0x71: f53e8b0(recipient, 1, 1)` inside _m_damage_trigger (the battle-damage trigger entry, duel_port_m.gd:1355), which is a real card-id branch on 0x71 and not the Special Summon opcode 0x71 (that one is duel/core/duel_port_a.gd:641 f405d10, reached through the command table duel_cmds.gd:89). ROUTE GAP: the trigger needs battle damage dealt by this monster, and st_native has no attack op with a named attacker; the act list is the setup only. UNMEASURED.",
+   "note": "Site: duel/core/duel_port_m.gd:1363 `elif id == 0x71: f53e8b0(recipient, 1, 1)` inside _m_damage_trigger (duel_port_m.gd:1355), a real card-id branch on 0x71 and not the Special Summon opcode 0x71 (that one is duel_port_a.gd:641 f405d10 via duel_cmds.gd:89). HARNESS: st_native `attack` with z/dz picks the attacker by ZONE, not by card id, so 113 is placed in zone 0 and the cell depends on that placement; p1's monster is in zone 0 of its own field. Expect: one random card leaves p1's hand, so the default five fillers become four. UNMEASURED.",
    "hand": [
     [],
     []
@@ -190,7 +204,15 @@
      165
     ]
    ],
-   "act": [],
+   "act": [
+    {
+     "kind": "st_native",
+     "op": "attack",
+     "p": 0,
+     "z": 0,
+     "dz": 0
+    }
+   ],
    "expect": {
     "p1.hand.count": 4
    }
