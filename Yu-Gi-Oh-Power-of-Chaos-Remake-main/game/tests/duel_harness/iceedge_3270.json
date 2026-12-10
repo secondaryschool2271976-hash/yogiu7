@@ -1,0 +1,121 @@
+{
+  "note": "3270 Elemental HERO Ice Edge clause 2 and 3798 Dark City at Midnight clause 2: TARGETED REGISTRATION cells. Both cards had their effect code already written and could never reach it, because neither id was in its module's IDS array and handles() therefore answered false - the router skipped the card before can_activate was asked. Each card gets (a) a GATE cell that declares can:true and mismatches while the card is dark, (b) a CLAUSE cell that drives the effect and reads what it changed, and (c) a REFUSAL control that is green on both trees and that a gate which simply returned true would fail. The gate is the right instrument because it fails for the reason the card is dead, not for a reason a later reader has to reconstruct. Every run must be read for the tree it came from: the before-values in these cells were measured on the tree without these arms.",
+  "scenarios": [
+    {
+      "name": "3270 ICE EDGE clause 2 GATE: the Main Phase 1 ignition is offered - can:true on a face-up Ice Edge in its controller's Main Phase 1 with a card in hand",
+      "note": "RED-BEFORE. Printed: 'Once per turn, during your Main Phase 1: You can discard 1 card; this card can attack your opponent directly this turn.' Before the registration this step printed 'STEP can 3270 = false' and raised '!! STEP can mismatch'. resolve:false on purpose: this cell asks the gate and nothing else, so the discard cost cannot open a window and turn a gate probe into an UNMEASURED cell. No expect block on purpose: the claim is the declared can, and the harness prints the board it was asked on ('FIELD CHECK p0 z0 ... up=true').",
+      "field": [
+        [
+          {
+            "card": 3270,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          2555
+        ],
+        []
+      ],
+      "hand_exact": true,
+      "act": {
+        "p": 0,
+        "card": 3270,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "activate",
+            "card": 3270,
+            "loc": "field",
+            "z": 0,
+            "can": true,
+            "resolve": false,
+            "frames": 60
+          }
+        ]
+      }
+    },
+    {
+      "name": "3270 ICE EDGE clause 2 CLAUSE: the discard is paid and the direct attack is granted - p0.direct.0 true, the discarded card in the GY and gone from the hand",
+      "note": "The claim is the engine's own predicate: p0.direct.0 reads duel.f571600, the function the battle machine calls (duel_port_m.gd:180), which ORs CustomCardEffects.can_direct_attack in - so this is not the card's own code reporting on itself. On the tree without the arm the SAME cell printed '!! expected p0.direct.0 == true, got false' plus the two pile reads, so the before-value of this exact key is measured and not assumed. hand_exact gives the hand exactly one card, so the discard cost has one legal candidate and is taken without a window (ask_pick opens no list for a single mandatory candidate), which is why this cell needs no answers and cannot end UNMEASURED on a prompt.",
+      "field": [
+        [
+          {
+            "card": 3270,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          2555
+        ],
+        []
+      ],
+      "hand_exact": true,
+      "act": {
+        "p": 0,
+        "card": 3270,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "activate",
+            "card": 3270,
+            "loc": "field",
+            "z": 0,
+            "can": true,
+            "frames": 150
+          }
+        ]
+      },
+      "expect": {
+        "p0.direct.0": true,
+        "p0.grave.has:2555": true,
+        "p0.hand.has:2555": false
+      }
+    },
+    {
+      "name": "3270 REFUSAL CONTROL: with an empty hand the cost cannot be paid, so the same face-up Ice Edge is not offered - can:false",
+      "note": "GREEN on both trees, and it is what stops the GATE cell from being satisfied by an arm that just returns true for the card: the printed clause makes the discard a COST, and a player holding nothing cannot pay it. hand_exact with an empty declaration leaves the hand genuinely empty (every dealt card goes to the bottom of the deck), which the run prints as hand=[].",
+      "field": [
+        [
+          {
+            "card": 3270,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [],
+        []
+      ],
+      "hand_exact": true,
+      "act": {
+        "p": 0,
+        "card": 3270,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "activate",
+            "card": 3270,
+            "loc": "field",
+            "z": 0,
+            "can": false,
+            "resolve": false,
+            "frames": 60
+          }
+        ]
+      }
+    }
+  ]
+}

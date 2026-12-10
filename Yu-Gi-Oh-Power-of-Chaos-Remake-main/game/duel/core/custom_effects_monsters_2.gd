@@ -163,6 +163,15 @@ const IDS: Array[int] = [
 	# card handles() accepts, so without this entry the 3916 arm below is dead code and the card keeps its printed
 	# 0/0. Measured: DM3-A read 0/0 with the arm in place and only this list missing the id.
 	3916,
+	# TARGETED REGISTRATION (2026-12-10). 3270 Elemental HERO Ice Edge. Both of its printed clauses were already
+	# written in this file (clause 1 in on_battle_damage, clause 2 as the Main Phase 1 ignition in can_activate and
+	# resolve) and neither could ever run: 3270 was in no IDS array, so handles() answered false and the router skipped
+	# the card before can_activate or the battle hook was ever asked. Measured before this line, tree f9d85b14, harness
+	# e8d32479 @17,278, display X11: "activate 3270 can:false" on a face-up Ice Edge in Main Phase 1 with a card in hand.
+	# This entry is a TARGETED REGISTRATION and NOT a fix of the predicate. handles() still under-reports eleven other
+	# implemented cards: 3184, 3187, 3202, 3235, 3248, 3250, 3267, 3269, 3654, 3704, 3797. They are named in
+	# todo-01M9FM3899DSZGTA08SBAFM65P. A registry repaired card by card drifts again, so the class fix is still owed.
+	3270,
 	3229]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089, 3259]
@@ -1204,6 +1213,20 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_atk_pos(d, pl, zz), true, true).is_empty()
 	if cid == 3205 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Wild Wingman: discard 1 -> destroy 1 Spell/Trap on the field
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not _field_st_zones(duel).is_empty()
+	if cid == 3270 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Ice Edge, clause 2
+		# PRINTED: "Once per turn, during your Main Phase 1: You can discard 1 card; this card can attack your opponent
+		# directly this turn." Four gates, all printed, and each one is a cell: face-up on the field; the controller's
+		# OWN Main Phase 1 (the card names the phase, so Main Phase 2 is refused - unlike the bare "Main Phase" clauses
+		# in this file); once per turn; and a hand holding a card, because the discard is a cost and a player who cannot
+		# pay it never gets the grant. NO position requirement: the text prints none, and a Defense Position monster
+		# that turns itself into a direct attacker for the turn is exactly what a player uses this clause for.
+		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+			return false
+		if CustomDuelOps.turn_player(duel) != p or CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_M1:
+			return false
+		if not CustomDuelOps.can_opt(duel, p, 3270, z):
+			return false
+		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0
 	if cid == 3258 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Destiny HERO - Dangerous: discard 1 -> send 1 "Destiny HERO" monster from the hand or Deck to the GY
 		# The printed clause is a (Quick Effect). This engine's custom lane has no quick-effect window, so the card is
 		# offered as a Main-Phase ignition like the rest of this file; the Quick timing is a named gap, not measured.
@@ -1707,6 +1730,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool:
 				return zz >= 5 and zz <= 10 and CustomDuelOps.zone_idx(d, pl, zz) != 0,
 				false, true, func(pk: Dictionary) -> void: CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"]))))
+		return
+	if cid == 3270 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Ice Edge, clause 2
+		# The discard is the cost and it is paid FIRST, so a player with nothing to discard never reaches the grant.
+		# The grant is the engine's own "may attack directly this turn" zone flag: can_direct_attack in this file
+		# already reads it, and duel_port_m.gd f571600 - the predicate the battle machine actually calls - ORs that
+		# function in, so no battle code changes. 3210 Glow Neos writes the same key from its own Monster branch.
+		# Stamped with the turn number, so it expires with the turn and can never outlive it.
+		CustomDuelOps.mark_opt(duel, p, 3270, z)
+		CustomDuelOps.discard_cost(duel, p, func() -> void:
+			CustomDuelOps.set_zflag_net(duel, p, z, "direct_atk_turn", CustomDuelOps.turn_number(duel)))
 		return
 	if cid == 3258 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Destiny HERO - Dangerous: discard 1 -> send 1 "Destiny HERO" from the hand or Deck to the GY, then +200 ATK per Destiny HERO in the GY
 		CustomDuelOps.mark_opt(duel, p, cid, z)
