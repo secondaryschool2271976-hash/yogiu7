@@ -10,6 +10,8 @@ var _wait := 0
 var _shots := "/tmp/shots"
 var _started := false
 var _fails := 0
+var _dlg_reader_note_done := false
+var _dlg_mismatch_note_done := false
 
 
 func _arg(name: String, fallback := "") -> String:
@@ -123,12 +125,25 @@ func duel() -> Variant:
 
 ## The dialog that is up right now as the engine's own dictionary, or {} when none is up.
 ## Keys are the engine's: "msg", "type", "literal", "subs", "buttons", "default", ...
+## THIS IS NOT THE DRAWN BOX. The engine's dialog_open reads EMPTY while a drawn box is on screen
+## (measured 2026-12-10 on Polymerization: five boxes, dlg()/dlg_list() empty through all of them), so a
+## cell gated on dlg() answers "nothing was asked" for a box that is plainly visible. For a drawn box read
+## box_text_full().text / .lines. The two lines this prints exist so a log says which reader answered.
 func dlg() -> Dictionary:
 	var d = duel()
 	if d == null:
 		return {}
 	var o = d.get("dialog_open")
-	return o if o is Dictionary else {}
+	var r: Dictionary = o if o is Dictionary else {}
+	if not _dlg_reader_note_done:
+		_dlg_reader_note_done = true
+		print("WALK dlg() reads duel.dialog_open (the engine dict), NOT the drawn box; a drawn box can be on screen with this empty - read box_text_full() for that")
+	if r.is_empty() and _drawn_box() != null and not _dlg_mismatch_note_done:
+		# Once, not per frame: a waitfor that calls dlg() would otherwise print this on every frame of a
+		# stalled run and bury the lines the run exists for.
+		_dlg_mismatch_note_done = true
+		print("WALK dlg() returned {} while a drawn box IS on screen: read box_text_full().text / .lines, not dlg()")
+	return r
 
 
 ## The list window that is up right now (duel.list_open), or {} when none is up.
@@ -377,6 +392,35 @@ func _walk_rects(n: Node, out: Array, depth: int) -> void:
 		out.append(e)
 		_walk_rects(c, out, depth + 1)
 
+
+## The drawn box's FULL text and the lines it was built from, in one call, or present=false when no box is up.
+## box_rects() returns the box's own _text plus one entry per Label child, so a caller that reads the first
+## Label answers with the FIRST LINE of a multi-line box - measured 2026-12-10 on a two-line box ("Your
+## opponent has declared battle." / "Do you wish to activate a Quick-play Spell or Trap card?"), where a
+## first-line read said the card never asked and the trap was reported as never offered. It was offered.
+## .text is the box's own text; .lines splits it; .labels are the Label children in draw order.
+func box_text_full() -> Dictionary:
+	var box := _drawn_box()
+	if box == null:
+		return {"text": "", "lines": [], "labels": [], "present": false}
+	var out: Array = []
+	_walk_rects(box, out, 0)
+	var labels: Array = []
+	for e in out:
+		if (e as Dictionary).has("text"):
+			labels.append(str((e as Dictionary)["text"]))
+	var full: String = str(box.get("_text")) if box.get("_text") != null else ""
+	var lines: Array = Array(full.split("\n")) if full != "" else []
+	if lines.is_empty() and not labels.is_empty():
+		lines = labels.duplicate()
+	return {"text": full, "lines": lines, "labels": labels, "present": true}
+
+
+## The drawn box node itself, or null. The screen that owns it is not always _screen(): the margins host
+## also carries _duel, which is why this goes through _var_value().
+func _drawn_box() -> Node:
+	var b: Variant = _var_value("_dialog_box")
+	return b if b != null and is_instance_valid(b) else null
 
 ## The drawn list window's slots as [{i, id, pos}], pos = canvas centre of the slot.
 ## Ids come from the duel's own pile calls, so a click lands on the card by ID rather than on a
