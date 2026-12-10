@@ -1038,7 +1038,9 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF. A Field Spell is still a Spell, so a
 	# monster unaffected by Spell effects does not get it. Each player's copy is counted apart: spell_immune_opp
 	# only blocks the other player's Spell, so the owner of the copy matters.
-	if not skill_drain and int(duel.f545e70(p, z)) == 3: # WATER = 3 in the engine attribute encoding (prop >> 29)
+	# Skill Drain (2644) negates monster effects only; a Field Spell's aura is not one, so this gate is not on
+	# skill_drain. The Level clause of the same card is already ungated in CustomDuelOps (custom_duel_ops.gd:1032).
+	if int(duel.f545e70(p, z)) == 3: # WATER = 3 in the engine attribute encoding (prop >> 29)
 		var alo_n: int = 0
 		if _core_count_active_st_raw_id(duel, owner, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 			alo_n += 1
@@ -1458,7 +1460,8 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 				atk_delta -= 200
 				def_delta -= 200
 	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF.
-	if not skill_drain and (int(duel.f56f9e0(p, z)) & 0xffff) == 3: # WATER = 3
+	# Skill Drain (2644) negates monster effects only; a Field Spell's aura is not one (see the Core function above).
+	if (int(duel.f56f9e0(p, z)) & 0xffff) == 3: # WATER = 3
 		# A Legendary Ocean (2697): a Field Spell is still a Spell; per owner, see the Core function.
 		var alo_n: int = 0
 		if _joey_count_active_st_raw_id(duel, owner, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
