@@ -688,6 +688,15 @@ counting the cell, REFUSED R-AA - which reads exactly like a cell that declared 
 A battle cell must declare `bp_ans` for the 0xe5 / msg 229 window or R-AA refuses it, because the port will otherwise
 answer it for you - and a refused cell is not a card result.
 
+### A NOHANDLER cell's `asserted+` reads 0 while its claim did run (known display limit, 2026-12-10)
+
+A cell named `NOHANDLER <id>` claims the port's DISPATCH TABLE has no handler for that card (never "the card does
+nothing for the player": a card can work through the engine without a custom handler). That claim is checked before
+the per-cell baselines are taken, so its FAILURE is carried by `failure_events` - a stale claim reads
+`RED (failure_events+1 ...)`, measured - but its assertion is not: the cell line still prints `asserted+0`. Moving
+the asserted baseline (`_a_before`) would also move `_ga_arms`, which decides the R-GA refusal, so this stays a
+display limit rather than a fix. Read `failure_events` and the `!! NOHANDLER ...` line above it, not `asserted+`.
+
 ### Same-turn rule for set traps (st_native)
 The guard against activating a trap on the turn it was set lives in the UI menu
 mask (f5710d0 -> f570e50, zone+0x8f bit 1, armed at turn start by command 0x01),
