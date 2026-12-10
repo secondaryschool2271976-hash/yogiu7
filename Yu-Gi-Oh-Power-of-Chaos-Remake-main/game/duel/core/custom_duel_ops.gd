@@ -3081,7 +3081,12 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 
 ## Monsters destroyed by battle and sent to the GY, per owner (a later non-battle destruction of the same card clears one entry).
 static func note_battle_destroyed(duel, p: int, cid: int) -> void:
-	if cid > 0:
+	# ANY non-negative id, because Blue-Eyes White Dragon IS id 0: `cid > 0` dropped it and was_battle_destroyed
+	# then answered false for a Blue-Eyes that died in battle. The callers (custom_card_effects.gd on_battle_end)
+	# already validate the INDEX before passing the id - `int(bd_rec.get("def_idx", 0)) != 0` - so an "unknown"
+	# never arrives here as a real id, and bd_gy is an Array of ids with `l.has(cid)` as the read, so [0] is
+	# distinguishable from [].
+	if cid >= 0:
 		var l: Array = state(duel).get_or_add("bd_gy", {}).get_or_add(p & 1, [])
 		if not l.has(cid):  # destroy_zone(by_battle) and on_battle_end both note the same death; keep one entry per card id
 			l.append(cid)
