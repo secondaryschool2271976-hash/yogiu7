@@ -928,6 +928,7 @@ func _fit_panels_to_viewport() -> void:
 	var pick_w: float = minf(760.0, vp.x - 24.0)
 	_picker_panel.custom_minimum_size = Vector2(pick_w, 0)
 	_hub_panel.custom_minimum_size = Vector2(0, 0)
+	_layout_tab_rows()
 	if is_instance_valid(_dm_panel):
 		_dm_panel.custom_minimum_size = Vector2(minf(520.0, vp.x - 28.0), minf(440.0, vp.y - 40.0))
 	if is_instance_valid(_invite_panel) and _invite_panel.visible:
@@ -1481,6 +1482,7 @@ func _build_hub_panel(_center: Control) -> void:
 	_hub_panel.add_theme_stylebox_override("panel", _make_box(DialogTheme.BACKGROUND, DialogTheme.CYAN.lerp(DialogTheme.GOLD, 0.55), 0, 0, 12))
 	_hub_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hub_panel.custom_minimum_size = Vector2(0, 0)
+	_layout_tab_rows()
 	_hub_panel.hide()
 	host.add_child(_hub_panel)
 
@@ -1488,9 +1490,11 @@ func _build_hub_panel(_center: Control) -> void:
 	root_v.add_theme_constant_override("separation", 10)
 	_hub_panel.add_child(root_v)
 
-	# Top bar: player identity + edition switcher + copy ID + close
+	# Top bar: player identity + edition switcher + copy ID + close. Arabic reads right to left,
+	# so the identity sits at the right edge and the close button ends up at the far left.
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
+	top.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	root_v.add_child(top)
 
 	_hub_me_label = Label.new()
@@ -1547,26 +1551,13 @@ func _build_hub_panel(_center: Control) -> void:
 	ch_row.add_child(ch_cancel)
 
 	# Seven tabs, one row, full width
-	var tabs := HBoxContainer.new()
-	tabs.name = "HubTabs"
-	tabs.add_theme_constant_override("separation", 3)
-	root_v.add_child(tabs)
-	for tab: String in HUB_TABS:
-		tabs.add_child(_make_tab_btn(tab))
-	# Seven full Arabic names need the row's inner padding, not a smaller font: the theme's
-	# button box eats about 32 px per tab, which is what clipped the last letter of two labels.
-	for t: String in _tab_btns.keys():
-		var tb: Button = _tab_btns[t]
-		for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-			var sb: StyleBox = tb.get_theme_stylebox(st)
-			if sb == null:
-				continue
-			var dup: StyleBox = sb.duplicate()
-			if dup is StyleBoxFlat:
-				var fl: StyleBoxFlat = dup
-				fl.content_margin_left = 4
-				fl.content_margin_right = 4
-			tb.add_theme_stylebox_override(st, dup)
+	# The tab block is laid out by _layout_tab_rows(), which reads the canvas shape: a tall canvas
+	# gets two rows of four at font 22, a short one gets a single row at font 13.
+	_tabs_box = VBoxContainer.new()
+	_tabs_box.name = "HubTabs"
+	_tabs_box.add_theme_constant_override("separation", 3)
+	root_v.add_child(_tabs_box)
+	_layout_tab_rows()
 
 	_hub_content = VBoxContainer.new()
 	_hub_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1616,9 +1607,21 @@ func _refresh_hub_header() -> void:
 			btn.remove_theme_stylebox_override("pressed")
 			btn.remove_theme_stylebox_override("disabled")
 			btn.remove_theme_color_override("font_color")
+	# The selected tab used to be drawn by disabling it, which handed its label the theme's disabled
+	# colour: the active tab came out the dimmest thing on the row (measured 2.74:1 against 12.43:1
+	# for the inactive ones) and read as unavailable. It stays enabled and carries its own box and ink.
 	for t: String in _tab_btns.keys():
 		var tb: Button = _tab_btns[t]
-		tb.disabled = _hub_tab == t
+		var is_on: bool = _hub_tab == t
+		tb.disabled = false
+		var box: StyleBox = _tab_box_on if is_on else _tab_box_off
+		if box != null:
+			for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+				tb.add_theme_stylebox_override(st, box)
+		tb.add_theme_color_override("font_color", TAB_INK_ON if is_on else TAB_INK_OFF)
+		tb.add_theme_color_override("font_hover_color", TAB_INK_ON)
+		tb.add_theme_color_override("font_pressed_color", TAB_INK_ON)
+		tb.add_theme_color_override("font_disabled_color", TAB_INK_OFF)
 
 
 func _set_hub_status(text: String, color := Color(1.0, 0.94, 0.72)) -> void:
@@ -4087,6 +4090,14 @@ func _input(event: InputEvent) -> void:
 const HUB_TABS := ["profile", "chat", "friends", "ranked", "players", "duel", "live", "settings"]
 
 var _tab_btns := {}
+## Tab ink: the active label is the brightest thing on the row and the rest stay legible. Measured
+## against the tab fill (0.157, 0.169, 0.247) these are 12.9:1 and 7.2:1, both clear of the 4.5:1 floor.
+const TAB_INK_ON := Color(1.0, 0.97, 0.82)
+const TAB_INK_OFF := Color(0.72, 0.74, 0.70)
+var _tab_box_on: StyleBox = null
+var _tab_box_off: StyleBox = null
+var _tabs_box: VBoxContainer = null
+var _tabs_two_rows := false
 var _live_list: VBoxContainer
 var _live_note: Label
 var _live_asked_at := 0
@@ -4119,17 +4130,79 @@ func _tab_label(tab: String) -> String:
 	return tab
 
 
-func _make_tab_btn(tab: String) -> Button:
+func _make_tab_btn(tab: String, font_px := 22) -> Button:
 	var b := Button.new()
 	b.text = _tab_label(tab)
 	b.clip_text = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size = Vector2(0, 46)
-	b.add_theme_font_size_override("font_size", 13)
-	b.pressed.connect(func() -> void: _switch_tab(tab))
+	b.add_theme_font_size_override("font_size", font_px)
+	b.pressed.connect(func() -> void:
+		if _hub_tab != tab:
+			_switch_tab(tab))
 	_tab_btns[tab] = b
 	return b
+
+
+## How many rows of tabs the canvas can afford, and how big the labels can be.
+##
+## Eight Arabic names in one row on the phone's 800 px canvas leave about 95 px each, which caps the
+## label at font 15 (10 px on the glass, measured) and that is not readable. Two rows leave about
+## 190 px each and carry font 22 (15 px on the glass) with the longest name using 62% of its button.
+## A short canvas cannot afford two rows: on the 800x600 desktop canvas the block would take 16% of
+## the height instead of 7%, and the draw scale there is 1.5, so font 13 is already 19.5 px on the
+## glass and needs no help. Hence one row at font 13 when the canvas is not tall, two at font 22
+## when it is, split at 1.2:1. The rows read right to left, so the first tab sits at the right edge.
+func _layout_tab_rows() -> void:
+	if not is_instance_valid(_tabs_box):
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var two_rows: bool = vp.y >= vp.x * 1.2 and HUB_TABS.size() > 4
+	if two_rows == _tabs_two_rows and _tab_btns.size() == HUB_TABS.size():
+		return
+	_tabs_two_rows = two_rows
+	for c: Node in _tabs_box.get_children():
+		_tabs_box.remove_child(c)
+		c.queue_free()
+	_tab_btns.clear()
+	var font: int = 22 if two_rows else 13
+	var per_row: int = int(ceil(float(HUB_TABS.size()) / (2.0 if two_rows else 1.0)))
+	var row: HBoxContainer = null
+	for i in HUB_TABS.size():
+		if row == null or i % per_row == 0:
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 3)
+			row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+			_tabs_box.add_child(row)
+		row.add_child(_make_tab_btn(HUB_TABS[i], font))
+	# One box for the tab block, reused by every state of every tab. The theme's button box eats about
+	# 32 px of inner padding per tab, which at eight tabs on an 800 px canvas is the difference
+	# between a label that fits and one that does not, so the row keeps 4 px of side padding instead.
+	var plain: StyleBox = null
+	for t: String in _tab_btns.keys():
+		var tb0: Button = _tab_btns[t]
+		for st0: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var sb0: StyleBox = tb0.get_theme_stylebox(st0)
+			if sb0 == null:
+				continue
+			var dup0: StyleBox = sb0.duplicate()
+			if dup0 is StyleBoxFlat:
+				var fl0: StyleBoxFlat = dup0
+				fl0.content_margin_left = 4
+				fl0.content_margin_right = 4
+				if st0 == "normal":
+					plain = dup0
+			tb0.add_theme_stylebox_override(st0, dup0)
+	_tab_box_off = plain
+	if _tab_box_off is StyleBoxFlat:
+		var on_box: StyleBoxFlat = (_tab_box_off as StyleBoxFlat).duplicate()
+		on_box.bg_color = Color(0.17, 0.21, 0.31, 1.0)
+		on_box.border_color = DialogTheme.GOLD
+		on_box.set_border_width_all(2)
+		_tab_box_on = on_box
+	if _hub_tab != "":
+		_refresh_hub_header()
 
 
 ## One readable font scale for the whole hub: the phone canvas is 800 wide scaled to
