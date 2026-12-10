@@ -10960,6 +10960,33 @@ func _log_list_closed(v: int) -> void:
 			return
 
 
+## A LIVE list window: count, pile loc, kind and row ids, read from the engine's own buffers rather than from
+## _prompt_log. Returns -2 for "no window is open" so a caller can tell that apart from a real 0, which is the whole
+## point: a reader that answers a plausible number when nothing is open turns every list cell green for free.
+func _list_live(duel, p: int, what: String, i: int = -1) -> int:
+	var lo = duel.get("list_open")
+	if lo == null or not (lo is Dictionary) or (lo as Dictionary).is_empty() or bool((lo as Dictionary).get("closing", false)):
+		return -2
+	var d: Dictionary = lo
+	if d.has("p") and int(d.get("p", -1)) != p:
+		return -2
+	match what:
+		"open": return 1
+		"kind": return 1 if d.has("custom_pick") else 0
+		"loc": return int(d.get("loc", -1))
+		"count":
+			var engc = duel.engine if duel is JoeyPresentationAdapter else duel
+			return int(engc.m.u16(0xa11924))
+		"row":
+			if i < 0:
+				return -1
+			var engr = duel.engine if duel is JoeyPresentationAdapter else duel
+			if i >= int(engr.m.u16(0xa11924)):
+				return -1
+			return CustomDuelOps.raw_id(engr, engr.m.u16(0xa11624 + i * 4) & 0xfff)
+	return -2
+
+
 func _prompt_nth(kind: String, f: String, n: int) -> Variant:
 	var i := 0
 	for e in _prompt_log:
@@ -12117,8 +12144,37 @@ func _query(duel, q: String) -> Variant:
 				if str((e2 as Dictionary).get("k", "")) == "dlg" and str((e2 as Dictionary).get("text", "")).find(want_t) >= 0:
 					return 1
 			return 0
-		"listloc": return _prompt_nth("list", "loc", int(parts[2]))
+		# A LIVE LIST WINDOW (parent request 2026-12-10 04:59). The keys below read the window the ENGINE has open
+		# right now, from duel.list_open and the engine's own row buffers, not from _prompt_log: the log only holds
+		# windows this harness closed itself, so a window a hook answered, or one still open at the assert, read as
+		# "no window" and a cell that named a row could never assert it. pN.listopen = 1 open / 0 closed;
+		# pN.listkind = 0 native / 1 custom_pick / -1 closed; pN.listrow.I = card id of row I, -1 when closed or out
+		# of range; pN.listcount and pN.listloc.I answer from the live window when one is open and fall back to the
+		# recorded log when none is, so no existing claim changes meaning silently - and the LISTREAD line says which
+		# source answered.
+		"listopen":
+			var lo_open: int = _list_live(duel, p, "open")
+			print("  LISTREAD p%d open -> %d (src=%s)" % [p, 1 if lo_open == 1 else 0, "live" if lo_open == 1 else "none"])
+			return 1 if lo_open == 1 else 0
+		"listkind":
+			var lo_kind: int = _list_live(duel, p, "kind")
+			return lo_kind if lo_kind != -2 else -1
+		"listrow":
+			var lo_ri: int = int(parts[2]) if parts.size() > 2 else 0
+			var lo_row: int = _list_live(duel, p, "row", lo_ri)
+			print("  LISTREAD p%d row %d -> %d (src=%s)" % [p, lo_ri, lo_row if lo_row != -2 else -1, "live" if lo_row != -2 else "none"])
+			return lo_row if lo_row != -2 else -1
+		"listloc":
+			var lo_loc: int = _list_live(duel, p, "loc")
+			if lo_loc != -2:
+				print("  LISTREAD p%d loc -> %d (src=live)" % [p, lo_loc])
+				return lo_loc
+			return _prompt_nth("list", "loc", int(parts[2]) if parts.size() > 2 else 0)
 		"listcount":
+			var lo_n: int = _list_live(duel, p, "count")
+			if lo_n != -2:
+				print("  LISTREAD p%d count -> %d (src=live)" % [p, lo_n])
+				return lo_n
 			var lc := 0
 			for e3 in _prompt_log:
 				if str((e3 as Dictionary).get("k", "")) == "list":

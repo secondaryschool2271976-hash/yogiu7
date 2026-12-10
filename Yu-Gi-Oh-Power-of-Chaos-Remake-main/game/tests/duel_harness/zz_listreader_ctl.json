@@ -1,0 +1,127 @@
+{
+ "scenarios": [
+  {
+   "name": "LISTREAD mutant: declares a list window open when the engine has opened none (must fail, witnesses the static cell)",
+   "mutant": true,
+   "expect_fail": true,
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "set_phase",
+    "phase": 3
+   },
+   "expect": {
+    "p0.listopen": 1,
+    "p0.listcount": 2
+   },
+   "note": "The mutation control for the static cell below. Same board and act as that cell, but it claims a window is open when none is, so its own checks MUST fail; the harness records that failure and the static cell is only allowed to be green because this one went red first."
+  },
+  {
+   "name": "LISTREAD positive: a native pile window on loc 14 is open, and the reader reports its count, loc, kind and row ids",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "pile_view",
+    "loc": 14
+   },
+   "expect": {
+    "p0.listopen": 1,
+    "p0.listkind": 0,
+    "p0.listcount": 2,
+    "p0.listloc": 14,
+    "p0.listrow.0": 2520,
+    "p0.listrow.1": 2521
+   },
+   "allow_open_prompt": true,
+   "note": "The positive half: the window is open, so every key has a delta against the pre-act snapshot (open 0 -> 1, count 0 -> 2, row -1 -> 2520/2521)."
+  },
+  {
+   "name": "LISTREAD negative control: no list window is open, so every key must report the closed value, not a leftover",
+   "allow_static_expect": true,
+   "static_expect_mutant": "LISTREAD mutant: declares a list window open when the engine has opened none (must fail, witnesses the static cell)",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "set_phase",
+    "phase": 3
+   },
+   "expect": {
+    "p0.listopen": 0,
+    "p0.listcount": 0,
+    "p0.listloc": -1,
+    "p0.listrow.0": -1,
+    "p0.listkind": -1
+   },
+   "note": "The negative half: no window is open, and a closed-window claim holds before the act as well as after, so it is declared static and names the mutant above as its witness. If the reader answered from a stale log, a previous cell's window or a default, these five keys would come back non-closed."
+  }
+ ]
+}

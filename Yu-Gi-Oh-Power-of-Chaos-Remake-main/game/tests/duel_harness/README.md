@@ -1,4 +1,8 @@
 
+**A green cell is a statement about the engine, not about what a player sees.** Every cell in this corpus reads engine
+memory through the harness. No cell draws a frame, and none measures pixels, animation, sound or anything that appears
+on screen. A claim about presentation needs the rendering rig in `tests/summon_shot` or the real scene, never a cell.
+
 ## Read this first: a fusion cell without `picks` is unmeasured, not red
 
 The choice-fusion family - 258 cell shapes in 82 files - was recorded as blocked by the instrument. It was not:
@@ -95,6 +99,28 @@ Each of these was measured on this rig; they are the readings that separate a ve
 
 The data pack extracts to a local folder (root README, MediaFire, 307 MB, 8,336 files) and a stand-in relay on port 8111 speaks the client's host/join/ready/ping/peer_left subset, which ran a real two-process online duel end to end - host rtt 22 ms, 400 frames, guest paired, both sides `RESULT fail=0`. The relay is committed at `rigs/relay/` with `README.md` (what it is for), `RIG-STANDUP.md` (how to stand it up, and the clean-directory run that proved it needs nothing but `ws`), `DATA-PACK.md` and `extract.gd` (where the pack comes from and how it is unpacked). The 307 MB folder and `node_modules` are not committed; rebuild them.
 
+## The engine applies a draw and a position change one frame after the call
+
+Measured 2026-12-10 by the dead-cards lane on 3240 Glow Moss, and it is the shape of every "the effect did nothing" red that
+nobody can reproduce. A cell that reads the opponent's hand immediately after `draw()` sees the OLD hand; a before/after
+difference over the same call sees nothing; a diagnostic print read `drawn_idx=0 raw=0` while the harness's own after-state
+showed the hand at 6. `change_position` behaves the same way: the zone byte read 2 immediately after the call and the cell's
+own expect, 30 frames later, read 3.
+
+The mechanism is a command queue, which is why the value is not there yet:
+
+- `CustomDuelOps.draw` (`duel/core/custom_duel_ops.gd:1912`) calls `duel.f54f470` (`duel/core/duel_port_g.gd:878`), which
+  calls `f54f140` (`duel_port_g.gd:836`). The move itself is `issue(mask | 0x61, 1, 1, 0)` at `duel_port_g.gd:847`.
+- `issue()` (`duel/core/duel_base.gd:464`) appends the command to the engine's queue through `enqueue()` (`duel_base.gd:481`,
+  counted at `DuelMem.QUEUE_COUNT`). Nothing moves until the engine's command loop drains it, a later frame.
+- `CustomDuelOps.change_position` (`custom_duel_ops.gd:3853`) goes the same way through `duel.f54e660` (`duel_port_g.gd:667`)
+  at `custom_duel_ops.gd:3895`, so the position byte is written by the engine on the following frame too.
+
+What a cell must do about it: read the SOURCE of the change rather than the destination (the top of the deck before the draw,
+the zone the card is leaving), or assert at the after-state where the harness has already stepped. Asserting post-action state
+in the same frame produces false REDs that read as card defects, and it can also produce an accidental GREEN when the stale
+value happens to equal the expected one. Neither is visible from the cell's own output.
+
 ## Named gaps: what this rig cannot measure yet
 
 ### A scenario-level `answers` / `list_picks` on a Tribute Summon is never consumed
@@ -134,7 +160,7 @@ The refusal shape costs the same kind of red run, so it belongs here too: a cell
 
 ## The reader vocabulary: `_query()` has 69 readers, and the five this README used to name are a subset
 
-`_query()` in `duel_harness.gd` (line 11839 to 12190 on this tree, harness md5 `2a814755`, 16,267 lines) is a reader table, and every `pN.<reader>...` key in a fixture is dispatched from it. The handful of readers this README used to describe - `field`, `hand`, `grave`, `up`, `lp` - are five entries in that table, not the vocabulary. Choosing keys from the short list is how a lane concludes "no key can move here" about something the instrument can already read.
+`_query()` in `duel_harness.gd` (line 11897 to 12277 on this tree, harness md5 `9aab984aa6af7084890b59eb0cc6c96d`, 16,358 lines - the range moves with any change to the file, so re-read it rather than trusting this line) is a reader table, and every `pN.<reader>...` key in a fixture is dispatched from it. The handful of readers this README used to describe - `field`, `hand`, `grave`, `up`, `lp` - are five entries in that table, not the vocabulary. Choosing keys from the short list is how a lane concludes "no key can move here" about something the instrument can already read.
 
 The full set, in the order the match arm lists it (69 distinct; `counter`, `atkpos` and `canopd` appear twice in the source):
 
@@ -144,6 +170,22 @@ The ones that decide a verdict most often:
 
 - `dlgseen` - dialogs answered during the act, `0` meaning no prompt was ever shown. This is the reader that separates "the card refused" from "the card was never asked".
 - `listloc` - where row N of a list window pointed, and `listcount` beside it, so a pick can be asserted rather than inferred from what moved.
+- `listopen`, `listkind`, `listcount`, `listloc`, `listrow.I` - the LIVE list window, read from the engine's own buffers
+  (`duel.list_open` for p/loc/kind, the count word `0xa11924` and the row buffer `0xa11624` through `CustomDuelOps.raw_id`)
+  rather than from the prompt log. `listopen` is 1 while a window is open and 0 when none is; `listkind` is 0 for a native
+  window and 1 for `custom_pick`; `listrow.I` is the card id of row I. A window a hook answered, or one still open at the
+  assert, is invisible to the log - that is why `probe_pile_view` used to read UNMEASURED for a window its own log showed
+  opening. `listcount` and `listloc` answer from the live window when one is open and fall back to the log when none is, and
+  every read prints a `LISTREAD ... (src=live|none)` line naming the source, so no cell can quietly change meaning.
+  A closed-window claim needs a witness: it holds before the act as well as after, so it is a static claim. Declare
+  `allow_static_expect: true` AND `static_expect_mutant` naming an EARLIER cell in the same file that carries
+  `expect_fail: true` and `mutant: true` and whose own checks fail; without that witness the harness refuses the green by
+  name ("allow_static_expect with no mutation control that went RED before it in this file"). `zz_listreader_ctl.json` is
+  the worked example: mutant, positive, negative, rc=0.
+  The reader was inverted once and went RED, which is what makes the greens mean something: the positive cell with
+  `p0.listcount` declared 3 instead of 2 printed `!! expected p0.listcount == 3.0, got 2` and the file exited 1, while
+  the mutant and the negative control in the same run stayed GREEN. That inverted copy is a scratch file
+  (`zz_listreader_inv.json`) and is not in the tree; the committed control is the three-cell file above.
 - `usable`, `canatk`, `canspecial`, `cannormal`, `canopd`, `canopt`, `canhopt` - the legality readers. These are what separate a refusal from an unplayable card: an effect that resolves off an illegal activation and an effect that never had a legal window look identical on the board.
 - `validated`, `known`, `events`, `turnno`, `tribreq`, `freezone` - the state readers: whether the engine accepted the command, what the harness has seen, whose turn and phase it is, what the summon costs, and whether a zone is free before the act rather than after.
 
@@ -544,7 +586,7 @@ A card effect that lets the player choose one card used to be untestable offline
 - `"prompt_pick": "<text in the option label>"` installs a prompt hook and sets the duel to the network game mode with
   no second machine, so the Core engine treats player 0 as the local chooser (net role "solo"). Every list prompt is
   printed as `PROMPT options: [...]` and answered with the option whose label contains that text.
-- `"expect_prompt_options": ["a", "b"]` asserts the window offers every candidate the card text names, not only the
+- `"expect_prompt_options": ["a", "b"]` asserts the engine's option list carries every candidate the card text names, not only the
   one the fixture picks. A missing option is a failure.
 - Without the fix, the run shows no `PROMPT` line and the effect applies the automatic pick (highest ATK, or the
   lowest with `prefer_highest=false`), which is exactly what a fixture's false-expect control asserts.
@@ -759,7 +801,7 @@ Read from the cell, not from a comment: `p20_flip_2603.json` declares
 `p1.lp == 7000`. Marshmallon (2603) sits face-down on P0's field, P1 attacks it, the flip deals 1000 to P1. The two
 fields therefore point at opposite sides: `p` / `card` / `z` name the monster being ATTACKED, and `turn_p` is the
 player whose turn it is, i.e. the attacker. The harness writes it as the turn bit and nothing else - `if
-act.has("turn_p")` sets bit 0 of `0xa133f2` (`duel_harness.gd:7012`) and the drive then runs the UI as that player.
+act.has("turn_p")` sets bit 0 of `0xa133f2` (`duel_harness.gd:7624`) and the drive then runs the UI as that player.
 
 The failure this prevents (dead-cards lane, 2026-12-09): three battle probes copied this act and used `act.card` as
 the attacker with `turn_p` as its own turn. No battle was declared in any of them, and the control arm failed too,
@@ -774,7 +816,8 @@ Measured on the summon-animation rig, 2026-12-09. The two rows' zone rects are o
 x: `rect0` zone 2 = (525,352), `rect1` zone 2 = (525,248). A card face is taller than 104 pixels, so a scan of one
 row's zone rect can pick up ink from the other row's card. A cell that reads an EMPTY zone can therefore report a
 card, and one did: the old 2790 cell reported `identified=62` with first ink at f3 while the view table at the index
-it read said -1. The card was on the other row and the rect reached it.
+it read said -1. The card was on the other row and the rect reached it. `tests/summon_shot` is the only thing in this tree that
+renders, which is why a pixel claim has to come from that rig or the real scene and never from a duel cell.
 
 This is the worst direction of wrong: it fails toward a pass, so re-running the same cell reproduces the pass rather
 than catching it. Every cell that measures the opponent's side, and every cell whose crop is verified only by "it
@@ -844,10 +887,10 @@ instrument defect - the false-red class this file has hit three times.
 What to write instead:
 
 - put the prompt-opening step first, and follow it with a step that pumps - the `seq` lane's `next_turn` pumps every
-  frame with `dlg` defaulting to true and `dlg_ans` defaulting to 1, i.e. YES (`duel_harness.gd:9086`);
+  frame with `dlg` defaulting to true and `dlg_ans` defaulting to 1, i.e. YES (`duel_harness.gd:10080-10081`);
 - declare the answer as a scenario-level `"answers": [n]`, which is what the pump consumes;
 - declare NO answer and no `list_picks` that the prompt will not consume. An unconsumed declared answer is itself a
-  PUMP GAP red (`_pump_gap`, `duel_harness.gd:11516`), so a cell that over-declares fails for its declaration and
+  PUMP GAP red (`_pump_gap`, `duel_harness.gd:12854`), so a cell that over-declares fails for its declaration and
   not for its card. One declaration is one verdict: the repeat is printed and not counted twice.
 
 **A prompt that opens inside an op that does not pump is answered by the engine's default, not by the cell.** The
@@ -857,7 +900,7 @@ prompt opens from directly instead of through the enclosing op, and a cell that 
 its `record_reason`: that is a real fidelity loss and it belongs in the verdict, not in a lane's notes.
 
 The shape is worth more than the instance, because the instance is contested: the `st_native` attack op DOES read
-`dlg_ans` - `_answer(duel, int(stp["dlg_ans"]))` at `duel_harness.gd:8757`, with `list_ans` and `ui_ans` beside it -
+`dlg_ans` - `_answer(duel, int(stp["dlg_ans"]))` at `duel_harness.gd:9459`, with `list_ans` and `ui_ans` beside it -
 so "this op cannot be answered" is not true as a general statement about the op. When a prompt inside it comes back
 unanswerable, the question is which BRANCH the window opened in and whether the op was still in its loop, not
 whether the op reads the key. Measured on the Hapi cell above: the prompt opened twice for one destroy and the
@@ -1040,7 +1083,7 @@ Measured three times on driver 07914f8, seed 1234, same fixture shape (the Brain
 order. **A card's position in `deck_only` therefore says nothing about whether it is dealt**, and a cell that
 needs a card to be in the deck when the act runs cannot get that from where it put it.
 
-What does remove the dependence: `clear_hand: <p>` empties that player's hand at act time (duel_harness.gd:2695),
+What does remove the dependence: `clear_hand: <p>` empties that player's hand at act time (duel_harness.gd:4123),
 so whatever the deal drew is gone before the act, and declaring the card twice in `deck_only` leaves a copy in the
 deck to be found. The Brain Controller cell uses that shape, with a control cell next to it that proves the hand
 stays empty and the card stays in the deck when the effect does not search. Measured: before the act hand=[] and
@@ -1062,7 +1105,7 @@ above is the third way, and the one to use when a fixture needs `deck_only` for 
 
 ### On Joey the deck's owner is the other player, and a refused `deck_top` is never placed
 
-`deck_top` is looked up in the ENGINE player, which on Joey is `1 - p` (`duel_harness.gd:3036`, `var pdt: int = 1 - p
+`deck_top` is looked up in the ENGINE player, which on Joey is `1 - p` (`duel_harness.gd:3421`, `var pdt: int = 1 - p if pile_joey else p`
 if pile_joey else p`). A card declared under `deck_top[0]` must therefore be in ENGINE player 1's deck on Joey - the
 other player's filler deck, not the one the fixture's `p` names. Declared on the wrong side it gets "!! deck_top:
 card N is not in the deck of engine pX" and the card is on top of nothing.
@@ -1547,7 +1590,7 @@ defect were that one constant. Check the LOC value before believing a chain-link
 Two facts that cannot be inferred from a cell that passes, reported by the corpus lane against the merged driver (the
 line numbers are that tree's and were not re-derived here):
 
-- A prompt raised INSIDE an attack declaration is answered by `_pump_live` (`duel_harness.gd:11772-11811`, which owns the
+- A prompt raised INSIDE an attack declaration is answered by `_pump_live` (`duel_harness.gd:13961-14127`, which owns the
   declare picker), not by `_pump_choices`. Answered with `_pump_choices` the log shows no window at all and the effect is
   silently never written (`hermos_copy_cid` stays unset), so the card reads as failing to copy when in fact nobody
   answered its prompt.
@@ -1628,7 +1671,8 @@ refusal. `help.txt` itself is not in this repo - it lives in the game's data.
 
 **6. `help_index` is reset every frame, so a probe that reads it after the frame always gets -1.**
 `duel_help.gd:33-34` takes the value into `wanted` and writes `-1` straight back, whatever the engine asked for. The
-observable that means something is the help node's own `_shown` (`duel_help.gd:16`), which is what the player sees.
+observable that means something is the help node's own `_shown` (`duel_help.gd:16`). That is the field the player's frame would be drawn from, and a probe reads it with no
+frame drawn, so a green here says the field was set, not that anything was seen.
 
 ## The allowance floor
 
@@ -2280,7 +2324,7 @@ Two states are outside it:
 
 ## Instrument limit: `attack_declare` cannot see a refused declaration (2026-12-09)
 
-`duel_harness.gd:4380` calls `CustomCardEffects.on_attack_declare(...)` as a bare statement and discards its return value, and both shipped ports do the same (`duel_port_m.gd:1488`, `joey_port_t.gd:259`). The refusal is computed and thrown away, so the declaration proceeds.
+`duel_harness.gd:4394` calls `CustomCardEffects.on_attack_declare(...)` as a bare statement and discards its return value, and both shipped ports do the same (`duel_port_m.gd:1488`, `joey_port_t.gd:259`). The refusal is computed and thrown away, so the declaration proceeds.
 
 Measured: 3215 Grandmerge is Level 6 with a printed "cannot attack monsters with an equal or lower Level", the guard exists at `custom_effects_monsters_2.gd:2935-2939` and returns false correctly, and both the direct attack op and the input-declared route let the attack resolve against a Level 4 defender. Until a caller honours that return, `attack_declare` cannot measure any guard in either Monsters layer, and a cell that looks like it tests an attack restriction is testing the engine's own gate rather than the card's.
 
@@ -2336,7 +2380,7 @@ than paraphrased because the wording is the whole point:
 > harness can prove an EP transition. What it can prove is that the product handler does the right thing when the tick
 > arrives ... It writes no phase byte.
 
-The `end_phase` STEP OP (`duel_harness.gd:8761-8768`) is the same shape: it calls the four `on_end_phase` hooks, idles
+The `end_phase` STEP OP (`duel_harness.gd:9152-9166`) is the same shape: it calls the four `on_end_phase` hooks, idles
 300 frames, and prints the state. It never asks the engine to end a phase and never writes the phase byte. So a cell
 using it runs the End Phase hooks while the game is not in an End Phase.
 
