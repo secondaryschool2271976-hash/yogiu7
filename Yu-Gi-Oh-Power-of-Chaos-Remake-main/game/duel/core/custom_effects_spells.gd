@@ -838,7 +838,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if loc == CustomDuelOps.LOC_FIELD_ST and z >= 5 and z <= 10 and CustomDuelOps.is_face_up(duel, p, z):
 				return false
 			if cid == 3008 or cid == 3052:
-				if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 0:
+				# A CARD CANNOT PAY ITS OWN COST. Activated from the hand, the card is IN that hand while this gate runs, so
+				# a bare hand count lets the spell satisfy its own "send 1 card from your hand to the GY". Ruling: with a
+				# discard-1 cost you cannot activate the card when it is the only card in your hand (D. D. Designator).
+				# Measured before this fix: hand [3008] alone, can_activate true.
+				if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) - (1 if loc == CustomDuelOps.LOC_HAND else 0) <= 0:
 					return false
 			return not _choose_equip_target(duel, p, cid).is_empty()
 		2736: # The Puppet Magic of Dark Ruler
@@ -1626,11 +1630,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			_apply_level_limit_b(duel)
 			return true
 		2598: # Lightning Vortex
+			# The cost window must not OFFER the activating spell (a card cannot pay its own cost, D. D. Designator).
+			# The gate already subtracts the card when it is activated from the hand; this is the window.
 			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0:
 				CustomDuelOps.discard_cost(duel, p, func() -> void:
 					for zz in 5:
 						if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz):
-							CustomDuelOps.destroy_zone(duel, opp, zz))
+							CustomDuelOps.destroy_zone(duel, opp, zz), 1, false, 2598)
 			return true
 		2599: # Magical Mallet: el jugador local elige una a una que cartas de SU mano baraja (Si/No); sin pantalla, toda la mano.
 			_mallet_ask(duel, p, 0, [])
@@ -2405,10 +2411,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
 			return true
 		2961: # Dark Core
+			# The cost window must not OFFER the activating spell (a card cannot pay its own cost, D. D. Designator).
+			# The gate already subtracts the card when it is activated from the hand; this is the window.
 			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0:
 				CustomDuelOps.discard_cost(duel, p, func() -> void:
 					CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(tgt: Dictionary) -> void:
-						CustomDuelOps.banish_zone(duel, tgt["p"], tgt["z"])))
+						CustomDuelOps.banish_zone(duel, tgt["p"], tgt["z"])), 1, false, 2961)
 			return true
 		2963: # Autonomous Action Unit
 			if CustomDuelOps.pay_lp(duel, p, 1500):
@@ -2522,9 +2530,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					oath_cb.call(-1)
 			return true
 		3010: # Cost Down
+			# The cost window must not OFFER the activating spell: a card cannot pay its own cost (D. D. Designator), and
+			# before this the window named Cost Down itself. The gate already subtracts the card; this is the window.
 			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0:
 				CustomDuelOps.discard_cost(duel, p, func() -> void:
-					CustomDuelOps.net_set_pflag(duel, p, CustomDuelOps.PF_COST_DOWN, t))
+					CustomDuelOps.net_set_pflag(duel, p, CustomDuelOps.PF_COST_DOWN, t), 1, false, 3010)
 			return true
 		3013: # Spell Reproduction: the player chooses the 2 Spells to send, then the Spell in the GY
 			var sr_own: int = int(ctx.get("pile_i", -1)) if loc == CustomDuelOps.LOC_HAND else -1
