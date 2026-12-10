@@ -36,7 +36,7 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false,
+    "steps": [],
     "set": 0,
     "face": 1,
     "zflags": true
@@ -99,7 +99,7 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false,
+    "steps": [],
     "set": 0,
     "face": 1,
     "zflags": true
@@ -147,7 +147,7 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false,
+    "steps": [],
     "set": 0,
     "face": 1,
     "zflags": true

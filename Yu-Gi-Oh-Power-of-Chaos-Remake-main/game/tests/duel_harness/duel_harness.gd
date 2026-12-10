@@ -2704,7 +2704,7 @@ func _run() -> void:
 			var _ai_ad: Dictionary = _ai_act
 			if _ai_ad.has("answers") or _ai_ad.has("list_picks") or _ai_ad.has("declare_picks") or _ai_ad.has("pick_ids"):
 				_ai_declared = true
-			for _ai_st in _ai_ad.get("steps", []):
+			for _ai_st in (_ai_ad.get("steps", []) if typeof(_ai_ad.get("steps")) == TYPE_ARRAY else []):
 				if typeof(_ai_st) == TYPE_DICTIONARY:
 					var _ai_sd: Dictionary = _ai_st
 					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate"):
@@ -4308,7 +4308,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_decl_dlg = true
 					if _ak in DECL_LIST_KEYS:
 						_decl_list = true
-	for _st in act.get("steps", []):
+	# A "steps" key that is not a list is legal on some act kinds (joey_hand_action reads act["steps"] as a switch),
+	# and iterating it aborted _scenario before the act dispatched: three god-window cells died here with SCRIPT ERROR
+	# "Unable to iterate on object of type 'bool'" and then failed four asserts against a board the act never touched.
+	# Type-guarded, and named when it happens so a fixture that means a list and wrote a bool is told.
+	var _steps_v: Variant = act.get("steps", [])
+	if _steps_v != null and not (_steps_v is Array):
+		print("  !! STEPS NOT A LIST: act kind '%s' carries \"steps\" as %s; the step scan below skips it (this is not a failure - some act kinds read steps as a switch)" % [str(act.get("kind", "?")), type_string(typeof(_steps_v))])
+	for _st in (_steps_v if _steps_v is Array else []):
 		if typeof(_st) != TYPE_DICTIONARY:
 			continue
 		for _ak in _akeys:
@@ -6748,7 +6755,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("   iter %d ret=%d state=%d ui_pending=%s a558b4=%d" % [it, rr4, eng.m.u8(0xa57809), str(duel.ui_pending).substr(0, 120), eng.m.u16(0xa558b4)])
 			if rr4 != 0: break
 		print("   IMMEDIATE ", _state(eng))
-		if bool(act.get("steps", false)):
+		if act.get("steps") is Array and not (act.get("steps") as Array).is_empty():
 			for st in 40:
 				_idle(duel, 1)
 				duel.frame()
@@ -8240,12 +8247,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# explicit step answer still wins.
 			duel.auto_answer = int(sc["auto_answer"])
 			print("  PUMP: scenario auto_answer=", duel.auto_answer)
-		for _ps in act.get("steps", []):
+		for _ps in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			if _ps.has("answers") or _ps.has("list_picks"):
 				duel.auto_answer = -1
 				print("  PUMP: step declares answers/list_picks -> auto_answer=-1 so the prompt really opens")
 				break
-		for step in act.get("steps", []):
+		for step in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			var sp: int = int(step.get("p", p))
 			var sz: int = int(step.get("z", 0))
 			var typ: String = str(step["op"])
@@ -9244,7 +9251,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Cleared on entry and after the read, so a watch from one cell can never answer for another.
 		var _ss_caps: Array = []
 		CustomDuelOps.summon_source_watch = Callable()
-		for stp in act.get("steps", []):
+		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			var sop: String = str(stp["op"])
 			var spp: int = int(stp.get("p", p))
 			if stp.has("designate"):
@@ -10222,7 +10229,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	if str(act.get("kind", "activate")) == "seq":
 		# Core: several activate steps in one duel; per-step expect_can optional.
-		for stp in act.get("steps", []):
+		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			var sp: int = int(stp.get("p", 0))
 			# A step that carries no card (next_turn) must not be a hard error here: the ops that need a card say so
 			# in their own guard, and one that does not is scid 0 by construction.
