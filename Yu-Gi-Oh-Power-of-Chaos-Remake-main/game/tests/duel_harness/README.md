@@ -2090,6 +2090,30 @@ Every measured claim in a commit message or a report carries the harness md5 and
 
 A proof that quietly stops reproducing is how a guard gets trusted for something it no longer checks. The md5 on the line is what makes the next reader able to tell.
 
+## Accepted command-line flags (net_client.gd)
+
+Any `--flag` that is not in this list aborts the run at about 6.4 s with
+`!! FAIL unknown argument --flag=...`. That fail-fast is deliberate: before it, a typo'd flag fell back
+silently to the default path and exited 0, so a cell could pass while measuring nothing. The cost is that
+the accepted list has to be written down, which is what this section is for. `--storage`, `--save` and
+`--lang` are read by the autoloads (Paths, LauncherSettings, Assets), not by the harness, but they must
+still be in the list to get past the gate.
+
+Full accepted list:
+
+`--ans92`, `--answer_`, `--answer_guest`, `--answer_host`, `--assertf`, `--atk_card`, `--atk_clicks_max`, `--atk_menu`, `--atk_retry`, `--atk_zone`, `--atkid`, `--atkid_guest`, `--atkid_host`, `--atkplay`, `--attack_turn`, `--battle`, `--board_every`, `--bp_tab`, `--break_identity`, `--card`, `--click2_at`, `--click2_xy`, `--click_at`, `--click_from`, `--click_gap`, `--click_zone`, `--codefile`, `--data`, `--deckadd`, `--def_card`, `--def_pos`, `--direct_resolve`, `--dlg_ans`, `--dlg_holds`, `--dlgans`, `--dragon`, `--dragonfd`, `--driver`, `--equip_card`, `--extra`, `--fdmon`, `--field`, `--filler`, `--fixture_at`, `--frames`, `--fusion_ids`, `--game`, `--goto`, `--grave`, `--gy`, `--gyadd`, `--gyzombie`, `--ha_frames`, `--ha_turn`, `--hand_action`, `--hand_card`, `--hand_ids`, `--handmon`, `--hc`, `--hc_action`, `--hc_reenter`, `--hold_frames`, `--hov_i`, `--hov_id`, `--hov_zone`, `--jk_card`, `--jk_role`, `--jk_turn`, `--lang`, `--list_ans`, `--list_tap_at`, `--lp0`, `--mats`, `--mats_at`, `--mixdeck`, `--mode`, `--mon_card`, `--nogy`, `--noset`, `--old_client`, `--oppgy`, `--opts`, `--pickhook`, `--pilepick`, `--probe`, `--probe_at`, `--prompt_picks`, `--reenter`, `--relay`, `--reqtest`, `--resolve`, `--resolve_at`, `--resolve_loc`, `--resolve_z`, `--rig`, `--rival_st`, `--role`, `--rp_at`, `--rwatch`, `--save`, `--scenario`, `--scenarios`, `--set_card`, `--shot_frames`, `--sn_at`, `--sn_destroy`, `--sn_zone`, `--ss`, `--ss_loc`, `--st_marks`, `--st_setturn`, `--storage`, `--surrender_at`, `--tag`, `--tap`, `--tm`, `--trace`, `--trap`, `--tribute`, `--tributes`, `--via`, `--wait92`, `--wait_turns`, `--want_action`, `--want_cursor`
+
+### --goto=1
+
+Routes the duel scene through `Game.goto()` instead of `add_child`, so `game.gd:660` applies the saved
+`LauncherSettings.gameplay_aspect()` exactly as the real game does. Use it to measure what the settings
+file does to the table with no `--aspect` flag in sight: seed the value in
+`Paths.storage_dir/content.cfg`, open the duel with `--goto=1`, and read the SCALE line.
+
+`Game.goto()` frees the previous screen and adds the new one with `add_child.call_deferred`, so the scene
+is not in the tree when the frame loop starts. The flag waits for `scene.get("_duel")` to appear (up to
+300 frames) and logs `goto: duel ready after N frames`. Without that wait the run dies on a Nil `_duel`.
+
 ## The setup guard, and the two states it does not cover (2026-12-09)
 
 A cell whose declared `field` entry is not on the board when the act runs now prints `!! FIELD ENTRY LOST AT SETUP '<cell>': player N zone Z declared <id> (<name>), board now holds <id>` and is charged to the guard count, not to the cell's assertions, so a cell cannot stay green by declaring the empty board it ends up with. It resolves a name through `_id()` (`duel_harness.gd:2805`); a name that resolves to nothing gets its own line, `FIELD ENTRY NAME NOT RESOLVED AT SETUP`, and is not counted as a loss, because "could not check" and "was not there" are different facts.

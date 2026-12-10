@@ -47,7 +47,7 @@ func _run() -> void:
 		"battle", "board_every", "bp_tab", "break_identity", "card", "click2_at", "click2_xy", "click_at",
 		"click_from", "click_gap", "click_zone", "codefile", "data", "deckadd", "def_card", "def_pos",
 		"direct_resolve", "dlg_ans", "dragon", "dragonfd", "driver", "equip_card", "extra", "fdmon", "field",
-		"filler", "frames", "fusion_ids", "game", "grave", "gy", "gyadd", "gyzombie", "ha_frames", "ha_turn",
+		"filler", "frames", "fusion_ids", "game", "goto", "lang", "save", "storage", "grave", "gy", "gyadd", "gyzombie", "ha_frames", "ha_turn",
 		"hand_action", "hand_card", "hand_ids", "handmon", "hc", "hc_action", "hc_reenter", "hold_frames",
 		"hov_i", "hov_id", "hov_zone", "jk_card", "jk_role", "jk_turn", "list_ans", "list_tap_at", "lp0", "mats",
 		"mats_at", "mixdeck", "mode", "mon_card", "nogy", "noset", "old_client", "oppgy", "opts", "pickhook",
@@ -1341,8 +1341,20 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	Game.lan_seed = 1234
 	var path := "res://scenes/duel/joey_native_normal.gd" if game == "joey" else "res://scenes/duel/normal_duel.gd"
 	var scene: Node = load(path).new(1 if role == "host" else 0) if game == "joey" else load(path).new(game, 1 if role == "host" else 0)
-	get_tree().root.add_child(scene)
-	Game._screen = scene
+	if _arg("goto", "0") == "1":
+		Game.goto(scene)
+		# Game.goto frees the previous screen and adds the new one with add_child.call_deferred, so the
+		# frame loop below would read a scene that is not in the tree yet (Nil on scene.get("_duel")).
+		# Waiting for the member is the fix, not a fixed number of frames: it does not depend on one
+		# frame being enough, and the count in the log is what makes the wait checkable.
+		var guard := 0
+		while scene.get("_duel") == null and guard < 300:
+			await get_tree().process_frame
+			guard += 1
+		_log("goto: duel ready after %d frames" % guard)
+	else:
+		get_tree().root.add_child(scene)
+		Game._screen = scene
 	_log("scene started %s" % path)
 	var sf := int(_arg("surrender_at", "300"))
 	var done := false
