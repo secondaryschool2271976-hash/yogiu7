@@ -387,9 +387,19 @@ func _layout() -> void:
 	# La linea de estado va encima del dock, con su alto fijo de siempre (no entra en la pila: es una
 	# etiqueta de aviso, no una fila). El boton de actualizaciones se reserva por encima de las dos,
 	# o en pantallas estrechas se cruzaba con ella.
-	_status.position = Vector2(20.0, dock_top - 53.0)
-	_status.size = Vector2(200.0, 44.0)
+	# La fila de juegos ocupa su propia banda: cada arte se dibuja en la caja SLOT centrada en
+	# _logos[i].position, o sea y 569..701 sobre un lienzo de 800x1422, y ni el aviso ni el boton
+	# de actualizaciones pueden caer dentro. El aviso va DEBAJO del arte (antes caia 35 unidades
+	# dentro y la tarjeta lo tapaba) y el boton sube a la tira superior, donde vive en el launcher.
+	var slot_bottom: float = (_logos[0].position.y + SLOT.y * 0.5) if not _logos.is_empty() else (dock_top - 53.0)
+	# El arte se dibuja unos 6 unidades fuera de su caja SLOT por el halo, asi que el aviso
+	# empieza 10 debajo del borde de la caja y el alto baja a 32: con 44 el texto asomaba por
+	# debajo de la tarjeta y el bloque acababa dentro del dock, que empieza en 749.
+	_status.position = Vector2(20.0, slot_bottom + 10.0)
+	_status.size = Vector2(200.0, 32.0)
 	_controls.dock_reserve_top = minf(dock_top, dock_top - 53.0)
+	if _controls.has_method("_check_rect"):
+		_controls.check_top = 58.0
 	# El subtitulo se queda a la izquierda del boton de actualizaciones, que es un boton y no se mueve
 	# de su esquina: el ancho sale de la pantalla y del borde izquierdo de ese boton.
 	var sub_right: float = _screen.x - 20.0
