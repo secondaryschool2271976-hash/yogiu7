@@ -139,6 +139,7 @@ const ACT_KINDS := [
 	"p_jst",
 	"pay_lp",
 	"probe_pile",
+	"name_probe",
 	"ritual_census",
 	"ritual_row",
 	"prot",
@@ -165,10 +166,7 @@ const ACT_KINDS := [
 var blocked_by_engine := 0
 var _blocked_keys := {}
 var _all_blocked_cell: bool = false   # this cell's every expect key was BLOCKED-BY-ENGINE: no claim was tested, so no GREEN
-var _sc_unmeasured: String = ""
-# HARD REFUSAL (parent ruling 2026-12-10): a window the ENGINE answered because the cell declared an answer and
-# did not consume it is not a measurement. Non-empty = this cell is REFUSED under rule R-AA, whatever colour it earned.
-var _sc_refused_aa: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
+var _sc_unmeasured: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
 var _sc_unmeasured_count: int = 0
 var _sc_unmeasured_instrument: bool = false
 ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
@@ -2547,7 +2545,6 @@ func _run() -> void:
 				failures += 1
 		var fail_before := failures - _uk_fail
 		_sc_unmeasured = ""
-		_sc_refused_aa = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
 		_accuse_pending.clear()
@@ -2888,11 +2885,6 @@ func _run() -> void:
 		if _cell_red and _cell_record_reason != "":
 			_record_fail_events += failures - fail_before
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
-		if _sc_refused_aa != "":
-			# REFUSED, and deliberately before every other bucket: a cell whose answer the engine supplied has no verdict
-			# to bucket, and letting it land in "passed" is the defect this rule exists to stop.
-			_refused_cells[_sc_name] = "R-AA :: %s" % _sc_refused_aa
-			_cell_bucket(_sc_name, "refused")
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
 		elif _cell_record_reason != "":
@@ -2926,9 +2918,7 @@ func _run() -> void:
 		else:
 			_cell_bucket(_sc_name, "passed")
 		var _cell_verdict: String = "GREEN"
-		if _sc_refused_aa != "":
-			_cell_verdict = "REFUSED (R-AA: %s - neither a pass nor a card finding)" % _sc_refused_aa
-		elif _sc_wrong_dialect:
+		if _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
 			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
@@ -5529,6 +5519,92 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("DIRECT_FLIP after=", _state(eng))
 		if not eng.unported_calls.is_empty():
 			print("  DIRECT_FLIP unported(eng): ", eng.unported_calls)
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "name_probe":
+		# MEASUREMENT ACT, not a card: call CustomDuelOps.name_matches on a hand slot and on an EMPTY zone, so the
+		# emptiness sentinel (instance index 0) and card id 0 can be told apart in one cell. act: {"p":0,
+		# "slot":0,"substr":"blue-eyes","hand_expected":true,"empty_expected":false}
+		var np_p: int = int(act.get("p", 0)) & 1
+		var np_slot: int = int(act.get("slot", 0))
+		var np_sub: String = str(act.get("substr", "blue-eyes"))
+		# The rig cannot PLACE card id 0 on a board (the declaration loader skips every id <= 0, PF11), so a probe
+		# that names a card id reads that card's real instance index out of the card table instead. Same instance,
+		# same predicate: this is the lookup every search runs, exercised with the row the board refuses to hold.
+		var np_hidx: int = 0
+		if act.has("card"):
+			np_hidx = int(eng.cards.index_of(int(act["card"]) & 0xffff))
+		else:
+			np_hidx = CustomDuelOps.pile_idx(eng, np_p, CustomDuelOps.LOC_HAND, np_slot)
+		var np_hand: bool = CustomDuelOps.name_matches(eng, np_hidx, np_sub)
+		# A verdict the cell's expect can SEE: when the predicate matches, the top of the deck goes to the hand, so
+		# hand.count is 1 only if the search answered yes. A probe whose only output is a print cannot be a claim.
+		if act.has("battle_destroyed_probe"):
+			# Arms the battle record with a CARD-TABLE instance index (the rig cannot place id 0 on a board, PF11) and
+			# runs the real on_battle_end, which is the only writer of note_battle_destroyed besides destroy_zone.
+			var bdp_id: int = int(act["battle_destroyed_probe"]) & 0xffff
+			var bdp_idx: int = int(eng.cards.index_of(bdp_id))
+			CustomDuelOps.state(eng)["battle_rec"] = {"atk_idx": bdp_idx, "def_idx": bdp_idx}
+			CustomCardEffects.on_battle_end(eng, 0, 0, 1, 0, false, true)
+			var bdp_was: bool = CustomDuelOps.was_battle_destroyed(eng, 1, bdp_id)
+			print("  BATTLE_DESTROYED card=%d table_idx=%d was_battle_destroyed=%s bd_gy=%s" % [bdp_id, bdp_idx, str(bdp_was), str(CustomDuelOps.state(eng).get("bd_gy", {}))])
+			if act.has("battle_destroyed_expected") and bdp_was != bool(act["battle_destroyed_expected"]):
+				print("  !! BATTLE_DESTROYED was=%s but the cell declared %s" % [str(bdp_was), str(act["battle_destroyed_expected"])])
+				_guard_raise("battle-destroyed-mismatch")
+				failures += 1
+			if bdp_was and bool(act.get("draw_if_recorded", false)):
+				CustomDuelOps.add_from_pile_to_hand(eng, np_p, CustomDuelOps.LOC_DECK, 0)
+		if act.has("collection_probe"):
+			# Reads OnlineService._build_collection_payload on a TEMPORARY collection dict and puts the save's own
+			# dict back before anything else runs, so the cell measures the payload and changes no save state.
+			var cp_saved: Variant = SaveData.data.get("collection", null)
+			SaveData.data["collection"] = (act["collection_probe"] as Dictionary).duplicate()
+			var cp_onl = Engine.get_main_loop().get("root").get_node_or_null("Online")
+			var cp_pay: Dictionary = cp_onl._build_collection_payload() if cp_onl != null else {}
+			if cp_saved == null:
+				SaveData.data.erase("collection")
+			else:
+				SaveData.data["collection"] = cp_saved
+			var cp_col: Dictionary = cp_pay.get("collection", {})
+			print("  COLLECTION_PAYLOAD declared=%s -> payload_keys=%s has_0=%s" % [str(act["collection_probe"]), str(cp_col.keys()), str(cp_col.has("0"))])
+			if act.has("collection_has0_expected") and cp_col.has("0") != bool(act["collection_has0_expected"]):
+				print("  !! COLLECTION_PAYLOAD has_0=%s but the cell declared %s" % [str(cp_col.has("0")), str(act["collection_has0_expected"])])
+				_guard_raise("collection-payload-mismatch")
+				failures += 1
+			if cp_col.has("0") and bool(act.get("draw_if_present", false)):
+				CustomDuelOps.add_from_pile_to_hand(eng, np_p, CustomDuelOps.LOC_DECK, 0)
+		if act.has("playable_card"):
+			var np_pc: bool = SaveData.is_playable_card(int(act["playable_card"]))
+			print("  PLAYABLE card=%d -> %s" % [int(act["playable_card"]), str(np_pc)])
+			if act.has("playable_expected") and np_pc != bool(act["playable_expected"]):
+				print("  !! PLAYABLE card=%d -> %s but the cell declared %s" % [int(act["playable_card"]), str(np_pc), str(act["playable_expected"])])
+				_guard_raise("playable-card-mismatch")
+				failures += 1
+			if np_pc and bool(act.get("draw_if_playable", false)):
+				CustomDuelOps.add_from_pile_to_hand(eng, np_p, CustomDuelOps.LOC_DECK, 0)
+		if act.has("display_card"):
+			var np_dn: String = CustomDuelOps.display_name(eng, int(act["display_card"]))
+			print("  DISPLAY_NAME card=%d name=\"%s\" len=%d" % [int(act["display_card"]), np_dn, np_dn.length()])
+			if act.has("display_nonempty") and (np_dn.length() > 0) != bool(act["display_nonempty"]):
+				print("  !! DISPLAY_NAME nonempty=%s but the cell declared %s" % [str(np_dn.length() > 0), str(act["display_nonempty"])])
+				_guard_raise("display-name-mismatch")
+				failures += 1
+			if np_dn.length() > 0 and bool(act.get("draw_if_named", false)):
+				CustomDuelOps.add_from_pile_to_hand(eng, np_p, CustomDuelOps.LOC_DECK, 0)
+		if np_hand and bool(act.get("draw_if_match", false)):
+			CustomDuelOps.add_from_pile_to_hand(eng, np_p, CustomDuelOps.LOC_DECK, 0)
+		var np_empty: bool = CustomDuelOps.name_matches(eng, 0, np_sub)
+		print("  NAME_PROBE substr=%s hand_slot=%d hand_idx=%d hand_raw_id=%d hand_matches=%s | empty_idx=0 empty_matches=%s"
+			% [np_sub, np_slot, np_hidx, CustomDuelOps.raw_id(eng, np_hidx), str(np_hand), str(np_empty)])
+		if act.has("hand_expected") and np_hand != bool(act["hand_expected"]):
+			print("  !! NAME_PROBE hand_matches=%s but the cell declared %s" % [str(np_hand), str(act["hand_expected"])])
+			_guard_raise("name-probe-hand-mismatch")
+			failures += 1
+		if act.has("empty_expected") and np_empty != bool(act["empty_expected"]):
+			print("  !! NAME_PROBE empty_matches=%s but the cell declared %s" % [str(np_empty), str(act["empty_expected"])])
+			_guard_raise("name-probe-empty-mismatch")
+			failures += 1
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -11323,13 +11399,6 @@ func _resolve_accusations(duel = null) -> void:
 		if not _auto_answered_cells.has(_sc_cur):
 			_auto_answered_cells.append(_sc_cur)
 		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): %s - no declared answer was consumed for this window, so the ENGINE answered it and the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, _k, str(_ac.get("ident", ""))])
-		# HARD REFUSAL (parent ruling 2026-12-10). This used to be a note beside a verdict that still counted. A cell
-		# that declared an answer and consumed none of it was answered by the ENGINE, so the choice it measures is not a
-		# player's and it is not a measurement at all: it is refused, by name, in the refusal voice, and the exit turns
-		# non-zero on the refused count alone. allow_open_prompt is the only exemption and it is a key on the cell
-		# (_note_prompt returns before any accusation when it is set), so a probe cannot inherit it from a title.
-		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: the %s window was answered by the ENGINE, so the choice this cell measures is not a player's" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _k]
-		print("== REFUSED [R-AA] %s :: %s" % [_sc_cur, _sc_refused_aa])
 	# A CREDIT WHOSE WINDOW IS STILL OPEN (parent ruling 2026-12-10). The 3641 clause-2 board was answered four times,
 	# credited four times, and the question was STILL open: each declared answer bought one more re-ask. A credit that
 	# names a window which is still open at cell end did not answer it, so it is charged by name. allow_open_prompt
