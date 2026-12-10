@@ -3256,7 +3256,11 @@ func _run() -> void:
 			for _ai_st in (_ai_ad.get("steps", []) if typeof(_ai_ad.get("steps")) == TYPE_ARRAY else []):
 				if typeof(_ai_st) == TYPE_DICTIONARY:
 					var _ai_sd: Dictionary = _ai_st
-					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate"):
+					# A STEP DECLARES TOO (2026-12-11). This list used to name only the array forms, so a cell that owns its
+					# windows through a step's dlg_ans/list_ans/picks was labelled AUTO_ANSWER 0 IMPLICIT while the credit log
+					# showed its own declaration deciding every window (3280 pair: four credits, all keyed dlg_ans, and the
+					# port answered nothing). The keys here are the step's declaration, not the array's.
+					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans") or _ai_sd.has("picks"):
 						_ai_declared = true
 		if not _ai_declared and _dlg_seen > 0:
 			# The audit line: this cell declared no answers/list_picks, so auto_answer was 0 and the port answered every
