@@ -1251,9 +1251,9 @@ static func count_st(duel, p: int, include_field := false) -> int:
 
 ## The Seal of Orichalcos (3915), clause 5: "You cannot Special Summon monsters from your Extra Deck." (Arabic: "لا يمكنك
 ## استدعاء وحوش بشكل خاص من مجموعتك الإضافية"). It is the controller's OWN Extra Deck (the fusion pile of player p), any monster,
-## any route, so the test is the summoner's side only; the opponent's Seal does not lock p. Skill Drain-style negation turns it off.
+## any route, so the test is the summoner's side only; the opponent's Seal does not lock p.
 static func extra_deck_locked(duel, p: int) -> bool:
-	return not is_skill_drain_active(duel) and has_faceup_id(duel, p & 1, ORICHALCOS_ID)
+	return has_faceup_id(duel, p & 1, ORICHALCOS_ID)
 
 
 static func has_faceup_id(duel, p: int, cid: int) -> bool:
@@ -2587,8 +2587,6 @@ static func orichalcos_destroy_protect(duel, p: int, z: int) -> bool:
 		return false
 	var idx: int = zone_idx(duel, p, z)
 	if idx == 0 or raw_id(duel, idx) != ORICHALCOS_ID or not is_face_up(duel, p, z):
-		return false
-	if is_skill_drain_active(duel):
 		return false
 	if not can_hopt(duel, p, ORICHALCOS_ID):
 		return false
@@ -4210,7 +4208,7 @@ static func _fiend_skull_on_target(duel, target_p: int, target_z: int) -> void:
 ## Card." Not optional, any player's Spell, but never this Rod itself.
 static func _rod_of_silence_on_target(duel, target_p: int, target_z: int) -> void:
 	target_p &= 1
-	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+	if target_z < 0 or target_z >= 5:
 		return
 	var st: Dictionary = state(duel)
 	if str(st.get("effect_source", "")) != "spell" or not equipped_with(duel, target_p, target_z, 3081):

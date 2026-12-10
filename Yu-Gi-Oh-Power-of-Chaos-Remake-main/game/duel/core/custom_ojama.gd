@@ -168,7 +168,7 @@ static func _add_from_deck(duel, p: int, left: int, added: int) -> void:
 static func ojamagic_sent_to_gy(duel, p: int, from_loc: int) -> void:
 	if from_loc != CustomDuelOps.LOC_HAND and from_loc != CustomDuelOps.LOC_FIELD_ST and from_loc != CustomDuelOps.LOC_FIELD_SPELL and from_loc != CustomDuelOps.LOC_FIELD_MONSTER:
 		return
-	if CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
+	if CustomDuelOps.net_remote_owner(duel, p):
 		return
 	var added := 0
 	for want in [GREEN, YELLOW, BLACK]:

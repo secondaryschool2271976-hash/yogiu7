@@ -396,8 +396,6 @@ static func shielded(duel, def_p: int, def_z: int) -> bool:
 ## King's Sarcophagus protection used by destroy_zone: a face-up Horus monster cannot be destroyed by a card effect that does not
 ## target it while its controller has King's Sarcophagus face-up.
 static func ks_protects(duel, p: int, z: int) -> bool:
-	if CustomDuelOps.is_skill_drain_active(duel):
-		return false
 	var src: String = str(CustomDuelOps.state(duel).get("effect_source", ""))
 	if int(CustomDuelOps.state(duel).get("effect_source_p", -1)) < 0 and src == "":
 		return false # not an effect (rules destruction)
@@ -673,8 +671,6 @@ static func _sun_god_effect(duel, p: int) -> void:
 
 ## (2) "Monsters, except 'The Winged Dragon of Ra', cannot attack the turn they are Special Summoned."
 static func blocks_attack(duel, p: int, z: int) -> bool:
-	if CustomDuelOps.is_skill_drain_active(duel):
-		return false
 	if not (CustomDuelOps.has_faceup_id(duel, 0, SUN_GOD) or CustomDuelOps.has_faceup_id(duel, 1, SUN_GOD)):
 		return false
 	var idx: int = CustomDuelOps.zone_idx(duel, p & 1, z)

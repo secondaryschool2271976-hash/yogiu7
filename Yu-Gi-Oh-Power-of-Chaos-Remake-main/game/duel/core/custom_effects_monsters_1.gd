@@ -3536,7 +3536,7 @@ static func _millennium_st_summon(duel, p: int, cid: int, z: int) -> void:
 ## Own once-per-turn (hopt slot 1). Called from CustomCardEffects.on_chain_link_added.
 static func on_millennium_chain(duel, last_p: int) -> void:
 	var rp: int = 1 - last_p
-	if CustomDuelOps.is_skill_drain_active(duel) or CustomDuelOps.free_monster_zone(duel, rp) < 0:
+	if CustomDuelOps.free_monster_zone(duel, rp) < 0:
 		return
 	for cid in [2578, 2601]:
 		for zz in range(5, 10):
