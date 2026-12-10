@@ -442,8 +442,7 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 					for dk in darks:
 						labels0.append(CustomDuelOps.card_name(duel, duel.cards.id_of(dk)))
 						tokens0.append(duel.cards.id_of(dk))
-					print("ABYSS picker: ", labels0)
-					CustomDuelOps.ask_pick(duel, pl, "Contract with the Abyss", labels0, tokens0, func(v: int) -> void:
+					CustomDuelOps.ask_pick(duel, pl, CustomDuelOps.lang_text("عقد مع الهاوية", "Contrato con el Abismo", "Contract with the Abyss"), labels0, tokens0, func(v: int) -> void:
 						duel.ritual_choice_id = int(v)
 						duel.ritual_choice_pending = false
 					)
