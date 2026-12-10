@@ -9,6 +9,15 @@ const ClassicPile = preload("res://scenes/duel/classic_pile.gd")
 ## Presentación determinista: consume eventos, sin escribir memoria ni usar el RNG del duelo.
 ## El dueño avanza este reloj y detiene el motor mientras haya una secuencia activa.
 const SIZE := DuelGeometry.FIELD_SIZE
+## Pick mark (2026-12-10): after an Activate pick the board shows nothing for 11 of the 17 frames
+## between the pick and the effect starting (four gaps, 2+3+4+2 = 0.367 s at 30 Hz; 1.18 s of rig wall
+## time between the flight ending and the effect). This keeps the picked card outlined for that window.
+## It does not make the engine faster: the frame count of the window is unchanged.
+const PICK_MARK_MS := 6000
+var _pick_mark_center := Vector2.ZERO
+var _pick_mark_size := SIZE
+var _pick_mark_until := 0
+var _pick_mark_armed := false
 ## Capa del retrato de reaccion, sobre las cifras de dano (capa 100 en duel_basic_effects).
 const PORTRAIT_Z := 110
 var game: String
@@ -137,6 +146,67 @@ static func clock_scale_for(online: bool, fast: bool, active_mode: String, pendi
 ## so a draw is paced by ANIM_SLOW like every other move, which is what the player had in 1.4.1.
 static func _flip_like(item: Dictionary) -> bool:
 	return String(item.get("mode", "")) == "flip"
+
+
+## Called by the pointer the moment the player commits an Activate pick. Anchors on the hand card
+## under the tap; _tick_pick_mark moves the outline to the field zone when the flight starts.
+func pick_mark(point: Vector2) -> void:
+	var duel = _duel_ref
+	var found := false
+	if duel != null:
+		for p in 2:
+			var count := int(duel.m.u8(DuelMem.pl(p) + 2))
+			for i in count:
+				var pos: Vector2 = hand(p, i, count)
+				if pos.distance_to(point) <= 60.0:
+					_pick_mark_center = pos
+					_pick_mark_size = DuelGeometry.HAND_SIZE
+					found = true
+					break
+			if found: break
+	if not found:
+		_pick_mark_center = point
+		_pick_mark_size = DuelGeometry.HAND_SIZE
+	_pick_mark_until = Time.get_ticks_msec() + PICK_MARK_MS
+	_pick_mark_armed = true
+
+
+## Hard clear: the mark never outlives PICK_MARK_MS, so a missing card_effect (disconnect, cancel,
+## error) cannot leave a card highlighted forever. The deadline is a bound, not a schedule: it has to
+## be well clear of the real window (0.57 s at 30 Hz) because a slow renderer stretches that window.
+func _tick_pick_mark() -> void:
+	if not _pick_mark_armed:
+		return
+	var mode := String(active.get("mode", ""))
+	if mode in ["card_effect", "multi", "card_effect_special"] or Time.get_ticks_msec() >= _pick_mark_until:
+		_pick_mark_armed = false
+		return
+	# The flight itself keeps the outline on the hand slot (measured: the card is visibly flying, so the
+	# slot is not "unmarked"); when the destination zone is known the outline moves onto the card there.
+	if mode == "move":
+		var dst: Array = active.get("dst", [])
+		if dst.size() >= 2 and int(dst[1]) < 11:
+			var np: Vector2 = zone(int(dst[0]), int(dst[1]))
+			if np.distance_to(_pick_mark_center) > 1.0:
+				_pick_mark_center = np
+				_pick_mark_size = SIZE
+
+
+## Drawn last in the frame so the outline sits on top of the cards. The presentation clears every
+## child each frame (_render -> _clear), so this is rebuilt per frame and never held.
+func _render_pick_mark() -> void:
+	if not _pick_mark_armed:
+		return
+	var line := Line2D.new()
+	line.width = 4.0
+	line.default_color = Color(1.0, 0.82, 0.2, 0.95)
+	line.closed = true
+	line.antialiased = true
+	line.z_index = PORTRAIT_Z + 1
+	var half: Vector2 = _pick_mark_size / 2.0 + Vector2(4.0, 4.0)
+	var c := _pick_mark_center
+	line.points = PackedVector2Array([c + Vector2(-half.x, -half.y), c + Vector2(half.x, -half.y), c + Vector2(half.x, half.y), c + Vector2(-half.x, half.y)])
+	add_child(line)
 
 
 func set_online_pacing(on: bool) -> void:
@@ -1396,6 +1466,7 @@ func advance(delta: float) -> void:
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
 	var clock_scale: float = clock_scale_for(net_online, net_fast, String(active.get("mode", "")), "" if pending.is_empty() else String(pending[0].get("mode", "")), _flip_like(active))
+	_tick_pick_mark()
 	_clock += NativeClock.ticks(maxf(delta, 0)) * clock_scale
 	var stepped := false
 	while _clock >= 1 and (not active.is_empty() or not pending.is_empty() or not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0 or _shade_moving() or _chains_busy()):
@@ -2186,6 +2257,7 @@ static func _rotation_between(source: float, target: float, counter: int) -> flo
 
 func _render_frame() -> void:
 	_render()
+	_render_pick_mark()
 	_draw_pointer = pointer
 	if not NativeClock.interpolate: return
 	_draw_game_tick = Game.native_tick

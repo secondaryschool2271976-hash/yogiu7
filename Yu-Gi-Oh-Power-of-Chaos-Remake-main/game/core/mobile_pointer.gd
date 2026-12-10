@@ -792,6 +792,9 @@ func _execute_action(action: int, point: Vector2) -> void:
 	_executing_card_action = true
 	_move_mouse(point)
 	var d = Game._screen._duel
+	# Activate (4): keep the picked card marked while the engine catches up. Presentation only.
+	if action == 4 and Game._screen.get("_visual") != null:
+		Game._screen._visual.pick_mark(point)
 	if action == 9 and (d.m.u16(0xa1340a) & (1 << 8)) == 0 and int(d.cursor_action) != 9:
 		await get_tree().create_timer(1.5 / NativeClock.HZ).timeout
 		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
