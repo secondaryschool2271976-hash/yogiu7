@@ -1,0 +1,181 @@
+{
+ "scenarios": [
+  {
+   "name": "NATIVE-SS GREEN: Monster Reborn targets The Winged Dragon of Ra (2501) in the GY - the summon is refused and Ra stays in the GY",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2501": true,
+    "p0.grave.has:1008": true
+   },
+   "note": "GREEN arm. The card text of 2501 is 'Cannot be Special Summoned', so Monster Reborn may not revive it and the card stays where it was (the GY). field.0 == 0 is the refusal; grave.has:2501 is 'the card stayed'; grave.has:1008 is that Monster Reborn itself still resolved and went to the GY, so a refusal cannot be mistaken for an activation that never happened."
+  },
+  {
+   "name": "NATIVE-SS CONTROL: the same board with a card that CAN be Special Summoned - Monster Reborn still revives it",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:2555": false,
+    "p0.grave.has:1008": true
+   },
+   "note": "CONTROL arm. 2555 Elemental HERO Avian carries no summoning condition, so the refusal in the green arm is not simply a broken Monster Reborn: same card, same board shape, same steps, and the summon lands."
+  },
+  {
+   "name": "NATIVE-SS EXCEPTION: Millennium Revelation's turn (reborn_ra_turn) - Ra IS summoned, the card text names its own way in",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2501,
+    "p0.grave.has:2501": false
+   },
+   "set_pflags": [
+    {
+     "reborn_ra_turn": 1
+    },
+    {}
+   ],
+   "note": "EXCEPTION arm, the neighbour that must NOT be broken. Millennium Revelation (2610) effect 2 sets reborn_ra_turn and the game supports reviving Ra with Monster Reborn that turn (reborn_ra.json, mr2610_reborn_chain.json cell 0). The gate reads can_reborn_ra, the same predicate the 0x3f0 target filter reads, so this summon still lands."
+  },
+  {
+   "name": "NATIVE-SS NEIGHBOUR (floor set, qualified): 2687 may be Special Summoned, but not out of the GY - refused from the GY",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2687
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2687": true,
+    "p0.grave.has:1008": true
+   },
+   "note": "NEIGHBOUR arm: the qualified set SS_GY_FORBIDDEN_IDS is loc-sensitive, so the same gate that refuses 2501 everywhere refuses 2687 only out of the GY. A gate that merged the two sets would also refuse 2687 from the hand, which the card allows; this cell is what would catch that."
+  }
+ ]
+}

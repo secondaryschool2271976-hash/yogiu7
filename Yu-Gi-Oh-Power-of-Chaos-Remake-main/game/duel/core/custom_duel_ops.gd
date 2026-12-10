@@ -3593,6 +3593,45 @@ static func ss_intrinsic_refuses(cid: int, loc: int) -> bool:
 	return false
 
 
+## The same question asked on the NATIVE Special Summon route (0x71, duel_port_a f405d10), which does not pass through
+## special_summon_from_pile and so never reached ss_intrinsic_refuses: measured 2026-12-10, Monster Reborn (1008)
+## revived The Winged Dragon of Ra (2501) there while the pile route refused the same summon.
+## One exception belongs to the route and not to the primitive, because it is the card's own text naming its way in:
+## Millennium Revelation (2610) effect 2 sets reborn_ra_turn and Monster Reborn may revive Ra that turn. can_reborn_ra
+## already answers exactly that, and the 0x3f0 target filter already reads it, so this reads the same predicate rather
+## than a second copy of the rule. Nothing else is excepted here: a card whose text names its own summon route is
+## ss_route_ok's question, and no such card is in SS_FORBIDDEN_IDS.
+static func ss_intrinsic_refuses_native(duel, cid: int, loc: int, owner_p: int) -> bool:
+	if not ss_intrinsic_refuses(cid, loc):
+		return false
+	if can_reborn_ra(duel, owner_p, cid):
+		return false
+	return true
+
+
+## Put a card that a route has already taken OUT of its pile (a limbo entry, not a pile slot) back into the pile it
+## came from. The native Special Summon route takes the target out of the pile while the effect resolves and only
+## then issues 0x71, so a gate at 0x71 that merely stopped the placement would strand the card in no zone at all
+## (measured 2026-12-10: GY 1 -> 0 with the field still empty). The card text asks for the card to stay where it
+## was, so the refusal puts it back instead of dropping it. Same two primitives move_pile_card uses for a put.
+static func put_limbo_entry_back(duel, p: int, loc: int, entry_addr: int) -> void:
+	p &= 1
+	if is_joey(duel):
+		duel.f5708d0(p, loc, 0, entry_addr)
+		return
+	match loc:
+		LOC_HAND:
+			duel.f544c50(p, entry_addr)
+		LOC_DECK:
+			duel.f542520(p, entry_addr)
+		LOC_BANISH:
+			duel.f5443a0(entry_addr)
+		_:
+			# GY, and the default: the card's owner comes from bit 12 of the entry, so an opponent's monster goes
+			# back to the opponent's Graveyard, which is where Monster Reborn took it from.
+			duel.f544300(entry_addr)
+
+
 ## --- "cannot Special Summon" locks, enforced where the card actually enters the field -------------------------
 ## Measured 2026-12-08: every lock was read only in CustomCardEffects.can_special_summon, and the path a card takes
 ## when its own effect summons something does not pass through it, so 3622 Destiny HERO - Malicious summoned itself

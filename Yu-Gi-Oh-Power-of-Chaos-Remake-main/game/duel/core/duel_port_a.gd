@@ -646,6 +646,18 @@ func f405d10() -> int:
 	var dst := a >> 12
 	var entry := (cmd_c() << 16) | cmd_b()
 	entry = entry ^ ((f401ad0(cmd_b() & 0xfff) ^ entry) & 0xfff)
+	# THE GATE, and this handler is the route: 0x71 is how the engine's own card effects perform a Special Summon,
+	# so one check here answers for every card that issues one instead of one check per card. a & 15 is the source
+	# pile (decoded for ss_src_loc two lines down), and the card's own text decides whether it may be Special
+	# Summoned from that pile at all: Monster Reborn (1008) revived The Winged Dragon of Ra (2501) here while the
+	# pile route refused the same summon (measured 2026-12-10). A refusal leaves the card where it was, which is
+	# what the card text asks for, and it must land BEFORE the step machine presents or places anything.
+	if CustomDuelOps.ss_intrinsic_refuses_native(self, f401a70(entry & 0xfff), a & 15, p):
+		var back := m.local(4)
+		m.set_u32(back, entry)
+		CustomDuelOps.put_limbo_entry_back(self, (entry >> 12) & 1, a & 15, back)
+		finish()
+		return 0
 	var s := step()
 	if s == 0:
 		next_step()
