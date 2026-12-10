@@ -659,6 +659,18 @@ So only two kinds of window can survive an `st_native` act's steps, and neither 
 - a **deferred path**: `after_queue` and `defer_until_grave` are drained by a phase tick and by nothing else, so the
   act option that reaches them is `tick_after`, not a post-act answer pass.
 
+**What `pump_at_end` means, and when a cell with one is quotable (parent ruling 2026-12-10).** A `pump_at_end` above
+zero means ONE WINDOW WAS ANSWERED OUTSIDE THE REGISTRY'S VIEW. It is not by itself a defect in the cell: the registry
+that files windows is fed from `_process`, Godot does not run `_process` inside a `duel.frame` loop, and a prompt raised
+inside the act is therefore answered by the pump and never filed while the act runs. The cell is quotable only when the
+credit lines account for every declared answer and pick against a named window - one `CREDIT answers landed on
+dlg:msg=.../type=...` and one `CREDIT list_picks landed on list:loc=.../mode=...` per declaration. If the credits do not
+account for them, the cell stays unquotable, however green it reads. Measured on 3903 SEC-A (sechste_cells.json): three
+answers landing on `dlg:msg=94/type=0`, `dlg:msg=247/type=6` and `dlg:msg=-1/type=1` ('Activate the effect of Valkyrie
+Sechste?'), one pick landing on `list:loc=-1/mode=1` card 3903 - four declarations, four named windows, nothing surplus -
+and the pump takes the last of them only because the registry never saw it. The fix for that shape is in the instrument,
+not in the cell: the declaration is correct and must not be moved to make the counter read zero.
+
 The other half costs a run before anyone sees it: a step that declares only `dlg_ans` / `list_ans` / `ui_ans` does NOT
 make the prompt interactive. `sa_declared` (`duel_harness.gd:9920` on release/1.4.1 at 34917606) counts SEVEN keys, not
 two - `answers`, `list_picks`, `designate`, `discard_pick`, `declare_picks`, `pick_ids`, `pile_picks` - and with
