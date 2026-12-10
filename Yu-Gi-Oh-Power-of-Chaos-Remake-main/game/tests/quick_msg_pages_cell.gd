@@ -5,9 +5,25 @@ extends Node
 ## bubble, or whether pages need a further line split.
 
 const W := 451.0
-const MAX_H := 198.0   # tallest bubble frame measured in the pack
+## El globo mas alto se MIDE del pack (popup.txt entries 0-2); no hay constante que envejezca.
+## --maxh=N lo sustituye para probar que las aserciones pueden fallar.
 
 var _lbl: RichTextLabel
+var _fails := 0
+
+
+func _arg(name: String, fallback := "") -> String:
+	var prefix := "--%s=" % name
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length())
+	return fallback
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		_fails += 1
+	print("CHECK %s %s" % ["ok  " if ok else "FAIL", label])
 
 
 func _ready() -> void:
@@ -41,7 +57,12 @@ func _lines(text: String) -> Array:
 func _run() -> void:
 	var dlg: Variant = Assets.dialog_texts()
 	var arr: Array = dlg if dlg is Array else []
-	print("dialogs=%d label_w=%.0f max_bubble_h=%.0f" % [arr.size(), W, MAX_H])
+	var max_h := float(_arg("maxh", "0"))
+	if max_h <= 0.0:
+		var popup: Layout = Assets.layout("joey/tutorial/popup.txt")
+		for i in 3:
+			max_h = maxf(max_h, Assets.texture_size("joey/tutorial/" + popup.resource(i)).y)
+	print("dialogs=%d label_w=%.0f max_bubble_h=%.0f (measured from the pack, or --maxh)" % [arr.size(), W, max_h])
 	var worst := 0.0
 	var worst_id := -1
 	var over := 0
@@ -63,7 +84,7 @@ func _run() -> void:
 			if h > msg_max:
 				msg_max = h
 			line_dist[ln] = int(line_dist.get(ln, 0)) + 1
-		if msg_max > MAX_H:
+		if msg_max > max_h:
 			over += 1
 			if over_ids.size() < 12:
 				over_ids.append(id)
@@ -78,6 +99,19 @@ func _run() -> void:
 	print("pages_over_max_h=%d of %d multi_page_msgs=%d worst_h=%.0f worst_id=%d" % [over, arr.size(), multi, worst, worst_id])
 	print("over_ids=%s" % str(over_ids))
 	print("line_count_histogram=%s" % dist)
+	# Aserciones sobre PROPIEDADES, no sobre lecturas: ninguna pagina mas alta que el globo mas alto,
+	# la pagina mas alta del pack por debajo del globo, y 4205 partido en sus cinco paginas. Las
+	# alturas se imprimen como observacion y no se fijan: un numero medido no es un valor esperado, y
+	# fijarlo se rompe la primera vez que alguien anade un dialogo.
+	_check(over == 0, "no page of any dialog is taller than the tallest bubble (%d over of %d)" % [over, arr.size()])
+	_check(worst <= max_h, "the tallest page in the pack (%.0f px) is not taller than the tallest bubble (%.0f px)" % [worst, max_h])
+	var parts_4205: PackedStringArray = str(arr[4205]).split("<HR>", false)
+	var tallest_4205 := 0.0
+	for p in parts_4205:
+		tallest_4205 = maxf(tallest_4205, float(_lines(_fmt(p))[1]))
+	print("id=4205 parts=%d tallest=%.0f (observed, not asserted)" % [parts_4205.size(), tallest_4205])
+	_check(parts_4205.size() == 5, "4205 splits into five pages")
+	print("CELL RESULT: %s (%d failed)" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	# One measured example, page by page.
 	for id in [4205, 4236, 4206]:
 		var parts: PackedStringArray = str(arr[id]).split("<HR>", false)
@@ -86,4 +120,4 @@ func _run() -> void:
 			var r := _lines(_fmt(p))
 			s += " [lines=%d h=%.0f]" % [int(r[0]), float(r[1])]
 		print(s)
-	get_tree().quit(0)
+	get_tree().quit(1 if _fails > 0 else 0)
