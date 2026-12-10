@@ -4312,7 +4312,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 							CustomDuelOps.shuffle_deck(duel, p))
 				# The text says "you can": the player is offered the add, not handed it. The CPU/net/replay path has no
 				# local choice, and ask_or_queue runs the body there, so those arms are unchanged.
-				CustomDuelOps.optional_effect(duel, p, 3187, sm_add)
+				# The card is in the Graveyard and no candidate is in the Deck: opening the "activate?" window here
+				# is a dead dialog the player has to dismiss. The predicate is the same one the add uses.
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, sm_flt, false) >= 0:
+					CustomDuelOps.optional_effect(duel, p, 3187, sm_add)
 		3269: # Elemental HERO Flash: only the battle-destroyed copy that actually reaches its owner's GY.
 			if by_battle and not destruction.is_empty():
 				destruction["on_gy"] = func(rec: Dictionary) -> void: _flash_offer(duel, rec)

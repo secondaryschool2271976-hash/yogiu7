@@ -151,10 +151,51 @@
     "p0.dlgseen": 0,
     "p0.hand.has:2555": false,
     "p0.deck.has:2555": true
+   }
+  },
+  {
+   "name": "3187 sent to the GY with no legal HERO monster left in the Deck: the send happens and no prompt opens",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 0,
+      "frames": 90,
+      "dlg_ans": 1
+     }
+    ],
+    "auto_answer": -1
    },
-   "answers": [
-    1
-   ]
+   "expect": {
+    "p0.grave.has:3187": true,
+    "p0.dlgseen": 0,
+    "p0.hand.has:2000": false,
+    "p0.deck.has:2000": true
+   }
   }
  ]
 }
