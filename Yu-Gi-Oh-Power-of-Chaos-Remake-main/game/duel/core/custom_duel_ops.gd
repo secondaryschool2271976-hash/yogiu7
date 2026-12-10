@@ -3359,6 +3359,11 @@ static func ss_lock_refuses(duel, p: int, cid: int) -> bool:
 		if kind == "machine":
 			var mi: int = card_idx(duel, cid)
 			return mi == 0 or monster_race(duel, mi) != 7
+		if kind == "dark_hero":
+			# "except DARK "HERO" monsters" (3208 Destiny HERO - Doom Overlord): the exception is an attribute AND a name,
+			# so both are read - prop_of for the attribute (bits 29-31) and the printed name for "HERO".
+			var dhi: int = card_idx(duel, cid)
+			return dhi == 0 or ((prop_of(duel, dhi) >> 29) & 7) != 2 or not name_matches(duel, dhi, "hero")
 		if kind == "heroic" or kind == "hero":
 			var hi: int = card_idx(duel, cid)
 			return hi == 0 or not name_matches(duel, hi, kind)

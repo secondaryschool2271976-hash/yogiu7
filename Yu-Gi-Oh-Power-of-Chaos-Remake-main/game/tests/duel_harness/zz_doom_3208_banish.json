@@ -1,0 +1,91 @@
+{
+ "scenarios": [
+  {
+   "name": "3208 Destiny HERO - Doom Overlord CLAIM clause 1: Normal Summoned while the opponent controls one monster, the optional effect banishes that monster, so it leaves the opponent's field and sits in their banishment.",
+   "note": "Printed text (db.ygoprodeck.com cardinfo.php?id=62542673, verbatim in assets/cards/extra_cards.json internal_id 3208): 'If this card is Normal or Special Summoned: You can target 1 monster your opponent controls; banish it until the next Standby Phase. ... You can only use each effect of \"Destiny HERO - Doom Overlord\" once per turn.' Only one opponent monster is on the board, so the target choice has one candidate. p1.banish.count is 0 before this cell and 1 after, and p1.field.0 going to 0 is the other half: a cell that only counted the banishment would pass on a copy that left the field some other way. The return at the opponent's next Standby Phase is NOT measured here - see the note on the control cell. Action 0 is the Normal Summon in the core hand action (action 1 is not a summon).",
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3208
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3208,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "pile_card": 3208
+   },
+   "expect": {
+    "p0.field.0": 3208,
+    "p1.field.0": 0,
+    "p1.banish.count": 1
+   }
+  },
+  {
+   "name": "3208 Destiny HERO - Doom Overlord CONTROL clause 1: the same summon and the same board with the once-per-turn use already spent (hopt_seed) banishes nothing.",
+   "note": "Only difference from the claim cell is hopt_seed [[0,3208]]: same hand, same opponent monster, same act. If the monster still leaves the field here, the once-per-turn limit is not being consulted and the claim cell proves nothing about it. No answers are declared on this cell: with the limit spent the arm raises no prompt at all, and an answer nothing uses is a PUMP GAP rather than a measurement. The delayed return is unmeasured in both cells: it fires in the opponent's next Standby Phase, which this act does not run.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3208
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2559
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     3208
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3208,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "pile_card": 3208
+   },
+   "expect": {
+    "p0.field.0": 3208,
+    "p1.field.0": 2555,
+    "p1.banish.count": 0
+   }
+  }
+ ]
+}

@@ -43818,6 +43818,48 @@
    "frame_type": "fusion",
    "card_shape": "fusion",
    "custom_effect": false
+  },
+  {
+   "index": 2047,
+   "internal_id": 3208,
+   "password": "62542673",
+   "ara_source": "translation from English; no official Arabic printing found",
+   "names": {
+    "eng": "Destiny HERO - Doom Overlord",
+    "ara": "بطل المصير - سيد الهلاك"
+   },
+   "descriptions": {
+    "eng": "If this card is Normal or Special Summoned: You can target 1 monster your opponent controls; banish it until the next Standby Phase. You can send 1 \"Destiny HERO\" monster from your Deck to the GY; add 1 \"Clock Tower Prison\" or \"Dark City at Midnight\" from your Deck or GY to your hand, also you cannot Special Summon for the rest of this turn, except DARK \"HERO\" monsters. You can only use each effect of \"Destiny HERO - Doom Overlord\" once per turn.",
+    "ara": "إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: يمكنك استهداف وحش واحد يتحكم به خصمك؛ انفه حتى مرحلة الوقوف التالية. يمكنك إرسال وحش \"بطل المصير\" واحد من مجموعتك إلى المقبرة؛ أضف بطاقة \"سجن برج الساعة\" أو \"المدينة المظلمة في منتصف الليل\" واحدة من مجموعتك أو مقبرتك إلى يدك، أيضا لا يمكنك الاستدعاء الخاص لبقية هذا الدور، باستثناء وحوش \"بطل\" المظلمة. يمكنك استخدام كل تأثير من تأثيرات \"بطل المصير - سيد الهلاك\" مرة واحدة فقط في الدور."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 0,
+   "image": null,
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 600,
+   "defense": 800,
+   "level": 3,
+   "attribute": "dark",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 1190426704,
+   "subcategory": "normal",
+   "monster_kind": "effect",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false
   }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
