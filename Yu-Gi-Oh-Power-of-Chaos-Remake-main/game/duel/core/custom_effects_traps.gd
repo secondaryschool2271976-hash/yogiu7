@@ -1440,8 +1440,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if hc > 0:
 				var r: int = (CustomDuelOps.custom_rand(duel) % hc) if duel.rng != null else (randi() % hc)
 				var idx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, r)
-				if CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, r, p)
+				# "If the opponent's randomly chosen monster is Tsukuyomi ... that monster is sent to the Graveyard
+				# without being Special Summoned." is_monster and a free zone are not summon legality: the card's own
+				# text decides that, so the resolve asks the primitive BEFORE it summons and sends the card to the GY
+				# when it refuses. A summon the pile route declines for any other reason is treated the same way,
+				# which is what the card text says to do.
+				var legal: bool = CustomDuelOps.is_monster(duel, idx) \
+						and CustomDuelOps.free_monster_zone(duel, p) >= 0 \
+						and not CustomDuelOps.ss_intrinsic_refuses(CustomDuelOps.raw_id(duel, idx), CustomDuelOps.LOC_HAND)
+				if legal and CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, r, p) >= 0:
+					pass
 				else:
 					CustomDuelOps.discard_hand_slot(duel, p, r, 1)
 			return true

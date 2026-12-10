@@ -3564,6 +3564,35 @@ static func ss_route_ok(duel, cid: int) -> bool:
 	return int(state(duel).get("yubel_ss_src", 0)) == src
 
 
+## "Cannot be Special Summoned" is a property of the CARD, not of the route that summons it, so a resolve that asks
+## only "is this a monster" will summon it. Measured on A Hero Emerges (3108), which Special Summoned Tsukuyomi (2675)
+## out of the hand: the card's own text says "that monster is sent to the Graveyard without being Special Summoned".
+##
+## The two sets below are read off the pool this tree ships, not guessed. Every row of
+## `assets/cards/extra_cards.json` whose English description carries "Cannot be Special Summoned." is absolute and is
+## in SS_FORBIDDEN_IDS; the qualified forms are NOT absolute and are kept apart, because a check that refuses them
+## from every pile would refuse a summon the card allows: "Cannot be Special Summoned from the GY" (2687, 2688, 2689,
+## 2691, 2744, 2866) and "from the GY the turn this card was sent to the GY" (3628, conditional, not listed here).
+## Regenerate the absolute set with:
+##   python3 -c "import json;rows=json.load(open('assets/cards/extra_cards.json'))['cards'];print([r['internal_id'] for r in rows if 'Cannot be Special Summoned.' in ((r.get('descriptions') or {}).get('eng') or '')])"
+const SS_FORBIDDEN_IDS := [2501, 2503, 2574, 2581, 2661, 2662, 2663, 2675, 2700, 2703, 2732, 2763, 2885, 3704]
+## Cards that may be Special Summoned, but not out of the Graveyard.
+const SS_GY_FORBIDDEN_IDS := [2687, 2688, 2689, 2691, 2744, 2866]
+
+
+## The primitive a resolve asks instead of copying the test: "may this card be Special Summoned from `loc` at all".
+## It answers the card's own legality and nothing else - player locks are ss_lock_refuses, a named summon route is
+## ss_route_ok, and a full field is free_monster_zone. All four are separate questions and a resolve needs each.
+static func ss_intrinsic_refuses(cid: int, loc: int) -> bool:
+	if cid <= 0:
+		return false
+	if cid in SS_FORBIDDEN_IDS:
+		return true
+	if loc == LOC_GRAVE and cid in SS_GY_FORBIDDEN_IDS:
+		return true
+	return false
+
+
 ## --- "cannot Special Summon" locks, enforced where the card actually enters the field -------------------------
 ## Measured 2026-12-08: every lock was read only in CustomCardEffects.can_special_summon, and the path a card takes
 ## when its own effect summons something does not pass through it, so 3622 Destiny HERO - Malicious summoned itself
@@ -3658,6 +3687,8 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	var cid: int = raw_id(duel, idx)
 	if ss_lock_refuses(duel, target_p, cid):
 		return -1
+	if ss_intrinsic_refuses(cid, loc):
+		return -1  # the card's own text: "Cannot be Special Summoned" (or "from the GY"), whatever the route
 	if not ss_route_ok(duel, cid):
 		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
