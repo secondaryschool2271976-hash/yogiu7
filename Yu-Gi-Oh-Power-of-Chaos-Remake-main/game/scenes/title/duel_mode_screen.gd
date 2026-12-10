@@ -131,6 +131,8 @@ func _read_art() -> void:
 
 ## Removes one row band from a texture (the baked level bar in Joey's art).
 func _cut_row(tex: Texture2D, row_index: int, rows: int) -> Texture2D:
+	if tex == null:
+		return null
 	var img: Image = tex.get_image()
 	if img == null:
 		return tex
@@ -158,7 +160,7 @@ func _rows_top() -> float:
 ## and Kaiba's art carries a footer band under the last row (33 px and 22 px) and it stays visible.
 func _rows_bottom() -> float:
 	var end := _base_rect().position.y + _base_rect().size.y
-	if not _frames.is_empty():
+	if not _frames.is_empty() and _frames[0] != null:
 		end = _glow_pos.y + _frames[0].get_height()
 	# The المستويات and رجوع bands sit in the panel footer. Joey's art has no footer under the last
 	# row, so there the rows stop above the bands instead of running under them.
@@ -171,7 +173,7 @@ func _row_height() -> float:
 
 
 func _row_rect(i: int) -> Rect2:
-	var w: float = _frames[0].get_width() if not _frames.is_empty() else 347.0
+	var w: float = _frames[0].get_width() if not _frames.is_empty() and _frames[0] != null else 347.0
 	return Rect2(Vector2(_glow_pos.x, _rows_top() + _row_height() * i), Vector2(w, _row_height()))
 
 
@@ -439,7 +441,7 @@ func _draw() -> void:
 
 	# 2. The selection glow strip, cut to the selected row, UNDER the plaques: its own row carries
 	# the baked English label, which the Arabic plaque has to cover.
-	if not _frames.is_empty() and _sel < _rows.size():
+	if not _frames.is_empty() and _frames[0] != null and _sel < _rows.size():
 		var frame: Texture2D = _frames[0]
 		# The strip is one band per row, so the band is the frame's own height over the row count;
 		# the row rect says where it goes (Joey's rows are 45.25 px inside a 50 px band).

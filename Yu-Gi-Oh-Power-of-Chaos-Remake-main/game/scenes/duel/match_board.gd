@@ -114,6 +114,8 @@ func _draw() -> void:
 	if not active or _tex.is_empty():
 		return
 	var board := _tex[0]
+	if board == null:
+		return
 	var p := _progress()
 	var center := _shake
 	var d := 0.0
@@ -129,8 +131,9 @@ func _draw() -> void:
 		_marks(top_left, k, i, 1.0)
 	if _state == 1 and _c < 0x20 and (_c & 4) == 0:
 		_marks(top_left, k, duels - 1, 0x40 / 256.0)
-	if p != 0 and outcome >= 1 and outcome <= 3:
-		var label := _tex[outcome + 4 + _extra()]
+	var label_index := outcome + 4 + _extra()
+	if p != 0 and outcome >= 1 and outcome <= 3 and label_index < _tex.size() and _tex[label_index] != null:
+		var label := _tex[label_index]
 		var text_scale := 0x100
 		if p < 0x40:
 			text_scale = 0x180 - (DuelVisualMath.cos_fx((2 * p - 0x80) & 0x1ff) >> 9)
@@ -164,6 +167,10 @@ func _extra() -> int:
 
 
 func _mark(index: int, top_left: Vector2, center: Vector2, k: float, alpha: float) -> void:
+	if index < 0 or index >= _tex.size():
+		return
 	var tex := _tex[index]
+	if tex == null:
+		return
 	var size := tex.get_size() * k
 	draw_texture_rect(tex, Rect2(top_left + center * k - size / 2, size), false, Color(1, 1, 1, alpha))

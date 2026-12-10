@@ -119,10 +119,12 @@ func _draw() -> void:
 		var active := i == _row
 		if active:
 			var marker := _select_on if not _name.has_focus() else _select_off
-			var half := marker.get_width() / 2.0
-			var text_width := _font.get_string_size(_files[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			draw_texture_rect_region(marker, Rect2(_list_rect.position.x + 2, y + 1, half, marker.get_height()), Rect2(0,0,half,marker.get_height()))
-			draw_texture_rect_region(marker, Rect2(_list_rect.position.x + _text_offset + text_width + 2, y + 1, half, marker.get_height()), Rect2(half,0,half,marker.get_height()))
+			# Un cursor de seleccion ausente no se dibuja; la fila y su texto si.
+			if marker != null:
+				var half := marker.get_width() / 2.0
+				var text_width := _font.get_string_size(_files[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+				draw_texture_rect_region(marker, Rect2(_list_rect.position.x + 2, y + 1, half, marker.get_height()), Rect2(0,0,half,marker.get_height()))
+				draw_texture_rect_region(marker, Rect2(_list_rect.position.x + _text_offset + text_width + 2, y + 1, half, marker.get_height()), Rect2(half,0,half,marker.get_height()))
 		draw_string(_font, Vector2(_list_rect.position.x + _text_offset, y + 13), _files[i],
 				HORIZONTAL_ALIGNMENT_LEFT, _list_rect.size.x - _text_offset - 4, 12,
 				_text_selected if active else _text)

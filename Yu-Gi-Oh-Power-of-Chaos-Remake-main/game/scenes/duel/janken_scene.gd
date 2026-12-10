@@ -74,8 +74,12 @@ func _ready() -> void:
 	for i in _layout.items.size():
 		_tex.append(Assets.texture(_dir + _layout.resource(i)))
 	# Init4453c0 / Joey45e670: vtable+0x38 del recurso25.
-	W = _tex[25].get_width()
-	H = _tex[25].get_height()
+	# La tira del ojo (25) da la geometria del carrusel. Si el pack no la trae, la pantalla se
+	# queda con su tamano nominal (200x200, el de siempre) y la tira no se dibuja: un ancho de 0
+	# romperia las divisiones del scroll, y un marco de relleno seria arte falso.
+	if _tex_w(25) > 0:
+		W = _tex_w(25)
+		H = _tex_h(25)
 	_mouse = get_local_mouse_position()
 	add_child(_cursor)
 	_cursor.update(_mouse, false)
@@ -418,6 +422,16 @@ func _cpu_choose() -> void:
 
 # --- ordenes de dibujo ---------------------------------------------------------------------
 
+## Ancho y alto de una ficha, o 0 cuando el pack no la trae. Una ficha ausente se dibuja como
+## ausente: 0 px de alto no ocupa sitio, y no hay marco de relleno.
+func _tex_w(index: int) -> int:
+	return _tex[index].get_width() if index >= 0 and index < _tex.size() and _tex[index] != null else 0
+
+
+func _tex_h(index: int) -> int:
+	return _tex[index].get_height() if index >= 0 and index < _tex.size() and _tex[index] != null else 0
+
+
 func _blit(index: int, pos: Vector2, alpha := 1.0) -> void:
 	_cmds.append(["tex", index, pos, alpha])
 
@@ -426,10 +440,10 @@ func _blit(index: int, pos: Vector2, alpha := 1.0) -> void:
 func _frame_draw() -> void:
 	var slide := 0
 	if _state == 7:
-		slide = (_tex[1].get_height() - Y0) * clampi(_t - 0x80, 0, 0x80) >> 7
-	_blit(0, Vector2(X0, Y0 - _tex[0].get_height()))
-	_blit(1, Vector2(X1, slide - _tex[1].get_height() + Y0))
-	_blit(2, Vector2(X2, Y0 - _tex[2].get_height()))
+		slide = (_tex_h(1) - Y0) * clampi(_t - 0x80, 0, 0x80) >> 7
+	_blit(0, Vector2(X0, Y0 - _tex_h(0)))
+	_blit(1, Vector2(X1, slide - _tex_h(1) + Y0))
+	_blit(2, Vector2(X2, Y0 - _tex_h(2)))
 	_blit(6, Vector2(X0, Y1))
 	_blit(9, Vector2(X2, Y1))
 	_blit(3, Vector2(X0, Y3))
@@ -515,23 +529,20 @@ func _hands_draw(fill: Rect2i) -> void:
 	var clip := Rect2i(X1, Y0, X2 - X1, Y3 - Y0)
 	if v == 0x100:
 		var win_y := 0
-		var mine := _tex[me + int(shown and _result == 1)]
-		_blit(me + int(shown and _result == 1), Vector2(400 - mine.get_width() / 2, Y3 - mine.get_height() + 0x20))
+		_blit(me + int(shown and _result == 1), Vector2(400 - _tex_w(me + int(shown and _result == 1)) / 2, Y3 - _tex_h(me + int(shown and _result == 1)) + 0x20))
 		if _result == 1:
-			win_y = Y3 - mine.get_height() / 2 + 0x20
-		var yugi := _tex[cpu + int(shown and _result == 2)]
-		_cmds.append(["rot", cpu + int(shown and _result == 2), Vector2(400, yugi.get_height() / 2 + Y0 - 0x20), 0x100, Rect2i()])
+			win_y = Y3 - _tex_h(me + int(shown and _result == 1)) / 2 + 0x20
+		_cmds.append(["rot", cpu + int(shown and _result == 2), Vector2(400, _tex_h(cpu + int(shown and _result == 2)) / 2 + Y0 - 0x20), 0x100, Rect2i()])
 		if _result == 2:
-			win_y = yugi.get_height() / 2 + Y0 - 0x20
+			win_y = _tex_h(cpu + int(shown and _result == 2)) / 2 + Y0 - 0x20
 		if shown and win_y != 0:
-			var label := _tex[0x1c]
-			_blit(0x1c, Vector2(400 - label.get_width() / 2, win_y - label.get_height() / 2))
+			_blit(0x1c, Vector2(400 - _tex_w(0x1c) / 2, win_y - _tex_h(0x1c) / 2))
 	elif v > 0x80:
 		var t := v - 0x80
-		var mh := _tex[me].get_height()
+		var mh := _tex_h(me)
 		var mine_angle := 0x80 - v / 2
 		_cmds.append(["rot", me, Vector2(400, Y3 - (t * mh >> 7) + mh / 2 + 0x20), mine_angle, clip])
-		var ch := _tex[cpu].get_height()
+		var ch := _tex_h(cpu)
 		var cpu_angle := 0x180 - v / 2
 		_cmds.append(["rot", cpu, Vector2(400, Y0 + (t * ch >> 7) + ch / 2 - ch - 0x20), cpu_angle, clip])
 
@@ -608,13 +619,16 @@ func _draw() -> void:
 				if tex != null:
 					draw_texture(tex, Vector2(before[2]).lerp(cmd[2], t), Color(1, 1, 1, lerpf(before[3], cmd[3], t)))
 			"rot":
-				var turn := wrapf(float(cmd[3]) - float(before[3]), -256.0, 256.0)
-				_draw_rotated(_tex[cmd[1]], Vector2(before[2]).lerp(cmd[2], t), float(cmd[3]) - turn * (1.0 - t), cmd[4])
+				if _tex[cmd[1]] != null:
+					var turn := wrapf(float(cmd[3]) - float(before[3]), -256.0, 256.0)
+					_draw_rotated(_tex[cmd[1]], Vector2(before[2]).lerp(cmd[2], t), float(cmd[3]) - turn * (1.0 - t), cmd[4])
 			"region":
-				var source: Rect2 = cmd[3]
-				draw_texture_rect_region(_tex[cmd[1]], Rect2(cmd[2], source.size), source)
+				if _tex[cmd[1]] != null:
+					var source: Rect2 = cmd[3]
+					draw_texture_rect_region(_tex[cmd[1]], Rect2(cmd[2], source.size), source)
 			"scaled":
-				NativeJankenRaster.draw_scaled(self, _tex[cmd[1]], NativeBlend.mix(Rect2(before[2]), Rect2(cmd[2]), t))
+				if _tex[cmd[1]] != null:
+					NativeJankenRaster.draw_scaled(self, _tex[cmd[1]], NativeBlend.mix(Rect2(before[2]), Rect2(cmd[2]), t))
 
 
 	NativeJankenRaster.finish(self)
