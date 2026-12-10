@@ -65,12 +65,19 @@ static func unresolved_ids(deck: Dictionary, tables) -> Array:
 	for zone: String in ["main", "fusion", "side"]:
 		for raw: Variant in deck.get(zone, []):
 			var cid := int(raw)
-			if cid <= 0 or cid > 0xffff:
+			# El id 0 ES una carta: Blue-Eyes White Dragon en este paquete. "Sin carta" es un id
+			# negativo, y el valor 0xffff es el centinela de la tabla (card_tables.NOT_FOUND), no un
+			# id. Un `cid <= 0` aqui tiraba cualquier dike que nombrara a Blue-Eyes, entero.
+			if cid < 0 or cid >= 0xffff:
 				if not bad.has(cid):
 					bad.append(cid)
 				continue
 			var idx := int(tables.index_of(cid))
-			if idx == 0 or int(tables.id_of(idx)) != cid:
+			# El centinela de "no hay carta" es NOT_FOUND (0xffff, card_tables.gd), NO el indice 0:
+			# la fila 0 del paquete lleva justo ese 0xffff, asi que 0 nunca es una carta y un
+			# `idx == 0` daba por ausente una carta que si resolviera a la fila 0. La prueba que
+			# vale es la misma de siempre y ya cubre el centinela: que la tabla devuelva ESE MISMO id.
+			if idx < 0 or int(tables.id_of(idx)) != cid:
 				if not bad.has(cid):
 					bad.append(cid)
 	return bad
@@ -86,7 +93,9 @@ static func unplayable_ids(deck: Dictionary, is_playable: Callable) -> Array:
 	for zone: String in ["main", "fusion", "side"]:
 		for raw: Variant in deck.get(zone, []):
 			var cid := int(raw)
-			if cid <= 0:
+			# Id 0 es una carta (Blue-Eyes): solo un id negativo es "sin carta". Con `cid <= 0` la
+			# carta 0 nunca se comprobaba, y el importador la tiraba sin decir nada.
+			if cid < 0:
 				continue
 			if not bool(is_playable.call(cid)):
 				if not bad.has(cid):
@@ -130,9 +139,16 @@ static func deck_from_json_report(value: Variant) -> Dictionary:
 			return _refusal("%s في الكود ليس قائمة بطاقات." % _zone_ar(zone))
 		var ids: Array = []
 		for raw: Variant in list:
+			# int("x") es 0 en GDScript, y 0 ES una carta aqui (Blue-Eyes): sin esta puerta, un
+			# valor no numerico se colaba como Blue-Eyes en vez de rechazarse. Un numero, o una
+			# cadena que sea un entero, es un id; cualquier otra cosa no.
+			if not (raw is int or raw is float or (raw is String and (raw as String).is_valid_int())):
+				return _refusal("%s في الكود فيه قيمة ليست رقم بطاقة: %s." % [_zone_ar(zone), str(raw)])
 			var cid := int(raw)
-			if cid <= 0 or cid > 0xffff:
-				return _refusal("رقم البطاقة %d في %s خارج المدى (1 إلى %d)." % [cid, _zone_ar(zone), 0xffff])
+			# Id 0 es una carta (Blue-Eyes): el rango empieza en 0, y 0xffff es el centinela de la
+			# tabla, no un id. Con `cid <= 0` un codigo de dike con Blue-Eyes se rechazaba al importar.
+			if cid < 0 or cid >= 0xffff:
+				return _refusal("رقم البطاقة %d في %s خارج المدى (0 إلى %d)." % [cid, _zone_ar(zone), 0xfffe])
 			if ids.size() >= int(ZONE_LIMITS[zone]):
 				return _refusal("%s فيه أكثر من %d بطاقة." % [_zone_ar(zone), int(ZONE_LIMITS[zone])])
 			var why: String = misplaced_reason(zone, cid)

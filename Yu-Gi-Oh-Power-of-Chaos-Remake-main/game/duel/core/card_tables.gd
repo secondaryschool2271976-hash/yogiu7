@@ -17,6 +17,20 @@ extends RefCounted
 ## reach a value the twelve-bit reference would truncate. Raised from 0x7fe (2046) on 2026-12-09 with the
 ## mask below; the pool had 49 free slots and fills about 17 a night.
 const MAX_INDEX := 0xffe
+## El valor de "esta tabla no tiene esa carta". La fila 0 del paquete lo lleva tal cual
+## (card_id.bin: ids[0] == 0xffff), asi que el centinela y un indice valido ya no comparten valor:
+## ningun indice 0 es una carta, y ningun id real vale 0xffff. Un validador no puede confundir
+## "no encontrada" con "la carta del indice 0".
+##
+## LA COLISION QUE ESTE CENTINELA NO ARREGLA, y que hay que leer antes de tocar nada de esto: el id 0
+## es a la vez una carta de verdad (Blue-Eyes White Dragon, fila 816 de este paquete) y el valor que
+## devuelve una zona vacia. El cambio del cargador le enseña al cargador que 0 es una carta; el resto
+## del arbol sigue partido en dos: lo que comprueba `cid > 0` para decidir "hay carta" trata a
+## Blue-Eyes como zona vacia, y lo que comprueba `== 0` para decidir "vacio" puede leer Blue-Eyes.
+## Eso NO se toca aqui a proposito: es otra fila. Los dikes del propio paquete nombran 0 cero veces,
+## y el unico dike del tiron nuevo que lo hace es newladder:kaiba:8:3, con tres copias - que es lo que
+## se espera de un dike de Kaiba, tres Blue-Eyes.
+const NOT_FOUND := 0xffff
 ## prop() reads the index with twelve bits (`index &= PROP_INDEX_MASK`). This was 0x7ff, which meant a row
 ## at 0x800 or above read ANOTHER card's stats with no error at all - a wrong ATK that looks like a real
 ## ATK. The mask is now the full width of the engine's card reference, and MAX_INDEX is one below it, so
@@ -147,7 +161,7 @@ func _merge_extra_cards() -> void:
 func id_of(index: int) -> int:
 	index &= 0xffff
 	if index > MAX_INDEX or index >= ids.size():
-		return 0xffff
+		return NOT_FOUND
 	return ids[index]
 
 
@@ -156,24 +170,38 @@ func index_of(card_id: int) -> int:
 	card_id &= 0xffff
 	if extra_id_to_index.has(card_id):
 		return int(extra_id_to_index[card_id])
+	# (NOT_FOUND, no 0, es "no encontrada": ver la constante. El indice 0 es la fila centinela del
+	# paquete y ninguna carta vive ahi.)
 	# Fila declarada por extra_cards.json que el merge rechazo: no se cae al id nativo, porque
 	# int_ids[id % 2000] devuelve el indice de OTRA carta y la carta se juega como esa. 0xffff
 	# es el mismo centinela que id_of() y ya lo comprueban deck_code.unresolved_ids y el gate.
 	if refused_extra_ids.has(card_id):
-		return 0xffff
+		return NOT_FOUND
 	# Un id que no tiene fila no se resuelve con la formula nativa a ciegas: int_ids[id % 2000]
 	# devuelve el indice de OTRA carta y la carta se juega como esa, sin ningun error (un id
 	# 2050 daba el indice 4). Solo se acepta el indice si la tabla devuelve ESE MISMO id; si no,
 	# 0xffff, que es lo que ya devuelve id_of() cuando el indice se sale de la tabla.
 	if card_id > 3999:
-		return 0xffff
+		return NOT_FOUND
 	var base := card_id % 2000
 	if base >= int_ids.size():
-		return 0xffff
+		return NOT_FOUND
 	var index := int_ids[base] + (1 if card_id > 1999 else 0)
 	if index >= 0 and index < ids.size() and ids[index] == card_id:
 		return index
-	return 0xffff
+	return NOT_FOUND
+
+
+## El indice de la carta, o -1 si esta tabla no la tiene.
+##
+## index_of() contesta NOT_FOUND (0xffff) a proposito - el motor compara asi - y ese es tambien el
+## id de la fila centinela, asi que un validador que compare con 0 o que use el resultado como
+## booleano se equivoca con las dos puntas. Esta es la forma que un validador puede comparar con < 0.
+func index_of_exact(card_id: int) -> int:
+	var index := index_of(card_id)
+	if index == NOT_FOUND or index >= ids.size():
+		return -1
+	return index if int(ids[index]) == (card_id & 0xffff) else -1
 
 
 func effect_id_of(card_id: int) -> int:
