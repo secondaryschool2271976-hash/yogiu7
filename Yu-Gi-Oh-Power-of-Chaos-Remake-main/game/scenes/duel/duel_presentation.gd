@@ -1884,6 +1884,17 @@ func _resync_idle_field() -> void:
 	# el modelo ya llena no es una de ellas (un op silencioso, como 0xaa, escribe la zona sin presentar
 	# nada y nadie le dice a la mesa que mire: la carta existia y no se dibujaba nunca). Solo cuando no
 	# hay ningun efecto activo, para no dibujar una carta debajo de uno que la posee.
+	# A detached key (0x78) is a promise that a command will move the object later. When the field is quiet
+	# and the model's zone no longer holds that card, the promise was never kept: the move never arrived, and
+	# while the key stays the two repairs below skip the zone for good. Drop the key so they can work.
+	for dk in _field_detached.keys():
+		var dparts: PackedStringArray = str(dk).split(":")
+		var dp: int = int(dparts[0])
+		var dz: int = int(dparts[1])
+		var dobj: Dictionary = table.field[dp][dz]
+		var dmem := DuelCardTable.memory_zone(_duel_ref, dp, dz)
+		if dobj.is_empty() or dmem.is_empty() or int(dmem["card"]) != int(dobj.get("card", -1)):
+			_field_detached.erase(dk)
 	if active.is_empty() and pending.is_empty():
 		for p in 2:
 			for z in 11:
