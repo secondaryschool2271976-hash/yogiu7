@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "3219 Evil HERO Infernal Rider CLAIM clause 1, Deck source: summon trigger fired with Dark Fusion (3700) in the Deck, the declared yes adds Dark Fusion to the hand.",
+   "note": "act kind summon_trigger calls on_summon_or_flip and runs _pump_choices INSIDE the act, which is the pump that answers a queued ask_optional prompt; answers [0] is the declared yes. Handler half only: the card is placed on the field by the fixture, so this proves the trigger resolves, not that a player reaches the summon. DECLARED YES = 1 (answers [1]); the run with [0] opened the prompt and added nothing, so 0 reads as No on this window.",
+   "field": [
+    [
+     {
+      "card": 3219,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3219
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3700
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3219,
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3700": true,
+    "p0.deck.has:3700": false
+   }
+  },
+  {
+   "name": "3219 Evil HERO Infernal Rider CLAIM clause 1, GY source: summon trigger fired with Dark Fusion (3700) in the GY and none in the Deck, the declared yes still adds it to the hand.",
+   "note": "The GY half of 'from your Deck or GY', same declared yes, kept apart from the Deck cell so a source-pile defect can be told from a card defect. DECLARED YES = 1 (answers [1]); the run with [0] opened the prompt and added nothing, so 0 reads as No on this window.",
+   "field": [
+    [
+     {
+      "card": 3219,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3219
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3700
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3219,
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3700": true,
+    "p0.grave.has:3700": false
+   }
+  }
+ ]
+}

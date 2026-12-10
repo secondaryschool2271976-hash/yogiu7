@@ -43980,6 +43980,48 @@
    "frame_type": "effect",
    "card_shape": "effect",
    "custom_effect": false
+  },
+  {
+   "index": 2051,
+   "internal_id": 3219,
+   "password": "76978105",
+   "ara_source": "translation from English; no official Arabic printing found",
+   "names": {
+    "eng": "Evil HERO Infernal Rider",
+    "ara": "البطل الشرير - الراكب الجهنمي"
+   },
+   "descriptions": {
+    "eng": "If this card is Normal or Special Summoned: You can add 1 \"Dark Fusion\" from your Deck or GY to your hand. You can banish this card and 4 other monsters from your GY; Set 1 \"Super Polymerization\" from your Deck, also you cannot Special Summon (except \"HERO\" monsters), but you can Fusion Summon monsters that must be Special Summoned with \"Dark Fusion\", using other cards' effects. These effects last until the end of your opponent's turn. You can only use each effect of \"Evil HERO Infernal Rider\" once per turn.",
+    "ara": "إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: يمكنك إضافة بطاقة \"الاندماج المظلم\" واحدة من مجموعتك أو مقبرتك إلى يدك. يمكنك نفي هذه البطاقة و4 وحوش أخرى من مقبرتك؛ ضع بطاقة \"الاندماج الفائق\" واحدة من مجموعتك على الأرض، أيضا لا يمكنك الاستدعاء الخاص (باستثناء وحوش \"بطل\")، لكن يمكنك استدعاء وحوش الاندماج التي يجب استدعاؤها بشكل خاص بواسطة \"الاندماج المظلم\" باستخدام تأثيرات بطاقات أخرى. تستمر هذه التأثيرات حتى نهاية دور خصمك. يمكنك استخدام كل تأثير من تأثيرات \"البطل الشرير - الراكب الجهنمي\" مرة واحدة فقط في الدور."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 0,
+   "image": null,
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 2100,
+   "defense": 800,
+   "level": 6,
+   "attribute": "wind",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 3426067536,
+   "subcategory": "normal",
+   "monster_kind": "effect",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false
   }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

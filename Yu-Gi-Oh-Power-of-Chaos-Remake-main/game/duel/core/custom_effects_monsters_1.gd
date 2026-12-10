@@ -25,7 +25,7 @@ const IDS: Array[int] = [
 	2713, 2721, 2723, 2728, 2730, 2731, 2732, 2733, 2735, 2738,
 	2739, 2741, 2742, 2744, 2746, 2754, 2757, 2758, 2761, 2762,
 	2763, 2765, 2767, 2768, 2770, 2771, 2772, 2777, 2778, 2782,
-	2785, 2790, 2794, 2795, 3247, 3207, 3208, 3218,
+	2785, 2790, 2794, 2795, 3247, 3207, 3208, 3218, 3219,
 ]
 
 const TOON_MONSTERS_M1 := [2667, 2668, 2669, 2670, 2671, 2672]
@@ -1767,6 +1767,25 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	# Evil HERO Infernal Rider (3219) clause 1: "If this card is Normal or Special Summoned: You can add 1
+	# \"Dark Fusion\" from your Deck or GY to your hand." The Deck is searched first and the GY after it, the same
+	# order 3208 clause 2 uses for its two named cards, and the once-per-turn slot is the effect's own (slot 0).
+	if cid == 3219 and (kind == "normal" or kind == "special" or kind == "tribute"):
+		if not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.can_hopt(duel, p, 3219):
+			var ir_from: int = -1
+			var ir_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3700)
+			if ir_i >= 0:
+				ir_from = CustomDuelOps.LOC_DECK
+			else:
+				ir_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3700)
+				if ir_i >= 0:
+					ir_from = CustomDuelOps.LOC_GRAVE
+			if ir_from >= 0:
+				var ir_add: Callable = func() -> void:
+					CustomDuelOps.mark_hopt(duel, p, 3219)
+					CustomDuelOps.add_from_pile_to_hand(duel, p, ir_from, ir_i)
+				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3219), ir_add):
+					ir_add.call()
 	if cid == 2574 and (kind == "normal" or kind == "tribute"):
 		exodia_fix_on_summon(duel, p, z)
 	# Destiny HERO - Denier (3207) clause 1: "If this card is Normal or Special Summoned: You can take 1 of your
