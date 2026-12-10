@@ -88,6 +88,10 @@ const EXTRA_FUSION_RECIPES := {
 	# 2026-12-09: FR-3653B and FR-3666B opened no list window and left the first material on the field (PUMP GAP).
 	3653: [2555, 2557], # Evil HERO Inferno Wing: "Elemental HERO Avian" + "Elemental HERO Burstinatrix"
 	3666: [2566, 2558], # Evil HERO Lightning Golem: "Elemental HERO Sparkman" + "Elemental HERO Clayman"
+	# Elemental HERO Flame Wingman (3280) had no row in any of the four tables, so a player holding the printed
+	# materials with Polymerization was offered no target at all. Measured 2026-12-11: the list window never offered
+	# 3280 and the first material stayed on the field.
+	3280: [2555, 2557], # Elemental HERO Flame Wingman: "Elemental HERO Avian" + "Elemental HERO Burstinatrix"
 	3213: [SPEC_HERO, SPEC_FIRE], # Elemental HERO Nova Master: "1 \"Elemental HERO\" monster + 1 FIRE monster"
 	# 3200 and 3204 are the DARK and LIGHT members of the same printed shape 3213 (FIRE), 3250 (WIND), 3267 (EARTH)
 	# and 3260 (WATER) already have rows for. Both were unsummonable by any route: no row in EXTRA_FUSION_RECIPES,
