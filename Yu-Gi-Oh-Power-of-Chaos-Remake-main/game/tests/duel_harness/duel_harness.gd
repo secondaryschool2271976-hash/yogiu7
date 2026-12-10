@@ -500,6 +500,7 @@ var _synthetic_cells: Array[String] = []
 ## one, could not tell the difference.
 var _pile_i := 0
 var _pile_decl: Array = []   # a prompt_pick hook (Core or Joey) was really called in the current scenario
+var _decl_unused_msgs: Array = []   # R-DU refusals, printed under their own rule name in the trailer
 var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left open" (fails the run under --strict)
 
 
@@ -3555,6 +3556,8 @@ func _run() -> void:
 		print("== STALLED (VOID: a prompt opened during resolution and nothing answered it - neither pass nor defect, counted as a guard failure): ", st)
 	for pg in _pump_gaps:
 		print("== PUMP GAP (declared choice not exercised, NOT a PASS under --strict): ", pg)
+	for du in _decl_unused_msgs:
+		print("== R-DU REFUSED (a declared choice no window consumed - the cell gets no verdict): ", du)
 	for un in _unasserted:
 		print("== UNASSERTED (executed, NOT a PASS): ", un)
 	if not _refused_cells.is_empty():
@@ -14220,7 +14223,11 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
 		_decl_unused_total += 1
 		if not _decl_unused_cells.has(_sc_cur):
 			_decl_unused_cells.append(_sc_cur)
-		_pump_gaps.append(msg)
+		# ITS OWN TRAILER LINE, under its own rule. It used to be appended to _pump_gaps, so the trailer printed
+		# "PUMP GAP (declared choice not exercised, NOT a PASS under --strict)" - a sentence naming a flag that charged
+		# nothing and a rule that is not the one refusing the cell. A trailer that misnames its own gate is the same
+		# defect as a cell that asserts nothing.
+		_decl_unused_msgs.append(msg)
 		# REFUSED BY DEFAULT (parent ruling 2026-12-10). --strict-decl no longer decides this: a declared answer that
 		# no window consumed is a third outcome, and the cell gets no verdict. The flag is kept as a no-op so existing
 		# invocations do not change meaning, and the line names the rule instead of a flag that did not charge it.
