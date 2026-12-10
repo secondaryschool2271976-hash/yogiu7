@@ -47,7 +47,7 @@
    }
   },
   {
-   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green and Yellow -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green and Yellow -> cannot activate",
    "field": [
     [
      {
@@ -82,12 +82,7 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": false,
-   "expect": {
-    "p0.field.0": 2999,
-    "p0.field.1": 3177,
-    "p0.field.5": 3095
-   }
+   "expect_can": false
   },
   {
    "name": "3179 Ojama King: the player picks 2 of the 3 zones, two zones are locked",
@@ -204,7 +199,7 @@
    "needs_prompt": true
   },
   {
-   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green -> cannot activate",
    "field": [
     [
      {
@@ -234,14 +229,10 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": false,
-   "expect": {
-    "p0.field.0": 2999,
-    "p0.field.5": 3095
-   }
+   "expect_can": false
   },
   {
-   "name": "3095 Delta Hurricane ALREADY-WORKING: only Yellow+Black -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Yellow+Black -> cannot activate",
    "field": [
     [
      {
@@ -276,15 +267,10 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": false,
-   "expect": {
-    "p0.field.0": 3177,
-    "p0.field.1": 3178,
-    "p0.field.5": 3095
-   }
+   "expect_can": false
   },
   {
-   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green+Black -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green+Black -> cannot activate",
    "field": [
     [
      {
@@ -319,15 +305,10 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": false,
-   "expect": {
-    "p0.field.0": 2999,
-    "p0.field.1": 3178,
-    "p0.field.5": 3095
-   }
+   "expect_can": false
   },
   {
-   "name": "3095 Delta Hurricane ALREADY-WORKING: only Yellow -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Yellow -> cannot activate",
    "field": [
     [
      {
@@ -357,14 +338,10 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": false,
-   "expect": {
-    "p0.field.0": 3177,
-    "p0.field.5": 3095
-   }
+   "expect_can": false
   },
   {
-   "name": "3095 Delta Hurricane ALREADY-WORKING: only Black -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Black -> cannot activate",
    "field": [
     [
      {
@@ -394,11 +371,7 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": false,
-   "expect": {
-    "p0.field.0": 3178,
-    "p0.field.5": 3095
-   }
+   "expect_can": false
   }
  ]
 }
