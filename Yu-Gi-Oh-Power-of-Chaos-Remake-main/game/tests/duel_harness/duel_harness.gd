@@ -176,6 +176,12 @@ var _sc_refused_aa: String = ""       # non-empty: the cell ended with the engin
 ## was never there, and a green on it proves the handler runs when the event arrives and nothing about the card. Refused,
 ## with the reason saying FIXTURE so nobody reads it as a card finding.
 var _sc_refused_sent: String = ""
+## R-GA (2026-12-10): a guard fired and NOT ONE assertion was checked. An assertion block sitting below a return
+## reads exactly like this - the guards inside it still raise, and no claim is ever counted - so a green there is a
+## green about nothing. Refused by name. A cell whose guards merely OUTNUMBER its arms is NOT refused: two assertions
+## per arm is legitimate, and reachability is not a count. That case gets a printed line that says it is an
+## approximation in its own text.
+var _sc_refused_guard: String = ""
 var _sc_unmeasured_count: int = 0
 var _sc_unmeasured_instrument: bool = false
 ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
@@ -2591,6 +2597,7 @@ func _run() -> void:
 		_sc_unmeasured = ""
 		_sc_refused_aa = ""
 		_sc_refused_sent = ""
+		_sc_refused_guard = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
 		_accuse_pending.clear()
@@ -2607,6 +2614,7 @@ func _run() -> void:
 		_no_delta_keys.clear()
 		_sc_unmeasured_nodelta = false
 		var guard_before := guard_failures - _uk_guard
+		var asserted_before := _asserted
 		var _ga_before := guards_absorbed
 		var _pg_before: int = _pump_gap_guards
 		var _uh_before: int = _unhonoured_guards
@@ -2931,6 +2939,16 @@ func _run() -> void:
 		if _cell_red and _cell_record_reason != "":
 			_record_fail_events += failures - fail_before
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
+		# GUARD / ARM (2026-12-10). The refusal fires only on the unambiguous shape; the imbalance line fires always and
+		# says in its own text that it is a count and not a reachability proof.
+		var _ga_guards: int = guard_failures - guard_before
+		var _ga_arms: int = _asserted - asserted_before
+		if _ga_guards > 0:
+			if _ga_arms == 0:
+				_sc_refused_guard = "guards=%d arms=%d :: a guard fired and not one assertion was checked, so every guard in this cell belongs to an arm that never ran (an assertion block below a return reads exactly like this)" % [_ga_guards, _ga_arms]
+				print("== REFUSED [R-GA] %s :: %s" % [_sc_cur, _sc_refused_guard])
+			elif _ga_guards > _ga_arms:
+				print("  !! GUARD/ARM IMBALANCE '%s': guards=%d arms=%d. THIS IS A COUNT, NOT A REACHABILITY PROOF - two assertions per arm is legitimate, so this line is for a reader, and only guards-with-no-arms-at-all is refused (R-GA). Guards fired: %s" % [_sc_cur, _ga_guards, _ga_arms, str(_guard_log.slice(maxi(0, _guard_log.size() - _ga_guards)))])
 		if _sc_refused_aa != "":
 			# REFUSED, and deliberately before every other bucket: a cell whose answer the engine supplied has no verdict
 			# to bucket, and letting it land in "passed" is the defect this rule exists to stop.
@@ -2940,6 +2958,9 @@ func _run() -> void:
 			# Same rule, different defect: an impossible board is not a measurement either. Registered in the same
 			# place, in the same voice, so == REFUSED cells=N and the exit code see it without a second mechanism.
 			_refused_cells[_sc_name] = "R-SENT :: %s" % _sc_refused_sent
+			_cell_bucket(_sc_name, "refused")
+		if _sc_refused_guard != "":
+			_refused_cells[_sc_name] = "R-GA :: %s" % _sc_refused_guard
 			_cell_bucket(_sc_name, "refused")
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
@@ -2978,6 +2999,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-AA: %s - neither a pass nor a card finding)" % _sc_refused_aa
 		elif _sc_refused_sent != "":
 			_cell_verdict = "REFUSED (R-SENT: %s - neither a pass nor a card finding)" % _sc_refused_sent
+		elif _sc_refused_guard != "":
+			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
 		elif _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
