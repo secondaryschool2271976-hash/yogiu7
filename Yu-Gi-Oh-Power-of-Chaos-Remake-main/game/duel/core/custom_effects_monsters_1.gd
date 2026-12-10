@@ -3059,7 +3059,12 @@ static func on_continuous_enforce(duel) -> void:
 				zf["untargetable"] = true
 			if cid == 2601: # Maiden of the Millennium Moon: la batalla no la destruye (ni al rival que la combate)
 				zf["indest_battle"] = true
-			if cid == 2993 or (cid == 2592 and not CustomDuelOps.is_skill_drain_active(duel)): # Kay'est / Horus LV6: unaffected by any Spell effect
+			# Guardian Kay'est 2993 and Horus LV6 2592 print "unaffected by Spell effects" (2993, Spanish in the pack:
+			# "Esta carta no es afectada por los efectos de Cartas Mágicas"; the Arabic description says the same): a
+			# face-up monster's continuous effect, so Skill Drain (2644) negates it while the card is face-up on the
+			# field and a Spell affects it like any other monster. The drain test used to cover 2592 alone, in an
+			# expression that gated one id and not the other, which is why this read as an oversight, not a rule.
+			if (cid == 2993 or cid == 2592) and not CustomDuelOps.is_skill_drain_active(duel):
 				zf["spell_immune"] = true
 			# Horus LV4 2591: "Control of this face-up card cannot switch." Registered nowhere before this pass did it:
 			# the only writer of cannot_switch_control was 3408 Heart of the Blue-Eyes (custom_effects_horus.gd:743),
