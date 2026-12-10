@@ -25,6 +25,10 @@ var simulation_speed := 1.0
 var fast_play := false
 ## Online latency trace (hub online switch). Off by default; see core/net_latency_trace.gd.
 var net_trace := false
+## El cuadro de login de arranque se cerro una vez y no debe volver a abrirse en el siguiente
+## arranque. Vive en el archivo de preferencias (online/startup_prompt_dismissed) porque una
+## variable en memoria se pierde al cerrar la app y el cuadro reaparecia en cada lanzamiento.
+var startup_prompt_dismissed := false
 ## Si otros pueden ver mis partidas como espectadores. Activado por defecto: asi lo decidio el dueno
 ## del juego, y es lo contrario de copiar la coleccion, que va apagado por defecto. Se manda al relevo
 ## al crear o unirse a una sala y se lee otra vez aqui antes de emitir, porque el interruptor tiene que
@@ -82,6 +86,7 @@ func reload_preferences() -> void:
 	fast_play = bool(config.get_value("launcher", "fast_play", false))
 	net_trace = bool(config.get_value("launcher", "net_trace", false))
 	allow_watch = bool(config.get_value("online", "allow_watch", true))
+	startup_prompt_dismissed = bool(config.get_value("online", "startup_prompt_dismissed", false))
 	music_percent = clampi(int(config.get_value("launcher", "bg_music_percent", 100)), 0, 100)
 	voice_percent = clampi(int(config.get_value("launcher", "voice_percent", 100)), 0, 100)
 	sfx_percent = clampi(int(config.get_value("launcher", "sfx_percent", 100)), 0, 100)
@@ -120,6 +125,11 @@ func save_preferences() -> void:
 	config.set_value("launcher", "fast_play", fast_play)
 	config.set_value("launcher", "net_trace", net_trace)
 	config.set_value("online", "allow_watch", allow_watch)
+	# La fuente viva de la bandera es Online mientras la app corre; aqui se copia al archivo para
+	# que el siguiente arranque la lea. Sin Online (celdas, herramientas) manda el valor local.
+	if is_instance_valid(Online):
+		startup_prompt_dismissed = Online.startup_prompt_dismissed
+	config.set_value("online", "startup_prompt_dismissed", startup_prompt_dismissed)
 	config.set_value("launcher", "bg_music_percent", music_percent)
 	config.set_value("launcher", "voice_percent", voice_percent)
 	config.set_value("launcher", "sfx_percent", sfx_percent)

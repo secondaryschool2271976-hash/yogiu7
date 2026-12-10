@@ -945,6 +945,7 @@ func open_hub(initial_tab := "duel", game_id := "") -> void:
 
 func _on_login_succeeded() -> void:
 	Online.startup_prompt_dismissed = true
+	LauncherSettings.save_preferences()
 	if _after_login_mode == "pick_game":
 		open_game_picker()
 	elif _after_login_mode == "profile":
@@ -978,6 +979,7 @@ func close_all() -> void:
 	_set_login_busy(false)
 	if _mode == "login":
 		Online.startup_prompt_dismissed = true
+		LauncherSettings.save_preferences()
 	_mode = ""
 	_backdrop.hide()
 	_login_panel.hide()

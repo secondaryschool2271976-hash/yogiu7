@@ -103,6 +103,10 @@ func _ready() -> void:
 		SaveData.saved.connect(_on_save_data_saved)
 	if not Lan.room_code_ready.is_connected(_on_lan_room_code_ready):
 		Lan.room_code_ready.connect(_on_lan_room_code_ready)
+	# La bandera del cuadro de login de arranque viene del disco: si el jugador lo cerro una vez,
+	# no se le vuelve a abrir en el siguiente lanzamiento.
+	if is_instance_valid(LauncherSettings):
+		startup_prompt_dismissed = LauncherSettings.startup_prompt_dismissed
 	if DisplayServer.get_name() != "headless":
 		_build_global_invite_toast()
 		_bootstrap_async.call_deferred()
