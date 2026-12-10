@@ -1,0 +1,112 @@
+{
+ "scenarios": [
+  {
+   "name": "2649 Soul Crossing: three Tributes paid and 2501 Ra arrives by TRIBUTE Summon - the field holds it, the three Tributes are in the Graveyard, and 2559 was not touched",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2559,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2649,
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2649,
+      "frames": 240,
+      "dbg": true
+     }
+    ]
+   },
+   "note": "THE CLAIM. 2649 printed text: Tribute 3 monsters from either side of the field, then Special Summon 1 Divine-Beast monster from your hand - the card calls it a Special Summon and the engine route it used was special_summon_from_pile, which refuses 2501 because 2501 is the first entry in SS_FORBIDDEN_IDS. So on the pre-fix tree this scenario is RED the way it was measured at 11:27 on 9b5154d1: 2501 absent from the field, and 2555 / 81 / 2000 already in the Graveyard - the player paid for nothing. With CustomDuelOps.tribute_summon_from_pile it is GREEN. p0.field.any:2501 and not p0.field.2, because zone 2 can be the first free zone by accident and a cell that passes by accident is worse than one that fails for the wrong reason. 2559 is the monster that must NOT be Tributed: it is the control that the payment took exactly three. The three prompt_picks are the labels a real run consumed (lane_fz_2649_diag.json), not guesses.",
+   "prompt_picks": [
+    "Elemental HERO Avian",
+    "Cyber",
+    "Cyber"
+   ],
+   "prompt_pick": "Elemental HERO Avian",
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.field.any:2559": true,
+    "p0.grave.has:2555": true,
+    "p1.grave.has:81": true,
+    "p1.grave.has:2000": true,
+    "p1.field.any:81": false,
+    "p1.field.any:2000": false
+   }
+  },
+  {
+   "name": "CONTROL 2625 Raviel, Lord of Phantasms - Shimmering Scraper: 'Cannot be Normal Summoned/Set' is still refused by the same predicate the Tribute Summon primitive asks - beside 2555 allowed and 2501 refused as a Set",
+   "lang": "e",
+   "hand": [
+    [
+     2625
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2559,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "can_normal",
+    "card": 2625
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.cannormal.2625.0": false,
+    "p0.cannormal.2625.1": false,
+    "p0.cannormal.2555.0": true,
+    "p0.cannormal.2501.1": false
+   },
+   "note": "THE CONTROL, and it is the one that catches routing normal and special summons through one another. 2625 is the mirror image of 2501: it says Cannot be Normal Summoned/Set and must be Special Summoned by Tributing 3 monsters, so a primitive that reached the field for it would be summoning by the wrong question. Three reads, all static gates on the board above: p0.cannormal.2625.0 and .1 both false - 2625 may not be Normal Summoned and may not be Normal Set even with three monsters waiting to be Tributed; p0.cannormal.2555.0 true - the reader is not simply always false, which is what makes the two falses a finding; p0.cannormal.2501.1 false - Ra cannot be Normal SET either, so the god arriving in the claim above arrives by the Normal Summon and not by a set. WHAT THIS DOES NOT PROVE: it reads CustomCardEffects.can_normal_summon, the predicate the primitive consults, so it pins the question the primitive asks. It does not drive the primitive itself - if a future edit made tribute_summon_from_pile skip can_normal_summon, these keys would not move. The card-level witness for that is the claim above: 2501 arrives, and 2625 does not."
+  }
+ ]
+}

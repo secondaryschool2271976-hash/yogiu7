@@ -2936,12 +2936,20 @@ static func _soul_crossing_summon(duel, p: int, gi: int, use_opp: bool) -> void:
 	var sc_finish := func(zs: Array) -> void:
 		if zs.size() < 3:
 			return
+		# ASK BEFORE PAYING. The card says Tribute Summon, and a Tribute Summon is not a Special Summon: the old call
+		# below was special_summon_from_pile, which 2501 Ra is refused by (SS_FORBIDDEN_IDS) - so the three Tributes were
+		# spent and nothing arrived. Measured on 9b5154d1: the primitive returned -1 with a free zone available.
+		var gi2: int = _find_divine_in_hand(duel, p)
+		if gi2 < 0:
+			return
+		if not CustomDuelOps.can_tribute_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi2, 3):
+			return
 		var used_opp := false
 		for zp in zs:
 			var zp_p: int = int(zp[0])
 			if CustomDuelOps.tribute_zone(duel, zp_p, int(zp[1])) and zp_p != p:
 				used_opp = true
-		var mz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi, p)
+		var mz: int = CustomDuelOps.tribute_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi2, p)
 		if mz < 0:
 			return
 		if used_opp:

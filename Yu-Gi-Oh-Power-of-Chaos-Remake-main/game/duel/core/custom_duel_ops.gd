@@ -3871,6 +3871,93 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	set_zflag_net(duel, target_p, z, "ss_idx", zone_idx(duel, target_p, z))
 	return z
 
+## May `p` Normal-Summon (Tribute Summon) the card at `loc`/`i` right now, if the caller can pay `tributes` Tributes?
+## A SEPARATE call from the placement ON PURPOSE: a caller asks this BEFORE it spends anything, and that is the half of
+## 2649 Soul Crossing that was wrong - the three Tributes were paid and the summon was refused after, so the player paid
+## for nothing (measured 2026-12-10: 2501 Ra is the FIRST entry in SS_FORBIDDEN_IDS, so the Special Summon primitive
+## refused it after the cost had been taken).
+## Normal-summon legality is a DIFFERENT question from Special Summon legality, and ss_intrinsic_refuses is deliberately
+## NOT consulted here: 2501 Ra "cannot be Special Summoned" and is still legally Tribute Summoned. A card that needs
+## both questions asks both; this function does not learn the Special Summon gate.
+static func can_tribute_summon_from_pile(duel, p: int, loc: int, i: int, tributes: int) -> bool:
+	p &= 1
+	if loc != LOC_HAND:
+		return false
+	var idx: int = pile_idx(duel, p, loc, i)
+	if idx == 0:
+		return false
+	if is_extra_deck_monster(duel, idx):
+		return false
+	if normal_summon_used(duel, p):
+		return false
+	var cid: int = raw_id(duel, idx)
+	if not CustomCardEffects.can_normal_summon(duel, p, cid, false):
+		return false
+	if ss_lock_refuses(duel, p, cid):
+		return false
+	var need: int = CustomCardEffects.normal_tribute_requirement_state(duel, p, cid)
+	if need < 0:
+		# No card-specific rule in the table: the general Level rule, the same one Ojama Match's candidate list uses.
+		var lv: int = monster_level(duel, idx)
+		need = 0 if lv <= 4 else (1 if lv <= 6 else 2)
+	if tributes < need:
+		return false
+	# A Tribute frees its own zone, so a full field only blocks a summon that pays nothing.
+	if tributes == 0 and free_monster_zone(duel, p) < 0:
+		return false
+	return true
+
+
+## Perform the Normal Summon (Tribute Summon) of the card at `loc`/`i` for `target_p` and return its zone, or -1.
+## THE TRIBUTES ARE THE CALLER'S TO PAY, and only after can_tribute_summon_from_pile answered true - this function
+## Tributes nothing, so no caller can pay for a summon that cannot happen.
+## It does NOT consult ss_intrinsic_refuses: a Tribute Summon is not a Special Summon. 2501 Ra stays in
+## SS_FORBIDDEN_IDS, which is correct, and that sentence does not change because of this function.
+static func tribute_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int) -> int:
+	src_p &= 1
+	target_p &= 1
+	if loc != LOC_HAND:
+		return -1
+	var z: int = free_monster_zone(duel, target_p)
+	if z < 0:
+		return -1
+	var idx: int = pile_idx(duel, src_p, loc, i)
+	if idx == 0:
+		return -1
+	var cid: int = raw_id(duel, idx)
+	var tmp: int = duel.m.local(4)
+	if is_joey(duel):
+		var src: int = duel.f5700f0(src_p, loc, i)
+		duel.f5675c0(tmp, src)
+		duel.f570790(src_p, loc, i)
+		duel.f568610(target_p, z, tmp, 0, 1)
+	else:
+		if not _core_take_pile_entry(duel, src_p, loc, i, tmp):
+			return -1
+		duel.f5422b0(target_p, z, tmp, 0, 1)
+		var zn = DuelMem.zone(target_p, z)
+		duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) | 2)
+	# A Tribute Summon IS the turn's Normal Summon: it consumes the slot unless a card granted another one.
+	set_normal_summon_used(duel, target_p)
+	net_rep_send_move(duel, 1, src_p, loc, i, target_p, 0, false, cid, 0 | (1 << 1), z)
+	state(duel)["summoned_this_turn"][target_p].append(cid)
+	_present(duel, "move", {
+		"p": src_p,
+		"card": cid,
+		"from": (src_p & 1) | ((loc & 0xf) << 1) | ((i & 0xff) << 5),
+		"to": (target_p & 1) | ((z & 0xf) << 1) | (0 << 14) | (1 << 15),
+		"reason": 1,
+	})
+	# THE DISPATCH IS NOT OPTIONAL. on_summon_or_flip with kind "tribute" is the one call that writes the
+	# tribute_summoned zone flag (custom_card_effects.gd:748-749) and fires the "when Normal Summoned" / "when Tribute
+	# Summoned" triggers. Without it the monster arrives and nothing in the tree notices, and four written consumers
+	# stay dead for every effect-driven Tribute Summon: 2991 Maju Garzett and 3030 Great Maju Garzett (the Tributed
+	# monsters' ATK), 3051 Precious Cards from Beyond (draw on a 2+ Tribute summon), 3073 Blast Held by a Tribute (reads
+	# tribute_summoned on the attacking monster). They become REACHABLE with this call - they are not measured here.
+	CustomCardEffects.on_summon_or_flip(duel, target_p, z, cid, "tribute")
+	return z
+
+
 
 static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1, ignore_locks := false) -> int:
 	p &= 1
