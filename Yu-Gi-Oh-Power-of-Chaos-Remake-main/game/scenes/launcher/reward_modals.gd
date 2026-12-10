@@ -993,7 +993,8 @@ func _on_redeem_pressed() -> void:
 		var max_n := int(gift_meta.get("maxUses", 1))
 		var rem_n := int(gift_meta.get("remaining", 0))
 		_code_status.text = _tr(
-			"🎁 تم استلام بطاقة الهدية بنجاح! (%d / %d · المتبقي: %d)",
+			# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+			"🎁 تم استلام بطاقة الهدية بنجاح! (\u2066%d / %d\u2069 · المتبقي: %d)",
 			"🎁 ¡Carta de regalo canjeada con éxito! (%d / %d · Restantes: %d)",
 			"🎁 Gift card claimed successfully! (%d / %d · Remaining: %d)"
 		) % [used_n, max_n, rem_n]
@@ -1113,7 +1114,8 @@ func _redeem_deck_gift(raw_entry: String, gift_res: Dictionary) -> void:
 	var rem_n := int(gift_res.get("remaining", 0))
 	_code_status.add_theme_color_override("font_color", Color(0.42, 0.96, 0.65))
 	_code_status.text = _tr(
-		"🎁 تم استلام مجموعة الهدية بنجاح! (+%d بطاقة · %d / %d · المتبقي: %d)",
+		# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+		"🎁 تم استلام مجموعة الهدية بنجاح! (+%d بطاقة · \u2066%d / %d\u2069 · المتبقي: %d)",
 		"🎁 ¡Mazo de regalo canjeado! (+%d cartas · %d / %d · Restantes: %d)",
 		"🎁 Gift deck claimed! (+%d cards · %d / %d · Remaining: %d)"
 	) % [total_added, used_n, max_n, rem_n]
@@ -1165,7 +1167,8 @@ func _redeem_unlock_all_gift(raw_entry: String, gift_res: Dictionary) -> void:
 	_code_card_title.text = _tr("🔓 تم فتح جميع البطاقات!", "🔓 ¡Todas las cartas desbloqueadas!", "🔓 All Cards Unlocked!")
 	_code_status.add_theme_color_override("font_color", Color(0.42, 0.96, 0.65))
 	_code_status.text = _tr(
-		"🎁 تم تفعيل كود فتح كل البطاقات بنجاح! (3 نسخ لكل بطاقة · %d / %d · المتبقي: %d)",
+		# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+		"🎁 تم تفعيل كود فتح كل البطاقات بنجاح! (3 نسخ لكل بطاقة · \u2066%d / %d\u2069 · المتبقي: %d)",
 		"🎁 ¡Código de todas las cartas canjeado! (3 copias · %d / %d · Restantes: %d)",
 		"🎁 Unlock All Cards code redeemed! (3 copies each · %d / %d · Remaining: %d)"
 	) % [used_n, max_n, rem_n]
@@ -1459,7 +1462,8 @@ func _show_wheel_slice(index: int) -> void:
 	_wheel_card_name.text = CardDB.name_of(cid)
 	var owned := SaveData.card_count(cid) if is_instance_valid(SaveData) and not SaveData.data.is_empty() else 0
 	_wheel_card_meta.text = _tr(
-		"البطاقة %d / 10 على العجلة · في مستودعك: %d",
+		# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+		"البطاقة \u2066%d / 10\u2069 على العجلة · في مستودعك: %d",
 		"Carta %d / 10 en la ruleta · En tu baúl: %d",
 		"Card %d / 10 on wheel · Owned: %d"
 	) % [idx + 1, owned]

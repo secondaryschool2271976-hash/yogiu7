@@ -233,7 +233,8 @@ func _t(key: String) -> String:
 			"err_net": return "تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى."
 			"err_version": return "إصدار اللعبة عندك أو عند خصمك قديم أو مختلف. حدّث اللعبة لآخر إصدار عند الطرفين حتى تقدروا تلعبوا أونلاين."
 			"err_creds": return "اسم المستخدم أو كلمة المرور غير صحيحة."
-			"err_user": return "اسم المستخدم يجب أن يكون 3-24 حرفاً إنجليزياً أو أرقاماً."
+			# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+			"err_user": return "اسم المستخدم يجب أن يكون \u20663-24\u2069 حرفاً إنجليزياً أو أرقاماً."
 			"err_pass": return "كلمة المرور يجب أن تكون 6 أحرف على الأقل."
 			"err_taken": return "اسم المستخدم محجوز بالفعل، اختر اسماً آخر."
 			"picker_title": return "الوضع الأونلاين — اختر الإصدار"
