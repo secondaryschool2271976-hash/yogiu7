@@ -2400,3 +2400,16 @@ row (Phantom of Chaos and Copycat are the same shape), not a Dark Panther row.
 
 The rule: do not refuse the whole card because one half is an engine gap, and do not ship the reachable half silently.
 Ship it, and put the gap in the cell name where a reader meets it first.
+
+## An EOF-anchored README hunk collides with every append made after it was cut (2026-12-10)
+
+Two patches in twenty minutes failed on this and neither one was stale in its code. A section appended at the end of
+this file is a hunk whose trailing context is the file's last three lines; every section added after the patch was cut
+moves that context out from under it, so on the tip the hunk either fails outright with `patch does not apply` or, worse,
+a three-way merge resolves it into a conflict between two sections that both belong in the file. The second shape is the
+expensive one, because both sides look right and the resolution is a judgement call the ship lane should not be making
+about another lane's words.
+
+Anchor a README hunk to a heading that already exists - "insert immediately before `## X`" - and it survives every
+append, because the heading is a stable line rather than a moving end. A lane that cannot see the tip should also say
+which heading it anchored to, so the lane holding the tip can grep for that heading before applying rather than after.
