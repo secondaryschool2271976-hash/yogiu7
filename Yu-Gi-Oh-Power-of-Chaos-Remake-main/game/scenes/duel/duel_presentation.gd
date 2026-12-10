@@ -224,7 +224,10 @@ func _tick_pick_mark() -> void:
 			var np: Vector2 = zone(int(dst[0]), int(dst[1]))
 			if np.distance_to(_pick_mark_center) > 1.0:
 				_pick_mark_center = np
-				_pick_mark_size = SIZE
+				# A card placed in defence lands sideways: follow the orientation it is drawn at
+				# instead of always using the attack rect.
+				var sideways := _duel_ref != null and (int(_duel_ref.m.u8(DuelMem.zone(int(dst[0]), int(dst[1])) + 6)) & 1) == 1
+				_pick_mark_size = Vector2(SIZE.y, SIZE.x) if sideways else SIZE
 
 
 ## Drawn last in the frame so the outline sits on top of the cards. The presentation clears every
