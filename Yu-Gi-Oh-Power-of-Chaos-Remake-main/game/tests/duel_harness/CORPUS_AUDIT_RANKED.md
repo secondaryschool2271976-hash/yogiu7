@@ -51,11 +51,13 @@ A cell can carry two reasons; it is ranked by its worst. Full list with the reas
 
 Every number above is a static read of the fixtures. None of it says a cell is wrong. It says which cells, by structure, cannot tell a working card from a broken one, so a reader knows where to look first.
 
-## `allow_static_expect`: 37 cells in 21 files
+## `allow_static_expect`: 173 cells in 96 files on this tree
 
-37 cells in 21 files carry `allow_static_expect`, the bare boolean that says an unchanged value IS the claim. By act kind: `native_destroy` 9, `activate` 7, `p16_steps` 4, `field_stats` 4, `hold` 2, `st_native` 2, `ai_battle` 2, `field_banish` 2, and one each on `draw_standby`, `end_phase_tick`, `ctx_probe`, `summon_source_probe` and `prot`. They cluster in the protection rows, where a card that is NOT destroyed has no delta unless a filler dies beside it: `zz_seal_of_orichalcos_48179391` 5, `zz_battle_class_sources` 5, `zz_3916_dreadmaster` 3, `hero8_3247_nephthys` 3, which is 16 of the 37 in four files. Both Arabic-language cells carry one. Every use carries a one-line reason in the cell and there is no declared-exemption path.
+Counted on release/1.4.1 at 14155955, not carried over from an older pass. 173 cells in 96 files carry `allow_static_expect`, the bare boolean that says an unchanged value IS the claim. By act kind: `activate` 23, `p16_steps` 21, `st_native` 19, `native_destroy` 17, `field_stats` 15, `hold` 12, `damage_calc` 11, `standby_tick` 10, `can_attack_probe` 8, `can_normal` 6, `prot` 5, `m2_phase` 5, `direct_check` 3, `sanct_attack` 2, `seq` 2, `native_flip_summon` 2, `ai_battle` 2, `field_banish` 2, and one each on `battle_damage`, `summon_hook`, `draw_standby`, `end_phase_tick`, `ctx_probe`, `summon_source_probe`, plus two cells whose act declares no kind. Heaviest files: `deadlane_probe_stats.json` 6, then `lane_bucket2_a.json`, `probe_627_witchs_apprentice.json`, `zz_battle_class_sources.json` and `zz_seal_of_orichalcos_48179391.json` at 5 each.
 
-A plain `grep -c` over the same files says 52, because the string also appears inside `_note` text and reasons. 37 is the count of cells that DECLARE it - the next person will grep and get 52 and believe it.
+A plain `grep -c` over the same files says 245, because the string also appears inside `_note` text and reasons. 173 is the count of cells that DECLARE it - the next person will grep and get 245 and believe it.
+
+**Older figure, kept and marked as older:** a census pass on corpus-843 at 28564250 reported 37 cells in 21 files, clustering in the protection rows with 16 of them in four files. That tree is not this one and the number does not transfer; it is recorded here so a reader who meets the old row knows which pass produced it.
 
 Regenerate with:
 
@@ -63,4 +65,4 @@ Regenerate with:
 cd game/tests/duel_harness && jq -r '[.scenarios[]? | select(.allow_static_expect or (.act.allow_static_expect // false))] | length' *.json | awk '{s+=$1} END {print s" cells"}'
 ```
 
-Blast radius behind these: nine files and 24 cells all green on 44f22540 with `custom_duel_ops.gd` the only modified file, none red, none unmeasured, and five of the cells being RECORD rather than unmeasured by their own declaration.
+Files with at least one, same expression with `awk '$1>0{f++} END {print f" files"}'`.
