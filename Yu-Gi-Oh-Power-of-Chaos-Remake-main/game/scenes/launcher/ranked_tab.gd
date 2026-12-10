@@ -492,6 +492,9 @@ func _row(r: Dictionary, own: bool) -> Control:
 			int(r.get("streak", 0)), _text("win_rate"), win_rate_text(int(r.get("wins", 0)),
 			int(r.get("losses", 0)), int(r.get("draws", 0)))]
 	sub.add_theme_font_size_override("font_size", 12)
+	# The row has to fit both lines. At font 12 the second line's rect came up short and its glyphs were
+	# cut off at the bottom, and that line is the player's own record.
+	sub.custom_minimum_size = Vector2(0, 18)
 	sub.add_theme_color_override("font_color", tier_color(str(r.get("tier", "bronze"))))
 	names.add_child(sub)
 	row.add_child(names)

@@ -4237,7 +4237,7 @@ func _refresh_live_list() -> void:
 
 
 func _on_watch_list(matches: Array) -> void:
-	if _hub_tab != "duel" or not is_instance_valid(_live_list):
+	if _hub_tab != "live" or not is_instance_valid(_live_list):
 		return
 	_live_got_reply = true
 	_clear_children(_live_list)
@@ -4315,7 +4315,8 @@ func _privacy_path() -> String:
 func _privacy_get(key: String) -> bool:
 	if key == "allow_watch":
 		return LauncherSettings.allow_watch
-	var def := true
+	# Copying another player's deck starts closed: it is opened deliberately, never by default.
+	var def := false
 	var cf := ConfigFile.new()
 	if cf.load(_privacy_path()) != OK:
 		return def

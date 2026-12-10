@@ -170,10 +170,10 @@ func pool_label(pool: String) -> String:
 	var p: String = "sandbox" if pool.strip_edges().to_lower() == "sandbox" else "competitive"
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	if lang == "a":
-		return "🧪 وضع اختبار المجموعات" if p == "sandbox" else "🏆 وضع المنافسة"
+		return "وضع اختبار المجموعات" if p == "sandbox" else "وضع المنافسة"
 	if lang == "s":
-		return "🧪 Prueba de Mazos" if p == "sandbox" else "🏆 Modo Competitivo"
-	return "🧪 Deck Testing" if p == "sandbox" else "🏆 Competitive Mode"
+		return "Prueba de Mazos" if p == "sandbox" else "Modo Competitivo"
+	return "Deck Testing" if p == "sandbox" else "Competitive Mode"
 
 
 func _load_server_url() -> void:
