@@ -1,6 +1,7 @@
 extends "res://tests/duel_harness/duel_harness.gd"
-## QUESTION: Clock Tower Prison (3797) is a Field Spell in the pack with NO CODE behind it. Its printed clauses all
-## live on counters the card itself is supposed to place. Does anything happen when it is face up and destroyed?
+## QUESTION: does Clock Tower Prison (3797) do what it prints? All three clauses have code as of this commit, so this
+## cell is the witness for the one that had none - the destruction clause that brings out 3916 - and for the counter
+## clause read on the hook the engine actually calls.
 ##
 ## Printed text, from the pack at 59de7d65 (eng and ara; this card has no Spanish text):
 ##   eng "Once per turn, during your opponent's Standby Phase: Place 1 Clock Counter on this card. While there are 4
@@ -9,8 +10,9 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ##        Deck."
 ##   ara same three parts: "مرة واحدة في الدور، خلال مرحلة الوقوف لدى خصمك: ضع عدّاد ساعة واحد" etc.
 ##
-## WHY THIS CELL EXISTS: the id 3797 does not appear anywhere in the game's .gd files except one test fixture list.
-## Its pack row also says `custom_effect: false`, `card_shape: "spell"` (not spell_field) and `pack: 0`.
+## WHY THIS CELL EXISTS: on 2026-12-09 the id 3797 appeared nowhere in the game's .gd files except one test fixture
+## list, and its pack row says `custom_effect: false`, `card_shape: "spell"` (not spell_field), `pack: 0`. Clauses 1 and
+## 2 have since landed; clause 3 is the one this commit writes, and this cell is its before and after.
 ##
 ## THE SETUP IS PART OF THE MEASUREMENT, and it is the instrument: the 4 Clock Counters that clause 3 needs are placed
 ## by this cell with CustomDuelOps.add_counter, because nothing in the engine places them. Arm 0 proves the instrument
@@ -19,15 +21,20 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## use ("clock" for this card's own name, "spell" for the generic kind every existing counter card uses), so the arm
 ## does not depend on which kind an implementation chooses.
 ##
-## 3797 IS THE ONLY DOOR TO 3916 DESTINY HERO - DREADMASTER. Nothing else in the tree Special Summons 3916, and
-## Dreadmaster's own first sentence ("If this card is Special Summoned by Clock Tower Prison: ...") is dead until this
-## card's destruction clause exists. So this cell is the before for two cards, not one.
+## 3797 IS THE CARD THAT NAMES 3916, and its clause 3 is the only implemented route to Dreadmaster in the tree.
+## 3798 Dark City at Midnight can also bring a Destiny HERO out "treated as a Special Summon with Clock Tower
+## Prison", but 3798 has no code either, so nothing in the tree summons 3916 today and this clause is the door.
 ##
 ## ARMS
 ##   0  INSTRUMENT  4 counters written and read back, the card destroyed into the GY   bails the cell if any step fails
 ##   1  CONTROL     the card destroyed with NO counters -> no Destiny HERO arrives     must pass on every tree
-##   2  CLAIM       the card destroyed with 4 counters -> a Destiny HERO arrives       RED on the tip
-##   3  CLAUSE 1    the opponent's Standby tick, called on the hook the engine uses     a counter appears   RED on the tip
+##   2  CLAIM       the card destroyed with 4 counters -> a Destiny HERO arrives       GREEN with clause 3
+##   3  CLAUSE 1    the opponent's Standby tick, called on the hook the engine uses     a counter appears   GREEN:
+##                  clause 1 landed at custom_effects_spells.gd:2674, so this arm is a regression guard now and not a
+##                  claim. It read RED when this header was first written, which is why the line was corrected in the
+##                  same commit rather than left to report a red about a clause that works.
+##   4  CLAUSE 3    the same board with Dreadmaster in the HAND and none in the Deck   it arrives and the hand
+##                  copy is gone   the hand half of "from your hand or Deck"   GREEN with clause 3
 ##
 ## WHAT ARM 2 DOES AND DOES NOT MEASURE, said plainly because the difference is the whole report: the 4 counters are
 ## written by the instrument. Arm 2 measures the DESTRUCTION clause, not the counter clause, and it says nothing about
@@ -40,12 +47,20 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## NOT MEASURED HERE: clause 2 (no battle damage while 4 or more counters are on the card), which needs a battle and
 ## therefore its own board.
 ##
-## WHERE THE HANDLER WOULD GO, named and not written (this lane does not implement 3797):
-##   clause 1  CustomEffectsSpells.on_standby_tick, custom_effects_spells.gd:2674 - the opponent's half is the
-##             `pl != tp` guard the Mirage of Nightmare branch uses at :2685.
-##   clause 2  CustomCardEffects.battle_damage_blocked, custom_card_effects.gd:1680.
-##   clause 3  the own-destruction block in CustomCardEffects at custom_card_effects.gd:1356, where Mound of the Bound
-##             Creator (2619) lives: `if cid == 3797 and not by_battle` plus a resolve_chain_link.
+## WHERE EACH CLAUSE LIVES, read off the tree and not off this header's first draft (two of the three lines below
+## were wrong in that draft, and a stale header that predicts a RED is worse than a stale comment because the red is
+## believed):
+##   clause 1  CustomEffectsSpells.on_standby_tick, custom_effects_spells.gd:2702, the `pl != tp` half.
+##   clause 2  CustomDuelOps.clock_tower_no_battle_damage, custom_duel_ops.gd:3552, called from
+##             battle_damage_final at :3614 and :3616 - the only battle-damage path with callers. There is no
+##             `battle_damage_blocked` in the tree; custom_card_effects.gd:1680 is attack TARGETING.
+##   clause 3  CustomEffectsSpells.on_field_spell_destroyed, custom_effects_spells.gd:4146 - the Field Spell
+##             destruction dispatcher, called from the top of CustomCardEffects.on_destroyed at
+##             custom_card_effects.gd:1317 when the destroyed zone is LOC_FIELD_SPELL. It is NOT in the 2619 Mound
+##             block and not in the monster dispatch at the top of that function, which a Field Spell never reaches.
+##             The counters are read there because that call lands before destroy_zone's clear_zone_state
+##             (custom_duel_ops.gd:3346); the handler is CustomEffectsSpells._clock_tower_dreadmaster
+##             (custom_effects_spells.gd:1029) via resolve()'s 3797 branch (:1743).
 ##
 ## MODE: NV_3797EXPECT=bug|fixed (default fixed). bug expects arm 2 to fail.
 ##
@@ -110,7 +125,7 @@ func _place_field(duel, p: int, cid: int) -> int:
 
 ## One board: Clock Tower Prison face up in p0's Field Zone, Dreadmaster seeded in p0's Deck, and `counters` Clock
 ## Counters written by the instrument. Returns the duel, or null.
-func _board(data: String, counters: int) -> Variant:
+func _board(data: String, counters: int, dm_in_hand := false) -> Variant:
     var extra: Array = [CLOCK_TOWER, DREADMASTER]
     var duel: Duel = Duel.create(data, "yugi")
     var decks: Array[Dictionary] = [
@@ -119,6 +134,8 @@ func _board(data: String, counters: int) -> Variant:
     ]
     duel.start_normal(decks, 0, 1234)
     duel.run_until_idle(SETTLE)
+    if dm_in_hand and not _to_hand(duel, 0, DREADMASTER):
+        return null
     if _place_field(duel, 0, CLOCK_TOWER) < 0:
         return null
     if counters > 0:
@@ -221,6 +238,25 @@ func _ready() -> void:
         var ok3: bool = (not placed) if mode == "bug" else placed
         _check("arm 3 CLAUSE 1 opponent standby tick -> a counter on the card", ok3,
                 "before=%s after=%s mode=%s" % [str(before_tick), str(after_tick), mode])
+
+    # 4 CLAUSE 3, the HAND half: the printed text is "from your hand or Deck" and arm 2 only ever puts Dreadmaster
+    # in the Deck. Same board, same route, the one copy in hand and none in the Deck, so arriving proves the hand
+    # half; a Deck-only handler leaves this arm red while arm 2 stays green, which is what tells the two apart.
+    var handb: Variant = _board(data, 4, true)
+    if handb == null:
+        _bail("arm 4: the board could not be built as the arm describes (Dreadmaster could not be put in the hand)")
+    else:
+        var in_hand_before: bool = CustomDuelOps.find_pile_index_by_id(handb, 0, CustomDuelOps.LOC_HAND, DREADMASTER) >= 0
+        var n4: Array = _counters(handb)
+        CustomDuelOps.destroy_zone(handb, 0, FIELD_ZONE)
+        handb.run_until_idle(SETTLE)
+        var z4: int = _dreadmaster_zone(handb)
+        var in_hand_after: bool = CustomDuelOps.find_pile_index_by_id(handb, 0, CustomDuelOps.LOC_HAND, DREADMASTER) >= 0
+        var deck_has: bool = CustomDuelOps.find_pile_index_by_id(handb, 0, CustomDuelOps.LOC_DECK, DREADMASTER) >= 0
+        print("  PRINT arm 4 counters=%s in_hand_before=%s dreadmaster_zone=%d in_hand_after=%s deck_has=%s" % [str(n4), str(in_hand_before), z4, str(in_hand_after), str(deck_has)])
+        var ok4: bool = (z4 < 0) if mode == "bug" else (in_hand_before and z4 >= 0 and not in_hand_after)
+        _check("arm 4 CLAUSE 3 Dreadmaster in the HAND -> it arrives and the hand copy is gone", ok4,
+                "in_hand_before=%s zone=%d in_hand_after=%s deck_has=%s mode=%s" % [str(in_hand_before), z4, str(in_hand_after), str(deck_has), mode])
 
     if unverified:
         print("== CLOCKTOWER 3797 UNVERIFIED")

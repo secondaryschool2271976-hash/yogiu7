@@ -2448,7 +2448,11 @@ static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 ## 3 mountain, 5 sea, 6 dark, 7 sanctuary, 11 desert, 12 shine, 13 dark (see duel_field_visual.gd NAMES).
 ## 3292 Neo Space -> 6 [yami]: its artwork is a dark starfield and yami is the only dark terrain the Yugi pack has.
 ## 3254 Ojama Country -> 4 [sougen]: grassland, which is what the card art shows.
-const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6, 3915: 6, 3292: 6, 3254: 4}
+## 3797 Clock Tower Prison -> 6 [yami]: a clock tower at night, and the same dark terrain 3292 was given for a dark
+## starfield. TERRAIN ONLY: it has no row in CUSTOM_ART_IDS because assets/field_art/fie_custom_3797.jpg does not exist,
+## and an art row pointing at a missing file is a row that does nothing. When that asset lands, append the id there -
+## that const is append-only and positional.
+const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6, 3915: 6, 3292: 6, 3254: 4, 3797: 6}
 
 
 ## Index+1 into duel_field_visual CUSTOM_ART_IDS of the face-up custom Field Spell that has its own background, else 0.

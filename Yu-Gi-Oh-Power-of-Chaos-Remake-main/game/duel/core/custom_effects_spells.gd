@@ -1064,6 +1064,22 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	return false
 
 
+## Clock Tower Prison (3797) clause 3, the summon half: "Special Summon 1 'Destiny HERO - Dreadmaster' from your
+## hand or Deck." MANDATORY - the text has no "you can", so nothing is asked and no once-per-turn is spent (the card
+## has left the field by now). Hand first, then Deck, then a shuffle for the search. With neither, the clause simply
+## does nothing: the card is already in the GY and there is no Dreadmaster to bring out.
+static func _clock_tower_dreadmaster(duel, p: int) -> void:
+	p &= 1
+	var dm_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3916)
+	if dm_hi >= 0:
+		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dm_hi, p)
+		return
+	var dm_di: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3916)
+	if dm_di >= 0:
+		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, dm_di, p)
+		CustomDuelOps.shuffle_deck(duel, p)
+
+
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -1787,6 +1803,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if bool(ctx.get("sent_to_gy_destroyed", false)):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx), true, func(di: int) -> void:
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di), true)
+			return true
+		3797: # Clock Tower Prison, the summon half of clause 3 (the 4+ counter test is made at the trigger)
+			_clock_tower_dreadmaster(duel, p)
 			return true
 		2622: # Obliterate!!! Blaze
 			var ez = -1
@@ -4189,7 +4208,24 @@ static func _df_fuse(duel, p: int, fi: int) -> void:
 ## ONLINE: the destroy packet is applied on both machines, so an arm added here must be idempotent per
 ## (turn, owner, cid) or gated by CustomDuelOps.net_remote_owner, the way the on_sent_to_gy arms are.
 static func on_field_spell_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool) -> void:
-	pass
+	# Clock Tower Prison (3797) clause 3: "If this card with 4 or more Clock Counters is destroyed and sent to the GY:
+	# Special Summon 1 'Destiny HERO - Dreadmaster' from your hand or Deck."
+	# WHY THE CLAUSE LIVES HERE AND NOT IN on_destroyed beside the 2619 Mound block: this hook is the dispatcher the
+	# header above describes, and it is already wired to the destruction dispatch behind one test, z == LOC_FIELD_SPELL.
+	# A second arm in on_destroyed would be a second destruction path for a Field Spell, which is the thing this hook
+	# exists to prevent. 2619 predates the hook; moving that card is a separate change and not this one.
+	# THE COUNTERS ARE READ HERE, not in the handler. This hook runs from the top of on_destroyed, which the engine's
+	# destroy primitive reaches before CustomDuelOps.destroy_zone's clear_zone_state (custom_duel_ops.gd:2599),
+	# and that clear runs on every departure, so the count at this moment is this card's own. Read in the handler it is
+	# 0, and a clause that always reads 0 looks exactly like a clause that works until a cell asks it to summon.
+	# The text carries no "by a card effect", so by_battle and opp_effect are not read. "with 4 or more Clock Counters"
+	# is the whole condition, taken under both counter kinds in use ("clock" for this card's own name, "spell" for the
+	# generic kind every existing counter card uses), because the card names neither kind.
+	if cid == 3797 and not CustomDuelOps.net_remote_owner(duel, p):
+		var ctp_n: int = maxi(CustomDuelOps.get_counter(duel, p & 1, CustomDuelOps.LOC_FIELD_SPELL, "clock"),
+				CustomDuelOps.get_counter(duel, p & 1, CustomDuelOps.LOC_FIELD_SPELL, "spell"))
+		if ctp_n >= 4:
+			CustomCardEffects.resolve_chain_link(duel, p, 3797, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
 
 
 ## Dark City at Midnight (3798), clause 1: "Each time you Special Summon a Level 8 or higher "Destiny HERO"
