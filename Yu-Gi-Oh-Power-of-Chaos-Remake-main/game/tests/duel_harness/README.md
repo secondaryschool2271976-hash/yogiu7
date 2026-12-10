@@ -957,6 +957,15 @@ What to write instead:
   PUMP GAP red (`_pump_gap`, `duel_harness.gd:12854`), so a cell that over-declares fails for its declaration and
   not for its card. One declaration is one verdict: the repeat is printed and not counted twice.
 
+**An optional dialog inside a GY resolution is answered by `answers: [n]`, and by nothing else.** Measured on the
+2507 / 2650 / 2658 / 3139 / 3405 / 3504 GY-activation cells, 2026-12-10. `dlg_ans` on the act and `auto_answer` at
+scenario level both print `dialog #1 opened with no declared answer` and the cell goes red on a card that works;
+`answers: [1]` is the key the pump consumes. The answer also has to be consumed inside the act's own boundary: the
+`gy_activate` branch now calls `_pump_choices(duel, sc)` before it returns, because without that the end-of-cell pump
+ate the answers and the trailer printed `WINDOW ANSWERED AT CELL END ... the act measured this cell's aftermath` - a
+verdict about the instrument printed as a verdict about the card. A new act kind that opens a prompt owes the same
+call, and the fact that the branch has to make it is the pump gap this section is about.
+
 **A prompt that opens inside an op that does not pump is answered by the engine's default, not by the cell.** The
 window stays open, the enclosing op's loop is not looking at it, and the engine answers it itself - so a cell that
 measures that prompt is measuring the default, not the player's answer. The workaround is to drive the hook the
