@@ -1,0 +1,46 @@
+{
+ "scenarios": [
+  {
+   "name": "3900 cost window must NOT offer the activating spell: with one other card in hand the cost is paid with THAT card",
+   "note": "A card cannot pay its own discard cost (UDE FAQ, D. D. Designator). Today the window opens with two rows, the spell first, and the auto pick takes it, so the other card survives; the claim is that 3697 is the card that reaches the GY.",
+   "hand_exact": true,
+   "hand": [
+    [
+     3900,
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3900,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.grave.has:3697": true,
+    "p0.grave.has:3900": true
+   }
+  }
+ ]
+}
