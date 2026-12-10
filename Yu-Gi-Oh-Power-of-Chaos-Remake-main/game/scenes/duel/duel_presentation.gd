@@ -53,6 +53,11 @@ const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wa
 ## at 1.75. One-line tuning knob: 1.0 = native engine speed, higher = slower. Lowered 1.75 -> 1.25 (user: offline card movement too slow). It applies offline AND online (clock_scale_for has no offline-only branch). Summon, set, chain, effect and
 ## response pacing are NOT affected. A draw is queued as mode "move".
 const ANIM_SLOW := 1.25
+## Draws get their own scale. A draw is queued as mode "move" from LOC_DECK to LOC_HAND, and a summon's
+## placement flight is ALSO mode "move" (hand -> field zone), so one constant cannot separate them:
+## raising ANIM_SLOW slows every placement and every attack declaration with the draw.
+## Tuned to measured wall time, not to the constant (2026-12-10: 1.25 -> 0.39 s per card, 2.25 -> 0.78 s).
+const DRAW_SLOW := 2.2
 const ANIM_SLOW_MODES: Array[String] = ["move", "flip", "change_position"]
 ## Online: normal_duel multiplies every frame delta by this before the presentation sees it
 ## (`vis_delta := _delta * (1.65 if _lan else 1.0)`). A card move cancels it below so an online
@@ -93,7 +98,8 @@ var uncollected_events := Callable()
 ##   offline                  -> 1.0 (native, unchanged)
 ##   online, effect/chain/wait -> NET_EFFECT_RATE
 ##   online, anything else     -> 1.0 (native, same as offline)
-static func clock_scale_for(online: bool, fast: bool, active_mode: String, pending_mode: String) -> float:
+static func clock_scale_for(online: bool, fast: bool, active_mode: String, pending_mode: String, draw_like: bool = false) -> float:
+	var slow: float = DRAW_SLOW if draw_like else ANIM_SLOW
 	var mode := active_mode if active_mode != "" else pending_mode
 	if mode == "":
 		return 1.0
@@ -107,12 +113,27 @@ static func clock_scale_for(online: bool, fast: bool, active_mode: String, pendi
 	if online and mode == "move":
 		# Cancel the scene's online delta for card moves only: 1.65 x (1/ANIM_SLOW)/1.65 =
 		# 1/ANIM_SLOW, exactly the offline draw. Flip and change_position keep the plain value.
-		return (1.0 / ANIM_SLOW) / ONLINE_MOVE_DELTA
+		return (1.0 / slow) / ONLINE_MOVE_DELTA
 	if mode in ANIM_SLOW_MODES:
-		return 1.0 / ANIM_SLOW
+		return 1.0 / slow
 	if not online and fast and (mode in NET_FAST_MODES):
 		return NET_FAST_FACTOR
 	return 1.0
+
+
+## True for the items the user named as too fast: a draw (deck -> hand) and a flip. A placement
+## flight (hand -> field zone) is also mode "move" and must keep ANIM_SLOW.
+static func _draw_like(item: Dictionary) -> bool:
+	var mode: String = String(item.get("mode", ""))
+	if mode == "flip":
+		return true
+	if mode != "move":
+		return false
+	var src: Array = item.get("src", [])
+	var dst: Array = item.get("dst", [])
+	if src.size() < 2 or dst.size() < 2:
+		return false
+	return int(src[1]) == DuelMem.LOC_DECK and int(dst[1]) == DuelMem.LOC_HAND
 
 
 func set_online_pacing(on: bool) -> void:
@@ -1371,7 +1392,7 @@ func advance(delta: float) -> void:
 	visual_tick += elapsed
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
-	var clock_scale: float = clock_scale_for(net_online, net_fast, String(active.get("mode", "")), "" if pending.is_empty() else String(pending[0].get("mode", "")))
+	var clock_scale: float = clock_scale_for(net_online, net_fast, String(active.get("mode", "")), "" if pending.is_empty() else String(pending[0].get("mode", "")), _draw_like(active))
 	_clock += NativeClock.ticks(maxf(delta, 0)) * clock_scale
 	var stepped := false
 	while _clock >= 1 and (not active.is_empty() or not pending.is_empty() or not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0 or _shade_moving() or _chains_busy()):
