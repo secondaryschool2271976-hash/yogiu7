@@ -15,7 +15,7 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## to suspect the half that is missing.
 ##
 ## THE CALLER COUNT IS THE FACT THAT MAKES THIS HALF-IMPLEMENTED RATHER THAN PARTIALLY READ, and it is recorded here
-## as a constant so that it is checked rather than remembered: at 59de7d65 _neos_or_neos_fusion has exactly ONE caller
+## as a constant so that it is checked rather than remembered: at 59de7d65 _neos_or_neos_fusion had exactly ONE caller
 ## in the tree, the stat site at :1068. A grep that finds a SECOND caller means someone has started wiring the
 ## predicate into the shuffle path, and this row must be re-read before this cell is trusted in either direction. The
 ## failure message on arm 2 says so in those words.
@@ -53,7 +53,12 @@ extends "res://tests/duel_harness/duel_harness.gd"
 
 const NEO_SPACE := 3292
 const MAGMA_NEOS := 3211        # Magma Neos: a Fusion Monster that specifically lists Elemental HERO Neos
-const NEOS_PRED_CALLERS := 1    # call sites of _neos_or_neos_fusion in the tree at 59de7d65 (see header)
+## WHAT THIS COUNT IS FOR, so it can be disarmed rather than guessed at: it guards the claim that Neo Space's
+## clause 2 has NOTHING behind it. While the count is 1 the only reader of the predicate is the +500 stat site, and
+## clause 2 is dead. A legitimate new caller is a fix arriving - if you added one on purpose, bump this number and
+## say in the commit message which clause it serves; if you did not, a second caller is a change nobody declared and
+## this cell is right to be red.
+const NEOS_PRED_CALLERS := 2    # call sites of _neos_or_neos_fusion in the tree: :1068 the stat site, plus the End Phase waiver in custom_effects_monsters_2.gd
 const FIELD_ZONE := 10
 const SETTLE := 2500
 const MODES := ["bug", "fixed"]

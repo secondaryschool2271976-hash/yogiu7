@@ -304,8 +304,29 @@ static func _cf_finish(duel, p: int, cid: int, loc: int, slot: int, used: Array)
 	return nz
 
 
+## Neo Space (3292) is face up on either side and cid is a Neos Fusion: the End Phase shuffle is waived.
+## The field read is the whole condition - the card is a Field Spell, so "on the field" is the only state it has.
+static func _neo_space_waives_shuffle(duel, cid: int) -> bool:
+	if not ExtraCardEffects._neos_or_neos_fusion(cid):
+		return false
+	for np in 2:
+		if CustomDuelOps.has_faceup_id(duel, np, 3292):
+			return true
+	return false
+
+
 ## End Phase: shuffle the Neos fusion into the Extra Deck, then the riders printed on Magma Neos / Storm Neos.
 static func _cf_end_phase_return(duel, pl: int, z: int, cid: int) -> void:
+	# Neo Space (3292) clause 2: a Fusion Monster that lists "Elemental HERO Neos" as a material "does not have to
+	# be shuffled into the Extra Deck during the End Phase" while Neo Space is on the field. The waiver is on the
+	# SHUFFLE, so the riders printed on 3264/3268/3211/3221 - all worded "and if you do" - do not happen either;
+	# returning here is what makes that true, and it is why this is one change and not five.
+	# Read from the field at the moment the End Phase resolves, not cached in a flag: Neo Space can leave mid-turn.
+	# NOT DONE HERE, and it is a separate defect rather than an omission: the shuffle is mandatory in this code for
+	# every Neos Fusion, while the printed clause says "does not have to", which is the player's choice. That is the
+	# player-choice class (todo-01M8R35C8W757GKR1SCDQHC4MR), not this fix, and it is unchanged by this patch.
+	if _neo_space_waives_shuffle(duel, cid):
+		return
 	if not CustomDuelOps.spin_zone(duel, pl, z):
 		return
 	if cid == 3264: # Cosmo Neos: "Shuffle this card into the Extra Deck, and if you do, destroy all cards your opponent controls."
