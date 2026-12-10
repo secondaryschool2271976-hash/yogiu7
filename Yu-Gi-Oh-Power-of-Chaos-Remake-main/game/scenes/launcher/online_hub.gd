@@ -2842,6 +2842,28 @@ func _filter_card_ids(col: Dictionary, flt: String) -> Array[int]:
 	return ids
 
 
+## The cards the profile lists. For the owner it is the online deck, the cards he actually plays, not
+## his collection: the collection keeps its own screen and its own query. For anyone else it is what the
+## relay sends, which is their collection until a peer's deck has a source of its own.
+func _profile_cards(p: Dictionary, is_self: bool) -> Dictionary:
+	if not is_self:
+		var v: Variant = p.get("collection", {})
+		return v if v is Dictionary else {}
+	var out: Dictionary = {}
+	if not is_instance_valid(SaveData) or not (SaveData.data is Dictionary):
+		return out
+	var d: Dictionary = SaveData.online_deck()
+	for zone: String in ["main", "fusion"]:
+		var list: Variant = d.get(zone, [])
+		if not (list is Array):
+			continue
+		for id: Variant in (list as Array):
+			var cid: int = int(id)
+			if cid > 0:
+				out[cid] = int(out.get(cid, 0)) + 1
+	return out
+
+
 func _render_profile_contents() -> void:
 	if _profile_container == null or not is_instance_valid(_profile_container):
 		return
@@ -2856,8 +2878,7 @@ func _render_profile_contents() -> void:
 	var fstatus: String = str(p.get("friendStatus", "self" if is_self else "none"))
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
-	var col_val: Variant = p.get("collection", {})
-	var col: Dictionary = col_val if col_val is Dictionary else {}
+	var col: Dictionary = _profile_cards(p, is_self)
 	# Una coleccion cerrada no llega: el relevo no manda la lista. Decirlo es mejor que dibujar una
 	# galeria de ceros, que se lee como "este jugador no tiene cartas".
 	var col_hidden: bool = not is_self and not p.has("collection")
@@ -2946,9 +2967,18 @@ func _render_profile_contents() -> void:
 	var sum_lbl := Label.new()
 	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sum_lbl.text = "%s: %d من %d  |  %s: %d  |  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d" % [
-		_t("unique_cards"), int(breakdown["unique"]), _catalog_total_cards(),
-		_t("total_copies"), int(breakdown["total_copies"]),
+	# The owner's list is his deck, so the line counts deck cards; the catalogue total belongs to a
+	# collection and is not printed against a deck.
+	var head_txt: String = ""
+	if is_self:
+		head_txt = "%s: %d  |  %s: %d" % [
+			_t("online_deck_title"), int(breakdown["unique"]),
+			_t("total_copies"), int(breakdown["total_copies"])]
+	else:
+		head_txt = "%s: %d من %d  |  %s: %d" % [
+			_t("unique_cards"), int(breakdown["unique"]), _catalog_total_cards(),
+			_t("total_copies"), int(breakdown["total_copies"])]
+	sum_lbl.text = head_txt + "  |  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d" % [
 		_t("f_normal"), int(breakdown["normal"]),
 		_t("f_effect"), int(breakdown["effect"]),
 		_t("f_fusion"), int(breakdown["fusion"]),
@@ -4293,7 +4323,7 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 		deck_row.add_theme_constant_override("separation", 10)
 		v.add_child(deck_row)
 		var dl := Label.new()
-		dl.text = "%s: %d · 40..80" % [_t("online_deck_title"), _deck_card_count(_selected_game)]
+		dl.text = "%s: %d · 40..80" % [_t("online_deck_title"), _online_deck_card_count()]
 		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dl.add_theme_font_size_override("font_size", 15)
 		dl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.84))
