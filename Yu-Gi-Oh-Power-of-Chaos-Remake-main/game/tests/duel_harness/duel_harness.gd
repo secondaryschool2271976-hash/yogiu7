@@ -497,6 +497,7 @@ var _in_control := false      # inside an expect_fail scenario, so a printed fai
 ## allow_static_expect is only a measurement when the twin it names went RED here first. See _apply_mutant.
 var _cell_mutant_red := {}
 var _cell_mutant_keys := {}  # cell name -> the expect keys that failed in that cell (see _sc_fail_keys)
+var _mut_applied: bool = false  # did THIS cell's mutation actually write anything (see _apply_mutant)
 var _controls := 0           # flipped keys evaluated
 var _control_caught := 0     # flipped keys that the check correctly rejected
 var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
@@ -1900,9 +1901,16 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 ## make a cell red, and a control that cannot go red is the exact thing the static-expect rule exists to stop.
 func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 	var mu: Variant = sc.get("mutant")
+	_mut_applied = false
+	# A MUTATION THAT DOES NOT APPLY IS A GUARD, NOT A FAILURE (parent ruling 2026-12-11). It used to be
+	# `failures += 1`, and an `expect_fail` control ABSORBS failures - so a cell declaring `"mutant": true` was
+	# certified `control-ok` while printing "nothing was mutated", and it was still recorded as a witness that went
+	# red because got_check was > 0. Measured on witness_proof.json @7673eb1d, 2026-12-11: W1 read GREEN
+	# control-ok with that line in its log. A guard cannot be absorbed, so the cell fails and the record is never
+	# written: a witness must be a mutation that was actually applied.
 	if typeof(mu) != TYPE_DICTIONARY:
-		failures += 1
-		print("  !! MUTANT DECLARED BUT NOT AN OBJECT in '%s': nothing was mutated" % sname)
+		_guard_raise("mutant-declared-but-not-an-object")
+		print("  !! MUTANT DECLARED BUT NOT AN OBJECT in '%s': nothing was mutated - this is a GUARD, so an expect_fail cell cannot absorb it and the cell cannot be a witness" % sname)
 		return
 	var ops: Array = []
 	var legacy: Variant = (mu as Dictionary).get("mem", [])
@@ -1922,8 +1930,8 @@ func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 				failures += 1
 				print("  !! MUTANT OP MALFORMED in '%s': expected [addr, width, op, value]" % sname)
 	if ops.is_empty():
-		failures += 1
-		print("  !! MUTANT WITH NO WRITES in '%s': a mutation that mutates nothing cannot make a cell red" % sname)
+		_guard_raise("mutant-with-no-writes")
+		print("  !! MUTANT WITH NO WRITES in '%s': a mutation that mutates nothing cannot make a cell red - GUARD, so it cannot be absorbed and the cell cannot be a witness" % sname)
 		return
 	for w in ops:
 		var addr: int = int(w[0])
@@ -1953,9 +1961,10 @@ func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 		# A MUTATION THAT CHANGES NOTHING IS A FAILURE, not a skip: the read-modify-write form would otherwise be the
 		# next way to write a mutant that mutates nothing, which is the hole the static-expect rule just closed.
 		if nv == old:
-			failures += 1
-			print("  !! MUTANT CHANGED NOTHING in '%s': mem[0x%x] u%d was already 0x%x under op '%s' value 0x%x - a control that cannot move cannot make a cell red" % [sname, addr, width, old, op, val])
+			_guard_raise("mutant-changed-nothing")
+			print("  !! MUTANT CHANGED NOTHING in '%s': mem[0x%x] u%d was already 0x%x under op '%s' value 0x%x - a control that cannot move cannot make a cell red (GUARD, not absorbed)" % [sname, addr, width, old, op, val])
 			continue
+		_mut_applied = true
 		print("  MUTANT '%s': mem[0x%x] u%d %s 0x%x -> 0x%x (was 0x%x)" % [sname, addr, width, op, val, nv, old])
 		match width:
 			1: duel.m.set_u8(addr, nv)
@@ -2909,6 +2918,7 @@ func _run() -> void:
 		_pre_expect.clear()
 		_pre_step.clear()
 		_step_moved = 0
+		_mut_applied = false
 		_no_delta_keys.clear()
 		_sc_fail_keys.clear()
 		_sc_unmeasured_nodelta = false
@@ -3053,9 +3063,14 @@ func _run() -> void:
 			var got_fail := failures - fail_before
 			var got_guard := guard_failures - guard_before
 			var got_check := maxi(0, got_fail - got_guard)
-			if sc.has("mutant"):
+			# GATED ON THE MUTATION HAVING APPLIED, not on the key being present. `sc.has("mutant")` is true for
+			# `"mutant": true`, and that cell was recorded as a witness that went red with an empty key list, so the
+			# arm citing it went UNMEASURED with the wrong reason. A record is written only for a mutation that wrote.
+			if sc.has("mutant") and _mut_applied:
 				_cell_mutant_red[_sc_name] = got_check > 0
 				_cell_mutant_keys[_sc_name] = _sc_fail_keys.duplicate()
+			elif sc.has("mutant"):
+				print("  !! WITNESS NOT RECORDED '%s': it declares mutant but no write was applied, so no cell may cite it as a witness (see the MUTANT guard above)" % _sc_name)
 			# A control passes only on a failure of its OWN checks. Harness guards (mode mismatch,
 			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
 			# broken harness could satisfy the control and the cell would read green.
@@ -3186,15 +3201,44 @@ func _run() -> void:
 				print("  .. NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s); witnessed by mutation control '%s', which went RED on the same board" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys), _mut_twin])
 			else:
 				var _abs_w: String = str(sc.get("red_witness", "")).strip_edges()
-				if bool(sc.get("absence", false)) and _abs_w != "":
+				# A WITNESS NAME IS RESOLVED, NOT TRUSTED (parent ruling 2026-12-11). `red_witness` was a free string
+				# printed into the verdict and compared to nothing, so a lane could name a cell that does not exist, or
+				# that never ran, and the bucket was granted anyway - the silent-nothing shape the mutant rule exists to
+				# stop, one branch over. It now resolves against the cells that ALREADY RAN in this file: exact name
+				# first, then the cell sharing the witness's leading label (the prose form several files use, e.g. "3209
+				# C2 RED-BEFORE in this same file: ..."). A name that resolves to nothing is UNMEASURED, with the name
+				# in the output. WHAT THIS DOES NOT PROVE: that the resolved cell went RED - only that it exists and
+				# ran earlier. A per-cell verdict record is the next step, and until it exists this line must not be
+				# read as "the witness was checked for redness".
+				var _abs_res: String = ""
+				var _abs_why: String = ""
+				if _abs_w != "":
+					if _seen.has(_abs_w):
+						_abs_res = _abs_w
+					else:
+						var _lab: String = _abs_w.split(" in this same file")[0].strip_edges()
+						var _best: String = ""
+						var _best_n: int = 0
+						for _sn in _seen:
+							var _n: int = 0
+							while _n < _lab.length() and _n < _sn.length() and _lab.substr(_n, 1) == _sn.substr(_n, 1):
+								_n += 1
+							if _n > _best_n:
+								_best_n = _n
+								_best = _sn
+						if _best_n >= 15:
+							_abs_res = _best
+						else:
+							_abs_why = "red_witness '%s' names no cell that ran earlier in this file (closest: '%s', shared leading label %d chars), so nothing witnesses that the absence can go red - an unresolvable witness is not a witness" % [_abs_w, _best, _best_n]
+				if bool(sc.get("absence", false)) and _abs_res != "":
 					# An absence claim is RIGHT when nothing moves, so "no delta" is its passing shape, not a hole. The
 					# witness is the price of the bucket: the cell names the arm or run that turns it red.
-					_absence_this_cell = _abs_w
-					_absence_cells[_sc_name] = _abs_w
+					_absence_this_cell = _abs_res
+					_absence_cells[_sc_name] = _abs_res
 					_absence_order.append(_sc_name)
-					print("  .. ABSENCE '%s': the claim is an absence, so nothing moves when it is right (%d key(s): %s). RED WITNESS named by the cell: %s" % [_sc_name, _no_delta_keys.size(), ", ".join(_no_delta_keys), _abs_w])
+					print("  .. ABSENCE '%s': the claim is an absence, so nothing moves when it is right (%d key(s): %s). RED WITNESS resolved to the cell '%s', which ran earlier in this file (exists and ran: that is all this checks - not that it went red)" % [_sc_name, _no_delta_keys.size(), ", ".join(_no_delta_keys), _abs_res])
 				elif bool(sc.get("absence", false)):
-					_sc_unmeasured = "declares an absence but names no red_witness, so there is no evidence it can go red when the predicate matches - an absence with no witness stays unmeasured"
+					_sc_unmeasured = _abs_why if _abs_why != "" else "declares an absence but names no red_witness, so there is no evidence it can go red when the predicate matches - an absence with no witness stays unmeasured"
 					_sc_unmeasured_nodelta = true
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
