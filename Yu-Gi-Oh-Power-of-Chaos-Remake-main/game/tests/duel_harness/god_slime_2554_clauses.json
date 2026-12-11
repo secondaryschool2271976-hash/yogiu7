@@ -206,8 +206,14 @@
      }
     ]
    },
-   "expect": {},
-   "note": "The claim is that the declaration is REFUSED (expect_refused on the step), not that the board is unchanged: 2554 lets its controller's other monsters be the only legal attack targets, so the cursor click on zone 1 never reaches a Battle Phase. The positive control B2554-3P declares the same attack on God Slime itself and lands 1500."
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:81": true,
+    "p1.field.any:2554": true
+   },
+   "note": "Printed (3): the opponent's monsters cannot target for attacks any monsters you control except this card, so the attack aimed at the other monster (81, p1 zone 1) must be refused. The step declares expect_refused, and the board keys are the absence shape: a legal attack would take 81 off the field and P1's LP with it. The red witness is B2554-3P, the same attack aimed at 2554 itself, which lands.",
+   "absence": true,
+   "red_witness": "B2554-3P clause 3 CONTROL: the same attack on God Slime itself is legal and lands its damage"
   },
   {
    "name": "B2554-3P clause 3 CONTROL: the same attack on God Slime itself is legal and lands its damage",
