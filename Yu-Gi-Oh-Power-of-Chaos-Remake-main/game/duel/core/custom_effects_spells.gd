@@ -4191,35 +4191,6 @@ static func _df_targets(duel, p: int) -> Array:
 	return out
 
 
-static func _df_fuse(duel, p: int, fi: int) -> void:
-	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
-	var srcs: Array = _df_sources(duel, p, fid)
-	if srcs.size() != 2:
-		return
-	var hand_ids: Array = []
-	var mat_idxs: Array = []
-	for src: Array in srcs:
-		mat_idxs.append(int(src[2]))
-		if int(src[0]) == 0:
-			CustomDuelOps.send_zone_to_gy(duel, p, int(src[1]))
-		else:
-			hand_ids.append(int(CustomDuelOps.raw_id(duel, int(src[2]))))
-	for hid: int in hand_ids:
-		var hgi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, hid)
-		if hgi >= 0:
-			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hgi, p, CustomDuelOps.LOC_GRAVE)
-	var sfi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
-	if sfi < 0:
-		return
-	CustomDuelOps.record_fusion_check(duel, p, fid, mat_idxs)
-	CustomDuelOps.state(duel)["mf_keep"] = true
-	var df_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p)
-	CustomDuelOps.state(duel)["mf_keep"] = false
-	# "Your opponent cannot target it with card effects this turn": the engine's own per-zone flag for that, the one
-	# NET_FLAG_KEYS lists, set on the zone the monster actually landed in.
-	if df_z >= 0:
-		CustomDuelOps.set_zflag_net(duel, p, df_z, "untargetable_until_turn", CustomDuelOps.turn_number(duel))
-
 
 ## Field Spell destruction dispatcher. Every Field Spell with a "if this card is destroyed" clause hangs here, so no
 ## card owns a destruction path of its own.
