@@ -1,0 +1,281 @@
+{
+ "scenarios": [
+  {
+   "name": "G2588-1 clause 1: battle damage 2400 to p1 with Guardian Slime in hand - it Special Summons itself",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     2588
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2588": true,
+    "p1.lp": 5600
+   }
+  },
+  {
+   "name": "G2588-1C clause 1 CONTROL: same board with Blue-Eyes in hand - nothing is summoned",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     2000
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2588": false,
+    "p1.lp": 5600
+   }
+  },
+  {
+   "name": "G2588-1E clause 1 effect-damage half: 500 effect damage to p1 with Guardian Slime in hand - it Special Summons itself",
+   "hand": [
+    [],
+    [
+     2588
+    ]
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "damage": [
+     1,
+     500
+    ]
+   },
+   "expect": {
+    "p1.field.any:2588": true,
+    "p1.lp": 7500
+   }
+  },
+  {
+   "name": "G2588-2 clause 2: in Defence attacked by Red-Eyes (2400) it gains 2400 DEF for that calculation and survives",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2588": true,
+    "p1.lp": 8000,
+    "p1.def.0": 0
+   },
+   "allow_static_expect": true,
+   "note": "The board is deliberately unchanged: 2588 survives a 2400 ATK attacker while its printed DEF is 0. The discriminator is G2588-2C, the same card in Attack Position on the same board, which is destroyed."
+  },
+  {
+   "name": "G2588-2C clause 2 CONTROL: the same Guardian Slime in ATTACK position - the DEF gain cannot save it and it is destroyed",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2588": false,
+    "p1.grave.has:2588": true
+   }
+  },
+  {
+   "name": "G2588-3 clause 3: sent from the FIELD to the GY - Ancient Chant (2507) comes from the Deck to the hand",
+   "field": [
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2507
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2588,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "sent",
+      "card": 2588,
+      "from": 0
+     },
+     {
+      "op": "pump",
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2507": true
+   },
+   "prompt_pick_any": true,
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "G2588-2D clause 2: the damage-calculation window itself sets DEF to the attacker's ATK",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "damage_calc",
+    "p": 0,
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p1.def.0": 2400
+   }
+  }
+ ]
+}
