@@ -427,6 +427,8 @@ func _load_deck() -> void:
 func _build_trunk() -> void:
 	_trunk.clear()
 	for card in CardDB.usable_in(game):
+		if not CardDB.is_holdable(card, game, SaveData.data.get("native_system", {})):
+			continue
 		if CardDB.has_card_art(card) and SaveData.card_count(int(card["internal_id"])) > 0:
 			_trunk.append(card)
 
@@ -1894,7 +1896,7 @@ func _show_detail(card: Dictionary) -> void:
 	_detail.text = detail_bb
 	_detail_reveal.reset(_detail.get_parsed_text(), Assets.lang == "j")
 	_detail.visible_characters = -1 if Assets.lang == "a" else 0
-	_stats.text = "ATK/%4d DEF/%4d" % [int(card.get("atk", 0)), int(card.get("defense", 0))] \
+	_stats.text = "ATK/%4s DEF/%4s" % [CardDB.printed_stat(card, false), CardDB.printed_stat(card, true)] \
 			if str(card.get("category", "")) == "monster" else ""
 	SaveData.mark_seen(int(card["internal_id"]))
 	_refresh_add_card_button()

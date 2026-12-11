@@ -211,6 +211,8 @@ func _rebuild() -> void:
 	var raw: Array[Dictionary] = []
 	for card: Dictionary in CardDB.cards:
 		var idx := int(card.get("index", 0))
+		if not CardDB.is_holdable(card, game, SaveData.data.get("native_system", {})):
+			continue
 		if idx >= 1 and card.get("image") != null and (int(card.get("pack", 0)) & mask) != 0:
 			_total_all += 1
 			if _owned(card):
@@ -1404,7 +1406,7 @@ func _update_detail() -> void:
 		text = "[color=%s][b]%s[/b][/color]\n" % [DETAIL_COLORS[game]["name"], _bb(CardDB.text(card, "names"))]
 		if _is_monster(card):
 			text += "[color=%s]%s[/color]\n" % [DETAIL_COLORS[game]["type"], _bb(CardDB.type_text(card))]
-			_stats.text = "ATK/%4d DEF/%4d" % [int(card.get("atk", 0)), int(card.get("defense", 0))]
+			_stats.text = "ATK/%4s DEF/%4s" % [CardDB.printed_stat(card, false), CardDB.printed_stat(card, true)]
 		elif Assets.lang == "a":
 			text += "[color=%s]%s[/color]\n" % [DETAIL_COLORS[game]["type"], _bb(CardDB.type_text(card))]
 		text += "[color=%s]%s[/color]" % [DETAIL_COLORS[game]["body"], _bb(CardDB.text(card, "descriptions"))]

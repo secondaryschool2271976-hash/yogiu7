@@ -381,6 +381,45 @@ func is_usable(internal_id: int, game: String) -> bool:
 	return not card.is_empty() and (int(card["pack"]) & USABLE_BITS[game]) != 0
 
 
+const CARD_LIMITS := preload("res://core/native_card_limits.gd")
+
+
+## A row the player cannot legally hold in this game: its copy limit is 0. The ORIGINAL printing of a
+## card the pack also ships is one of these. 1910, 1911 and 1912 are the base table's God rows (0/0,
+## type 24, password ffffffff) and OLD_FORBIDDEN gives them 0 copies in Yugi and Kaiba, while the pack's
+## own rows 2500, 2501 and 2502 carry the same card at 4000/4000; original_rows gives BOTH the same face,
+## so the player cannot tell them apart and can neither deck the twin nor tell why it is there. Such a
+## row must not appear in the collection or in the deck editor's search. It is a view filter, not a data
+## removal: the row still resolves, so a save that already references it keeps working, and a game where
+## the row IS legal (1910/1911/1912 in Joey, which lists neither in JOEY_FORBIDDEN nor JOEY_LIMITED)
+## keeps showing it.
+## The stat a card PRINTS, for the panels that show a card's own text. A row has to store a number for the
+## engine, and two God rows store 4000/4000 because that is a placeholder the duel then replaces: 2501's ATK/DEF
+## come from the monsters Tributed for its summon and 2502's from the cards in your hand. Printing the stored
+## 4000 in the collection and in the deck editor showed the player a number the duel never uses (measured
+## 2026-12-11: panels 4000/4000, field 3600/3000 and 5000/5000). The printed forms here are the user's own
+## card images, which are the authority for what these three read.
+## Only the two rows his images cover are listed. 2500 Obelisk prints 4000/4000 and is not here because its
+## stored value already matches.
+const PRINTED_STATS := {2501: ["?", "?"], 2502: ["X000", "X000"]}
+
+
+## The ATK/DEF text for a card's detail panel: the printed form when the row's number is a placeholder, the
+## row's number otherwise. Returned as text so the panel does not have to know which cards are special.
+func printed_stat(card: Dictionary, use_def: bool) -> String:
+	var id := int(card.get("internal_id", 0))
+	if PRINTED_STATS.has(id):
+		return str(PRINTED_STATS[id][1 if use_def else 0])
+	return str(int(card.get("defense", 0) if use_def else int(card.get("atk", 0))))
+
+
+func is_holdable(card: Dictionary, game: String, native: Dictionary) -> bool:
+	var id := int(card.get("internal_id", 0))
+	if id <= 0:
+		return true
+	return CARD_LIMITS.copy_limit(game, id, native) > 0
+
+
 var _fallback_face_cache: Dictionary = {}
 
 

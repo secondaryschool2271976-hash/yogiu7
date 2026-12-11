@@ -23,7 +23,7 @@ func f57aca0() -> int:
 			for i in range(2):
 				if (desc & (0x2000000 << i)) != 0: issue((((desc >> (28 + i)) & 1) << 15) | 0x57, (desc >> (16 + i * 3)) & 7, 0, 0)
 			if not third.is_empty(): issue((int(third["p"]) << 15) | 0x57, int(third["z"]), 0, 0)
-			_n_note_tributes(p, desc, 2)
+			_n_note_tributes(p, desc, 2, third)
 			for i in range(2):
 				if (desc & (0x2000000 << i)) != 0: f54ea40((desc >> (28 + i)) & 1, (desc >> (16 + i * 3)) & 7)
 			if not third.is_empty(): f54ea40(int(third["p"]), int(third["z"]))
@@ -675,7 +675,7 @@ func f57a250(p: int, idx: int) -> int:
 ## Maju Garzett / Great Maju Garzett: the official ATK uses the printed ATK of the monsters Tributed for the Summon. It is noted
 ## here, BEFORE they are sent to the Graveyard, from the zone they are really in (a monster taken with Change of Heart / Mind
 ## Control is on the summoner's field but goes to its owner's Graveyard, so the summoner's Graveyard never holds it).
-func _n_note_tributes(summoner: int, desc: int, count: int) -> void:
+func _n_note_tributes(summoner: int, desc: int, count: int, extra: Dictionary = {}) -> void:
 	var atks: Array = []
 	var ids: Array = []
 	for i in range(count):
@@ -684,6 +684,18 @@ func _n_note_tributes(summoner: int, desc: int, count: int) -> void:
 			if tidx != 0:
 				atks.append(CustomDuelOps.base_atk(self, tidx))
 				ids.append(CustomDuelOps.raw_id(self, tidx))
+	# The THIRD Tribute of a 3-Tribute summon does not live in the descriptor: the caller keeps it in
+	# state["third_tribute"] and pays it on its own line, so it has to be noted here or the record holds two of
+	# three. Measured 2026-12-11: a 3-Tribute summon noted [3209, 2903] and dropped 2819, and any card whose
+	# printed rule reads the Tributes (The Winged Dragon of Ra, its printed ATK/DEF) read 800/1500 instead of
+	# 1300/1800. `extra` is that third entry, already resolved to a card index.
+	if not extra.is_empty():
+		# third_tribute carries the TRIBUTE's side and zone in p/z; its `idx` is the card being summoned, not the
+		# monster paid, so the note reads the zone and not idx (measured: reading idx noted Ra itself, 4000/4000).
+		var tz: int = CustomDuelOps.zone_idx(self, int(extra.get("p", 0)), int(extra.get("z", 0)))
+		if tz != 0:
+			atks.append(CustomDuelOps.base_atk(self, tz))
+			ids.append(CustomDuelOps.raw_id(self, tz))
 	CustomDuelOps.state(self).get_or_add("last_tribute_atks", {})[summoner & 1] = atks
 	# Guardian Tryce (3026) revives the monster it was Tribute Summoned with; Joey notes the ids the same way (joey_port_u).
 	CustomDuelOps.state(self).get_or_add("last_tribute_ids", {})[summoner & 1] = ids

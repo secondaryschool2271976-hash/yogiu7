@@ -74,8 +74,13 @@ static func _part(at: Vector2i, value: int, maximum: int) -> int:
 	return 2 if at.y >= thumb + CELL else 3
 
 
-static func _part_step(part: int) -> int:
-	return part if absi(part) == 1 else signi(part) * LINE_STEP
+## Las flechas mueven un paso de RUEDA (una octava parte del recuadro: 17 px en 143), no 1 px.
+## Medido en el panel: el texto arabe mas largo de la tabla (3225) deja 210 px de desplazamiento y
+## a 1 px por toque eran 211 toques, que en la practica es no llegar nunca; ahora son 14. La rueda
+## ya movia 17 desde antes, asi que el paso no es nuevo, solo deja de ser exclusivo de la rueda.
+## La pista y el pulgar siguen moviendo LINE_STEP.
+func _part_step(part: int) -> int:
+	return signi(part) * _wheel_step() if absi(part) == 1 else signi(part) * LINE_STEP
 
 
 static func _thumb_offset(value: int, maximum: int) -> int:

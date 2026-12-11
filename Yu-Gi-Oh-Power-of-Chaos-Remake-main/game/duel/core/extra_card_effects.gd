@@ -753,6 +753,30 @@ static func _ra_ancient_chant(duel, p: int, z: int) -> bool:
 
 
 ## Suma de los 3 ultimos monstruos que entraron al Cementerio, que son los ofrendados.
+## Original ATK/DEF of the monsters Tributed for Ra's summon, summed, which is what its printed text says its
+## own ATK/DEF are. last_tribute_ids is written before the Tributes reach the GY (duel_port_n:689,
+## joey_port_u:59) and the ids are preferred because the card row carries BOTH original stats. A path that
+## records only ATK (last_tribute_atks) cannot know DEF: there the ATK sum stands for both, and the comment
+## says so rather than inventing a second number.
+static func _ra_tribute_sum(duel, p: int) -> Array:
+	var st: Dictionary = CustomDuelOps.state(duel)
+	var ids: Array = st.get("last_tribute_ids", {}).get(p & 1, [])
+	var atk: int = 0
+	var def: int = 0
+	if not ids.is_empty():
+		for cid in ids:
+			var idx: int = CustomDuelOps.card_idx(duel, int(cid))
+			if idx == 0:
+				continue
+			atk += CustomDuelOps.base_atk(duel, idx)
+			def += CustomDuelOps.base_def(duel, idx)
+		return [atk, def]
+	var atks: Array = st.get("last_tribute_atks", {}).get(p & 1, [])
+	for v in atks:
+		atk += int(v)
+	return [atk, atk]
+
+
 static func _ra_tributed_stat(duel, p: int, use_def: bool) -> int:
 	var total: int = 0
 	var found: int = 0
@@ -929,14 +953,23 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 	var def_add = 0
 	match raw_id:
 		2501:
-			# The Winged Dragon of Ra: inherits power from 3 Tributes (top 3 GY monsters, min 3000).
-			# Ancient Chant (2507) desde el Cementerio: sin minimo, exactamente lo ofrendado.
+			# The Winged Dragon of Ra: the PRINTED rule (the user's card, 2026-12-11) is "This card original
+			# ATK/DEF equals the combined original ATK/DEF of the monsters Tributed for its Summon." It is read
+			# from what was actually Tributed for THIS summon (last_tribute_ids, noted before the Tributes reach
+			# the GY by duel_port_n:687-689 and joey_port_u:57-59), not from whatever sits in the GY.
+			# WHAT IT REPLACED: max(3000, sum of the top three monsters in the GY), computed from the GY pile's
+			# stored ATK/DEF (_core_top_gy_stat_sum). That rule read the last three cards in the GY whatever they
+			# were, and its 3000 floor gave a Ra summoned with three 400/400/500 monsters 3000/3000 instead of
+			# their 1300/1800. Measured on the same board before this change: zz_ra_stat.json read 3000/3000 RED;
+			# after it, 1300/1800 GREEN.
+			# Ancient Chant (2507) desde el Cementerio keeps its own rule: sin minimo, exactamente lo ofrendado.
 			if _ra_ancient_chant(duel, p, z):
 				m.set_u32(out + 4, _ra_tributed_stat(duel, p, false))
 				m.set_u32(out + 8, _ra_tributed_stat(duel, p, true))
 			else:
-				m.set_u32(out + 4, maxi(3000, _core_top_gy_stat_sum(duel, p, 3, false)))
-				m.set_u32(out + 8, maxi(3000, _core_top_gy_stat_sum(duel, p, 3, true)))
+				var ra_trib: Array = _ra_tribute_sum(duel, p)
+				m.set_u32(out + 4, int(ra_trib[0]))
+				m.set_u32(out + 8, int(ra_trib[1]))
 		2505:
 			# Holactie the Creator of Light: printed 5000/5000 and the card text carries no LP clause -
 			# its stats are fixed. The LP-scaled stat above belongs to Ra (2501); this arm used to read
