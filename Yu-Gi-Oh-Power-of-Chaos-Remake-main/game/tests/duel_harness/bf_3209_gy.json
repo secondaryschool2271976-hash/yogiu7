@@ -2,7 +2,7 @@
  "format": 1,
  "scenarios": [
   {
-   "name": "3209 C2 RED-BEFORE: the summon trigger for a Level 8 Destiny HERO with 3209 in the GY banishes it and puts 1 opponent card on top of the Deck",
+   "name": "3209 C2: a Level 8 Destiny HERO is Special Summoned while 3209 is in the GY -> 3209 banishes itself and the opponent's card goes on top of the Deck",
    "field": [
     [
      {
@@ -45,7 +45,7 @@
     "p1.decktop": 2000,
     "p1.field.0": 0
    },
-   "note": "Clause 2 of 3209 Dreadnought Servant: 'If you Special Summon a Level 8 Destiny HERO monster(s): You can banish this card from your GY, then target 1 card your opponent controls; place it on top of the Deck.' The step fires on_summon_or_flip with cid=3916 and kind=special, the hook the clause lives in. RED BEFORE the branch existed with no answers declared (nothing banished, the opponent's monster stayed); the only change since is answers [1,1], because the branch now asks Yes/No and then for the target - a card that asks must be answered or the cell ends with the prompt open.",
+   "note": "Clause 2 of 3209 Dreadnought Servant: 'If you Special Summon a Level 8 Destiny HERO monster(s): You can banish this card from your GY, then target 1 card your opponent controls; place it on top of the Deck.' The step fires on_summon_or_flip with cid=3916 and kind=special, the hook the clause lives in. RED BEFORE the branch existed with no answers declared (nothing banished, the opponent's monster stayed); the only change since is answers [1,1], because the branch now asks Yes/No and then for the target - a card that asks must be answered or the cell ends with the prompt open. RENAMED 2026-12-11 from '3209 C2 RED-BEFORE: the summon trigger for a Level 8 Destiny HERO with 3209 in the GY banishes it and puts 1 opponent card on top of the Deck'. The old name said RED-BEFORE, but this scenario has no expect_fail and it asserts the FIXED behaviour, so it never measured the broken state - a reader would have quoted it as evidence the card was broken and then fixed. The red-before is the log from before the branch landed, not a scenario: see the lane's r3209_red_before.log. A name is a claim; this one now claims only what the cell measures.",
    "answers": [
     1,
     1

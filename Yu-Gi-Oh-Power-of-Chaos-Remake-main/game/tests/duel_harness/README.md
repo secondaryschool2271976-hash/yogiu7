@@ -395,6 +395,17 @@ The same shape one level up, in a control rather than a card: a control cell tha
 
 Read the address, do not derive it. Two writes in one sitting landed cleanly, printed a tidy before/after, and changed nothing: p1's LP written at 10561200, which is p1's MONSTER ZONE 0 (`pl(1)` 0xa12698 plus `P_ZONES` 0x18), and p0's grave slot 0 written at 10560052, four bytes before the array. The addresses that hold are the ones read out of the readers the assertions use: `pile_addr` (`duel_prims.gd:130`) gives loc 14 -> 0xa12238 + p*PS + i*4, and `DuelMem.pl(p) + P_LP` gives the LP word. A grave entry holds the card's PACK INDEX, not its printed id (`extra_cards.json`, field `index`), and `raw_id()` maps index to id.
 
+### A `p16_steps` cell's answers belong to the STEP, not to the cell (2026-12-11)
+
+For a `p16_steps` act, `answers` / `list_picks` declared at CELL level can be consumed by a window that opens before the one the cell means, and the cell then reads as a card that does nothing. The pump STEP carries its own `answers`, and that is the shape that survives.
+
+The case that cost the run: 3618 Evil HERO Vicious Claws C2b. The cell-level shape `answers: [1]`, `list_picks: [1]` answered the "Activate the effect of Evil HERO Vicious Claws?" dialog and then printed `CHOICE declare row=0 of 2 declared=[0.0]` - the row went to a window that was not the summon's, the summon never happened, and the cell read RED for a card whose branch was fine. The working scenario in the same file answers from inside the steps:
+
+    "act": {"kind": "p16_steps", "steps": [{"op": "destroy", "p": 0, "z": 0},
+                                           {"op": "pump", "answers": [1]}]}
+
+Two rules follow from it. First, the declaration travels with the window it is meant for, which is the same family as the list-vs-pile route mismatch: the wrong carrier fails silently. Second, a pump step needs one answer per dialog it will meet - a pump with one answer leaves the second window unanswered and the harness prints `PUMP GAP ... dialog #1 opened with no declared answer`, which is the signal to add the answer, not to change the value.
+
 ## A TIMEOUT IS NOT A RED, AND A MISSING VERDICT IS NOT A FAILURE (2026-12-09)
 
 A per-file timeout is the absence of an ending, not a verdict. The harness already says so: a cell that blows
