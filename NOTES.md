@@ -2438,6 +2438,13 @@ WHAT A READER MUST NOT CONCLUDE FROM THIS TREE:
 - THEREFORE 0004 AND 0005 MUST LAND TOGETHER, 0004 first, in that order, never 0004 alone. A 0004 that
   lands without its 0005 puts a withdrawn claim into the tree under a heading that says it is measured.
 
+LANDED, 19:32: 0004 and 0005 went in TOGETHER, 0004 first, as required. Entry 25 is now the corrected one
+("The same cell file summons in one run and not in the next") and entry 26 is tonight's. The writeup gained the
+ordering section. Both were applied by hand: their context no longer matched - the writeup had been rewritten
+since b58de8d1 and the gaps file now carries entry 26 after 24, so 0004's append-at-EOF hunk had nowhere to go.
+The text inserted is the patches' own, unchanged, and 0005 then replaced entry 25's body by exact old-side
+replacement because its hunk also expected to be at EOF.
+
 ### Patch numbering rule, from 19:29
 
 A lane sends a patch with a NAME and an md5. It does not choose a number. The ship lane assigns the

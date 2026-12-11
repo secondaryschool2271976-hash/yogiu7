@@ -72,6 +72,17 @@ That read has NOT been taken. The instrument was written and inserted immediatel
 printed nothing because the clause never got there. The shape that reaches the window is shape 2 above
 (`answers: [1,1]` on the destroy step), and the read is one run away on that shape.
 
+## The ordering candidate is confirmed in the code, and it is a general engine fact
+
+`CustomDuelOps.destroy_zone` (custom_duel_ops.gd) calls the engine's destroy primitive at `duel.f54de00(p, z, 1, 1,
+by_battle)` and only afterwards clears the zone state and records the send. The destroyed hooks - and therefore
+3618's clause - are dispatched from INSIDE that primitive, which is why the window it builds still sees the
+monster the destroy was aimed at sitting in its zone. Nothing restores it; it was never removed yet.
+
+That is candidate 1, and it is a property of every `on_destroyed` hook, not of this card: a hook that reads the
+field during a destroy sees the dying monster still in place. Any clause that picks a target at that moment is
+picking from a board that includes the card that just died.
+
 ## Per-dialog answer index, measured
 
 On 3618's own optional-effect dialog, **0 is the decline and 1 is the accept**. Measured, and it contradicts the

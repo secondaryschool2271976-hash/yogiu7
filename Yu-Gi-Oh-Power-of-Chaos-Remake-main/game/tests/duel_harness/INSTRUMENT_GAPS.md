@@ -371,6 +371,26 @@ resolution is partly a claim about the harness's end-of-cell pump. A lane quotin
 more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
 counter is printed.
 
+## 25. The same cell file summons in one run and not in the next, and the print is not the proven cause
+
+READS: the `== CELL` verdict and the `!! UNUSED DECLARATION` line, run to run, on one unchanged file.
+CLAIMED: "this cell does not reach the card's effect."
+GAP: THE OUTCOME VARIES BETWEEN RUNS OF AN UNCHANGED FILE. Measured 2026-12-11 on 3618 C2b, one file, one tree:
+one run printed `asserted+2` with the summon assertion PASSING (the clause summoned, the target window opened, only
+the target assertion failed); a later run of the same file printed `2 of 2 declared answers were never used`,
+`expected p0.field.any:3618 == true, got false` - no dialog, no summon - and THREE further runs of that same file
+reproduced the second result exactly.
+WHAT IS NOT ESTABLISHED, stated plainly because an earlier version of this entry claimed it: that a print caused
+the difference. The first run to differ had a print inserted before the choice builder and the next did not, which
+looked like cause; three identical runs afterwards, with no print anywhere in the resolution, all failed to summon.
+So the print correlation is one observation and not a mechanism. The reproducible fact is the variance itself.
+CONSEQUENCE for any lane: a single run of a cell like this is not a verdict about the card, in either direction. A
+lane that reports "the effect does not fire" from one run has reported one sample. The safe instrument rule stands on
+its own reasoning - an instrument that reads a live window should write to state and be printed AFTER the act, never
+inside the resolution - but it is not established that a print is what loses the window.
+ALSO UNEXPLAINED: on the same board and step shape, changing only the second pump answer from `[1,0]` to `[1,1]`
+produced the summon in three runs and no dialog in three others. No mechanism is known for that either.
+
 ## 26. The harness knows "nobody declared an answer" from "the wrong window was answered", and the report a lane reads does not
 
 READS: `== REFUSED [R-AA] <cell> :: declared answers=0, consumed dlg=1 list=0 :: the dlg window was answered by the
