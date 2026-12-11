@@ -646,6 +646,7 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 		duel.f54ef90(p, mini(amount, 0xffff))
 	_guardian_slime_after_damage(duel, p)
 	_seeker_after_damage(duel, p, amount)
+	CustomCardEffects.on_damage_taken(duel, p, amount, false)
 	return amount
 
 
@@ -668,6 +669,7 @@ static func battle_damage(duel, p: int, amount: int) -> int:
 		duel.f54ef90(p, mini(amount, 0xffff))
 	_guardian_slime_after_damage(duel, p)
 	_seeker_after_damage(duel, p, amount)
+	CustomCardEffects.on_damage_taken(duel, p, amount, true)
 	return amount
 
 

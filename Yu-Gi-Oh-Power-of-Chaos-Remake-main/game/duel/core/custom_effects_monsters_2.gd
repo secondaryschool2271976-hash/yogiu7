@@ -3621,6 +3621,27 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 		CustomDuelOps.set_zflag_net(duel, def_p, def_z, "indest_battle", CustomDuelOps.eff_atk(duel, atk_p, atk_z) == CustomDuelOps.eff_atk(duel, def_p, def_z))
 
 
+## Heroic Challenger - Thousand Blades (3708) clause 2 hangs here, on the single announcement of damage taken
+## (CustomCardEffects.on_damage_taken). Its own gap note said the tree had battle damage and effect damage but no
+## single hook for "you took damage"; this is that hook's reader side. The hook covers custom effect damage and both
+## battle routes, and NOT the 39 native LP subtractions in the ports, so this clause does not fire on those yet.
+static func on_damage_taken(duel, p: int, amount: int, _is_battle: bool) -> void:
+	if amount <= 0 or CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
+		return
+	# "When you take damage while this card is in your Graveyard: You can Special Summon this card in Attack
+	# Position. You can only use this effect of 'Heroic Challenger - Thousand Blades' once per turn." Once per
+	# TURN, and its own slot: the field ignition above is slot 0 on this card, this is slot 1.
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3708) >= 0 \
+			and CustomDuelOps.can_hopt(duel, p, 3708, 1) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+		CustomDuelOps.optional_effect(duel, p, 3708, func() -> void:
+			var tb_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3708)
+			if tb_gi < 0:
+				return
+			CustomDuelOps.mark_hopt(duel, p, 3708, 1)
+			# "in Attack Position" is the printed position: face up, not defense.
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, tb_gi, p, true, false))
+
+
 static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: int, is_direct: bool) -> void:
 	if amount <= 0:
 		return

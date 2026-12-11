@@ -1101,6 +1101,22 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 	st_ds["in_damage_step"] = prev_ds
 
 
+## ONE announcement for damage taken, of any kind. The tree had on_battle_damage (battle only, dispatched by the
+## ports) and an "effect_damage_incoming" event a trap gate could read, but nothing that tells a card "this player
+## just took damage" whatever the source - which is what 3708 Thousand Blades' GY clause needs, and what its own
+## gap note named as the missing mechanism. Called from the three routes this hook covers: CustomDuelOps.damage
+## (custom effect damage), CustomDuelOps.battle_damage (the port's battle route) and on_battle_damage below (the
+## engine's own battle route, where the taker is opp_p). IT DOES NOT COVER EVERY ROUTE. 39 sites subtract LP
+## directly through f54ef90 in duel_port_l.gd, duel_port_m.gd and duel_port_j.gd, and that is native effect damage:
+## none of them announce here yet, so a card hanging on this hook does not see it. Measured 2026-12-11 at 84b25952
+## (39 call sites outside custom_duel_ops.gd), and the 3708 cell drives the custom damage op, which is a route this
+## hook does cover.
+static func on_damage_taken(duel, p: int, amount: int, is_battle: bool) -> void:
+	if duel == null or amount <= 0:
+		return
+	CustomEffectsMonsters2.on_damage_taken(duel, p & 1, amount, is_battle)
+
+
 static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: int, is_direct := false) -> void:
 	# Se recuerda el dano de batalla para los Union que reaccionan a el (2947, 2975).
 	if amount > 0:
@@ -1128,6 +1144,8 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 		CustomDuelOps.heal(duel, dmg_p & 1, amount)
 	CustomEffectsMonsters1.on_battle_damage(duel, dmg_p, dmg_z, opp_p, amount, is_direct)
 	CustomEffectsMonsters2.on_battle_damage(duel, dmg_p, dmg_z, opp_p, amount, is_direct)
+	if amount > 0:
+		on_damage_taken(duel, opp_p, amount, true)
 	CustomDuelOps.sync_visuals(duel)
 
 
