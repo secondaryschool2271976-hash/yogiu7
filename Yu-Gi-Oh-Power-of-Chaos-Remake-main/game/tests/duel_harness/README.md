@@ -17,6 +17,11 @@ python3 game/tools/lane_base_gate.py --base <the commit you measured on> \
     --paths <every file the result depends on, comma separated>
 ```
 
+One limit, found by the field-art lane the first day it was used: a path that exists in neither the base nor the tip
+reports `DIFFERS (absent -> absent)`, because two empty blob ids compare equal only by accident of the lookup. So the
+gate covers files that already exist; a NEW file is not gated by it. For new files the evidence is the apply-check
+itself plus a `cmp` against the tree the measurement was made on - say which one you used.
+
 It asks both questions that matter. Is the base an ancestor of `origin/tmp-1.4.8-test`? And is every file you name
 identical at the tip? Ancestry alone is not enough: the 1.4.7 release commit is a legitimate ancestor of the 1.4.8
 tip, and a lane anchored there still measured a `launcher.gd` 128 lines shorter than the one that ships. The gate
