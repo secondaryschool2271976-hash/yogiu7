@@ -9194,7 +9194,25 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u16(0xa1160e, 0xffff)
 		eng._m_battle_destroy(fdp, fdz, fdid, fdidx, fap, faz, faid, fentry, 0xa1160e, 0)
 		print("  BDF record: destroyed id=%d attacker id=%d entry=0x%x pending 0xa1160e=0x%x (nothing moved yet)" % [fdid, faid, fentry, eng.m.u16(0xa1160e)])
+		# THE DESTRUCTION RECORD, registered the way the engine registers it. duel_port_m.gd:1459 and :1464 hand
+		# on_destroyed the dictionary core_battle_destruction_at(...) returns, and every card whose clause is gated on
+		# "not destruction.is_empty()" reads that dictionary (3269 Flash: custom_effects_monsters_2.gd:4320). This act
+		# called the hook with no record at all, so that gate failed and the card was unmeasurable through the real
+		# battle route - a harness hole, not a card defect. The key is the same `fentry` this act hands f54cf50,
+		# because f54cf50 binds the record to the upcoming GY-write ordinal by that key (duel_port_g.gd:444) and 0x7d
+		# takes it back by ordinal (duel_port_c.gd:1047). Registered BEFORE f54cf50 for exactly that reason.
+		CustomDuelOps.register_core_battle_destruction(eng, fentry, fdp, fdz, fdid)
+		print("  BDF destruction record registered entry=0x%x -> %s" % [fentry, str(CustomDuelOps.core_battle_destruction_at(eng, fentry))])
 		eng.f54cf50(fap, fdp, fdz, fentry)
+		# THE HOOK RUNS HERE, BEFORE THE DRAIN, because that is the engine's order: f54cf50 issues the GY write (0x7d),
+		# the hook attaches its on_gy callback to the record, and the frame loop executes 0x7d afterwards, which is when
+		# the card lands and commit_core_grave queues the callback (duel_prims.gd:502). This act used to call the hook
+		# AFTER draining, so the record was committed with no callback and the card's sent-to-the-GY body never ran -
+		# and the harness's own invariant (GY-AT-HOOK) reds a run where the commit precedes the hook, which is the
+		# harness stating this ordering itself.
+		var bd_rec: Dictionary = CustomDuelOps.core_battle_destruction_at(eng, fentry)
+		print("  BDF custom on-death hook: CustomCardEffects.on_destroyed(p=%d, card=%d, by_battle=true, record=%s)" % [fdp, fdid, str(bd_rec)])
+		CustomCardEffects.on_destroyed(eng, fdp, fdid, true, false, -1, -1, bd_rec)
 		eng.m.set_u16(0xa1160e, 0xffff)
 		# THE ZONE INDEX IS CLEARED BY 0x78, AND NOTHING ABOVE ISSUES IT (measured 2026-12-09). f54cf50 issues
 		# 0x7a (the animation, whose step 3 clears bit18) and 0x7d (the GY card); it never touches the zone INDEX. The
@@ -9270,8 +9288,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# engine's own trigger ids and its list holds no custom id, so the custom layer's hook is reached here the way
 		# the engine's battle handler reaches it (duel_port_m.gd:1446/1450). Printed every time, so a log reader can
 		# see it ran even when the card has no custom effect.
-		print("  BDF custom on-death hook: CustomCardEffects.on_destroyed(p=%d, card=%d, by_battle=true)" % [fdp, fdid])
-		CustomCardEffects.on_destroyed(eng, fdp, fdid, true, false, -1)
+
 		for _bf3 in 4: duel.frame()
 		# THE ANSWER PASS: the hook queues its "you can" prompt, and nothing answers it unless this act pumps. A cell
 		# that declares answers/list_picks gets them here; a cell that declares none still sees the prompt in the log
