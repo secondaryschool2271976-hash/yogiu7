@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "3924 Ruby Carbuncle: Special Summoned, the two Crystal Beasts marked in the Spell/Trap zones are Special Summoned back into Monster Zones",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "allow_st_zone_monster": true,
+   "field": [
+    [
+     {
+      "card": 3924,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3926,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3927,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "crystal_mark": [
+    {
+     "p": 0,
+     "z": 5
+    },
+    {
+     "p": 0,
+     "z": 6
+    }
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "p": 0,
+    "z": 0,
+    "card": 3924,
+    "how": "special",
+    "loc": "field"
+   },
+   "expect": {
+    "p0.cspell_mask": 0,
+    "p0.field.1": 3926,
+    "p0.field.2": 3927
+   },
+   "note": "The second of the seven halves, and the one that takes the mark back out. 3926 and 3927 sit in S/T zones 5 and 6 and are marked, 3924 is Special Summoned (the summon_trigger act with how=special, which is what fires on_summon_or_flip with kind special and pumps the prompt inside the act), and the answer yes brings both back. Delta: mask 3 -> 0, and two cards that were Continuous Spells are monsters in zones 1 and 2. allow_st_zone_monster is needed because a monster in an S/T zone is exactly what this card's own placement makes."
+  },
+  {
+   "name": "CONTROL: the same board with the choice declined leaves both marked and both still in the Spell/Trap zones",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "allow_st_zone_monster": true,
+   "field": [
+    [
+     {
+      "card": 3924,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3926,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3927,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "crystal_mark": [
+    {
+     "p": 0,
+     "z": 5
+    },
+    {
+     "p": 0,
+     "z": 6
+    }
+   ],
+   "answers": [
+    0
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "p": 0,
+    "z": 0,
+    "card": 3924,
+    "how": "special",
+    "loc": "field"
+   },
+   "expect": {
+    "p0.cspell_mask": 3,
+    "p0.field.1": 0
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3924-CONTROL MUTANT: the same board with only S/T zone 5 marked (crystal_mark z=6 dropped), so the mask reads 1 where this cell claims 3",
+   "note": "The card says 'you can', so declining leaves both Crystal Beasts where they are. The claim is that the activation adds nothing here, so it is deliberately static and declared allow_static_expect; it is witnessed by 3924-CONTROL MUTANT, which marks one zone instead of two and must go RED, showing the 3 is read off the board and is not a constant."
+  }
+ ]
+}

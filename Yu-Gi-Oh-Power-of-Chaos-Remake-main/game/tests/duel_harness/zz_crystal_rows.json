@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "NEW CARD 3924 Crystal Beast Ruby Carbuncle loads and names: a 'crystal beast' name search matches it, and the empty zone still answers NO",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 3924,
+    "substr": "crystal beast",
+    "draw_if_match": true,
+    "hand_expected": true,
+    "empty_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   },
+   "note": "The seven Crystal Beast rows are new: this cell proves the row reaches the duel's card table and that its English name is what name_matches reads. The pack census went 2004 -> 2011 ids with the same seven, and this cell is the behavioural half."
+  },
+  {
+   "name": "NEW CARD 3930 Crystal Beast Emerald Tortoise loads and names the same way (second row, same predicate)",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 3930,
+    "substr": "crystal beast",
+    "draw_if_match": true,
+    "hand_expected": true,
+    "empty_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   },
+   "note": "A second row, so the claim is not one lucky insert."
+  }
+ ]
+}

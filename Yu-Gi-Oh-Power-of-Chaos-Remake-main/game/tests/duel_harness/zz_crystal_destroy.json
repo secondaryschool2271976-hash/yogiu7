@@ -1,0 +1,103 @@
+{
+ "scenarios": [
+  {
+   "name": "CRYSTAL BEAST DESTRUCTION, answer YES: 3924 destroyed in a Monster Zone is placed face-up in the Spell/Trap zone as a Continuous Spell instead of staying in the Graveyard",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 3924,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.cspell_mask": 1,
+    "p0.grave.has:3924": false
+   },
+   "note": "The text says 'you can ... instead', so the replacement is a CHOICE and this arm answers yes. Delta: mask 0 -> 1, and the card is not in the Graveyard."
+  },
+  {
+   "name": "CRYSTAL BEAST DESTRUCTION, answer NO: the same board with the choice declined keeps the card in the Graveyard and sets no bit",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 3924,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p0.cspell_mask": 0,
+    "p0.grave.has:3924": true
+   },
+   "note": "The other half of the same choice. If the effect were applied automatically - which is what I first wrote - this cell could not exist: a declined answer would still place the card. It is the arm that proves the card asks."
+  },
+  {
+   "name": "CONTROL: an ordinary monster destroyed the same way goes to the Graveyard and sets no bit",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2986,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.cspell_mask": 0,
+    "p0.grave.has:2986": true
+   },
+   "note": "Same act, same zone, a card that is not a Crystal Beast: no prompt, Graveyard, no bit."
+  }
+ ]
+}

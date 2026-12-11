@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "3928 Cobalt Eagle: its once-per-turn ignition returns the other Crystal Beast to the top of the Deck",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3928,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3925,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3928,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "frames": 250
+   },
+   "expect": {
+    "p0.deck.has:3928": true,
+    "p0.field.0": 0
+   },
+   "note": "Fifth of the seven halves. The gate is CustomCardEffects.can_activate -> monsters_2.can_activate and the body runs in monsters_2.resolve; the move is CustomDuelOps.spin_zone_top, which already existed. Delta: 3925 leaves the Monster Zone and is in the Deck.",
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

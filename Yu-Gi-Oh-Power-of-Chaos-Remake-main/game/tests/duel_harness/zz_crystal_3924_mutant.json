@@ -1,0 +1,56 @@
+{
+ "scenarios": [
+  {
+   "name": "3924-CONTROL MUTANT: one zone marked instead of two, so the control's mask of 3 cannot hold",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "allow_st_zone_monster": true,
+   "field": [
+    [
+     {
+      "card": 3924,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3926,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3927,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "crystal_mark": [
+    {
+     "p": 0,
+     "z": 5
+    }
+   ],
+   "answers": [
+    0
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "p": 0,
+    "z": 0,
+    "card": 3924,
+    "how": "special",
+    "loc": "field"
+   },
+   "expect": {
+    "p0.cspell_mask": 3
+   },
+   "note": "The witness for the control above: the input moves (one mark instead of two) and the cell must go RED. It is a mutant, not a pass and not a card finding."
+  }
+ ]
+}

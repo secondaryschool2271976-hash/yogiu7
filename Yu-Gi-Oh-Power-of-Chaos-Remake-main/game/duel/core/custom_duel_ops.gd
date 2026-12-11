@@ -251,6 +251,10 @@ const NATIVE_DARK_MAGICIAN := [34, 2034]
 const NATIVE_DARK_MAGICIAN_GIRL := 759
 const NATIVE_MAGICIAN_BLACK_CHAOS := 721
 const NATIVE_BLUE_EYES := [0, 2000]
+## The seven Crystal Beasts (3924-3930), whose monster cards can sit face-up in a Spell/Trap zone as Continuous
+## Spells. The membership is the card's own rule, so it is a list here rather than a name test: "Crystal Beast" is
+## an archetype word, and the pool carries no other member.
+const CRYSTAL_BEAST_IDS := [3924, 3925, 3926, 3927, 3928, 3929, 3930]
 const NATIVE_BEUD := 379
 const NATIVE_RED_EYES := [81, 2081]
 ## The printed id of Harpie Lady. NOT a name test: a "Harpie Lady" clause is satisfied by every id the engine's
@@ -283,6 +287,7 @@ static func _new_state() -> Dictionary:
 		"player_flags": {0: {}, 1: {}}, # turn-scoped & duel-scoped player lingering flags
 		"delayed": [],        # Array of {"turn": int, "phase": int, "p": int, "card_id": int, "action": String, "data": Dictionary}
 		"trap_monsters": {},  # "<p>:<z>" -> Dictionary {"card_id": int, "src_z": int, "type": int, "attr": int, "lv": int, "atk": int, "def": int}
+		"crystal_spells": {}, # "<p>:<z>" -> {"card_id": int, "src_z": int, "continuous_spell": true}: a MONSTER placed in a Spell/Trap zone as a Continuous Spell (Crystal Beasts). Read by is_continuous_spell_in_st, never by is_spell.
 		"equip_links": {},    # "<eq_p>:<eq_z>" -> {"target_p": int, "target_z": int, "card_id": int}
 		"last_coin": -1,
 		"last_die": 0,
@@ -1048,7 +1053,7 @@ static func move_zone_state(duel, fp: int, fz: int, tp: int, tz: int) -> void:
 	var kd: String = "%d:%d" % [tp & 1, tz]
 	if ks == kd:
 		return
-	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters"]:
+	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters", "crystal_spells"]:
 		var d: Dictionary = st.get(tbl, {})
 		d.erase(kd)
 		if d.has(ks):
@@ -1076,7 +1081,7 @@ static func move_zone_state(duel, fp: int, fz: int, tp: int, tz: int) -> void:
 static func sweep_empty_zone_state(duel) -> void:
 	var st = state(duel)
 	var keys := {}
-	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters"]:
+	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters", "crystal_spells"]:
 		var d: Dictionary = st.get(tbl, {})
 		for k in d.keys():
 			keys[str(k)] = true
@@ -1127,6 +1132,7 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 	st["set_def"].erase(k)
 	st["zone_flags"].erase(k)
 	st["trap_monsters"].erase(k)
+	st["crystal_spells"].erase(k)
 	# The fusion record of the copy that just left: same key space as fusion_key, so a different card arriving in
 	# this zone can never read the previous occupant's materials.
 	for fk in ["fused_ids", "fused_count", "fused_normal", "knight_bonus", "fused_light"]:
@@ -1264,6 +1270,37 @@ static func is_spirit_monster(duel, p: int, z: int) -> bool:
 		return false
 	var tm: Variant = state(duel).get("trap_monsters", {}).get("%d:%d" % [p & 1, z], null)
 	return tm is Dictionary and bool((tm as Dictionary).get("sanct", false)) and zone_idx(duel, p, z) != 0
+
+## The card in (p, z) is a MONSTER placed in a Spell/Trap zone as a Continuous Spell (Crystal Beasts), read from the
+## "crystal_spells" mark and NOT from the card row. is_spell() is a row test (ctype == 0x16), so a monster sitting in
+## an S/T zone answers false there - the right answer for the 45 callers that ask what a card PRINTS from a pile, and
+## the wrong one for a "destroy 1 face-up Spell" clause. This is the mirror of is_spirit_monster above, in the other
+## direction: that one is a Spell living in the Monster Zone (Dark Sanctuary's Spirit Messages), this one is a monster
+## living in the Spell/Trap Zone. Both read a per-zone mark; neither widens is_spell.
+static func is_continuous_spell_in_st(duel, p: int, z: int) -> bool:
+	if z < 5 or z > 9:
+		return false
+	if zone_idx(duel, p & 1, z) == 0:
+		return false
+	var cs: Variant = state(duel).get("crystal_spells", {}).get("%d:%d" % [p & 1, z], null)
+	return cs is Dictionary and bool((cs as Dictionary).get("continuous_spell", false))
+
+
+## THE ONE WRITER of the "crystal_spells" mark. Every route that places a Crystal Beast in a Spell/Trap zone as a
+## Continuous Spell ends here: place_as_continuous_spell below for the monster-zone route, and the pile route (a card
+## placed out of the Graveyard) calls set_st_from_pile and then this, because set_st_from_pile is generic and must not
+## mark every Spell it places. If a new placement route appears, it calls THIS - not a copy of it.
+static func mark_continuous_spell(duel, p: int, z: int, src_z := -1) -> void:
+	p &= 1
+	if z < 5 or z > 9:
+		return
+	var idx: int = zone_idx(duel, p, z)
+	if idx == 0:
+		return
+	state(duel).get_or_add("crystal_spells", {})["%d:%d" % [p, z]] = {
+		"card_id": raw_id(duel, idx), "src_z": src_z, "continuous_spell": true,
+	}
+
 
 
 ## Monster Zone holding the Spirit Message card_id as a Dark Sanctuary monster (face-up), or -1. Destiny Board's
@@ -3104,7 +3141,7 @@ static func battle_damage_to(duel, recv_p: int, atk_p: int, atk_z: int, def_p: i
 	# Masked HERO Anki (3248): the battle damage of its DIRECT attack is halved, and this is the path that announces
 	# the amount (custom_card_effects.gd passes -1 for a direct attack). The applied damage is halved in
 	# battle_damage_final; the two must agree or a prompt offers a number the duel then does not take.
-	if amount > 0 and def_z < 0 and atk_z >= 0 and atk_z < 5 and zone_id(duel, atk_p, atk_z) == 3248 and not is_skill_drain_active(duel):
+	if amount > 0 and def_z < 0 and atk_z >= 0 and atk_z < 5 and zone_id(duel, atk_p, atk_z) in [3248, 3927] and not is_skill_drain_active(duel):
 		return (amount + 1) / 2
 	return amount
 
@@ -3777,6 +3814,21 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 			if wi >= 0 and free_st_zone(duel, p) >= 0:
 				set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
 		optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), wedju_run)
+
+	# Crystal Beasts (3924-3930): "If this face-up card is destroyed in a Monster Zone, you can place it face-up in your
+	# Spell & Trap Zone as a Continuous Spell, instead of sending it to the Graveyard." The printed text says "you can",
+	# so it is a CHOICE and it is asked - not applied - the same way Wedju Temple above asks its own: the destruction has
+	# already happened by the time this runs, so the card is taken back out of the Graveyard and placed in the S/T zone,
+	# which leaves the final board right without touching the destroy primitive. optional_text applies it without asking
+	# only where nobody can be asked (CPU, net slave, headless), exactly as it does for every other optional effect.
+	if z < 5 and cid in CRYSTAL_BEAST_IDS and free_st_zone(duel, p) >= 0:
+		var cb_run := func() -> void:
+			var ci: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+			if ci >= 0 and free_st_zone(duel, p) >= 0:
+				var cz: int = set_st_from_pile(duel, p, LOC_GRAVE, ci, p, true)
+				if cz >= 5:
+					mark_continuous_spell(duel, p, cz, z)
+		optional_text(duel, p, lang_text("وضع حيوان البلور في منطقة السحر والفخ كسحر مستمر؟", "¿Colocar a la Bestia de Cristal boca arriba en tu Zona de Magia/Trampa como una Magia Continua?", "Place the Crystal Beast face-up in your Spell/Trap Zone as a Continuous Spell?"), cb_run)
 	# Valkyrie Erda (3908): "Any card destroyed by battle or card effect that would be sent to your opponent's GY is
 	# banished instead." A DESTINATION redirect, not a prevention: every protection above already decided the destroy,
 	# the engine's destroy primitive ran and the destroyed hooks fired. The card then leaves the GY for the banish pile
@@ -4038,7 +4090,7 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		# duel_port_m.gd) passes 5 - measured, with 0xa114c0 = 0x2836 (bit 0x4 = the direct route) on a real direct
 		# attack from this card. An ordinary attack arrives with def_z 0..4, so it keeps its full damage
 		# (zz_anki_3248_direct's control measures that).
-		if atk_cid == 3248 and (def_z < 0 or def_z >= 5) and to_def > 0:
+		if atk_cid in [3248, 3927] and (def_z < 0 or def_z >= 5) and to_def > 0:
 			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)
@@ -4682,6 +4734,51 @@ static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, for
 	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2 if face_up else 0, "native_base_visible": true})
 	sync_visuals(duel)
 	return mz
+
+
+## A MONSTER moved from its Monster Zone into a Spell/Trap zone as a CONTINUOUS SPELL, face-up (Crystal Beasts: "you
+## can place it face-up in your Spell & Trap Zone as a Continuous Spell"). The move itself is the shape the Union path
+## uses (equip_from_monster_zone below); what it does NOT do is link an equip, because a Continuous Spell is not
+## equipped to anything.
+## TWO THINGS A READER OF THIS FUNCTION NEEDS TO KNOW:
+## 1. This is the single writer of the mark only because every Crystal Beast route calls it. The eight places that
+##    place a card into an S/T zone by hand (monsters_1:1458, monsters_2:398/1609/1950/2178, traps:1189, port_a:351 and
+##    the equip primitive itself) stay as they are: they place Unions, which are not Continuous Spells. A ninth
+##    open-coded site added later would bypass the mark silently - call this instead.
+## 2. The mark lives in "crystal_spells", which is in BOTH per-zone sweeps (move_zone_state and
+##    sweep_empty_zone_state) and in the one clear every emptied zone funnels through. Drop it from any of those and
+##    the state either stops travelling with a control change or the next card in the zone inherits it.
+static func place_as_continuous_spell(duel, p: int, from_z: int, to_z := -1) -> int:
+	p &= 1
+	if from_z < 0 or from_z >= 5:
+		return -1
+	var idx: int = zone_idx(duel, p, from_z)
+	if idx == 0:
+		return -1
+	var cid: int = raw_id(duel, idx)
+	var st_z: int = to_z if (to_z >= 5 and to_z <= 9 and zone_idx(duel, p, to_z) == 0) else free_st_zone(duel, p)
+	if st_z < 5 or st_z > 9:
+		return -1
+	var tmp: int = duel.m.local(4)
+	duel.m.set_u32(tmp, zone_entry(duel, p, from_z))
+	if is_joey(duel):
+		duel.f570790(p, from_z, 0)
+		duel.f5686e0(p, st_z, tmp, 1)
+	else:
+		duel.f542c40(p, from_z)
+		duel.f5423a0(p, st_z - 5, tmp, 1)
+	net_rep_send_zone_move(duel, p, from_z, p, st_z, cid, true, false)
+	mark_continuous_spell(duel, p, st_z, from_z)
+	_present(duel, "move", {
+		"p": p,
+		"card": cid,
+		"from": (p & 1) | ((from_z & 0xf) << 1),
+		"to": (p & 1) | ((st_z & 0xf) << 1) | 0x8000,
+		"reason": 0,
+	})
+	_present(duel, "card_effect", {"p": p, "zone": st_z, "card": cid, "flags": 2})
+	sync_visuals(duel)
+	return st_z
 
 
 ## Equipar una carta que esta en una zona de monstruo (Uniones 2690/2692, Tyrant Burst Dragon 2676): la carta pasa a la

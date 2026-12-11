@@ -165,6 +165,7 @@ const ACT_KINDS := [
 	"wmc_cell",
 	"zone_bytes",
 	"zone_probe",
+	"crystal_place",
 ]
 var blocked_by_engine := 0
 var _blocked_keys := {}
@@ -459,7 +460,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -5163,6 +5164,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# recorded per cell for the static cells that name it. No mutant, no green.
 	if sc.has("mutant"):
 		_apply_mutant(duel, sc, _sc_cur)
+	for cm in sc.get("crystal_mark", []):
+		# "crystal_mark": [{"p":0,"z":5}] - mark the card already sitting in that S/T zone as a Continuous Spell,
+		# through the engine's ONE writer (CustomDuelOps.mark_continuous_spell), so a cell can set up a marked card
+		# and then drive a REAL card that has to see it - that is how the three readers taught in step 2 are
+		# measured. Declaring the zone is the fixture's subject, the same way allow_st_zone_monster declares a
+		# monster in an S/T zone on purpose.
+		var cmp: int = int(cm.get("p", 0))
+		var cmz: int = int(cm.get("z", 5))
+		CustomDuelOps.mark_continuous_spell(eng, cmp, cmz)
+		print("  crystal_mark p=%d z=%d -> mask=%s" % [cmp, cmz, str(_query(eng, "p%d.cspell_mask" % cmp))])
 	var act_kind: String = str(act.get("kind", "activate"))
 	# AN ACT KIND THIS INSTRUMENT DOES NOT IMPLEMENT IS A FAILURE, NOT A GUARD. Unknown kinds used to fall through to
 	# the generic path, so the cell ran no act and then checked its expects against the SETUP board - a setup assertion
@@ -6428,6 +6439,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  !! NAME_PROBE empty_matches=%s but the cell declared %s" % [str(np_empty), str(act["empty_expected"])])
 			_guard_raise("name-probe-empty-mismatch")
 			failures += 1
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "crystal_place":
+		# MEASUREMENT ACT, not a card: drives CustomDuelOps.place_as_continuous_spell - the single writer of the
+		# "crystal_spells" mark - from a monster zone into an S/T zone, and prints where it landed (-1 = refused).
+		# act: {"p":0,"from_z":0,"to_z":-1}. The claim is read with the pN.cspell_mask reader.
+		var cp_p: int = int(act.get("p", 0)) & 1
+		var cp_from: int = int(act.get("from_z", 0))
+		var cp_to: int = int(act.get("to_z", -1))
+		var cp_zone: int = CustomDuelOps.place_as_continuous_spell(eng, cp_p, cp_from, cp_to)
+		print("  CRYSTAL_PLACE p=%d from_z=%d to_z=%d -> %d  mask=%s" % [cp_p, cp_from, cp_to, cp_zone, str(_query(eng, "p%d.cspell_mask" % cp_p))])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -14092,6 +14115,16 @@ func _query(duel, q: String) -> Variant:
 		# reader a cell could prove the terrain but never which background was chosen. OFF BY DEFAULT: a reader is
 		# evaluated only when a cell names the key, so no existing cell's expectations or md5 contribution move.
 		"field_art": return CustomDuelOps.custom_art_code(duel)
+		# "pN.cspell_mask": bit (z-5) set for every S/T zone whose card carries the Crystal Beast "crystal_spells" mark
+		# (CustomDuelOps.is_continuous_spell_in_st). One integer for the whole side, so a cell can assert the positive AND
+		# the control in one key: a card that is merely SITTING in an S/T zone must not set a bit, and a card that was
+		# PLACED there as a Continuous Spell must. Without the mask the only way to read the mark is a print.
+		"cspell_mask":
+			var csm := 0
+			for csm_z in range(5, 10):
+				if CustomDuelOps.is_continuous_spell_in_st(duel, p, csm_z):
+					csm |= 1 << (csm_z - 5)
+			return csm
 		# "pN.field_art_size": "WxH" of the texture the GAME's own reader loads for that art code, or "" when there
 		# is none. DuelFieldVisual.custom_art_texture is the function the duel scene calls, so this asks whether the
 		# art file loads and at what size, not whether a path exists on disk.

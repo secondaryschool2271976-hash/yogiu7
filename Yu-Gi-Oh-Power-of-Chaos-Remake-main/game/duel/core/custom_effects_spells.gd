@@ -2205,7 +2205,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.lang_text("تدمير وحش دفاعه 800 أو أقل؟", "¿Destruir un monstruo con 800 DEF o menos?", "Destroy a monster with 800 or less DEF?")], [gf_dmg, gf_des], 0)
 			return true
 		2752: # Magic Reflector
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz >= 5 and zz != z and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_spell(d, idx), true, false, func(tgt: Dictionary) -> void:
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz >= 5 and zz != z and CustomDuelOps.is_face_up(d, pl, zz) and (CustomDuelOps.is_spell(d, idx) or CustomDuelOps.is_continuous_spell_in_st(d, pl, zz)), true, false, func(tgt: Dictionary) -> void:
 				CustomDuelOps.add_counter(duel, p, tgt["z"], "reflector", 1))
 			return true
 		2760: # Array of Revealing Light

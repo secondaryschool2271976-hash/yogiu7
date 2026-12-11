@@ -1,0 +1,131 @@
+{
+ "scenarios": [
+  {
+   "name": "3641 Celestial OLD ARM: a real face-up Spell in the opponent's S/T zone is still destroyed and still burns 500 (8000 - 1500 battle - 500 = 6000)",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2534,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1008,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6000,
+    "p0.field.0": 3641
+   },
+   "note": "Regression arm for step 2: this is the arm that must not move. is_spell still answers for a real Spell, so the clause finds it, destroys it and burns 500.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3641 Celestial NEW ARM: a MONSTER placed in the opponent's S/T zone as a Continuous Spell is a legal target too (same 6000, which before step 2 was 6500)",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2534,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2986,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "allow_st_zone_monster": true,
+   "crystal_mark": [
+    {
+     "p": 1,
+     "z": 5
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6000,
+    "p0.field.0": 3641
+   },
+   "note": "The new arm. The only face-up card in the opponent's S/T zone is a monster carrying the crystal_spells mark: is_spell answers false for it, so before step 2 the clause found no target and the LP ended at 6500 (battle only). With the reader taught it destroys it and burns, landing at 6000.",
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

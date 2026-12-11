@@ -287,6 +287,22 @@ or continuous path either, i.e. the real Umi's field boost is not implemented he
 the Umi state, then point the state readers at it. That is a design change, not a wiring fix inside two call sites.
 Blocks: 2816.
 
+### An act cannot answer the window it opens, and pumping inside its frames changes nothing (2026-12-11)
+
+A cell whose act opens a window reads `WINDOW ANSWERED AT CELL END ... the act measured this cell's aftermath`.
+The answer is not lost and the cell is not wrong: the harness records that the choice was consumed by the pump
+AFTER the act returned. The tempting fix is to pump harder inside the act - and it does not work. The window is
+not open at the moment the act's idle chunks run, so an opt-in `pump_in_act` key added to `_idle` changed nothing
+(measured on `zz_crystal_destroy`: `pump_at_end` stayed 2 on both answering cells) and was REVERTED rather than
+shipped. A declared key that does nothing is worse than no key, because the next lane declares it and believes it.
+
+The real fix, for whoever takes it: the act must WAIT for `dialog_open`/`list_open` to become non-empty and apply
+the declared answer inside that loop. That is a frame loop around every act that can open a window, which is a
+shared-instrument change, not a per-cell one. Cells waiting on it today: the 3209 cell the ship lane landed, and
+the two 3641 reader cells in `zz_crystal_readers.json` (REFUSED because the declared answer lands on the
+activation window instead of the pick window). Collect the before/after sample FIRST - about twenty seconds a
+file means a twenty-file baseline is a run of its own, not a step at the end.
+
 ## The reader vocabulary: `_query()` has 69 readers, and the five this README used to name are a subset
 
 `_query()` in `duel_harness.gd` (line 11897 to 12277 on this tree, harness md5 `9aab984aa6af7084890b59eb0cc6c96d`, 16,358 lines - the range moves with any change to the file, so re-read it rather than trusting this line) is a reader table, and every `pN.<reader>...` key in a fixture is dispatched from it. The handful of readers this README used to describe - `field`, `hand`, `grave`, `up`, `lp` - are five entries in that table, not the vocabulary. Choosing keys from the short list is how a lane concludes "no key can move here" about something the instrument can already read.

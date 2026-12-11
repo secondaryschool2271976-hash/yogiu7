@@ -172,7 +172,8 @@ const IDS: Array[int] = [
 	# implemented cards: 3184, 3187, 3202, 3235, 3248, 3250, 3267, 3269, 3654, 3704, 3797. They are named in
 	# todo-01M9FM3899DSZGTA08SBAFM65P. A registry repaired card by card drifts again, so the class fix is still owed.
 	3270,
-	3229]
+	3229,
+	3924, 3925, 3926, 3927, 3928, 3929, 3930]  # the seven Crystal Beasts (rows added 2026-12-11); each clause is below
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089, 3259]
 const UNION_PAIR_IDS := {
@@ -1073,8 +1074,25 @@ static func _panther_copy_filter(opp: int) -> Callable:
 		return pl == opp and zz >= 0 and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz)
 
 
+## The first face-up Crystal Beast card this player controls, in a Monster Zone or in a Spell/Trap zone (a Crystal Beast
+## can be sitting there as a Continuous Spell and the printed text says "Crystal Beast CARD"), or -1. Used by 3928.
+static func _crystal_faceup_zone(duel, p: int) -> int:
+	for cz in range(0, 10):
+		var ci: int = CustomDuelOps.zone_idx(duel, p, cz)
+		if ci != 0 and CustomDuelOps.is_face_up(duel, p, cz) and CustomDuelOps.raw_id(duel, ci) in CustomDuelOps.CRYSTAL_BEAST_IDS:
+			return cz
+	return -1
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	# Crystal Beast Cobalt Eagle (3928): "Once per turn: You can target 1 face-up "Crystal Beast" card you control;
+	# return that target to the top of the Deck." A field ignition: offered from a Monster Zone only, it needs a face-up
+	# Crystal Beast card you control (it may be itself) and its once-per-turn slot.
+	if cid == 3928:
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or not CustomDuelOps.can_hopt(duel, p, 3928):
+			return false
+		return _crystal_faceup_zone(duel, p) >= 0
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	var ev := str(ctx.get("event", "free"))
@@ -1446,6 +1464,18 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3928: # Crystal Beast Cobalt Eagle: "target 1 face-up "Crystal Beast" card you control; return that
+		# target to the top of the Deck". The TARGET is the player's choice, so it is asked rather than taken from the
+		# first zone the scan finds - the first version of this clause spun the Eagle itself, which is legal but is not
+		# a decision the player made. The candidates are every face-up Crystal Beast card this player controls, in a
+		# Monster Zone or in a Spell/Trap zone.
+		CustomDuelOps.mark_hopt(duel, p, 3928)
+		var ce_pred := func(d, pl: int, zz: int, idx: int) -> bool:
+			return pl == (p & 1) and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) \
+				and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CRYSTAL_BEAST_IDS
+		CustomDuelOps.choose_zone_then(duel, p, ce_pred, true, false, func(ce_pick: Dictionary) -> void:
+			CustomDuelOps.spin_zone_top(duel, int(ce_pick["p"]), int(ce_pick["z"])), "Crystal Beast to the top of the Deck", false)
+		return
 	if cid == 3641 and loc == CustomDuelOps.LOC_GRAVE: # Destiny HERO - Celestial clause 2
 		# The partner is picked FIRST and read as an id before anything moves, then both cards are banished by id
 		# lookup: banishing shifts the pile, so an index read at window time is not an index that is still valid
@@ -2391,6 +2421,40 @@ static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
 	p &= 1
+	# Crystal Beast Sapphire Pegasus (3925): "When this card is Summoned: You can place 1 'Crystal Beast' monster from
+	# your hand, Deck, or GY, face-up in your Spell & Trap Zone as a Continuous Spell." The text says "you can", so it is
+	# a CHOICE (optional_effect, which applies it without asking only where nobody can be asked). The three piles are
+	# searched in the order the text lists them.
+	# Crystal Beast Ruby Carbuncle (3924): "When this card is Special Summoned: You can Special Summon as many
+	# 'Crystal Beast' Monster Cards as possible from your Spell & Trap Zones." "You can" makes it a choice, and it is
+	# the clause that takes the mark back out: each marked zone holding a Crystal Beast is summoned and its mark cleared.
+	if cid == 3924 and kind == "special" and not CustomDuelOps.net_remote_owner(duel, p):
+		var cb_marked: Array = []
+		for cbz in range(5, 10):
+			if CustomDuelOps.is_continuous_spell_in_st(duel, p, cbz) \
+					and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, p, cbz)) in CustomDuelOps.CRYSTAL_BEAST_IDS:
+				cb_marked.append(cbz)
+		if not cb_marked.is_empty():
+			CustomDuelOps.optional_effect(duel, p, 3924, func() -> void:
+				for cbz2 in cb_marked:
+					if CustomDuelOps.free_monster_zone(duel, p) < 0:
+						break
+					CustomDuelOps.special_summon_from_st(duel, p, int(cbz2)))
+	if cid == 3925 and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_st_zone(duel, p) >= 0 \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		var cb_src: int = -1
+		var cb_loc: int = -1
+		for cbl in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
+			var cbi: int = _find_any_in_piles(duel, p, [cbl], CustomDuelOps.CRYSTAL_BEAST_IDS)
+			if cbi >= 0:
+				cb_src = cbi
+				cb_loc = int(cbl)
+				break
+		if cb_src >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3925, func() -> void:
+				var cz: int = CustomDuelOps.set_st_from_pile(duel, p, cb_loc, cb_src, p, true)
+				if cz >= 5:
+					CustomDuelOps.mark_continuous_spell(duel, p, cz, -1))
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
@@ -3338,6 +3402,28 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	var cid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	if not can_attack(duel, atk_p, atk_z, cid):
 		return false
+	# Crystal Beast Amber Mammoth (3926): "When another face-up "Crystal Beast" monster you control is targeted for an
+	# attack: You can make this card the attack target instead." "You can" makes it a choice, so it is asked. The redirect
+	# is the register write the engine reads back on the next declaration pass - the same one patrician_redirect makes -
+	# so the defender really changes and the battle that follows is fought against the Mammoth.
+	if def_z >= 0 and def_z < 5 and not CustomDuelOps.is_skill_drain_active(duel):
+		var mm_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
+		if mm_idx != 0 and CustomDuelOps.is_face_up(duel, def_p, def_z) \
+				and CustomDuelOps.raw_id(duel, mm_idx) in CustomDuelOps.CRYSTAL_BEAST_IDS:
+			for mm_z in 5:
+				if mm_z == def_z or not CustomDuelOps.is_face_up(duel, def_p, mm_z):
+					continue
+				if CustomDuelOps.zone_id(duel, def_p, mm_z) != 3926:
+					continue
+				if CustomDuelOps.can_hopt(duel, def_p, 3926):
+					var mm_tz: int = mm_z
+					CustomDuelOps.optional_effect(duel, def_p, 3926, func() -> void:
+						var mm_v: int = duel.m.u32(0xa57840)
+						duel.m.set_u32(0xa57840, (mm_v & ~(7 << 11)) | ((mm_tz & 7) << 11))
+						var mm_bn: Dictionary = CustomDuelOps.state(duel).get("battle_now", {})
+						if mm_bn.has("dz"):
+							mm_bn["dz"] = mm_tz)
+				break
 	# Heroic Challenger - Spartan (3657): once per turn, when an opponent's monster declares an attack, this card
 	# gains ATK equal to the original ATK of another face-up "Heroic" monster its controller controls, until the
 	# end of the Battle Phase. Spartan is on the defending side.
@@ -3389,7 +3475,8 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 		# burn with it, which is the "and if you do" the text prints.
 		var cel_can: bool = false
 		for cel_z in range(5, 10):
-			if CustomDuelOps.is_face_up(duel, def_p, cel_z) and CustomDuelOps.is_spell(duel, CustomDuelOps.zone_idx(duel, def_p, cel_z)):
+			if CustomDuelOps.is_face_up(duel, def_p, cel_z) and (CustomDuelOps.is_spell(duel, CustomDuelOps.zone_idx(duel, def_p, cel_z)) \
+					or CustomDuelOps.is_continuous_spell_in_st(duel, def_p, cel_z)):
 				cel_can = true
 				break
 		if cel_can:
@@ -3397,7 +3484,7 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 				if CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"])):
 					CustomDuelOps.damage(duel, def_p, 500, false)
 			var cel_run := func() -> void:
-				CustomDuelOps.choose_zone_then(duel, atk_p, func(d, pl, zz, idx): return pl == def_p and zz >= 5 and zz < 10 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_spell(d, idx), true, true, cel_pick)
+				CustomDuelOps.choose_zone_then(duel, atk_p, func(d, pl, zz, idx): return pl == def_p and zz >= 5 and zz < 10 and CustomDuelOps.is_face_up(d, pl, zz) and (CustomDuelOps.is_spell(d, idx) or CustomDuelOps.is_continuous_spell_in_st(d, pl, zz)), true, true, cel_pick)
 			CustomDuelOps.optional_effect(duel, atk_p, 3641, cel_run)
 	if cid == 2822 and CustomDuelOps.is_necrovalley_active(duel): # Gravekeeper's Assailant ("Necrovalley" on either side of the field)
 		if not CustomDuelOps.choose_zone(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true).is_empty():
@@ -3587,6 +3674,12 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 	if dcid == 3202 and CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)) == 3:
 		CustomDuelOps.add_stat_mod(duel, def_p, def_z, 1000, 0, true)
 		CustomDuelOps.state(duel)["inferno_ds"] = "%d:%d" % [def_p, def_z]
+	# Crystal Beast Topaz Tiger (3929): "If this card attacks an opponent's monster, it gains 400 ATK during the Damage
+	# Step only." It is the ATTACKER only - a Tiger that is attacked does not gain it, so this is the acid branch alone
+	# and there is no mirror of it, unlike Inferno above. The 400 is taken back in on_battle_end by the same mechanism.
+	if acid == 3929 and def_z >= 0 and not CustomDuelOps.is_skill_drain_active(duel):
+		CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 400, 0, true)
+		CustomDuelOps.state(duel)["tiger_ds"] = "%d:%d" % [atk_p, atk_z]
 	# Neo-Spacian Grand Mole (3244): "At the start of the Damage Step, if this card battles an opponent's monster: You
 	# can return both the opponent's monster and this card to the hand." on_damage_calc is the earliest battle hook
 	# this tree has and both cards are still in their zones here, so both can be returned and the battle then has
@@ -3884,6 +3977,16 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			var ids_arr: Array = ids_all.get(ids_k, [])
 			if not ids_arr.is_empty():
 				ids_arr.pop_back()
+	# Crystal Beast Topaz Tiger (3929): its 400 is Damage Step only, taken back here exactly like Inferno's 1000.
+	var tig_st: Dictionary = CustomDuelOps.state(duel)
+	var tig_k: String = str(tig_st.get("tiger_ds", ""))
+	if tig_k != "":
+		tig_st.erase("tiger_ds")
+		for tig_pile in ["temp_atk", "temp_def"]:
+			var tig_all: Dictionary = tig_st.get(tig_pile, {})
+			var tig_arr: Array = tig_all.get(tig_k, [])
+			if not tig_arr.is_empty():
+				tig_arr.pop_back()
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
 	if acid == 3184 and not CustomDuelOps.is_skill_drain_active(duel):
@@ -5551,6 +5654,8 @@ static func can_direct_attack(duel, p: int, z: int, cid: int) -> bool:
 	if CustomLegendary.can_direct_attack(duel, p, z, cid):
 		return true
 	if cid in [2854, 2861, 2881]:
+		return true
+	if cid == 3927: # Crystal Beast Amethyst Cat: "can attack your opponent directly", unconditionally
 		return true
 	if int(CustomDuelOps.zflags(duel, p, z).get("direct_atk_turn", -1)) == t:
 		return true

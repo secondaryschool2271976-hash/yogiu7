@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "3926 Amber Mammoth: an attack aimed at another Crystal Beast is redirected to the Mammoth, which is the one destroyed",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3925,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3926,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3925,
+    "p0.field.1": 0
+   },
+   "note": "Seventh of the seven halves. Blue-Eyes (2000) attacks the Pegasus (1800); without the redirect the PEGASUS is the one destroyed, with it the Mammoth (1700) takes the attack and dies instead. Delta: field.0 stays 3925 and field.1 empties."
+  }
+ ]
+}

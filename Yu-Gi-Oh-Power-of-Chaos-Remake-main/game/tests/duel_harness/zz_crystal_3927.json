@@ -1,0 +1,119 @@
+{
+ "scenarios": [
+  {
+   "name": "3927 Amethyst Cat: attacks DIRECTLY with an opponent's monster on the board and the battle damage is HALVED - 1200 ATK deals 600, so p1.lp is 7400 and the bypassed monster is still standing",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3927,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 300,
+      "expect_legal": true,
+      "expect_route": true,
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7400,
+    "p1.field.0": 2555,
+    "p0.field.0": 3927
+   },
+   "note": "Fourth of the seven halves, the same clause shape as Masked HERO Anki (3248), whose three sites this copies. Delta: the direct route is legal with a monster on the other side, the damage is 600 rather than 1200, and the monster it bypassed survives. STATE 2026-12-11: the three assertions PASS (asserted+5, failure_events+0) but the cell is REFUSED (R-AA) because the direct-attack route opens dlg msg 229/type 3 and no declared answer owns it - the same window-bookkeeping family as the 3641 readers, not a card finding.",
+   "answers": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "CONTROL: the same Cat attacks the monster NORMALLY and deals its full 1200 - 200 through a 1000 ATK defender - so the halving belongs to the direct route and not to the card",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3927,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7800,
+    "p1.field.0": 0,
+    "p0.field.0": 3927
+   },
+   "note": "Different-board control on the same board: the normal attack keeps full damage and destroys the defender. Delta: p1.lp 7800 and the defender gone, against 7400 and the defender standing in the claim.",
+   "answers": [
+    1,
+    1
+   ]
+  }
+ ]
+}

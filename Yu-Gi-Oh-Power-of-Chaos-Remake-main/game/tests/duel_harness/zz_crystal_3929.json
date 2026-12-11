@@ -1,0 +1,208 @@
+{
+ "scenarios": [
+  {
+   "name": "3929-EXPIRY MUTANT: the damage window with no battle end, so the printed 1600 cannot hold",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3929,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "damage_calc",
+    "p": 0,
+    "z": 0,
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "note": "Witness for the expiry cell below: the same board and the same battle with the battle-end step left out, so the window is still open and the Tiger reads 2000. Must go RED. Declared as a mutant control (expect_fail + mutant): it passes only if its own check FAILS, which is what makes it a witness rather than a claim.",
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "3929 Topaz Tiger attacks a monster: +400 inside the damage window (1600 -> 2000)",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3929,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "damage_calc",
+    "p": 0,
+    "z": 0,
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2000
+   },
+   "note": "Third of the seven halves, and the positive claim: the 400 is Damage Step only and it is the ATTACKER's, so the window is the only place it can be seen. Delta: printed 1600 -> 2000 in the window. The two mutant controls below name this board."
+  },
+  {
+   "name": "3929 Topaz Tiger: after battle end the ATK is the printed 1600 again, not 2000",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3929,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "z": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0
+     },
+     {
+      "op": "battleend",
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3929-EXPIRY MUTANT: the damage window with no battle end, so the printed 1600 cannot hold",
+   "note": "The other half of the clause: 'during the Damage Step ONLY'. The 400 is seen in the window by the cell that precedes it in this file (2000), and taken back here (1600). The claim is that nothing remains, so it is deliberately static and declared allow_static_expect, witnessed by 3929-EXPIRY MUTANT above."
+  },
+  {
+   "name": "3929-CONTROL MUTANT: the Tiger as the ATTACKER, so the control's 1600 cannot hold",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3929,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "damage_calc",
+    "p": 0,
+    "z": 0,
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "note": "Witness for the control below: the input moves (Tiger attacks instead of defending) and it must go RED. Declared as a mutant control (expect_fail + mutant): it passes only if its own check FAILS, which is what makes it a witness rather than a claim.",
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "CONTROL: 3929 Topaz Tiger attacked by a monster does not gain the 400 - it is the attacker's bonus only",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3929,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "damage_calc",
+    "p": 1,
+    "z": 0,
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3929-CONTROL MUTANT: the Tiger as the ATTACKER, so the control's 1600 cannot hold",
+   "note": "Different-board control: the same battle with the sides swapped. It proves the bonus belongs to the attacker and not to any Tiger in the window. Static claim, witnessed by 3929-CONTROL MUTANT above."
+  }
+ ]
+}
