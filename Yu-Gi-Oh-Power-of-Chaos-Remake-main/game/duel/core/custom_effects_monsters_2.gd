@@ -819,9 +819,7 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			# The target is asked when the summon resolves (choose_zone_then in special_summon below) rather than at
 			# activation: a custom Special Summon resolves in one call here, so there is no activation window to hang
 			# the pick on. Clause 2 (GY: when a monster you control is destroyed, Special Summon this card, then
-			# optionally destroy 1 card if a monster that mentions "Dark Fusion" is in the GY) IS implemented, in
-			# on_destroyed below, keyed on the vclaws_duel_used pflag because the card prints once per DUEL. This
-			# line used to say it was not implemented; stale, corrected 2026-12-11 on dd07cbe7.
+			# optionally destroy 1 card if a monster that mentions "Dark Fusion" is in the GY) is NOT implemented.
 			if loc != CustomDuelOps.LOC_HAND or int(CustomDuelOps.pflags(duel, p).get("vclaws_turn", -1)) == CustomDuelOps.turn_number(duel):
 				return false
 			return not CustomDuelOps.collect_matching_zones(duel, _vclaws_pred()).is_empty()
@@ -847,12 +845,9 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 				return false
 			return true
 		3617: # Evil HERO Toxic Bubble: from the hand, once per turn this way. The restriction that follows it - "you cannot
-			# Special Summon for the rest of this turn, except "HERO" monsters" is NOT enforced, but the lock is not
-			# missing: CustomDuelOps.ss_lock_refuses is the gate a summon actually passes, it reads the
-			# ss_lock_until_ep pflag with an ss_lock_kind, and its "hero"/"heroic" exception arm is already written
-			# and its comment already names 3708 and this card. What no site does yet is WRITE that flag for 3617 -
-			# the summon below records only toxic_turn. This line used to say the tree had no per-turn summon lock at
-			# all; stale, corrected 2026-12-11 on dd07cbe7.
+			# Special Summon for the rest of this turn, except "HERO" monsters" - is NOT implemented: this tree has no
+			# per-turn lock on what may be Special Summoned (the same named gap as 3256's Extra Deck lock and 3239's
+			# negated effects). The card is not made unsummonable over a lock that cannot be enforced.
 			if loc != CustomDuelOps.LOC_HAND:
 				return false
 			return int(CustomDuelOps.pflags(duel, p).get("toxic_turn", -1)) != CustomDuelOps.turn_number(duel)
@@ -1526,11 +1521,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# "You can reveal this card in your hand; add 1 "Mask Change" or "Polymerization" from your Deck to your hand,
 		# then discard 1 card." The reveal does not move the card, so it stays in the hand and is a legal discard.
 		# "You cannot Special Summon from the Extra Deck the turn you activate this effect, except "HERO" monsters"
-		# is NOT enforced. There is no such flag, but the mechanism is present twice over: CustomDuelOps.ss_lock_refuses
-		# carries per-turn summon locks with one exception arm per ss_lock_kind, and the Extra-Deck scope is already
-		# written in CustomCardEffects.can_special_summon, where 3915 The Seal of Orichalcos refuses loc == LOC_FUSION.
-		# What is missing is a kind that reads the source location. This line used to say the tree has no
-		# Extra-Deck-only summon lock; stale, corrected 2026-12-11 on dd07cbe7.
+		# is NOT implemented: the tree has no Extra-Deck-only summon lock (same named gap as 3251's restriction).
 		# Clause 2 (Special Summon this card from the GY or hand when a non-FIRE "HERO" Fusion is Special Summoned) is
 		# NOT implemented, but NOT for want of a hook: the kind == "special" branch of CustomEffectsMonsters1's
 		# on_summon_or_flip runs on every Special Summon and already calls CustomFusionN.on_special_summon there, which
@@ -2581,12 +2572,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		# Vision HERO Gravito, clause 1 only: "If this card is Normal or Special Summoned: You can target 1 of your
 		# banished "HERO" monsters; add it to your hand."
 		# Clause 2 is NOT implemented: "You can Tribute this card, then target 2 "Vision HERO" Monster Cards in your
-		# Spell & Trap Zone; Special Summon them". The state it needs DOES exist: CustomDuelOps.set_st_from_pile puts
-		# a monster card face-up in the Spell & Trap zone (LOC_FIELD_ST), the Millennium monsters
-		# 2578/2586/2601/2633/2634 already live there, and _millennium_st_summon brings one back out of it (the
-		# can_activate arm for those five ids in CustomEffectsMonsters1). What is missing is the pick over two such
-		# cards. This line used to say the tree has no trap-zone monster state; stale, corrected 2026-12-11 on
-		# dd07cbe7.
+		# Spell & Trap Zone; Special Summon them" needs the trap-zone monster state (a monster placed face-up in a
+		# Spell & Trap Zone), which this tree does not have - named gap, same shape as 3251's Extra Deck restriction.
 		var grv_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, grv_pred, true) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3257, func() -> void:
@@ -2662,11 +2649,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	if cid == 3251 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p):
 		# Elemental HERO Clay Guardian: "If this card is Special Summoned: You can Special Summon 1 'Elemental HERO'
 		# monster from your Deck, then if your opponent controls a card, you can inflict 400 damage to your opponent
-		# for each." The Extra Deck restriction the same clause prints is NOT enforced: there is no such flag, but
-		# the mechanism is not missing. CustomDuelOps.ss_lock_refuses is the per-turn summon lock with one exception
-		# arm per ss_lock_kind, and an Extra-Deck-scoped refusal is already written for 3915 The Seal of Orichalcos
-		# in CustomCardEffects.can_special_summon (loc == LOC_FUSION). What is missing is a kind that reads the source
-		# location. Corrected 2026-12-11 on dd07cbe7.
+		# for each." The Extra Deck restriction the same clause prints is NOT implemented: the tree has no
+		# "no Special Summon from the Extra Deck except HERO" flag (named gap, see the rig notes).
 		var cg_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
 		if CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, cg_pred, true) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3251, func() -> void:
@@ -4798,11 +4782,8 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	# Cobra Jar (2882): token slot 0 with the printed 1000/1000 and a zone flag naming them. Their Type, Attribute and
 	# Level are the slot's, NOT the printed Warrior/DARK/Level 4, so any effect that reads Type, Attribute or Level
 	# of these tokens reads the slot's. The printed lock ("you cannot Special Summon other monsters the turn you
-	# activate this effect") is NOT enforced, but special_locked is the wrong place to look for the reason: it is the
-	# hand-menu gate. The gate a summon actually passes is CustomDuelOps.ss_lock_refuses, which enforces per-turn
-	# locks by ss_lock_kind with one exception arm per kind, and cannot_summon_until_turn is already its
-	# no-exception case. A lock for this card is a writer and a kind, not a new engine mechanism. Corrected
-	# 2026-12-11 on dd07cbe7.
+	# activate this effect") is NOT implemented: special_locked only reads cannot_summon_until_turn, colosseum_blocks
+	# and Horus, and a per-card summon lock would be a new engine mechanism invented for one card.
 	# Double Dude 3704: "if this card is in your Graveyard" - the effect applies from the GY, so no drain gate.
 	if CustomDuelOps.free_monster_zone(duel, turn_p) >= 0 \
 			and CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3704) >= 0 \

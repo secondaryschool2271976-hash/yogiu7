@@ -820,13 +820,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	var fusion_summoned: bool = z >= 0 and z < 5 and CustomDuelOps.is_fusion_summon(duel, p & 1, z, cid)
 	if fusion_summoned:
 		CustomDuelOps.set_zflag_net(duel, p & 1, z, "fusion_summoned", true)
-		# The materials of THIS fusion, recorded once for every route: _note_fusion_materials is called below for
-		# every fusion_summoned, and it takes its record from CustomDuelOps.take_fusion_check, which the engine's own
-		# Polymerization route fills. Measured 2026-12-11: that hook runs TWICE on the engine route and the second
-		# call is the one that must not overwrite (see the guard in _note_fusion_materials). So state["fused_ids"] is
-		# populated for a native Polymerization fusion too, and its readers (3215 Grandmerge's combined-Levels ATK,
-		# 3183 Wake Up's per-material bonus) get real materials. This note used to say the native route records
-		# nothing; stale, corrected 2026-12-11 on dd07cbe7. is_fusion_summon above is true for both
+		# The materials of THIS fusion, recorded once for every route. The custom 4/5-material path records them
+		# itself in _note_fusion_materials; a native Polymerization fusion reaches here and records nothing, so
+		# every reader of state["fused_ids"] (3215 Grandmerge's combined-Levels ATK, 3183 Wake Up's per-material
+		# bonus) summed an empty list and the clause contributed nothing. is_fusion_summon above is true for both
 		# fusion routes (the engine sets zone bit 14; the custom path leaves a fusion check), and it is ALSO true
 		# for at least one summon that is not a fusion: measured on the 3687 tribute Special Summon, zone bit 14 is
 		# set with an empty fusion check, so this hook records an EMPTY list for a summon that fused nothing.
