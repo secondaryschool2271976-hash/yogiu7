@@ -1174,10 +1174,17 @@ A grep for a card id finds a handler reliably only in the third of these:
       for every card, where the id appears three times in a branch and the predicate is a local lambda three levels down
       whose name appears on two lines that both sit inside that branch;
   (c) an inline `cid == N` branch in a big dispatcher.
-So a census row that says "no handler" is only sound if it says WHICH SHAPES IT LOOKED FOR and where. The honest version
-of the rule is not that grepping is wrong - it is that a grep PLUS a read of the hook that matched is what found :4484 in
-the end. Rows built by id grep alone may be predicates nobody found rather than code that does not exist; the retired
-HERO census number and the "no arm" rows are the ones to re-read with this in mind.
+A NO-HANDLER ROW MUST COME FROM `CustomCardEffects.handles(cid)` (custom_card_effects.gd:57-69), NOT FROM A GREP FOR THE
+ID. That function unions the per-family `handles` functions, each of which is `cid in IDS or CONTACT_FUSION_RECIPES.has(cid)`
+against a literal array, so all three shapes land in IDS if the card is claimed at all and the table cannot be degraded by
+any of them. 3618 is at custom_effects_monsters_2.gd:88. A grep finds shape (c) and the branch for shape (b) but never the
+lambda inside it, which is how :4484 was nearly missed - a grep plus a read of the hook that matched is what found it in the
+end, and the table is what makes that read cheap.
+THE ONE REAL BLIND SPOT: two handler tables are NOT aggregated by `handles` - `CustomOjama.handles` (custom_ojama.gd:28)
+and `JoeyFlute.handles` (duel/joey/joey_flute.gd:14) - so a card claimed only by one of those reads as unhandled. The corpus
+correctly refuses to assert about such a card rather than report a false negative. Rows built by id grep alone may be
+predicates nobody found rather than code that does not exist; the retired HERO census number and the "no arm" rows are
+the ones to re-read with this in mind.
 
 ## act kind "ids_census": a dispatch case with no IDS entry is a dead card
 
