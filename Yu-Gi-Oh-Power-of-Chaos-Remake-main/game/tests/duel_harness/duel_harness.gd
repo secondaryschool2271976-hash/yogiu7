@@ -11665,7 +11665,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Same silent-auto-answer trap as in st_native: with auto_answer != -1 _ask_optional_ui takes the automatic
 		# branch and the prompt never opens, so a declared answer can never be consumed. Declared answers mean the
 		# player's question is the thing under test, so make it interactive unless the fixture says otherwise.
-		var _ga_decl: bool = act.has("answers") or act.has("list_picks")
+		# A CELL THAT NAMES A ROW IS ASKING FOR THE QUESTION TOO (2026-12-11). This test knew only answers/list_picks, so a
+		# cell that declared its row with pick_ids/pick_names/declare_picks/pile_picks got auto_answer 0, the port had
+		# nobody to ask, and the card took its own scoring pick - measured on 2600 Magical Scientist, whose first run
+		# summoned the FIRST Extra Deck candidate while the cell named the second and printed PICK_IDS UNUSED. Same hole
+		# the steps-path guard closes at :11010-11013; this is the top-level activate path, which had two of the four.
+		var _ga_decl: bool = act.has("answers") or act.has("list_picks") \
+			or act.has("pick_ids") or act.has("pick_names") or act.has("declare_picks") or act.has("pile_picks")
 		if act.has("auto_answer"):
 			duel.auto_answer = int(act["auto_answer"])
 		elif _ga_decl:
