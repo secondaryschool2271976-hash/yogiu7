@@ -38,10 +38,9 @@ const BY_INDEX := {
 	553: "/توكين",
 	554: "/روح",
 	207: "قدّم الوحوش اللازمة لتساوي عدد النجوم المطلوب.",
-	4137: "المجموعة الرئيسية يجب أن تحتوي على 40 بطاقة على الأقل.",
-	4138: "لا يمكنك وضع أكثر من 3 نسخ من نفس البطاقة.",
-	4139: "المجموعة الجانبية يجب أن تحتوي على 15 بطاقة بالضبط للتبديل.",
-	4140: "تعذر حفظ الملف.",
+	# 4137-4140 lived here too, with the deck-rule sentences. TEXT_BY_ID is consulted first, so
+	# those four entries were dead, and they were also the wrong text for those slots (the deck
+	# editor reads 4137 as the import failure). One source per id: they are in TEXT_BY_ID only.
 }
 
 ## Full-text table, one Arabic line per dialog id. The substring rules below are what
