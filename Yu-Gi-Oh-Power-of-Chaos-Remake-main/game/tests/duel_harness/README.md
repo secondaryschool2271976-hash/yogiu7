@@ -272,12 +272,13 @@ The refusal shape costs the same kind of red run, so it belongs here too: a cell
 
 ### 2816 Maiden of the Aqua: the Umi STATE is not implemented, and that is a limit, not a bug (2026-12-09, re-read 2026-12-11)
 
-`CustomDuelOps.is_umi_active` (`custom_duel_ops.gd:7767`) is the only place 2816 appears in the tree and it has no
-call site: on `17e52fa5` a grep over `game/duel` and `game/core` returns the definition and nothing else. It is NOT
-a defect and it must not be wired. The only two Umi consumers, 3122 Levia-Dragon - Daedalus's `can_activate`
-(`custom_effects_monsters_2.gd:1376`) and its `resolve` (`:2307`), check `CustomDuelOps.NATIVE_UMI` or 2697
-directly, and Daedalus's condition is a COST, "send 1 face-up 'Umi' you control to the Graveyard". Maiden of the
-Aqua is not a card named Umi, so with the Maiden alone Daedalus must stay unactivatable; pointing those two sites at
+`CustomDuelOps.is_umi_active` is the only place 2816 appears in the tree and it has no call site: a grep over
+`game/duel` and `game/core` returns the definition and nothing else (`custom_duel_ops.gd:7816` at `60d5b3f0`,
+and the function name is the handle because the number moves). It is NOT a defect and it must not be wired. The
+only two Umi consumers, the 3122 arms in `CustomEffectsMonsters2`, Daedalus's `can_activate` and its `resolve`
+(`custom_effects_monsters_2.gd:1376` and `:2309` at `60d5b3f0`), check `CustomDuelOps.NATIVE_UMI` or 2697 directly,
+and Daedalus's condition is a COST, "send 1 face-up 'Umi' you control to the Graveyard". Maiden of the Aqua is not a
+card named Umi, so with the Maiden alone Daedalus must stay unactivatable; pointing those two sites at
 `is_umi_active` would be a rules error, not a repair.
 
 What it costs a cell: 2816's own clause ("while there is no face-up Field Spell, the field is treated as Umi") has

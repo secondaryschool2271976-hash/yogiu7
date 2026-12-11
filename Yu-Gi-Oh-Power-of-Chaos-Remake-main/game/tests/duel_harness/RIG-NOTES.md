@@ -3,6 +3,9 @@
 Five things about driving this duel harness from a scene driver. Each one silently invalidated a
 measurement before it was written down.
 
+Where this file lives: `origin/tmp-1.4.9-test` carries it. `origin/release/next` does not carry `RIG-NOTES.md`
+at all, and that absence is not a deletion.
+
 ## 1. Run at native 800x600, or the click path is untestable
 
 The motion path records `_pointer_pos` in VIEWPORT coordinates; the button path records it in CANVAS
@@ -228,7 +231,7 @@ including the `sr_hand` half of the 3013 fix - 3013's measured effect came from 
 The timer lives in `scenes/duel/normal_duel.gd` (`_step_online_timer`, defined at :1492 and called at :522), so the
 duel harness cannot see it: the harness drives `Duel` directly and never builds the scene. The timer is proven
 headless at the rule level (`tests/online_turn_timer_test.gd`) and at the wire level only with this pair. Constants
-read on `17e52fa5` in `core/online_turn_timer.gd`: `TURN_LIMIT_SEC` 120, `OPPONENT_GRACE_SEC` 10, `STALL_SEC` 130
+read on `60d5b3f0` in `core/online_turn_timer.gd`: `TURN_LIMIT_SEC` 120, `OPPONENT_GRACE_SEC` 10, `STALL_SEC` 130
 (the sum), `RESPONSE_LIMIT_SEC` 25, `PROMPT_GRACE_SEC` 100.
 
 - Driver: `game/tests/duel_harness/timer_pair.gd` / `.tscn`. It connects through the real `Lan` autoload, then
