@@ -1,0 +1,57 @@
+{
+  "_note": "PLAIN DESTRUCTION CONTROL for the after-destroy-asks row: a Dragon on the field, Raigeki resolving, and NO replacement card in either Graveyard - no 3137 (the GY banish-to-save clause) and no 3924 (the Crystal Beast place-in-S/T clause). It must die, go to the GY, and nothing may be placed in a Spell/Trap zone. This is the cell that says the two replacement paths did not become unconditional.",
+  "scenarios": [
+    {
+      "name": "PLAIN DESTRUCTION: Dragon 379 vs Raigeki, no 3137 and no 3924 in either Graveyard - it is destroyed, it lands in the GY, and nothing is placed in an S/T zone",
+      "hand": [
+        [],
+        [
+          336
+        ]
+      ],
+      "field": [
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 1,
+        "card": 336,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 336,
+            "list_ans": 0,
+            "dlg_ans": 1,
+            "ui_ans": 0,
+            "frames": 60
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:379": true,
+        "p0.banish.count": 0,
+        "p0.field.5": 0,
+        "p0.field.6": 0,
+        "p0.field.7": 0,
+        "p0.field.8": 0,
+        "p0.field.9": 0
+      }
+    }
+  ]
+}
