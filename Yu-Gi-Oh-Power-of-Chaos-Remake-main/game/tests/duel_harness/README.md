@@ -3282,3 +3282,21 @@ Two traps, both hit on 2026-12-11, both producing a confident "it is not there" 
 
 A confident negative is what gets a landed change re-landed. Say which tree you checked, at which sha, before you say
 something is absent.
+
+## `git push` sends every unpushed commit - "hold this one" is not something a push can express
+
+Learned the hard way on 2026-12-11, by pushing a harness commit while a client-side commit sat unpushed behind it and
+watching both go out together:
+
+    git push origin refs/heads/tmp-1.4.9-test        # sends EVERYTHING unpushed on that branch
+
+If a commit is deliberately held - waiting on the owner's decision, on a relay deploy, on anything - the push names the
+sha and nothing else travels:
+
+    git push origin <sha-to-publish>:refs/heads/tmp-1.4.9-test
+
+Two consequences worth keeping. A held commit is a property of the BRANCH, not of your intention, so the moment one
+exists every later push has to be a named-sha push until it lands or is reverted. And on this repo a push that touches
+`game/**` outside `game/tests/**` starts a build immediately, so a stray commit is not just history: it is an APK that
+replaces the one on the release link. If a held commit does go out, say so within the minute and revert it with a real
+revert commit - never a force-push, so the held work stays in history and re-lands when it is approved.
