@@ -74,6 +74,11 @@ var _revealed := {}
 var _keyboard_reveal := false
 var _pointer := Vector2(-1000, -1000)
 var _pointer_inside := true
+## The page follows the pointer, but only after the pointer has actually moved on this screen. Without
+## this a stale pointer (or one that lands elsewhere after a screen change) overwrites the page the
+## launcher just restored from remembered_index on the first frame.
+var _pointer_moved := false
+var _last_pointer := Vector2.INF
 const LIBRARY := {"a": "ألعابك", "s": "TUS JUEGOS", "e": "YOUR GAMES", "g": "DEINE SPIELE", "f": "TES JEUX", "i": "I TUOI GIOCHI", "j": "マイゲーム"}
 const LIBRARY_HINT := {"a": "اختر لعبة أو أضف أخرى", "s": "Elige un juego o añade otro", "e": "Choose a game or add another", "g": "Wähle ein Spiel oder füge ein weiteres hinzu", "f": "Choisis un jeu ou ajoute-en un autre", "i": "Scegli un gioco o aggiungine un altro", "j": "ゲームを選ぶか、新しく追加しましょう"}
 const TEXTS := preload("res://scenes/launcher/import_texts.gd")
@@ -639,13 +644,18 @@ func _process(_delta: float) -> void:
 	var hit := _hit(pointer) if _pointer_inside and not _controls.panel_open else -1
 	var local_pointer := get_global_transform_with_canvas().affine_inverse() * pointer
 	var can_reimport: bool = _pointer_inside and not (_busy or _leaving or _tools_failed or Paths.storage_error or _controls.panel_open)
-	if hit >= 0 and not _keyboard_reveal:
+	# Only a pointer that MOVES on this screen moves the page. A pointer that arrives already sitting
+	# over a card (a stale position, or one that lands elsewhere after a screen change) must not
+	# overwrite the page the launcher restored from remembered_index.
+	var pointer_moved := _last_pointer != Vector2.INF and pointer.distance_to(_last_pointer) > 0.5
+	_last_pointer = pointer
+	if hit >= 0 and not _keyboard_reveal and pointer_moved:
 		_selected_index = hit
 	for i in _rows.size():
 		var installed := Paths.has_game(Game.GAMES[i])
 		var slot := Rect2(_logos[i].position - SLOT / 2.0, SLOT)
 		_reimport_buttons[i].visible = can_reimport and installed and slot.has_point(local_pointer)
-		if _reimport_buttons[i].visible and not _keyboard_reveal:
+		if _reimport_buttons[i].visible and not _keyboard_reveal and pointer_moved:
 			_selected_index = i
 		var available: bool = not installed and not _controls.panel_open
 		var reveal: bool = available and (hit == i or (_keyboard_reveal and i == _selected_index))

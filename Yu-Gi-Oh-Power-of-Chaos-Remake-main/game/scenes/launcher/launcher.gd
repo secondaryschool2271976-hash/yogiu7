@@ -53,6 +53,9 @@ const LOOP_FADE := 2.5                    # segundos de fundido al empezar y al 
 const EXIT_FADE := 0.4                    # fundido de salida al elegir juego
 
 var _selected_index := 0
+## The duelist the player last entered, so coming back from his title screen lands on the same page
+## instead of wherever the pointer happens to sit. Kept on Game (the autoload singleton) because that
+## survives the screen change; unset until a duelist has been chosen.
 var _music := AudioStreamPlayer.new()
 var _controls: Node2D = preload("res://scenes/launcher/launcher_controls.gd").new()
 var _leaving := false
@@ -149,6 +152,9 @@ func _ready() -> void:
 		_emphasis.append(0.0)
 		add_child(logo)
 		_logos.append(logo)
+	var remembered: int = int(Game.get_meta("last_duelist_index", -1))
+	if remembered >= 0 and remembered < Game.GAMES.size():
+		_selected_index = remembered
 	_emphasis[_selected_index] = 1.0
 	_layout()
 	get_viewport().size_changed.connect(_layout)
@@ -1181,6 +1187,7 @@ func _choose(index: int) -> void:
 		return
 	if _leaving:
 		return
+	Game.set_meta("last_duelist_index", index)
 	_leaving = true
 	var cover := CanvasLayer.new()
 	cover.layer = 100
