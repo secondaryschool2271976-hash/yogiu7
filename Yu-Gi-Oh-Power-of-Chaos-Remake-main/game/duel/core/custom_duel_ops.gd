@@ -3232,6 +3232,26 @@ static func union_host_zone(duel, p: int, z: int) -> int:
 ## Measured 2026-12-11 on ship tip 27f7225f, harness md5 873943782, card_id 0012952772: with the substitution applied to
 ## every union, the opponent's Raigeki 336 kept 2914 Des Dendle's host alive (RED - its text says "as a result of
 ## battle" only), while 2690's host was correctly saved (GREEN). One predicate was closing nine cards.
+## THE TABLE IS THE ROUTE, NOT A SPECIAL CASE. `union_battle_substitute` is the only thing that reaches
+## union_substitute on the BATTLE route: the entry of _m_battle_destroy asks it before the ports commit the
+## destruction, which is the one point where a true answer PREVENTS the destruction instead of removing its
+## bookkeeping. Eleven unions were measured on 2026-12-11 - each attacked while equipped to its printed host - and
+## ELEVEN TIMES the identical failure when its id was absent: host and union both destroyed, no substitution at all.
+## One signature, not eleven variations. A union printed later goes in this list with its text, or it fails the same
+## way. The printed text is the authority for each entry, quoted beside the id:
+##   2690 Y-Dragon Head - "A monster equipped with this card gains 400 ATK/DEF, also if the equipped monster would be
+##                        destroyed by battle or card effect, destroy this card instead."
+##   2692 Z-Metal Tank  - "A monster equipped with this card gains 600 ATK/DEF, also if the equipped monster would be
+##                        destroyed by battle or card effect, destroy this card instead."
+##   2914 Des Dendle, 2915 Second Goblin, 2939 Pitch-Dark Dragon, 2941 Zombie Tiger, 2947 Burning Beast, 2959 Koitsu,
+##   2974 Kiryu, 2975 Freezing Beast - each prints "(1 monster can only be equipped with 1 Union Monster at a time. If
+##                        the equipped monster is destroyed as a result of battle, destroy this card instead.)"
+##   2989 Metallizing Parasite - Lunatite - "... If the monster that this card is equipped to is destroyed as a result
+##                        of battle, destroy this card instead." Its OTHER clause, the Spell immunity, is a separate
+##                        reader and is measured separately (it holds).
+const UNION_BATTLE_SUBSTITUTE_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
+## The EFFECT route is a different list and stays exactly two: only 2690 and 2692 print "battle or card effect". The
+## battle list above must never be read by the effect route, and the NEG-EFFECT cells are what keep that true.
 const UNION_EFFECT_SUBSTITUTE_IDS := [2690, 2692]
 
 
@@ -3265,6 +3285,36 @@ static func union_substitute(duel, p: int, z: int, by_battle := true) -> bool:
 			if not by_battle and uid not in UNION_EFFECT_SUBSTITUTE_IDS:
 				continue
 			destroy_zone(duel, uep, uez)
+			return true
+	return false
+
+
+## Battle-route arm of the union substitution, read by battle_indestructible. It is the only point on the battle route
+## where a true answer PREVENTS the destruction: measured 2026-12-11, the command handler's early return
+## (_m_battle_destroy) cannot stop the native resolution, which rewrites the zone entry 0xc492 -> 0xc000 with the card
+## id bits cleared and issues no pile write. The ids are in UNION_BATTLE_SUBSTITUTE_IDS, with their printed text.
+static func union_battle_substitute(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5:
+		return false
+	var links: Dictionary = state(duel).get("equip_links", {})
+	for ek in links.keys():
+		var ulink: Dictionary = links[ek]
+		if int(ulink.get("target_p", -1)) != p or int(ulink.get("target_z", -1)) != z:
+			continue
+		var uparts: PackedStringArray = str(ek).split(":")
+		if uparts.size() < 2:
+			continue
+		var uep := int(uparts[0]) & 1
+		var uez := int(uparts[1])
+		if not bool(zflags(duel, uep, uez).get("union_equipped", false)) or zone_idx(duel, uep, uez) == 0:
+			continue
+		var uid: int = int(ulink.get("card_id", 0))
+		if uid == 0:
+			uid = zone_id(duel, uep, uez)
+		if uid not in UNION_BATTLE_SUBSTITUTE_IDS:
+			continue
+		if destroy_zone(duel, uep, uez):
 			return true
 	return false
 
@@ -3568,7 +3618,11 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 	var rid: int = raw_id(duel, zone_idx(duel, p, z))
 	if rid == 2513 or rid == 2881:
 		return true
-	return phoenix_enforcer_protected(duel, p, z)
+	if phoenix_enforcer_protected(duel, p, z):
+		return true
+	# Union monsters whose printed text substitutes them for the equipped monster, read here and not at the destroy
+	# handler: this is the battle ports' own reader, so a true answer stops the destruction before the ports commit it.
+	return union_battle_substitute(duel, p, z)
 
 
 ## Monsters destroyed by battle and sent to the GY, per owner (a later non-battle destruction of the same card clears one entry).
