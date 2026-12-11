@@ -2960,3 +2960,17 @@ that way rather than implying all five were found in the binary.
 No run on a phone. The Yes path opens the login panel and was not exercised end to end; only No is measured.
 The dialog sits over the three edition cards. The run is Android only - the release's Windows files are still
 the 20:29 ones.
+
+## 11.127 00:15 pass. Relay quiet, and main now carries what the build carries.
+
+Relay healthy: `/health` 200 in 0.11s, service poc-online-relay 2.3.0, storage postgres, 1992 registered,
+21 online, 2 rooms, uptime 97,944s. At 23:10 it read 94,035s, and 3,909s is the 65 minutes between the two
+reads, so there was no restart. Nothing to do.
+
+Main moved: 8533a012 -> 96531d04 (the 60f74edb merge) -> 5609cb64. `60f74edb` is now an ancestor of main, so
+the five client files and the Android launch question are on main and no longer only on the build lane. That
+supersedes the closing caveat of 11.126: a build cut from bare main now keeps the 3254 Graveyard half, the
+chain-loop fix and the printed-stat formatter instead of dropping them. The reason the caveat existed still
+holds as a habit - check what main actually carries before calling it the trunk - but the gap itself is closed.
+
+The push trigger is still off on main and on the build lane, so nothing builds from either without a dispatch.
