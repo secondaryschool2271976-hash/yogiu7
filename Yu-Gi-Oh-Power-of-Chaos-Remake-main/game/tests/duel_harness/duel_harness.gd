@@ -12700,7 +12700,11 @@ func _resolve_accusations(duel = null) -> void:
 		# player's and it is not a measurement at all: it is refused, by name, in the refusal voice, and the exit turns
 		# non-zero on the refused count alone. allow_open_prompt is the only exemption and it is a key on the cell
 		# (_note_prompt returns before any accusation when it is set), so a probe cannot inherit it from a title.
-		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: the %s window was answered by the ENGINE, so the choice this cell measures is not a player's" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _k]
+		# THE REFUSAL NAMES THE WINDOW IT JUDGED (2026-12-11). The three counts above are DECLARATION counts, so a cell
+		# that declared nothing reads 0/0/0 on every refusal and the line could not be told apart from a guard firing on
+		# nothing - two lanes read it that way tonight. `_accuse_pending` is only appended when a window actually opened
+		# (:12595), so the signature and the count belong in the sentence that charges the cell.
+		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _k, _sig, _accuse_pending.size()]
 		print("== REFUSED [R-AA] %s :: %s" % [_sc_cur, _sc_refused_aa])
 	# A CREDIT WHOSE WINDOW IS STILL OPEN (parent ruling 2026-12-10). The 3641 clause-2 board was answered four times,
 	# credited four times, and the question was STILL open: each declared answer bought one more re-ask. A credit that
