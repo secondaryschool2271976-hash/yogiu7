@@ -159,6 +159,46 @@ so it is what everyone reaches for first, and the declare picker's own key name 
 either failure line. A lane that sees the pair and fixes only the key will be back with the same two lines and no new
 information.
 
+## HOW TO READ AN R-AA REFUSAL: the counts are declarations, the window is the evidence (2026-12-11)
+
+    == REFUSED [R-AA] <cell> :: declared answers=0, consumed dlg=0 list=0 :: the dlg window (dlg:msg=229/type=3) was
+       answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=1
+
+The three counts are DECLARATION counts. A cell that declared nothing reads `0/0/0` on every such refusal, so the counts
+alone can never tell you whether a window really opened - that is not evidence the guard fired on nothing, and two lanes
+read it that way tonight. The window is named in the same line, and the evidence is the `!! AUTO-ANSWERED PROMPT ...
+(dlg): msg N literal '...'` line above it: `_accuse_pending` is appended only when a window actually opens
+(`duel_harness.gd:12595`).
+THE RULE, in one line: a REFUSED [R-AA] WITH an `!! AUTO-ANSWERED PROMPT` above it is a real refusal of a cell that
+declared nothing for a window that opened - fix the declaration; a REFUSED [R-AA] with NO `!!` line above it is the guard
+over-firing and is a defect to report, not a cell to repair.
+
+## ATTACK-WINDOW ANSWERS LIVE AT SCENARIO LEVEL, not on the step (2026-12-11)
+
+`script_attack_windows: true` on an `attack` / `p_attack` / `bp_attack` step makes the op consume THIS CELL's declared
+answers and picks while the native attack runs - and it reads them from the SCENARIO, not from the step:
+`_script_attack_window` (duel_harness.gd:16539) does `sc.get("answers", [])` consumed in order by `_ans_used`, and
+`sc.get("list_picks", [])` for a list window. A step-level `answers` key is invisible to it. When the list runs out the
+op raises the pump gap `native attack opened an undeclared dialog dlg:msg=N/type=T`, which names the window and not the
+fix.
+SO: `{"answers": [0], ...}` at the top of the cell, `{"op": "attack", "z": 0, "dz": 0, "script_attack_windows": true}`
+in the step, and one entry per window the attack will meet, in the order it meets them - the main-phase menu (msg 229,
+option 0 = enter the Battle Phase) first. Measured: two attacks in one cell, `attack` then `bp_attack`, both with the
+opt-in, on a scenario-level `answers: [0]`, reads GREEN with both defender zones empty; the same cell without the
+scenario-level list refuses R-AA/R-DU.
+THE LIST IS CONSUMED IN ORDER ACROSS THE WHOLE CELL, NOT PER STEP. So the count has to equal the number of windows the
+cell actually meets, and both ways of getting it wrong are the instrument working: declare too many and the cell is
+refused R-DU with `N of M declared answers were never used`; declare too few and the op raises the PUMP GAP `native
+attack opened an undeclared dialog dlg:msg=N/type=T`. The too-many message tells you the right number - the destruction
+lane declared ten, was told nine were unused, and the answer was one.
+AND THE HANG THAT STARTED THIS: it was never a hang. Same board, scenario-level `answers: [0]`,
+`script_attack_windows: true`, `attack` then `bp_attack`, verdict in 20 seconds, GREEN, and the row's actual question
+answered - the substitute is consumed after one use. Nothing in the union path was waiting forever; the cell was, and it
+had not declared its window. That is this entry's own lesson one level up.
+THIS IS THE ONE PLACE THE CELL FORMAT IS NOT UNIFORM: every other answer in a step loop is declared on the step that
+raises the window (see the `p16_steps` entry above), and a lane reading the failure cannot tell from it that the answer
+it needs is one level up.
+
 ## A KIND THAT PRINTS A PREDICATE WITHOUT COMPARING IT IS NOT A CHECK (2026-12-11)
 
 285 dicts on tip 9d309c20 declare `expect_can: false` across 148 files, bucketed by declared act kind: activate 251, special_summon 31, can_attack_probe 2, st_native 1. By the branch that CHARGES the key the same set is 283 charged and 2 decoration - `can_attack_probe` prints the predicate and never compares it, and its two cells are marked record-only with the key removed by the same patch. `st_native`'s `hand_activate` is a third hole, named separately. The two buckets are different measurements of one set, not two answers: a cell that declares `activate` can charge on ctx or core_link.
@@ -1125,6 +1165,19 @@ indices for that reason.
 owner>,"card":<id>,"zone":<0-4>,"count":<entry n>,"expect":true|false}` writes entry `count-1` and then asks
 `f552090(entry, responder)`, the function the chain state machine calls to decide whether to open the response
 window at all. Green means the window offers that responder a legal answer; it says nothing about resolution.
+
+## A CARD'S PREDICATE COMES IN THREE SHAPES, so say what you grepped and what you read (2026-12-11)
+
+A grep for a card id finds a handler reliably only in the third of these:
+  (a) a NAMED static function, like `_vclaws_pred()` at custom_effects_monsters_2.gd:583;
+  (b) a LAMBDA inside a SHARED hook - `vc_pred` at :4484 sits inside `on_destroyed(duel, p, cid, ...)` at :4456, a hook
+      for every card, where the id appears three times in a branch and the predicate is a local lambda three levels down
+      whose name appears on two lines that both sit inside that branch;
+  (c) an inline `cid == N` branch in a big dispatcher.
+So a census row that says "no handler" is only sound if it says WHICH SHAPES IT LOOKED FOR and where. The honest version
+of the rule is not that grepping is wrong - it is that a grep PLUS a read of the hook that matched is what found :4484 in
+the end. Rows built by id grep alone may be predicates nobody found rather than code that does not exist; the retired
+HERO census number and the "no arm" rows are the ones to re-read with this in mind.
 
 ## act kind "ids_census": a dispatch case with no IDS entry is a dead card
 

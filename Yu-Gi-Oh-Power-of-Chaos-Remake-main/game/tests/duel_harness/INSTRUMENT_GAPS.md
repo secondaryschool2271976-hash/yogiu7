@@ -371,25 +371,39 @@ resolution is partly a claim about the harness's end-of-cell pump. A lane quotin
 more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
 counter is printed.
 
-## 25. The same cell file summons in one run and not in the next, and the print is not the proven cause
+## 25. "The cell is flaky" was an unrecorded code change - bisect your own edits first
 
-READS: the `== CELL` verdict and the `!! UNUSED DECLARATION` line, run to run, on one unchanged file.
-CLAIMED: "this cell does not reach the card's effect."
-GAP: THE OUTCOME VARIES BETWEEN RUNS OF AN UNCHANGED FILE. Measured 2026-12-11 on 3618 C2b, one file, one tree:
-one run printed `asserted+2` with the summon assertion PASSING (the clause summoned, the target window opened, only
-the target assertion failed); a later run of the same file printed `2 of 2 declared answers were never used`,
-`expected p0.field.any:3618 == true, got false` - no dialog, no summon - and THREE further runs of that same file
-reproduced the second result exactly.
-WHAT IS NOT ESTABLISHED, stated plainly because an earlier version of this entry claimed it: that a print caused
-the difference. The first run to differ had a print inserted before the choice builder and the next did not, which
-looked like cause; three identical runs afterwards, with no print anywhere in the resolution, all failed to summon.
-So the print correlation is one observation and not a mechanism. The reproducible fact is the variance itself.
-CONSEQUENCE for any lane: a single run of a cell like this is not a verdict about the card, in either direction. A
-lane that reports "the effect does not fire" from one run has reported one sample. The safe instrument rule stands on
-its own reasoning - an instrument that reads a live window should write to state and be printed AFTER the act, never
-inside the resolution - but it is not established that a print is what loses the window.
-ALSO UNEXPLAINED: on the same board and step shape, changing only the second pump answer from `[1,0]` to `[1,1]`
-produced the summon in three runs and no dialog in three others. No mechanism is known for that either.
+READS: the `== CELL` verdict, run to run, on what looks like one unchanged file.
+CLAIMED: "this cell varies between runs, so a single run is not a verdict."
+GAP: THE VARIANCE WAS REAL AND THE CELL WAS NOT THE CAUSE. Measured 2026-12-11 on 3618 C2b: 14 consecutive runs
+printed `expected p0.field.any:3618 == true, got false` and `2 of 2 declared answers were never used`, while an
+earlier run of the same scenario printed the summon assertion PASSING. It read as flakiness across two versions of
+this entry, and both versions were wrong.
+WHAT IT ACTUALLY WAS: an edit to the card-side file that had not been recorded as part of the experiment. With that
+edit in place - one extra term in the target predicate, `_idx != 0` - 14 runs out of 14 failed to summon. With the
+file as the tip has it, 4 runs out of 4 summoned and only the target assertion failed. Same scenario, same harness,
+same board. The only variable was the code under test.
+THREE VERSIONS OF THIS ENTRY, all written in one evening, and the history is the point: version one claimed a
+print placed before the window stopped the window from opening (withdrawn - three later runs with no print behaved
+the same). Version two claimed the outcome varies between runs of an unchanged file (withdrawn - the file was not
+unchanged). Version three is this one: there was no variance at all, there was an unrecorded change, and the change
+was the author's own fix. A reader who sees only version three learns the rule; a reader who sees all three learns
+why the rule exists.
+
+AND THE SHARPER LINE, kept as its own paragraph because it is the one worth remembering: a fix with no red behind
+it did not merely stay unproven - it silently disabled the feature it was written to protect. Fourteen runs of a
+clause that had stopped firing, and the only reason anyone knows is that a lane went looking for a coin toss and
+found its own hand.
+
+THE RULE THIS MAKES, and it is the reason the entry survives in this form: an unexplained variance between runs is
+almost always an unrecorded change. Bisect your own edits before you call a cell flaky, and before you write the
+word "nondeterministic" in a note. A lane that had bisected its own file would have found this in one run instead
+of fourteen.
+KEPT FROM THE EARLIER VERSIONS, because it stands on its own reasoning and not on the measurement that was wrong:
+an instrument that reads a live window should write to state and be printed AFTER the act rather than printed
+inside the resolution it is watching. That is good practice regardless of whether a print is what loses a window.
+STILL UNEXPLAINED, AND A DIFFERENT VARIABLE: this residual is not the variance this entry withdraws and is not explained by it - it survives the bisect, it is a separate variable on the same board, and it neither revives the withdrawn claim nor is undone by the finding. It is left open on purpose. On the same board and step shape, changing only the second pump answer from `[1,0]` to `[1,1]`
+produced the summon in three runs and no dialog in three others. No mechanism is known.
 
 ## 26. The harness knows "nobody declared an answer" from "the wrong window was answered", and the report a lane reads does not
 

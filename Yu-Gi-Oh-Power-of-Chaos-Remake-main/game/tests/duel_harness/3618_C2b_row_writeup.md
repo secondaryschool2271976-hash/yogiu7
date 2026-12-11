@@ -83,6 +83,19 @@ That is candidate 1, and it is a property of every `on_destroyed` hook, not of t
 field during a destroy sees the dying monster still in place. Any clause that picks a target at that moment is
 picking from a board that includes the card that just died.
 
+## And the apparent non-determinism was a code change, not the cell
+An earlier version of this note recorded that the same file summoned in one run and not in the next, and called the
+cell nondeterministic. That was wrong, and it was wrong in a way worth keeping: the runs differed because the
+card-side file differed between them.
+| Runs | Card-side file | Result |
+|------|----------------|--------|
+| 14 | `custom_effects_monsters_2.gd:4484`, 3618's `vc_pred` inside the Dark Fusion destroy route, with `and _idx != 0` added (`return zz < 10 and _idx != 0`) | no summon in any run; both assertions fail |
+| 4 | the same line as the tip has it, `return zz < 10` | summon in every run; only the target assertion fails |
+NOTE ON WHICH PREDICATE: 3618 has two. `vc_pred` at custom_effects_monsters_2.gd:4484 is the one the fix touched - `return zz < 10`. Its OTHER predicate, `_vclaws_pred()` at :583, is `return zz < 5 and idx != 0 and is_face_up(...) and name_matches(d, idx, "hero")` and already carries an `idx != 0` term; it is not the line in this table, and a reader who greps 3618 and lands on :583 has found the other one.
+So the fix that was written to stop the clause offering an empty zone also stops the clause from summoning at all.
+It does not merely lack a red behind it - it breaks the feature, and the bisect is what showed that. The lesson is
+in INSTRUMENT_GAPS entry 25: bisect your own edits before calling a cell flaky.
+
 ## Per-dialog answer index, measured
 
 On 3618's own optional-effect dialog, **0 is the decline and 1 is the accept**. Measured, and it contradicts the
