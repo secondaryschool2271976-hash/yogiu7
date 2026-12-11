@@ -282,7 +282,10 @@ var _accuse_pending: Array = []
 var _sig_live_seen: Dictionary = {}
 var _credit_log: Array = []                # one row per applied declared value: {key, sig}. The ledger names the
                                            # WINDOW an answer landed on, not only that one was consumed (2026-12-10).
-var _wrong_window_n: int = 0               # ANSWER SPENT ON ANOTHER WINDOW lines this run (print-only so far)
+var _wrong_window_n: int = 0               # ANSWER SPENT ON ANOTHER WINDOW lines printed this run
+## CHARGED, not print-only. The print is followed by `failures += 1` and this increment at duel_harness.gd:12666 on
+## this tree (md5 361faf50, 19,023 lines); the old comment here said "print-only so far" from before the parent ruling
+## that made it a real charge, and a lane reading this list concluded the case cost nothing.
 var _wrong_window_charged: int = 0         # cells charged ANSWER SPENT ON ANOTHER WINDOW in this run
 var _decl_consumed_dlg: int = 0
 var _decl_consumed_list: int = 0
