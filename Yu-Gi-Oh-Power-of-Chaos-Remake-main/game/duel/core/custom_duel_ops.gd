@@ -3299,6 +3299,15 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		# effects". Read off the id in the zone, the same way destroy_zone reads it, so the two paths cannot drift.
 		if z <= 9 and zone_id(duel, p, z) == 2729:
 			return true
+		# Pandemonium Watchbear (3063): "As long as this card remains face-up on your side of the field, 'Pandemonium'
+		# on your side of the field is not destroyed by your opponent's card effects." The grant is written on the Field
+		# Spell's own zone (custom_effects_monsters_2.gd:5033, indest_effect on zone 10), which destroy_zone reads for
+		# any zone - and this branch never asked it. Measured 2026-12-11 on audit-tip bd963745, harness md5
+		# ac5e70ce, card_id 0012952772: Heavy Storm 1061 destroyed 3078 with 3063 face-up before this line (RED, the
+		# plain 2522 beside it dying in the same cell) and keeps it after it (GREEN), with a no-Watchbear control that
+		# still dies. Per-card on purpose, not a widening of the gate: it is this one card's rule.
+		if zone_id(duel, p, z) == 3078 and has_faceup_id(duel, p, 3063) and not is_skill_drain_active(duel):
+			return true
 		# Magic Reflector (2752): a Spell carrying the reflector counter is not destroyed; the counter is removed
 		# instead. destroy_zone has spent that counter since the rule was written; this gate never asked it, so a
 		# NATIVE destroyer (Heavy Storm 1061 through f54e250, and every other native Spell/Trap effect) destroyed a

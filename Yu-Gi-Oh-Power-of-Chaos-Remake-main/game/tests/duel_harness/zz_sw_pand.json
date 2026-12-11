@@ -1,0 +1,105 @@
+{
+ "_note": "row two, the 4th S/T protection: Pandemonium Watchbear 3063 grants Pandemonium 3078 indest_effect on zone 10, which the native S/T branch of native_effect_destroy_blocked never reads.",
+ "scenarios": [
+  {
+   "name": "NATIVE Heavy Storm 1061 vs Pandemonium 3078 under Watchbear 3063: SURVIVE, filler 2522 dies",
+   "hand": [
+    [],
+    [
+     1061
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10
+     },
+     {
+      "card": 3063,
+      "zone": 0
+     },
+     {
+      "card": 2522,
+      "zone": 5
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 1061,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1061,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.field.10": 3078,
+       "p0.field.5": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "CONTROL Heavy Storm 1061, Pandemonium 3078 with no Watchbear: DIES",
+   "hand": [
+    [],
+    [
+     1061
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10
+     },
+     {
+      "card": 2522,
+      "zone": 5
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 1061,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1061,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.field.10": 0,
+       "p0.field.5": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
