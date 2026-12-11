@@ -2727,6 +2727,11 @@ run HEADLESS. Someone who runs zz_crystal_destroy headless tomorrow will see a r
 broken - that is a run-mode trap, not a card finding, and it is the same shape as a lane's green on an
 untracked fixture: the run configuration is part of the claim.
 
+AND THE LOCATION TRAP THAT COSTS A CELL ITS MEANING: `loc: "field"` maps to the MONSTER field, so a cell
+for a card whose dispatcher guards `loc == LOC_FIELD_ST` (custom_effects_spells.gd:1068) skips the gate
+entirely and measures nothing while looking like it ran. The 3254 cells declare `loc: "st"`. Any Spell or
+Trap card gated on LOC_FIELD_ST needs the same, and a green from one that declares "field" is not a green.
+
 ### Two second homes in one night, which makes it a pattern
 
 Both arrived as patches that would have ADDED a mechanism beside one that already existed, and both
