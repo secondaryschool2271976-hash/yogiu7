@@ -190,6 +190,12 @@ var _sc_refused_guard: String = ""
 ## GREEN with "UNCONSUMED DECLARATION (COUNT ONLY, nothing charged)" and the run exited 0 under --strict. A cell whose
 ## declared choice no window exercised measured nothing about the player's choice, so it is a third outcome, refused.
 var _sc_refused_decl: String = ""
+## R-UA (parent ruling 2026-12-11): a cpu:true attack op reached a response window and the step declared neither
+## dlg_ans nor win_kinds, so the only value it could deliver was its own default (win_kinds defaults to [16], and the
+## 0 that answers every other kind is the op's opinion). A value the cell did not declare is not a decision it made, so
+## the op refuses instead of answering: the window stays unanswered and the cell leaves both denominators. Not a RED -
+## an unanswered window is not a card failure.
+var _sc_refused_ua: String = ""
 ## R-OP (parent ruling 2026-12-10): an st_native step whose op does not exist ran nothing, so the act stopped
 ## there and the cell is refused. It used to raise a guard and CONTINUE to the next step, so the act drove
 ## whatever state the previous step left and the cell still got a verdict - a 3188 cell whose "position" step
@@ -203,6 +209,11 @@ var _sc_unmeasured_instrument: bool = false
 ## and the cell reads GREEN asserted+1 with nothing measured.
 var _pre_expect: Dictionary = {}
 var _no_delta_keys: Array[String] = []
+## WITNESS KEYS (parent ruling 2026-12-11): a mutation twin that went RED for a reason unrelated to the claim witnessed
+## nothing. `_sc_fail_keys` records WHICH cell-level expect keys failed in the current cell, and `_cell_mutant_keys`
+## keeps that list per twin, so the static-expect witness can require the claim's own keys to be among them. A count
+## (`got_check > 0`) cannot tell "the claim broke" from "something else on the board broke".
+var _sc_fail_keys: Array[String] = []
 # GAP A (2026-12-10): a step-level expect is a measurement too. _pre_step snapshots the value each step expect
 # will read, before the act runs, and _step_moved counts the step expects that came out DIFFERENT - the act did
 # produce a change the cell can point at even when every CELL-level key coincides with the opening board.
@@ -468,6 +479,7 @@ var _in_control := false      # inside an expect_fail scenario, so a printed fai
 ## STATIC-EXPECT WITNESS: cell name -> did its declared mutation make its own checks fail. A cell with
 ## allow_static_expect is only a measurement when the twin it names went RED here first. See _apply_mutant.
 var _cell_mutant_red := {}
+var _cell_mutant_keys := {}  # cell name -> the expect keys that failed in that cell (see _sc_fail_keys)
 var _controls := 0           # flipped keys evaluated
 var _control_caught := 0     # flipped keys that the check correctly rejected
 var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
@@ -2858,6 +2870,7 @@ func _run() -> void:
 		_sc_refused_sent = ""
 		_sc_refused_guard = ""
 		_sc_refused_decl = ""
+		_sc_refused_ua = ""
 		_sc_refused_key = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
@@ -2878,6 +2891,7 @@ func _run() -> void:
 		_pre_step.clear()
 		_step_moved = 0
 		_no_delta_keys.clear()
+		_sc_fail_keys.clear()
 		_sc_unmeasured_nodelta = false
 		_absence_this_cell = ""
 		var guard_before := guard_failures - _uk_guard
@@ -3022,6 +3036,7 @@ func _run() -> void:
 			var got_check := maxi(0, got_fail - got_guard)
 			if sc.has("mutant"):
 				_cell_mutant_red[_sc_name] = got_check > 0
+				_cell_mutant_keys[_sc_name] = _sc_fail_keys.duplicate()
 			# A control passes only on a failure of its OWN checks. Harness guards (mode mismatch,
 			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
 			# broken harness could satisfy the control and the cell would read green.
@@ -3123,12 +3138,27 @@ func _run() -> void:
 						_covered = false
 			var _mut_twin := str(sc.get("static_expect_mutant", ""))
 			var _mut_ok: bool = _mut_twin != "" and bool(_cell_mutant_red.get(_mut_twin, false))
+			# A WITNESS THAT WENT RED ELSEWHERE WITNESSES NOTHING (parent ruling 2026-12-11). The twin's own checks
+			# failing is not enough: the twin must have failed ON A KEY THIS CLAIM ASSERTS. A twin whose attack step
+			# died while all three asserted keys still held went RED for a reason unrelated to the claim, and the
+			# claim was issued against it.
+			var _mut_why := ""
+			if _mut_ok:
+				var _mut_keys: Array = _cell_mutant_keys.get(_mut_twin, [])
+				var _claim_keys: Array = (sc.get("expect", {}) as Dictionary).keys()
+				var _shared: Array = []
+				for _ck in _claim_keys:
+					if _mut_keys.has(_ck) or _mut_keys.has(str(_ck)):
+						_shared.append(_ck)
+				if _shared.is_empty():
+					_mut_ok = false
+					_mut_why = "twin '%s' went RED, but not on any key this cell asserts: it failed %s while the claim rests on %s. A witness that breaks the board in the wrong place is not a witness" % [_mut_twin, (str(_mut_keys) if not _mut_keys.is_empty() else "only non-expect checks (a step, a guard or a dialog)"), str(_claim_keys)]
 			if _covered and not _mut_ok:
 				# NO MUTANT, NO GREEN. The declaration alone is not evidence: the twin it names has to have run in
 				# this file, earlier, and its own checks have to have FAILED under the mutation. Missing twin, twin
 				# that never ran, twin that passed (a mutation that changed nothing) - all three land here.
 				_covered = false
-				_sc_unmeasured = "allow_static_expect with no mutation control that went RED before it in this file (%s) - a static expectation is only a measurement when a mutation on the same board turns it red: no mutant, no green" % ("no static_expect_mutant named" if _mut_twin == "" else "twin '%s' did not run red earlier in this file" % _mut_twin)
+				_sc_unmeasured = _mut_why if _mut_why != "" else ("allow_static_expect with no mutation control that went RED before it in this file (%s) - a static expectation is only a measurement when a mutation on the same board turns it red: no mutant, no green" % ("no static_expect_mutant named" if _mut_twin == "" else "twin '%s' did not run red earlier in this file" % _mut_twin))
 				_sc_unmeasured_nodelta = true
 				_sc_unmeasured_count += 1
 				_unmeasured_cells.append(_sc_name)
@@ -3292,6 +3322,21 @@ func _run() -> void:
 			_unconsumed_decl_cells.append(_sc_name)
 			_c_unconsumed_decl += 1
 			print("  == UNCONSUMED DECLARATION (COUNT ONLY, nothing charged): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
+			# ANSWER DECLARED, NO WINDOW OPENED (parent ruling 2026-12-11). The count above already knows the cell
+			# consumed nothing; what makes this REFUSABLE is `windows == 0` - no window opened, so nothing in the run
+			# could have read the declaration, and the declaration is decoration inside a cell that counts as coverage.
+			# Measured on SEC-B and SEC-B-CONTROL (sechste log): declared_answers=1, consumed=0, windows=0, both GREEN.
+			# The escape hatch is `allow_unconsumed`, which must carry a written reason; three cells in the tree use it.
+			# Guard first so the log names the shape, then the refusal, which is the R-UA family and leaves both
+			# denominators. A cell that opened a window and lost the credit does NOT trip this: windows>0 keeps it a
+			# count, because that is a different defect and refusing it here would blame the cell for the instrument.
+			var _anw_reason: String = str(sc.get("allow_unconsumed", "")).strip_edges()
+			if _win_n == 0 and _anw_reason == "":
+				print("  !! ANSWER DECLARED, NO WINDOW OPENED in '%s': declared_answers=%d declared_picks=%d and windows=0, so nothing in this run could have read the declaration" % [_sc_cur, _ans_declared, _uc_picks])
+				_guard_raise("answer-declared-no-window-opened")
+				if _sc_refused_ua == "":
+					_sc_refused_ua = "the cell declares %d answer(s) and %d pick(s) and opened NO window at all (windows=0), so the declaration was never read by anything" % [_ans_declared, _uc_picks]
+					print("== REFUSED [R-UA] %s :: %s" % [_sc_cur, _sc_refused_ua])
 	# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
@@ -3330,6 +3375,9 @@ func _run() -> void:
 			# R-OP: an st_native step named an op that does not exist, so nothing ran and the act stopped. Registered
 			# in the same voice as R-DU/R-AA/R-SENT/R-GA: == REFUSED cells=N and the exit code see it, nothing charged.
 			_refused_cells[_sc_name] = "R-OP :: %s" % _sc_refused_op
+		if _sc_refused_ua != "":
+			# R-UA: registered in the same voice as R-AA/R-DU/R-OP, so == REFUSED cells=N and the exit code see it.
+			_refused_cells[_sc_name] = "R-UA :: %s" % _sc_refused_ua
 		if _sc_refused_key != "":
 			_refused_cells[_sc_name] = "R-KEY :: %s" % _sc_refused_key
 		# ONE CELL, ONE BUCKET (measured 2026-12-10). The refusal blocks above used to bucket "refused" and then fall
@@ -3388,7 +3436,9 @@ func _run() -> void:
 		else:
 			_cell_bucket(_sc_name, "passed")
 		var _cell_verdict: String = "GREEN"
-		if _sc_refused_aa != "":
+		if _sc_refused_ua != "":
+			_cell_verdict = "REFUSED (R-UA: %s - neither a pass nor a card finding)" % _sc_refused_ua
+		elif _sc_refused_aa != "":
 			_cell_verdict = "REFUSED (R-AA: %s - neither a pass nor a card finding)" % _sc_refused_aa
 		elif _sc_refused_sent != "":
 			_cell_verdict = "REFUSED (R-SENT: %s - neither a pass nor a card finding)" % _sc_refused_sent
@@ -3729,7 +3779,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size()])
+	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0}
+	for _rk in _refused_cells.values():
+		var _rcode: String = str(_rk).split(" ::")[0]
+		if _rbr.has(_rcode):
+			_rbr[_rcode] = int(_rbr[_rcode]) + 1
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -10335,6 +10390,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomDuelOps.summon_source_watch = Callable()
 		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			var sop: String = str(stp["op"])
+			# A PICK ON AN OP THAT NEVER READS PICKS (2026-12-11). Checked at the step PROLOGUE, not after the frame loop,
+			# because the op that never reaches the pick loop is also the op that leaves the step body before the loop
+			# ends - a post-loop check never runs for exactly the case it is meant to catch (measured: a pick on
+			# `attack` left the cell GREEN with guards+0 under the post-loop version). ST_PICK_NO_READ_OPS names the
+			# known family; the runtime never-armed guard below still catches an op nobody has seen.
+			if stp.has("picks") and typeof(stp.get("picks")) == TYPE_ARRAY and not (stp["picks"] as Array).is_empty() and sop in ST_PICK_NO_READ_OPS:
+				print("  !! ST_PICK: op '%s' never reads picks (it drives its own frame loop), so the %d pick(s) this step declares cannot arm - the click plan is decoration. THE LIST LIVES IN duel_harness.gd at const ST_PICK_NO_READ_OPS, immediately above the pick loop in the st_native step handler: add this op there if it belongs, and give the new entry a fixture that makes this guard fire" % [sop, (stp["picks"] as Array).size()])
+				_guard_raise("st-pick-op-never-reads-picks")
 			var spp: int = int(stp.get("p", p))
 			# PRINT-ONLY (parent ruling 2026-12-10): a step "expect" is read by the generic _check_expect(eng, stp) at
 			# the end of this loop body, so the ONLY way one escapes is a `continue` in the op branch above that call.
@@ -10906,9 +10969,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							# which is the honest half of the same rule.
 							if (eng.m.u16(0xa16092) & 0xc0) != 0:
 								var wk: int = eng.m.u16(0xa1608a) & 0x3f
-								if stp.has("win_kinds"):
+								if not stp.has("win_kinds"):
+									# R-UA: never deliver a value the cell did not declare. See the var's note at the top.
+									# Printed once per cell: the window stays open, so this branch is re-entered every frame and
+									# 600 frames of the same line buries the trailer (the first draft printed 514 copies).
+									if _sc_refused_ua == "":
+										_sc_refused_ua = "the cpu attack op reached a response window (kind 0x%x on %s) and the step declares neither dlg_ans nor win_kinds, so the op refused instead of answering it with its own default" % [wk, _window_sig(duel, "dlg")]
+										print("== REFUSED [R-UA] %s :: %s" % [_sc_cur, _sc_refused_ua])
+								else:
 									_credit_declared("win_kinds", _window_sig(duel, "dlg"))
-								_answer(duel, 1 if wk in win_kinds else 0)
+									_answer(duel, 1 if wk in win_kinds else 0)
 							else:
 								# end our turn (1 = advance); the CPU turn then runs natively
 								if stp.has("end_ans"):
@@ -11137,6 +11207,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var sf2_frames: int = int(stp.get("frames", 200))
 			var sf2_tail_max: int = int(stp.get("answer_tail_frames", 120)) if sa_declared else 0
 			var sf2_tail_used: int = 0
+			# A PICK WITH NO "f" NEVER FIRES (2026-12-11). The pick loop arms on `int(spick.get("f", -1)) == sf2`, so a
+			# pick that carries `at` (or nothing) is never armed, prints no ST_PICK line, and is decoration. Measured:
+			# heat3615 cells 0 and 2 declared {"p":0,"loc":0,"z":0,"at":20} and both cells asserted a board that holds with
+			# the pick deleted - a cell that goes green while one of its steps is dead is the shape this row exists to
+			# remove. GUARDED on the parent's ruling 2026-12-11: the pick must arm or the cell must not read as coverage.
+			_st_pick_fired = 0
+			for _psk in (stp.get("picks", []) if typeof(stp.get("picks")) == TYPE_ARRAY else []):
+				if typeof(_psk) == TYPE_DICTIONARY and not (_psk as Dictionary).has("f"):
+					print("  !! ST_PICK declared with no \"f\": %s - the pick loop arms on spick[\"f\"], so this pick NEVER FIRES and the click plan is decoration" % str(_psk))
+					_guard_raise("st-pick-without-frame-key")
 			var sf2: int = 0
 			while sf2 < sf2_frames:
 				# some resolutions need a cursor pick (e.g. 650 Kunai asks which of your
@@ -11252,11 +11332,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				for spick in stp.get("picks", []):
 					if int(spick.get("f", -1)) == sf2:
 						var ppp: int = int(spick.get("p", spp))
-						var ppl: int = int(spick["loc"])
-						var ppi: int = int(spick["i"])
+						var ppl: int = int(spick.get("loc", -1))
+						var ppi: int = int(spick.get("i", -1))
 						spk = {"p": ppp, "loc": ppl, "i": ppi, "card": eng.f5419b0(ppp, ppl, ppi)}
 						spress = 0x200
-						print("  ST_PICK f%d p=%d loc=%d i=%d" % [sf2, ppp, ppl, ppi])
+						# THE SLOT AS IT READS ON THE CLICK FRAME (2026-12-11). This line printed the PLAN and nothing else,
+						# so a pick at a location that names no slot (3220, loc=4) printed a clean success line while the
+						# click selected nothing. Same fix the DESIGNATE path already carries (:11148): print entry/idx/id/
+						# flags, so a dead pick and a real one differ in the log. The dict's `card` field is still the
+						# ADDRESS f5419b0 returns - left alone deliberately, because that value reaches set_frame_input and
+						# changing it is a behaviour change, while this fix is print-only.
+						if ppl in ST_PICK_LOCS:
+							var pk_addr: int = eng.f5419b0(ppp, ppl, ppi)
+							var pk_entry: int = eng.m.u32(pk_addr) if pk_addr != 0 else 0
+							var pk_idx: int = pk_entry & 0xfff
+							print("  ST_PICK f%d p=%d loc=%d i=%d entry=0x%08x idx=%d id=%d flags=0x%02x" % [sf2, ppp, ppl, ppi, pk_entry, pk_idx, (CustomDuelOps.raw_id(eng, pk_idx) if pk_idx != 0 else 0), (eng.m.u8(pk_addr + 6) if pk_addr != 0 else 0)])
+							_st_pick_armed = sf2
+							_st_pick_fired += 1
+							_st_pick_had_window = (not duel.dialog_open.is_empty()) or (not duel.list_open.is_empty())
+						else:
+							print("  !! ST_PICK f%d p=%d loc=%d i=%d: loc %d names no slot (the engine's are 0,5,10,11,12,13,14,15), so this click cannot select anything" % [sf2, ppp, ppl, ppi, ppl])
+							_guard_raise("st-pick-loc-has-no-slot")
 				duel.set_frame_input(spress, 0, spk, -1)
 				_idle(duel, 50)
 				duel.frame()
@@ -11265,6 +11361,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
 					_answer(duel, int(stp["dlg_ans"]), "dlg_ans")
+				# ST_PICK CLOSED (2026-12-11): the readback that says the click RESOLVED the window it aimed at. Printed
+				# only when a window was open on the arm frame, so a hover pick never claims one. A pick that arms and
+				# never closes prints nothing here, and the absence is the evidence.
+				if _st_pick_armed >= 0 and _st_pick_had_window and duel.dialog_open.is_empty() and duel.list_open.is_empty():
+					print("  ST_PICK CLOSED f%d: the window the pick aimed at (armed f%d) is closed" % [sf2, _st_pick_armed])
+					_st_pick_armed = -1
+					_st_pick_had_window = false
 				if stp.get("dbg", false) and sf2 < 6:
 					print("  ST_DBG f", sf2, " stage=", eng.frame_stage, " st16180=", eng.m.u8(0xa16180), " pend=", eng.m.u16(0xa15fc2), " chain=", eng.m.u16(0xa15fc0), " 15fce=", eng.m.u16(0xa15fce), " 13412=%x" % eng.m.u16(0xa13412), " ui=", str(duel.ui_pending).substr(0,80), " dlg=", str(duel.dialog_open).substr(0,80))
 				var ssn: String = _state(eng)
@@ -11288,6 +11391,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					elif sa_left and sf2_tail_used >= sf2_tail_max:
 						print("  ANSWER TAIL: %d extra frame(s) and the step still holds %d answer(s), %d pick(s), %d designate(s): the end-of-cell pump will take them" % [sf2_tail_used, sa_ans.size(), sa_picks.size(), _designate_picks.size()])
 						sf2_tail_max = 0
+			# A PICK ON AN OP THAT NEVER READS PICKS (2026-12-11). Runtime test, not a list: if the step declared picks and
+			# not one was armed by the end of its frames, the op never reached the pick loop and the click plan is
+			# decoration. Measured on heat3615: the same pick armed on `hand_activate` and printed NOTHING on `attack`,
+			# because the attack op drives its own frame loop. The guard names the op.
+			var _sp_decl: int = 0
+			for _psk2 in (stp.get("picks", []) if typeof(stp.get("picks")) == TYPE_ARRAY else []):
+				if typeof(_psk2) == TYPE_DICTIONARY:
+					_sp_decl += 1
+			if _sp_decl > 0 and _st_pick_fired == 0:
+				print("  !! ST_PICK: op '%s' declared %d pick(s) and NOT ONE was armed%s - the click plan is decoration" % [sop, _sp_decl, (" (the %s family drives its own frames and never reaches the pick loop)" % sop) if sop in ST_PICK_NO_READ_OPS else " (no op in ST_PICK_NO_READ_OPS matches, so this is an op nobody had seen: add it there and to the note)"])
+				_guard_raise("st-pick-op-never-reads-picks")
 			if not _designate_picks.is_empty():
 				print("  !! DESIGNATE %d declared designate pick(s) were never consumed: no designate window opened for them, so the click this cell declared never happened" % _designate_picks.size())
 				_guard_raise("designate-d-declared-designate-pick-s")
@@ -11797,8 +11911,22 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 ## prints the window it answered (msg id plus the real literal from the pack's common/db/dlg_<lang>.json) and credits
 ## the declaration, so the cell is not accused of letting the engine answer its own window.
 const DESIGNATE_MSGS := [101, 121, 123, 125, 126, 139, 148, 166]
+## ST_PICK (2026-12-11): the eight locations the engine actually has - 0 field monster, 5 field monster zone,
+## 10 field spell, 11 hand, 12 fusion, 13 deck, 14 grave, 15 banish. A pick at anything else names no slot, so the
+## click cannot select anything; it used to print the same clean ST_PICK line as a real one (3220, loc=4).
+const ST_PICK_LOCS := [0, 5, 10, 11, 12, 13, 14, 15]
+## OPS THAT NEVER REACH THE PICK LOOP (2026-12-11). The shared pick loop sits at the END of the st_native frame loop,
+## so any op that drives its own frames never reads a pick. Measured on heat3615: the same pick that armed on
+## `hand_activate` printed nothing at all on `attack`. This list is a HINT FOR THE MESSAGE, not the test - the test is
+## runtime (_st_pick_fired == 0 after the step), because a new op can join this family without anyone editing a list.
+const ST_PICK_NO_READ_OPS := ["attack", "p_attack", "bp_attack"]
 var _designate_picks: Array = []
 var _designate_clicking := false
+## ST_PICK readback state: the frame a pick was armed on, and whether a window was open at that moment. The CLOSED
+## line only prints when a window was open at arm time, so a plain hover pick does not claim a window it never had.
+var _st_pick_armed: int = -1
+var _st_pick_had_window: bool = false
+var _st_pick_fired: int = 0
 var _designate_last: Dictionary = {}
 var _designate_used := 0
 var _designate_fed := 0
@@ -15220,6 +15348,7 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 		var ok_here: bool = (got != null and _bound_ok(got, str(bnd["op"]), int(bnd["n"]))) if not bnd.is_empty() else (got != null and _same(got, want))
 		if not ok_here:
 			bad += 1
+			_sc_fail_keys.append(str(key))
 			if loud:
 				print("  !! expected%s %s == %s, got %s" % [" (CONTROL, must fail)" if _in_control else "", key, want, got])
 		elif loud and not _in_control and _pre_expect.has(str(key)) and ((_bound_ok(_pre_expect[str(key)], str(bnd["op"]), int(bnd["n"])) if not bnd.is_empty() else _same(_pre_expect[str(key)], got))):
