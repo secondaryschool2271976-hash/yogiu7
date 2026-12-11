@@ -45,9 +45,39 @@ depends on the board while the order does not.
 
 ## The one variable that separates the run that reached the window from the runs that did not
 
-`answers` declared ON THE DESTROY STEP, two of them. Every shape that reached the window declared two answers
-there; every shape that produced no summon declared none or one, or carried only `pick_ids`. Adding the board
-print to the shapes that reach no window prints nothing, which is how that was established rather than assumed.
+The answers have to be carried by a PUMP STEP after the destroy step, not declared on the destroy step itself:
+
+    "act": {"kind": "p16_steps", "steps": [{"op": "destroy", "p": 0, "z": 0},
+                                           {"op": "pump", "answers": [1, 0]}]}
+
+Every shape that reached the window had that shape. Every shape that declared its answers on the destroy step,
+or carried only `pick_ids`, produced no summon and reported the declaration unused.
+
+## The instrumentation changed the outcome, because it did not compile
+
+The same scenario summoned in some runs and not others all evening. Six explanations were written down and five
+were withdrawn:
+
+| Version | Claim | Why it was wrong |
+|---------|-------|------------------|
+| 1 | a print before the window stopped the window | a bare print in the same place summons 2 of 2 |
+| 2 | the outcome varies between runs of an unchanged file | the file was not unchanged |
+| 3 | the `vc_pred` fix broke the clause | the fix alone summons 2 of 2 |
+| 4 | reading the grave pile stops the clause | every pile read tested is harmless |
+| 5 | one `raw_id(duel, p, z)` call stops the clause | a three-argument `raw_id` is a PARSE ERROR - the call never ran |
+| 6 | the file did not compile, so every effect in it did nothing | measured: 1 parse error, 22,006 follow-on errors, 242,316 log lines |
+
+The engine said so once at the top of the log: `Parse Error: Too many arguments for "raw_id()" call. Expected at most
+2 but received 3.` A clean run is 99 log lines with no parse errors. The matrix and the full history are in
+INSTRUMENT_GAPS entry 25.
+
+The harness now refuses a run whose effect scripts do not compile, naming the file and running zero cells, so this
+cannot happen unnoticed again. The method lesson survives both versions: bisect the instrument before the feature,
+and read the log's size before its verdict.
+
+Consequence for the read: the print route cannot deliver the grave line on this cell, because the instrument
+needed to read it is the thing that loses the window. The direct read needs a deferred print at the end of
+resolution, or a value written to state and printed by the harness after the act.
 
 Two instrument facts measured along the way, both worth more than the cell:
 
@@ -64,13 +94,14 @@ Two instrument facts measured along the way, both worth more than the cell:
 2. **The clause restores the destroyed monster as part of its own resolution.** Row 0 is a monster that was
    destroyed and put back, and the question becomes why its own effect returns it.
 
-The single read that separates them: print the grave at the moment the target window is built. If the Blue-Eyes
-is in the grave when the window opens it was restored; if it is not, the destroy had not landed yet.
+The single read that separates them: the grave at the moment the target window is built. If the Blue-Eyes is in
+the grave when the window opens it was restored; if it is not, the destroy had not landed yet.
 
-That read has NOT been taken. The instrument was written and inserted immediately before `choose_zone_then`
-(printing both fields zone by zone and the whole grave), it was run twice on shapes that reach no window, and it
-printed nothing because the clause never got there. The shape that reaches the window is shape 2 above
-(`answers: [1,1]` on the destroy step), and the read is one run away on that shape.
+That read has NOT been taken directly. The evidence in hand favours candidate 1: on the three-row run the window
+itself printed `0: p0 z0 Blue-Eyes (yours)`, so the monster the destroy was aimed at was still in its zone at
+window-build time, and the destroy step is proven to work by the green control. A monster still in its zone is
+the destroy not having landed yet, not a monster that was destroyed and put back. Read from the board row rather
+than the grave, so it is strong but not the direct read.
 
 ## The ordering candidate is confirmed in the code, and it is a general engine fact
 
@@ -83,26 +114,13 @@ That is candidate 1, and it is a property of every `on_destroyed` hook, not of t
 field during a destroy sees the dying monster still in place. Any clause that picks a target at that moment is
 picking from a board that includes the card that just died.
 
-## And the apparent non-determinism was a code change, not the cell
-An earlier version of this note recorded that the same file summoned in one run and not in the next, and called the
-cell nondeterministic. That was wrong, and it was wrong in a way worth keeping: the runs differed because the
-card-side file differed between them.
-| Runs | Card-side file | Result |
-|------|----------------|--------|
-| 14 | `custom_effects_monsters_2.gd:4484`, 3618's `vc_pred` inside the Dark Fusion destroy route, with `and _idx != 0` added (`return zz < 10 and _idx != 0`) | no summon in any run; both assertions fail |
-| 4 | the same line as the tip has it, `return zz < 10` | summon in every run; only the target assertion fails |
-NOTE ON WHICH PREDICATE: 3618 has two. `vc_pred` at custom_effects_monsters_2.gd:4484 is the one the fix touched - `return zz < 10`. Its OTHER predicate, `_vclaws_pred()` at :583, is `return zz < 5 and idx != 0 and is_face_up(...) and name_matches(d, idx, "hero")` and already carries an `idx != 0` term; it is not the line in this table, and a reader who greps 3618 and lands on :583 has found the other one.
-So the fix that was written to stop the clause offering an empty zone also stops the clause from summoning at all.
-It does not merely lack a red behind it - it breaks the feature, and the bisect is what showed that. The lesson is
-in INSTRUMENT_GAPS entry 25: bisect your own edits before calling a cell flaky.
-
 ## Per-dialog answer index, measured
 
 On 3618's own optional-effect dialog, **0 is the decline and 1 is the accept**. Measured, and it contradicts the
 README's note about another card's dialog where the activation is 0. Answer indices are per-dialog and do not
 transfer between cards.
 
-## Where it stands
+## Where it stands (corrected 2026-12-11 evening)
 
 No verdict. Four answer shapes refused, two RED, one GREEN control and one REFUSED control, two board-read runs
 with no window reached, zero green cells. The clause's own monster is always a legal target (the card says "any
