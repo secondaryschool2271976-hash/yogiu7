@@ -201,15 +201,13 @@
       "z": 0,
       "dz": 1,
       "bp_ans": 0,
-      "frames": 400
+      "frames": 400,
+      "expect_refused": true
      }
     ]
    },
-   "expect": {
-    "p1.field.any:81": true,
-    "p1.lp": 8000
-   },
-   "allow_static_expect": true
+   "expect": {},
+   "note": "The claim is that the declaration is REFUSED (expect_refused on the step), not that the board is unchanged: 2554 lets its controller's other monsters be the only legal attack targets, so the cursor click on zone 1 never reaches a Battle Phase. The positive control B2554-3P declares the same attack on God Slime itself and lands 1500."
   },
   {
    "name": "B2554-3P clause 3 CONTROL: the same attack on God Slime itself is legal and lands its damage",
