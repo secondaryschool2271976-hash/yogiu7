@@ -195,6 +195,23 @@ Each of these was measured on this rig; they are the readings that separate a ve
 - **The one-candidate guard is real and measurable.** On 3181 Ojama Match a three-target pick opened two windows and took the third silently, with the option list shrinking from three to two. That single run proves the pick and the guard.
 - **`prompt_pick` repairs a cell that asserts an EFFECT OUTCOME. It cannot repair a cell that asserts the PROMPT SURFACE**, because the hook answers instead of the surface. Worked case: `prompt_which_twin` asserts `p0.dlgseen`, `dlgtext`, `listcount` and `listloc`, and every one collapses to nothing under the hook. Leave such a cell red and say why; a `prompt_pick` repair there deletes what the cell measures.
 
+## A store declares its writers in the commit that creates it (2026-12-11)
+
+Every custom-layer store in `custom_duel_ops.state()` is written by the custom layer only. Counted 2026-12-11:
+`fused_ids`, `fused_count`, `fused_normal`, `knight_bonus`, `fused_light`, `union_battle_dmg`, `attack_decision`
+and `damage_window` each have exactly ONE writer line, and the four `fused_*` writers are four consecutive
+statements in one function (`custom_effects_monsters_1.gd:1730`, `:1744`, `:1748`, `:1756`).
+
+That makes every one of them a question rather than a fact: a card that depends on the store is correct only when
+the ENGINE happened to reach the custom path that fills it. When the engine takes its own route - native effect,
+engine fusion, engine draw - nothing is written and every reader sees an empty store. 3215 Grandmerge and 3183
+Wake Up read `fused_ids` this way today.
+
+So: a store declares its writers in the commit that creates it, in the same breath as the write. A store whose
+writers are not named is a store somebody reads from the wrong path in six months. The map lives in
+`STORE_BYPASS_TABLE.md` in this directory, one row per store, and the question each row answers is "did the engine
+reach our writer, yes or no, and if no, which route did it take instead".
+
 ## Six more rig rules, with where each one came from
 
 - **A patch's `index` line is metadata, not evidence.** A patch applies by context, so it can apply to a base it was not cut against and the apply will look clean. Measured 2026-12-10 on the Magic Reflector patch: its `index` line declared `aa8c6281..1be04eed` while `ba3f02e0`'s file is `fd1ac15d`, and the result of applying it was `cf9e0ef8` - neither declared blob. The only trustworthy check is the blob on both ends: `git rev-parse HEAD:<path>` and `git hash-object` on the working file have to agree, and the diff against the base has to be the patch's hunks and nothing else.
