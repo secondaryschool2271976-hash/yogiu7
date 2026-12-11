@@ -399,10 +399,14 @@ func _walk_rects(n: Node, out: Array, depth: int) -> void:
 ## opponent has declared battle." / "Do you wish to activate a Quick-play Spell or Trap card?"), where a
 ## first-line read said the card never asked and the trap was reported as never offered. It was offered.
 ## .text is the box's own text; .lines splits it; .labels are the Label children in draw order.
+## .reader NAMES the reader that answered (2026-12-11): "drawn:_dialog_box._text" here, "none" when no box is up.
+## The harness has the same field on its own accessor (engine:dialog_open.literal, pack:dlg_<lang>.json[i]), so a log
+## line from either side can say which of the three objects the sentence it quotes came from. They are not
+## interchangeable and a cell that quotes one as if it were another is the "box text" failure this row exists for.
 func box_text_full() -> Dictionary:
 	var box := _drawn_box()
 	if box == null:
-		return {"text": "", "lines": [], "labels": [], "present": false}
+		return {"text": "", "lines": [], "labels": [], "present": false, "reader": "none"}
 	var out: Array = []
 	_walk_rects(box, out, 0)
 	var labels: Array = []
@@ -413,7 +417,7 @@ func box_text_full() -> Dictionary:
 	var lines: Array = Array(full.split("\n")) if full != "" else []
 	if lines.is_empty() and not labels.is_empty():
 		lines = labels.duplicate()
-	return {"text": full, "lines": lines, "labels": labels, "present": true}
+	return {"text": full, "lines": lines, "labels": labels, "present": true, "reader": "drawn:_dialog_box._text"}
 
 
 ## The drawn box node itself, or null. The screen that owns it is not always _screen(): the margins host

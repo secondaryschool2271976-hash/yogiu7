@@ -475,6 +475,13 @@ var _excluded := 0            # failed checks absorbed by an expect_fail control
 var _expect_fail_ran := 0     # expect_fail scenarios that RAN (renamed from _controls_fail: the trailer printed
                               # it as controls_fail=, which reads as "controls that failed" and counts executions)
 var _broken := 0              # expect_fail controls that unexpectedly passed: a RED of their own
+## AN ID READER ANSWERING 0 IS TWO FACTS (2026-12-11). 0 is both "nothing in this slot" and a real card id:
+## Blue-Eyes is internal_id 0 in this pack (row 816; 2000 is a second Blue-Eyes row at 817), so a reader that
+## returns 0 has not said which of the two it saw. This counts those answers for the trailer. It changes NO
+## value a cell compares, so no existing cell's verdict moves: the fix is a presence segment, <key>.present,
+## and the count is the size of the sweep that has not happened yet.
+var _ambiguous_zero := 0
+
 var _in_control := false      # inside an expect_fail scenario, so a printed failure is the expected one
 ## STATIC-EXPECT WITNESS: cell name -> did its declared mutation make its own checks fail. A cell with
 ## allow_static_expect is only a measurement when the twin it names went RED here first. See _apply_mutant.
@@ -3698,7 +3705,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
@@ -10806,7 +10813,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							_log_prompt(duel, "dlg")
 							_credit_declared("answers", _window_sig(duel, "dlg"))
 							droute_seen = true
-							print("  ST_NATIVE direct_attack answers msg 0xdf literal='%s' YES as this cell's declaration" % _dlg_pack_text(0xdf))
+							print("  ST_NATIVE direct_attack answers msg 0xdf %s YES as this cell's declaration" % _dlg_say(duel, 0xdf))
 							_answer(duel, 1)
 						elif dcurph != 3:
 							# "to Battle Phase?" -> 0 = Battle; credited when declared (see the p_attack branch).
@@ -11281,9 +11288,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						if eng.ui_target_selection_mask != int(dsel.get("mask0", -1)):
 							dwin = true
 							if not DESIGNATE_MSGS.has(dmsg_x):
-								print("  !! DESIGNATE window msg=%d is NOT in DESIGNATE_MSGS: the engine asked for a TARGET (ui_target_selection_mask moved) and its literal is '%s', so the feed answers it and this line is the one to add it from" % [dmsg_x, _dlg_pack_text(dmsg_x)])
+								print("  !! DESIGNATE window msg=%d is NOT in DESIGNATE_MSGS: the engine asked for a TARGET (ui_target_selection_mask moved) and its %s, so the feed answers it and this line is the one to add it from" % [dmsg_x, _dlg_say(duel, dmsg_x)])
 						else:
-							print("  !! DESIGNATE msg=%d literal='%s' is open but the engine has NOT asked for a target (ui_target_selection_mask unchanged): the feed leaves it alone - do not add this id to DESIGNATE_MSGS" % [dmsg_x, _dlg_pack_text(dmsg_x)])
+							print("  !! DESIGNATE msg=%d %s is open but the engine has NOT asked for a target (ui_target_selection_mask unchanged): the feed leaves it alone - do not add this id to DESIGNATE_MSGS" % [dmsg_x, _dlg_say(duel, dmsg_x)])
 					# THE CLICK PLACES THE CURSOR; THE DIALOG'S ACCEPT RESOLVES THE PICK. Measured 2026-12-09 on 1004 (msg 129
 					# "Select 1 face-up Trap card for destruction"): the hover sat on the right card (id=328, flags=0x02) for
 					# 320 frames and the window never closed, while the same board with dlg_ans 1 destroyed the trap. The
@@ -11297,7 +11304,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_designate_clicking = true
 						_designate_last = {"msg": int(duel.dialog_open.get("msg", -1)), "p": dsp, "z": dsi, "card": (CustomDuelOps.raw_id(eng, dcard) if dcard != 0 else 0)}
 						_log_prompt(duel, "dlg")
-						print("  DESIGNATE window msg=%d literal='%s' -> clicking p%d loc%d i%d (card %d)" % [int(_designate_last["msg"]), _dlg_pack_text(int(_designate_last["msg"])), dsp, dsl, dsi, int(_designate_last["card"])])
+						print("  DESIGNATE window msg=%d %s -> clicking p%d loc%d i%d (card %d)" % [int(_designate_last["msg"]), _dlg_say(duel, int(_designate_last["msg"])), dsp, dsl, dsi, int(_designate_last["card"])])
 					elif _designate_clicking and not dwin:
 						_designate_clicking = false
 						# THE SLOT AS IT READ ON THE CLICK FRAME. "aimed at an empty slot" and "aimed at the right slot and the
@@ -11969,6 +11976,34 @@ func _dlg_pack_text(msg: int) -> String:
 		return str(_dlg_pack[msg])
 	return ""
 
+## ONE BOX ACCESSOR, AND IT NAMES ITS READER (2026-12-11). Three readers answer "what does the box say" and until
+## now a log line could not say which one produced the sentence it printed:
+##   engine:dialog_open.literal  - the literal the ENGINE holds for the window that is open right now;
+##   pack:common/db/dlg_<lang>.json[i] - the sentence the PACK carries for message id i, which is not proof that id i
+##                                       is the window on screen;
+##   drawn:_dialog_box._text     - the drawn node's own text, the only one that answers what a player sees (ui_walk).
+## They are not interchangeable: a cell that says "the box said X" has to say which of the three it read, or the
+## sentence it quotes can belong to a different object than the one it measured. One call returns the text, the lines
+## and the name of the reader that answered, in the order of authority above.
+func _dlg_text(duel, msg: int) -> Dictionary:
+	var dv: Variant = duel.get("dialog_open") if duel != null else null
+	if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
+		var lit: String = str((dv as Dictionary).get("literal", ""))
+		if lit.strip_edges() != "":
+			return {"text": lit, "lines": Array(lit.split("\n")), "reader": "engine:dialog_open.literal"}
+	var pk: String = _dlg_pack_text(msg)
+	if pk.strip_edges() != "":
+		return {"text": pk, "lines": Array(pk.split("\n")), "reader": "pack:dlg_<lang>.json[%d]" % msg}
+	return {"text": "", "lines": [], "reader": "none"}
+
+
+## The same three facts as one printable field, so every call site prints the text AND the reader in one substitution
+## and a reader of the log never has to guess which object the sentence came from.
+func _dlg_say(duel, msg: int) -> String:
+	var t: Dictionary = _dlg_text(duel, msg)
+	return "literal='%s' (reader=%s)" % [str(t["text"]), str(t["reader"])]
+
+
 func _designate_window_open(duel, eng) -> bool:
 	var dv: Variant = duel.get("dialog_open")
 	if typeof(dv) != TYPE_DICTIONARY or (dv as Dictionary).is_empty():
@@ -11983,7 +12018,7 @@ func _designate_window_open(duel, eng) -> bool:
 	# loaded literal starts with "Designate" or "Select 1 ... for destruction" is a designate window.
 	var _dlit: String = str((dv as Dictionary).get("literal", "")).strip_edges()
 	if _dlit == "":
-		_dlit = _dlg_pack_text(_dmsg).strip_edges()
+		_dlit = str(_dlg_text(duel, _dmsg)["text"]).strip_edges()
 	if _dlit.begins_with("Designate") or (_dlit.begins_with("Select 1") and _dlit.find("for destruction") >= 0):
 		return true
 	return int(eng.get("ui_target_selection_mask")) != 0
@@ -13595,6 +13630,13 @@ func _counter_read(duel, p: int, q: String) -> Variant:
 	return v
 
 
+## Wrap an id read so the trailer can count how often the instrument answered a value that is two facts.
+func _amb(v: Variant) -> Variant:
+	if typeof(v) == TYPE_INT and int(v) == 0:
+		_ambiguous_zero += 1
+	return v
+
+
 func _query(duel, q: String) -> Variant:
 	if q.begins_with("chainneg."):
 		# "chainneg.<entry>" = the negate bit (0x04) of that chain entry, 0-based, in the ACTIVE chain.
@@ -13685,6 +13727,10 @@ func _query(duel, q: String) -> Variant:
 			if parts.size() >= 3 and str(parts[2]).begins_with("any:"):
 				var fa_id: int = int(str(parts[2]).substr(4))
 				for fa_z in 5:
+					# AN EMPTY ZONE ANSWERS 0 TOO (2026-12-11). Without the zone_idx guard, field.any:0 was true on
+					# an EMPTY field: zone_id of an empty zone is 0 and Blue-Eyes is also id 0. Presence first, then id.
+					if CustomDuelOps.zone_idx(duel, p, fa_z) == 0:
+						continue
 					if CustomDuelOps.zone_id(duel, p, fa_z) == fa_id:
 						return true
 				return false
@@ -13697,7 +13743,10 @@ func _query(duel, q: String) -> Variant:
 				# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 				_instrument_guards += 1
 				return null
-			return CustomDuelOps.zone_id(duel, p, int(parts[2]))
+			# pP.field.Z.present answers what pP.field.Z cannot: is the zone occupied at all (2026-12-11).
+			if parts.size() >= 4 and str(parts[3]) == "present":
+				return CustomDuelOps.zone_idx(duel, p, int(parts[2])) != 0
+			return _amb(CustomDuelOps.zone_id(duel, p, int(parts[2])))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
@@ -13898,18 +13947,29 @@ func _query(duel, q: String) -> Variant:
 				return (duel.m.u32(JoeyMem.pl(p) + 0x6d0) & 0x800004) != 0
 			return (duel.m.u8(DuelMem.pl(p) + 0xc) & 2) != 0
 		"sb6d0": return duel.m.u32(JoeyMem.pl(p) + 0x6d0)
-		"decktop": return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0))
+		"decktop":
+			# pP.decktop.present answers the question pP.decktop cannot: is there a card there at all. Without it an
+			# empty deck and a Blue-Eyes on top are the same value (0), which is the defect this row exists for.
+			if parts.size() >= 3 and str(parts[2]) == "present":
+				return CustomDuelOps.pile_count(duel, p, LOC["deck"]) > 0
+			return _amb(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0)))
 		"deckat":
-			# pP.deckat.i = raw id at deck pile index i (0 when i is past the deck size)
+			# pP.deckat.i = raw id at deck pile index i. pP.deckat.i.present = is there a card at that index at all.
+			# The id alone cannot answer it: past the end and Blue-Eyes both read 0 (2026-12-11).
 			var dai := int(parts[2])
-			if dai < 0 or dai >= CustomDuelOps.pile_count(duel, p, LOC["deck"]):
-				return 0
-			return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], dai))
+			var dai_ok: bool = dai >= 0 and dai < CustomDuelOps.pile_count(duel, p, LOC["deck"])
+			if parts.size() >= 4 and str(parts[3]) == "present":
+				return dai_ok
+			if not dai_ok:
+				return _amb(0)
+			return _amb(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], dai)))
 		"top":
-			# id of the card on top of the Deck (pile index 0)
+			# id of the card on top of the Deck (pile index 0). pP.top.present = the deck is not empty.
+			if parts.size() >= 3 and str(parts[2]) == "present":
+				return CustomDuelOps.pile_count(duel, p, LOC["deck"]) > 0
 			if CustomDuelOps.pile_count(duel, p, 13) == 0:
-				return 0
-			return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0))
+				return _amb(0)
+			return _amb(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0)))
 		"terrain": return duel.m.u8(0xa133ec) & 15
 		# "pN.field_art": the custom Field Spell art code the duel visual picks (CustomDuelOps.custom_art_code, the
 		# 1-based index into CustomDuelOps.CUSTOM_ART_IDS, 0 = the default field). The terrain nibble above is only
@@ -14029,7 +14089,7 @@ func _query(duel, q: String) -> Variant:
 			if parts[1] == "grave" and parts[2].is_valid_int():
 				var slot := int(parts[2])
 				if slot >= 0 and slot < CustomDuelOps.pile_count(duel, p, loc):
-					return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, loc, slot))
+					return _amb(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, loc, slot)))
 	return null
 
 

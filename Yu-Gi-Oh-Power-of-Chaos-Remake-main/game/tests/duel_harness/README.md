@@ -27,6 +27,69 @@ identical at the tip? Ancestry alone is not enough: the 1.4.7 release commit is 
 tip, and a lane anchored there still measured a `launcher.gd` 128 lines shorter than the one that ships. The gate
 prints `VERDICT MEASURED ON A TREE THE BUILD DOES NOT CONTAIN` and exits 1 in exactly that case.
 
+## THE SEVEN RULES A GREEN IS JUDGED BY (2026-12-11)
+
+Read these before you write your first cell. They are requirements, not practice: a report that breaks one of them is
+not a report, and a lane that breaks one has not measured anything.
+
+**1. A GREEN WITHOUT A MUST-FAIL CONTROL IS NOT A GREEN.** For every cell you lean on, write the same cell with the
+thing under test removed and run it: it must go RED. A control that passes is not a control, it is a second green, and
+it proves only that the instrument can say the same thing twice. Remove the thing the card does (the effect, the
+search, the destroy, the flag); if you cannot say in one line what you removed, you have not written a control. Two
+shapes count, and only these two: `expect_fail: true` on a scenario whose own expect fails once the subject is gone,
+and `role: "control"` on a cell that must fail. A `mutant` / `allow_static_expect` pair counts only when the twin went
+RED in the same run; the harness checks that and refuses the green without it.
+Why this is a rule: five cells shipped as five greens on one box and three of them failed on another, every failure in
+the CONTROL. The control had never established its premise, so the five greens were five cells that had never been
+tested.
+
+**A red is not a control unless it is declared as one.** The same rule seen from the other side. A static claim (a cell
+whose every expect already held before the act) is only a measurement when `allow_static_expect` is declared AND
+`static_expect_mutant` names a twin cell in the same file that declared BOTH `expect_fail: true` and `mutant: true` and
+whose own checks failed under the mutation (`duel_harness.gd:3023-3029`, `:3130`). A cell that merely goes RED is not
+registered as a twin, so a correct static cell stays UNMEASURED however right it is, and the harness says so by name:
+"no mutant, no green".
+
+**2. NEVER REPORT A NUMBER WITHOUT ITS BASE.** Every number carries, on the same line as the number: the tree sha it
+was measured at, the md5 of the instrument that produced it, and that file's line count. A number without them is not
+comparable with anything, cannot be re-run, and is withdrawn rather than quoted. Two proof sets stopped reproducing
+within a day of being written; the md5 on the line is what let the next reader tell.
+The rule covers the instrument's own identity too: a line here that names a reader range, an md5 and a line count is
+true of one tree and goes stale on the next patch, so re-read the range instead of trusting the line.
+
+**3. A CELL THAT ONLY WORKS ON ONE BOX IS NOT EVIDENCE.** A green is a claim about the engine, and the engine is the
+same on both boxes; the instrument is not. When a cell is green on one box and red on the other, the difference is a
+property of the instrument until proven otherwise: the pack, the Godot build, the display, the fonts, the timing. Run
+the cell on the second box before you quote it, and when you cannot, name the box in the same line as the verdict.
+
+**4. TICK FOR ANY POST-SUMMON CLAIM.** A `core_hand_action` cell that asserts anything after the summon sets
+`tick_after`, and says so in its header. The engine queues a "when this card is Normal Summoned" trigger with
+`CustomDuelOps.after_queue`, and that queue is drained only by the phase tick, so at the act's return the window is
+still closed: the cell measures a window that has not opened and calls the card broken. 158 cells run
+`core_hand_action` and exactly one sets `tick_after` today; `zz_probe_tick_after.json` is the one-board pair that shows
+the difference (same board, `tick_after` false then true, the pick lands only in the second).
+
+**5. DECLARE AN ANSWER FOR EVERY WINDOW AN ACT OPENS.** The engine answers the windows a cell does not declare, and the
+cell is then refused R-AA, because the choice it measures was not a player's. A window answered by the engine is not a
+measurement of the card; it is a measurement of the default.
+
+**6. ANSWER A CUSTOM LIST WINDOW BY ROW, NEVER BY CARD ID.** Use `declare_picks` / `list_picks` for a list window.
+`pick_ids` addresses a pile view, and against a list window it is a silent no-op: it is credited as a declared answer
+and applies nothing, so the window stays open and the cell's claim about it is empty. 2702 Marauding Captain is the
+measured instance.
+
+**7. A PATCH THAT APPLIES CLEAN IS NOT A PATCH THAT PARSES.** Applying proves the context matched; only the parser
+proves the file still loads. The ship lane proved it by applying a one-line change whose comment had lost its leading
+`#`: it applied cleanly and the file would not load.
+Three gates, and no one of them implies the others:
+- AN APPLY IS PROVEN BY A NON-EMPTY `git diff --stat`, never by an exit code. The ship lane applied a patch, got exit 0
+  and the word "applied", and nothing changed: the paths carried no wrapper prefix and git silently skipped the file.
+- A PARSE IS PROVEN BY A PROJECT BOOT THAT LOADS AUTOLOADS, not `--check-only`: a single-script load cannot resolve
+  autoload identifiers and reports noise that is not a defect. On a fresh checkout the boot needs an import pass first
+  (`--headless --path game --import`), or every class_name global reads unresolved.
+- A CONTROL IS PROVEN BY A MUTANT THAT WENT RED, because a compile that has never failed is not evidence that it can.
+Paste the command and its result on the same line as the number.
+
 ## Read this first: a fusion cell without `picks` is unmeasured, not red
 
 The choice-fusion family - 258 cell shapes in 82 files - was recorded as blocked by the instrument. It was not:
@@ -799,7 +862,7 @@ Added for hand/set-trap checks over the relay (host and guest are two processes,
 - Limits: no art, layout or animation timing; Joey is not driven.
 
 Harness query added: `p0.atkpos.<zone>` (true when the monster is in attack position); used by flip_piper.json (Dragon Piper 39, kaiba).
-Fixture note: card id 0 (Yugi's Blue-Eyes) is treated as "no card" by scenarios; use 2000 for Blue-Eyes White Dragon. In scenario field entries `c`: 0 face-up attack, 1 face-up defense (S/T: face-down), 11 face-down defense.
+Fixture note: an EMPTY slot reads 0, and 0 is also a real card id - Blue-Eyes is internal_id 0 (table row 816; 2000 is a second Blue-Eyes row at 817) - so a reader that answers 0 has not told you which of the two it saw. Say emptiness with the presence segment (`p0.decktop.present`, `p0.deckat.<i>.present`, `p0.top.present`, `p0.field.<zone>.present`), and name a card by id when the claim is about a card. The advice this line used to carry ("0 is treated as no card, use 2000 for Blue-Eyes") named the wrong problem: 2000 does land on Blue-Eyes, and the defect is the collision at the reader, not the id a lane writes. In scenario field entries `c`: 0 face-up attack, 1 face-up defense (S/T: face-down), 11 face-down defense.
 
 Fixture note (2026-12-08, the same family as `c:` and the zflag keys - each of these cost a cell that reported green while asserting nothing): `expect_can` is read from INSIDE the act for `can_attack_probe`, so a scenario-level `expect_can` asserts nothing and the run says `NO EXPECTATION REGISTERED`. `turn_no` is a `p16_steps` STEP key, not a scenario key: a scenario-level `turn_no` leaves the duel on the same turn, so a cell about "next turn" quietly measures this turn. `set_pflags` IS scenario-level (one dict per player) and `"value": "turn"` writes the turn number into the flag.
 
