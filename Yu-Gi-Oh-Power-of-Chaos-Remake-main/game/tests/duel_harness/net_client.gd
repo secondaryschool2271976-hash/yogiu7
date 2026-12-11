@@ -57,7 +57,7 @@ func _run() -> void:
 		"mats_at", "mixdeck", "mode", "mon_card", "nogy", "noset", "old_client", "oppgy", "opts", "pickhook",
 		"pilepick", "probe", "probe_at", "prompt_picks", "reenter", "relay", "reqtest", "resolve", "resolve_at",
 		"resolve_loc", "resolve_z", "rig", "rival_st", "role", "rp_at", "rwatch", "scenario", "scenarios",
-		"set_card", "shot_frames", "sn_at", "sn_destroy", "sn_zone", "ss", "ss_loc", "st_marks", "st_setturn", "fixture_at", "atkplay", "atk_menu", "atk_retry", "atk_clicks_max", "atkid", "atkid_guest", "atkid_host", "atk_card", "def_card", "def_pos", "dlgans", "dlg_holds", "surrender_at", "tag",
+		"set_card", "shot_frames", "sn_at", "sn_destroy", "sn_zone", "ss", "ss_loc", "st_marks", "st_setturn", "fixture_at", "atkplay", "atk_menu", "atk_retry", "atk_clicks_max", "atkid", "atkid_guest", "atkid_host", "atk_card", "def_card", "def_pos", "dlgans", "dlg_holds", "dlg_hold", "dlg_tap", "atkloops", "direct", "surrender_at", "tag",
 		"tap", "tm", "trace", "trap", "tribute", "tributes", "via", "wait92", "wait_turns", "want_action",
 		"want_cursor"]
 	for a in OS.get_cmdline_user_args():

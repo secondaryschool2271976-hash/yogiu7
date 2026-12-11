@@ -16,9 +16,13 @@ reads=$(
   { grep -o '_arg("[A-Za-z0-9_]*"' "$F" | sed 's/_arg("//; s/"$//'
     grep -o 'begins_with("--[A-Za-z0-9_]*"' "$F" | sed 's/begins_with("--//; s/"$//'
     grep -o '"--[A-Za-z0-9_]*="' "$F" | sed 's/"--//; s/="$//'
-  } | sort -u
+  # A name ending in _ is a dynamic prefix (_arg("atkid_" + role)), not a flag of its own.
+  } | sort -u | grep -v '_$'
 )
-passed=$(grep -rhoE '\-\-[A-Za-z0-9_]+=' "$(dirname "$0")"/../.. --include=*.sh --exclude=check_net_flags.sh | sed 's/^--//; s/=$//' | sort -u)
+# Only the scripts that actually launch net_client.tscn. A --flag= that belongs to another tool is not a
+# net_client flag, and scanning every script made this guard fail on fifteen names it could not act on.
+passed=$(grep -rlE 'net_client\.tscn' "$(dirname "$0")"/../.. --include=*.sh --exclude=check_net_flags.sh \
+  | xargs -r grep -hoE '\-\-[A-Za-z0-9_]+=' | sed 's/^--//; s/=$//' | sort -u)
 listed=$(sed -n '/var known := \[/,/\]/p' "$F" | grep -o '"[A-Za-z0-9_]*"' | sed 's/"//g' | sort -u)
 need=$(printf '%s\n%s\n' "$reads" "$passed" | sort -u)
 missing=$(comm -23 <(printf '%s\n' "$need") <(printf '%s\n' "$listed"))
