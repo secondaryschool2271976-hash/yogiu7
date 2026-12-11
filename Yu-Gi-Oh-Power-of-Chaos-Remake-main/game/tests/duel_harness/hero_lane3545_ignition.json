@@ -165,10 +165,9 @@
     "z": 0,
     "kind": "activate"
    },
-   "answers": [
+   "list_picks": [
     1
    ],
-   "allow_open_prompt": true,
    "expect": {
     "p0.grave.count": 1,
     "p1.grave.count": 1
