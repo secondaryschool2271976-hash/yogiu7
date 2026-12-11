@@ -6650,10 +6650,10 @@
     },
     "2797": {
       "name": "لعنة الملكي",
-      "description": "عندما يتم تفعيل بطاقة سحر أو فخ تتضمن تأثير تدمير بطاقة سحر أو فخ واحدة: ألغِ التفعيل والتأثير، ثم دمّر تلك البطاقة.",
+      "description": "عندما يتم تفعيل بطاقة سحر/فخ تستهدف سحر/فخ 1 في الملعب (ولا أية بطاقات أخرى): ألغ التفعيل، وإذا فعلت، فدمّر تلك البطاقة.",
       "password": "02926176",
       "english_name": "Curse of Royal",
-      "official_english_description": "Negate the activation and the effect of a Spell or Trap Card that includes the effect of destroying 1 Spell or Trap Card and destroy it.",
+      "official_english_description": "When a Spell/Trap Card is activated that targets 1 Spell/Trap on the field (and no other cards) and would destroy it: Negate the activation, and if you do, destroy that card.",
       "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=2926176"
     },
     "2798": {
