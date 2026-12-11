@@ -1090,12 +1090,24 @@ static func _clock_tower_dreadmaster(duel, p: int) -> void:
 	p &= 1
 	var dm_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3916)
 	if dm_hi >= 0:
-		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dm_hi, p)
+		var dm_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dm_hi, p)
+		_ctp_mark_and_clause1(duel, p, dm_z)
 		return
 	var dm_di: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3916)
 	if dm_di >= 0:
-		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, dm_di, p)
+		var dm_zd: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, dm_di, p)
 		CustomDuelOps.shuffle_deck(duel, p)
+		_ctp_mark_and_clause1(duel, p, dm_zd)
+
+
+## The summon above is the ONLY route the print names for Dreadmaster's clause 1, so this is the only writer of the mark.
+## Written on the zone the monster actually landed in: a summon that came back -1 (no free zone, blocked field) leaves
+## no mark behind for a clause that has nothing to run on. The clause erases it, so the mark never outlives its consumer.
+static func _ctp_mark_and_clause1(duel, p: int, z: int) -> void:
+	if z < 0 or z >= 5:
+		return
+	CustomDuelOps.zflags(duel, p, z)[CustomEffectsMonsters2.DREADMASTER_CTP_MARK] = true
+	CustomEffectsMonsters2.dreadmaster_ctp_clause1(duel, p, z)
 
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:

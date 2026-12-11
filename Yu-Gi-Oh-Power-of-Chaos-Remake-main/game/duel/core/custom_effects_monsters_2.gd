@@ -4034,6 +4034,63 @@ const YUBEL_MENTIONING_ST: Array[int] = []
 const YUBEL_NAME_IDS: Array[int] = [3230, 3231, 3234]
 
 
+## 3916 Destiny HERO - Dreadmaster CLAUSE 1: "If this card is Special Summoned by 'Clock Tower Prison': Destroy all
+## monsters you control, except 'Destiny HERO' monsters, also, after that, you can Special Summon up to 2 'Destiny HERO'
+## monsters from your GY."
+##
+## THE GATE IS THE CALL SITE, NOT THE MARK. Clock Tower Prison's own summon (custom_effects_spells.gd) is the only route
+## the print names and the only caller of this function, so an ordinary Special Summon runs no clause 1 because nothing
+## looks at it. The mark is one-shot state, not a condition: the summon writes it, this function reads it and erases it
+## before returning, so a Dreadmaster that later lands in the same zone by another route cannot fire the clause off a
+## stale flag. The failed-summon case is the one place the mark is an independent variable - a summon that came back -1
+## writes nothing, and a cell can assert that no mark was left behind.
+##
+## ORDER IS THE PRINT'S: destroy first, then the summon. "also, after that, you can Special Summon" - the destroyed
+## monsters are gone before the GY pick is offered, which matters because the pick reads the GY.
+const DREADMASTER_CTP_MARK := "dreadmaster_ctp"
+
+
+static func dreadmaster_ctp_clause1(duel, p: int, z: int) -> void:
+	p &= 1
+	if z < 0 or z >= 5:
+		return
+	if not bool(CustomDuelOps.zflags(duel, p, z).get(DREADMASTER_CTP_MARK, false)):
+		return
+	# The mark is consumed before any destruction or prompt, so no early return and no cancelled pick can leave it behind.
+	CustomDuelOps.zflags(duel, p, z).erase(DREADMASTER_CTP_MARK)
+	# (a) "Destroy all monsters you control, except 'Destiny HERO' monsters." Dreadmaster is a Destiny HERO, so it stays
+	# on its own; every other zone goes through destroy_zone, the same call every other destruction uses.
+	for zz in 5:
+		if zz == z:
+			continue
+		var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if idx == 0:
+			continue
+		if CustomDuelOps.raw_id(duel, idx) in ExtraCardEffects.DESTINY_HERO_IDS:
+			continue
+		CustomDuelOps.destroy_zone(duel, p, zz)
+	# (b) "also, after that, you can Special Summon up to 2 'Destiny HERO' monsters from your GY."
+	_dreadmaster_gy_pick(duel, p, 2)
+
+
+## "UP TO 2" IS A PLAYER CHOICE, not an automatic pick: one cancelable prompt per monster, and the second prompt is only
+## offered while a Monster Zone is free. A player who declines gets no summon, and declining the first ends the clause -
+## that is what "up to" means, and every pick in this project is the player's.
+static func _dreadmaster_gy_pick(duel, p: int, remaining: int) -> void:
+	if remaining <= 0:
+		return
+	if CustomDuelOps.free_monster_zone(duel, p) < 0:
+		return
+	var flt: Callable = func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in ExtraCardEffects.DESTINY_HERO_IDS
+	# pick_pile_then is the only prompt here and it returns by itself when nothing in the GY matches, so one pick is one
+	# question - choose_pile_card inside it is a silent legality scan and never asks.
+	CustomDuelOps.pick_pile_then(duel, p, p, CustomDuelOps.LOC_GRAVE, flt, true, func(gi: int) -> void:
+		if gi < 0:
+			return
+		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+		_dreadmaster_gy_pick(duel, p, remaining - 1), CustomDuelOps.lang_text("اختر وحش Destiny HERO من مقبرتك", "Elige un monstruo Destiny HERO de tu Cementerio", "Choose a Destiny HERO monster in your GY"), true)
+
+
 ## 3232: "If this card is Special Summoned: You can add 1 'Yubel'-mentioning Spell/Trap from your Deck to your hand,
 ## or Set it." Once per turn, hopt slot 2 (slot 1 is the attack-declaration summon).
 static func _sy_add_or_set(duel, p: int) -> void:
