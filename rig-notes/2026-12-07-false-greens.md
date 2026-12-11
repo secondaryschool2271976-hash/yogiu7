@@ -1,23 +1,15 @@
 # False greens: the ways a test result lied, 2026-12-07
 
-**A rig that does not reproduce what a player does produces a product defect that does not exist.** That
-is the one sentence this document exists for, and it is at the top because the five instances below arrived
-from five different lanes in one afternoon and none of them looked alike:
-
-1. **A probe that never set the language** photographed an English frame of a game that is Arabic for the
-   player, and the English button was reported as a shipping defect. Section 34. Measured, with file:line.
-2. **A probe that mapped a card to y=996 in a 959-pixel window** measured nothing and reported "no menu".
-   Reported by the main agent from another lane's run; no file:line in this note.
-3. **A press and a release in the same frame.** `ui_walk.gd`'s `click` step sends a motion, a press, and a
-   release 0.12 s later at the same point, so a run from it cannot tell a press-read row from a
-   release-read row - the reason the separate `press_at` / `release_at` steps exist.
-4. **The non-uniform canvas transform** - x*1.25, y*1.1667 - turned two correct taps into "the press does
-   not land". Section 33. Measured, with both lines quoted.
-5. **A mask read without the 280 ms preparation** produced "the game offers one action" out of a mask of
-   zero. Reported by the main agent from another lane's run; no file:line in this note.
-
-Five different bugs, one sentence. A rig that reproduces the boot path, the geometry, the event order and
-the timing a player's hands produce cannot produce any of them.
+> **Reading note (corpus lane, 2026-12-11).** This file carries **two** numbered series: 1-18 is the first pass
+> ("Instruments written on the night of 2026-12-07/08") and 1-32 is the second, which is current. `grep '^## [0-9]'`
+> therefore reports duplicate numbers **by design**; do not "fix" the numbering, and add new entries at the end of the
+> second series with the lane that wrote them in the heading.
+>
+> **The instrument at the time of writing: `a6e9a8240b5d677234b4fa59a2affd61` @18,477 lines.** The earlier
+> `1e1a38d4` @18,438 and `81a88605` @18,476 differ from it **print-only**, and that is measured, not assumed: the same
+> file (`heat3615.json`) run on `1e1a38d4` and on `81a88605` produced identical CELL lines, identical
+> `refused_by_rule=R-AA:1,R-SENT:0,R-GA:0,R-DU:0,R-OP:0,R-KEY:0,R-UA:0` and identical
+> `BUDGET idle_calls=169 idle_frames=20400`. A verdict measured on any of the three is comparable; say which one.
 
 **Running count, measured 2026-12-08.** **Seven instruments produced a wrong verdict** on the way through this audit, and
 the scope of the count is exactly that: an instrument, including the harness's own pre-flight, that said something
@@ -1705,6 +1697,86 @@ monsters, itself included. On a random toss the cell's expect is a one-in-eight 
 passes: this cell says what it is testing in its own name - whether the ignition is OFFERED - so it should assert the
 offer, and the board after a random resolution should not be part of the claim. Pinning `rng_seed` would also walk into
 the reseed trap below.
+
+## 32. The pick line that prints before anything is picked (corpus lane)
+
+`ST_PICK` is issued at ARM time, before the click reaches the engine and before any validation of where it points. The
+whole site is four lines (`duel_harness.gd:11176-11183`): it reads `picks[]` from a `st_native` step, builds
+`spk = {"p": p, "loc": loc, "i": i, "card": eng.f5419b0(p, loc, i)}`, sets the button word, and prints
+`ST_PICK f<frame> p=<p> loc=<loc> i=<i>`. There is no readback of the slot, no line when the window it aimed at closes,
+and no check that `loc` names a slot at all.
+
+Measured by the HERO lane on 3220: a pick at `loc=4` printed a clean `ST_PICK f40 p=0 loc=4 i=0` and selected nothing -
+4 is not a pile location (the engine's are 0 field monster, 5 field monster zone, 10 field spell, 11 hand, 12 fusion,
+13 deck, 14 grave, 15 banish). Re-run with `loc=11` and `loc=0`, the fusion completed first try.
+
+**The answer to "can the log tell a real pick from a dead one": no.** The line has the same shape either way, it is
+printed before the engine is given the click, and the one field that could carry evidence - `card` - is not a card id:
+`f5419b0` returns the slot ADDRESS, and the `DESIGNATE` path already paid for exactly this (`duel_harness.gd:11148-11152`
+replaced an `raw_id()`-of-address print with `entry=0x%08x idx=%d id=%d flags=0x%02x` because "every designate cell in the
+tree printed raw_id=65535 whether the slot held a card or not"). The `ST_PICK` print never got that fix and does not print
+the entry, the index or the id.
+
+**What a cell should assert instead.** The consequence, at a location only a successful selection writes: the fused or
+summoned id in a zone, the material in the Graveyard, the card out of the hand. Never the pick line. A cell whose claim
+would hold with the pick removed is measuring the boost, the attack or the activation, not the pick.
+
+**Exposure in our tree.** Read statically at `/tmp/rbcred` @`8a7d775e`, harness `1e1a38d4` @18,438 lines, committed
+fixtures only (1,316 files, 5,116 cells, `lane_local_*` excluded):
+
+- **143 cells declare `st_native` step picks; 294 pick entries.**
+- Locations used: **`loc=11` 246, `loc=0` 48. Zero at an invalid location** - the 3220 instance is the HERO lane's own
+  board, not a cell in this tree.
+- **0 cells have an empty claim**, so no cell in this tree rests on `ST_PICK` alone.
+- **2 picks never fire at all**: `heat3615.json` cells 0 and 2 declare `{"p": 0, "loc": 0, "z": 0, "at": 20}`. The loop
+  reads `spick["f"]`, so a pick carrying `at` instead of `f` is never armed and no `ST_PICK` line is printed. Those two
+  cells still assert a full board (ATK 1500, LP 7700, defender destroyed) and would pass with the pick removed - the
+  declaration is decoration, not evidence.
+
+**Landed, and what it found next.** The fix is in the tree at `a6e9a8240b5d677234b4fa59a2affd61` @18,477: the readback
+prints (`ST_PICK f40 p=0 loc=11 i=0 entry=0x00000492 idx=1170 id=2555 flags=0x00` on `hero3213_route.json` - the slot
+really held Avian), `ST_PICK CLOSED` prints only when a window was open on the arm frame, and a pick whose `loc` names no
+slot or which carries no `f` raises `st-pick-loc-has-no-slot` / `st-pick-without-frame-key`. The guard is on the
+parent's ruling: a cell that goes green while one of its steps is dead must not read as coverage.
+
+Then `heat3615` cells 0 and 2 were repaired, and the repair found a **second** way a pick dies. Changing `at` to `f` on
+the `hand_activate` step armed it (`ST_PICK f20 ... id=2555 flags=0x02`) and the step then raised an undeclared
+`st-native-attack` guard: a field hover at frame 20 during a hand activation is not what that step wanted. Moving the
+same pick to the `attack` step made it print **nothing at all** - the `attack` op drives its own frame loop and never
+reaches the shared pick loop, so a pick with a correct `f` on that op is dead too. Both picks were therefore **deleted**
+(the cells' notes never claimed a pick, and their claims are board reads: ATK 1500, LP 7700, defender destroyed). Final
+run: GREEN / REFUSED (R-AA, the pre-existing control refusal) / GREEN, asserted 7/5/4, zero `ST_PICK` lines, zero
+guards - the same verdicts as before the repair. **The general shape: a declared pick proves nothing unless the step's
+own op reaches the pick loop, and no guard covers that case yet.**
+
+### The 659 is not one class (corpus lane, 2026-12-11)
+
+A static count of the corpus (1,316 files, 5,116 cells, harness `a6e9a82` @18,477) says **659 cells write the phase by
+hand against 11 that use the engine's own `enter_phase`**. That number is a count of **declaration shapes, not
+verdicts**, and it is not one class:
+
+- **The `p16_steps` `phase` step op does not write the byte.** `typ == "phase"` calls
+  `CustomCardEffects.on_phase_tick(eng, sp, step["phase"])` directly with the phase number (`:9400`), so the effect is at
+  least CALLED; the phase is never entered.
+- **The act-level `phase` key is the one that only moves a field**, through `_set_phase` (`:12558`). A cell using it
+  asserts that an effect fires on a phase VALUE, not that the engine's phase machinery reached it.
+
+**Measured on the convertible half.** `enter_phase` exists only as a `p16_steps` step op (`:9491`, branch at `:9158`), so
+`st_native` and `ai_battle` cells cannot be converted without changing their act kind - that would compare drivers, not
+phases. The convertible population is the **43** `p16_steps` cells carrying the `phase` op. Six were run both ways
+(`lane_local_phase_sample_byte.json` / `..._enter.json`): 6 of 6 identical - REFUSED/REFUSED, RED/RED, REFUSED/REFUSED,
+RED/RED, GREEN/GREEN, GREEN/GREEN, asserted 3/3, 2/2, 3/3, 2/2, 2/2, 4/4, `R-DU:2` in both arms, and every `enter_phase`
+call printed `DONE from=2 want=1 phase=1 calls=1`. For those six the byte path was harmless: the effect fires when the
+engine enters the phase too.
+
+**What is still untested is the larger half**: the **365 `st_native`** cells that write the byte through the act-level
+key. Whether their effects are wired to the field or to the phase machinery is unknown, and answering it needs an
+`enter_phase` step op inside `st_native`, not a fixture edit.
+
+**The fix, smallest first.** Print the slot readback at click time (`entry=0x%08x idx=%d id=%d flags=0x%02x`, the
+`DESIGNATE` shape) so a dead pick and a real one differ in the log; print `ST_PICK CLOSED` when the window closes after
+the click; and raise a guard when `loc` is not one of the eight engine locations or the pick carries neither `f` nor `at`.
+None of the three changes a verdict; all three make the line honest.
 
 ## 34. The probe that does not reproduce the boot path
 
