@@ -1,0 +1,268 @@
+{
+ "_note": "3502 Legendary Knight Hermos, the copier the 0028 note left unmeasured. Four cells: neighbour and self, each with its subtractive control.",
+ "scenarios": [
+  {
+   "name": "H3502-1 Hermos: a live copy of 2554 does not stop the attack on its neighbour",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2554
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400,
+      "expect_target_refused": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "hermos_copy_cid",
+      "value": 2554
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "hermos_copy_until",
+      "value": 3
+     }
+    ]
+   },
+   "expect": {
+    "p1.isnamed.0.Egyptian_Boss_Slime": true,
+    "p1.field.any:3502": true,
+    "p1.lp": 8000,
+    "p1.field.any:81": true
+   },
+   "note": "The card the 0028 note said was unmeasured. Board: p0 2620 (4500) at z0; p1 3502 Legendary Knight Hermos at z0, 81 (2400) at z1, and 2554 in p1's GY - the GY is where Hermos's own effect takes its target ('target 1 Effect Monster in your GY'), so the board shows where the copy came from. The binding is STAGED with act.zflag (hermos_copy_cid=2554, hermos_copy_until=3; expiry 'turn' means live while turn_number <= until, and the attack happens on turn 2) - Hermos's own trigger, which fires when it is targeted for an attack, is not exercised. Liveness is asserted the same way as for the Panther: p1.isnamed.0 reads TRUE. With the binding live the neighbour is still attacked and destroyed. POST-FIX (2026-12-11): _god_slime_zone resolves the zone's effect id through copied_effect_cid, so the copier IS the clause's subject and the click is refused. PRE-FIX this exact cell measured the neighbour attacked and destroyed (81 gone, LP 5900). The no-binding control still lands, which keeps the refusal attributable.",
+   "absence": true,
+   "red_witness": "H3502-1C Hermos: a live copy of 2554 does not stop the attack on its neighbour - the same board with no binding, where the click lands"
+  },
+  {
+   "name": "H3502-1C Hermos CONTROL: the same board with no binding - the same click lands the same way",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2554
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.isnamed.0.Egyptian_Boss_Slime": false,
+    "p1.lp": 5900,
+    "p1.field.any:81": false
+   },
+   "note": "Subtractive control: identical board, identical GY, no binding. isnamed false, the click on 81 lands. The board is identical to H3502-1, which is the honest result: a copy of 2554 changes nothing observable about the neighbour today."
+  },
+  {
+   "name": "H3502-2 Hermos: the copy DOES carry 2554 clause 2 after the fix - Hermos survives the battle",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2554
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "hermos_copy_cid",
+      "value": 2554
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "hermos_copy_until",
+      "value": 3
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6300,
+    "p1.field.any:3502": true
+   },
+   "note": "Same live binding as H3502-1, the click goes at Hermos itself (2800 ATK). PRE-FIX (measured 19:16) Hermos was destroyed: P1 8000->6300. POST-FIX it survives, damage still landing. This is the same clause through the same pass as E2554-2 and a different copier card, so the two together say the change is about the pass and not about 3243."
+  },
+  {
+   "name": "H3502-2C Hermos CONTROL: with no binding the same attack destroys Hermos the same way",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2554
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.isnamed.0.Egyptian_Boss_Slime": false,
+    "p1.lp": 6300,
+    "p1.field.any:3502": false
+   },
+   "note": "Subtractive control: no binding, same click at Hermos. Same outcome, 4500 into 2800, P1 8000->6300."
+  }
+ ]
+}

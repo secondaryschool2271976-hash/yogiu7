@@ -1,0 +1,244 @@
+{
+ "_note": "The copier edge for 2554: can a copier that copies a continuous clause carry it? 3243's binding is staged (act.zflag) and its liveness is asserted through the game's own name lookup.",
+ "scenarios": [
+  {
+   "name": "E2554-1 copier: a Dark Panther holding 2554's binding does NOT stop the attack on its neighbour",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400,
+      "expect_target_refused": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2554
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.isnamed.0.Egyptian_Boss_Slime": true,
+    "p1.field.any:3243": true,
+    "p1.lp": 8000,
+    "p1.field.any:81": true
+   },
+   "note": "The edge named in the 19:03 report, measured. 3243 Neo-Spacian Dark Panther at p1 z0 carries 2554's copy binding (staged with act.zflag: panther_copy_cid=2554, panther_copy_until=2, the turn the attack happens on - the same staging discipline as the Qebehsenuef shield, and the cell says so). The binding is LIVE and this cell proves it: p1.isnamed.0 reads TRUE, i.e. the game's own name lookup treats the Panther as 'Egyptian Boss Slime'. With that live, the neighbour 81 at z1 is still attacked and destroyed: the copier does not carry 2554's continuous attack-targeting clause. _god_slime_zone reads raw_id == 2554, so the copier's zone is not the clause's subject, and this cell shows the two code reads that disagree: can_attack_target's own comment assumes a 3243 that copied this clause is handled through the resolved id, while the copier subsystem copies field-ACTIVATED effects only. Measured: the second statement is the true one for this clause. POST-FIX (2026-12-11): _god_slime_zone resolves the zone's effect id through copied_effect_cid, so the copier IS the clause's subject and the click is refused. PRE-FIX this exact cell measured the neighbour attacked and destroyed (81 gone, LP 5900). The no-binding control still lands, which keeps the refusal attributable.",
+   "absence": true,
+   "red_witness": "E2554-1C copier: a Dark Panther holding 2554's binding does NOT stop the attack on its neighbour - the same board with no binding, where the click lands"
+  },
+  {
+   "name": "E2554-2 copier: the Panther survives battle - 2554 clause 2 DOES reach a copier after the fix",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2554
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:3243": true,
+    "p1.field.any:81": true
+   },
+   "note": "Same board and the same live binding as E2554-1, the click goes at the Panther itself. PRE-FIX (measured 19:12, commit 4c852baf) this cell read P1 8000->4500 with the Panther destroyed: 2554 clause 2 did not reach a copier because on_continuous_enforce read the zone's own id. POST-FIX (this run) the Panther cannot be destroyed by battle and stays on the field, the damage still landing: 4500 into 1000, P1 8000->4500. The control E2554-2C is the same click with no binding and must still destroy it."
+  },
+  {
+   "name": "E2554-1C copier CONTROL: the same board with no binding - the same click lands the same way",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.isnamed.0.Egyptian_Boss_Slime": false,
+    "p1.lp": 5900,
+    "p1.field.any:81": false
+   },
+   "note": "Subtractive control for E2554-1: identical board, no binding. isnamed is false and the click on 81 lands. The boards are identical, which is the honest result: a copier holding this clause changes nothing observable, and the cell that says so is the isnamed read, not the board."
+  },
+  {
+   "name": "E2554-2C copier CONTROL: the Panther with no binding is destroyed by the same attack",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:3243": false
+   },
+   "note": "Subtractive control for E2554-2: identical board, no binding, same click at the Panther. Same outcome: destroyed, P1 8000->4500."
+  }
+ ]
+}
