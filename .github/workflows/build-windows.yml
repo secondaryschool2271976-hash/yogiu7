@@ -2,7 +2,13 @@ name: Launcher Windows
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, tmp-1.4.9-test]
+    # A push that only touches fixtures, docs or notes does not need an APK. Negations in a path filter
+    # are ordered, so the exclusion must come after the include it narrows.
+    paths:
+      - 'Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/**'
+      - '!Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/**'
+      - '.github/workflows/build-windows.yml'
     tags: ['v*']
   workflow_dispatch:
 
@@ -191,9 +197,12 @@ jobs:
           Copy-Item "dist/windows/PowerOfChaos.exe" (Join-Path $stage "PowerOfChaos.exe")
           Copy-Item "dist/windows/PowerOfChaos.exe.sha256" (Join-Path $stage "PowerOfChaos.exe.sha256")
           Copy-Item "dist/windows/BUILD_MANIFEST.json" (Join-Path $stage "BUILD_MANIFEST.json")
-          Copy-Item "dist/windows/PowerOfChaos-Android.apk" (Join-Path $stage "PowerOfChaos-Android.apk")
-          Copy-Item "dist/windows/PowerOfChaos-Android.apk.sha256" (Join-Path $stage "PowerOfChaos-Android.apk.sha256")
-          Copy-Item "dist/windows/ANDROID_RELEASE.json" (Join-Path $stage "ANDROID_RELEASE.json")
+          # ONE OWNER PER ASSET. The Android workflow publishes PowerOfChaos-Android.apk, its .sha256 and
+          # ANDROID_RELEASE.json; this workflow publishes the exe, the pck and BUILD_MANIFEST.json. Both
+          # workflows run on the same branch and upload to the same release, so an asset staged here and
+          # also staged there is a race with a silent loser: whichever finishes last wins the name, and
+          # on 2026-12-11 the Windows run's APK was the one left on the release while the Android run's
+          # was deleted a minute earlier. Do not re-add the APK to this stage.
           if (Test-Path "dist/windows-split/PowerOfChaos.pck") {
             Copy-Item "dist/windows-split/PowerOfChaos.pck" (Join-Path $stage "PowerOfChaos.pck")
             Copy-Item "dist/windows-split/PowerOfChaos.pck.sha256" (Join-Path $stage "PowerOfChaos.pck.sha256")
