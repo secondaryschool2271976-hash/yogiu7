@@ -1582,7 +1582,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# "Once per turn: You can banish 1 "HERO" monster from your GY; add 1 "Polymerization" from your Deck to
 		# your hand." Two prints of Polymerization exist (1003 and 1034) and Blazeman already treats them as a pair;
 		# searching one only made the card do nothing when the Deck held the other print.
-		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS, true, func(vyg_i: int) -> void:
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s) -> bool: return CustomDuelOps.is_hero_name(d, idx), true, func(vyg_i: int) -> void:
 			# Necrovalley (2846): the banish is the cost, so a refused banish must not search.
 			if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, vyg_i) <= 0:
 				return
@@ -1882,7 +1882,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		if hn_i >= 0:
 			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hn_i, p, CustomDuelOps.LOC_GRAVE)
 		var hn_pred := func(d, pl, zz, idx) -> bool:
-			return zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS
+			return zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_hero_name(d, idx)
 		CustomDuelOps.choose_zone_then(duel, p, hn_pred, false, true, func(pick: Dictionary) -> void:
 			CustomDuelOps.add_stat_mod(duel, int(pick["p"]), int(pick["z"]), 2500, 0, true), "", true)
 		return
@@ -2590,7 +2590,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		# can_activate arm for those five ids in CustomEffectsMonsters1). What is missing is the pick over two such
 		# cards. This line used to say the tree has no trap-zone monster state; stale, corrected 2026-12-11 on
 		# dd07cbe7.
-		var grv_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS
+		var grv_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_hero_name(d, idx)
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, grv_pred, true) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3257, func() -> void:
 				CustomDuelOps.mark_hopt(duel, p, 3257)
@@ -2601,7 +2601,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		# Vision HERO Vyon: "If this card is Normal or Special Summoned: You can send 1 "HERO" monster from your
 		# Deck to the GY." The pick is the player's; choose_pile_then opens the list window and the first entry is
 		# only the no-local-player fallback. A Deck with no HERO monster does nothing, which is the clause.
-		var vyon_deck_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS and not CustomDuelOps.is_extra_deck_monster(d, idx)
+		var vyon_deck_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_hero_name(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx)
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, vyon_deck_pred, true) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3612, func() -> void:
 				CustomDuelOps.mark_hopt(duel, p, 3612)
@@ -2769,7 +2769,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		# and HERO_IDS is the engine's own HERO list. A Special Summon by a non-HERO effect leaves it false, and that is
 		# the control cell - the same board with the same card, one clause differing.
 		var dh_src: int = int(CustomDuelOps.state(duel).get("effect_source_id", -1))
-		if dh_src > 0 and dh_src in CustomDuelOps.HERO_IDS:
+		if dh_src > 0 and CustomDuelOps.is_hero_cid(dh_src):
 			CustomDuelOps.optional_effect(duel, p, 3709, func() -> void:
 				CustomDuelOps.mark_hopt(duel, p, 3709, 0)
 				CustomDuelOps.draw(duel, p, 1)
@@ -3430,7 +3430,7 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 				and CustomDuelOps.zone_id(duel, atk_p, srz) == 3182 and not bool(CustomDuelOps.zflags(duel, atk_p, srz).get("negated", false)):
 			sr_src_z = srz
 			break
-	if sr_src_z >= 0 and cid != 3182 and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)) in CustomDuelOps.HERO_IDS \
+	if sr_src_z >= 0 and cid != 3182 and CustomDuelOps.is_hero_name(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)) \
 			and CustomDuelOps.can_hopt(duel, atk_p, 3182, 0) and not CustomDuelOps.is_skill_drain_active(duel):
 		var sr_any := func(d, pl, zz, _idx) -> bool:
 			return CustomDuelOps.zone_idx(d, pl, zz) != 0 and (zz >= 5 or CustomDuelOps.is_face_up(d, pl, zz))
@@ -4481,7 +4481,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				# text gives the choice to the player.
 				var sm_flt := func(d, idx, _s) -> bool:
 					var hr: int = CustomDuelOps.raw_id(d, idx)
-					return CustomDuelOps.is_monster(d, idx) and hr != 3187 and (hr in CustomDuelOps.HERO_IDS)
+					return CustomDuelOps.is_monster(d, idx) and hr != 3187 and CustomDuelOps.is_hero_cid(hr)
 				var sm_add: Callable = func() -> void:
 					# The card printed ONE limit for both effects; this clause shipped with none until 2026-12-10.
 					CustomDuelOps.mark_hopt(duel, p, 3187)
@@ -5407,7 +5407,7 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 			var goka_n: int = 0
 			for goka_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
 				var goka_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, goka_i)
-				if goka_idx != 0 and CustomDuelOps.is_monster(duel, goka_idx) and CustomDuelOps.raw_id(duel, goka_idx) in CustomDuelOps.HERO_IDS:
+				if goka_idx != 0 and CustomDuelOps.is_hero_name(duel, goka_idx):
 					goka_n += 1
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + 100 * goka_n
 		3687: # Destiny HERO - Dreadnought Master: "This card's ATK becomes the total original ATK of other
@@ -5484,7 +5484,7 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 			for bi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
 				var bix: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, bi)
 				var bn2_id: int = CustomDuelOps.raw_id(duel, bix)
-				if CustomDuelOps.is_monster(duel, bix) and (bn2_id in CustomDuelOps.HERO_IDS or bn2_id in ExtraCardEffects.NEOSPACIAN_IDS):
+				if CustomDuelOps.is_monster(duel, bix) and (CustomDuelOps.is_hero_cid(bn2_id) or bn2_id in ExtraCardEffects.NEOSPACIAN_IDS):
 					bn2_n += 1
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + bn2_n * 100
 		3200: # Elemental HERO Escuridao: +100 ATK for each Elemental HERO monster in your GY
@@ -5880,7 +5880,7 @@ static func _destroy_random_from_hand(duel, p: int) -> int:
 ## "Neos", "Neo Space", "Neo-Spacian" or "HERO" in the printed name, for Divine Neos (3265) and its banish cost.
 static func _is_neos_name(duel, idx: int) -> bool:
 	return CustomDuelOps.name_matches(duel, idx, "neos") or CustomDuelOps.name_matches(duel, idx, "neo space") \
-			or CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS
+			or CustomDuelOps.is_hero_name(duel, idx)
 
 
 ## Elemental HERO Prisma (3214): the Deck index of a material that a Fusion Monster in the Extra Deck names
@@ -5904,7 +5904,7 @@ static func _hero_zone_count(duel) -> int:
 	for pl in 2:
 		for zz in 5:
 			var idx: int = CustomDuelOps.zone_idx(duel, pl, zz)
-			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS:
+			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.is_hero_name(duel, idx):
 				n += 1
 	return n
 
@@ -5914,7 +5914,7 @@ static func _hero_pile_index(duel, p: int, loc: int, not_cid: int) -> int:
 	for i in CustomDuelOps.pile_count(duel, p, loc):
 		var idx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
 		var cid: int = CustomDuelOps.raw_id(duel, idx)
-		if cid != 0 and cid != not_cid and CustomDuelOps.is_monster(duel, idx) and cid in CustomDuelOps.HERO_IDS:
+		if cid != 0 and cid != not_cid and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.is_hero_cid(cid):
 			return i
 	return -1
 
@@ -6028,7 +6028,7 @@ static func _vyon_poly_deck_index(duel, p: int) -> int:
 static func _vyon_gy_hero_index(duel, p: int) -> int:
 	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
 		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
-		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS:
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.is_hero_name(duel, idx):
 			return i
 	return -1
 

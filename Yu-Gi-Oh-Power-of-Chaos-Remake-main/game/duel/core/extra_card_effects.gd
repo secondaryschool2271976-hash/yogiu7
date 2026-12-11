@@ -246,7 +246,7 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_NEOSPACIAN:
 		return 1 if raw_id in NEOSPACIAN_IDS else 0
 	if spec == SPEC_NEOS_POOL:
-		return 1 if raw_id in NEOS_IDS or raw_id in NEOSPACIAN_IDS or raw_id in HERO_IDS else 0
+		return 1 if raw_id in NEOS_IDS or raw_id in NEOSPACIAN_IDS or CustomDuelOps.is_hero_cid(raw_id) else 0
 	if spec == SPEC_DESTINY_HERO:
 		return 1 if raw_id in DESTINY_HERO_IDS else 0
 	if spec == SPEC_DESTINY_HERO_LV5:
@@ -268,7 +268,9 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
-		if not (raw_id in HERO_IDS):
+		# "HERO" is every subtype, so this asks the one predicate. SPEC_HERO_NORMAL above stays narrow on purpose:
+		# a normal HERO is a different question and it has no cell yet.
+		if not CustomDuelOps.is_hero_cid(raw_id):
 			return 0
 		if spec == SPEC_HERO_DIFF_ATTR and first_ix != 0:
 			return 1 if ((prop >> 29) & 7) != ((cards.prop(first_ix & 0xfff) >> 29) & 7) else 0

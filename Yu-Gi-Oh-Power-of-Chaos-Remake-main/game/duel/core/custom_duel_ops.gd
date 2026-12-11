@@ -47,11 +47,17 @@ const MASKED_HERO_IDS := [3248, 3249, 3256, 3625, 3660, 3685, 3686, 3707]
 
 
 ## True for a monster whose printed name contains "HERO": every HERO_IDS entry plus the Masked HERO rows.
+## THE ONE PLACE THAT ANSWERS "IS THIS A HERO". Every clause that says "HERO" - a search, a cost, a spec, a
+## continuous count - routes through here, so a new HERO subtype is one list edit and every clause in the game
+## picks it up. Eighteen arms each deciding for themselves is what put 3207/3208/3218/3219 in no list at all.
+static func is_hero_cid(cid: int) -> bool:
+	return cid in HERO_IDS or cid in MASKED_HERO_IDS or cid in HERO_NAME_EXTRA_IDS
+
+
 static func is_hero_name(duel, idx: int) -> bool:
 	if not is_monster(duel, idx):
 		return false
-	var cid := raw_id(duel, idx)
-	return cid in HERO_IDS or cid in MASKED_HERO_IDS or cid in HERO_NAME_EXTRA_IDS
+	return is_hero_cid(raw_id(duel, idx))
 
 
 ## HERO-named cards that are neither in HERO_IDS nor Masked HEROes: Destiny HERO - Denier (3207), Destiny HERO -

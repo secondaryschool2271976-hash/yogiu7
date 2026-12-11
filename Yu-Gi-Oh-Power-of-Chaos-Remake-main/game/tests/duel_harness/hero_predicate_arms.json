@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "HP-1 Vision HERO Vyon 3612 Normal Summoned sends a HERO from the Deck to the GY - 3218 Evil HERO Adusted Gold is the only HERO there",
+   "deck_top": [
+    [
+     3218
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "p": 0,
+    "card": 3612,
+    "z": 0,
+    "how": "special",
+    "loc": "field"
+   },
+   "expect": {
+    "p0.grave.has:3218": true
+   },
+   "prompt_pick_any": true,
+   "list_picks": [
+    0
+   ],
+   "note": "Printed 3612: if this card is Normal or Special Summoned, you can send 1 HERO monster from your Deck to the GY. The predicate is the arm at custom_effects_monsters_2.gd:2542.",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "HP-1C CONTROL: the same summon with 2556 Elemental HERO Bubbleman in the Deck - the send happens on both codes",
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "p": 0,
+    "card": 3612,
+    "z": 0,
+    "how": "special",
+    "loc": "field"
+   },
+   "expect": {
+    "p0.grave.has:2556": true
+   },
+   "prompt_pick_any": true,
+   "list_picks": [
+    0
+   ],
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

@@ -502,7 +502,7 @@ static func _mc_targets(duel, p: int) -> Array:
 		var idx: int = CustomDuelOps.zone_idx(duel, p, z)
 		if idx == 0 or not CustomDuelOps.is_face_up(duel, p, z):
 			continue
-		if not (CustomDuelOps.zone_id(duel, p, z) in CustomDuelOps.HERO_IDS):
+		if not (CustomDuelOps.is_hero_cid(CustomDuelOps.zone_id(duel, p, z))):
 			continue
 		if _mc_fusion_index(duel, p, CustomDuelOps.monster_attr(duel, idx)) >= 0:
 			out.append(z)
@@ -596,7 +596,7 @@ static func _dha_gy_targets(duel, p: int) -> Array:
 	var out: Array = []
 	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
 		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
-		if idx != 0 and CustomDuelOps.is_extra_deck_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS:
+		if idx != 0 and CustomDuelOps.is_extra_deck_monster(duel, idx) and CustomDuelOps.is_hero_name(duel, idx):
 			out.append(idx)
 	return out
 
