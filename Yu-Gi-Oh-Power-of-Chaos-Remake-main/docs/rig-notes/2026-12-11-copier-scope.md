@@ -21,7 +21,19 @@ The binding:
 - resolved for effect dispatch by `CustomLegendary.copied_effect_cid` (custom_legendary.gd:451),
   which returns the copied id only while the zone still holds the copier and the binding is live.
 
-`copied_effect_cid` has 12 call sites, and they are not all activation:
+`copied_effect_cid` has 12 call sites, and they are not all activation.
+
+**The line numbers in the table are CALL-SITE lines in this lane's tree at commit 090919e9, not function
+definitions, and they do not transfer to another tree**: every lane's commits shift them, and the
+repository's numbers for the same functions are already different (the ship lane reads
+`CustomCardEffects.can_attack` at 1566 where this tree has its call at 1543 and its definition at 1543
+in a file that is 23 lines shorter). The durable identifier is the FUNCTION NAME and the card id; the
+line is a convenience for whoever reads this next to the tree it was written in. Verified against
+commit 090919e9: can_activate 368, resolve_chain_link 437, can_attack 1543, must_attack_zone 1602,
+can_attack_target 1615, battle_damage_blocked 1724, can_direct_attack 1744, has_pierce 1778,
+max_attacks 1792, compute_stat_bonuses_core 893, apply_own_effect_joey 1351,
+_hermos_equip_on_summon 768, copied_effect_cid 451.
+
 
 | function | line | kind |
 | --- | --- | --- |
