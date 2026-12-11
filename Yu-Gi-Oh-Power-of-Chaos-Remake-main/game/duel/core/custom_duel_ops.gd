@@ -3497,6 +3497,15 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 		return true # 3916 Dreadmaster clause 2: this turn, "Destiny HERO" monsters you control cannot be destroyed
 	if yubel_battle_protected(duel, p, z):
 		return true
+	# Armityle the Chaos Phantasm (2513/2514) "Cannot be destroyed by battle" and Reaper on the Nightmare (2881) "This
+	# card is not destroyed as a result of battle". Both were registered ONLY in destroy_zone's by_battle branch, and
+	# the battle route never reaches destroy_zone: f54cf50 issues 0x7a and f4054b0 moves the card itself. So the one
+	# path that could honour either clause was the one that never runs on a battle. Measured 2026-12-11 on audit-tip
+	# bd963745, harness md5 ac5e70ce: 379 Blue-Eyes Ultimate Dragon (4500 ATK) destroyed 2513 and 2881 in battle before
+	# this read (RED, with p0.lp moved by the same attack, so the attack landed) and both survive it after (GREEN).
+	var rid: int = raw_id(duel, zone_idx(duel, p, z))
+	if rid == 2513 or rid == 2514 or rid == 2881:
+		return true
 	return phoenix_enforcer_protected(duel, p, z)
 
 
