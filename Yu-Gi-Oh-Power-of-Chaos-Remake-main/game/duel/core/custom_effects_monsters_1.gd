@@ -1727,6 +1727,15 @@ static func _note_fusion_materials(duel, p: int, z: int, cid: int) -> void:
 	var mats: Array = CustomDuelOps.take_fusion_check(duel, p, cid)
 	var key: String = CustomDuelOps.fusion_key(p, z)
 	var st: Dictionary = CustomDuelOps.state(duel)
+	# MEASURED 2026-12-11: this hook runs TWICE for one summon on the engine's own Polymerization route. The first
+	# call takes the record and writes the real stores; the second finds nothing to take, and because the write below
+	# is unconditional it overwrote them with an empty record. Neos Knight (2564) read 2500 on a board where 2900 is
+	# correct: knight_bonus[0:0] was written 400 and then 0 in the same summon. The guard that used to sit here was
+	# removed because it keyed on the card's row index and refused the SECOND COPY's write; keyed by zone, a second
+	# call for the SAME zone with nothing to take is the one that must not write. A first call with an empty record
+	# still writes it, so the 3687 empty-mark case keeps the behaviour it had.
+	if mats.is_empty() and st.get_or_add("fused_ids", {}).has(key) and not (st["fused_ids"][key] as Array).is_empty():
+		return
 	st.get_or_add("fused_normal", {})[key] = false
 	st.get_or_add("knight_bonus", {})[key] = 0
 	var normal := false
