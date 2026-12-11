@@ -14656,7 +14656,13 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			# NEITHER taken NOR refused: answered 0, the picker reopened, and the cell ran out of choice_steps - measured on
 			# ask_queue choose_zone_then (Book of Moon 2520) on 2026-12-07, the same "declared row, wrong card" family the
 			# user reported from his phone. One answering path for a row, whether the row arrives here or in an act kind.
-			if dd.has("declare_holder") and (not picks.is_empty() or not _pick_ids.is_empty() or not _declare_picks.is_empty()):
+			# A ROW PICK BELONGS TO A WINDOW THAT OFFERS ROWS. Every custom prompt carries declare_holder, including a
+			# plain Yes/No ("Activate the effect of X?"), so routing on declare_holder alone let a cell's list_picks be
+			# consumed by the FIRST dialog it met: measured 2026-12-11 on 3618's GY destroy half, where answers [1] +
+			# list_picks [0] answered the Yes/No with the row and declined the summon. The row keys are declare_mode /
+			# declare_options, and only a window that carries them can take a pick.
+			var dd_offers_rows: bool = dd.has("declare_options") or not str(dd.get("declare_mode", "")).is_empty()
+			if dd_offers_rows and (not picks.is_empty() or not _pick_ids.is_empty() or not _declare_picks.is_empty()):
 				var eng_c = ui.get("engine") if (ui != null and ui.get("engine") != null) else ui
 				if _answer_open_picker(ui, eng_c, sc, sc_act_c, "CHOICE"):
 					_idle(ui, 600)
