@@ -1,0 +1,74 @@
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
+index 68128c01..e2e35a1f 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
+@@ -3183,15 +3183,24 @@ static func union_host_zone(duel, p: int, z: int) -> int:
+ 	return int(link.get("target_z", -1))
+ 
+ 
++## Unions whose PRINTED TEXT covers a card-effect destruction as well as a battle one. Every other union in the pool
++## prints "as a result of battle" only, and must not save its host from an effect. The text is quoted beside each id so
++## the list can be checked against the printed card instead of against another list:
++##   2690 Y-Dragon Head  - "if the equipped monster would be destroyed by battle or card effect, destroy this card instead"
++##   2692 Z-Metal Tank   - "if the equipped monster would be destroyed by battle or card effect, destroy this card instead"
++## Measured 2026-12-11 on ship tip 27f7225f, harness md5 873943782, card_id 0012952772: with the substitution applied to
++## every union, the opponent's Raigeki 336 kept 2914 Des Dendle's host alive (RED - its text says "as a result of
++## battle" only), while 2690's host was correctly saved (GREEN). One predicate was closing nine cards.
++const UNION_EFFECT_SUBSTITUTE_IDS := [2690, 2692]
++
++
+ ## A monster in p:z would be destroyed and a Union card is equipped to it: destroy the Union card instead and the
+-## monster stays. ONE implementation with two callers, and those two are the whole of the rule: destroy_zone's equip
+-## block (custom_duel_ops.gd:3023, the custom path) and the entry of _m_battle_destroy (duel_port_m.gd:1337).
+-## NOT called from the port's f54de00, which is the route that still lacks it: native effect destruction
+-## (f54e250 -> f54de00 -> 0x79) never reaches either caller, so a Union-equipped host destroyed by an engine effect
+-## still loses the host and the Union with it. Named here rather than guarded there, because the guard would change
+-## resolution on the native route.
++## monster stays. Three callers, and they are the whole of the rule: destroy_zone's equip block (custom_duel_ops.gd),
++## the entry of _m_battle_destroy (duel_port_m.gd:1338) and the port's f54de00 (duel_port_e.gd:78, the native effect
++## route). by_battle is what the caller knows and this function cannot: an effect destruction may only be substituted
++## by a union whose text covers card effects, and a battle destruction by any union that prints the clause at all.
+ ## Returns true when the substitution happened, so the caller leaves the monster alone.
+-static func union_substitute(duel, p: int, z: int) -> bool:
++static func union_substitute(duel, p: int, z: int, by_battle := true) -> bool:
+ 	p &= 1
+ 	if z < 0 or z >= 5:
+ 		return false
+@@ -3206,6 +3215,14 @@ static func union_substitute(duel, p: int, z: int) -> bool:
+ 		var uep := int(uparts[0]) & 1
+ 		var uez := int(uparts[1])
+ 		if bool(zflags(duel, uep, uez).get("union_equipped", false)) and zone_idx(duel, uep, uez) != 0:
++			# The text test. A battle-only union saves its host from a battle and from nothing else; the two that print
++			# "battle or card effect" save it from both. Read off the link's own card id, so it cannot drift from the
++			# card that is actually equipped.
++			var uid: int = int(ulink.get("card_id", 0))
++			if uid == 0:
++				uid = zone_id(duel, uep, uez)
++			if not by_battle and uid not in UNION_EFFECT_SUBSTITUTE_IDS:
++				continue
+ 			destroy_zone(duel, uep, uez)
+ 			return true
+ 	return false
+@@ -3706,7 +3732,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
+ 	# se destruye la carta Union en su lugar y el monstruo se queda en el campo. The rule itself lives in
+ 	# union_substitute, because this is not the only path that decides a monster dead: every destruction route
+ 	# reaches the port's f54de00 (duel_port_e.gd:62), and battle in particular never comes through here.
+-	if z < 5 and union_substitute(duel, p, z):
++	if z < 5 and union_substitute(duel, p, z, by_battle):
+ 		return false
+ 	var cid = raw_id(duel, idx)
+ 	# Wedju Temple (2680): un monstruo "Millennium" destruido se coloca en la Zona de Magias/Trampas
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_e.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_e.gd
+index d046244b..94f7d355 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_e.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_e.gd
+@@ -75,7 +75,7 @@ func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
+ 	# destroyed at all. Measured 2026-12-10 on one board (2937 with 2914 Union-equipped), two acts: the battle arm
+ 	# kept the host and sent 2914 to the GY, the native_destroy arm killed the host ("expected p0.field.0 == 2937.0,
+ 	# got 0"). Both arms are green with this call in place.
+-	if z < 5 and CustomDuelOps.union_substitute(self, p, z):
++	if z < 5 and CustomDuelOps.union_substitute(self, p, z, false):
+ 		return 0
+ 	var was_set_facedown: bool = z >= 5 and (m.u8(zone + 6) & 2) == 0
+ 	# UNION SUBSTITUTION IS CONSULTED HERE, at the top of this function (the call is directly above). This is the
