@@ -858,7 +858,32 @@ func _apply_row_labels() -> void:
 	_diff_lbl.text = "1. %s" % _tr("التدرج:", "Escala:", "Progression:")
 	_rival_lbl.text = "2. %s" % _tr("مجموعة الخصم الجاهزة:", "Mazo predefinido del rival:", "Opponent Preset Deck:")
 	var note: Dictionary = PROGRESSION_NOTES.get(_progression_id(), {})
-	_prog_note.text = str(note.get(_lang(), note.get("e", "")))
+	var text := str(note.get(_lang(), note.get("e", "")))
+	# The new progression hands the next stage out by itself, so this panel never lists the stages. Each
+	# stage still has a name in the player's language (NEW_LADDER_NAMES), and a name nobody shows is copy
+	# that rots - which is what the table above spent three languages on. The registry's own line stays
+	# as the fallback, the way the table's comment says it should.
+	if _progression_id() == NewLadder.PROGRESSION_NEW:
+		var stage := _next_stage_name()
+		if stage != "":
+			if text == "":
+				text = stage
+			else:
+				text = "%s · %s" % [text, stage]
+	_prog_note.text = text
+
+
+## The stage the new progression is about to hand out, in the player's language, with the registry's
+## own engine line as the fallback when the table has no entry for it.
+func _next_stage_name() -> String:
+	var group: Dictionary = NewLadder.next_group(_game)
+	if group.is_empty():
+		return ""
+	var preset_key := "ar" if _lang() == "a" else ("es" if _lang() == "s" else "en")
+	var named := str(NEW_LADDER_NAMES.get(str(group.get("path", "")), {}).get(preset_key, ""))
+	if named != "":
+		return named
+	return str(group.get("engine", ""))
 
 
 func _on_save() -> void:
