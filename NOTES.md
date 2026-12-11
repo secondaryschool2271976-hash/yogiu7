@@ -2377,3 +2377,23 @@ commit, so it has never shipped. But it is outside BOTH filters: export_presets 
 prepare_public.allowed() returns TRUE for a `game/*.gd` with no assets/tests part. Committing it would
 put a second harness inside the game data and inside the public tree. The policy already carries a
 named exclusion for exactly this accident once: `if path == "game/share_smoke.gd": return False`.
+
+### The hole the stray file exposed, and what was prepared against it
+
+The general hole: `prepare_public.allowed()` admits any `game/*.gd` whose path carries no
+assets/tests/artifacts/temp/scenarios part, and `export_presets.cfg` exclude_filter
+(`tests/*,scenarios/*,temp/*,artifacts/*,data/*`) does not match a file at the game root either. So a
+harness or probe file committed anywhere at the game root would go into the game data AND into the
+public tree, in a directory no pre-flight validates.
+
+Prepared, NOT pushed, held in the worktree against the freeze: one named exclusion in
+prepare_public.allowed(), immediately after the share_smoke one and written the same way -
+`if path == "game/duel_harness.gd": return False`. Checked by calling allowed() directly:
+game/duel_harness.gd -> False, game/share_smoke.gd -> False, game/scenes/launcher/launcher.gd -> True,
+game/tests/duel_harness/duel_harness.gd -> True. So it closes this name and moves nothing else.
+
+ONE NAMED EXCLUSION IS A PATCH AND NOT A FIX. That is now the second named exclusion in this function
+for the same accident, which is the shape of a rule being patched by name each time it happens. The
+general question - whether any file matching harness, probe or witness at any depth should be excluded,
+and whether a root-level game script should be admitted at all - is OPEN and is not a question to
+answer during a freeze.
