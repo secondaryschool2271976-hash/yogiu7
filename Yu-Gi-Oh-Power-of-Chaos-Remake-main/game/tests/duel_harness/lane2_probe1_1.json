@@ -1,0 +1,243 @@
+{
+ "scenarios": [
+  {
+   "name": "2631 Sakuretsu Armor: destroys the attacking monster",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2631,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2631,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:81": true
+   }
+  },
+  {
+   "name": "2631 Sakuretsu Armor: CONTROL: the attacker survives (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2631,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2631,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 81
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2720 Nutrient Z: 2000+ damage heals 4000",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2720,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2720,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "damage_calc",
+     "recv_p": 0,
+     "amount": 2000
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 12000
+   }
+  },
+  {
+   "name": "2720 Nutrient Z: CONTROL: no heal (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2720,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2720,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "damage_calc",
+     "recv_p": 0,
+     "amount": 2000
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2644 Skill Drain: pays 1000 LP",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2644,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 7000
+   }
+  },
+  {
+   "name": "2644 Skill Drain: CONTROL: nothing paid (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2644,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2920 Secret Barrel: 600 damage for 1 field + 2 hand cards",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2920,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     34,
+     5
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2920,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7400
+   }
+  }
+ ]
+}

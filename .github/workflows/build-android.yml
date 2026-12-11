@@ -1,15 +1,6 @@
 name: Build Android APK
 
 on:
-  push:
-    branches: [main, master, tmp-1.4.9-test]
-    # A push that only touches fixtures, docs or notes does not need an APK. Negations in a path filter
-    # are ordered, so the exclusion must come after the include it narrows.
-    paths:
-      - 'Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/**'
-      - '!Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/**'
-      - '.github/workflows/build-android.yml'
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:

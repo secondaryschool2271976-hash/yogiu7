@@ -152,6 +152,9 @@ class JsonStore {
       collection: {},
       stats: defaultStats(),
       allCardsUnlocked: false,
+      // The ids the one-time revert took away, and when it ran. Empty and 0 until a revert happens.
+      collectionCeiling: {},
+      unlockRevertedAt: 0,
       // Copying another player's deck starts open. The owner closes it from the hub's settings tab;
       // a missing or unreadable value reads closed everywhere (see publicPlayerSummary in server.js).
       allowCopy: true,
@@ -224,11 +227,15 @@ class JsonStore {
     this._persist();
   }
 
-  async syncPlayerData(playerId, collection, stats, decks) {
+  async syncPlayerData(playerId, collection, stats, decks, allCardsUnlocked, unlockRevertedAt) {
     const p = this.state.players[playerId];
     if (!p) return null;
     p.collection = collection;
     if (decks !== undefined) p.decks = decks;
+    if (typeof allCardsUnlocked === "boolean") p.allCardsUnlocked = allCardsUnlocked;
+    if (Number.isFinite(unlockRevertedAt) && unlockRevertedAt > 0) {
+      p.unlockRevertedAt = Math.max(Number(p.unlockRevertedAt || 0), Math.floor(unlockRevertedAt));
+    }
     p.stats = { ...defaultStats(), ...stats };
     p.lastSeenAt = Date.now();
     this._persist();
@@ -240,6 +247,33 @@ class JsonStore {
     if (!p) return null;
     p.allowCopy = allow === true;
     this._persist();
+    return { ...p };
+  }
+
+  // The ids the one-time revert took away, and when it ran. Written only by the revert itself.
+  async setCollectionCeiling(playerId, ceiling, revertedAt) {
+    const p = this.state.players[playerId];
+    if (!p) return null;
+    p.collectionCeiling = ceiling && typeof ceiling === "object" ? ceiling : {};
+    p.unlockRevertedAt = Number(revertedAt || 0);
+    this._persist();
+    return { ...p };
+  }
+
+  // A redemption raises the ceiling for the ids it granted, so a card the server itself handed out is
+  // never refused by a ceiling written before it arrived.
+  async widenCollectionCeiling(playerId, ids, copies) {
+    const p = this.state.players[playerId];
+    if (!p || !p.collectionCeiling || typeof p.collectionCeiling !== "object") return null;
+    const add = Math.max(1, Number(copies || 1));
+    let changed = false;
+    for (const id of ids) {
+      const key = String(id);
+      if (!Object.prototype.hasOwnProperty.call(p.collectionCeiling, key)) continue;
+      p.collectionCeiling[key] = Number(p.collectionCeiling[key] || 0) + add;
+      changed = true;
+    }
+    if (changed) this._persist();
     return { ...p };
   }
 
@@ -572,12 +606,21 @@ class PostgresStore {
         collection JSONB NOT NULL DEFAULT '{}'::jsonb,
         stats JSONB NOT NULL DEFAULT '{}'::jsonb,
         all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE,
+        -- The collection ceiling: cardId -> the count the account legitimately had at the moment of the
+        -- one-time revert. It covers ONLY the ids the revert took away. A card that is not in this map is
+        -- unrestricted, so packs and anything earned later save normally; widening it to the whole
+        -- collection would freeze every player at the revert and refuse every new card.
+        collection_ceiling JSONB NOT NULL DEFAULT '{}'::jsonb,
+        -- When the account was reverted, so the client can tell it has already been done. 0 = never.
+        unlock_reverted_at BIGINT NOT NULL DEFAULT 0,
         created_at BIGINT NOT NULL,
         last_seen_at BIGINT NOT NULL
       );
       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS collection_ceiling JSONB NOT NULL DEFAULT '{}'::jsonb;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS unlock_reverted_at BIGINT NOT NULL DEFAULT 0;
       ALTER TABLE players ALTER COLUMN allow_copy SET DEFAULT TRUE;
       CREATE TABLE IF NOT EXISTS friendships (
         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
@@ -741,6 +784,8 @@ class PostgresStore {
       collection: row.collection && typeof row.collection === "object" ? row.collection : {},
       stats: { ...defaultStats(), ...(row.stats && typeof row.stats === "object" ? row.stats : {}) },
       allCardsUnlocked: Boolean(row.all_cards_unlocked),
+      collectionCeiling: row.collection_ceiling && typeof row.collection_ceiling === "object" ? row.collection_ceiling : {},
+      unlockRevertedAt: Number(row.unlock_reverted_at || 0),
       allowCopy: row.allow_copy === true,
       decks: row.decks && typeof row.decks === "object" ? row.decks : {},
       createdAt: Number(row.created_at || 0),
@@ -837,16 +882,20 @@ class PostgresStore {
     await this.pool.query("UPDATE players SET last_seen_at = $2 WHERE player_id = $1", [playerId, Date.now()]);
   }
 
-  async syncPlayerData(playerId, collection, stats, decks) {
+  async syncPlayerData(playerId, collection, stats, decks, allCardsUnlocked, unlockRevertedAt) {
     const mergedStats = { ...defaultStats(), ...stats };
+    // The unlock flag is only touched when the client sends it: the unlock-all undo clears it together
+    // with the collection it reverts, and an older client leaves it alone.
+    const unlock = typeof allCardsUnlocked === "boolean" ? allCardsUnlocked : null;
+    const revertedAt = Number.isFinite(unlockRevertedAt) && unlockRevertedAt > 0 ? Math.floor(unlockRevertedAt) : null;
     const res = decks === undefined
       ? await this.pool.query(
-        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, last_seen_at = $4 WHERE player_id = $1 RETURNING *",
-        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now()]
+        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, last_seen_at = $4, all_cards_unlocked = COALESCE($5, all_cards_unlocked), unlock_reverted_at = GREATEST(unlock_reverted_at, COALESCE($6, 0)) WHERE player_id = $1 RETURNING *",
+        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), unlock, revertedAt]
       )
       : await this.pool.query(
-        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, decks = $5::jsonb, last_seen_at = $4 WHERE player_id = $1 RETURNING *",
-        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), JSON.stringify(decks)]
+        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, decks = $5::jsonb, last_seen_at = $4, all_cards_unlocked = COALESCE($6, all_cards_unlocked), unlock_reverted_at = GREATEST(unlock_reverted_at, COALESCE($7, 0)) WHERE player_id = $1 RETURNING *",
+        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), JSON.stringify(decks), unlock, revertedAt]
       );
     return this._rowToPlayer(res.rows[0]);
   }
@@ -857,6 +906,30 @@ class PostgresStore {
       [playerId, allow === true]
     );
     return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
+  }
+
+  async setCollectionCeiling(playerId, ceiling, revertedAt) {
+    const res = await this.pool.query(
+      "UPDATE players SET collection_ceiling = $2::jsonb, unlock_reverted_at = $3 WHERE player_id = $1 RETURNING *",
+      [playerId, JSON.stringify(ceiling && typeof ceiling === "object" ? ceiling : {}), Number(revertedAt || 0)]
+    );
+    return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
+  }
+
+  async widenCollectionCeiling(playerId, ids, copies) {
+    const player = await this.getPlayerById(playerId);
+    if (!player || !player.collectionCeiling || typeof player.collectionCeiling !== "object") return player;
+    const ceiling = { ...player.collectionCeiling };
+    const add = Math.max(1, Number(copies || 1));
+    let changed = false;
+    for (const id of ids) {
+      const key = String(id);
+      if (!Object.prototype.hasOwnProperty.call(ceiling, key)) continue;
+      ceiling[key] = Number(ceiling[key] || 0) + add;
+      changed = true;
+    }
+    if (!changed) return player;
+    return this.setCollectionCeiling(playerId, ceiling, player.unlockRevertedAt || 0);
   }
 
   async listPlayers(query = "", limit = 60) {

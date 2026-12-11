@@ -313,6 +313,44 @@ function sanitizeCollection(raw) {
   return out;
 }
 
+/**
+ * The ceiling a one-time revert writes: for every id the revert REDUCED or REMOVED, the count the account
+ * is left with (0 when the id was taken away). It covers only those ids on purpose. Pack openings never
+ * reach the relay, so a ceiling over the whole collection could not tell a card he earned from a card he
+ * unlocked - it would freeze every player at the revert and refuse every new card. A card that is not in
+ * this map is unrestricted.
+ *
+ * A second revert must not widen what the first one closed, so an id already under a ceiling keeps the
+ * lower of the two caps.
+ */
+function collectionCeilingFromRevert(before, after, existing) {
+  const had = sanitizeCollection(before);
+  const kept = sanitizeCollection(after);
+  const prior = existing && typeof existing === "object" ? existing : {};
+  const ceiling = {};
+  for (const [id, n] of Object.entries(had)) {
+    const still = Number(kept[id] || 0);
+    if (Number(n) > still) ceiling[id] = still;
+  }
+  for (const [id, cap] of Object.entries(prior)) {
+    const prev = Number(cap || 0);
+    ceiling[id] = Object.prototype.hasOwnProperty.call(ceiling, id) ? Math.min(prev, Number(ceiling[id])) : prev;
+  }
+  return ceiling;
+}
+
+/** Cards in `collection` that sit above the ceiling, as {card, allowed, sent}. Empty means it passes. */
+function ceilingExceeded(ceiling, collection) {
+  const out = [];
+  if (!ceiling || typeof ceiling !== "object") return out;
+  for (const [id, cap] of Object.entries(ceiling)) {
+    const have = Number(collection[id] || 0);
+    const allowed = Number(cap || 0);
+    if (have > allowed) out.push({ card: id, allowed, sent: have });
+  }
+  return out;
+}
+
 /** Union of two collections keeping the larger copy count per card (both sanitized). */
 function mergeCollectionsMax(existing, incoming) {
   const out = sanitizeCollection(existing);
@@ -636,6 +674,7 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     online: isOnline(player.playerId),
     inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
+    unlockRevertedAt: Number(player.unlockRevertedAt || 0),
     // The owner's switch, and only the switch. Copying starts closed, so a record with no value (an
     // older row, a partial write, a null column) reads closed rather than open.
     allowCopy: player.allowCopy === true,
@@ -1704,10 +1743,29 @@ async function handleHttp(req, res) {
       // (clients from this build on send replace:true after merging the account's cards first). An
       // older client, or a fresh install, can therefore not wipe the saved collection.
       if (body.replace !== true) collection = mergeCollectionsMax(me.collection, collection);
+      // The one-time revert is the only path allowed to lower a collection, and it is the only path that
+      // writes the ceiling. Every other write is checked AFTER the merge, because the merge keeps the
+      // larger count per card: a check on the raw body would pass and the merge would then win.
+      if (body.reverted === true) {
+        const ceiling = collectionCeilingFromRevert(me.collection, collection, me.collectionCeiling);
+        await store.setCollectionCeiling(me.playerId, ceiling, Date.now());
+      } else {
+        const exceeded = ceilingExceeded(me.collectionCeiling, collection);
+        if (exceeded.length > 0) {
+          writeJson(res, 409, { ok: false, error: "collection_ceiling_exceeded", cards: exceeded });
+          return;
+        }
+      }
       const stats = sanitizeStats(body.stats, collection);
       // Optional, new clients only: decks merge per deck by newest update; an old client sends none.
       const decks = body.decks !== undefined ? mergeDecks(me.decks, body.decks) : undefined;
-      const updated = await store.syncPlayerData(me.playerId, collection, stats, decks);
+      // Optional, new clients only: the unlock-all undo sends the flag down with the reverted list, so the
+      // account stops reporting an unlock whose cards are gone. Absent means "leave it as it is".
+      const allCardsUnlocked = typeof body.allCardsUnlocked === "boolean" ? body.allCardsUnlocked : undefined;
+      // Stamped once by the client that ran the unlock-all undo, and kept: a device that pulled the
+      // unlocked list reads it and follows the account instead of pushing the list back.
+      const unlockRevertedAt = Number.isFinite(body.unlockRevertedAt) ? Number(body.unlockRevertedAt) : undefined;
+      const updated = await store.syncPlayerData(me.playerId, collection, stats, decks, allCardsUnlocked, unlockRevertedAt);
       writeJson(res, 200, { ok: true, player: publicPlayerSummary(updated, true, "self") });
       return;
     }
@@ -1920,6 +1978,14 @@ async function handleHttp(req, res) {
         return;
       }
       const gc = result.giftCode;
+      // A card the server itself hands out must never be refused by a ceiling written before it arrived.
+      if (gc && gc.rewardType !== "unlock_all") {
+        const granted = Array.isArray(gc.cards) && gc.cards.length > 0
+          ? gc.cards.map((c) => (c && typeof c === "object" ? (c.id ?? c.card ?? c.cardCode) : c))
+          : (gc.cardCode !== undefined && gc.cardCode !== null && gc.cardCode !== "" ? [gc.cardCode] : []);
+        const ids = granted.filter((v) => v !== undefined && v !== null && String(v) !== "");
+        if (ids.length > 0) await store.widenCollectionCeiling(me.playerId, ids, gc.copies);
+      }
       writeJson(res, 200, {
         ok: true,
         code: gc.code,
@@ -1973,7 +2039,10 @@ wss.on("connection", (ws, req) => {
   ws._role = null;
   ws._presenceId = null;
   // The address, for the second axis of the watch throttle. One socket is free; an address is not.
-  ws._addr = (req && req.socket && req.socket.remoteAddress) || "unknown";
+  // The chain's first entry is the client: behind the proxy the socket address is the proxy's for
+  // every player, which would put all of them in one bucket. remoteAddress is the fallback only.
+  const fwd = req && req.headers ? req.headers["x-forwarded-for"] : "";
+  ws._addr = String(fwd ? String(fwd).split(",")[0] : (req && req.socket && req.socket.remoteAddress) || "unknown").trim() || "unknown";
 
   ws.on("pong", () => {
     ws._alive = true;

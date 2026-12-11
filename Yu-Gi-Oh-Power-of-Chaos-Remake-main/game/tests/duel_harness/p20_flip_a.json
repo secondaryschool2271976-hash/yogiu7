@@ -60,7 +60,7 @@
    "expect_fail": true
   },
   {
-   "name": "classic 427 Magician of Faith (GY spell 2901) -> spell to hand",
+   "name": "classic 427: opponent GY is not the flipper own GY, no recovery",
    "field": [
     [],
     [
@@ -79,7 +79,8 @@
     "flip": 1
    },
    "expect": {
-    "p0.hand.has:2901": true
+    "p0.grave.has:2901": true,
+    "p0.hand.has:2901": false
    },
    "grave": [
     [
@@ -89,7 +90,67 @@
    ]
   },
   {
-   "name": "classic 101 Mask of Darkness (GY trap 2971) -> trap to hand",
+   "name": "classic 427: own GY positive twin, recover to flipper hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2901": true,
+    "p1.grave.has:2901": false
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 427: expects own GY recovery not to happen (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2901": false
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "classic 101: opponent GY is not the flipper own GY, no recovery",
    "field": [
     [],
     [
@@ -108,7 +169,8 @@
     "flip": 1
    },
    "expect": {
-    "p0.hand.has:2971": true
+    "p0.grave.has:2971": true,
+    "p0.hand.has:2971": false
    },
    "grave": [
     [
@@ -118,7 +180,67 @@
    ]
   },
   {
-   "name": "classic 265 Princess of Tsurugi -> 500 damage",
+   "name": "classic 101: own GY positive twin, recover to flipper hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 101,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2971": true,
+    "p1.grave.has:2971": false
+   },
+   "grave": [
+    [],
+    [
+     2971
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 101: expects own GY recovery not to happen (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 101,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2971": false
+   },
+   "grave": [
+    [],
+    [
+     2971
+    ]
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "classic 265 Princess of Tsurugi: no S/T on either side -> 0 damage (this cell used to expect 500 from nothing)",
    "field": [
     [
      {
@@ -143,7 +265,7 @@
     "flip": 1
    },
    "expect": {
-    "p0.lp": 7500
+    "p0.lp": 8000
    }
   },
   {
@@ -176,7 +298,7 @@
    }
   },
   {
-   "name": "classic 539 Skelengel -> draw 1",
+   "name": "classic 539 Skelengel: the flipper draws declared top card 33",
    "field": [
     [
      {
@@ -201,8 +323,50 @@
     "flip": 1
    },
    "expect": {
-    "p0.hand.count": 7
-   }
+    "p1.hand.has:33": true
+   },
+   "deck_top": [
+    [],
+    [
+     33
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 539: expects no draw of declared top card 33 (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 539,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:33": false
+   },
+   "deck_top": [
+    [],
+    [
+     33
+    ]
+   ],
+   "expect_fail": true
   },
   {
    "name": "classic 540 Hane-Hane -> 37 returns to hand",
