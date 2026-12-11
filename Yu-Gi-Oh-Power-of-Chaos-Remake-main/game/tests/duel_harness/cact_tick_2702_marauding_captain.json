@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2702,
+     255,
+     1432
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "pile_card": 2702,
+    "action": 0,
+    "tick_phase": 5,
+    "answers": [
+     1,
+     1
+    ],
+    "declare_picks": [
+     0
+    ],
+    "list_picks": [
+     0
+    ],
+    "frames": 160,
+    "ctx": {
+     "pile_i": 0
+    },
+    "tick_after": true
+   },
+   "name": "PROBE-2702 CLAIM: Marauding Captain Normal Summoned through the hand action, then the phase advance a player makes next - does its 'Level 4 or lower Warrior from the hand' trigger open inside the boundary and summon the declared candidate?",
+   "note": "core_hand_action action 0 summons 2702 through f53a400. Its optional 'When this Normal Summoned: you can Special Summon 1 Level 4 or lower Warrior from your hand' is queued with CustomDuelOps.after_queue, which only CustomCardEffects.on_phase_tick drains - so tick_after drives the phase advance INSIDE the act and the window opens there. Hand holds two legal Level 4 Warriors (255 Dimensional Warrior, 1432 Amazon Archer) so the pick is a real choice; the cell asks for index 0. Same act as the TICK-CONTROL below with one difference: tick_after.",
+   "expect": {
+    "p0.hand.has:2702": false,
+    "p0.field.1": 255
+   }
+  },
+  {
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2702,
+     255,
+     1432
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "pile_card": 2702,
+    "action": 0,
+    "tick_phase": 5,
+    "answers": [
+     1
+    ],
+    "declare_picks": [
+     0
+    ],
+    "list_picks": [
+     0
+    ],
+    "frames": 160,
+    "ctx": {
+     "pile_i": 0
+    },
+    "tick_after": false
+   },
+   "name": "PROBE-2702 CONTROL: the same summon and the same declared answer with tick_after OFF - the queued optional trigger never drains, so nothing is summoned from the hand",
+   "note": "One key different from the claim: tick_after false. If the claim's summon is the card's effect, this cell must not summon.",
+   "expect": {
+    "p0.field.1": 0,
+    "p0.hand.has:2702": false
+   }
+  }
+ ]
+}
