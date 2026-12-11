@@ -1505,8 +1505,28 @@ func f5736f0(p: int) -> int:
 			# refusals). This return was discarded and the state advanced to 1, so the attack resolved regardless.
 			# A refusal now stops the dispatch at the declaration and the state does not advance. The call keeps the
 			# position it had: moving it before the packets opened a prompt the declaration path does not answer.
+			# THE ATTACK DECLARATION INTERCEPTION (CustomDuelOps.attack_decision_*). The defending side's
+			# controller may rewrite the target zone or refuse the attack. While the decision is out the
+			# declaration HOLDS: the state byte stays 0 and this branch is re-entered every tick. On the tick
+			# the answer lands the chosen zone is written into the battle register and the step advances IN THE
+			# SAME PASS, so the engine never gets a pass in between to write its own dz back - which is what
+			# made the old register write stall the attack instead of redirecting it (2713).
+			CustomDuelOps.attack_decision_begin(self, "%d:%d:%d:%d" % [attacker, source, defender, target])
 			if not CustomCardEffects.on_attack_declare(self, attacker, source, defender, -1 if (flags & 4) != 0 else target):
 				return 0
+			if CustomDuelOps.attack_decision_hold(self):
+				return 0
+			var ad_target: int = CustomDuelOps.attack_decision_take(self)
+			if ad_target == -1:
+				# Refused: the attack is negated the way the engine negates its own (0x35 releases the
+				# attacker, 0x37 closes the battle) and the dispatch ends here instead of stalling.
+				CustomDuelOps.negate_attack(self, defender, attacker, source)
+				return 1
+			if ad_target >= 0 and ad_target != target:
+				flags = (flags & ~0x3800) | ((ad_target & 7) << 11)
+				m.set_u32(0xa114c0, flags)
+				target = ad_target
+				target_a = DuelMem.zone(defender, target)
 			# One damage window per battle, opened at the declaration so the damage-calculation pass has a
 			# place to ask and a state to hold (CustomDuelOps.damage_window_*).
 			CustomDuelOps.damage_window_begin(self)

@@ -736,6 +736,121 @@ static func damage_window_default(duel) -> bool:
 	return not bool(damage_window(duel).get("asked", false))
 
 
+## --- THE ATTACK DECLARATION INTERCEPTION ------------------------------------------------------------
+## on_attack_declare is a PREDICATE: it can refuse an attack and it cannot ask, because the port advanced the
+## declaration and resolved the battle in the same tick. Two shapes of card need a decision instead of a
+## predicate, and they are the same decision seen from two sides:
+##   REWRITE  2713 Patrician of Darkness: "You choose the attack targets for your opponent's attacks."
+##   RESTRICT 2554 Egyptian God Slime: "your opponent's monsters cannot target for attacks ... any monsters you
+##            control except Egyptian God Slime" - the declared target is illegal and the defending side either
+##            names a legal one or refuses the attack.
+## So the defending side's controller is offered the legal defender zones: picking one rewrites the target, and
+## closing the window without picking is the refusal. The port HOLDS the declaration while the decision is out
+## (duel_port_m.gd f5736f0 state 0, joey_port_t.gd f5a1f30 step 0) and, on the tick the answer lands, writes the
+## chosen zone into the battle register and advances IN THE SAME PASS - which is the part the old redirect got
+## wrong: it wrote the register from inside the hook and the engine wrote its own dz back on the next pass, so
+## the attack never advanced at all (measured, todo-01M9D6TTQ3MA7BGDWW7FRWP821).
+## Keys on state["attack_decision"]: key, asked, open, closed, ticks, target (-1 refuse, 0..4 a zone).
+const ATTACK_DECISION_MAX_TICKS := 600
+
+
+static func attack_decision(duel) -> Dictionary:
+	return state(duel).get_or_add("attack_decision", {})
+
+
+## One decision per declaration: called by the port at the top of the declaration step, which is re-entered
+## every tick while the declaration holds. `key` is the declaration itself (attacker, source, defender, target),
+## so a held declaration keeps the window it opened and a NEW declaration gets a fresh one.
+static func attack_decision_begin(duel, key: String = "") -> void:
+	var w: Dictionary = attack_decision(duel)
+	if key != "" and str(w.get("key", "")) == key:
+		return
+	w.clear()
+	w["key"] = key
+	w["asked"] = false
+	w["open"] = false
+	w["closed"] = false
+	w["ticks"] = 0
+
+
+## True when the caller should apply its own default (nobody was asked and nobody will be). False while the
+## question is open and false once the answer is in - a held declaration re-runs the hook every tick, and
+## without this a card's fallback would fire on top of the answer the player just gave.
+static func attack_decision_default(duel) -> bool:
+	return not bool(attack_decision(duel).get("asked", false))
+
+
+## Ask the defending side's controller which monster it is attacked. `zones` are the legal defender zones.
+## True when the question was opened or queued (the caller must not apply its default); false when this
+## declaration already asked, the answer is in, or nobody can be asked here.
+static func attack_decision_ask(duel, def_p: int, atk_p: int, atk_z: int, def_z: int, zones: Array, text: String) -> bool:
+	var w: Dictionary = attack_decision(duel)
+	if bool(w.get("asked", false)) or bool(w.get("closed", false)):
+		return false
+	var labels: Array = []
+	var tokens: Array = []
+	for z in zones:
+		var zz: int = int(z)
+		if zz < 0 or zz >= 5 or zone_idx(duel, def_p, zz) == 0:
+			continue
+		labels.append(display_name(duel, zone_id(duel, def_p, zz)))
+		tokens.append(zz)
+	if labels.is_empty():
+		return false
+	w["asked"] = true
+	var on_pick := func(z: int) -> void:
+		w["open"] = false
+		w["closed"] = true
+		w["target"] = int(z)
+	var on_none := func() -> void:
+		# Closing the window without a row IS the refusal: the attack does not resolve.
+		w["open"] = false
+		w["closed"] = true
+		w["target"] = -1
+	if not ask_pick(duel, def_p, text, labels, tokens, on_pick, 0, true):
+		w["asked"] = false
+		return false
+	w["open"] = true
+	return true
+
+
+## The hold the port reads, once per tick. True while the declaration waits for the decision.
+static func attack_decision_hold(duel) -> bool:
+	var w: Dictionary = attack_decision(duel)
+	if not bool(w.get("open", false)):
+		return false
+	w["ticks"] = int(w.get("ticks", 0)) + 1
+	if int(w["ticks"]) > ATTACK_DECISION_MAX_TICKS:
+		w["open"] = false
+		w["closed"] = true
+		w["target"] = -2
+		print("  ATTACK DECISION timed out after %d frames: the declaration goes ahead unchanged" % int(w["ticks"]))
+		return false
+	return true
+
+
+## The decision, once. -2 = nothing taken (go ahead as declared), -1 = refuse, 0..4 = the chosen zone.
+static func attack_decision_take(duel) -> int:
+	var w: Dictionary = attack_decision(duel)
+	if not bool(w.get("closed", false)):
+		return -2
+	var t: int = int(w.get("target", -2))
+	w.erase("target")
+	return t
+
+
+## The legal defender zones for a declaration: the ones can_attack_target accepts. Used by the declaration
+## interception so a restricted target is not offered to the player as a legal answer.
+static func legal_attack_targets(duel, atk_p: int, atk_z: int, def_p: int) -> Array:
+	var out: Array = []
+	for z in 5:
+		if zone_idx(duel, def_p, z) == 0:
+			continue
+		if CustomCardEffects.can_attack_target(duel, atk_p, atk_z, def_p, z):
+			out.append(z)
+	return out
+
+
 ## The hold the port reads, once per tick. True while the window waits for its answer. A question nobody
 ## answers must not freeze the battle, so the window closes with the default after DAMAGE_WINDOW_MAX_TICKS.
 static func damage_window_hold(duel) -> bool:

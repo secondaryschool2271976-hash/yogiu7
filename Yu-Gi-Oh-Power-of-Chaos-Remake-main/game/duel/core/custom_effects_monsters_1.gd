@@ -2336,8 +2336,30 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, _def_p: int, _def_z:
 				if CustomDuelOps.zone_idx(duel, atk_p, sz) != 0:
 					CustomDuelOps.destroy_zone(duel, atk_p, sz)
 			return false
-		if _def_z >= 0 and CustomDuelOps.has_faceup_id(duel, def_p, 2713): # Patrician of Darkness: its controller chooses the attack target
-			CustomDuelOps.patrician_redirect(duel, atk_p, atk_z, def_p, _def_z)
+		# Patrician of Darkness (2713): "You choose the attack targets for your opponent's attacks." The choice is
+		# ASKED here and the port holds the declaration for the answer (CustomDuelOps.attack_decision_*). The
+		# register write patrician_redirect did instead is overwritten by the engine on the next declaration pass
+		# and the attack then never advanced - an attack that stalls, measured on todo-01M9D6TTQ3MA7BGDWW7FRWP821.
+		# Where nobody can be asked (CPU seat, headless, replay) the old best-score redirect still runs, so those
+		# boards are unchanged.
+		if _def_z >= 0 and CustomDuelOps.has_faceup_id(duel, def_p, 2713):
+			var pt_zones: Array = []
+			for pzz in 5:
+				if CustomDuelOps.zone_idx(duel, def_p, pzz) != 0:
+					pt_zones.append(pzz)
+			var pt_text: String = CustomDuelOps.lang_text("اختر وحشًا يهجم عليه الخصم", "Elige el monstruo que ataca el rival", "Choose the monster the opponent attacks")
+			if not CustomDuelOps.attack_decision_ask(duel, def_p, atk_p, atk_z, _def_z, pt_zones, pt_text) \
+					and CustomDuelOps.attack_decision_default(duel):
+				CustomDuelOps.patrician_redirect(duel, atk_p, atk_z, def_p, _def_z)
+		# A DECLARED TARGET THAT IS NOT LEGAL IS NOT RESOLVED. can_attack_target prints the restrictions (2554
+		# Egyptian God Slime, 2702 Marauding Captain, 2993 Kay'est, 2589 Hamon, 2503 Sphere Mode, 3075 Staunch
+		# Defender) and the declaration path never consulted it, so an attack on a forbidden monster was accepted -
+		# measured today on 2554. The defending side is asked among the LEGAL zones and may refuse; where nobody
+		# can be asked the declaration goes ahead as before, so no CPU or replay board changes with this patch.
+		if _def_z >= 0 and _def_z < 5 and not CustomCardEffects.can_attack_target(duel, atk_p, atk_z, def_p, _def_z):
+			var lg_zones: Array = CustomDuelOps.legal_attack_targets(duel, atk_p, atk_z, def_p)
+			var lg_text: String = CustomDuelOps.lang_text("هدف الهجوم غير مسموح: اختر هدفًا صحيحًا أو ألغِ الهجوم", "Ese objetivo no es legal: elige uno legal o niega el ataque", "That target is not legal: choose a legal one or negate the attack")
+			CustomDuelOps.attack_decision_ask(duel, def_p, atk_p, atk_z, _def_z, lg_zones, lg_text)
 	match cid:
 		2509: # Armed Dragon LV10 White: start of Damage Step destroy 1 card
 			var pick_run1520 := func(pick) -> void:
