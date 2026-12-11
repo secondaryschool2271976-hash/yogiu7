@@ -2726,3 +2726,27 @@ nothing runs. zz_sub8.json (760a3580a675561a747f0547ba9066ba), zz_pd.json
 run HEADLESS. Someone who runs zz_crystal_destroy headless tomorrow will see a refusal and conclude F is
 broken - that is a run-mode trap, not a card finding, and it is the same shape as a lane's green on an
 untracked fixture: the run configuration is part of the claim.
+
+### Two second homes in one night, which makes it a pattern
+
+Both arrived as patches that would have ADDED a mechanism beside one that already existed, and both
+looked correct in isolation:
+
+1. The online startup prompt - the decision had two homes and the save path copied from the wrong one
+   (11.122 #4). Fixed by making one home the writer.
+2. The printed ATK/DEF form - a new `CardStatText` module carrying 2502 X000 / 2501 ? / 2503 4000,
+   arriving when `CardDB.printed_stat` with `PRINTED_STATS` at card_db.gd:404 already said the same
+   thing and two of its four callers already used it. Landing it would have left two implementations
+   describing the same two cards. What was actually missing was the other two callers:
+   replay_viewer.gd:628 and reward_modals.gd:712 still printed the row's numbers, so Ra and Slifer
+   showed their 0 on half the panels. Fixed in 5b2667e9 by routing those two to printed_stat and
+   moving the module's two warnings onto printed_stat itself, where the next reader will be.
+
+AND ONE DO-NOT THAT CAME OUT OF CHECKING IT: internal id 2503 prints 0/0 and that is CORRECT - it is The
+Winged Dragon of Ra - Sphere Mode and 0/0 is its real printed value. It is not a fourth God case and it
+must not be added to PRINTED_STATS.
+
+THE RULE THIS EARNS: before landing a patch that introduces a mechanism, search the tree for the rule it
+implements. A patch is a diff against a tree the sender had, and that tree is not always this one - the
+same reason the union chain, dd-A/B/C and the god-stats patch all arrived describing work already done
+or half done here. The question is not "does this apply" but "does this rule already have a home".
