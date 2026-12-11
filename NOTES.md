@@ -2628,3 +2628,82 @@ some point tonight.
 
 This is the third false fingerprint of the night and they share a shape: a patch NAME with no file, a
 green with no mutant that can go red, and a size with no hash. Each looks like evidence and is not.
+
+## 11.123 Hourly log pass, 21:05, against build 97015505
+
+STRUCK AS SHIPPED, one line each, detail dropped. البيلد: 97015505.
+- The twelve Arabic faces - 3913 Nibelung's Ring, 3912 Nibelung's Treasure, 3902 Rainbow Bridge
+  Bifrost, 3914 Wotan's Judgment, 3900 Monster Reincarnation, 3924-3930 the Crystal Beasts - proven
+  by extracting arabic_cards.zip back OUT of the APK: 1,974 entries, md5
+  f1a34b878414ff18a515bfec58d82e32. البيلد: 97015505.
+- 52 online state dot and profile toggle. البيلد: 97015505.
+- 0009 harness dead-script refusal. البيلد: 97015505.
+- the zz_pd plain-destruction cell. البيلد: 97015505.
+
+APPENDED, all measured tonight. Nothing here went into a build tonight; F is tomorrow's first item.
+
+### 1. The destruction patch is now F (HELD for tomorrow)
+dd-F-after-destroy-asks-tip, md5 6d038a5269c17854a8557dbca845db48, cut against 9cc2cce8, 174 lines.
+It fixes the two things that made E wrong: the queue append moved inside `cb_run`, so a DECLINED
+placement is never queued and nothing carries it out later, and the drain calls `mark_continuous_spell`
+after `set_st_from_pile`, with the source zone carried in the entry, so `set_st_from_pile` stays generic
+and `mark_continuous_spell` stays the only writer. Files out at custom_duel_ops.gd
+63135ac22844811dc2d4ca7238f0a1ff and duel_port_e.gd 0284e7d657caa2cc85492e81dbe2fb87.
+Measured on the COMMITTED cell first: zz_crystal_destroy.json (xvfb; it refuses headless as a declared
+prompt cell) 3/3 GREEN on pristine 9cc2cce8 and 3/3 GREEN on F - YES green with cspell_mask 1 and not in
+the GY, NO green with the card staying in the GY and no bit set, CONTROL green. 3137 on the same tree:
+zz_sub8 3/3 (POS, CONTROL, CONDITION NEG), zz_pd green, zz_bt 4/4 on the battle arm. Red-before on
+pristine in the same session: 3137 POS RED, Crystal Beast YES and NO RED, the three controls green.
+D, D2 and E are all dead. zz_sub3 (nine-cell union battle substitution) NOT yet re-run on F, and F does
+not ship until it is.
+WHY E WAS REJECTED, kept because the shape will recur: E turned zz_crystal_destroy.json from 3/3 GREEN
+to 2 FAILED on the committed fixture - reproduced twice, one variable (only the two duel files changed),
+back to GREEN when reverted. The lane's green was on its own untracked zz_cb.json; same card, different
+file. Two lanes can measure the same card in different files and disagree, so the file that decides is
+the COMMITTED one, because that is the one the next reader will run.
+
+### 2. The end-of-cell pump eats the last declared answer, and frames are not the lever
+Six budgets from 120 to 3200 frames all flag identically, and the control - one answer, one window -
+flags too. The cause is a SECOND budget: `answer_tail_frames`, default 120, at duel_harness.gd:11451,
+which caps the step's own extension before it hands the cell to the pump. One test settles it tomorrow:
+frames held at 240, `answer_tail_frames` at 600.
+
+### 3. Three run-configuration traps, all the same shape: a working thing looks broken
+(a) A fresh worktree with no import cache spends every run building the class cache, and the log carries
+a repeating SCRIPT ERROR from autoload/platform_input.gd:155 - not just the banner - so "no SCRIPT ERROR"
+is the wrong distinguishing line for that case. (b) `frames` and `answer_tail_frames` are two different
+budgets. (c) A fixture whose cell names say joey must run with `--game=joey`: wedju_2680_millennium.json
+returns REFUSED R-GA on all three cells INCLUDING the control on the default engine, and green on joey.
+Measured twice, by two lanes.
+
+### 4. Five gap entries queued for the instrument lane
+Applying in order on top of 7673eb1d: harness-witness-resolved, witness, check-only,
+setup-placement-and-dead-script (5a272ae6b45a141351bae8087213b6fd), record-cell-is-not-a-claim
+(f080683c62788e953d0806e2190b8fd8). The setup rule has its worked example inside one file:
+group_a_2697_stats.json activates 2697 from the hand and measures a delta, then places it in zone 10 in
+its third cell where it cannot measure at all.
+
+### 5. A third dead-op class
+`banish` (2 steps in field_2577_prot), `setlang` and `cname` (2 each in nm_limiter) appear in no
+dispatcher. 56 ops in use, 56 handled, three not. The harness printed `UNKNOWN STEP OP 'banish'` itself.
+
+### 6. The opponent now plays on the real client
+p1's seat accepts real pointer input and the engine resolves both a set and a summon - P1 field {5: 1043}
+in one run, {0: 1110} in another, engine waiting again straight after. Two probe faults fixed: a missing
+Input.warp_mouse on the park frames, and pressing at a fixed frame instead of holding until
+_waiting_for_player().
+
+### 7. core_regression: 0 RED of 33
+After four fixture repairs, all four REDs having been cells that never answered the card's own prompt.
+And a harness rule that now governs static expects: a static expect is refused unless a mutation twin on
+the same board went RED earlier in the same file - "no mutant, no green" at duel_harness.gd:3168.
+
+### 8. Field spells: the corpus finding, not a card finding
+33 files, ~102 cells, and ZERO OF SIXTEEN CARDS MEASURED WORKING END TO END. Every red so far resolved
+to a stale cell, a dead op or an engine-answered window; no red has found a card defect. That is the
+sentence this census earns.
+
+### 9. His correction on the God display, 21:02 on voice
+Slifer shows X000/X000 (hand cards x 1000), Ra shows a question mark (depends on LP paid), Obelisk shows
+4000/4000 and is the only one of the three that does. Turning 0/0 into 4000/4000 for all three was wrong,
+and this supersedes the 0/0 work: the three Gods do NOT share one display rule.
