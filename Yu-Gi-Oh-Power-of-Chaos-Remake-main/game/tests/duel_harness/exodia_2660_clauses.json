@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "name": "E2660-2 clause 2: in damage calculation against a 2400 attacker, 2660 gains ATK equal to its controller's LP",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "damage_calc",
+    "p": 0,
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 7000
+   },
+   "note": "Printed (2): once per turn, if this card battles, during damage calculation: gain ATK equal to your LP. 2660 is printed 0 ATK. The controller's LP at the window is 7000, not 8000, because the card's own printed (5) standby clause has already taken its 1000 by the time the window opens (the setup line reads lp=7000 before the act). The window reads 7000, which is exactly the LP at that moment. Measured WITHOUT primitive1_damage_window - that patch was not in this lane's hands, so this is 8c96dedc as it stands."
+  }
+ ]
+}
