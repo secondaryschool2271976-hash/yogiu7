@@ -1846,6 +1846,24 @@ one function was doing both. Fixed 2026-12-11: `press_zone` and `hover_zone` now
 and land on the card. The card menu still does not open from a press there, so this was one fault
 and not the whole story - which is the point of recording it rather than closing the question.
 
+## 37. Two ways a run tells you nothing: a load failure that looks like a spin, and an act that never commits the damage
+
+### An import check is not a parse check
+
+A harness script that read a variable declared 479 lines BELOW the handler did not parse at all. `--headless --import`
+reported no error, because it ran against the cached copy, and the run that followed printed nothing. A run that prints
+nothing is a LOAD FAILURE before it is anything else: not a spin, not a hang, not a silent pass. The hour spent
+diagnosing a "stall" was spent on a script that never loaded.
+
+### damage_calc runs the calculation hook and does not commit battle damage
+
+Measured 2026-12-11 on the 2720/2737 pair: a real `damage_calc` act with a 3000 ATK attacker and a 300 DEF defender left
+the defender's controller at 8000 LP, so neither the gain the card should have produced nor the battle damage landed. The
+same act on the 2737 arm read 7500, which was the 500 LP the defending Fiend's own upkeep took, and no battle damage at
+all. A cell that uses `damage_calc` and asserts an LP value is therefore asserting something the act never produces, and
+one that asserts only ATK is asserting the hook ran, which is all that act proves. To measure damage, drive a real
+attack: arm the card, two `next_turn` steps so it is the opponent's turn, then the attack step.
+
 ## Traps worth their own line
 
 **`deck_only` is the pile the opening deal draws from.** A cell that declares `deck_only: [[2555, 2555], []]` and then
