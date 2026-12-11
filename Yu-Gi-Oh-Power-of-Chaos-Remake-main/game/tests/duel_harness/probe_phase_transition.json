@@ -1,8 +1,86 @@
-{"scenarios": [
- {"name": "PROBE auto_turn: does the engine pass through a real phase transition (End -> next turn Standby)?", "record_only": true, "record_reason": "diagnostic for the phase transition ask from three lanes",
-  "hand": [[], []], "field": [[{"card": 40, "zone": 0, "c": 0}], []], "first": 0,
-  "act": {"kind": "auto_turn", "p": 0, "tp": 1, "turns": 2, "frames": 400}},
- {"name": "PROBE end_phase_tick: what phase byte does it leave, and does the turn advance?", "record_only": true, "record_reason": "MEASURED 2026-12-11 on harness ac5e70ce (pack card_id.bin 00129527721aa4f71e1d8e5e519029f9): end_phase_tick runs the End Phase hooks with the game in M1 and LEAVES it in M1 - phase byte 2 before and after, turn unchanged, depth 0 - so the act named end_phase_tick does NOT perform an end-phase transition. Its sibling auto_turn does: phases_seen=[2,5,0,1], turn 1 -> 2, opponent draws at the Standby. THIS RECORDS A DEFECT, it does not pin a behaviour: any green on an end_phase_tick cell is a green about hooks called in the wrong phase. The pin needs a reader (expect_phase, mirroring expect_baseline_atk at duel_harness.gd:6738) and belongs in a batched instrument change, not a solo re-pin.",
-  "hand": [[], []], "field": [[{"card": 40, "zone": 0, "c": 0}], []], "first": 0,
-  "act": {"kind": "end_phase_tick", "p": 0, "turn_p": 0, "frames": 60}}
-]}
+{
+ "scenarios": [
+  {
+   "name": "PROBE auto_turn: does the engine pass through a real phase transition (End -> next turn Standby)?",
+   "record_only": true,
+   "record_reason": "diagnostic for the phase transition ask from three lanes",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "tp": 1,
+    "turns": 2,
+    "frames": 400
+   }
+  },
+  {
+   "name": "PROBE end_phase_tick: what phase byte does it leave, and does the turn advance?",
+   "record_only": true,
+   "record_reason": "MEASURED 2026-12-11 on harness ac5e70ce (pack card_id.bin 00129527721aa4f71e1d8e5e519029f9): end_phase_tick runs the End Phase hooks with the game in M1 and LEAVES it in M1 - phase byte 2 before and after, turn unchanged, depth 0 - so the act named end_phase_tick does NOT perform an end-phase transition. Its sibling auto_turn does: phases_seen=[2,5,0,1], turn 1 -> 2, opponent draws at the Standby. THIS RECORDS A DEFECT, it does not pin a behaviour: any green on an end_phase_tick cell is a green about hooks called in the wrong phase. The pin needs a reader (expect_phase, mirroring expect_baseline_atk at duel_harness.gd:6738) and belongs in a batched instrument change, not a solo re-pin.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "turn_p": 0,
+    "frames": 60
+   }
+  },
+  {
+   "name": "PROBE end_phase_tick ENTERS the End Phase: the act drives the engine's own phase panel and expect_phase charges a failure if the phase is not EP",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "turn_p": 0,
+    "frames": 60,
+    "enter_frames": 600,
+    "expect_phase": "EP"
+   },
+   "expect": {
+    "p0.field.0": 40
+   }
+  }
+ ]
+}
