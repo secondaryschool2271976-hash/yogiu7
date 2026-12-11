@@ -41,15 +41,7 @@
       "op": "hand_activate",
       "card": 3615,
       "frames": 160,
-      "dlg_ans": 1,
-      "picks": [
-       {
-        "p": 0,
-        "loc": 0,
-        "z": 0,
-        "at": 20
-       }
-      ]
+      "dlg_ans": 1
      },
      {
       "op": "attack",
@@ -166,14 +158,6 @@
       "card": 3615,
       "frames": 160,
       "dlg_ans": 1,
-      "picks": [
-       {
-        "p": 0,
-        "loc": 0,
-        "z": 0,
-        "at": 20
-       }
-      ],
       "expect": {
        "p0.atk.0": 1500
       }
