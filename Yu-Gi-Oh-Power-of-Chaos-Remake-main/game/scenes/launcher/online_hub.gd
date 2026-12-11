@@ -4398,7 +4398,9 @@ func _live_row(m: Variant) -> Control:
 	names.add_theme_color_override("font_color", Color(0.95, 0.90, 0.72))
 	v.add_child(names)
 	var meta := Label.new()
-	meta.text = "%s · %s · %s" % [_game_name(str(d.get("game", ""))), str(d.get("pool", "")), _format_match_time(int(d.get("startedAt", 0)) / 1000)]
+	# The pool is a wire word ("competitive" / "sandbox"). Printing it raw put an English word inside
+	# an otherwise Arabic line; Online.pool_label is the same translation the rest of the hub uses.
+	meta.text = "%s · %s · %s" % [_game_name(str(d.get("game", ""))), Online.pool_label(str(d.get("pool", ""))), _format_match_time(int(d.get("startedAt", 0)) / 1000)]
 	meta.add_theme_font_size_override("font_size", 12)
 	meta.add_theme_color_override("font_color", Color(0.72, 0.78, 0.80))
 	v.add_child(meta)
