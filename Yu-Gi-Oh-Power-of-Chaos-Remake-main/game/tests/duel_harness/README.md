@@ -1180,15 +1180,13 @@ against a literal array, so all three shapes land in IDS if the card is claimed 
 any of them. 3618 is at custom_effects_monsters_2.gd:88. A grep finds shape (c) and the branch for shape (b) but never the
 lambda inside it, which is how :4484 was nearly missed - a grep plus a read of the hook that matched is what found it in the
 end, and the table is what makes that read cheap.
-THE UNION HAS EXACTLY ONE HOLE TODAY, AND IT IS CARD 966. Flute of Summoning Dragon is in NO aggregated table at all; the
-only thing that claims it is `JoeyFlute.handles` (duel/joey/joey_flute.gd:10,14-15, `return (cid & 0xffff) == CARD` with
-`CARD := 966`), which `CustomCardEffects.handles` does not consult. So a NOHANDLER claim about 966 would be a FALSE NEGATIVE:
-the table says unhandled and the code handles it. The other unaggregated table, `CustomOjama.handles` (custom_ojama.gd:28),
-is theoretical for every card it names - 3179 Ojama King and 3180 Ojama Knight are in monsters_2's IDS (:66) and 3181 Ojama
-Match is in the spells' IDS, so all three are double-claimed. Proved by enumerating both tables against the union rather than
-assumed, and the corpus adds 966 to its NOHANDLER union rather than refusing to assert about it. Rows built by id grep alone may be
-predicates nobody found rather than code that does not exist; the retired HERO census number and the "no arm" rows are
-the ones to re-read with this in mind.
+THE UNION HAS ONE CARD IT DOES NOT COVER - 966 Flute of Summoning Dragon, claimed only by `JoeyFlute.handles`
+(duel/joey/joey_flute.gd:10,14-15) - AND THE INSTRUMENT DETECTS THAT. `_nohandler_claim` (duel_harness.gd:15079)
+computes the blind spot BEFORE it consults the union: it tests `CustomOjama.handles(cid)` (custom_ojama.gd:28) and then
+`JoeyFlute.handles(cid)`, and if either matches it takes a named blind-spot branch that ASSERTS NOTHING. So an uncovered
+card reads as SILENT, never as unhandled, and no cell can read green on it. The three Ojama cards are double-claimed -
+3179 and 3180 in monsters_2's IDS (:66), 3181 in the spells' - and need nothing. The lesson is the distinction, not the
+defect: the union is not complete, the instrument knows it is not complete, and "silent" is not "unhandled".
 
 ## act kind "ids_census": a dispatch case with no IDS entry is a dead card
 

@@ -432,3 +432,34 @@ than by reading the code: with the credit increment forced in the wrong-window b
 control cell stayed `+0` - so both fields are wired to the counters, not to a constant. Re-run on the landed tree
 without the mutant, `zz_anki_3248_direct.json` prints `wrong_window+1 credit_still_open+0` on the claim cell and
 `wrong_window=1 credit_still_open=0` in the census, which is the same wiring measured on the tree itself.
+
+## 27. Setup enters a phase before the act, so an effect whose window is the FIRST entry into that phase is unmeasurable - and the instrument refuses it rather than passing it
+
+READS: the board at the first step of the act, and the `== CELL` verdict.
+CLAIMED: "this cell measured what card 731 does when its trigger fires."
+GAP: `apply_scenario` is followed by `_idle(duel, 4000)` (duel_harness.gd:4122, and a second at :4294 after the pile
+work), and those are the engine's own frames: it enters and leaves the Standby phase inside them. So an effect whose
+window is THE FIRST ENTRY INTO A PHASE DURING SETUP has already resolved before the act begins. Measured by the FLIP
+lane, 2026-12-11, on 731: the field read `{}` with the card already in the graveyard at the first step.
+THE LINE NUMBERS WERE CORRECTED AT LANDING, and the correction came from a check that FAILED rather than from a re-read:
+the lane cited :4111 and :4283 from a tree where an insertion above both had already moved them; at this tip they are
+:4122 and :4294, both verified here, and `field-entry-lost-at-setup-s` is the string `_guard_raise(...)` prints (:4346).
+THE CONDITION IS NARROW AND IT IS WRITTEN IN THE HARNESS: the scenario setup runs ONE Standby pass before the act, so a
+standby cell's expected value is (base + setup pass) + one pass per `standby_tick`. An effect that COUNTS passes is
+therefore measurable - the lane measured 82's per-Standby growth (1800 -> 2000) by counting, with a control, on the same
+board family - and only an effect that depends on the FIRST entry is not. One confirmed member: 731. The same lane's
+2898, 3059, 3065, 265, 2967, 170, 3069, 82's flip half and 540's seven routes all run through acts that never depend on
+the first entry.
+IT IS DETECTABLE, NOT SILENT: the guard `field-entry-lost-at-setup-s` refuses the cell by name, so this gap cannot
+produce a pass - it produces a refusal with a reason. That is why the honest end state is "unmeasurable without a
+hold-at-act flag, detectable, and rare" rather than an open row.
+FEASIBILITY, answered: a bounded-idle key is one line at each call site, `sc.get("setup_idle_frames", 4000)`, and it
+does NOT fix the class - it turns one missing capability into a per-cell frame number no author can derive, because the
+distance between a readable board and the first phase entry is a property of the engine's frame schedule on that board,
+not of the card. A cell that guesses it may be measuring a moment it does not name. The class-level fix needs the engine
+to expose a stop at a phase boundary, which this harness has no route to today.
+IF THE LIST GROWS, THE SEARCH IS: "act kind whose effect runs on a phase the setup pass enters". Nobody has run it. The
+list is one deep by inspection, not by exhaustion, and it should be read that way.
+THIS ENTRY GOT SMALLER WHEN IT WAS CHECKED, and that is worth recording rather than tidying away: its first cut called
+the gap a class of unmeasurable cards, the check found one confirmed member, and a gap entry that shrinks under
+inspection is the kind that makes the rest of this file credible.
