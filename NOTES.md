@@ -2517,3 +2517,64 @@ Also: a number nobody else can reproduce is worse than no number. The deadcards 
 two people as "0 of 9 executed with 24 rejection lines" and "9 rejected cells with 39 matching lines";
 the cell count agrees, the line counts were different greps. The cell count is the number that goes in
 the record and the line count is dropped.
+
+## 11.122 Hourly log pass, 20:00
+
+STRUCK AS SHIPPED, one line each, detail dropped:
+- ATK/DEF strip over the description text - shipped as 2dad70e9 in the 3d72dd50 build.
+- The card-list scroll step - shipped one build earlier, in 97008577.
+
+APPENDED, tonight. Each is either measured or explicitly held; nothing in this list was pushed.
+
+### 1. Kaiba phase plate, dead strip (HELD)
+The hit column sat 13 px right and 20 px below the plate the duel draws, with a different step and a
+smaller mask cell: the draw uses PHASE_ORIGIN + (0, PHASE_STEP*k) at normal_duel.gd:1257, the kaiba hit
+test used `_ph_pos` from the pack's phase.txt. A press in the left strip x 207..219 and the top strip
+y 49..68 did nothing. Fixed in phase_hit_rect (md5 3972601cf2389d6305fb7085b10ace89) by testing the drawn
+rect and sampling the mask scaled into it - one source of geometry, viewer untouched. Before/after hover
+map: every cell gained exactly the drawn rect's strips and nothing outside became hittable. NOT PUSHED.
+
+### 2. Kaiba phase plate, the one-step-early click
+A real centre press is read at the pump step: at step 4 it becomes command 0x55 and the phase advances in
+five frames (10 runs); at step 0 it becomes 0x92, a zone-flag write, and the phase freezes (7 runs).
+Identical pointer, identical press, the pump step the only variable. The routing patch
+(md5 545fc139749d7c617358ed227bba195e) is aimed at it and is UNVERIFIED - four arms still owed. This is
+the defect behind "the phase plate sometimes does not respond", and it is separate from the dead strip.
+
+### 3. Sphere Mode 2503 pays its tribute and nothing arrives (HELD)
+custom_effects_monsters_1.gd:1064 tributes, finds Ra, calls special_summon_from_pile with
+ignore_conditions defaulted false, and can_special_summon refuses 2501 at :198 because Ra's own text says
+it cannot be special summoned - correct in general, wrong here, because 2503's text says the summon
+ignores its summoning conditions. One-argument fix at :1074, precedent already in the tree at :2983 where
+2504 Immortal Phoenix does exactly this and was measured on 2026-12-10. Cell, doc and both fixtures are in
+/downloads. NOT PUSHED.
+
+### 4. Online startup prompt, "No" does not stick
+The overlap half was already fixed in the tree at 02:25 (8c6db374) - the prompt is raised by the launcher
+and the sign-in only after Yes, so they cannot stack. The half that was real: the decision had two homes
+and the save path copied the wrong way (launcher_settings.gd:137 copies FROM Online before writing), so
+the answer was erased by the next save and the question returned every launch. Fixed in
+51b-online-answer-asked-once (md5 def405d5797296ea7b25ad25ecef1a34) with four measured runs: No sticks,
+survives restart, changeable from settings without a restart.
+STATE HERE, so nobody mis-reads the queue: 50c ALREADY LANDED as dde61f70 earlier tonight, before this
+pass. 51b supersedes it; when 51b lands it replaces that work rather than sitting beside it, and 50c goes
+nowhere further in the meantime.
+
+### 5. Instrument, four rules landed tonight (all at 7673eb1d unless noted)
+Entry 27 on the setup pass entering a phase before the act; the R-AA reading rule; the attack-window
+answers rule with the list consumed in order across the whole cell; the predicate-three-shapes rule naming
+CustomCardEffects.handles as the sound method. Plus entry 25 with its two corrections. Plus the killed-run
+rule (md5 439004adbf3bb49940219de5c5569483) - no `== CELLS` line means the run did not finish, count RUNs
+against CELLs, and a quoted number carries its outer timeout. THAT PATCH HAS NOT ARRIVED in /downloads as
+of 20:00; the rule is recorded here from main's description and is not yet in the README.
+
+### 6. The NOHANDLER blind spot is closed as a count
+One card the union does not cover - 966 Flute of Summoning Dragon, claimed only by JoeyFlute.handles - and
+the instrument already detects it and asserts nothing rather than reporting unhandled. Three Ojama cards
+are double-claimed and need nothing. Zero rows were wrong.
+
+### 7. Hane-Hane 540 measured
+Six of six GREEN, 86.9s, at e81bc061 / harness md5 361faf50: native flip naming monster 7 twice,
+flip-summon naming 7 twice, row 1 sending Hane-Hane to hand with 7 staying, and 601 Penguin Soldier
+sending 7 to hand. A measured card, not an unmeasurable one - and the "row 1 hangs" report before it was
+a run killed by a 75s timeout on an 87s file.
