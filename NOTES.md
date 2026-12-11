@@ -2171,3 +2171,18 @@ CELL2 = زون تانية، CELL3 = تنشيط من pile (`z=11`)، CELL4 = لا
 **طفرة متعمدة (الإثبات إن التأكيدات بتحمر):** في `_on_online_launch_choice` اتغير سطر واحد لـ`Online.play_online_this_session = not will_play_online`، فطلع **5 PASS و2 FAIL** (rc=1) على سؤالين الإجابة بالظبط: "pressing لا leaves session answer false -> true" و"pressing نعم leaves session answer true -> false". اترجع بـ`git checkout` والشجرة نضيفة. يعني التأكيد مش بيعّدي لوحده.
 
 **الإجمالي فوق `43118d23` بقى 43 كوميت، 15 منهم كود لعبة** (8 قبل السلسلة + 7 فيها)، والباقي هارنس وفيكستشرات وتيستات وNOTES. القرار إن ده يتدفع ولا لأ قرار صاحبه.
+
+## 11.113 ليلة 2026-12-11 02:40: شرط 3688 الأول — القياس اتعاد على التيب المحلي، **ومش على شجرة مشحونة**
+
+**الباتش:** `hero3688_clause1_027255b1`، md5 `027255b148ac07bdb39249b3e9d70a74` (203 سطر، 4 ملفات). البدائية اللي بينادي عليها موجودة قبله: `duel/core/custom_fusion_extra.gd` = `4e2152e8fe060b8ca2480d9d98d9ea6c`. `git apply --check -p1` **rc=0** من غير fuzz، و`--reverse --check` **rc=1** (جديد). الكوميت **`5403e2f4`**، لوحده، والفيكستشرين الجداد معاه.
+
+**البلوبات المطبّقة = اللي القياس اتعمل عليها بالحرف:** `custom_effects_monsters_2.gd` `f1f39b74d2ff3b06b6a31ac05451b3f7`، `extra_card_effects.gd` `87aafc056bbe0c8533a7d53fe1d9c191`. الفيكستشرين: `hero3688_clause1_native.json` و`hero3688_clause1_falsifier.json`.
+
+**القياس (هارنس `ac5e70ce` @18,377، display X11، التيب المحلي `5403e2f4`):**
+- **native: GREEN asserted+2.** آخر سطر `f61`: `field={ 0: "3688@3000", 1: "3666@2400" }` و`fusion=[]` — يعني 3666 خرج من الإكسترا ديك بالاستدعاء. `ANSWERS windows=4 credited_dlg=4`.
+- **falsifier: GREEN asserted+2.** آخر سطر `f61`: `field={ 0: "3688@3000" }` بس، و`fusion=[3666]` — 3666 لسه في الإكسترا ديك، يعني مفيش استدعاء مخترع.
+- عدادات التريلر في الاتنين: `unconsumed_decl=0 decl_unused=0 pump_at_end=0 guards=0 guards_charged=0 auto_answered=0 failure_events=0`.
+
+**حاجة مش هعدّيها على إنها نضيفة:** سطر ANSWERS في الخليتين بينتهي بماركر `DECLARED AND NEVER READ` مع إن `declared_answers=0` و`credited_dlg=4`. ده مسار إعلان الخطوة (`dlg_ans`) زي زوج 3280 في 11.109، مش مصفوفة `answers` على مستوى السيناريو. مش انحدار، بس الماركر نفسه محتاج يتشال أو يتظبط عشان ما يبقاش ضوضاء في كل خلية خطوات.
+
+**الخضراوات دي مش حقيقة عن `release/1.4.1`.** الفرع على origin لسه `43118d23` ومفيهوش ولا واحدة من الحاجات دي (لا البدائية ولا الشرط الأول ولا السلسلة اللي قبلها). القياس على تيب محلي مش مدفوع، وأي حكم على الشحنة محتاج الرن يتكرر بعد الدفع.
