@@ -248,6 +248,26 @@ static func device_card_count() -> int:
 
 ## Explicit move of the signed-out device collection into the account that is signed in now.
 ## Returns how many cards were added. The caller saves and syncs.
+## Copies added by the last merge_device_into_current(). The row that offers the move counts copies,
+## so the confirmation has to count copies too: a player watching 60 become 20 reads that as a loss.
+static var last_adopt_copies := 0
+
+
+## The parked device profile's online deck, empty when it has none. Read-only: the caller decides
+## whether it may be carried across, and this function never writes anything.
+static func device_online_deck() -> Dictionary:
+	var dir := _profile_dir(DEVICE_KEY)
+	if dir == "" or not FileAccess.file_exists(dir.path_join(SAVE_FILE)):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(SAVE_FILE)))
+	if not (parsed is Dictionary):
+		return {}
+	var od: Variant = (parsed as Dictionary).get("online_deck", {})
+	if not (od is Dictionary):
+		return {}
+	return od as Dictionary
+
+
 static func merge_device_into_current() -> int:
 	var dir := _profile_dir(DEVICE_KEY)
 	if dir == "" or not is_instance_valid(SaveData) or SaveData.data.is_empty():
@@ -259,13 +279,16 @@ static func merge_device_into_current() -> int:
 	if not (col is Dictionary):
 		return 0
 	var added := 0
+	last_adopt_copies = 0
 	for key: Variant in (col as Dictionary).keys():
 		var id := int(str(key))
 		var copies := int((col as Dictionary)[key])
 		if id < 1 or copies < 1:
 			continue
 		if SaveData.card_count(id) < copies:
-			SaveData.add_card(id, copies - SaveData.card_count(id))
+			var gain: int = copies - SaveData.card_count(id)
+			SaveData.add_card(id, gain)
+			last_adopt_copies += gain
 			added += 1
 	return added
 

@@ -293,6 +293,7 @@ func _t(key: String) -> String:
 			"parked_cards": return "على الجهاز ده %d بطاقة من ملفك القديم — مش ضايعة، تقدر تنقلها لحسابك."
 			"parked_move": return "انقلها لحسابي"
 			"parked_moved": return "تم نقل %d بطاقة"
+			"parked_moved_deck": return "تم نقل %d بطاقة مع ديك الأونلاين"
 			"parked_none": return "مفيش بطاقات على الجهاز"
 			"record_stub": return "نموذج للشكل — محتاج سجل مباريات من السيرفر"
 			"copy_collection": return "انسخ دكه"
@@ -497,6 +498,7 @@ func _t(key: String) -> String:
 			"parked_cards": return "En este dispositivo hay %d cartas de tu perfil anterior. No se han perdido: puedes moverlas."
 			"parked_move": return "Moverlas a mi cuenta"
 			"parked_moved": return "%d cartas movidas"
+			"parked_moved_deck": return "%d cartas movidas, con el mazo online"
 			"parked_none": return "No hay cartas en el dispositivo"
 			"record_stub": return "Muestra: falta el historial del servidor"
 			"copy_collection": return "Copiar su mazo"
@@ -700,6 +702,7 @@ func _t(key: String) -> String:
 		"parked_cards": return "This device holds %d cards from your earlier profile. Nothing is lost: you can move them into this account."
 		"parked_move": return "Move them into my account"
 		"parked_moved": return "Moved %d cards"
+		"parked_moved_deck": return "Moved %d cards, with your online deck"
 		"parked_none": return "No cards on this device"
 		"record_stub": return "Sample shape: needs the server match log"
 		"copy_collection": return "Copy their deck"
@@ -4759,9 +4762,20 @@ func _on_move_device_cards() -> void:
 	if added <= 0:
 		_set_hub_status(_t("parked_none"))
 		return
+	# The deck follows the collection, on the rule the cloud merge already uses for an arriving deck:
+	# only into an EMPTY account deck, never over one, and never merged with one. If the account has a
+	# deck of its own it stays his, and the line says the collection moved and the deck did not.
+	var carried := false
+	if SaveData.online_deck_main_count() == 0:
+		var parked_deck: Dictionary = AccountSwitcher.device_online_deck()
+		var main_val: Variant = parked_deck.get("main", [])
+		if main_val is Array and (main_val as Array).size() > 0:
+			SaveData.set_online_deck(parked_deck)
+			carried = true
 	SaveData.save()
 	_device_cards_adopted = true
-	_set_hub_status(_t("parked_moved") % added)
+	var moved_copies: int = AccountSwitcher.last_adopt_copies
+	_set_hub_status((_t("parked_moved_deck") if carried else _t("parked_moved")) % moved_copies)
 	Online.sync_collection_now()
 	_switch_tab("profile")
 
