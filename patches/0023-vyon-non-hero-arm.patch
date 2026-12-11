@@ -1,0 +1,68 @@
+From 050eb5cd8ee453e5310d5f00efc5dc21cedbf698 Mon Sep 17 00:00:00 2001
+From: census lane <lane@local>
+Date: Fri, 11 Dec 2026 18:16:19 +0200
+Subject: [PATCH] cards: the non-HERO arm for Vyon 3612 - a Red-Eyes in the GY
+ is refused, so the green separates the HERO lookup from 'any monster would
+ do'
+
+---
+ .../tests/duel_harness/hero_vyon_second.json  | 42 +++++++++++++++++++
+ 1 file changed, 42 insertions(+)
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_vyon_second.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_vyon_second.json
+index 31eea55c..3a1538fb 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_vyon_second.json
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_vyon_second.json
+@@ -80,6 +80,48 @@
+     "p0.banish.has:2556": true,
+     "p0.hand.has:1003": true
+    }
++  },
++  {
++   "name": "HP-8N MUST-FAIL: the same activation with a NON-HERO monster (81 Red-Eyes) in the GY - the effect must refuse",
++   "field": [
++    [
++     {
++      "card": 3612,
++      "zone": 0,
++      "c": 0
++     }
++    ],
++    []
++   ],
++   "grave": [
++    [
++     81
++    ],
++    []
++   ],
++   "deck_top": [
++    [
++     1003
++    ],
++    []
++   ],
++   "act": {
++    "kind": "st_native",
++    "p": 0,
++    "steps": [
++     {
++      "op": "activate_field",
++      "z": 0,
++      "frames": 300
++     }
++    ]
++   },
++   "expect": {
++    "p0.banish.has:81": true,
++    "p0.hand.has:1003": true
++   },
++   "expect_fail": true,
++   "note": "81 Red-Eyes Black Dragon is a monster, is not in any HERO list and is not 1003. The claim asserted here is the one that must NOT hold: if the effect banished a non-HERO and added Polymerization, this cell would pass and the lookup would be too wide. A red here is the pass."
+   }
+  ]
+ }
+\ No newline at end of file
+-- 
+2.34.1
+

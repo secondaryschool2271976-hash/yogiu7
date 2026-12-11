@@ -80,6 +80,48 @@
     "p0.banish.has:2556": true,
     "p0.hand.has:1003": true
    }
+  },
+  {
+   "name": "HP-8N MUST-FAIL: the same activation with a NON-HERO monster (81 Red-Eyes) in the GY - the effect must refuse",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate_field",
+      "z": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:81": true,
+    "p0.hand.has:1003": true
+   },
+   "expect_fail": true,
+   "note": "81 Red-Eyes Black Dragon is a monster, is not in any HERO list and is not 1003. The claim asserted here is the one that must NOT hold: if the effect banished a non-HERO and added Polymerization, this cell would pass and the lookup would be too wide. A red here is the pass."
   }
  ]
 }
