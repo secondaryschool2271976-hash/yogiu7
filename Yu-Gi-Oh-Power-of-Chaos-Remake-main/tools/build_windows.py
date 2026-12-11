@@ -178,8 +178,14 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
             from pocx.android_toolchain import bundle_source, digest
             android_release = json.loads((android/"ANDROID_RELEASE.json").read_text(encoding="utf-8"))
             android_apk = android/"PowerOfChaos-Android.apk"
-            if android_release.get("version") != release_version or digest(android_apk) != android_release.get("sha256"):
-                raise ValueError("El APK Android no corresponde a esta versión: " + str(android_release.get("version")))
+            # El APK declara su version con el sufijo de canal ("1.4.8-...-android"); este build usa la
+            # version sin sufijo ("v1.4.8"). Comparar las cadenas enteras no puede pasar nunca, en ningun
+            # ref: se compara el nucleo numerico, y la identidad del artefacto la sigue garantizando el
+            # digest del sha256 de la misma linea.
+            android_version = str(android_release.get("version", ""))
+            android_core = "v" + android_version.split("-")[0].lstrip("v")
+            if android_core != release_version or digest(android_apk) != android_release.get("sha256"):
+                raise ValueError("El APK Android no corresponde a esta versión: " + android_version)
             android_source = work/"android-source.zip"
             android_release["source_manifest_sha256"] = bundle_source(android/"source", android_source)
             android_info = work/"android-release.json"
