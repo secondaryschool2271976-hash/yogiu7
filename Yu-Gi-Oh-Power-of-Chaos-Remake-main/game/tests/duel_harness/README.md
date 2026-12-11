@@ -1928,6 +1928,17 @@ refusal. `help.txt` itself is not in this repo - it lives in the game's data.
 observable that means something is the help node's own `_shown` (`duel_help.gd:16`). That is the field the player's frame would be drawn from, and a probe reads it with no
 frame drawn, so a green here says the field was set, not that anything was seen.
 
+**7. An attack step opens the engine's own dialog, and a cell that does not credit that answer is refused, not measured.**
+Measured 2026-12-11 on 96403783 with harness 861a979e17959bf3c703c09e2499f1d0: the three attack arms of
+`zz_adusted_3218.json` (3218 Evil HERO Adusted Gold) each opened an engine dialog - msg 229 in the ATTACK CLAIM cell
+and msg 230 in the MUTANT-CONTROL and ATTACK REFUSED cells, literal `''` - and the harness answered it. All three came
+back `REFUSED [R-AA]` ("declared answers=0, consumed dlg=0 list=0") while the boards showed exactly the behaviour they
+were written for: the claim read p1.lp 6900 and p1.field.0 0, the refused arm read `attack expect_refused=true`,
+p1.lp 8000 and p1.field.0 2555. An attack arm with no verdict is therefore the instrument, not a card finding, and the
+ask is not the card's to move. The route that opens no dialog is the `canatk` reader (`duel_harness.gd:12750`) with a
+mutation control that goes RED: `zz_adusted_3218_atk.json` measures the same printed restriction that way, with no
+prompt and no declared answer.
+
 ## The allowance floor
 
 An allowance that can cover the harness's own statement that nothing was measured is an allowance with no floor.

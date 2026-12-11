@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "3218 ATTACK RESTRICTION WITNESS: the Fusion Monster is cleared out of p0 zone 1 in memory, so the same reader that must answer true on the set-up board answers false",
+   "note": "Mutation control, declared expect_fail because a control passes on a failure of its OWN checks. Board: 3218 in zone 0 with 3653 Evil HERO Inferno Wing (a Fusion) in zone 1, so can_attack(3218) is true and the cell's declared expect (true) holds. One memory write then clears zone 1 (address from duel_mem.gd: zone(p,z) = PLAYER 0xa11944 + p*0x0d54 + P_ZONES 0x18 + z*0x94; zone(0,0) reproduces as 10557788, the address the existing mutants write, and zone(0,1) is 10557936). With the Fusion gone the reader must answer false, the declared expect fails, and this cell is recorded as the mutation that went RED - which is what lets the static claim below count.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3653,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557936,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3218,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.canatk.0": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3218 ATTACK RESTRICTION reader: alone on p0's field with no Fusion Monster, can_attack(3218) is false",
+   "note": "Printed text (internal_id 3218): 'Cannot attack unless you control a Fusion Monster.' Reads the gate the engine itself consults, CustomCardEffects.can_attack, through the harness canatk reader (duel_harness.gd:12750), so no attack dialog opens and no engine answer is involved. Static by construction, witnessed by the WITNESS cell above: the same reader on a board with a Fusion Monster goes RED under the mutation that removes it.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3218,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.canatk.0": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3218 ATTACK RESTRICTION WITNESS: the Fusion Monster is cleared out of p0 zone 1 in memory, so the same reader that must answer true on the set-up board answers false"
+  }
+ ]
+}
