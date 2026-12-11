@@ -366,6 +366,19 @@ Two shapes that look like a claim and are not, both measured on 2026-12-09:
 - `expect_text` is read ONLY by the `battle_damage` branch. Declared on any other act it produces a guard, not a measurement: "expect_text declared but the branch that reads it never ran, so the claim was never evaluated (a declared claim that never runs is not a pass)". The guard is doing its job; the declaration is silently inapplicable outside that one branch, so "I declared the text and it went green" would be wrong.
 - The fix for an inapplicable assertion is to give the cell something that can actually change, not to declare a key that satisfies the instrument. The same lane moved its delta into the board so the claim became a card arriving or not arriving, and let the act's print ride along as the record: "SSPRIM pile 2555.0 ret=0" then "SSPRIM pile 3231.0 ret=-1" in the same cell, which proves the primitive runs before the refusal is measured.
 
+### A cell whose two candidate implementations give the same number measures neither (2026-12-11)
+
+The mutation step proves a green can go red. This is the other half: a cell can be able to go red and still not tell two different implementations apart, because the board it chose makes them agree. The rule is short. **If two candidate implementations of the same clause give the same number on the chosen board, the cell measures neither of them.**
+
+The instance that cost a card: 3296 Neos Wiseman's end-of-Damage-Step clause inflicts damage equal to the battled monster's ATK and gains LP equal to that monster's DEF. The cell that covered it used a 1000/1000 defender, so a code that read ATK for the heal and a code that read DEF gave the same 1000 and both went green. The defect sat behind that green. The cell now uses Mystical Elf 800/2000 and asserts both numbers separately, which excludes every wrong reading by value: heal off ATK lands on 8800, burn off DEF lands on 3800, heal equal to the damage dealt lands on 10200, and the card's own answer is 5000 / 10000 (2200 battle damage plus 800 burn, and 2000 LP).
+
+The same shape one level up, in a control rather than a card: a control cell that asserts only values the act does not change cannot go red, so it proves nothing. The harness says so itself ("the cell asserts the board it set up, not a change the act made") and refuses to count it unless the cell declares `allow_static_expect` and names a `static_expect_mutant` twin that went RED earlier in the same file. Two details worth having before writing one:
+
+- The twin must carry a `mutant` object with real memory writes. A twin that merely asserts a false value is absorbed by `expect_fail` and registers nothing (`duel_harness.gd:3021` registers a twin only when the cell has a `mutant`), so it cannot witness anything.
+- The control names its twin by exact string, so renaming a mutant silently un-witnesses its control.
+
+Read the address, do not derive it. Two writes in one sitting landed cleanly, printed a tidy before/after, and changed nothing: p1's LP written at 10561200, which is p1's MONSTER ZONE 0 (`pl(1)` 0xa12698 plus `P_ZONES` 0x18), and p0's grave slot 0 written at 10560052, four bytes before the array. The addresses that hold are the ones read out of the readers the assertions use: `pile_addr` (`duel_prims.gd:130`) gives loc 14 -> 0xa12238 + p*PS + i*4, and `DuelMem.pl(p) + P_LP` gives the LP word. A grave entry holds the card's PACK INDEX, not its printed id (`extra_cards.json`, field `index`), and `raw_id()` maps index to id.
+
 ## A TIMEOUT IS NOT A RED, AND A MISSING VERDICT IS NOT A FAILURE (2026-12-09)
 
 A per-file timeout is the absence of an ending, not a verdict. The harness already says so: a cell that blows
