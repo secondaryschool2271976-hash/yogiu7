@@ -12,17 +12,17 @@
    "field": [
     [],
     [
-     165
+     {"card": 165, "zone": 0}
     ]
    ],
-   "act": [
+   "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
      "op": "destroy",
      "p": 1,
      "z": 0
     }
-   ],
+   ]},
    "expect": {
     "p1.banish.count": 1,
     "p1.grave.count": 0
@@ -40,10 +40,10 @@
    "field": [
     [],
     [
-     3310
+     {"card": 3310, "zone": 0}
     ]
    ],
-   "act": [
+   "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
      "op": "next_turn",
@@ -64,7 +64,7 @@
      "z": 0,
      "dz": 0
     }
-   ],
+   ]},
    "expect": {
     "p0.lp": 8000
    }
@@ -80,17 +80,17 @@
    ],
    "field": [
     [
-     726
+     {"card": 726, "zone": 0}
     ],
     []
    ],
-   "act": [
+   "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
      "op": "direct_attack",
      "p": 0
     }
-   ],
+   ]},
    "expect": {
     "p1.lp": 8000
    }
@@ -104,13 +104,12 @@
    ],
    "field": [
     [
-     735
+     {"card": 735, "zone": 0}
     ],
     [
-     3310
+     {"card": 3310, "zone": 0}
     ]
    ],
-   "act": [],
    "expect": {
     "p0.field.count": 1
    }
@@ -128,7 +127,6 @@
     [],
     []
    ],
-   "act": [],
    "expect": {
     "p0.hand.count": 6
    }
@@ -144,14 +142,14 @@
    ],
    "field": [
     [
-     1124,
-     165
+     {"card": 1124, "zone": 0},
+     {"card": 165, "zone": 1}
     ],
     [
-     165
+     {"card": 165, "zone": 0}
     ]
    ],
-   "act": [
+   "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
      "op": "core_summon",
@@ -159,7 +157,7 @@
      "card": 165,
      "action": 0
     }
-   ],
+   ]},
    "expect": {
     "p0.grave.count": 1
    }
@@ -173,18 +171,18 @@
    ],
    "field": [
     [
-     82,
-     98
+     {"card": 82, "zone": 0},
+     {"card": 98, "zone": 1}
     ],
     []
    ],
-   "act": [
+   "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
      "op": "end_phase",
      "p": 0
     }
-   ],
+   ]},
    "expect": {
     "p0.atk.1": 1900
    }
@@ -198,13 +196,13 @@
    ],
    "field": [
     [
-     113
+     {"card": 113, "zone": 0}
     ],
     [
-     165
+     {"card": 165, "zone": 0}
     ]
    ],
-   "act": [
+   "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
      "op": "attack",
@@ -212,7 +210,7 @@
      "z": 0,
      "dz": 0
     }
-   ],
+   ]},
    "expect": {
     "p1.hand.count": 4
    }
@@ -228,11 +226,11 @@
    ],
    "field": [
     [
-     165
+     {"card": 165, "zone": 0}
     ],
     []
    ],
-   "act": [
+   "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
      "op": "core_summon",
@@ -240,7 +238,7 @@
      "card": 165,
      "action": 0
     }
-   ],
+   ]},
    "expect": {
     "p0.lp": 8500
    }

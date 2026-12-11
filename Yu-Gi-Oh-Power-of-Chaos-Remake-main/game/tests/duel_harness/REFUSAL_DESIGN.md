@@ -1,11 +1,28 @@
 # Refusal design: cells that cannot fail, refused instead of passed
 
+## RUN FORM, BEFORE ANY NUMBER ON THIS PAGE
+
+`--preflight=res://tests/duel_harness` MUST run under a display:
+
+    xvfb-run -a godot --path game res://tests/duel_harness/duel_harness.tscn -- --preflight=res://tests/duel_harness
+
+In `--headless` every prompt-bearing fixture is refused ("HEADLESS PROMPT CELL (file refused, nothing ran)"), the
+run exits 2, and it exits BEFORE the PF25/PF21 headers print - so a headless preflight reports ZERO warnings and
+looks clean. A green from a run that never ran is the exact class this lane exists to kill, so a preflight number
+quoted without its display mode is not a number. Measured 2026-12-11 at harness md5 361faf50, 19,023 lines, tree
+e81bc061: under xvfb the same corpus yields 314 W05 pairs / 120 files and 87 PF25 pairs / 58 files; headless yields
+no header at all.
+
 Status: design only, not built. Additive, off by default, one flag
 (`--refuse-unanswerable`). Nothing in this page changes a verdict unless the flag is
-passed. PF26 and PF27 are untouched; PF25 does not exist in this tree.
+passed. PF26 and PF27 are untouched. PF25 DOES exist in this tree now - it landed as commit 51eeeb737 ("harness:
+PF25, a warning for the zone and pile keys PF21 cannot attribute") and prints its own header; the line that stood
+here said it did not exist, which was true before that commit and false at this tip.
 
-Instrument: harness md5 33ebfc16b9450625255bc5cd84bf14ed (14,331 lines), tree
-corpus-843 at 1f888068.
+Instrument this page was written against: harness md5 33ebfc16b9450625255bc5cd84bf14ed (14,331 lines), tree
+corpus-843 at 1f888068. THAT MD5 IS WITHDRAWN - it was a post-series state with no verified base, and it is kept
+here as history, not as a quotable instrument. The current one at the time of this edit is md5 361faf50 /
+19,023 lines at tree e81bc061.
 
 ## What a refusal may NOT do
 
