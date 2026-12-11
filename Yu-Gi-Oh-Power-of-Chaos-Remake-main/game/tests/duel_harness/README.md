@@ -412,16 +412,36 @@ The same shape one level up, in a control rather than a card: a control cell tha
 
 Read the address, do not derive it. Two writes in one sitting landed cleanly, printed a tidy before/after, and changed nothing: p1's LP written at 10561200, which is p1's MONSTER ZONE 0 (`pl(1)` 0xa12698 plus `P_ZONES` 0x18), and p0's grave slot 0 written at 10560052, four bytes before the array. The addresses that hold are the ones read out of the readers the assertions use: `pile_addr` (`duel_prims.gd:130`) gives loc 14 -> 0xa12238 + p*PS + i*4, and `DuelMem.pl(p) + P_LP` gives the LP word. A grave entry holds the card's PACK INDEX, not its printed id (`extra_cards.json`, field `index`), and `raw_id()` maps index to id.
 
-### A `p16_steps` cell's answers belong to the STEP, not to the cell (2026-12-11)
+### A `p16_steps` cell's answers belong to the STEP that raises the window, and a pump only catches what is still PENDING (2026-12-11, corrected the same hour)
 
-For a `p16_steps` act, `answers` / `list_picks` declared at CELL level can be consumed by a window that opens before the one the cell means, and the cell then reads as a card that does nothing. The pump STEP carries its own `answers`, and that is the shape that survives.
+For a `p16_steps` act, `answers` / `list_picks` declared at CELL level can be consumed by a window that opens before the one the cell means, and the cell then reads as a card that does nothing. The declaration has to travel with the window it is meant for, which is the same family as the list-vs-pile route mismatch: the wrong carrier fails silently.
 
-The case that cost the run: 3618 Evil HERO Vicious Claws C2b. The cell-level shape `answers: [1]`, `list_picks: [1]` answered the "Activate the effect of Evil HERO Vicious Claws?" dialog and then printed `CHOICE declare row=0 of 2 declared=[0.0]` - the row went to a window that was not the summon's, the summon never happened, and the cell read RED for a card whose branch was fine. The working scenario in the same file answers from inside the steps:
+A pump STEP is one way to carry it, but a pump only catches windows that are STILL PENDING when it runs. A window raised inside an earlier step has to be answered by that step, not by a pump after it. This is the correction to an earlier version of this section, which said a pump step answers the cell's windows without that limit; the limit is the whole rule, and a cell written to the old sentence leaves its window unanswered while looking like it declared an answer.
 
-    "act": {"kind": "p16_steps", "steps": [{"op": "destroy", "p": 0, "z": 0},
-                                           {"op": "pump", "answers": [1]}]}
+The case that cost the run: 3618 Evil HERO Vicious Claws C2b. The cell-level shape `answers: [1]`, `list_picks: [1]` answered the "Activate the effect of Evil HERO Vicious Claws?" dialog and then printed `CHOICE declare row=0 of 2 declared=[0.0]` - the row went to a window that was not the summon's, the summon never happened, and the cell read RED for a card whose branch was fine.
 
-Two rules follow from it. First, the declaration travels with the window it is meant for, which is the same family as the list-vs-pile route mismatch: the wrong carrier fails silently. Second, a pump step needs one answer per dialog it will meet - a pump with one answer leaves the second window unanswered and the harness prints `PUMP GAP ... dialog #1 opened with no declared answer`, which is the signal to add the answer, not to change the value.
+Measured on the same cell: `answers` on the `destroy` step reached both dialogs ("Activate the effect...?" and "Choose the target"), while the same two answers on a following pump step were reported `2 of 2 declared answers were never used`, with `WINDOW ANSWERED AT CELL END ... consumed by the end-of-cell pump, not by the act`.
+
+Two rules follow. First, the declaration travels with the step that raises the window. Second, a step needs one answer per dialog it will meet - a step with one answer leaves the second window unanswered and the harness prints `PUMP GAP ... dialog #1 opened with no declared answer`, which is the signal to add the answer, not to change the value.
+
+### The id route picks the FIRST match, and the first match may be your own card (2026-12-11)
+
+A zone-pick window can offer the same printed card twice, once on each side of the field. `pick_ids` then cannot say which one it meant: it resolves the id to the first option that carries it, and the first option is not necessarily the opponent's.
+
+Measured on the same 3618 window. With two Blue-Eyes White Dragons on the field the window printed three rows - `0: p0 z0 Blue-Eyes (yours), 1: p0 z1 Vicious Claws (yours), 2: p1 z0 Blue-Eyes (opponent's)` - and `pick_ids [2000]` printed `PICK_ID row 0 for card 2000 of 3 option(s)`, which is the PLAYER'S OWN monster. A destroy routed that way hits your own card and the cell can still read as if it answered.
+
+This is not a near miss. It is an instrument that silently does the wrong thing and reports success, the same class as the hover latch. Two consequences: never name a zone target by id when the same card can be on both sides, and do not treat "the id was consumed" as evidence that the intended card was picked.
+
+The row set is not stable either: the same window printed two rows in one run and three in another, and the opponent's card moved from row 1 to row 2, because a card on the player's own side changes whether it is a candidate. A hard-coded row index is therefore wrong half the time, which is why a cell that must hit the opponent's card should give it no competitor rather than point at a row.
+
+### A declared `answers` list answers a target window as a BUTTON, and the button beats `list_picks` (2026-12-11)
+
+The two carriers compete for the same window. When a cell declares `answers`, the target window is answered through the dialog button list, so a `list_picks` declared for the same window is never used and the harness prints `UNUSED DECLARATION ... 1 of 1 declared list_picks were never used`. The cell then looks like it answered when it answered something else.
+
+Measured on the same 3618 cell: `answers` on the `destroy` step plus `list_picks [2]` produced `2 answer(s) and 0 pick(s) were consumed`, and the declared row was reported unused.
+
+The carrier has to match the shape the window actually opens in, and only one of them will be consumed. This sits beside the pump rule above for the same reason: both are about which carrier actually takes the window, and in both cases the wrong one fails silently rather than loudly.
+
 
 ## A TIMEOUT IS NOT A RED, AND A MISSING VERDICT IS NOT A FAILURE (2026-12-09)
 
