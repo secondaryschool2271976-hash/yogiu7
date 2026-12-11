@@ -1142,7 +1142,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mt_i)
 				CustomDuelOps.shuffle_deck(duel, p)
 			return true
-		# Hand activation: Special Summon the differently-named "Valkyrie" monsters in the hand
+		# Hand activation: Special Summon the differently-named "Valkyrie" monsters in the hand. The printed clause also
+		# says "During the End Phase of the turn you activated this card, shuffle all monsters you control into the Deck",
+		# so the turn is recorded here and the shuffle happens in on_end_phase below.
+		CustomDuelOps.set_pflag_net(duel, p, "ride_ep_turn", CustomDuelOps.turn_number(duel))
 		_ride_valkyries_resolve(duel, p)
 		return true
 	if cid == 3912: # Nibelung's Treasure: equip Nibelung's Ring from the Deck to an opponent's monster, then draw to 3
@@ -2883,6 +2886,20 @@ static func on_standby_tick(duel, tp: int) -> void:
 
 static func on_end_phase(duel, tp: int) -> void:
 	var t = CustomDuelOps.turn_number(duel)
+	# Ride of the Valkyries (3901): "During the End Phase of the turn you activated this card, shuffle all monsters you
+	# control into the Deck." The turn was written by the hand resolve; the flag is cleared here so a later End Phase
+	# in the same turn does nothing. spin_zone with to_bottom=false is the shuffle-into-the-Deck path, as opposed to
+	# the top insert 3209 needs.
+	for rv_p in 2:
+		if int(CustomDuelOps.pflags(duel, rv_p).get("ride_ep_turn", -1)) != t:
+			continue
+		CustomDuelOps.pflags(duel, rv_p).erase("ride_ep_turn")
+		if rv_p != tp or CustomDuelOps.net_remote_owner(duel, rv_p):
+			continue
+		for rv_z in 5:
+			if CustomDuelOps.zone_idx(duel, rv_p, rv_z) != 0:
+				CustomDuelOps.spin_zone(duel, rv_p, rv_z, false)
+		CustomDuelOps.shuffle_deck(duel, rv_p)
 	for pl in 2:
 		if int(CustomDuelOps.pflags(duel, pl).get("super_rejuv_turn", -1)) == t:
 			var d_cnt := int(CustomDuelOps.pflags(duel, pl).get("dragons_discarded_turn", 0))
