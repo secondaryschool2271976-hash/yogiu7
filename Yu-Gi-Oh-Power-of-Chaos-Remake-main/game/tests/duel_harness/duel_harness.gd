@@ -742,13 +742,51 @@ func _attack_declare_unread(act: Dictionary, sc: Dictionary) -> void:
 
 func _ready() -> void:
 	_probe_capabilities()
+	# A CARD FILE THAT FAILS TO COMPILE RUNS AS A FILE WHOSE EVERY EFFECT SILENTLY DOES NOTHING, and the cells then
+	# read "this card does nothing". Measured 2026-12-11: a three-argument raw_id() call in custom_effects_monsters_2.gd
+	# was a parse error, the engine printed it 22,006 times, and the harness reported `2 of 2 declared answers were
+	# never used` with no mention of it. A script that failed to compile load()s as null, so the check is a precondition
+	# rather than a log reader: refuse the whole run before the first cell instead of measuring a dead tree.
+	if _refuse_on_dead_scripts():
+		return
 	_run.call_deferred()
 
 
-## Asks the engine tree whether it can answer a question, by load()ing a one-function probe file that holds the call. A
-## probe that fails to parse means the engine lacks the function: record the capability as absent and say so with a
-## capability line. This is NOT a cell failure and prints nothing a reader should take for one. (Godot itself may log one
-## engine-side parse error for the probe file on a tree without the helper; it is that probe failing, not a cell.)
+## Returns true when any script in res://duel/core fails to load, having printed WHICH files and refused the run. A run
+## against a tree that did not compile is not a measurement of anything, so this stops the whole run rather than
+## marking cells. The directory is enumerated rather than read from a hand-written list: the script that bites is the
+## one nobody remembered to add, and a list of remembered files drifts. It is NOT recursive on purpose - loading every
+## script under res://duel took longer than the run timeout (measured 2026-12-11, the scan itself hung the harness at
+## 100s), and the effect code this guards lives in this one directory.
+func _refuse_on_dead_scripts() -> bool:
+	var dead: Array = []
+	var dir := DirAccess.open("res://duel/core")
+	if dir == null:
+		return false
+	dir.list_dir_begin()
+	var fn: String = dir.get_next()
+	while fn != "":
+		if fn.ends_with(".gd") and not fn.begins_with("."):
+			var full: String = "res://duel/core/" + fn
+			var sc = load(full)
+			# A script with a parse error still LOADS as an object in this engine (measured 2026-12-11: a null check
+			# alone did not fire), so the signal is whether the compiled script can instantiate at all.
+			if sc == null or not (sc as GDScript).can_instantiate():
+				dead.append(full)
+		fn = dir.get_next()
+	dir.list_dir_end()
+	if dead.is_empty():
+		return false
+	# NAME THE FILE ONCE. The engine prints the underlying parse error thousands of times and never says which file
+	# it is in; that is what made tonight's dead tree look like a card that does nothing.
+	print("!! DEAD SCRIPT(S) - %d file(s) in res://duel/core do not load:" % dead.size())
+	for f in dead:
+		print("!!   %s" % str(f))
+	print("!! REFUSED: no cell below is a measurement of a card. Every effect in a script that does not compile does nothing, and a cell would report that as a card that does not work. Fix the compile error above and re-run.")
+	get_tree().quit(3)
+	return true
+
+
 func _probe_capabilities() -> void:
 	var probes := {"spirit": "res://tests/duel_harness/engine_probe_spirit.gd",
 		"tribreq": "res://tests/duel_harness/engine_probe_tribreq.gd",
@@ -15542,6 +15580,13 @@ func _check_list_pick_closed(sc: Dictionary) -> void:
 
 
 func _check_expect(duel, sc: Dictionary) -> void:
+	# PROBE SLOT (2026-12-11): a card-side instrument that must not perturb the window writes a string into
+	# CustomDuelOps.state under "probe_slot" during resolution; it is printed HERE, after the act, because a print
+	# inside the resolution can lose the window it is watching (INSTRUMENT_GAPS 25, measured on 3618 C2b).
+	var _pslot: Variant = CustomDuelOps.state(duel).get("probe_slot", null)
+	if _pslot != null:
+		print("  PROBE_SLOT %s" % str(_pslot))
+		CustomDuelOps.state(duel).erase("probe_slot")
 	if _cell_over:
 		# A cell that blew its budget has no board to assert on. One named timeout beats a cascade of
 		# expects read off a stalled engine, which would read as card failures.
