@@ -20,10 +20,17 @@ var _font: Font
 
 func setup(game: String) -> void:
 	_font = Assets.ui_font(700)
+	z_index = 85
+	# The wait banner is baked ART and only the joey pack ships it (joey/duel/effect/wait_e/f/g/i/s).
+	# Assets.texture falls back to the English image when the language's variant is missing, so an Arabic
+	# build drew "Opponent making move" in English over an Arabic board on every opponent turn. There is
+	# no Arabic art and the pack format has the slot for one (_a), so until it exists the label draws the
+	# localised line it already carries (see _draw) instead of an English picture.
+	if Assets.lang == "a":
+		return
 	_tex = Assets.texture("%s/duel/effect/wait_?.bmp" % game)
 	if _tex == null and Paths.has_game("joey"):
 		_tex = Assets.texture("joey/duel/effect/wait_?.bmp")
-	z_index = 85
 
 
 func _process(delta: float) -> void:
