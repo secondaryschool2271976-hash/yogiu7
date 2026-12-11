@@ -1522,13 +1522,28 @@ func _build_hub_panel(_center: Control) -> void:
 	_hub_presence_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(_hub_presence_dot)
 
+	# The identity line has to be able to SHRINK. A Label reports its own text width as its minimum, so
+	# in a row with the edition pills and the close button it pushed them off the left edge at phone
+	# width and the player lost the first half of his own name (measured at 540 wide in English with a
+	# long name: "Tournamentist 900" rendered as "tist 900"). A plain Control has no text, so its
+	# minimum is nothing: the row gives it what is left and clips what does not fit, and the ellipsis
+	# falls on the pool word rather than on the name.
+	var me_host := Control.new()
+	me_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	me_host.custom_minimum_size = Vector2(0, 24)
+	me_host.clip_contents = true
+	top.add_child(me_host)
 	_hub_me_label = Label.new()
+	_hub_me_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hub_me_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hub_me_label.clip_text = true
 	_hub_me_label.add_theme_font_override("font", Assets.ui_font(700))
 	_hub_me_label.add_theme_font_size_override("font_size", 18)
 	_hub_me_label.add_theme_color_override("font_color", DialogTheme.GOLD)
-	top.add_child(_hub_me_label)
+	me_host.add_child(_hub_me_label)
+	_hub_me_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The full line stays reachable when it is cut: the tooltip carries what the row cannot show.
+	_hub_me_label.mouse_filter = Control.MOUSE_FILTER_PASS
 
 	# Edition switcher pills (Yugi | Kaiba): Joey is not offered online.
 	for g: String in ONLINE_GAMES:
@@ -1622,6 +1637,7 @@ func _refresh_hub_header() -> void:
 	_update_hub_presence_marker()
 	var pool_tag: String = "  ·  " + Online.pool_label(Online.effective_pool())
 	_hub_me_label.text = "%s  ·  %s%s" % [Online.display_name, Online.id_text(), pool_tag]
+	_hub_me_label.tooltip_text = _hub_me_label.text
 	var f_txt: String = _t("tab_friends")
 	var fr_badge: int = Online.incoming_request_count + Online.total_dm_unread()
 	if fr_badge > 0:
