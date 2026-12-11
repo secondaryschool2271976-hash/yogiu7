@@ -30,9 +30,12 @@ const IDS: Array[int] = [
 	# can_activate and resolve) and neither could ever run: 3798 was in no IDS array, so handles() answered false and
 	# the router skipped the card before can_activate was ever asked. Measured before this line, tree f9d85b14, harness
 	# e8d32479 @17,278, display X11: "activate 3798 can:false" with the Field Spell face up in zone 10.
-	# This entry is a TARGETED REGISTRATION and NOT a fix of the predicate. handles() still under-reports eleven other
-	# implemented cards: 3184, 3187, 3202, 3235, 3248, 3250, 3267, 3269, 3654, 3704, 3797. They are named in
+	# This entry is a TARGETED REGISTRATION and NOT a fix of the predicate. handles() still under-reports ten other
+	# implemented cards: 3184, 3187, 3202, 3235, 3248, 3250, 3267, 3269, 3654, 3704. They are named in
 	# todo-01M9FM3899DSZGTA08SBAFM65P. A registry repaired card by card drifts again, so the class fix is still owed.
+	# CORRECTED 2026-12-11: this sentence listed 3797 as under-reported while the array two lines below registers it,
+	# and a census reader who trusts the comment reports a registered card as unregistered - a false gap entering the
+	# table through a comment instead of through a grep. The ten above still stand.
 	# WHAT THIS REGISTRATION DOES NOT BUY: clause 3 of the same card - "If this card is destroyed: You can Special
 	# Summon 1 'Destiny HERO' monster from your Deck (this is treated as a Special Summon with 'Clock Tower Prison')" -
 	# is NOT implemented. on_field_spell_destroyed below is still an empty dispatcher, so a destroyed Dark City summons
