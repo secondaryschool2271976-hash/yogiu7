@@ -535,7 +535,7 @@
   },
   {
    "name": "HERO13 3288 Kid Guard: Hero Kid on the field and no Elemental HERO in the Deck - the printed text still allows the activation",
-   "note": "Printed text conditions the activation on Tributing a Hero Kid. It does not condition it on the Deck holding an Elemental HERO. can_activate also requires _ehero_in_deck (custom_effects_traps.gd:198), so this arm is expected RED at 43118d23: the gate is stricter than the card. The red is the defect; do not fix the cell to match the code.",
+   "note": "Written to the printed gate. With the gate fix (can_activate no longer requires _ehero_in_deck) this arm activates with a Hero Kid face up and no Elemental HERO in the Deck, and resolves for what the text allows: the Tribute happens, the attack is negated, and the add finds nothing. Asserted: LP 8000 (Gaia 37 would put 2000 through a 300 ATK Hero Kid), 3614 in the GY, zone 0 empty, and deck.count unchanged at the number the gate-fix run reported for this board, 38 - the add is the only thing on this board that could take a card out of the Deck, so a drop to 37 is exactly the defect. No 2555 assertion here on purpose: 2555 exists nowhere in this fixture, so '2555 is not in the hand' could only ever pass and would prove nothing.",
    "hand": [
     [],
     []
@@ -582,7 +582,10 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.field.0": 3614
+    "p0.lp": 8000,
+    "p0.field.0": 0,
+    "p0.grave.has:3614": true,
+    "p0.deck.count": 38
    }
   }
  ]
