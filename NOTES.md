@@ -2602,3 +2602,17 @@ THE THREE CARDS THAT CHANGED UNDER THE TABLE, with their sites:
 Also landed with this: the registration comment at custom_effects_spells.gd:28-38 named 3797 among the
 eleven cards `handles()` under-reports while registering it three lines below - a false gap entering a
 census through a comment. Corrected to the ten that still stand, with the reason recorded (6e6e825e).
+
+### A clean apply is not a compile, from 20:15
+
+A product patch is not landed until the project PARSES. `git apply --check` proves the diff fits the file
+and nothing about whether the file still compiles. Tonight's example: 50b added
+`Online.push_avatar_icon(ProfileStore.preset(Online.player_id))` to launcher.gd, which preloads
+ProfileAvatar but not ProfileStore - a `const := preload(...)` in profile_avatar.gd and
+account_switcher.gd, not an autoload. It applied clean, the Android build failed at step 8 with
+`Parse Error: Identifier "ProfileStore" not declared in the current scope`, and the whole launcher went
+with it. Fixed in a05dcfc4 with one preload const.
+
+The check is cheap and it is the only one that catches this: boot the project headless before the push
+(`--headless --path game --quit-after 3`), and read for Parse Error. prepare() to a temp dir does not
+catch it either - it checks the publish policy, not the GDScript.
