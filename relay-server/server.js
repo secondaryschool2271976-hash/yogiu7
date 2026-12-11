@@ -127,6 +127,17 @@ const PUBLIC_VIEW_BEAT_HEAD = Buffer.from([PUBLIC_VIEW_BEAT_TYPE & 0xff, (PUBLIC
 const MAX_OBSERVERS_PER_ROOM = 20;
 // How many live matches a watch_list answer carries.
 const MAX_WATCH_LIST = 50;
+
+// The watch throttle: 12 attempts per 10 s per socket, 60 per 60 s per client address. Two axes,
+// because either alone is a free bypass - a new socket resets the socket window, and one address
+// can open as many sockets as it likes. Ported to this line from tmp-1.4.9-test (84b25952) with one
+// change: the address comes from the forwarded header, because this relay runs behind a proxy and
+// the socket address there is the proxy's for every player.
+const WATCH_SOCKET_WINDOW_MS = 10000;
+const WATCH_SOCKET_MAX = 12;
+const WATCH_ADDRESS_WINDOW_MS = 60000;
+const WATCH_ADDRESS_MAX = 60;
+const watchAddressHits = new Map();
 const MAX_JSON_BODY_BYTES = 128 * 1024;
 const WAITING_ROOM_TTL_MS = 15 * 60 * 1000;
 const HEARTBEAT_MS = 15 * 1000;
@@ -1849,11 +1860,50 @@ const wss = new WebSocketServer({
   perMessageDeflate: false
 });
 
-wss.on("connection", (ws) => {
+/**
+ * Sliding-window limiter for the two watch paths. Two axes, because either alone is a free
+ * bypass: a new socket resets the socket window, and one address can open as many sockets as it
+ * likes. Returns true when the attempt should be refused.
+ */
+function watchThrottled(ws, kind) {
+  const now = Date.now();
+  const key = `${kind}:socket`;
+  const stamps = (ws[`_watch_${key}`] || []).filter((t) => now - t < WATCH_SOCKET_WINDOW_MS);
+  if (stamps.length >= WATCH_SOCKET_MAX) {
+    ws[`_watch_${key}`] = stamps;
+    return true;
+  }
+  stamps.push(now);
+  ws[`_watch_${key}`] = stamps;
+
+  const addr = ws._addr || "unknown";
+  const akey = `${kind}:${addr}`;
+  const hits = (watchAddressHits.get(akey) || []).filter((t) => now - t < WATCH_ADDRESS_WINDOW_MS);
+  if (hits.length >= WATCH_ADDRESS_MAX) {
+    watchAddressHits.set(akey, hits);
+    return true;
+  }
+  hits.push(now);
+  watchAddressHits.set(akey, hits);
+  if (watchAddressHits.size > 4096) {
+    for (const [k, v] of watchAddressHits) {
+      if (!v.length || now - v[v.length - 1] > WATCH_ADDRESS_WINDOW_MS) watchAddressHits.delete(k);
+    }
+  }
+  return false;
+}
+
+
+wss.on("connection", (ws, req) => {
   ws._alive = true;
   ws._roomCode = null;
   ws._role = null;
   ws._presenceId = null;
+  // The address, for the second axis of the watch throttle. One socket is free; an address is not.
+  // The chain's first entry is the client: behind the proxy the socket address is the proxy's for
+  // every player, which would put all of them in one bucket. remoteAddress is the fallback only.
+  const fwd = req && req.headers ? req.headers["x-forwarded-for"] : "";
+  ws._addr = String(fwd ? String(fwd).split(",")[0] : (req && req.socket && req.socket.remoteAddress) || "unknown").trim() || "unknown";
 
   ws.on("pong", () => {
     ws._alive = true;
@@ -2290,6 +2340,13 @@ wss.on("connection", (ws) => {
         sendWsJson(ws, { type: "error", code: "bad_request", message: "A player cannot watch their own match" });
         return;
       }
+      // The rate limit is the part that closes the enumeration and it breaks nobody: a throttled
+      // caller gets the bytes a dead label already answers with, so the limit cannot be used to
+      // learn which rooms exist.
+      if (watchThrottled(ws, "watch")) {
+        sendWsJson(ws, { type: "error", code: "not_found", message: "Match not found" });
+        return;
+      }
       if (ws._roomCode) leaveRoom(ws, "rewatch");
       const code = normalizeCode(msg.code);
       const room = code ? rooms.get(code) : null;
@@ -2342,6 +2399,10 @@ wss.on("connection", (ws) => {
     }
 
     if (msg.type === "watch_list") {
+      if (watchThrottled(ws, "watch_list")) {
+        sendWsJson(ws, { type: "watch_list", matches: [] });
+        return;
+      }
       const matches = [];
       for (const room of rooms.values()) {
         if (!room.watchable || !roomIsLive(room)) continue;
