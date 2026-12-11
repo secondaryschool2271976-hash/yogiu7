@@ -2565,8 +2565,9 @@ Entry 27 on the setup pass entering a phase before the act; the R-AA reading rul
 answers rule with the list consumed in order across the whole cell; the predicate-three-shapes rule naming
 CustomCardEffects.handles as the sound method. Plus entry 25 with its two corrections. Plus the killed-run
 rule (md5 439004adbf3bb49940219de5c5569483) - no `== CELLS` line means the run did not finish, count RUNs
-against CELLs, and a quoted number carries its outer timeout. THAT PATCH HAS NOT ARRIVED in /downloads as
-of 20:00; the rule is recorded here from main's description and is not yet in the README.
+against CELLs, and a quoted number carries its outer timeout. That patch ARRIVED at 20:00 and
+LANDED at 7673eb1d+ (README.md:634, inside the 2026-12-09 timeout section, one hit for 'THE TELL IS THE COUNT').
+It arrived without an attachment the first time; the second send carried the bytes and the md5 matched.
 
 ### 6. The NOHANDLER blind spot is closed as a count
 One card the union does not cover - 966 Flute of Summoning Dragon, claimed only by JoeyFlute.handles - and

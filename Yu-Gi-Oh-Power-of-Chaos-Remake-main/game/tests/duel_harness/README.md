@@ -631,6 +631,28 @@ no scenarios array - expected the top-level key "scenarios", found ["cases"]", r
 keyed `cases` reached a later read, threw a SCRIPT ERROR and then hung, which read as rc=124 - indistinguishable from a
 real timeout. **rc=124 with a SCRIPT ERROR line in the log is a fixture defect, not a timeout.**
 
+**A KILLED RUN HAS NO VERDICT AT ALL, AND THE TELL IS THE COUNT, NOT THE TAIL (2026-12-11).** The rule above is
+written for a file inside an aggregate; the same thing happens to one file run by hand under an outer `timeout`, and it
+cost this lane a false stall report. Measured 2026-12-11 on `hane540_v8.json` @`e81bc061`, harness `361faf50` / 19,023
+lines: `timeout 75` killed it inside cell 5 of 6, and the log ended immediately after that cell's `SUPPLIED` line -
+which reads exactly like a window that never closed. The same file under `timeout 115` finished all six cells GREEN in
+86.9 s, rc=0, `== CELLS declared=6 executed=6`, and the cell that looked hung runs alone in 10.5 s.
+
+Apply it in this order:
+
+- **No `== CELLS` line means the run did not finish.** That is the two-second check. Do it before reading any part of
+  the tail.
+- **The tell is the count.** `== RUN i/N` prints at cell entry and `== CELL i/N ...` at cell exit, so count them: one
+  more RUN than CELL is a run that was cut, and that evidence is in the log whether or not the last line looks like a
+  hang. Reading the tail is what everyone does; counting is what decides. (`<-- SLOW` does not help here - it fired on
+  all six cells of that file, 10.1 s to 18.5 s, so it does not separate a cut run from a finished one.)
+- **A quoted number carries the outer timeout it was produced under.** 75 s and 115 s on this one file gave opposite
+  stories while every cell's own numbers are identical either way, so a number from a killed run has no shelf life.
+  Same expiry problem as line numbers: the number is not the fact, the number plus its conditions is.
+- **A truncated run manufactures whatever the reader is looking for.** This lane was hunting a hang and read one; a
+  lane hunting a false green reads the same log as a cell that passed. A truncated run does not look like a stall - it
+  has no verdict at all, and whatever is concluded from its tail is the reader's prior, not the instrument's.
+
 This is the same failure as a prompt count that disagrees with the lines above it: the instrument produced a
 number that meant something other than what it looked like, and the number was read at face value. A green that
 cannot be shown red is not a green; a red that was never measured is not a red.
