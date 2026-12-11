@@ -16100,9 +16100,14 @@ func _net_negate(data: String, sc: Dictionary) -> void:
 
 class StubNet extends RefCounted:
 	var inbox: Array = []
+	# OUTBOX (2026-12-11): the stub used to accept every packet and record nothing, so a cell could not tell a machine
+	# that ANSWERS from one that stays silent - the exact discriminator a response-window cell needs (prompt set but no
+	# 0xf072 leaving the receiver is the arming defect; no prompt at all is upstream of it).
+	var outbox: Array = []
 	func active() -> bool:
 		return true
 	func send(_p: PackedByteArray) -> bool:
+		outbox.append(_p)
 		return true
 	func receive() -> PackedByteArray:
 		if inbox.is_empty():
@@ -16181,18 +16186,28 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 	var decks: Array[Dictionary] = []
 	for p in 2:
 		decks.append({"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	# THE BOARD IS THE CELL'S WHEN IT NAMES ONE (2026-12-11). Every key here defaults to the value this cell has always
+	# used, so the record_only cell that already lives in the tree compares like with like: `card` absent keeps the
+	# original board (Black Dragon's Chick on p0 zone 1, 2780 in p0 S/T 5, 2521 in p1 S/T 5) and `side`/`zone` absent
+	# keep the answered zone at p1 S/T 5. A cell that names a card places THAT card on the answering side's S/T zone,
+	# which is what a Solemn Judgment or a Magic Jammer row needs.
+	var cr_card: int = int(sc.get("card", 0))
+	var cr_side: int = int(sc.get("side", 1))
+	var cr_zone: int = int(sc.get("zone", 5))
 	var dragon := _id("Black Dragon's Chick")
 	var field := [[{"card": dragon, "zone": 1, "c": 0}, {"card": 2780, "zone": 5, "c": 0}], [{"card": 2521, "zone": 5, "c": 0}]]
+	if cr_card > 0:
+		field[cr_side & 1] = [{"card": cr_card, "zone": cr_zone, "c": 0}]
 	duel.start_normal(decks, 0, 1234)
 	duel.apply_scenario({"hands": [[], []], "field": field, "grave": [[], []], "lp": []})
 	_idle(duel, 4000)
-	var trap_idx: int = CustomDuelOps.zone_idx(duel, 1, 5)
+	var trap_idx: int = CustomDuelOps.zone_idx(duel, cr_side, cr_zone)
 	var pk := PackedByteArray()
 	pk.resize(12)
-	pk.encode_u16(0, 0xf072)
+	pk.encode_u16(0, int(sc.get("msg", 0xf072)))
 	pk.encode_u16(2, 1)
 	# code as received: low = card index; high word = zone 5 in bits 16-20 (owner bit 31 already flipped to the receiver's view = 1)
-	var code: int = trap_idx | (5 << 16) | (1 << 31)
+	var code: int = trap_idx | (cr_zone << 16) | ((cr_side & 1) << 31)
 	pk.encode_u16(4, code & 0xffff)
 	pk.encode_u16(6, (code >> 16) & 0xffff)
 	pk.encode_u16(8, 1 | (1 << 8))
@@ -16201,10 +16216,37 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 	net.inbox.append(pk)
 	duel.net = net
 	duel.m.set_u16(0xa15fc0, 0)
+	# THE DISCRIMINATOR, PRINTED ON EVERY RUN (2026-12-11): a machine that is asked sets `response_prompt_pending` and
+	# answers with 0xf072; a machine that is never asked sets neither. Reading both facts is what separates an arming
+	# defect from a defect upstream of the response path, and a cell that reports only "something was wrong" leaves
+	# those two pointing at different fixes with nothing to choose between them.
+	var cr_prompt_before: Variant = duel.get("response_prompt_pending")
 	duel.f53eda0()
+	var cr_prompt_after: Variant = duel.get("response_prompt_pending")
 	var e := 0xa15e80
 	print("  stored on turn machine: count=%d owner=%d +6=%d +7=%d" % [duel.m.u16(0xa15fc0), duel.m.u16(e + 2) & 1, duel.m.u8(e + 6), duel.m.u8(e + 7)])
+	print("  RESP discriminator: prompt_pending before=%s after=%s | packets sent=%d" % [str(cr_prompt_before), str(cr_prompt_after), net.outbox.size()])
 	var ok: bool = duel.m.u16(0xa15fc0) == 1 and duel.m.u8(e + 6) == 0 and duel.m.u8(e + 7) == 1
+	# `expect_prompt` is the cell's claim about WHICH outcome happened. Undeclared keeps this cell's original verdict
+	# exactly as it was (the record_only cell in the tree asserts nothing and must keep asserting nothing).
+	if sc.has("expect_prompt"):
+		_asserted += 1
+		_sc_checks += 1
+		var want_prompt: bool = bool(sc.get("expect_prompt"))
+		if bool(cr_prompt_after) == want_prompt:
+			print("  == RESP PASS response_prompt_pending == %s" % str(want_prompt))
+		else:
+			failures += 1
+			print("  !! RESP expected response_prompt_pending == %s, got %s (prompt set and no packet leaving the machine points at the arming path; no prompt at all points upstream of it)" % [str(want_prompt), str(cr_prompt_after)])
+	if sc.has("expect_sent"):
+		_asserted += 1
+		_sc_checks += 1
+		var want_sent: int = int(sc.get("expect_sent"))
+		if net.outbox.size() == want_sent:
+			print("  == RESP PASS packets sent == %d" % want_sent)
+		else:
+			failures += 1
+			print("  !! RESP expected %d packet(s) sent, got %d" % [want_sent, net.outbox.size()])
 	print("  => ", "PASS" if ok else "FAIL")
 	if not ok:
 		failures += 1
