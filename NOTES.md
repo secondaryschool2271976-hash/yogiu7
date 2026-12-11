@@ -2822,3 +2822,27 @@ unlock revert marker, and the Burst Breath / Stern Mystic / Princess of Tsurugi 
 it changes nothing a player can observe, and a branch list would never show it, because a missing client half
 is not a missing commit. It is on origin as `relay/unlock-revert-marker` so it exists, and it stays inert
 until somebody writes the other half.
+
+### The CPU chain loop fix is applied on a SOURCE READ, not measured
+
+`f467689c`: in `f569c30`'s state-200 scan, a CPU spell/trap already a link of the current chain is
+skipped. The append refuses it anyway - `f53b960` guards `sc_z <= 10 and f551d40(sc_pl, sc_z)` at
+duel_port_b.gd:196 - so the choice changed nothing and the window re-opened with the same card forever:
+activation visual, refusal, same window.
+
+Why it is safe by construction rather than by argument: the guard is the append's OWN predicate on the
+same values (`f551d40`, duel_port_h.gd:137-143, answers "already in the pending or the active list" for
+this player and zone), and the scan walks `range(5, 10)`, so every zone it can skip is one the append's
+`sc_z <= 10` guard would have refused.
+
+THE STATUS, which must travel with the commit and not be tidied away later: the mechanism is read from
+source and is complete, and the patch has NOT been reproduced on the rig, because the rig never got a card
+that could re-enter the scan. A fix applied on a source read is not a measured fix, and this line is what
+says so.
+
+And the tool lesson, earned again tonight: `git apply -p1` from inside the project directory returned 0 and
+changed NOTHING, because git resolves patch paths from the repository root, so `game/duel/...` did not
+exist there. The proof that it did not land was `git diff --stat` printing nothing - the same trap as
+11.118, hit again four hours later by the same lane. `-p1 --directory=Yu-Gi-Oh-Power-of-Chaos-Remake-main`
+from the repo root is the correct invocation, and `git diff --stat` after every apply is the only check
+that matters.
