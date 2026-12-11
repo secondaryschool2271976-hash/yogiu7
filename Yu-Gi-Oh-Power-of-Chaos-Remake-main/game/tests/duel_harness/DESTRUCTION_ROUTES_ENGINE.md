@@ -115,10 +115,28 @@ an ordering that the state numbering gets backwards. Five facts, each with the r
    queued at all. So the queue word is not a site to gate at. The sweep is upstream of it, and the
    pending mark belongs at the sweep.
 
-Two things this row has not established. With the sweep skipped the host still leaves the field and lands
-in no pile (`gy=[2690]`, 2555 nowhere) - a third removal path exists and it is unnamed, so no fix may ship
-on the skip. And the skip as written is a permanent carve-out, which is the wrong shape: a zone it skips is
-never cleaned again. The shape is a pending mark the sweep honours once and the resolution then clears.
+### The third removal path, and why the pending mark must never be written
+
+The host leaves the field on the sweep-skipped board through no port code at all. Measured 2026-12-11 with a print
+in `destroy_zone` and in `clear_zone_state` (unguarded, so it fires even on an already-empty zone) plus a field
+timeline on every phase tick: the host's zone entry goes `0xc492` -> `0xc000` - the card id bits zeroed, the
+flags kept. `destroy_zone` is never called for 2555. `clear_zone_state` is never called for it. No pile write is
+issued. And no GDScript in the project writes `0xc000` into a zone entry: the only occurrences are reads
+(`duel_cmds.gd:338`, `duel_port_a.gd:973`, `duel_port_m.gd:1197`, plus a hash constant in `duel_port_k.gd`).
+
+So the rewrite is the native engine's own battle resolution. That is a fact about the whole port, not about this
+card: a port-side reader that only looks at the zone flags will see a card that was never removed.
+
+THE SWEEP IS NOT WHAT KILLS THE HOST. It is what produces the Graveyard write for a host the native side has
+already killed. Production is wrong-but-coherent - both cards end in a pile. Skipping the sweep makes it a
+ghost: `gy=[2690]` and 2555 nowhere. Gating the sweep would take a coherent board and make it worse, which is
+why the pending mark must never be written. It would also rest on a false premise: if the host is not destroyed
+in the first place there is no pending destruction for the sweep to honour.
+
+The fix therefore belongs where a true answer prevents the destruction instead of removing its bookkeeping:
+`battle_indestructible` (`custom_duel_ops.gd`), the reader the battle ports consult before they commit
+(`duel_port_f.gd:535/537`, `duel_port_m.gd:1328`). `union_battle_substitute` is that clause, keyed by
+`UNION_BATTLE_SUBSTITUTE_IDS` with each card's printed text quoted beside its id.
 
 Every conditional written on this row before fact 5 existed was written against a guessed site, and all
 five of them failed for that reason. That is the row's lesson and it is the reason the row stops at the
