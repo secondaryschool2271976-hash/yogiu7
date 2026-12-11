@@ -149,9 +149,22 @@ READS: `_note_prompt` (:12051) records every window that opens, of any kind and 
 CLAIMED: "the choice this cell measures is a player's."
 GAP: a window that opens AFTER the act's frames is treated exactly like one inside the act. If nothing declared was
 credited to it, the cell is REFUSED for a window it never had the means to answer inside the act. A scenario-level
-`dlg_ans` reaches such a window through the end-of-cell pump (credit site :13151); an act-level one does not. Measured
-shape: 3927 Amethyst Cat and the reference fixture zz_anki_3248_direct refuse for this reason - not yet run by this
-lane, so the guard/fixture question is open, not settled.
+`dlg_ans` reaches such a window through the end-of-cell pump (credit site :13151); an act-level one does not.
+
+RESOLVED BY A RUN (2026-12-11, tip 41502381, harness md5 873943782e971cb6fd8514a554b5fbe3 / 18,748 lines, pack
+card_id.bin md5 00129527721aa4f71e1d8e5e519029f9): THE GUARD IS RIGHT AND THE FIXTURE IS UNDER-DECLARED.
+zz_anki_3248_direct refuses both cells (R-AA:2) and the accused windows are msg 229 and msg 223 - and the pack carries
+real questions for both: 223 "This monster can attack to your opponent's LP directly. Would you like to do so?" and 229
+"End your Main Phase? / Enter Battle Phase / Complete turn / Continue Main Phase". Those are player decisions, the engine
+made them, and the CLAIM cell's own expects then passed (asserted+5, failure_events=0) on a direct attack the engine
+chose. A cell of this shape must declare an answer for 223 and 229, at scenario level so the pump reaches them.
+THE ACCUSATION LINE HIDES THAT EVIDENCE, which is a second defect and a worse one: it printed `literal ''` for both
+windows, because it reads the engine's dialog text and the engine holds none, while the pack holds the question. A lane
+reading "msg 229 literal ''" concludes the window carried no choice and that the guard is over-firing - the opposite of
+the truth. The line should print the reader-named text (`_dlg_say`, entry 3) instead of an empty literal.
+Also observed, unexplained: the CLAIM cell printed `CREDIT answers landed on dlg:msg=223/type=1` and was still accused
+for 223, so a credit and an accusation can coexist for the same signature. Not investigated; recorded so it is not
+rediscovered as a surprise.
 
 ## 14. The `hand_activate` step - it writes the activation input, it does not dispatch the action
 
