@@ -2579,3 +2579,26 @@ Six of six GREEN, 86.9s, at e81bc061 / harness md5 361faf50: native flip naming 
 flip-summon naming 7 twice, row 1 sending Hane-Hane to hand with 7 staying, and 601 Penguin Soldier
 sending 7 to hand. A measured card, not an unmeasurable one - and the "row 1 hangs" report before it was
 a run killed by a 75s timeout on an 87s file.
+
+### Field-spell census re-read, 40 clauses at d254feb9 (table rewritten)
+
+Headline unchanged and now standing on the tip's own facts: ZERO of sixteen field spells measured working
+end to end, twelve with no measurement at all. Composition: 4 clauses measured and current; 3 measurements
+CONTRADICTED BY CODE (3292 C2, 3797 C3, 3798 C1 were all red when the code was absent and the code is there
+now - history, not verdicts); 2 measured on an older tip; 30 code-present-with-no-cell; 1 unreachable from
+the pool; 1 unmeasurable by construction.
+
+THE THREE CARDS THAT CHANGED UNDER THE TABLE, with their sites:
+- 3292 Neo Space C2 - `_neo_space_waives_shuffle` (custom_effects_monsters_2.gd:319-327), called from the
+  End Phase return, so a Neos Fusion with Neo Space face up no longer shuffles itself back.
+- 3798 Dark City C1 and C2 - registered at custom_effects_spells.gd:40, gate at :715-746 with a real writer
+  for `darkcity_activated_turn`, boost at :4295-4317. C3 (destroyed: Special Summon a Destiny HERO from the
+  Deck) still has NO ARM, and that is the half a player notices.
+- 3797 Clock Tower Prison C3 - `on_field_spell_destroyed` at :4274-4293 reads the counters before
+  `clear_zone_state` wipes them and resolves into `_clock_tower_dreadmaster` at :1098-1114, taking
+  Dreadmaster 3916 from hand first then Deck. That closes a door nobody knew was open: the 3797 C3 row was
+  the only route to 3916 and it now exists.
+
+Also landed with this: the registration comment at custom_effects_spells.gd:28-38 named 3797 among the
+eleven cards `handles()` under-reports while registering it three lines below - a false gap entering a
+census through a comment. Corrected to the ten that still stand, with the reason recorded (6e6e825e).
