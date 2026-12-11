@@ -49,6 +49,13 @@ does cause are the chain counter and the pending counter.
 - `duel_port_f.gd`: `f53bae0`, the net path that copies an effect into the chosen list (same list, same
   counter, called from `:2039`), gets the same check.
 
+**Order matters where the two guards meet.** `0ec11c55` already had a guard in that same spot in `f53b960`:
+"already a link in this chain", packed word decoded, `f551d40` for z <= 10, returning 0. The cap goes
+**after** it, not before. A card already in the chain should be refused for that reason before the list-full
+reason is considered, because the first is a rules answer and the second is a capacity answer, and a player
+who gets "no" deserves the true one. The rebase kept both, that order, with the packed word computed once
+and reused in the write.
+
 After the fix, the same 17-call cell prints the refusal line, the counter stays 16, the pending counter
 stays 0, the flags stay `0x0003`, and `f403010` still numbers 16 links plus one last-link command: the first
 16 links resolve exactly as before.
@@ -107,7 +114,10 @@ Counters seeded on p1 z0:
     f551dc0 p=1 z=5 -> f551a40=1 (the response gate reached the card)
     f53bac0 APPEND-to-active-list code=0x80250617 count_before=1
 
-`count_before=1` is the point: the engine's own writer appended **link 2** from a real activation. Board
+`count_before=1` is the point: the engine's own writer appended **link 2** from a real activation. This is
+the first time this corpus has measured anything at depth 2, and it means every "when a chain resolves"
+clause in the pool is now measurable rather than untestable - not because the engine changed, but because a
+cell finally put a responder on the board that could legally answer and pay. Board
 after: Raigeki in p0's GY, 2944 in p1's GY (the Counter Trap resolved), p1's monster alive because the Spell
 was negated.
 
@@ -129,5 +139,15 @@ different reason:
 
 A responder that is offered and declines is a different observation from a responder that is never offered,
 and from one that cannot pay. The only way to tell them apart was printing the return per zone inside the
-gate rather than the verdict once per run. Carry that: a 0 from a chain gate is not a finding until the
-line that returned it is named.
+gate rather than the verdict once per run.
+
+**The general rule, not the chain rule: a 0 is not a finding until the line that returned it is named.**
+That is the same discipline as running one cell after every fixture edit, and between them they would have
+caught the whole family this lane stumbled into. Five fixtures, five authors, one sentence: the fixture said
+something the author did not mean and the rig agreed with it. `deck_top` filled with ids that are not in the
+deck; `"c": 0` read as a defence position when it is an attack position; card 306, a Spell sitting in a
+monster zone with an `atk` of 2560 in the table so an author reading `atk` never notices; `clear_hand: 0`
+read as a boolean when it is a player index; and here, 2521 believed to be a Normal Spell when it is a Trap
+and the harness had printed `mask=0x10 set=true` on the activation. None of those is a card defect and none
+is an engine defect; each one is a claim about the board that the instrument accepted without being able to
+check it.
