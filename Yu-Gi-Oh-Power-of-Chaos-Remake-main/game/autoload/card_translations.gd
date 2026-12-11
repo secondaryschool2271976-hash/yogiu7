@@ -289,6 +289,14 @@ func text(card: Dictionary, field: String, language: String) -> String:
 		var ar_entry: Dictionary = _find_arabic_entry(card, id)
 		if not ar_entry.is_empty():
 			return str(ar_entry.get("name" if field == "names" else "description", ""))
+		# The row's own Arabic is a real source, and it was the one source never consulted. 186 of the
+		# 891 custom rows in assets/cards/extra_cards.json carry a non-empty names.ara and
+		# descriptions.ara and have no entry in translations/arabic-cards.json, so they fell through to
+		# English with their Arabic sitting in the row itself (measured on tmp-1.4.8-test 8c96dedc).
+		# LAST in the chain, so the pack still wins wherever it has an entry.
+		var own: Variant = card.get(field, {})
+		if own is Dictionary:
+			return str((own as Dictionary).get("ara", "")).strip_edges()
 		return ""
 	if not LauncherSettings.improved_card_texts or language != "spa":
 		return ""
