@@ -1,0 +1,43 @@
+{
+ "scenarios": [
+  {
+   "name": "joey flute two dragons (identity pick: pick_ids 2000 then 81, one row per pick window)",
+   "hand": [
+    [
+     966,
+     2000,
+     81,
+     740
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 740
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 966,
+    "kind": "joey_hand_action",
+    "kind_code": 3,
+    "face": 1,
+    "set": 0,
+    "dlg_ans": 1,
+    "answer_all": true
+   },
+   "expect": {
+    "p0.field.2": 2000,
+    "p0.field.3": 81,
+    "p0.grave.has:966": true,
+    "p0.field.0": 740
+   },
+   "pick_ids": [
+    2000
+   ],
+   "note": "IDENTITY PICK ARM: the Flute raises an ask_pick window (\"Choose a card\", declare_mode list) with two candidates, 2000 Blue-Eyes White Dragon and 81. The cell names the row by CARD ID; _answer_open_picker resolves it against the window's own declare_options at answer time, so no position is used. Only ONE pick window opens: after the first summon one Dragon is left in hand and ask_pick's single-candidate rule (custom_duel_ops.gd:6815-6819) resolves the second pick with no window, which is why one pick_id is declared and the second summon still happens."
+  }
+ ]
+}
