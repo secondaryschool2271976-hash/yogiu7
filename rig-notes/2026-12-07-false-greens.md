@@ -1864,6 +1864,56 @@ all. A cell that uses `damage_calc` and asserts an LP value is therefore asserti
 one that asserts only ATK is asserting the hook ran, which is all that act proves. To measure damage, drive a real
 attack: arm the card, two `next_turn` steps so it is the opponent's turn, then the attack step.
 
+## 33. The two state machines nobody had mapped, and the byte that was read from the wrong machine
+
+ONLINE CHAIN RESPONSE, AS TWO MACHINES, NOT ONE. This map cost an hour of code reading and it is written here so the next
+lane starts from it instead of rebuilding it. Every `file:line` is on `bd96374`.
+
+**The asker** runs `f53bd50` (`duel_port_f.gd:2182`, "decisión de respuesta humana/CPU en una cadena"):
+- state 0 -> 1 unconditionally at entry (`:2183-2189`);
+- state 1, and this is the online fork: `if p != 0 and not hot_seat: m.set_u8(0xa16090, 100 if (m.u8(0xa16181) & 1) != 0 else 200)` (`:2193-2195`). Local players take the Si/No dialog at `:2197-2200` instead, which is why a hot-seat board never exercises this path;
+- state 100 issues the ask `f53ea40(0xf054, effect, 20)` (`:2269`), sets state 101 (`:2270`), and CLEARS bit 0x10000 of `0xa15a44` (`:2271-2272`);
+- state 101 is one line: `return (m.u32(0xa15a44) >> 16) & 1` (`:2274-2275`) - it waits for 0x10000 to come back.
+
+**The answerer** never touches `0xa16090`. Its window state is `m.u16(0xa16092) >> 9`, read by `f56a460`
+(`duel_port_l.gd:1844`, "respuesta local a la ventana de cadena del rival remoto") at `:1846`, and advanced by
+`_l_remote_advance()` (`:1817-1819`). It replies with `0xf056` (response) or `0xf053` (effect) at `:1930`, or `0xf055`
+to decline at `:1851` and `:1867`.
+
+**The gate that lets the window open** is `duel_port_n.gd:363`, inside `f5788f0`:
+`elif (flags & 0x8000) and not (flags & 0x400): if f56a460(): m.set_u32(0xa15a44, flags & 0xffff7fff)`, where
+`flags = m.u32(0xa15a44)`. Bit 0x8000 is raised by the 0xf054 handler itself (`duel_port_f.gd:2073`).
+
+**The four kind numbers.** `0xf054` is the ASK and raises only 0x8000 (`:2066-2073`). `0x10000` - the bit the asker waits
+on - is raised by the ANSWER kinds: `0xf052`/`0xf055` (`:2057`) and `0xf053`/`0xf056` (`:2061`). So the pairing is coherent:
+asker at 101 is legitimately waiting on its peer, and a stuck asker means the answer never arrived.
+
+### The false green: the same byte read on both machines
+
+The stall was first described as "the guest is idle at response state 0, the host is at 101", comparing `0xa16090` on both
+clients. It is not the same machine's state. `0xa16090` belongs to the asker; a guest showing 0 is exactly what a guest
+with its response box OPEN looks like, because it has not asked anything. The reading was quoted to another lane as
+"the guest is idle" before anyone noticed, and it sent that lane looking for a missing window that was never missing. Two
+clients do not share one state variable, and a byte that means "asking" on one machine means nothing at all on the other.
+
+**Measured afterwards, on two clients through the relay, probes reverted after each run:** the host's kind stream between
+the activation and the stall is `0xf041`, `0xf002`, `0xf043` and none of `0xf052`/`0xf053`/`0xf054`/`0xf055`/`0xf056` - it
+never receives a reply kind. The guest does receive `0xf054`, and `f56a460` is entered there exactly once with flags
+`0xc000`, window state 0. In the run before, the guest's box drew and the driver answered it YES. So the window opens, the
+box draws, the player answers, and the answer does not reach the host. Whether that is "never sent" or "sent and dropped"
+is NOT measured here.
+
+### The instrument fault that hid it, in one line
+
+An online rig that injects the response link (`0xf072`) starts AFTER the ask/answer window, so it cannot see a stall that
+happens inside that window - a rig that starts after the window cannot see the window. Mine did exactly this and reported
+"no dialogs on either side" for a run in which the window path was never exercised at all.
+
+Two more things a hand-press rig needs, both measured the hard way on the relay pair: the press needs `_pointer_pos`,
+`_hover_card` (from the same `_hit_card` result) and `_press_bits = 0x200`, not the first and third alone; and the local
+hand is player 0 on BOTH machines, with the engine mirroring the peer into player 1, so a rig that presses whenever it
+likes is pressing the rival's hand and the engine correctly refuses every press.
+
 ## Traps worth their own line
 
 **`deck_only` is the pile the opening deal draws from.** A cell that declares `deck_only: [[2555, 2555], []]` and then
