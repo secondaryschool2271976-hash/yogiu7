@@ -8,6 +8,9 @@ const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const RewardModals := preload("res://scenes/launcher/reward_modals.gd")
 const CardBackModal := preload("res://scenes/launcher/card_back_modal.gd")
 const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
+## ProfileStore is a preload const, not an autoload - the avatar push at :426 reads the preset index
+## through it, and without this line launcher.gd does not parse (the 50b build failed on exactly that).
+const ProfileStore := preload("res://core/profile_store.gd")
 const ProfilePanel := preload("res://scenes/launcher/profile_panel.gd")
 ## Avatar in the top bar: 32px inside the 56px bar, at its left end.
 const AVATAR_SIZE := 32.0
