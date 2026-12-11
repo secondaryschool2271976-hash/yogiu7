@@ -2437,3 +2437,16 @@ WHAT A READER MUST NOT CONCLUDE FROM THIS TREE:
   a claim its own author has already retracted, and 0005 is the correction.
 - THEREFORE 0004 AND 0005 MUST LAND TOGETHER, 0004 first, in that order, never 0004 alone. A 0004 that
   lands without its 0005 puts a withdrawn claim into the tree under a heading that says it is measured.
+
+### Patch numbering rule, from 19:29
+
+A lane sends a patch with a NAME and an md5. It does not choose a number. The ship lane assigns the
+number when the patch LANDS, in landing order, and tells the lane which number it got.
+
+Why: two patches called 0030 arrived tonight from two lanes, and 0030 had already landed hours
+earlier. A number chosen by the sender is a number chosen without knowing what has already landed, so
+it collides the moment two lanes work at once - the same disease as the gap-list entry 25 that cost a
+renumber at 6193da71. Numbers are assigned where the landing order is known, which is here.
+
+Renumbering after the fact is not the fix. The next patch to land is 0033 whatever its sender called
+it.
