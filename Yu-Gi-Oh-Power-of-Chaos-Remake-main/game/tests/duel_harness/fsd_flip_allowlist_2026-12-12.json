@@ -1,0 +1,77 @@
+{
+ "_note": "Fiend Skull Dragon (2757) negates Flip Effect monsters' effects while it is face-up. custom_card_effects.gd decided 'is this a Flip Effect monster' from CustomDuelOps.FLIP_EFFECT_IDS, a hand copy of the card DB's flip flag; 1521 Tornado Bird is base-pack and in no hand list, so its flip effect resolved under 2757. Cells 1 and 2 are the same board with 2757 the only difference: cell 1 asserts BOTH halves of the fix (the Spell/Trap stays because the effect was negated, AND 1521 is face-up in Attack Position where the flip put it), cell 2 is the positive arm proving that board really resolves the effect when 2757 is absent.",
+ "scenarios": [
+  {
+   "name": "1521 Tornado Bird flip summoned under 2757: effect negated so the Spell/Trap STAYS, and 1521 is FACE-UP in Attack Position",
+   "field": [
+    [
+     {
+      "card": 2757,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1521,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p1.atkpos.0": true,
+    "p0.field.5": 2729,
+    "p0.hand.has:2729": false
+   }
+  },
+  {
+   "name": "CONTROL 1521 flip summoned with NO 2757: the same board resolves, the Spell/Trap goes back to its owner's hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1521,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p1.atkpos.0": true,
+    "p0.field.5": 0,
+    "p0.hand.has:2729": true
+   }
+  }
+ ]
+}
