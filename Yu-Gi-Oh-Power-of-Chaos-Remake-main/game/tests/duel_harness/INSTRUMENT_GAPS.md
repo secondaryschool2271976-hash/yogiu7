@@ -391,9 +391,10 @@ single number could not tell a lane which one it had.
 THE RULE: an instrument that knows a distinction and does not print it is indistinguishable from one that does not know
 it. Before repairing an R-AA refusal, grep the run for `ANSWER SPENT ON ANOTHER WINDOW`: if that line is there, the
 declaration exists and is aimed at the wrong window, and adding another answer fixes nothing.
-STATE OF THE FIX, held as patch 0031 and not landed: `wrong_window+N` and `credit_still_open+N` on the `== CELL` line,
+STATE OF THE FIX, IN THE TREE as of 68f53958: `wrong_window+N` and `credit_still_open+N` on the `== CELL` line,
 `wrong_window=N` and `credit_still_open=N` on the census, the two charges counted apart. Proven with a mutant arm rather
 than by reading the code: with the credit increment forced in the wrong-window block, the same fixture printed
 `wrong_window+1 credit_still_open+1` on the claim cell and `wrong_window=1 credit_still_open=1` in the census while the
-control cell stayed `+0` - so both fields are wired to the counters, not to a constant. After it lands, the numbers above
-are the ones to expect; until then they describe the patch, not the tree.
+control cell stayed `+0` - so both fields are wired to the counters, not to a constant. Re-run on the landed tree
+without the mutant, `zz_anki_3248_direct.json` prints `wrong_window+1 credit_still_open+0` on the claim cell and
+`wrong_window=1 credit_still_open=0` in the census, which is the same wiring measured on the tree itself.
