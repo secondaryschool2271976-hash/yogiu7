@@ -2450,3 +2450,47 @@ renumber at 6193da71. Numbers are assigned where the landing order is known, whi
 
 Renumbering after the fact is not the fix. The next patch to land is 0033 whatever its sender called
 it.
+
+### 3188 control RED: a FIXTURE DEFECT, settled by reading the code (supersedes the entry at 4d1e7aa2)
+
+The entry written at 4d1e7aa2 said "not a verdict, two readings, one test named, unmeasured". The
+answer is the second reading, and it is settled by the code rather than by running the discriminator:
+
+- `CustomCardEffects.can_attack` is at custom_card_effects.gd:1566 on this tree. Its body is a list of
+  CARD CLAUSES and nothing else: the cannot_attack and cannot_attack_turn zone flags, Dark-Eyes
+  Illusionist 729, Array of Revealing Light 2760, Thunderforce Attack 2666, Inferno Fire Blast 3135.
+  Read end to end, it never asks what position the monster is in.
+- The harness's can_attack probe calls that function. So the probe asks a POSITION question of a
+  function that never answered one, and Mudballman 3146 in Defense answering TRUE is the function doing
+  exactly what it does for any card with no restricting clause.
+- The engine's own gate is `f571810`, duel_port_e.gd:764 on this tree (the message cited :748, which is
+  f571780, a race-attack blocker - the line numbers in that message are 16-23 lines out, the substance
+  is right).
+
+So: the RED is a fixture defect, not a card defect, and the ATTACK-position discriminator test is NOT
+run and should not be - it would confirm a question the code already answers.
+
+STILL OPEN, and the reason nothing else changed: the Rampart Blaster row's premise depends on the
+polarity of bit 0 of zone+6 (`(flags & 1) == 0` read as "in Defense Position"). If bit 0 == 0 means
+ATTACK position, that expression is the ordinary rule and the row's premise stands. Unconfirmed, so
+the row is left exactly as it is.
+
+### Presence claims: 148 cells that cannot be a pass (the Ra lane's count, recorded as a number)
+
+Of 5,156 cells: 18 declare an absence claim, 196 declare a static expectation, leaving 148 - 2.9% -
+that are presence claims and cannot be a pass. The NO DELTA branch accepts only two shapes: `absence:
+true` plus a red_witness, or `allow_static_expect` plus a mutant that went red earlier in the same
+file. "Nothing moves and the thing is still there" has no third shape, so it lands on the UNMEASURED
+print. Verified here that the branch and both shapes exist as described; the counts are the lane's
+measurement, carried because nobody had counted this class before.
+
+### The Ra lane's two patches do not apply, and the reason is its base, not our tree
+
+0030-copier-god-slime-and-self-destruct (md5 ace21d87...) and copier-note-corollary-presence-gap
+(md5 eb70bd5d...) both refuse here. Their commits f98cb47a, 7e408b3c and 50000928 are NOT IN THIS
+REPOSITORY, and the files they modify have never existed at any ref here:
+  docs/rig-notes/2026-12-11-copier-scope.md      missing (the only rig-notes file here is 2026-12-07)
+  game/tests/duel_harness/copier_2554_edge.json  missing
+  game/tests/duel_harness/copier_hermos_3502.json missing
+Only copier_self_destruct.json is a new file in the patch. So the lane's tree carries a doc and two
+fixtures that were never landed here, and both patches are blocked on that, not on anything we did.
