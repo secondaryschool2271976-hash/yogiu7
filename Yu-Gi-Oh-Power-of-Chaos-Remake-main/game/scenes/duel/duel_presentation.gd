@@ -1584,6 +1584,19 @@ func advance(delta: float) -> void:
 		# 0x439a70: el rotulo de inicio apaga el sombreado cuando su contador (+8) pasa de 0x13f.
 		if active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x14 and frame * 8 > 0x13f:
 			_shade_on = false
+		# El cartel de RESULTADO (op 0x04) no tenia apagado: solo op 0x14 lo tenia, asi que un cartel de
+		# victoria/derrota dejaba _shade_on y _start_banner_shade puestos hasta _visual.reset(). Con eso
+		# mask_one_active se quedaba en false (normal_duel.gd:469), la placa de fase dejaba de avanzar,
+		# _phase_gate seguia en true (normal_duel.gd:943-946), _begin() retenia toda presentacion que no
+		# fuera de fase, pending nunca se vaciaba, presenting seguia en true y todos los relojes de
+		# online_turn_timer se congelaban (online_turn_timer.gd:156-158). Se apaga al terminar su propio
+		# contador, que es cuando el sombreado ya ha hecho su trabajo.
+		# Esta rama apaga SOLO _shade_on: _start_banner_shade lo suelta el sitio de siempre (:1553-1554),
+		# que exige not _shade_on y _shade_c == 0 - y _tick_shade ya baja _shade_c cuando la rama entra.
+		# Medido: antes de la rama los dos siguen puestos (start_shade=true shade_on=true shade_c=256); con
+		# la rama, start_shade=false shade_on=false shade_c=0 en el mismo tick de fin de cartel.
+		if active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x04 and frame >= int(active.get("frames", 64)):
+			_shade_on = false
 		if shade_after_object: _tick_shade()
 		if active.get("mode", "") == "lp_total" and frame > int(active.get("count_delay", 32)):
 			var p: int = active["p"]
