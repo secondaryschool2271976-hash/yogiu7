@@ -19,6 +19,7 @@ signal open_cloud_sync_requested
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const NeutralAvatar := preload("res://core/neutral_avatar.gd")
+const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
 ## The device profile's parked save: the cards a player had before his first sign-in.
 const AccountSwitcher := preload("res://core/account_switcher.gd")
 const RankedTab := preload("res://scenes/launcher/ranked_tab.gd")
@@ -2494,6 +2495,14 @@ func _make_player_row(p: Dictionary) -> Control:
 	act_row.add_theme_constant_override("separation", 8)
 	act_row.alignment = BoxContainer.ALIGNMENT_END
 	col.add_child(act_row)
+
+	# The player's own picture, from the index the relay carries. ProfileAvatar already draws the
+	# eight built-in icons, so a row costs no fetch and never loads an image from a stranger.
+	var avatar := ProfileAvatar.new()
+	avatar.custom_minimum_size = Vector2(30, 30)
+	avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	avatar.preview(int(p.get("avatarIcon", 0)))
+	act_row.add_child(avatar)
 
 	var dot := Label.new()
 	dot.text = "●"

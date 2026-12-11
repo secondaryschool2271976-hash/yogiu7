@@ -1,0 +1,71 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE A: same board, enter_frames 0 (act does NOT drive the real EP entry), expects 7600",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0,
+    "enter_frames": 0
+   },
+   "expect": {
+    "p1.lp": 7600
+   }
+  },
+  {
+   "name": "PROBE B: same board, real EP entry (enter_frames 600), expects 7600",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 7600
+   }
+  }
+ ]
+}

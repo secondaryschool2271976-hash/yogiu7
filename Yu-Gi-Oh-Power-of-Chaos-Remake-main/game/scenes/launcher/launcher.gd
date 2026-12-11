@@ -419,6 +419,11 @@ func _setup_profile_avatar() -> void:
 	if show_ui:
 		_profile_panel = ProfilePanel.new()
 		_profile_panel.avatar_changed.connect(_refresh_avatar)
+		# The icon belongs to the account, not only to this device: the relay carries it so other
+		# players see it beside the name.
+		_profile_panel.avatar_changed.connect(func() -> void:
+			if is_instance_valid(Online) and Online.is_logged_in():
+				Online.push_avatar_icon(ProfileStore.preset(Online.player_id)))
 		_profile_panel.account_switched.connect(func(_id: String) -> void: _refresh_online_button())
 		_profile_panel.logout_requested.connect(_refresh_online_button)
 		_profile_panel.login_requested.connect(_open_account_login)

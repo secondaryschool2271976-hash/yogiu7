@@ -1,0 +1,255 @@
+{
+ "scenarios": [
+  {
+   "name": "2720 Nutrient Z POSITIVE: a real battle for exactly 2000, so the card must gain 4000 before the damage lands - LP 8000 -> 12000 -> 10000",
+   "note": "The positive arm rebuilt as the 2660 window cell's shape: act kind damage_calc, ap 1 az 0 dp 0 dz 0, phase 3, so CustomCardEffects.on_damage_calc runs the real hook and _pump_choices answers whatever the card asks. p1's 3688 (3000 ATK) attacks p0's 2555 (1000 ATK) for exactly 2000, the threshold the print names. The assertion is the EFFECT and not an offer: 8000 plus the printed 4000 gain, minus the 2000 battle damage, is 10000. Without the card the same battle leaves 6000, so the two outcomes are 4000 apart and cannot be confused.",
+   "lang": "e",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2720,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3688,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "damage_calc",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.lp": 10000
+   }
+  },
+  {
+   "name": "2720 Nutrient Z NEGATIVE: 3000 points of EFFECT damage, so the card must stay down - LP 8000 -> 5000 and not 9000",
+   "note": "The negative rebuilt so it asserts an EFFECT instead of asking a window probe: p1 activates 3107 Blasting the Ruins for 3000 effect damage to p0, with the answer declared YES so that a card which wrongly offers itself takes the offer. Correct behaviour is 8000 - 3000 = 5000. On Joey the effect-damage codes are mapped onto damage_step, 2720's gate accepts that event, the card gains 4000 first and the LP read is 9000 - a 4000 gap that cannot be read as noise. p1 needs 30 cards in its Graveyard for 3107's own gate and they are all Main Deck monsters, so no Extra Deck placement guard fires.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2720,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3107,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2524,
+     2533,
+     2536,
+     2532,
+     2534,
+     2535,
+     2510,
+     2511,
+     2523,
+     2508,
+     2555,
+     2557,
+     2558,
+     2561,
+     2566,
+     2609,
+     2820,
+     2822,
+     2823,
+     2826,
+     2848,
+     2890,
+     2891,
+     2990,
+     2992,
+     3022,
+     3023,
+     3035,
+     3048,
+     3057
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "activate",
+      "card": 3107,
+      "z": 5,
+      "p": 1,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.lp": 5000
+   }
+  },
+  {
+   "name": "2737 Bark of Dark Ruler POSITIVE: a real battle with a Fiend of yours defending, so the card pays LP in multiples of 100 and the attacker loses that much ATK and DEF",
+   "note": "Rebuilt as a damage_calc act with p0's Fiend 3022 as the DEFENDER and p1's 3688 attacking, which is the shape the 2660 window cell uses. The assertion is the printed effect: the card pays 2000 (the code's no-prompt amount is min(LP - 100, 2000) at custom_effects_traps.gd:1370) so p0 goes 8000 -> 6000, and the attacker's 3000 ATK and DEF both drop by 2000 to 1000. IF THE HARNESS ANSWERS A DIFFERENT MULTIPLE the LP and both stats move together by the same amount, so a wrong amount shows as three consistent numbers rather than as a mystery.",
+   "lang": "e",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 3022,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3688,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "damage_calc",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.lp": 6000,
+    "p1.atk.0": 1000,
+    "p1.def.0": 1000
+   }
+  },
+  {
+   "name": "2737 Bark of Dark Ruler NEGATIVE: 3000 points of EFFECT damage with a Fiend of yours face up, so the card must stay down - LP 8000 -> 5000 and not 6000",
+   "note": "The negative for the pair above, in the same shape as 2720's: p1's 3107 deals 3000 effect damage to p0 while p0 controls the Fiend 3022, and the answer is declared YES so a card that wrongly offers itself takes the offer. Correct behaviour is 5000. If the card fires it pays 2000 first, so the read is 6000, and the 1000 gap is the signature of the wrong activation.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 3022,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3107,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2524,
+     2533,
+     2536,
+     2532,
+     2534,
+     2535,
+     2510,
+     2511,
+     2523,
+     2508,
+     2555,
+     2557,
+     2558,
+     2561,
+     2566,
+     2609,
+     2820,
+     2822,
+     2823,
+     2826,
+     2848,
+     2890,
+     2891,
+     2990,
+     2992,
+     3022,
+     3023,
+     3035,
+     3048,
+     3057
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "activate",
+      "card": 3107,
+      "z": 5,
+      "p": 1,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.lp": 5000
+   }
+  }
+ ]
+}

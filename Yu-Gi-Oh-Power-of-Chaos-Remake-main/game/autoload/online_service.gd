@@ -755,6 +755,14 @@ func set_online_available(value: bool) -> void:
 	session_changed.emit()
 
 
+## Sends the built-in icon index this profile picked, so other players see a picture beside the
+## name. A choice kept only on this device would show its owner an icon and nobody else's.
+func push_avatar_icon(index: int) -> Dictionary:
+	if not is_logged_in():
+		return {"ok": false, "error": "logged_out"}
+	return await _request(HTTPClient.METHOD_POST, "/api/me/avatar", {"icon": clampi(index, 0, 7)}, true)
+
+
 func sync_collection_now() -> Dictionary:
 	if not is_logged_in() or _syncing:
 		return {"ok": false, "error": "busy_or_logged_out"}

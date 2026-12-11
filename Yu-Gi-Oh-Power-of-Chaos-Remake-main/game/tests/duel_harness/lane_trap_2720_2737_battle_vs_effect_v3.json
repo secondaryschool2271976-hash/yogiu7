@@ -1,0 +1,292 @@
+{
+ "scenarios": [
+  {
+   "name": "2720 Nutrient Z POSITIVE v3: a REAL attack for exactly 2000, so the card gains 4000 before the damage - LP 8000 -> 12000 -> 10000",
+   "note": "v2 used the damage_calc act kind, which runs the damage CALCULATION hook and never applies damage: p0's LP came back 8000 flat, so the battle never resolved and the card was never asked. v3 drives a real attack the way the 2710 cell does - arm the trap, two next_turn steps so it is p1's turn, then an attack step - because that path runs the whole battle including the damage-step window the card is written for. p1's 3688 (3000 ATK) attacks p0's 2555 (1000 ATK) for exactly 2000. With the card: 8000 + 4000 - 2000 = 10000. Without it: 6000.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2720,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3688,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 10000
+   }
+  },
+  {
+   "name": "2737 Bark of Dark Ruler POSITIVE v3: a REAL attack with a Fiend of yours defending, so the card pays LP and the attacker loses that much ATK and DEF",
+   "note": "v2's red was my board, twice over. The 500 p0 paid was not this card: the Fiend I put out was 3022 Darkbishop Archfiend, whose own printed text makes it pay 500 during the Standby Phase or be destroyed, and ARCHFIEND_UPKEEP at custom_effects_monsters_2.gd:189-192 carries that as {3022: 500}. The defender is now 2710 Lesser Fiend, a Fiend with no upkeep and no LP clause. And v2's driver never applied battle damage either, so the card was never reached. v3 is a real attack: arm, two next_turns, attack. The assertion is the printed effect - the attacker's 3000 ATK and DEF both drop by the amount paid, which the code sets to min(LP - 100, 2000) = 2000 without a prompt - so 1000 and 1000. LP is deliberately NOT asserted here, because the payment, the drop and the battle damage all move it and the drop is the cleaner signature.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2710,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3688,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 1000,
+    "p1.def.0": 1000
+   }
+  },
+  {
+   "name": "2720 Nutrient Z NEGATIVE v3: 3000 points of EFFECT damage, so the card must stay down - LP 8000 -> 5000 and not 9000",
+   "note": "Unchanged in intent from v2 and still blocked on the same route: p1's 3107 needs 30 cards in its Graveyard and a Set position, and the v2 run came back BOARD NOT LOADED. The 30 cards are Main Deck monsters only this time. If this route cannot be made to land, the honest settlement is a driver gap - the same verdict 2546 Dark Paladin got - and not a softened arm.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2720,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3107,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2524,
+     2533,
+     2536,
+     2532,
+     2534,
+     2535,
+     2510,
+     2511,
+     2523,
+     2508,
+     2555,
+     2557,
+     2558,
+     2561,
+     2566,
+     2609,
+     2820,
+     2822,
+     2823,
+     2826,
+     2848,
+     2890,
+     2891,
+     2990,
+     2992,
+     3023,
+     3035,
+     3048,
+     3057,
+     2708
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "activate",
+      "card": 3107,
+      "z": 5,
+      "p": 1,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.lp": 5000
+   }
+  },
+  {
+   "name": "2737 Bark of Dark Ruler NEGATIVE v3: 3000 points of EFFECT damage with a Fiend of yours face up, so the card must stay down",
+   "note": "Same route and same caveat as 2720's negative. The Fiend is now 2710, which pays nothing on its own, so any LP movement here is the card under test or the damage itself: correct is 5000, and a wrong activation pays first and reads 6000.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2710,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3107,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2524,
+     2533,
+     2536,
+     2532,
+     2534,
+     2535,
+     2510,
+     2511,
+     2523,
+     2508,
+     2555,
+     2557,
+     2558,
+     2561,
+     2566,
+     2609,
+     2820,
+     2822,
+     2823,
+     2826,
+     2848,
+     2890,
+     2891,
+     2990,
+     2992,
+     3023,
+     3035,
+     3048,
+     3057,
+     2708
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "activate",
+      "card": 3107,
+      "z": 5,
+      "p": 1,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.lp": 5000
+   }
+  }
+ ]
+}

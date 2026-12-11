@@ -1,0 +1,141 @@
+{
+ "scenarios": [
+  {
+   "name": "2737 Bark of Dark Ruler NEGATIVE: 3000 points of EFFECT damage with a Fiend on the holder's field must NOT offer the card",
+   "note": "PRINTED: if a Fiend monster you control BATTLES, during the Damage Step, pay LP in multiples of 100 and the opponent's battling monster loses that much ATK and DEF. This arm gives the holder 3000 points of EFFECT damage from 3107 with a Fiend face up on the holder's side, and asserts the card is NOT offered. The second exposure is the race test: _battling_has_race falls back to _has_race_on_field when ctx carries no battling zone, so on the Joey effect-damage path the Fiend on the field is enough. Run on Core (green) and on Joey (red) like the 2720 negative.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 3022,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3107,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2555,
+     2557,
+     2558,
+     2561,
+     2566,
+     2609,
+     2524,
+     2533,
+     2536,
+     2532,
+     2534,
+     2535,
+     2508,
+     2511,
+     2523,
+     2510,
+     3297,
+     3145,
+     3146,
+     3147,
+     3148,
+     3149,
+     3150,
+     3151,
+     3152,
+     3153,
+     3154,
+     3157,
+     3158,
+     3163
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "activate",
+      "card": 3107,
+      "z": 5,
+      "p": 1,
+      "frames": 300,
+      "dlg_ans": 1
+     },
+     {
+      "op": "window",
+      "card": 2737,
+      "zone": 5,
+      "owner": 0,
+      "p": 0,
+      "expect": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "2737 Bark of Dark Ruler POSITIVE: a real battle with a Fiend of yours must offer the card",
+   "note": "The positive for the negative above: p0's Fiend 3022 (300 ATK) is the defender in a real battle against p1's 3688 (3000), run through the damage_calc act kind so it is the battle window and not a hand-built ctx. Assert the card IS offered on both engines.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 3022,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3688,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "window",
+      "card": 2737,
+      "zone": 5,
+      "owner": 0,
+      "p": 0,
+      "expect": true
+     }
+    ]
+   }
+  }
+ ]
+}
