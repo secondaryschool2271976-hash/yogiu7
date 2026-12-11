@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "2505 HOLACTIE: the three Gods face-up on the field plus Holactie in hand, special summon tributes all three",
+   "seed_deck40": true,
+   "hand": [
+    [
+     2505
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2501,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 2502,
+      "zone": 2,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2505,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:2505": true,
+    "p0.field.any:2500": false,
+    "p0.field.any:2501": false,
+    "p0.field.any:2502": false,
+    "p0.grave.has:2500": true,
+    "p0.grave.has:2501": true,
+    "p0.grave.has:2502": true,
+    "p0.hand.has:2505": false
+   }
+  }
+ ]
+}

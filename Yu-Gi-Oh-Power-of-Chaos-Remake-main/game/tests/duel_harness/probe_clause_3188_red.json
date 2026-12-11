@@ -38,7 +38,8 @@
     "kind": "can_attack_probe"
    },
    "allow_open_prompt": true,
-   "expect_can": false
+   "record_only": true,
+   "record_reason": "record-only: act kind 'can_attack_probe' PRINTS the can_attack predicate and never compares it - the harness's own guard says so on every run: 'NO EXPECTATION REGISTERED: act kind can_attack_probe declared an expect and returned without checking one, so this cell cannot go red'. The expect_can this cell used to carry was decoration and has been removed rather than left to read as coverage: a green here proves nothing about the gate."
   }
  ]
 }

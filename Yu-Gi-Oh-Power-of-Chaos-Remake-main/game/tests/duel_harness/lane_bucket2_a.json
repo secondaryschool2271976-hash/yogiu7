@@ -181,8 +181,7 @@
     "p": 0,
     "kind": "can_attack_probe",
     "z": 1
-   },
-   "expect_can": false
+   }
   },
   {
    "name": "2876 CONTROL: the same board with a 1000 attacker (2555) can still declare - the gate is the 1900 threshold, not the Turtle's presence",

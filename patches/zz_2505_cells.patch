@@ -1,0 +1,142 @@
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_2505_player.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_2505_player.json
+new file mode 100644
+index 00000000..58c2c76d
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_2505_player.json
+@@ -0,0 +1,77 @@
++{
++ "scenarios": [
++  {
++   "name": "2505 PLAYER PATH: three Gods face-up + Holactie in hand -> hand menu OFFERS Special Summon (mask 0xc00) and taking it (action 10) summons Holactie and tributes all three",
++   "seed_deck40": true,
++   "hand": [
++    [
++     2505
++    ],
++    []
++   ],
++   "field": [
++    [
++     {
++      "card": 2500,
++      "zone": 0,
++      "c": 1
++     },
++     {
++      "card": 2501,
++      "zone": 1,
++      "c": 1
++     },
++     {
++      "card": 2502,
++      "zone": 2,
++      "c": 1
++     }
++    ],
++    []
++   ],
++   "act": {
++    "kind": "core_hand_action",
++    "p": 0,
++    "card": 2505,
++    "pile_card": 2505,
++    "action": 10,
++    "phase": 2,
++    "expect_mask_has": [
++     3072
++    ]
++   },
++   "expect": {
++    "p0.field.any:2505": true,
++    "p0.field.any:2500": false,
++    "p0.field.any:2501": false,
++    "p0.field.any:2502": false,
++    "p0.grave.has:2500": true,
++    "p0.grave.has:2501": true,
++    "p0.grave.has:2502": true,
++    "p0.hand.has:2505": false
++   }
++  },
++  {
++   "name": "2505 PLAYER PATH CONTROL (record only): Holactie in hand, NO Gods on the field -> the hand menu mask is 0x0, no Special Summon offered",
++   "seed_deck40": true,
++   "hand": [
++    [
++     2505
++    ],
++    []
++   ],
++   "field": [
++    [],
++    []
++   ],
++   "record_only": "A control whose observation is an ABSENCE: with no Gods on the field nothing changes, so there is no delta to assert and a static expect would be a false green. The claim is the printed CMENU mask (0x0, against 0xc00 in the cell above); the pair is the proof, this cell is the negative half and is counted RECORD, never a pass.",
++   "act": {
++    "kind": "core_menu",
++    "p": 0,
++    "card": 2505,
++    "pile_card": 2505,
++    "phase": 2
++   }
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_2505_summon.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_2505_summon.json
+new file mode 100644
+index 00000000..0c8f6c9a
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_2505_summon.json
+@@ -0,0 +1,51 @@
++{
++ "scenarios": [
++  {
++   "name": "2505 HOLACTIE: the three Gods face-up on the field plus Holactie in hand, special summon tributes all three",
++   "seed_deck40": true,
++   "hand": [
++    [
++     2505
++    ],
++    []
++   ],
++   "field": [
++    [
++     {
++      "card": 2500,
++      "zone": 0,
++      "c": 1
++     },
++     {
++      "card": 2501,
++      "zone": 1,
++      "c": 1
++     },
++     {
++      "card": 2502,
++      "zone": 2,
++      "c": 1
++     }
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 2505,
++    "loc": "hand",
++    "kind": "special_summon"
++   },
++   "expect_can": true,
++   "expect": {
++    "p0.field.any:2505": true,
++    "p0.field.any:2500": false,
++    "p0.field.any:2501": false,
++    "p0.field.any:2502": false,
++    "p0.grave.has:2500": true,
++    "p0.grave.has:2501": true,
++    "p0.grave.has:2502": true,
++    "p0.hand.has:2505": false
++   }
++  }
++ ]
++}
+\ No newline at end of file

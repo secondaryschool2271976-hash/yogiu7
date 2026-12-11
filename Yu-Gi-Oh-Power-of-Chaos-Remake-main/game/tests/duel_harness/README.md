@@ -112,6 +112,43 @@ Three gates, and no one of them implies the others:
 - A CONTROL IS PROVEN BY A MUTANT THAT WENT RED, because a compile that has never failed is not evidence that it can.
 Paste the command and its result on the same line as the number.
 
+## A KIND THAT PRINTS A PREDICATE WITHOUT COMPARING IT IS NOT A CHECK (2026-12-11)
+
+285 dicts on tip 9d309c20 declare `expect_can: false` across 148 files, bucketed by declared act kind: activate 251, special_summon 31, can_attack_probe 2, st_native 1. By the branch that CHARGES the key the same set is 283 charged and 2 decoration - `can_attack_probe` prints the predicate and never compares it, and its two cells are marked record-only with the key removed by the same patch. `st_native`'s `hand_activate` is a third hole, named separately. The two buckets are different measurements of one set, not two answers: a cell that declares `activate` can charge on ctx or core_link.
+
+Each branch was probed by flipping one cell's `expect_can` and watching the run charge it (`!! expected can_activate == true`, `failure_events+1`). The numbers of record are 285 declared, 283 charged and 2 decoration. 276 and 279 are WITHDRAWN figures: they were built by counting occurrences recursively and then subtracting an "8 unknown" bucket that had been mis-sliced, so the 6 ctx and 2 core_link cells were counted twice. 285 and 287 are the same set on two trees, differing by the two keys the corpus lane's own patch removes.
+
+`can_attack_probe` is the sharper case because the harness already says so on every run:
+
+    CAG p=0 z=0 cid=3188 can_attack=true atk=2000
+    !! NO EXPECTATION REGISTERED: act kind 'can_attack_probe' declared an expect and returned without checking one, so this cell cannot go red
+
+The two `can_attack_probe` cells that carried `expect_can` are now `record_only` with that sentence quoted and the key removed: a green there proves nothing about the gate, and leaving the key in place let it read as coverage.
+
+The rule, for any future act kind: a kind that prints a predicate without comparing it is not a check. The harness's "NO EXPECTATION REGISTERED" guard is what proves it, so the cost of finding out is one flipped cell - flip the claim, run it, and if nothing is charged the kind does not read the key. Do that before any kind's cells are counted as coverage.
+
+## KEEP THE WINDOW AND NO-OP THE EFFECT: never witness a green by removing the prompt (2026-12-11)
+
+A green is only a measurement if something beside it goes RED, and what goes red must be the SUBJECT of the claim, not
+the window the claim was answered in. So do not witness a green by deleting the prompt from the fixture: the window is
+part of the product path, the cell's declared answer exists to answer it, and a fixture without it is a different
+scenario - a red from it proves the new scenario fails, not that the original green depended on anything.
+
+Keep the window and no-op the effect instead: leave the fixture, the answers and the picks exactly as they are, and make
+the thing under test do nothing (a mutant on the effect, or a cell whose subject is a card the engine refuses). The window
+still opens, the cell still answers it, and the claim must still go red. That is a witness for the claim.
+
+What this rests on, so the section is not a slogan:
+- entry 13 of INSTRUMENT_GAPS.md, measured on zz_anki_3248_direct: when the ENGINE answers a window instead of the cell,
+  the cell is refused R-AA because "the choice this cell measures is not a player's". A witness that removes the window
+  removes the very thing that made the claim measurable, so its red cannot be read as evidence about the original cell.
+- entry 24: a green carrying `pump_at_end+1` answered a window after the act finished, so what that green proves is
+  already narrower than its name. Deleting windows to build witnesses pushes every cell toward that state.
+- zz_presence_cell is the shape to copy: five controls, each removing only its subject (an occupied slot read absent, a
+  slot past the end read present), with the board and the act identical in every one.
+The direct case that named this rule belongs to the lane that hit it; when it lands, its cell name and its numbers go
+here rather than a paraphrase of them.
+
 ## Read this first: a fusion cell without `picks` is unmeasured, not red
 
 The choice-fusion family - 258 cell shapes in 82 files - was recorded as blocked by the instrument. It was not:

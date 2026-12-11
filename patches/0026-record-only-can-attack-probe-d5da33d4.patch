@@ -1,0 +1,36 @@
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/lane_bucket2_a.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/lane_bucket2_a.json
+index f2c5c8e8..9ddec7d0 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/lane_bucket2_a.json
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/lane_bucket2_a.json
+@@ -182,7 +182,8 @@
+     "kind": "can_attack_probe",
+     "z": 1
+    },
+-   "expect_can": false
++   "record_only": true,
++   "record_reason": "record-only: act kind 'can_attack_probe' PRINTS the can_attack predicate and never compares it - the harness's own guard says so on every run: 'NO EXPECTATION REGISTERED: act kind can_attack_probe declared an expect and returned without checking one, so this cell cannot go red'. The expect_can this cell used to carry was decoration and has been removed rather than left to read as coverage: a green here proves nothing about the gate."
+   },
+   {
+    "name": "2876 CONTROL: the same board with a 1000 attacker (2555) can still declare - the gate is the 1900 threshold, not the Turtle's presence",
+@@ -301,4 +302,4 @@
+    "note": "Control for the cell above: the same three steps with a card that has no such clause (2555, Avian) leave it in Attack Position. The first version used 3263, which was destroyed by its own end-of-Battle-Phase clause and so proved nothing about position; 2555 has no clause and stays on the field."
+   }
+  ]
+-}
++}
+\ No newline at end of file
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/probe_clause_3188_red.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/probe_clause_3188_red.json
+index de8f6f28..b08931d2 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/probe_clause_3188_red.json
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/probe_clause_3188_red.json
+@@ -38,7 +38,8 @@
+     "kind": "can_attack_probe"
+    },
+    "allow_open_prompt": true,
+-   "expect_can": false
++   "record_only": true,
++   "record_reason": "record-only: act kind 'can_attack_probe' PRINTS the can_attack predicate and never compares it - the harness's own guard says so on every run: 'NO EXPECTATION REGISTERED: act kind can_attack_probe declared an expect and returned without checking one, so this cell cannot go red'. The expect_can this cell used to carry was decoration and has been removed rather than left to read as coverage: a green here proves nothing about the gate."
+   }
+  ]
+ }
+\ No newline at end of file
