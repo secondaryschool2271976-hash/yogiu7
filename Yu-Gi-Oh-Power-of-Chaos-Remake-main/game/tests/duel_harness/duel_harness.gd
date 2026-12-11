@@ -5487,7 +5487,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					ans7 = 0
 				print("   CFS dlg it%d type=%s -> %d | %s" % [it7, str(d7.get("type", 1)), ans7, _state(eng)])
 				if int(d7.get("type", 1)) != 6 and act.has("dlg_ans"):
-					_credit_declared("dlg_ans")
+					_credit_declared("dlg_ans", _window_sig(duel, "dlg"))
 				duel.answer_dialog(ans7)
 				dlg7 += 1
 				continue
@@ -7731,7 +7731,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 				if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 					print("   DIALOG ", str(duel.dialog_open).substr(0, 80))
-					_credit_declared("dlg_ans")
+					_credit_declared("dlg_ans", _window_sig(duel, "dlg"))
 					duel.answer_dialog(int(act.get("dlg_ans", 1)))
 			print("   ANSWERED ", _state(eng))
 		print("   AFTER ", _state(eng))
@@ -8797,7 +8797,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if act.has("list_ans") and not duel.list_open.is_empty() and not duel.list_open.get("closing", false):
 					print("   LIST f%d body: %s -> answer %d" % [fr, str(duel.list_open).substr(0, 400), int(act["list_ans"])])
 					_sc_list_text = str(duel.list_open)
-					_credit_declared("list_ans")
+					_credit_declared("list_ans", _window_sig(duel, "list"))
 					duel.list_close(int(act["list_ans"]))
 					duel.list_gone()
 			if act.has("picks"):
@@ -9894,10 +9894,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				last_state = st2
 				last_turn = tn
 			if not duel.dialog_open.is_empty() and bool(act.get("dlg_any", false)):
-				_credit_declared("dlg_ans")
+				_credit_declared("dlg_ans", _window_sig(duel, "dlg"))
 				duel.answer_dialog(int(act.get("dlg_ans", 1)))
 			if not duel.list_open.is_empty() and not duel.list_open.get("closing", false) and act.has("list_ans"):
-				_credit_declared("list_ans")
+				_credit_declared("list_ans", _window_sig(duel, "list"))
 				duel.list_close(int(act["list_ans"]))
 				duel.list_gone()
 		print("TR diag unported=%s dialog=%s list=%s ui_pending=%d phase_word=0x%x" % [str(duel.unported_calls.keys()), str(duel.dialog_open.get("msg", -1)), str(duel.list_open.keys()), duel.ui_pending.size(), eng.m.u16(0xa133f2)])
