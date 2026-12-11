@@ -925,14 +925,22 @@ func _phase_hover() -> int:
 ## Kaiba 0x463100: x relativa a la ficha 0 dentro de la primera celda (ancho / 8) y el pixel
 ## (x, y - y de la ficha k) de ph_b_dr no transparente (vtable +0x6c); gana la primera ficha.
 func _phase_hover_kaiba(pos: Vector2i) -> int:
+	# The plate is DRAWN at PHASE_ORIGIN + (0, PHASE_STEP*k) in a PHASE_CELL-sized cell (:1257), but this test
+	# used the pack's phase.txt coordinates through `_ph_pos` (220/69, step 80, mask cell 29x65). Two copies of
+	# one geometry, and they had drifted: +13 px in x and +20 in y, so the drawn plate's left and top strips
+	# returned -1 for a real pointer (measured 11 Dec: press at (214,292) on the plate -> -1). Test the rect the
+	# plate is actually drawn in and sample the mask scaled into it, so the hit area cannot drift again.
 	var cell_w := _phase_mask.get_width() / 8
-	var x := pos.x - _ph_pos[0][0]
-	if x < 0 or x >= cell_w:
+	var x := pos.x - int(PHASE_ORIGIN.x)
+	if x < 0 or x >= int(PHASE_CELL.x):
 		return -1
+	var mx := x * cell_w / int(PHASE_CELL.x)
 	for k in 6:
-		var y := pos.y - _ph_pos[k][1]
-		if y >= 0 and y < _phase_mask.get_height() and _phase_mask.get_pixel(x, y).a > 0.5:
-			return k
+		var y := pos.y - int(PHASE_ORIGIN.y) - PHASE_STEP * k
+		if y >= 0 and y < int(PHASE_CELL.y):
+			var my := y * _phase_mask.get_height() / int(PHASE_CELL.y)
+			if _phase_mask.get_pixel(mx, my).a > 0.5:
+				return k
 	return -1
 
 
