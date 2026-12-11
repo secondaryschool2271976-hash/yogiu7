@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     336
+    ],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "counters": [
+     {
+      "p": 1,
+      "z": 0,
+      "kind": "spell",
+      "n": 2
+     }
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "frames": 400
+     }
+    ]
+   },
+   "phase": 3,
+   "name": "DEPTH2 336 Raigeki against a set 2944 Anti-Spell with two Spell Counters: a real two-link chain resolves and the Spell is negated (the monster survives, 2944 goes to its owner's GY)",
+   "expect": {
+    "p0.grave.has:336": true,
+    "p1.grave.has:2944": true,
+    "p1.field.0": 2000
+   }
+  },
+  {
+   "hand": [
+    [
+     336
+    ],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "frames": 400
+     }
+    ]
+   },
+   "phase": 3,
+   "name": "DEPTH2 control: the same board with no Spell Counters - 2944 cannot pay, no second link is built, 2944 stays set and Raigeki destroys the monster",
+   "expect": {
+    "p1.field.5": 2944,
+    "p1.grave.has:2000": true,
+    "p0.grave.has:336": true
+   }
+  }
+ ]
+}
