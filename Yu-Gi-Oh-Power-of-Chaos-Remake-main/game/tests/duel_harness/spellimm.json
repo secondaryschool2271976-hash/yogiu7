@@ -1,6 +1,67 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT 2591 zone holds the immune LV6 instead of the LV4: the same 2100 claim must fail",
+   "note": "The witness the static cells need. duel_harness.gd's mutant key writes emulated memory between the before-snapshot and the act, and this cell swaps the monster in p0 zone 0 from Horus LV4 2591 (index 1206) to Horus LV6 2592 (index 1207) by writing the zone's u16 at DuelMem.zone(0,0) = 0xa1195c from 0xc4b6 to 0xc4b7 - the same flags, only the 12-bit card index moved from 1206 (Horus LV4) to 1207 (Horus LV6). The equip is then refused by 2592's Spell immunity and the atk reads its own base 2300 instead of 1600+500, so this cell's claim of 2100 FAILS - which is the point: a red here is what licenses HOR1 and SS1 to assert an unchanged value. Declared expect_fail so its red is absorbed. It mutates the board rather than the +500 itself because the equip's bonus lives in the duel's temp_atk state, not in emulated memory, so no mutant write can reach it.",
+   "hand": [
+    [],
+    [
+     2521,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": "Wicked-Breaking Flamberge - Baou",
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": "Wicked-Breaking Flamberge - Baou",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2100
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    }
+   ],
+   "mutant": {
+    "mem": [
+     [
+      10557788,
+      2,
+      50359
+     ]
+    ]
+   },
+   "expect_fail": true
+  },
+  {
    "name": "HOR1 Horus LV6 vs opp Baou: expect immune (atk stays 2300)",
    "hand": [
     [],
@@ -48,10 +109,13 @@
      "p": 0,
      "z": 0
     }
-   ]
+   ],
+   "note": "custom_duel_ops.gd spell_immune_from_card (release line :6568) makes 2592 unaffected by Spell Cards, so the Baou equip never applies. The claim is that atk does NOT change, so the cell is declared static and its counterfactual is the sibling HOR2 below: the same equip on a NON-immune Horus LV4 (2591) takes its atk from 1600 to 2100 in the same instrument.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 2591 zone holds the immune LV6 instead of the LV4: the same 2100 claim must fail"
   },
   {
-   "name": "HOR2 false-expect control: expect 2800 (passes only if equip applied)",
+   "name": "HOR2 CONTROL: Baou on a non-immune Horus LV4 2591 takes atk 1600 -> 2100 (the equip really applies)",
    "hand": [
     [],
     [
@@ -62,7 +126,7 @@
    "field": [
     [
      {
-      "card": 2592,
+      "card": 2591,
       "zone": 0,
       "c": 0
      }
@@ -91,17 +155,18 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.atk.0": 2800
+    "p0.atk.0": 2100
    },
    "effon": [
     {
      "p": 0,
      "z": 0
     }
-   ]
+   ],
+   "note": "THIS CELL WAS WRONG AND IS FIXED HERE. It used to put the same immune 2592 under Baou and expect 2800, which is the opposite of what immunity means: it could only ever pass if 2592 were NOT immune, so it went RED on a working card and proved nothing about the equip. The board now holds Horus LV4 2591, which carries no Spell protection, and the same activation moves its atk by the equip's 500. Together the pair says: the equip resolves and applies, and 2592 is what refused it."
   },
   {
-   "name": "SS1 Silent Swordsman LV5 vs opp Baou (atk base unknown, expect base)",
+   "name": "SS1 Silent Swordsman LV5 vs opp Baou: unaffected by the opponent's Spell, atk stays at its base 2300",
    "hand": [
     [],
     [
@@ -141,14 +206,18 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.atk.0": 0
+    "p0.atk.0": 2300
    },
    "effon": [
     {
      "p": 0,
      "z": 0
     }
-   ]
+   ],
+   "allow_static_expect": true,
+   "note": "Silent Swordsman LV5 (internal_id 2641) reads 'Unaffected by your opponent's Spell effects', so the Baou equip is refused and the atk stays at base. The base is 2300 from the data, not from this run: extra_cards.json's row for 2641 carries atk 2300 and its prop field 720751716 decodes as ((prop >> 9) & 0x1ff) * 10 = 2300, the reader card_tables.gd:134 uses. card_prop.bin has no row for it (1115 rows, and 2641 sits at index 1256), which is why the cell was left with a 0 placeholder. Declared static because 2300 is also the before value; the sibling that measures the opposite outcome is HOR2, where the same equip takes the non-immune 2591 from 1600 to 2100.",
+   "static_expect_mutant": "MUTANT 2591 zone holds the immune LV6 instead of the LV4: the same 2100 claim must fail"
   }
- ]
+ ],
+ "_measured_on": "harness 2a814755 (16,267 lines) at release/1.4.1 tip f649cf3f, xvfb X11, 2026-12-10. HOR1/HOR2 were repaired on 2026-12-10: HOR2 used to put the immune 2592 under Baou and expect 2800, which is the opposite of immunity, so it went RED on a working card. HOR2 now equips the non-immune Horus LV4 2591 (1600 -> 2100). HOR1 and SS1 assert unchanged values, so each names the MUTANT cell at the top of this file, which moves the zone's card index and makes the same 2100 claim fail; without that red the harness reports STATIC EXPECT UNWITNESSED and refuses the green. SS1's base atk comes from the data: extra_cards.json's atk for 2641 and its prop decode both give 2300; card_prop.bin has no row for it (1115 rows, 2641 at index 1256)."
 }
