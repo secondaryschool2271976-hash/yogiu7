@@ -78,13 +78,15 @@ func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 	if z < 5 and CustomDuelOps.union_substitute(self, p, z):
 		return 0
 	var was_set_facedown: bool = z >= 5 and (m.u8(zone + 6) & 2) == 0
-	# UNION SUBSTITUTION IS NOT CONSULTED HERE, and this is the destruction route that still lacks it: native effect
-	# destruction (f54e250 -> this function -> 0x79) never passes CustomDuelOps.destroy_zone, so a Union-equipped host
-	# destroyed by an engine effect loses the host and the Union with it. The other two routes are covered elsewhere -
-	# battle at _m_battle_destroy (duel_port_m.gd:1330), where the equip link and union_equipped are still present, and
-	# a custom destroy at destroy_zone's equip block. Battle does NOT reach this function: f54cf50 issues 0x7a and
-	# f4054b0 moves the card itself. Adding the guard here would change the native effect route's resolution, so it is
-	# named and not taken; a route-by-store table with the three routes is tests/duel_harness/DESTRUCTION_ROUTES_ENGINE.md.
+	# UNION SUBSTITUTION IS CONSULTED HERE, at the top of this function (the call is directly above). This is the
+	# native effect destruction route - f54e250 -> here -> 0x79 - which never passes CustomDuelOps.destroy_zone, so
+	# before that call existed a Union-equipped host destroyed by an engine effect lost the host and the Union with
+	# it. Measured 2026-12-10 on one board (2937 with 2914 Union-equipped), two acts: the battle arm kept the host
+	# and sent 2914 to the GY, the native_destroy arm killed the host; both green with the call in place.
+	# The other two routes are covered elsewhere: battle at _m_battle_destroy (duel_port_m.gd:1330), where the equip
+	# link and union_equipped are still present, and a custom destroy at destroy_zone's equip block. Battle does NOT
+	# reach this function: f54cf50 issues 0x7a and f4054b0 moves the card itself. Route map:
+	# tests/duel_harness/DESTRUCTION_ROUTES_ENGINE.md.
 	m.set_u16(zone + 0x90, fl | 4)
 	f54dcf0(p, z)
 	var pbit := 0x8000 if p != 0 else 0
