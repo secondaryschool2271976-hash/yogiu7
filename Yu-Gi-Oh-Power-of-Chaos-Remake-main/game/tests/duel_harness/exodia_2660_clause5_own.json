@@ -1,0 +1,143 @@
+{
+ "scenarios": [
+  {
+   "name": "E2660-5 my rig: a real Standby Phase entered through the engine's phase command costs 2660's controller 1000 LP",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2660,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 1,
+      "frames": 180
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6000
+   },
+   "note": "Printed (5): once per turn, during your Standby Phase, lose 1000 LP. Setup already shows p0 lp=7000 (the first tick), so entering a real Standby through f402840 must take the second 1000. The enter_phase DONE line prints calls=, so a re-entry would be visible."
+  },
+  {
+   "name": "E2660-5C CONTROL: the same Standby Phase with a monster that has no Standby clause costs nothing",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 81,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 1,
+      "frames": 180
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "absence": true,
+   "red_witness": "E2660-5 my rig: a real Standby Phase entered through the engine's phase command costs 2660's controller 1000 LP",
+   "note": "Control for printed (5): the same Standby Phase entered the same way, with a monster that has no Standby clause. Nothing moves, and the 2660 arm is named as the red witness."
+  },
+  {
+   "name": "E2660-3 my rig: 2660 negates an opponent's Spell activation",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2660,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "resolve_window",
+      "card": 2522,
+      "zone": 5,
+      "owner": 1,
+      "responder_card": 2660,
+      "responder_zone": 0,
+      "expect": true,
+      "frames": 120
+     }
+    ]
+   },
+   "expect": {},
+   "note": "Printed (3): once per turn, when a Spell/Trap Card or effect is activated, you can negate that activation. resolve_window builds the entry with the engine's own build_core_ctx and resolves the responder's chain link; the step's expect means 'the negate lands'."
+  },
+  {
+   "name": "E2660-3C CONTROL: a monster without the clause does not negate the same activation",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 81,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "resolve_window",
+      "card": 2522,
+      "zone": 5,
+      "owner": 1,
+      "responder_card": 81,
+      "responder_zone": 0,
+      "expect": false,
+      "frames": 120
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}
