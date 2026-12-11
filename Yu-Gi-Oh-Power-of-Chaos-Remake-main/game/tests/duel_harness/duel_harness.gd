@@ -10646,6 +10646,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u8(0xa13410, shi)
 				eng.m.set_u16(0xa13404, sxi)
 				eng.m.set_u8(0xa1340d, 0)
+			elif sop == "activate_field":
+				# A FIELD MONSTER's ignition, as a NEW op: `activate` above keeps its z 5..9 contract and stays
+				# byte-identical, so no existing cell can change behaviour because this exists. The action word is the
+				# same action 3 the S/T path writes; what differs is loc 0 (monster zones) instead of loc 5.
+				var mfz: int = int(stp.get("z", -1))
+				if mfz < 0 or mfz > 4:
+					print("  !! ST_NATIVE activate_field needs z in 0..4")
+					_guard_raise("st-native-activate-field-needs-z-in")
+					failures += 1
+					continue
+				var mfidx: int = CustomDuelOps.zone_idx(eng, spp, mfz)
+				if mfidx == 0:
+					print("  !! ST_NATIVE activate_field: empty zone ", mfz)
+					_guard_raise("st-native-activate-field-empty-zone")
+					failures += 1
+					continue
+				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
+				eng.m.set_u8(0xa1340f, (0 << 1) | (spp & 1))
+				eng.m.set_u8(0xa13410, mfz)
+				eng.m.set_u16(0xa13404, mfidx)
+				eng.m.set_u8(0xa1340d, 0)
+				print("  ST_NATIVE activate_field zone=%d id=%d face_up=%s" % [mfz, CustomDuelOps.zone_id(eng, spp, mfz), str(CustomDuelOps.is_face_up(eng, spp, mfz))])
 			elif sop == "activate":
 				var az: int = int(stp["z"])
 				if az < 5 or az > 9:

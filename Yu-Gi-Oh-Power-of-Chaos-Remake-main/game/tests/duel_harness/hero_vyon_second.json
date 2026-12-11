@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "HP-8 Vision HERO Vyon 3612 second effect through activate_field: banish a HERO from the GY, add Polymerization",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3218
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate_field",
+      "z": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3218": true,
+    "p0.hand.has:1003": true
+   },
+   "note": "Printed 3612 second effect. Arm custom_effects_monsters_2.gd:1560."
+  },
+  {
+   "name": "HP-8C CONTROL: the same activation with 2556 Elemental HERO Bubbleman in the GY",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2556
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate_field",
+      "z": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:2556": true,
+    "p0.hand.has:1003": true
+   }
+  }
+ ]
+}
