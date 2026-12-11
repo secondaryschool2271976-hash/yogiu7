@@ -1,9 +1,6 @@
 name: Launcher Windows
 
 on:
-  push:
-    branches: [main, master]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
