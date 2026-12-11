@@ -463,5 +463,123 @@
    "expect_can": false,
    "expect": {}
   }
+  ,
+  {
+   "name": "HERO12 3288 Kid Guard: the Hero Kid is Tributed, the attack is negated, and 1 Elemental HERO comes from the Deck",
+   "note": "Written to the printed text, not to the code. Printed: Tribute 1 \"Hero Kid\"; negate the attack, then add 1 \"Elemental HERO\" monster from your Deck to your hand. The attack is asserted through LP (8000 stays 8000: Gaia 37 would deal 2000 through a 300 ATK Hero Kid), the Tribute through the zone and the GY, and the add through the hand and the deck. A cell that cannot fail on any of the four would measure nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2555,
+     81,
+     77
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3614,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3288,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3288,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3288
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p0.field.0": 0,
+    "p0.grave.has:3614": true,
+    "p0.hand.has:2555": true,
+    "p0.deck.has:2555": false
+   }
+  },
+  {
+   "name": "HERO13 3288 Kid Guard: Hero Kid on the field and no Elemental HERO in the Deck - the printed text still allows the activation",
+   "note": "Printed text conditions the activation on Tributing a Hero Kid. It does not condition it on the Deck holding an Elemental HERO. can_activate also requires _ehero_in_deck (custom_effects_traps.gd:198), so this arm is expected RED at 43118d23: the gate is stricter than the card. The red is the defect; do not fix the cell to match the code.",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     81,
+     77
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3614,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3288,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3288,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3614
+   }
+  }
  ]
 }
