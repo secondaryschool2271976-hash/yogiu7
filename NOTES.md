@@ -2868,3 +2868,109 @@ holding for the session (his words: ask every time he opens the game). It needs 
 Android launcher showing the question before it ships, because it is the first screen every player meets.
 The reset alone is NOT to be shipped: online_service.gd:124 is the right place for it (it runs after
 LauncherSettings has loaded), and it is one line, but alone it opens the login panel every launch.
+
+## 11.125 Hourly log pass, 23:15. Four things tonight, three of them NOT shipped
+
+None of the three unshipped items below is in any build. They are recorded as measurements and held.
+
+### 1. A player activating a SECOND Field Spell loses the card and the effect never applies (MEASURED, NOT SHIPPED)
+Measured on 2809c38b with the player seat: Hamon 2589 and Necrovalley 2846 in the Field Zone, Mound
+2619 in hand, activate 2619 in phase 2. After: Field Zone empty, 2619 in the GY, no effect landed. The
+control is green in the same file - same board with an empty Field Zone, 2619 stays and applies. The old
+card's disappearance is the harness doing the placement and the lane says so; the DESTROY that follows is
+the engine's, and that is the defect. Chain link count not yet printed.
+This is the player's third "a card is consumed and nothing happens" claim, on the player seat, reachable in
+a real duel. It is the highest-value open item in this file.
+
+### 2. The CPU never plays most of its own Spells, and that is a policy (MEASURED, NOT SHIPPED)
+On 2809c38b the CPU sets every Trap in its hand on its first main phase and keeps every Normal, Equip,
+Continuous and Field Spell. A Field Spell is csub 2; the allowlist takes Traps plus csub 5, which is
+Quick-Play. So this is not a card problem. It is the baseline the whole CPU job rests on and it was never
+written down as one.
+
+### 3. The hand-spells job is at r5 and r5 MUST NOT BE BUILT (IN FLIGHT)
+It fixes the Trap regression and it activates a custom Normal Spell face-up where it then never resolves -
+3615 sits face-up in the Spell/Trap zone, the GY is empty, the monster's ATK is 2400 on every build.
+Against 2809c38b that is strictly worse: the CPU sets its four cards AND puts two Spells face-up that do
+nothing. Rejected by the rig. Do not build r5 into anything.
+
+### 4. The Android online question: written, proven, and ON ITS OWN BRANCH (NOT IN A BUILD)
+Branch `lane/android-online-question`, commit 60f74edb. The question was never drawn on Android at all -
+`_show_online_launch_prompt` lives only in launcher.gd and launcher_android.gd extends Node2D and inherits
+nothing - so the dialog is a deliberate duplicate there, and `online_service.gd` no longer adopts the
+persisted latch at boot, which is what makes it ask on every launch while a No holds for the session.
+Proven headless (the scene builds a layer-110 prompt carrying the question and both buttons; No sets the
+latch, clears play_online_this_session and frees the prompt) and rendered at phone shape in Arabic and
+English, reading correctly in both. It is NOT on tmp-1.4.9-test and NOT in any build.
+
+### The version string is deliberate, and its bytes say so
+The launcher footer reads `v1.4.9-ʂĦαdow-android`. That is not a font fallback and not corruption: the
+bytes in the shipped `assets/build_version.txt` are `31 2e 34 2e 39 2d CA82 C4A6 CEB1 64 6f 77`, i.e.
+U+0282, U+0126, U+03B1 - and `game/tools/version_scheme.py:53` writes them as explicit escapes,
+`SUFFIX = "\u0282\u0126\u03b1dow-android"`. Nobody types an escape by accident, so the string is authored.
+The consequence to know rather than fix: those three glyphs are missing from many UI fonts, so a device
+whose font lacks them shows boxes or a section sign where the rig showed the letters. Changing it means
+changing SUFFIX, which is a standing instruction not to touch - so it is the user's decision, not a bug
+report, and it is recorded here instead of being quietly "fixed".
+
+## 11.126 The Android question ships. Build 97024628, 23:32.
+
+The question from §11.124/§11.125 is now in a published APK, on his instruction relayed at 23:22: build it and
+publish it tonight rather than at the 09:30 slot.
+
+### What was built, and the trap in the instruction
+Base is main PINNED at eca6af89 (2773 Burst Breath), merged with 60f74edb from `lane/android-online-question`.
+The instruction read "main plus that branch only". Bare main would have silently DROPPED the five client files
+this lane shipped in 97020666 - the 3254 Graveyard half, the chain-loop fix, the printed-stat formatter and its
+two callers - because main is behind the build lane on exactly those five and nothing else in `game/`. The
+android branch sits on 6841ab10, so merging it carries them; the result is main + those five + the question,
+and `git diff main..HEAD` over non-test `game/` is exactly seven files.
+
+### The merge took the build lane's push trigger away
+main carries aea74cf5 "the push trigger is gone, dispatch only". Merging main applied it to BOTH build
+workflows on tmp-1.4.9-test, so the push built nothing and only the card-pool gates ran. The APK was cut with
+`workflow_dispatch` instead (run 48879757691). Decision from Main: leave the trigger off tonight, put it on
+tomorrow's list - and if main becomes the build source, main needs it back or every push builds nothing and the
+release page goes stale quietly.
+
+### The artifact
+version_code 97024628 (up from 97020666), sha256 186f631db0919d5ec392405a8e5336a76d621a87132da12f61ecc2973f626673,
+115,898,819 bytes, signed by 5e1946af..., published to `latest-build` as PowerOfChaos-Android.apk and
+PowerOfChaos-v1.4.9.apk. `assets/build_version.txt` inside the APK is `1.4.9-` CA82 C4A6 CEB1 `dow-android`:
+counter 15 untouched, so the number is main's number.
+
+### The proof that was missing before, and how it was obtained
+The earlier proof called `_show_online_launch_prompt` directly. That was never the failing path: the real boot
+path is `_ready` -> `_start_deferred_boot_tasks` -> the call, and `_ready` only schedules those tasks when the
+display server is NOT headless. So a headless run cannot reach the call site at all, and the direct call proved
+only the dialog. This time: a display server (X11, 720x1280), the real launcher scene, and the deferred boot
+reaches the call - `BOOT_PROMPT=true`, `L:Will you play online?`, `B:Yes`, `B:No`. No dismisses and frees the
+prompt; a second call while dismissed does not re-open it (the control); after the per-boot latch reset the next
+launch shows it again. Arabic reads correctly. In the artifact, launcher_android.gdc carries both language
+strings, so the phone dialog is in the APK and not only in the tree.
+
+### Confirming the five files inside the APK, and the limit of that method
+Scripts ship as .gdc, so a fix is only greppable when it changes a string literal. Two of the five do:
+replay_viewer.gdc holds "ATK/%4s" (old "ATK/%4d" absent) and reward_modals.gdc holds "ATK/%s  DEF/%s" (old
+"ATK/%d  DEF/%d" absent). custom_ojama.gd, duel_port_l.gd and card_db.gd add no string - the first two are
+source-confirmed at the built commit and NOT artifact-greppable, and card_db's change is comments only. Say it
+that way rather than implying all five were found in the binary.
+
+### Still unverified
+No run on a phone. The Yes path opens the login panel and was not exercised end to end; only No is measured.
+The dialog sits over the three edition cards. The run is Android only - the release's Windows files are still
+the 20:29 ones.
+
+## 11.127 00:15 pass. Relay quiet, and main now carries what the build carries.
+
+Relay healthy: `/health` 200 in 0.11s, service poc-online-relay 2.3.0, storage postgres, 1992 registered,
+21 online, 2 rooms, uptime 97,944s. At 23:10 it read 94,035s, and 3,909s is the 65 minutes between the two
+reads, so there was no restart. Nothing to do.
+
+Main moved: 8533a012 -> 96531d04 (the 60f74edb merge) -> 5609cb64. `60f74edb` is now an ancestor of main, so
+the five client files and the Android launch question are on main and no longer only on the build lane. That
+supersedes the closing caveat of 11.126: a build cut from bare main now keeps the 3254 Graveyard half, the
+chain-loop fix and the printed-stat formatter instead of dropping them. The reason the caveat existed still
+holds as a habit - check what main actually carries before calling it the trunk - but the gap itself is closed.
+
+The push trigger is still off on main and on the build lane, so nothing builds from either without a dispatch.
