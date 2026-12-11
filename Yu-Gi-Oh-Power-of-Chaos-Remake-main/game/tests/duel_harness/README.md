@@ -3243,3 +3243,17 @@ that matter for fusion, measured on the Polymerization board:
 
 Neither is opened by `f5417e0`. Matching 92 to `0x5c` because the two facts fit was a fit, not a proof: instrument the
 raiser and read its stack before naming any site.
+
+## Only the ship lane can push - a patch that sits in /downloads is a lost run
+
+Three lanes discovered this the hard way on 2026-12-11, each of them after losing a run: `git push` from a lane worktree
+fails with "could not read Username for 'https://github.com'", and there is no credential helper and no token in the
+environment to fix it with. The route for every lane that is not the ship lane is:
+
+1. commit locally, on the tip you measured against;
+2. export it with `git format-patch -1 --stdout > /tmp/<what>.patch`;
+3. send the patch file to Main, with the md5 and the commit sha it was cut from;
+4. Main routes it to the ship lane, which applies it, verifies the md5, runs the proof, commits and pushes.
+
+A finished patch sitting in `/downloads` waiting for a push that will never happen is the failure this section exists to
+prevent. If you have committed and cannot push, say so in the same message that carries the patch - not later.
