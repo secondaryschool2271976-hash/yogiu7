@@ -1,250 +1,48 @@
 {
  "scenarios": [
-  {
-   "name": "HF-1 MUST-FAIL 3227 Honest Neos: a NON-HERO monster on the field is not a target, so the effect refuses and 3227 is not discarded",
-   "hand": [
-    [
-     3227
-    ],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 81,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "p": 0,
-    "card": 3227,
-    "steps": [
-     {
-      "op": "hand_activate",
-      "card": 3227,
-      "frames": 300,
-      "dlg_ans": 1
-     }
-    ]
-   },
-   "expect": {
-    "p0.grave.has:3227": true
-   },
+  {"name": "HF-1 MUST-FAIL 3227 Honest Neos: a NON-HERO monster on the field is not a target, so the effect refuses and 3227 is not discarded",
+   "hand": [[3227], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "card": 3227, "steps": [{"op": "hand_activate", "card": 3227, "frames": 300, "dlg_ans": 1}]},
+   "expect": {"p0.grave.has:3227": true},
    "expect_fail": true,
-   "note": "Printed 3227 says HERO monster on the field. 81 Red-Eyes is not one, so the Quick Effect must not be offered and the cost must not be paid. The assert is the one that must NOT hold."
-  },
-  {
-   "name": "HF-2 MUST-FAIL 3249 Dusk Crow: a NON-HERO in the GY cannot pay the cost, so the summon does not happen",
-   "hand": [
-    [
-     3249
-    ],
-    []
-   ],
-   "grave": [
-    [
-     81
-    ],
-    []
-   ],
-   "act": {
-    "kind": "p16_steps",
-    "card": 3249,
-    "loc": "hand",
-    "p": 0,
-    "steps": [
-     {
-      "op": "ss",
-      "card": 3249,
-      "loc": "hand",
-      "frames": 240
-     }
-    ]
-   },
-   "expect": {
-    "p0.field.any:3249": true
-   },
+   "note": "Printed 3227 says HERO monster on the field. 81 Red-Eyes is not one, so the Quick Effect must not be offered and the cost must not be paid. The assert is the one that must NOT hold."},
+  {"name": "HF-2 MUST-FAIL 3249 Dusk Crow: a NON-HERO in the GY cannot pay the cost, so the summon does not happen",
+   "hand": [[3249], []], "grave": [[81], []],
+   "act": {"kind": "p16_steps", "card": 3249, "loc": "hand", "p": 0, "steps": [{"op": "ss", "card": 3249, "loc": "hand", "frames": 240}]},
+   "expect": {"p0.field.any:3249": true},
    "expect_fail": true,
-   "note": "Printed 3249 says banish 1 HERO monster from your GY. 81 is not one."
-  },
-  {
-   "name": "HF-3 MUST-FAIL 3612 Vyon on summon: a NON-HERO monster in the Deck is not sent, so the trigger does nothing",
-   "field": [
-    [
-     {
-      "card": 3612,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "deck_top": [
-    [
-     81
-    ],
-    []
-   ],
-   "act": {
-    "kind": "summon_trigger",
-    "p": 0,
-    "card": 3612,
-    "loc": "field",
-    "z": 0,
-    "how": "special"
-   },
-   "expect": {
-    "p0.grave.has:81": true
-   },
-   "expect_fail": true,
-   "answers": [
-    1
-   ],
-   "note": "Printed 3612 clause 1 says send 1 HERO monster from your Deck. 81 is not one."
-  },
-  {
-   "name": "HF-4 3660 Goka: a NON-HERO in the GY does not add 100 ATK - the number stays at its base 2200",
-   "field": [
-    [
-     {
-      "card": 3660,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 81,
-      "zone": 1,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "p": 0,
-    "steps": [
-     {
-      "op": "destroy",
-      "p": 0,
-      "z": 1,
-      "frames": 240
-     }
-    ]
-   },
-   "expect": {
-    "p0.atk.0": 2200
-   },
+   "note": "Printed 3249 says banish 1 HERO monster from your GY. 81 is not one."},
+  {"name": "HF-3 MUST-FAIL 3612 Vyon on summon: a NON-HERO monster in the Deck is not sent, so the trigger does nothing",
+   "field": [[{"card": 3612, "zone": 0, "c": 0}], []],
+   "deck_top": [[81], []],
+   "act": {"kind": "summon_trigger", "p": 0, "card": 3612, "loc": "field", "z": 0, "how": "special"},
+   "expect": {"p0.grave.has:81": true},
+   "expect_fail": true, "answers": [1],
+   "note": "Printed 3612 clause 1 says send 1 HERO monster from your Deck. 81 is not one."},
+  {"name": "HF-4 3660 Goka: a NON-HERO in the GY does not add 100 ATK - the number stays at its base 2200",
+   "field": [[{"card": 3660, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "destroy", "p": 0, "z": 1, "frames": 240}]},
+   "expect": {"p0.atk.0": 2200},
    "absence": true,
    "red_witness": "HP-4 Masked HERO Goka 3660 counts a HERO in the GY - 3218 Evil HERO Adusted Gold is the only card there, so 2200 -> 2300",
-   "note": "Goka is printed 2200 and gains 100 per HERO in the GY. 81 is not a HERO, so the number must not move; the red witness is the HERO arm on the same board shape."
-  },
-  {
-   "name": "HP-4 Masked HERO Goka 3660 counts a HERO in the GY - 3218 Evil HERO Adusted Gold is the only card there, so 2200 -> 2300",
-   "field": [
-    [
-     {
-      "card": 3660,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 3218,
-      "zone": 1,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "p": 0,
-    "steps": [
-     {
-      "op": "destroy",
-      "p": 0,
-      "z": 1,
-      "frames": 240
-     }
-    ]
-   },
-   "expect": {
-    "p0.atk.0": 2300
-   },
-   "note": "The red witness for the absence cell above, same board shape: 3218 Evil HERO Adusted Gold is a HERO and is the only card in the GY once it is destroyed, so the printed 2200 must move to 2300. A number that moves is what makes the absence claim above a claim that can fail."
-  },
-  {
-   "name": "HF-5 3262 Brave Neos: a NON-HERO in the GY does not add 100 ATK - the number stays at its base 2500",
-   "field": [
-    [
-     {
-      "card": 3262,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 81,
-      "zone": 1,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "p": 0,
-    "steps": [
-     {
-      "op": "destroy",
-      "p": 0,
-      "z": 1,
-      "frames": 240
-     }
-    ]
-   },
-   "expect": {
-    "p0.atk.0": 2500
-   },
+   "note": "Goka is printed 2200 and gains 100 per HERO in the GY. 81 is not a HERO, so the number must not move; the red witness is the HERO arm on the same board shape."},
+  {"name": "HP-4 Masked HERO Goka 3660 counts a HERO in the GY - 3218 Evil HERO Adusted Gold is the only card there, so 2200 -> 2300",
+   "field": [[{"card": 3660, "zone": 0, "c": 0}, {"card": 3218, "zone": 1, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "destroy", "p": 0, "z": 1, "frames": 240}]},
+   "expect": {"p0.atk.0": 2300},
+   "note": "The red witness for the absence cell above, same board shape: 3218 Evil HERO Adusted Gold is a HERO and is the only card in the GY once it is destroyed, so the printed 2200 must move to 2300. A number that moves is what makes the absence claim above a claim that can fail."},
+  {"name": "HF-5 3262 Brave Neos: a NON-HERO in the GY does not add 100 ATK - the number stays at its base 2500",
+   "field": [[{"card": 3262, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "destroy", "p": 0, "z": 1, "frames": 240}]},
+   "expect": {"p0.atk.0": 2500},
    "absence": true,
    "red_witness": "HP-5 Elemental HERO Brave Neos 3262 counts a HERO in the GY - 3218 is the only card there, so 2500 -> 2600",
-   "note": "Brave Neos is printed 2500 and gains 100 per Neo-Spacian and HERO in the GY. 81 is neither."
-  },
-  {
-   "name": "HP-5 Elemental HERO Brave Neos 3262 counts a HERO in the GY - 3218 is the only card there, so 2500 -> 2600",
-   "field": [
-    [
-     {
-      "card": 3262,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 3218,
-      "zone": 1,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "p": 0,
-    "steps": [
-     {
-      "op": "destroy",
-      "p": 0,
-      "z": 1,
-      "frames": 240
-     }
-    ]
-   },
-   "expect": {
-    "p0.atk.0": 2600
-   },
-   "note": "The red witness for the absence cell above, same board shape: 3218 Evil HERO Adusted Gold is a HERO and is the only card in the GY once it is destroyed, so the printed 2500 must move to 2600. A number that moves is what makes the absence claim above a claim that can fail."
-  }
+   "note": "Brave Neos is printed 2500 and gains 100 per Neo-Spacian and HERO in the GY. 81 is neither."},
+  {"name": "HP-5 Elemental HERO Brave Neos 3262 counts a HERO in the GY - 3218 is the only card there, so 2500 -> 2600",
+   "field": [[{"card": 3262, "zone": 0, "c": 0}, {"card": 3218, "zone": 1, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "destroy", "p": 0, "z": 1, "frames": 240}]},
+   "expect": {"p0.atk.0": 2600},
+   "note": "The red witness for the absence cell above, same board shape: 3218 Evil HERO Adusted Gold is a HERO and is the only card in the GY once it is destroyed, so the printed 2500 must move to 2600. A number that moves is what makes the absence claim above a claim that can fail."}
  ]
 }
