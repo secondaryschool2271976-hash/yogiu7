@@ -1,0 +1,295 @@
+{
+ "scenarios": [
+  {
+   "name": "2957 Miracle Restoring: Dark Magician and Buster Blader are both legal in the GY, the player chooses DARK MAGICIAN, so Dark Magician is the one that must be Special Summoned",
+   "note": "PRINTED: remove 2 Spell Counters from your field, then target 1 Dark Magician or Buster Blader in your GY; Special Summon that target. Both are in the GY and both are legal, so the choice is the player's. The resolution takes the target with _find_in_gy, which is choose_pile_card: a silent score scan that never asks. Buster Blader scores above Dark Magician (2600 against 2500, same level), so the scan summons Buster Blader and this cell reds on p0.field.0 = 808 with 34 still in the GY. That is the defect: the player picks and the game hands over the other one. Two Spell Counters are on the face-up Spell in z6 and the card is Set in z5.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2957,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2707,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     34,
+     808
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2957,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "counters": [
+     {
+      "p": 0,
+      "z": 6,
+      "kind": "spell",
+      "n": 2
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 34,
+    "p0.grave.has:808": true
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2957 Miracle Restoring CONTROL: same board, the player chooses BUSTER BLADER - the answer the silent scan already gives, so this arm is green before and after the fix and exists to catch an inverted ATK order",
+   "note": "The paired arm. If the base card table scores Dark Magician above Buster Blader, the first arm would green by accident and prove nothing; this one would then red. One of the two must red today unless a prompt appears.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2957,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2707,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     34,
+     808
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2957,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "counters": [
+     {
+      "p": 0,
+      "z": 6,
+      "kind": "spell",
+      "n": 2
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 808,
+    "p0.grave.has:34": true
+   },
+   "list_picks": [
+    1
+   ]
+  },
+  {
+   "name": "2824 Rite of Spirit: two Gravekeeper's monsters are legal in the GY, the player chooses GRAVEKEEPER'S CURSE (800), so Curse is the one that must be Special Summoned",
+   "note": "PRINTED: target 1 Gravekeeper's monster in your GY; Special Summon that target, and this card's activation and effect are unaffected by Necrovalley. Two legal targets, so the pick is the player's. The resolution takes it with _find_in_gy, a silent score scan: Chief scores above Curse, so today Chief is summoned and this cell reds on p0.field.0 = 2855.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2855,
+     2848
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2824,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2848,
+    "p0.grave.has:2855": true
+   },
+   "list_picks": [
+    1
+   ]
+  },
+  {
+   "name": "2824 Rite of Spirit CONTROL: same board, the player chooses GRAVEKEEPER'S CHIEF (1900) - the answer the silent scan already gives",
+   "note": "Paired arm for the inverted-order case, same reasoning as the 2957 control.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2855,
+     2848
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2824,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2855,
+    "p0.grave.has:2848": true
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "3042 Archfiend's Roar: two Archfiend monsters are legal in the GY, the player chooses DARKBISHOP ARCHFIEND (300), so Darkbishop must be the one Special Summoned",
+   "note": "PRINTED: pay 500 Life Points, then target 1 Archfiend monster in your GY; Special Summon that target, but it cannot be Tributed, also it is destroyed during the End Phase. Two legal targets, so the pick is the player's; the resolution takes it with _find_archetype_in_gy, a silent score scan that prefers Skull Archfiend of Lightning (2500) over Darkbishop (300). This cell reds on p0.field.0 = 3048 with 3022 still in the GY. The 500 LP is paid either way, so p0.lp 7500 is asserted in both arms: it is the cost, not the effect.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3042,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3048,
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3042,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3022,
+    "p0.lp": 7500,
+    "p0.grave.has:3048": true
+   },
+   "list_picks": [
+    1
+   ]
+  },
+  {
+   "name": "3042 Archfiend's Roar CONTROL: same board, the player chooses SKULL ARCHFIEND OF LIGHTNING (2500) - the answer the silent scan already gives",
+   "note": "Paired arm for the inverted-order case.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3042,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3048,
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3042,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3048,
+    "p0.lp": 7500
+   },
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}
