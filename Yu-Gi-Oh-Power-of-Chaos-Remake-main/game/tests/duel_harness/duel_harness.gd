@@ -15080,7 +15080,13 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 				_credit_declared("answers", _window_sig(ui, "dlg"))  # a declared answer decided this dialog
 			elif not implicit_decl and not implicit_id:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
-			print("  CHOICE dialog %d: literal=%s keys=%s msg=%s" % [a, str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(ui.dialog_open.get("msg", ""))])
+			# THE LINE NAMES THE QUESTION (parent order 2026-12-11). `literal` is the engine's own field and is EMPTY on
+			# every dialog this port opens, so the line read `literal=` and named nothing: an accusation beside it pointed at
+			# a window whose text nobody could see. `_dlg_say` reads the pack's sentence for that msg and prints which reader
+			# answered, so the log says what was asked and where the sentence came from. The engine's own field is kept
+			# beside it - if the two ever disagree that is a finding, and dropping one of them would hide it.
+			var _cd_msg: int = int(ui.dialog_open.get("msg", 0))
+			print("  CHOICE dialog %d: %s engine_literal='%s' keys=%s msg=%s" % [a, _dlg_say(duel, _cd_msg), str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(_cd_msg)])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
 			_answer(ui, a)
 		else:
