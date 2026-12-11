@@ -371,7 +371,7 @@ resolution is partly a claim about the harness's end-of-cell pump. A lane quotin
 more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
 counter is printed.
 
-## 25. The harness knows "nobody declared an answer" from "the wrong window was answered", and the report a lane reads does not
+## 26. The harness knows "nobody declared an answer" from "the wrong window was answered", and the report a lane reads does not
 
 READS: `== REFUSED [R-AA] <cell> :: declared answers=0, consumed dlg=1 list=0 :: the dlg window was answered by the
 ENGINE` and `refused_dropped+N` on the `== CELL` line.

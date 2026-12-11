@@ -2420,3 +2420,20 @@ position-blind and it is A.
 
 Not run tonight on purpose: the freeze would stop the work, and "Defense monsters can attack" is the
 kind of sentence that costs a night chasing nothing. A wrong verdict here is worse than a late one.
+
+### Until 0004 and 0005 land, there is no entry 25 - and the withdrawn claim is not in this tree
+
+Entry 26 is tonight's (0032, the two counters), renumbered from 25 at 19:29 so that the gap list's
+entry 25 is free for the instrument lane's "Observing the window" section when 0004 arrives. Higher
+number, older entry: any lane appending while behind will collide otherwise.
+
+WHAT A READER MUST NOT CONCLUDE FROM THIS TREE:
+- The claim "a print placed before the choice builder stops the response window from opening" is NOT
+  in this tree. Checked, not assumed: "Observing the window" appears nowhere in INSTRUMENT_GAPS.md or
+  any other .md or .gd here. The entry that carried it was 0004's, and 0004 was never delivered, so
+  the claim never landed and nobody reading this tree can inherit it today.
+- The lane has WITHDRAWN it anyway: three runs of the same unchanged file with no print anywhere all
+  failed to summon after one run of that file summoned. So when 0004 does arrive, its entry 25 carries
+  a claim its own author has already retracted, and 0005 is the correction.
+- THEREFORE 0004 AND 0005 MUST LAND TOGETHER, 0004 first, in that order, never 0004 alone. A 0004 that
+  lands without its 0005 puts a withdrawn claim into the tree under a heading that says it is measured.
