@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "HP-6 Elemental HERO Honest Neos 3227 from the hand: discard it, target a HERO on the field, +2500 ATK",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3227,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3227,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3300
+   },
+   "picks": [
+    {
+     "p": 0,
+     "loc": 0,
+     "z": 0,
+     "at": 20
+    }
+   ],
+   "note": "Printed 3227: Quick Effect, discard this card then target 1 HERO monster on the field; it gains 2500 ATK. 2556 Elemental HERO Bubbleman is printed 800, so the target must read 3300. The arm is custom_effects_monsters_2.gd:1860."
+  },
+  {
+   "name": "HP-7 the same discard targets 3218 Evil HERO Adusted Gold on the field - a HERO only if the lookup is wide",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3227,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3227,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 4600
+   },
+   "picks": [
+    {
+     "p": 0,
+     "loc": 0,
+     "z": 0,
+     "at": 20
+    }
+   ],
+   "note": "3218 is printed 2100, so a successful target reads 4600. This is the arm at :1860, whose predicate is is_hero_name - the cell is red before 0016 and green after."
+  }
+ ]
+}
