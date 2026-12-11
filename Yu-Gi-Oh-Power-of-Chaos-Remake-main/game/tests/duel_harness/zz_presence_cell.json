@@ -1,0 +1,47 @@
+{
+ "_comment": "The presence segments that answer 'is there a card there at all' (2026-12-11). 0 is both an empty slot and a real card id (Blue-Eyes, internal_id 0), so the ID readers cannot answer it; these can. THE PROOF IS THE PAIR OF DIRECTIONS, not a static claim: a static expect is UNMEASURED by rule (NO DELTA, and allow_static_expect needs a mutant twin), so each scenario here is a MUST-FAIL control that removes the thing under test. Between them they show the reader answering false where the slot is past the end and true where a card is really there.",
+ "scenarios": [
+  {
+   "name": "presence CONTROL: the slot past the end must NOT read present (deckat.34.present)",
+   "hand": [[], []],
+   "lp": [8000, 8000],
+   "expect_fail": true,
+   "act": {"kind": "pay_lp", "p": 0, "amount": 0},
+   "expect": {"p0.deckat.34.present": true}
+  },
+  {
+   "name": "presence CONTROL: an occupied deck slot must NOT read absent (deckat.0.present)",
+   "hand": [[], []],
+   "lp": [8000, 8000],
+   "expect_fail": true,
+   "act": {"kind": "pay_lp", "p": 0, "amount": 0},
+   "expect": {"p0.deckat.0.present": false}
+  },
+  {
+   "name": "presence CONTROL: an occupied deck must NOT read absent (decktop.present)",
+   "hand": [[], []],
+   "lp": [8000, 8000],
+   "expect_fail": true,
+   "act": {"kind": "pay_lp", "p": 0, "amount": 0},
+   "expect": {"p0.decktop.present": false}
+  },
+  {
+   "name": "presence CONTROL: an occupied monster zone must NOT read absent (field.0.present)",
+   "hand": [[], []],
+   "lp": [8000, 8000],
+   "field": [[{"card": 2555, "zone": 0, "c": 0}], []],
+   "expect_fail": true,
+   "act": {"kind": "pay_lp", "p": 0, "amount": 0},
+   "expect": {"p0.field.0.present": false}
+  },
+  {
+   "name": "presence CONTROL: an empty monster zone must NOT read present (field.1.present)",
+   "hand": [[], []],
+   "lp": [8000, 8000],
+   "field": [[{"card": 2555, "zone": 0, "c": 0}], []],
+   "expect_fail": true,
+   "act": {"kind": "pay_lp", "p": 0, "amount": 0},
+   "expect": {"p0.field.1.present": true}
+  }
+ ]
+}
