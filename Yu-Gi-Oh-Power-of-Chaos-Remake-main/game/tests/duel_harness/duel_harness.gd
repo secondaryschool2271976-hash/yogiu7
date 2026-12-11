@@ -5356,6 +5356,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# so no cell in this harness can prove an EP transition. What it can prove is that the product handler does
 		# the right thing when the tick arrives, which is this call: CustomCardEffects.on_phase_tick with PHASE_EP,
 		# the same entry the game calls on its own EP tick (custom_card_effects.gd:734). It writes no phase byte.
+		# ENTER THE END PHASE FOR REAL (parent order 2026-12-11). This act used to call the EP hook while the game sat in
+		# Main Phase 1, so a card whose clause re-checks the phase could never pass and a card that does not re-check
+		# passed for the wrong reason. Drive the engine's own phase panel through the shared `_click_phase_panel`, bounded
+		# by `enter_frames`, answering any window from the act's declared answers via _pump_choices - NOT auto_turn's
+		# dialog_close policy, because those are two different situations and merging them would be the
+		# disagreeing-mechanisms problem in the other direction. `enter_frames: 0` keeps the old behaviour and is the
+		# falsifiable pair's negative arm.
+		var ep_from: int = int(CustomDuelOps.phase(duel))
+		var ep_enter_max: int = int(act.get("enter_frames", 600))
+		var ep_reached: bool = ep_from == CustomDuelOps.PHASE_EP
+		var ep_used: int = 0
+		while ep_used < ep_enter_max and not ep_reached:
+			if not duel.dialog_open.is_empty() or (not duel.list_open.is_empty() and not duel.list_open.get("closing", false)):
+				_pump_choices(duel, sc)
+			else:
+				var ep_cur: int = int(CustomDuelOps.phase(duel))
+				_click_phase_panel(duel, 5 if ep_cur >= 4 else 3)
+			ep_used += 1
+			ep_reached = int(CustomDuelOps.phase(duel)) == CustomDuelOps.PHASE_EP
+		print("  EP ENTER from=%d want=%d reached=%s frames=%d phase_now=%d" % [ep_from, CustomDuelOps.PHASE_EP, str(ep_reached), ep_used, int(CustomDuelOps.phase(duel))])
 		var ep_p: int = int(act.get("turn_p", p))
 		# The hook counter and the skip verdict are printed on every run: on_phase_tick bumps phase_hook and
 		# _phase_hook_skip suppresses a remote owner's effect, so a cell that silently took the skip branch would
@@ -5377,6 +5397,25 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  EP_TICK callbacks: optional_prompts %d -> %d | yubel_own_destroy=%s | choices_seen=%s" % [ep_q_before, ep_q_after, str(CustomDuelOps.state(eng).get("yubel_own_destroy", null)), str(_choices_seen).substr(0, 160)])
 		var ep_depth_after: int = int(CustomDuelOps.state(eng).get("phase_hook", 0))
 		print("  EP_TICK after: depth_after=%d (depth, not a hit count) lp=%s skip_verdict_now=%s | %s" % [ep_depth_after, str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps._phase_hook_skip(eng, ep_p)), _state(eng).substr(0, 160)])
+		# EXPECT_PHASE (2026-12-11): the claim "the game was in the End Phase when the hook ran" is what makes the
+		# transition checkable from inside a cell. Reads a phase NAME ("EP", "M1", ...) or an int, counts as an
+		# assertion, and charges a failure on a mismatch - so a cell can go red for the transition being wrong.
+		if act.has("expect_phase"):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			var ep_want_raw: Variant = act["expect_phase"]
+			var ep_want: int = int(ep_want_raw)
+			if typeof(ep_want_raw) == TYPE_STRING:
+				for _pn in PHASE_FIELD_NAMES.keys():
+					if str(PHASE_FIELD_NAMES[_pn]).to_upper() == str(ep_want_raw).to_upper():
+						ep_want = int(_pn)
+			var ep_now: int = int(CustomDuelOps.phase(duel))
+			if ep_now == ep_want:
+				print("  EP PASS phase == %s" % str(PHASE_FIELD_NAMES.get(ep_want, ep_want)))
+			else:
+				failures += 1
+				print("  !! EP expected phase %s, got %s" % [str(PHASE_FIELD_NAMES.get(ep_want, ep_want)), str(PHASE_FIELD_NAMES.get(ep_now, ep_now))])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		if ep_depth_after != ep_depth_before:
