@@ -1125,12 +1125,18 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if mz >= 0:
 					CustomDuelOps.add_stat_mod(duel, p, mz, 800, 0, false)
 			return true
-		2916: # Disarmament
+			## Destroy all Equip Cards on the field.
+			## AN EQUIP CARD ON THE FIELD IS A FACE-UP ONE. A Set Equip Spell in a Spell/Trap zone is a face-down card,
+			## not an Equip Card, so it is not destroyed here. The gate already counts only face-up equip cards; the
+			## resolution used to be wider than its own gate, which meant a board with one face-up equip and one Set
+			## Equip Spell destroyed both. The gate is left alone: tightening it would refuse a board where the print
+			## says the card works.
 			for pl in 2:
 				for zz in range(5, 10):
 					var idx = CustomDuelOps.zone_idx(duel, pl, zz)
 					# Equip Spells and Union monsters that are equipped (a Union sits in the Spell/Trap zone as an Equip Card).
-					if idx != 0 and (CustomDuelOps.csub(duel, idx) == 3 or CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.UNION_IDS):
+					if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) \
+							and (CustomDuelOps.csub(duel, idx) == 3 or CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.UNION_IDS):
 						CustomDuelOps.destroy_zone(duel, pl, zz)
 			return true
 		2917: # Hidden Spellbook
@@ -1288,16 +1294,29 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.add_counter(duel, int(ck_parts[0]), int(ck_parts[1]), "spell", -int(st["counters"][ck]))
 			return true
 		2985: # The Spell Absorbing Life
-			# c21323861: "gain 400 Life Points for each monster flipped face-up by this effect" - the count is the
-			# monsters THIS card turned over, not the effect monsters on the board. Measured 2026-12-09: the old
-			# count (is_effect_monster over every occupied zone) healed 0 for a flipped Red-Eyes and would over-count
-			# monsters that were already face-up.
-			var eff_count = 0
+			## Flip all face-down Defense Position Monster Cards on the field face-up. Flip Effects are not activated at
+			## this time. Increase your Life Points by 400 points for each Effect Monster Card on the field.
+			## THE COUNT IS THE PRINT'S, NOT THE FLIP'S. The card has two clauses and they are separate: the flip turns
+			## the face-down Defense Position monsters up without activating their Flip Effects, and the gain counts
+			## every Effect Monster Card on the field once those flips are done. Counting the monsters this card turned
+			## over instead is a different card: it heals 400 for a flipped Normal Monster, where the print heals 0,
+			## and it heals nothing for Effect Monsters that were already face up, where the print counts them.
+			## Measured divergence, both directions: one face-down Normal Monster plus two face-up Effect Monsters is
+			## 400 under the flip count and 1200 by the print; one face-down Normal Monster alone is 400 under the flip
+			## count and 0 by the print. The previous comment cited a rule the card does not have, which is how the
+			## count drifted; the printed text above is the authority.
 			for pl in 2:
 				for zz in 5:
 					var idx = CustomDuelOps.zone_idx(duel, pl, zz)
 					if idx != 0 and not CustomDuelOps.is_face_up(duel, pl, zz):
-						CustomDuelOps.change_position(duel, pl, zz, 1, 1)
+						# flip_effects = false: "Flip Effects are not activated at this time". The card still turns
+						# face up and is still revealed; only the flip-effect event is suppressed.
+						CustomDuelOps.change_position(duel, pl, zz, 1, 1, false)
+			var eff_count = 0
+			for pl in 2:
+				for zz in 5:
+					var eidx = CustomDuelOps.zone_idx(duel, pl, zz)
+					if eidx != 0 and CustomDuelOps.is_effect_monster(duel, eidx):
 						eff_count += 1
 			CustomDuelOps.heal(duel, p, eff_count * 400)
 			return true

@@ -4720,7 +4720,11 @@ static func position_locked(duel, p: int, z: int) -> bool:
 	return int(zf_pos.get("cannot_pos_turn", -1)) == turn_number(duel)
 
 
-static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -> void:
+## flip_effects = false turns a card face up WITHOUT activating its Flip Effect. The print needs it: a card that flips
+## monsters face up "but their Flip Effects are not activated" is not the same card as one that flip-summons them. The
+## face-up bit, the reveal and the position are all unchanged; only the flip-effect event is not presented. Default true,
+## so every existing caller keeps the behaviour it had.
+static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1, flip_effects := true) -> void:
 	p &= 1
 	if spell_unaffected(duel, p, z):
 		return
@@ -4762,8 +4766,8 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -
 				return
 			pp[pk] = {"def": 1 if now_def else 0, "t": pnow}
 			duel.set_meta("pos_pending", pp)
-			duel.f54e660(p, z, 1 if now_up else 0, 1)
-	if was_up != now_up:
+			duel.f54e660(p, z, 1 if now_up else 0, 1 if flip_effects else 0)
+	if was_up != now_up and flip_effects:
 		_present(duel, "flip", {"p": p, "zone": z, "b": 1 if now_up else 0, "flags": cur & 3, "native_target_flags": next & 3})
 	elif was_def != now_def and is_joey(duel):
 		_present(duel, "change_position", {"p": p, "zone": z, "b": 1 if now_up else 0, "flags": cur & 3, "native_target_flags": next & 3})
