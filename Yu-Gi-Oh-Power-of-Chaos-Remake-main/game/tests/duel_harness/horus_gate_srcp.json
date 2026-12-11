@@ -1,0 +1,103 @@
+{
+ "scenarios": [
+  {
+   "name": "H3402 GATE OPEN: P0 card destroyed with the source named as P1 (src_p=1) -> Hapi's prompt opens and its effect moves P1's grave cards to the hand",
+   "field": [
+    [
+     {
+      "card": 3402,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81,
+     81
+    ]
+   ],
+   "answers": [
+    1,
+    0,
+    1
+   ],
+   "list_picks": [
+    1,
+    1
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "note": "Picks are rows 1 then 1 on purpose. Hapi's candidate list is every GY and banished card of BOTH players, and by the time the prompt opens the card this act destroyed is in P0's own grave, so the first window offers 3 and row 0 is P0's card - not one of the two this claim is about. Picking row 0 measures a mixed pick and leaves one of P1's cards behind. The second window offers 2 because it already excludes what the first pick took. Do not change these back to [0, 0]: that is the shape that made this cell red while the gate was working perfectly."
+  },
+  {
+   "name": "H3402 GATE CLOSED: the same board and the same destroy, with no source named (no src_p) -> Hapi's prompt must NOT open and P1's grave keeps both cards",
+   "field": [
+    [
+     {
+      "card": 3402,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap"
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.count": 2
+   },
+   "allow_static_expect": true,
+   "note": "The unchanged board IS the claim: with no source named, effect_source_p stays -1, so opp_effect is false at both seats and Hapi's leave-field trigger must stay silent, so neither grave card moves. Its falsifier is the open cell above on this same board: name the source as P1 and the identical destroy opens Hapi's prompt and a card leaves that grave. Do not add expect_no_dialog here - a p16_steps act never charges a dialog answer, so the harness charges the declaration UNREAD and the cell goes red for the instrument, not the gate. Do not strengthen this cell with an assertion it cannot make: a gate that does not open has no delta of its own, and the pair is the measurement."
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 {"scenarios":[
-{"name":"core bls banish cost own gy","hand":[[2515,1,5],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0,"p0.field.0":2515}},
+{"name":"core bls banish cost own gy","hand":[[2515,1,5],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action", "expect_mask_has": [1024],"action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0,"p0.field.0":2515}},
 {"name":"core bls cost only in opp gy","hand":[[2515,1,5],[]],"grave":[[],[1,5]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p0.banish.count":0,"p1.banish.count":0,"p1.grave.count":2,"p0.field.0":0}},
-{"name":"core bls menu own gy","hand":[[2515,1,5],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_menu"}},
-{"name":"core ced banish cost own gy","hand":[[2527,1,5],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2527,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0}}
+{"record_only": true, "record_reason": "prints the Core hand-menu mask for 2515; the instrument has no query for a menu mask, so the 'Normal yes / Set no' shape its name states is recorded and never asserted", "name":"core bls menu own gy","hand":[[2515,1,5],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_menu"}},
+{"name":"core ced banish cost own gy","hand":[[2527,1,5],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2527,"loc":"hand","kind":"core_hand_action", "expect_mask_has": [1024],"action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0}}
 ]}

@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "KAIBA player-path fusion: Polymerization from hand, Red-Eyes 21 + Summoned Skull 81 -> Black Skull Dragon 2694 in zone 0",
+   "hand": [
+    [
+     1003,
+     21,
+     81
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2694
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2694,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:21": true,
+    "p0.grave.has:81": true
+   }
+  }
+ ]
+}

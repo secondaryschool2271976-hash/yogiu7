@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "RECORD PROBE Metalmorph 657 (equip trap, targets): records 81 -> 2700",
+   "hand": [
+    [
+     657
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 657,
+    "steps": [
+     {
+      "op": "set",
+      "card": 657
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 657
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}

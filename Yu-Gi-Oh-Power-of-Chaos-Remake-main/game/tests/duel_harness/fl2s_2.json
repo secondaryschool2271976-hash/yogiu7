@@ -1,0 +1,140 @@
+{
+ "scenarios": [
+  {
+   "name": "1435 flip summon (ui route): banish 3 from own Deck, 800 damage",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1435,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.banish.count": 3,
+    "p0.lp": 7200
+   }
+  },
+  {
+   "name": "1436 flip summon (ui route): banish 2 from own hand, 800 damage",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1436,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.banish.count": 2,
+    "p0.lp": 7200
+   }
+  },
+  {
+   "name": "1512 flip summon (ui route): Tribute 1 monster, SS 1 Fusion Monster from the Fusion Deck",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1512,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:2000": true
+   },
+   "fusion": [
+    [],
+    [
+     2000
+    ]
+   ]
+  },
+  {
+   "name": "1521 flip summon (ui route): return 2 Spell/Trap cards on the field to their owner's hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5,
+      "c": 11
+     },
+     {
+      "card": 2645,
+      "zone": 6,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1521,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.6": 0
+   }
+  }
+ ]
+}

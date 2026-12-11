@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "2572 Exiled Force: Tribute itself, pick_ids-style list names Gaia (37, z0, row 1 of 2); Gaia dies, Blue-Eyes stays, 2572 tributed",
+   "field": [
+    [{"card": 2572, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 2572, "loc": "field", "kind": "activate", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.field.0": 0, "p1.field.1": 2000, "p0.field.0": 0}
+  },
+  {
+   "name": "CONTROL 2572: same pick, a cell claiming the row-0 monster (Blue-Eyes) died must fail",
+   "field": [
+    [{"card": 2572, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2572, "loc": "field", "kind": "activate", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.field.1": 0}
+  },
+  {
+   "name": "2568 Thunder Giant: discard Cerulean (hand row 1), then destroy Blackland (1500, row 1 of 2 by ATK); Gaia 2300 stays",
+   "field": [
+    [{"card": 2568, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 9, "zone": 1, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "act": {"p": 0, "card": 2568, "loc": "field", "kind": "activate", "frames": 220},
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Cerulean Sacred Phoenix of Nephthys", "Blackland Fire Dragon"],
+   "expect": {"p0.grave.has:2526": true, "p0.hand.has:2630": true, "p1.field.1": 0, "p1.field.0": 37, "p0.field.0": 2568}
+  },
+  {
+   "name": "CONTROL 2568: same two picks, a cell claiming the row-0 target (Gaia 2300) died must fail",
+   "field": [
+    [{"card": 2568, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 9, "zone": 1, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2568, "loc": "field", "kind": "activate", "frames": 220},
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Cerulean Sacred Phoenix of Nephthys", "Blackland Fire Dragon"],
+   "expect": {"p1.field.0": 0}
+  }
+ ]
+}

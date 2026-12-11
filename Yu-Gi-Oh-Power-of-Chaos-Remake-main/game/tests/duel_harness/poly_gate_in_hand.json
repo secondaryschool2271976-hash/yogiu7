@@ -1,0 +1,5 @@
+{"scenarios": [
+{"name": "Fusion Gate 1547 in HAND only, no Gate on the field, Red-Eyes in hand + Summoned Skull on field: the pile must offer nothing (0)", "hand": [[1547, 81], []], "field": [[{"card": 21, "zone": 0}], []], "fusion": [[2694], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 0}},
+{"name": "Fusion Gate 1547 in HAND only, both materials in hand: the pile must offer nothing (0)", "hand": [[1547, 81, 21], []], "field": [[], []], "fusion": [[2694], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 0}},
+{"name": "ALREADY-WORKING: Gate on the field, materials split, pile offers 0x200", "hand": [[81], []], "field": [[{"card": 21, "zone": 0}, {"card": 1547, "zone": 10}], []], "fusion": [[2694], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 512}}
+]}

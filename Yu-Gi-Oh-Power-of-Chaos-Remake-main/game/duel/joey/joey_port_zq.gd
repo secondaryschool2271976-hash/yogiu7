@@ -758,6 +758,29 @@ func f590d80(param_1: int) -> int:
 			30:
 				_pc = 29 if (int(_zq_signed(iVar7, 32) != _zq_signed(0, 32))) != 0 else 22
 			31:
+				# Dark Sanctuary: Special Summon the Spirit Message as a Normal Monster instead of placing it. The effect
+				# record is copied so a declined prompt can re-run the original placement with the replacement skipped.
+				if not bool(CustomDuelOps.state(self).get("sanct_skip", false)):
+					var sj_saved: PackedByteArray = PackedByteArray()
+					for sj_i in 24:
+						sj_saved.append(m.u8(param_1 + sj_i))
+					var sj_stage_at: int = 0xa55d7a + uVar4 * 0x48 * 2 + uVar11 * 0x6a2 * 2
+					var sj_stage_before: int = m.u8(sj_stage_at)
+					var sj_redo := func() -> void:
+						# Declined: put the record and Destiny Board's progress back, then run the engine's own placement.
+						m.set_u8(sj_stage_at, sj_stage_before)
+						var sj_e: int = m.local(24)
+						for sj_k in 24:
+							m.set_u8(sj_e + sj_k, sj_saved[sj_k])
+						CustomDuelOps.state(self)["sanct_skip"] = true
+						f590d80(sj_e)
+						CustomDuelOps.state(self).erase("sanct_skip")
+					var sj_take := func() -> void:
+						# The replacement skipped the Spell/Trap placement, so write the progress the native placement
+						# would have written: otherwise Destiny Board would try to place Spirit Message I forever.
+						m.set_u8(sj_stage_at, (sj_stage_before & ~0x3c) | (((uVar8 + 1) & 0xf) << 2))
+					if CustomDuelOps.sanct_replace_placement(self, uVar11, uVar8, uVar4, uVar5, sj_redo, sj_take):
+						return 0
 				var _v12: int = f569300(uVar11, sVar3)
 				iVar7 = _zq_signed(_v12, 32)
 				_pc = 30

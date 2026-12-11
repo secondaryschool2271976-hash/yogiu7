@@ -16,13 +16,13 @@ const LABELS := {
 	"ydr": ["استيراد إعادة", "Importar repetición", "Import replay", "Wiederholung importieren", "Importer une rediffusion", "Importa replay", "リプレイをインポート"],
 	"save": ["استيراد الحفظ", "Importar partida", "Import save data", "Spielstand importieren", "Importer une sauvegarde", "Importa salvataggio", "セーブデータをインポート"],
 	"choose_replay": ["اختر لعبة هذه الإعادة ثم أعد تحديد الملف.", "Elige el juego de esta repetición y vuelve a seleccionar el archivo.", "Choose this replay's game and select the file again.", "Wähle das Spiel und anschließend erneut die Datei.", "Sélectionne le jeu de la rediffusion, puis le fichier.", "Scegli il gioco del replay e seleziona di nuovo il file.", "リプレイのゲームを選んでから、もう一度ファイルを選択してください。"],
-	"replace": ["هل تريد استبدال %s؟", "¿Reemplazar %s?", "Replace %s?", "%s ersetzen?", "Remplacer %s ?", "Sostituire %s?", "%s を置き換えますか？"],
+	"replace": ["هل تريد استبدال \u200e%s\u200e؟", "¿Reemplazar %s?", "Replace %s?", "%s ersetzen?", "Remplacer %s ?", "Sostituire %s?", "%s を置き換えますか？"],
 	"replace_save": ["سيتم استبدال المجموعة والبطاقات والتقدم مع حفظ نسخة احتياطية.", "Se reemplazarán la colección, los mazos activos y el progreso. Se guardará una copia de la partida anterior.", "The collection, active decks and progress will be replaced. A backup of your current save will be kept.", "Sammlung, aktive Decks und Fortschritt werden ersetzt. Der aktuelle Spielstand wird gesichert.", "La collection, les decks actifs et la progression seront remplacés. La sauvegarde actuelle sera conservée.", "La collezione, i mazzi attivi e i progressi verranno sostituiti. Il salvataggio attuale verrà conservato.", "コレクション、使用中のデッキ、進行状況を置き換えます。現在のデータはバックアップされます。"],
 	"continue": ["استبدال", "Reemplazar", "Replace", "Ersetzen", "Remplacer", "Sostituisci", "置き換える"],
 	"cancel": ["إلغاء", "Cancelar", "Cancel", "Abbrechen", "Annuler", "Annulla", "キャンセル"],
 	"close": ["إغلاق", "Cerrar", "Close", "Schließen", "Fermer", "Chiudi", "閉じる"],
-	"invalid": ["تعذر قراءة أو استيراد %s.", "No se pudo leer o importar %s.", "Could not read or import %s.", "%s konnte nicht gelesen oder importiert werden.", "Impossible de lire ou d’importer %s.", "Impossibile leggere o importare %s.", "%s を読み込めないか、インポートできませんでした。"],
-	"done": ["تم الاستيراد: %s", "Importado: %s", "Imported: %s", "Importiert: %s", "Importé : %s", "Importato: %s", "インポート済み: %s"],
+	"invalid": ["تعذر قراءة أو استيراد \u200e%s\u200e.", "No se pudo leer o importar %s.", "Could not read or import %s.", "%s konnte nicht gelesen oder importiert werden.", "Impossible de lire ou d’importer %s.", "Impossibile leggere o importare %s.", "%s を読み込めないか、インポートできませんでした。"],
+	"done": ["تم الاستيراد: \u200e%s\u200e", "Importado: %s", "Imported: %s", "Importiert: %s", "Importé : %s", "Importato: %s", "インポート済み: %s"],
 	"changed": ["تغير أحد الملفات. أعد تحديد الملف المراد استيراده.", "Uno de los archivos cambió. Selecciona de nuevo el archivo que quieres importar.", "A file changed. Select the file to import again.", "Eine Datei wurde geändert. Wähle die Importdatei erneut.", "Un fichier a changé. Sélectionne de nouveau le fichier à importer.", "Un file è cambiato. Seleziona di nuovo il file da importare.", "ファイルが変更されました。インポートするファイルを選び直してください。"],
 }
 

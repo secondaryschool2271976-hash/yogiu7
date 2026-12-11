@@ -1,0 +1,466 @@
+{
+ "scenarios": [
+  {
+   "name": "ZW-A (green): Valkyrie Zweite is Special Summoned by Monster Reborn and destroys the one face-up monster the opponent controls.",
+   "note": "Clause 1: on Normal or Special Summon, optionally target 1 face-up monster the opponent controls and destroy it. The board gives the opponent exactly one face-up monster so the pick is not a guess. The control arm leaves the opponent's field empty: the prompt must not open and the summon must go through untouched. LIMITATION, as recorded: this cell does not read the prompt's own text; it measures the outcome of the choice.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3907
+    ],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [],
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3907,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "ZW-A-CONTROL (green): the same summon and the same board, but the player answers NO to Zweite's prompt -> the opponent's monster survives, so the destruction in ZW-A is the choice and not the summon.",
+   "note": "Control for clause 1, built as the NO arm on the same board: same summon, same opponent monster, only the player's answer differs. An empty-field control was tried first and was the wrong instrument: with no candidate the prompt never opens, so the declared answers have nothing to answer and the cell reads RED for its own reason. LIMITATION, as recorded: the prompt's text is not measured, only the outcome.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3907
+    ],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [],
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       0
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3907,
+    "p1.field.0": 3903
+   }
+  },
+  {
+   "name": "ZW-B (green): Zweite battles the 2500-ATK monster and IS destroyed, the player answers YES -> the Continuous Spell (3004) leaves the GY and reaches the hand.",
+   "note": "Clause 2. The board is built so Zweite itself dies in the battle, which is the case that separates on_damage_calc from on_battle_end: if the hook were the later one, Zweite would no longer be in its zone and the effect would never fire. The claim is the pile move (grave.has:3004 false, hand.has:3004 true), not just that the battle happened. LIMITATION, as recorded: the prompt's own text is not measured, only the outcome.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": true,
+    "p0.grave.has:3004": false
+   },
+   "prompt_pick": "Non-Spellcasting"
+  },
+  {
+   "name": "ZW-B-CONTROL (green): the same battle with the player answering NO -> the Continuous Spell stays in the GY, so the move above is the effect and not something the battle did.",
+   "note": "Control for clause 2, the NO arm on the same board. LIMITATION, as recorded: prompt text not measured. prompt_pick is deliberately NOT installed on this arm: the hook answers the yes/no prompt itself, so with it installed a NO arm would be answered YES and could not control anything.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": false,
+    "p0.grave.has:3004": true
+   }
+  },
+  {
+   "name": "ZW-C1 (green): clause 1 hopt: a fresh Zweite pays the once-per-turn key when it destroys (canhopt slot 0 closes, slot 1 stays open).",
+   "note": "ZW-C cell written on the tip for hopt; hopt_seed is the harness key that pre-sets the store.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3907
+    ],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [],
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3907,
+    "p1.field.0": 0,
+    "p0.canhopt.3907.0": false,
+    "p0.canhopt.3907.1": true
+   }
+  },
+  {
+   "name": "ZW-C2 (green): clause 1 hopt: with slot 0 already used this turn the summon trigger does not fire, the opponent monster survives.",
+   "note": "ZW-C cell written on the tip for hopt; hopt_seed is the harness key that pre-sets the store.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3907
+    ],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [],
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3907,
+    "p1.field.0": 3903
+   },
+   "hopt_seed": [
+    [
+     0,
+     3907,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "ZW-C3 (green): hopt slots are independent: slot 1 (the GY recovery) already used does not stop the summon trigger destroying.",
+   "note": "ZW-C cell written on the tip for hopt; hopt_seed is the harness key that pre-sets the store.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3907
+    ],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [],
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3907,
+    "p1.field.0": 0
+   },
+   "hopt_seed": [
+    [
+     0,
+     3907,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "ZW-C4 (green): clause 2 hopt: with slot 1 already used this turn the battle does not return the Continuous Spell.",
+   "note": "ZW-C cell written on the tip for hopt; hopt_seed is the harness key that pre-sets the store.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": false,
+    "p0.grave.has:3004": true
+   },
+   "hopt_seed": [
+    [
+     0,
+     3907,
+     1
+    ]
+   ]
+  }
+ ]
+}

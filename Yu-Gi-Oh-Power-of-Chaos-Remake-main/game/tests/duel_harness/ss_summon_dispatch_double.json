@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "2848 Gravekeeper's Curse: Normal Summoned, the opponent loses 500 (not 1000)",
+   "note": "MEASURED DEFECT, NOT A CONTROL. Text: 'If this card is Summoned: Inflict 500 damage to your opponent'. Driven through the engine's real Normal Summon (core_hand_action action 0, the act the harness itself names as the real summon). On this tree the opponent's LP reads 7000: the branch fires twice. custom_effects_monsters_2.gd:2476 is the only damage site for 2848 and it is not gated by kind, so the doubling is in the dispatch, not in the branch.",
+   "hand": [
+    [
+     2848
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2848,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 2848,
+    "p1.lp": 7500
+   }
+  },
+  {
+   "name": "2524 Breaker the Magical Warrior: Normal Summoned -> 1 Spell Counter and 1900 ATK",
+   "note": "MEASURED DEFECT, NOT A CONTROL. Second card, different effect type, same doubling: text says 'If this card is Normal Summoned: Place 1 Spell Counter on it (max. 1). Gains 300 ATK for each Spell Counter', printed ATK 1600. On this tree it reads 2 counters and 2200 ATK. So the double dispatch is not specific to burn damage or to one card.",
+   "hand": [
+    [
+     2524
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2524,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0
+   },
+   "expect": {
+    "p0.counter.0": 1,
+    "p0.atk.0": 1900
+   }
+  },
+  {
+   "name": "CONTROL 2848 summon trigger only: the branch itself pays exactly 500",
+   "note": "CONTROL, GREEN, and the reason the defect is the dispatch and not the branch. p16_steps op 'summon' fires the summon trigger WITHOUT normal summoning (the harness says so on its own line), and here the opponent's LP reads 7500: one call of on_summon_or_flip pays 500 exactly. The real summon pays 1000.",
+   "hand": [
+    [
+     2848
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon",
+      "card": 2848,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7500
+   }
+  }
+ ]
+}

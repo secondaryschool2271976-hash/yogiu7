@@ -1,0 +1,87 @@
+{
+  "scenarios": [
+    {
+      "name": "2590 gate POSITIVE: Horus on the field and King's Sarcophagus up -> the hand effect is offered",
+      "note": "custom_effects_monsters_1.gd:842-843 requires LOC_HAND, can_hopt, a face-up 'king's sarcophagus' and a HORUS on the field. This is the gate half; the sibling cell below removes the sarcophagus and the same call must refuse.",
+      "hand": [
+        [
+          2590,
+          2630,
+          2526
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2591,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 3400,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "activate",
+        "p": 0,
+        "card": 2590,
+        "loc": "hand",
+        "ctx": {
+          "event": "free"
+        }
+      },
+      "expect_can": true,
+      "skip_resolve": true
+    },
+    {
+      "name": "2590 gate COUNTERFACTUAL: no King's Sarcophagus -> the hand effect is refused",
+      "note": "The other half of :842-843. Same board, sarcophagus removed: if this cell came back can:true the cell above would be measuring nothing about the sarcophagus.",
+      "hand": [
+        [
+          2590,
+          2630,
+          2526
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2591,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 37,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "activate",
+        "p": 0,
+        "card": 2590,
+        "loc": "hand",
+        "ctx": {
+          "event": "free"
+        }
+      },
+      "expect_can": false,
+      "skip_resolve": true
+    }
+  ]
+}

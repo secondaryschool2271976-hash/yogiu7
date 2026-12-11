@@ -1,0 +1,113 @@
+{
+ "scenarios": [
+  {
+   "name": "3625 Masked HERO Dian: destroying a monster by battle Special Summons a Level 4 or lower HERO from the Deck",
+   "note": "Clause: Must be Special Summoned with \"Mask Change\". When this card destroys an opponent's monster by battle and sends it to the GY: You can Special Summon 1 Level 4 or lower \"HERO\" monster from your Deck. Route: Dian is placed on the field as the attacker and the battle-end hook is fired with the defender destroyed (step battleend). The Mask Change condition is a refusal in can_special_summon with its reason - the card cannot be summoned any other way until Mask Change exists. Before the effect code nothing leaves the Deck. The battle-end step passes def_destroyed=true, which is what the engine does after the defender is destroyed. The cell answers the \"You can\" gate with Yes (answers: [1], the harness rule 0 = no, 1 = yes) and the Deck window with row 0 (list_picks, 0-based), so the card chosen is the one the player picks.",
+   "field": [
+    [
+     {
+      "card": 3625,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3625,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "def_destroyed": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3625,
+    "p0.field.1": 2555
+   },
+   "list_picks": [
+    0
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3625 Masked HERO Dian ALREADY-WORKING: no Level 4 or lower HERO in the Deck -> nothing is summoned",
+   "note": "Same battle, empty search target: the effect has nothing legal to summon, so the field must stay as it is. A cell that summoned anything here would be summoning something it was not allowed to. The battle-end step passes def_destroyed=true, which is what the engine does after the defender is destroyed. No confirm answer is supplied: the control must not offer the gate at all.",
+   "field": [
+    [
+     {
+      "card": 3625,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3625,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "def_destroyed": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3625,
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "3625 Masked HERO Dian: cannot be Special Summoned without Mask Change (refusal)",
+   "note": "Clause: Must be Special Summoned with \"Mask Change\". Mask Change is not in this tree, so can_special_summon refuses 3625 from the hand. This cell pins the rule: a lane that makes Dian summonable another way, or adds a route without Mask Change, turns it true and fails here. Until 2026-12-07 the false came from CustomCardEffects.handles() saying no, so the refusal was true for the wrong reason and this cell could not tell the difference. With 3625 in IDS the dispatcher now reaches the card's own case and that case refuses because of the Mask Change condition - probed, the branch is reached. The cell still cannot fail for the gate alone, because the no-route fallthrough below it also refuses; it fails only if a route to Dian appears without Mask Change, which is the defect it is here to catch.",
+   "hand": [
+    [
+     3625
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3625,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false
+  }
+ ]
+}

@@ -1,0 +1,314 @@
+{
+ "scenarios": [
+  {
+   "name": "3210 Glow Neos RIDER: Main Phase 1 ignition targets the face-up Blue-Eyes 2620 my opponent controls and destroys it (route: activate from the field)",
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3210,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2620": true
+   }
+  },
+  {
+   "name": "3210 Glow Neos RIDER CONTROL: the same activation with no face-up card on the opponent's side must be refused - a different cell, not the same one with a flipped expect",
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3210,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p1.field.0": 0
+   },
+   "note": "No declared answers on purpose: a refused activation opens no prompt, and an answer declared for a prompt that never opens is a PUMP GAP that reddens the cell for the cell's reason instead of the card's."
+  },
+  {
+   "name": "3222 Aqua Neos RIDER: discard one card from my hand and destroy 1 random card in my opponent's hand (their hand goes 5 -> 4)",
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521,
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3222,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.hand.count": 4,
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "3222 Aqua Neos RIDER CONTROL: with an empty hand there is no discard cost, so the activation must be refused",
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3222,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p1.hand.count": 5
+   },
+   "note": "No declared answers on purpose: a refused activation opens no prompt, and an answer declared for a prompt that never opens is a PUMP GAP that reddens the cell for the cell's reason instead of the card's."
+  },
+  {
+   "name": "3223 Dark Neos RIDER: the ignition that targets a face-up Effect Monster on the field is offered at all (Infernalqueen Archfiend 2990 across the table)",
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3223,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 2990,
+    "p0.field.0": 3223
+   }
+  },
+  {
+   "name": "3223 Dark Neos RIDER CONTROL: with no Effect Monster to target the activation must be refused (a Normal Monster 2555 across the table)",
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3223,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p1.field.0": 2555
+   },
+   "note": "No declared answers on purpose: a refused activation opens no prompt, and an answer declared for a prompt that never opens is a PUMP GAP that reddens the cell for the cell's reason instead of the card's."
+  },
+  {
+   "name": "3224 Grand Neos RIDER: target the opponent's Blue-Eyes 2620 and return it to the hand (their hand goes 5 -> 6, the field zone empties)",
+   "field": [
+    [
+     {
+      "card": 3224,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3224,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.hand.has:2620": true
+   }
+  },
+  {
+   "name": "3224 Grand Neos RIDER CONTROL: it may only target a monster the OPPONENT controls, so with my own 2555 across no legal target exists and the activation must be refused",
+   "field": [
+    [
+     {
+      "card": 3224,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3224,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.1": 2555
+   },
+   "note": "No declared answers on purpose: a refused activation opens no prompt, and an answer declared for a prompt that never opens is a PUMP GAP that reddens the cell for the cell's reason instead of the card's."
+  },
+  {
+   "name": "3228 Marine Neos RIDER: once per turn destroy 1 random card in my opponent's hand (their hand goes 5 -> 4)",
+   "field": [
+    [
+     {
+      "card": 3228,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3228,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.hand.count": 4
+   }
+  },
+  {
+   "name": "3225 Chaos Neos RIDER: the coin-toss ignition is offered at all (3 tosses, outcome random, so the claim is that the effect exists and is legal)",
+   "field": [
+    [
+     {
+      "card": 3225,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3225,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3225
+   }
+  }
+ ]
+}

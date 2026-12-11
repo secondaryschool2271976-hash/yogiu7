@@ -1,0 +1,282 @@
+{
+ "_note": "Dread Servant 3694 reads 'When this card is destroyed by battle and sent to the GY: You can target 1 Spell/Trap YOU CONTROL; destroy that target' (custom_effects_monsters_2.gd:2304). So the controller's own side is the only legal row and an empty own row means nothing is destroyed: the defect was that choose_zone fell through to the opponent's row when the controller's was empty. Fired through a p16_steps 'battleend' step because that branch honours a declared answer (duel_harness.gd:7751); kind battle_end calls on_battle_end directly, never reads an auto_answer, and left the 'you can' gate open (PROMPT LEFT OPEN). A human seat declares answers [1] and the gate really opens and is answered (hero97_dian.json does the same). A CPU seat is never asked, so its step declares auto_answer 1; a declared answer on a seat that is not asked goes unused and is charged as a pump gap. A wrong expectation in a cell is the same class of error as a wrong read in a probe: it produces a verdict that is confidently backwards, and this cell carried one for a day - DS-C asserted that the CPU destroys the player's card, which the printed text does not allow.",
+ "scenarios": [
+  {
+   "name": "DS-A P0 Dread Servant 3694 destroyed by battle, P0 controls NO Spell/Trap: the opponent's 3163 must survive",
+   "field": [
+    [
+     {
+      "card": 3694,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3694,
+    "z": 0,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "atk_destroyed": true,
+      "def_destroyed": false
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p1.field.5": 3163,
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "CONTROL DS-A: expects the opponent's 3163 to be destroyed (must fail)",
+   "field": [
+    [
+     {
+      "card": 3694,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3694,
+    "z": 0,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "atk_destroyed": true,
+      "def_destroyed": false
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p1.field.5": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "DS-B P0 Dread Servant destroyed, P0 controls 3163: his own card is the legal target and is destroyed",
+   "field": [
+    [
+     {
+      "card": 3694,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3694,
+    "z": 0,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "atk_destroyed": true,
+      "def_destroyed": false
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "CONTROL DS-B: expects P0's own Trap to survive (must fail)",
+   "field": [
+    [
+     {
+      "card": 3694,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3694,
+    "z": 0,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "atk_destroyed": true,
+      "def_destroyed": false
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.5": 3163
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "DS-C MIRROR: P1 Dread Servant destroyed by battle, P1 controls NO Spell/Trap: the player's 3163 must survive",
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3694,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3694,
+    "z": 0,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "battleend",
+      "dp": 0,
+      "dz": 0,
+      "atk_destroyed": true,
+      "def_destroyed": false,
+      "auto_answer": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 3163,
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "CONTROL DS-C: expects the player's 3163 to be destroyed (must fail)",
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3694,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3694,
+    "z": 0,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "battleend",
+      "dp": 0,
+      "dz": 0,
+      "atk_destroyed": true,
+      "def_destroyed": false,
+      "auto_answer": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

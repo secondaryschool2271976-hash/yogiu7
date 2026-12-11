@@ -1,0 +1,22 @@
+{"scenarios":[
+ {"name":"2560 Elemental HERO Flame Wingman - Infernal Rage: Fusion Summoned with a Normal material, its 'add 1 Favorite card' clause takes Favorite Hero 3217 out of the Deck",
+  "note":"Printed text: 'If this card is Fusion Summoned: You can add 1 card with Favorite in its name from your Deck or GY to your hand.' The arm is in on_summon_or_flip (custom_effects_monsters_1.gd:1993) gated on kind == 'special', so the cell has to reach it through a REAL Fusion Summon: Polymerization (1003) in hand, 2555 Avian (WIND, Normal) + 2557 Burstinatrix (FIRE, Normal) as the two Elemental HEROs with different Attributes (recipe 9001+9003, extra_card_effects.gd:31), and 3217 Favorite Hero on top of the Deck. The drive is the st_native shape hero3687_c.json uses for a real Polymerization: list_ans 0 taps the only fusion row, the two ST_PICKs at frames 40/60 tap the two materials in the hand. LIMIT, stated: the msg 91/92 windows are answered by the ENGINE in this route (the run prints AUTO-ANSWERED PROMPT for them), so the cell proves the clause fires and names the card it adds, not that a player tapped those two dialogs.",
+  "hand":[[1003,2555,2557],[]],
+  "fusion":[[2560],[]],
+  "deck_top":[[3217],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "expect":{"p0.field.any:2560":true,"p0.hand.has:3217":true,"p0.deck.has:3217":false}
+ },
+ {"name":"CONTROL 2560: the same Fusion Summon with no Favorite card anywhere in the Deck adds nothing - the 3217 claim must go RED",
+  "note":"The Deck is the rig's own filler (Bottomless Trap Hole 2521 / Brain Control 2522), none of which has 'Favorite' in its name, so the add has no legal target and the hand must stay without 3217. If this cell passed, the positive cell would be reading a card the rig put in the hand, not the card's search.",
+  "hand":[[1003,2555,2557],[]],
+  "fusion":[[2560],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "expect":{"p0.field.any:2560":true,"p0.hand.has:3217":true},
+  "expect_fail":true
+ }
+]}

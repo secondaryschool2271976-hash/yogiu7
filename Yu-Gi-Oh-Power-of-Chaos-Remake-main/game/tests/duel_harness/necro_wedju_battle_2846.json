@@ -1,0 +1,110 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL: Sengenjin (2632) attacks Blue-Eyes (2000, 3000 ATK) and dies while Wedju Temple (2680) is face up and NO Necrovalley anywhere -> the battle path's placement body moves it out of the GY into the S/T zone",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2632,
+      "zone": 0
+     },
+     {
+      "card": 2680,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2632,
+    "p0.grave.has:2632": false
+   },
+   "note": "Control. If this does not place, the real battle path does not reach wedju_battle_place on this tree and the Necrovalley arm below measures nothing."
+  },
+  {
+   "name": "TEST: the same battle with Necrovalley (2846) face up on p1 -> nothing may leave the Graveyard, so the card must stay in the GY and the S/T zone must stay empty",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2632,
+      "zone": 0
+     },
+     {
+      "card": 2680,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:2632": true
+   },
+   "note": "The claim. p1 holds Necrovalley because the field zone takes one Field Spell and p0's holds Wedju Temple; is_necrovalley_active reads both sides and the printed clause is symmetric."
+  }
+ ]
+}

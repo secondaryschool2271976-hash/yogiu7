@@ -1,0 +1,129 @@
+{
+ "_note": "2577 Fallen Paradise of the Sacred Beasts. Effect 1 (send 3 other cards of one type from hand and/or face-up field to the GY, then you can Special Summon 1 Sacred Beast from hand, Deck, GY or banishment; the summoned monster is unaffected by the opponent's activated Spell/Trap effects), up to thrice per turn; effect 2 (draw 2 with a Level-10 Sacred Beast on the field) once per turn.",
+ "scenarios": [
+  {
+   "name": "2577 A send-3: three monsters in hand, Sacred Beast on the deck top - the three go to the GY and it is Special Summoned",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2612,
+     2578,
+     2586
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2624
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.count": 3,
+    "p0.grave.has:2612": true,
+    "p0.grave.has:2578": true,
+    "p0.grave.has:2586": true,
+    "p0.field.0": 2624
+   }
+  },
+  {
+   "name": "2577 B protection flag: the Special Summoned Sacred Beast carries spell_immune_opp",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2612,
+     2578,
+     2586
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2624
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2624,
+    "p0.zflag.0.spell_immune_opp": true
+   }
+  },
+  {
+   "name": "2577 D control: two monsters and one Trap in hand, no Level-10 Sacred Beast - nothing is offered and nothing moves",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2612,
+     2578,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2624
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.count": 3,
+    "p0.grave.count": 0,
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+ "scenarios": [
+  {
+   "name": "2820 attacked while face-down: FLIP effect fires after the battle flip (special summon)",
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2823
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2820,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.1": 2820
+   }
+  },
+  {
+   "name": "CONTROL: expecting no special summon after the battle flip (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2823
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2820,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "native 500 Man-Eater Bug attacked while face-down (unchanged by the fix)",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 500,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

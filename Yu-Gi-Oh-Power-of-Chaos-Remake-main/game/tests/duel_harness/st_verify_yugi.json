@@ -1,0 +1,184 @@
+{
+ "scenarios": [
+  {
+   "name": "ALREADY-WORKING Mirror Force 1056 at attack declaration: attack negated, 81 destroyed, no LP change",
+   "hand": [
+    [
+     1056
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1056,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1056
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1056
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 400,
+      "dbg": true,
+      "dbg_frames": 120,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p0.field.0": 3136,
+    "p1.field.0": 0,
+    "p0.field.5": 0,
+    "p1.grave.has:81": true,
+    "p0.grave.has:1056": true
+   }
+  },
+  {
+   "name": "FALSE CONTROL: same Mirror Force run with a wrong LP expectation (must fail)",
+   "hand": [
+    [
+     1056
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1056,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1056
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1056
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 400,
+      "dbg": true,
+      "dbg_frames": 120,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6400,
+    "p1.field.0": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "CHARACTERIZATION Kunai with Chain 650 at attack declaration: 81 should end in Defense Position (atkpos 0)",
+   "hand": [
+    [
+     650
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 650,
+    "steps": [
+     {
+      "op": "set",
+      "card": 650
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 650
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 400,
+      "dbg": true,
+      "dbg_frames": 120,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": 0
+   },
+   "characterization": true
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "scenarios": [
+  {
+   "name": "flip 539 Skelengel: p1 draws 1 (6 draw events = 5 setup + 1)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 539,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.events.draw": 6
+   }
+  },
+  {
+   "name": "flip 461 Immortal of Thunder: p1 gains 3000",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 461,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.lp": 11000
+   }
+  },
+  {
+   "name": "flip 561 Needle Worm: 5 cards from top of opp deck to GY",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 561,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.grave.count": 5
+   }
+  },
+  {
+   "name": "flip 1435 Lady Assailant of Flames: 3 deck cards banished, 800 dmg",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1435,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.banish.count": 3,
+    "p0.lp": 7200
+   }
+  },
+  {
+   "name": "flip 1436 Fire Sorcerer: 2 hand cards banished, 800 dmg",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1436,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.banish.count": 2,
+    "p0.lp": 7200
+   }
+  },
+  {
+   "name": "flip 1254 Slate Warrior: +500 ATK",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1254,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.atk.0": 2400
+   }
+  }
+ ]
+}

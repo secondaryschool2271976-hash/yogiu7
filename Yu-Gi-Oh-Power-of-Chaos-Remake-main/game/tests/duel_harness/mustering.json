@@ -1,0 +1,142 @@
+{
+  "scenarios": [
+    {
+      "name": "mustering_all",
+      "hand": [
+        [
+          3050,
+          3061,
+          3049
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2550,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3050,
+        "loc": "hand"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.field.1": 3049,
+        "p0.field.2": 3061,
+        "p0.hand.has:3061": false,
+        "p0.hand.has:3049": false
+      }
+    },
+    {
+      "name": "mustering_one_copy_each",
+      "hand": [
+        [
+          3050,
+          3061,
+          3061
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2550,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3050,
+        "loc": "hand"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.field.1": 3061,
+        "p0.field.2": 0,
+        "p0.hand.has:3061": true
+      }
+    },
+    {
+      "name": "mustering_zone_limit",
+      "hand": [
+        [
+          3050,
+          3061,
+          3049
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2550,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 2,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 3,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3050,
+        "loc": "hand"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.field.4": 3049,
+        "p0.hand.has:3061": true
+      }
+    },
+    {
+      "name": "mustering_no_zaloog",
+      "hand": [
+        [
+          3050,
+          3061
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 5,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3050,
+        "loc": "hand"
+      },
+      "expect_can": false,
+      "skip_resolve": true
+    }
+  ]
+}

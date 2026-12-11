@@ -21,7 +21,7 @@ const ROW_HEIGHT := 52
 const MON_MAX := 5
 const ST_MAX := 5
 const HAND_MAX := 5
-const KINDS := ["hand", "field", "st", "grave", "fusion"]
+const KINDS := ["hand", "field", "st", "grave", "fusion", "top"]
 const FUSION_MAX := 15
 
 const C_BG := Color(0.88, 0.93, 0.99)
@@ -46,6 +46,8 @@ var _st: Array = [[], []]     # magia / trampa
 var _grave: Array = [[], []]
 ## Monstruos de fusion que se anaden al mazo de fusion (extra) de cada lado.
 var _fusion: Array = [[], []]
+## Cartas del mazo que se roban justo despues de la mano inicial, en este orden.
+var _top: Array = [[], []]
 var _deck_src: Array = [{"kind": "default"}, {"kind": "default"}]
 var _deck_btns: Array = []
 var _deck_overlay: Control = null
@@ -53,7 +55,7 @@ var _tab_buttons: Array = []
 var _slots_box: VBoxContainer
 var _rtl := false
 var _last_press := {}
-var _index: Array = []  # [id, texto normalizado], se construye una sola vez
+var _index: Array = []  # [id, nombre visible, carta], se construye una sola vez
 var _style_cache := {}
 var _search_timer: Timer
 var _pending_query := ""
@@ -175,7 +177,7 @@ func _build() -> void:
 
 	col.add_child(_label(_txt("Card Effect Test", "اختبار تأثير البطاقات", "Prueba de efecto"), 28))
 	col.add_child(_label(_txt("1. Choose Player or Opponent, and optionally a deck for that side. 2. Search a card and tap Hand, Add (field or spell/trap by card type) or GY (graveyard). 3. Tap an added card to remove it. 4. Press Start.",
-			"١. اختر الجانب (اللاعب أو الخصم)، ويمكنك اختيار ديك له. ٢. ابحث عن البطاقة بالاسم أو الرقم، ثم اضغط «اليد» أو «الملعب» (وحش، أو سحر/فخ حسب نوع البطاقة) أو «المقبرة». ٣. لحذف بطاقة مضافة اضغط عليها. ٤. اضغط «ابدأ المباراة التجريبية». القائمة تعرض بطاقاتنا المخصصة فقط.",
+			"١. اختر الجانب (اللاعب أو الخصم)، ويمكنك اختيار ديك له. ٢. ابحث عن البطاقة بالاسم أو الرقم، ثم اضغط «اليد» أو «الملعب» (وحش، أو سحر/فخ حسب نوع البطاقة) أو «المقبرة». ٣. لحذف بطاقة مضافة اضغط عليها. ٤. اضغط «ابدأ المباراة التجريبية». القائمة تعرض كل البطاقات.",
 			"1. Elige Jugador u Oponente y, si quieres, un mazo para ese lado. 2. Busca una carta y pulsa Hand (mano), Add (campo o magia/trampa según el tipo) o GY (cementerio). 3. Toca una carta añadida para quitarla. 4. Pulsa Empezar."), 14))
 
 	var tabs := HBoxContainer.new()
@@ -516,12 +518,20 @@ func _list_add(text: String, id: int) -> void:
 	_tap(gy_btn, _on_add_pressed.bind(id, "grave"))
 	row.add_child(gy_btn)
 
+	var fusion_btn := Button.new()
+	fusion_btn.text = _txt("Fusion", "دمج", "Fusión")
+	fusion_btn.custom_minimum_size = Vector2(72, ROW_HEIGHT)
+	fusion_btn.clip_text = true
+	fusion_btn.set_meta("role", "fusion")
+	_tap(fusion_btn, _on_add_pressed.bind(id, "fusion"))
+	row.add_child(fusion_btn)
+
 	var deck_btn := Button.new()
-	deck_btn.text = _txt("Fusion", "دمج", "Fusión")
+	deck_btn.text = _txt("Deck", "الديك", "Mazo")
 	deck_btn.custom_minimum_size = Vector2(72, ROW_HEIGHT)
 	deck_btn.clip_text = true
-	deck_btn.set_meta("role", "fusion")
-	_tap(deck_btn, _on_add_pressed.bind(id, "fusion"))
+	deck_btn.set_meta("role", "deck")
+	_tap(deck_btn, _on_add_pressed.bind(id, "top"))
 	row.add_child(deck_btn)
 
 	_list_box.add_child(row)
@@ -561,7 +571,7 @@ func _style_row(row: HBoxContainer) -> void:
 				_color_button(child, C_ADD, 18)
 			"gy":
 				_color_button(child, C_GY, 16)
-			"fusion":
+			"fusion", "deck":
 				_color_button(child, Color(0.20, 0.45, 0.30), 16)
 
 
@@ -601,6 +611,7 @@ func _list_for(side: int, kind: String) -> Array:
 		"field": return _field[side]
 		"st": return _st[side]
 		"fusion": return _fusion[side]
+		"top": return _top[side]
 	return _grave[side]
 
 
@@ -610,6 +621,7 @@ func _kind_title(kind: String) -> String:
 		"field": return _txt("Field (monsters)", "ساحة الوحوش", "Campo (monstruos)")
 		"st": return _txt("Spell/Trap", "السحر والفخ", "Magia/Trampa")
 		"fusion": return _txt("Fusion deck", "بطاقات الدمج", "Mazo de fusión")
+		"top": return _txt("Deck (next draws)", "الديك (السحب القادم)", "Mazo (próximos robos)")
 	return _txt("Graveyard", "المقبرة", "Cementerio")
 
 
@@ -688,7 +700,7 @@ func _update_slots() -> void:
 				var chip_color := _side_color(s)
 				if kind == "grave":
 					chip_color = C_GY
-				elif kind == "fusion":
+				elif kind == "fusion" or kind == "top":
 					chip_color = Color(0.20, 0.45, 0.30)
 				elif kind == "hand":
 					chip_color = Color(0.68, 0.42, 0.02)
@@ -831,49 +843,9 @@ func _card_name_by_id(id: int) -> String:
 
 
 func _card_name(card: Dictionary) -> String:
-	var names: Dictionary = card.get("names", {})
-	var lang: String = str({"a": "ara", "s": "spa"}.get(Assets.lang, "eng"))
-	return str(names.get(lang, names.get("eng", "")))
-
-
-## Normaliza para buscar: quita tashkeel, iguala las variantes de alef/ya/ta marbuta/hamza y
-## convierte los digitos arabes a ASCII, asi "المسلح" encuentra "المسلّح" y "٢٥٠٠" encuentra 2500.
-func _norm(text: String) -> String:
-	var out := ""
-	for ch in text:
-		var code := ch.unicode_at(0)
-		if (code >= 0x064B and code <= 0x065F) or code == 0x0670 or (code >= 0x06D6 and code <= 0x06ED):
-			continue
-		if code >= 0x0660 and code <= 0x0669:
-			out += String.chr(0x30 + (code - 0x0660))
-			continue
-		if code >= 0x06F0 and code <= 0x06F9:
-			out += String.chr(0x30 + (code - 0x06F0))
-			continue
-		match code:
-			0x0622, 0x0623, 0x0625, 0x0627:
-				out += "ا"
-			0x0649, 0x064A, 0x0626:
-				out += "ي"
-			0x0629:
-				out += "ه"
-			0x0624:
-				out += "و"
-			_:
-				out += ch
-	return out.to_lower()
-
-
-func _card_matches(card: Dictionary, q: String) -> bool:
-	if q == "":
-		return true
-	if q.is_valid_int() and int(card.get("internal_id", 0)) == int(q):
-		return true
-	var names: Dictionary = card.get("names", {})
-	for key in ["ara", "eng", "spa"]:
-		if _norm(str(names.get(key, ""))).contains(q):
-			return true
-	return false
+	# Nombre en el idioma del juego; CardDB.text aplica el pack de traducciones
+	# (p.ej. nombres arabes de translations/arabic-cards.json) con resaca a eng/spa.
+	return CardDB.text(card, "names")
 
 
 func _filter_label(options: Array, id: String) -> String:
@@ -919,11 +891,7 @@ func _build_index() -> void:
 		var cid := int(card.get("internal_id", 0))
 		if cid < 0:
 			continue
-		var names: Dictionary = card.get("names", {})
-		var parts: Array = []
-		for key in ["ara", "eng", "spa"]:
-			parts.append(_norm(str(names.get(key, ""))))
-		_index.append([cid, "\n".join(parts), _card_name(card), card])
+		_index.append([cid, _card_name(card), card])
 	# Todas las cartas; las de PINNED_IDS (reportadas como rotas) van primero, luego por id.
 	_index.sort_custom(func(a: Array, b: Array) -> bool:
 		var pa := PINNED_IDS.has(int(a[0]))
@@ -938,19 +906,20 @@ func _refresh(query: String, limit := MAX_RESULTS) -> void:
 	_list_clear()
 	_more_btn = null
 	_shown_limit = limit
-	var q := _norm(query.strip_edges())
+	var q := CardDB.normalize_search_text(query.strip_edges())
 	var shown := 0
 	var total := 0
 	var is_id := q.is_valid_int()
 	for entry: Array in _index:
 		var cid := int(entry[0])
-		if q != "" and not ((is_id and cid == int(q)) or str(entry[1]).contains(q)):
+		var card: Dictionary = entry[2]
+		if q != "" and not ((is_id and cid == int(q)) or CardDB.matches_search(card, q)):
 			continue
-		if (_type_filter != "all" or _race_filter != "all") and not CardDB.matches_filters(entry[3], "", "all", _type_filter, "all", _race_filter):
+		if (_type_filter != "all" or _race_filter != "all") and not CardDB.matches_filters(card, "", "all", _type_filter, "all", _race_filter):
 			continue
 		total += 1
 		if shown < limit:
-			_list_add("%s  ·  #%d" % [str(entry[2]), cid], cid)
+			_list_add("%s  ·  #%d" % [str(entry[1]), cid], cid)
 			shown += 1
 	if total > shown:
 		_more_btn = Button.new()
@@ -1042,6 +1011,8 @@ func _on_start() -> void:
 			opts["grave_" + key] = _grave[s2].duplicate()
 		if not _fusion[s2].is_empty():
 			opts["fusion_" + key] = _fusion[s2].duplicate()
+		if not _top[s2].is_empty():
+			opts["top_" + key] = _top[s2].duplicate()
 		if not _hand[s2].is_empty():
 			opts["hand_" + key] = _hand[s2].duplicate()
 		var deck := _load_deck(s2)

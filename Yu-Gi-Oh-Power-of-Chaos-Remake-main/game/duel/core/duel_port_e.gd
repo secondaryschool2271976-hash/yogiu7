@@ -10,6 +10,16 @@ const E_LIST := 0xa11624
 const E_KIND := 0xa11824
 const E_COUNT := 0xa11924
 
+## Tablas de fusion del ejecutable: filas de (fusion, material, material) en FUSION2 y de
+## (fusion, material, material, material) en FUSION3, con el id plegado (2000..2499 -> +0xf830).
+## Una sola copia de las direcciones: las usan f563e50, f563b70 y fusion_recipes().
+const FUSION2 := 0x5aa890
+const FUSION2_BYTES := 0x13e
+const FUSION3 := 0x5aa9d0
+const FUSION3_ROWS := 4
+## Fila centinela de las dos tablas: no es una fusion.
+const FUSION_NONE := 999
+
 
 # --- Destruccion ----------------------------------------------------------------------------
 
@@ -43,7 +53,13 @@ func f54dcf0(p: int, z: int) -> int:
 ## FUN_0054de00: destruye la carta de la zona z: emite 0x79 (o 0x7b si hay una 0x453 boca
 ## arriba en el campo), efectos al destruirse y vaciado de la zona (FUN_0054ca50).
 ## a3 viaja en el comando; a4 != 0 activa los efectos "al ir al cementerio".
-func f54de00(p: int, z: int, a3: int, a4: int) -> int:
+## by_battle: how this destruction happened, threaded to the "destroyed" hook. It defaults to false so every
+## existing caller is unchanged; the one caller that knows the answer is CustomDuelOps.destroy_zone, which
+## already takes a by_battle parameter (custom_duel_ops.gd:2656) and used to lose it right here: the hook was
+## dispatched with a hardcoded false while the same destruction was recorded as a battle destruction
+## (note_battle_destroyed, custom_duel_ops.gd:2804-2806). Cards gating on the hook's by_battle never fired for
+## an "as if by battle" destruction, and cards gating on "not by_battle" fired when they should not.
+func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 	var q := (p & 1) * PS
 	var zone := 0xa1195c + z * 0x94 + q
 	var ix := m.u16(zone) & 0xfff
@@ -52,11 +68,33 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 	var fl := m.u16(zone + 0x90)
 	if (fl & 4) != 0:
 		return 0
+	# UNION SUBSTITUTION, the same call the battle route makes at _m_battle_destroy (duel_port_m.gd:1337) and the
+	# custom route makes in destroy_zone's equip block, with the same unconditional outcome - this route had neither.
+	# It belongs here because f54de00 is the one site the native effect route reaches (f54e250 -> here -> 0x79) and
+	# that route never passes destroy_zone. Before the zone is marked dead, so the monster is never recorded as
+	# destroyed at all. Measured 2026-12-10 on one board (2937 with 2914 Union-equipped), two acts: the battle arm
+	# kept the host and sent 2914 to the GY, the native_destroy arm killed the host ("expected p0.field.0 == 2937.0,
+	# got 0"). Both arms are green with this call in place.
+	if z < 5 and CustomDuelOps.union_substitute(self, p, z, false):
+		return 0
 	var was_set_facedown: bool = z >= 5 and (m.u8(zone + 6) & 2) == 0
+	# UNION SUBSTITUTION IS CONSULTED HERE, at the top of this function (the call is directly above). This is the
+	# native effect destruction route - f54e250 -> here -> 0x79 - which never passes CustomDuelOps.destroy_zone, so
+	# before that call existed a Union-equipped host destroyed by an engine effect lost the host and the Union with
+	# it. Measured 2026-12-10 on one board (2937 with 2914 Union-equipped), two acts: the battle arm kept the host
+	# and sent 2914 to the GY, the native_destroy arm killed the host; both green with the call in place.
+	# The other two routes are covered elsewhere: battle at _m_battle_destroy (duel_port_m.gd:1330), where the equip
+	# link and union_equipped are still present, and a custom destroy at destroy_zone's equip block. Battle does NOT
+	# reach this function: f54cf50 issues 0x7a and f4054b0 moves the card itself. Route map:
+	# tests/duel_harness/DESTRUCTION_ROUTES_ENGINE.md.
 	m.set_u16(zone + 0x90, fl | 4)
 	f54dcf0(p, z)
 	var pbit := 0x8000 if p != 0 else 0
 	if (f401a70(ix) & 0xffff) >= 0x780 and (f401a70(ix) & 0xffff) < 0x7d0:
+		# Ojama Trio Token (3015) destroyed by a native effect: this Token branch never reaches the destroy hooks, so its 300 damage is charged
+		# here. destroy_zone charges its own and sets destroying_monster_zone around this call.
+		if z < 5 and bool(CustomDuelOps.zflags(self, p, z).get("ojama_token", false)) and (CustomDuelOps.state(self).get("destroying_monster_zone", []) as Array).is_empty():
+			CustomDuelOps.damage(self, p, 300, false)
 		issue(pbit | 0x79, z, a3, 0)
 		f54ca50(p, z, 1)
 		return 0
@@ -115,8 +153,20 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 		var entry := m.u32(zone)
 		f53baa0((((entry & 0xfffff78d) << 0x13) | ix | 0x3c6e0000) & 0xffffffff, 0)
 	var raw_destroyed := cards.id_of(ix) & 0xffff
-	CustomCardEffects.on_destroyed(self, p, raw_destroyed, false, true)
+	# A card destroyed here reaches its "destroyed" hooks before it is in the GY, so a hook that needs the
+	# destroyed card's Level (Pandemonium 3078 searches a lower-Level Archfiend) has nothing to read.
+	# destroy_zone records the same key for the custom route; record it here for the native one.
+	if z < 5:
+		CustomDuelOps.state(self).get_or_add("destroyed_levels", {})[str((p & 1) * 10000 + raw_destroyed)] = CustomDuelOps.monster_level(self, ix)
+	# Horus (3401..3404) gate on "by an opponent's card effect". This hook passed a literal true for opp_effect, so
+	# the leave-field trigger fired for every destroy, the card's own controller's effect included. Read the source
+	# instead: the same variable resolve_chain_link sets and the same test destroy_zone's own call makes. The
+	# by_battle argument is left exactly as the branch now threads it; this change does not touch it.
+	CustomCardEffects.on_destroyed(self, p, raw_destroyed, by_battle, int(CustomDuelOps.state(self).get("effect_source_p", -1)) == 1 - p, -1, z)
 	CustomCardEffects.on_sent_to_gy(self, p, raw_destroyed, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
+	# sent_gy_this_turn must also see native field->GY sends (2988, 3139); the custom move routes append on their own.
+	CustomDuelOps.state(self)["sent_gy_this_turn"][p].append(raw_destroyed)
+	CustomDuelOps.state(self)["sent_gy_field_this_turn"][p].append(raw_destroyed)
 	f54ca50(p, z, 1)
 	# La zona ya quedo vacia: el estado por zona (trampas-monstruo, bonus, banderas) no se hereda.
 	CustomDuelOps.clear_zone_state(self, p, z)
@@ -130,6 +180,12 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 func f54e250(p: int, z: int, a3: int) -> int:
 	# Native effect destruction: honor the custom "cannot be destroyed by Spell/Trap/card effects" flags.
 	if CustomDuelOps.native_effect_destroy_blocked(self, p, z):
+		return 0
+	# "Unaffected by Spell effects" (Horus LV6, Kay'est): a native Spell must not destroy it.
+	if CustomDuelOps.native_spell_immune(self, p, z):
+		return 0
+	# Return of the Dragon Lords (3137): a Dragon that would be destroyed by a card effect stays, the card is banished instead.
+	if CustomDuelOps.replace_destruction(self, p, z):
 		return 0
 	var q := (p & 1) * PS
 	var ix := m.u16(0xa1195c + z * 0x94 + q) & 0xfff
@@ -149,6 +205,10 @@ func f54e250(p: int, z: int, a3: int) -> int:
 			continue
 		var c := effect_card_id(e & 0xfff) & 0xffff
 		if c == 0x5f8 or (c > 0x604 and c <= 0x608):
+			f54de00(p, i, 1, 0)
+	# Spirit Message monsters placed by Dark Sanctuary fall with the rest of the board.
+	for i in 5:
+		if i != z and CustomDuelOps.is_spirit_monster(self, p, i):
 			f54de00(p, i, 1, 0)
 	return 0
 
@@ -258,7 +318,21 @@ func f563e50(p: int, index: int, out_addr: int) -> int:
 		var er0 := f563c20(p, extra_mats[1], er1, 0xffff)
 		m.set_u16(out_addr, er0)
 		if (er0 & 0xffff) == 0xffff or m.u16(out_addr + 2) == 0xffff:
-			return 0
+			# BACKTRACKING (2026-12-11). f563c20 scans the FIELD before the HAND, so a monster on the field
+			# that can fill the FIRST slot is consumed by it, and a later slot only the hand can fill then
+			# fails: 3267 Gaia [9001, 9044] with Clayman (EARTH) on the field and Avian in the hand opened NO
+			# list at all, while the same pair both in the hand opened it at once. Retry with the two slots
+			# swapped and keep whichever assignment resolved, so the greedy order stays a preference and is
+			# no longer a filter. Nothing else changes: a pair with no legal assignment still returns 0.
+			var sr1 := f563c20(p, extra_mats[1], 0xffff, 0xffff)
+			var sr0 := f563c20(p, extra_mats[0], sr1, 0xffff)
+			if (sr1 & 0xffff) != 0xffff and (sr0 & 0xffff) != 0xffff:
+				er1 = sr1
+				er0 = sr0
+				m.set_u16(out_addr + 2, er1)
+				m.set_u16(out_addr, er0)
+			if (er0 & 0xffff) == 0xffff or m.u16(out_addr + 2) == 0xffff:
+				return 0
 		if f563b40(effect_card_id(f563df0(p, er0))) != 0 \
 				and f563b40(effect_card_id(f563df0(p, m.u16(out_addr + 2)))) != 0:
 			return 0
@@ -294,10 +368,10 @@ func f563e50(p: int, index: int, out_addr: int) -> int:
 	if cid >= 0x7d0 and cid < 2500:
 		cid = (cid + 0xf830) & 0xffff
 	var off := 0
-	while off < 0x13e:
-		if cid == m.u16(0x5aa890 + off):
-			var m2 := m.u16(0x5aa894 + off)
-			var r1 := f563c20(p, m.u16(0x5aa892 + off), 0xffff, 0xffff)
+	while off < FUSION2_BYTES:
+		if cid == m.u16(FUSION2 + off):
+			var m2 := m.u16(FUSION2 + off + 4)
+			var r1 := f563c20(p, m.u16(FUSION2 + off + 2), 0xffff, 0xffff)
 			m.set_u16(out_addr + 2, r1)
 			var r0 := f563c20(p, m2, r1, 0xffff)
 			m.set_u16(out_addr, r0)
@@ -310,12 +384,12 @@ func f563e50(p: int, index: int, out_addr: int) -> int:
 				return 1
 			return 0 if f543360(p) < 0 else 1
 		off += 6
-	for k in 4:
-		if cid != m.u16(0x5aa9d0 + k * 8):
+	for k in FUSION3_ROWS:
+		if cid != m.u16(FUSION3 + k * 8):
 			continue
-		var m2 := m.u16(0x5aa9d4 + k * 8)
-		var m3 := m.u16(0x5aa9d6 + k * 8)
-		var r2 := f563c20(p, m.u16(0x5aa9d2 + k * 8), 0xffff, 0xffff)
+		var m2 := m.u16(FUSION3 + k * 8 + 4)
+		var m3 := m.u16(FUSION3 + k * 8 + 6)
+		var r2 := f563c20(p, m.u16(FUSION3 + k * 8 + 2), 0xffff, 0xffff)
 		m.set_u16(out_addr + 4, r2)
 		var r1 := f563c20(p, m2, r2, 0xffff)
 		m.set_u16(out_addr + 2, r1)
@@ -379,6 +453,8 @@ func f56e2e0(p: int, a2: int) -> int:
 func f56b9e0(p: int, i: int) -> int:
 	var at := 0xa12238 + ((p & 1) * 0x355 + i) * 4
 	var cls := f541950(m.u16(at) & 0xfff) & 0xffff
+	if CustomDuelOps.gy_revive_blocked(self, p & 1, m.u16(at) & 0xfff):
+		return 0  # 3628 Disk Commander: sent to the GY this turn, so not a legal revive target yet
 	if cls == 0:
 		return 1
 	if cls < 2 or cls > 3:
@@ -397,6 +473,10 @@ func _e_add(entry_addr: int, kind: int) -> void:
 ## Recorre una lista (contador u8 en cnt_at, entradas u32 en list_at) y anade las entradas
 ## que cumplen pred(direccion, i).
 func _e_scan(cnt_at: int, list_at: int, kind: int, pred: Callable) -> void:
+	# Necrovalley (2846): "Negate any card effect that would move a card in the GY to a different place." Kind 4 is the Graveyard
+	# source of every native effect's candidate list, so with Necrovalley face-up no GY card is a legal candidate.
+	if kind == 4 and CustomDuelOps.is_necrovalley_active(self):
+		return
 	var i := 0
 	while i < m.u8(cnt_at):
 		var at := list_at + i * 4
@@ -491,19 +571,24 @@ func f56ba50(p: int, card_id: int, a3: int) -> int:
 			_e_scan(deck_n, deck, 2, func(at: int, _i: int) -> bool:
 				return ctype(m.u16(at) & 0xfff) > 0x14)
 		0x3c6:
-			# Mira el tipo de la carta j de la mano pero anade la carta j del mazo (asi en
-			# el original).
+			# Flauta de convocar al Dragon (966): el texto de la carta dice "desde tu mano". El
+			# original miraba el tipo de la carta j de la mano pero anadia la carta j del MAZO, asi
+			# que invocaba cartas del mazo sin relacion (medido en yugi y kaiba: mano
+			# [966,3,199,11,13] con mazo [740,2,12,5,1] daba lista [2,12]). Ahora anade la mano.
 			var j := 0
 			while j < m.u8(hand_n):
 				var hx := m.u16(hand + j * 4) & 0xfff
 				if hx != 0 and ctype(hx) == 1:
-					_e_add(deck + j * 4, 1)
+					_e_add(hand + j * 4, 1)
 				j += 1
 		0x3f0:
 			for pl in 2:
 				var pq := (pl & 1) * PS
 				_e_scan(0xa11948 + pq, 0xa12238 + pq, 4, func(at: int, i: int) -> bool:
-					return ctype(m.u16(at) & 0xfff) < 0x15 and f56b9e0(pl, i) != 0)
+					var rb_ix := m.u16(at) & 0xfff
+					# Millennium Revelation (2610) effect 2: this turn Monster Reborn may target The Winged Dragon of Ra (god type 0x18).
+					var rb_ra: bool = ctype(rb_ix) == 0x18 and CustomDuelOps.can_reborn_ra(self, p, cards.id_of(rb_ix) & 0xffff)
+					return (ctype(rb_ix) < 0x15 or rb_ra) and f56b9e0(pl, i) != 0)
 		0x3f3, 0x5e7:
 			if cid == 0x3f3:
 				no_filter = true
@@ -847,9 +932,13 @@ func f5421c0(index: int) -> int:
 
 
 ## FUN_00563b40: material comodin de fusion (ids 0x6c, 0x101, 0x10c, 0x281).
+## Los cuatro ids son los de la ROM. El pack añade un quinto material comodin, 2596 King of the Swamp
+## ("puede usarse como sustituto de cualquier 1 Material de Fusion cuyo nombre se mencione"), que no
+## existe en la ROM y por eso no estaba en la tabla: su clausula no hacia nada y ninguna Fusion Summon
+## que lo necesitara podia ocurrir. Medido en tests/duel_harness/batch_54_t_kots.json.
 func f563b40(card_id: int) -> int:
 	var c := card_id & 0xffff
-	return 1 if c == 0x6c or c == 0x101 or c == 0x10c or c == 0x281 else 0
+	return 1 if c in [0x6c, 0x101, 0x10c, 0x281, 2596] else 0
 
 
 ## FUN_00563b70: 1 si la carta `b` es material de la fusion `a` (tablas de 0x5aa890 y
@@ -872,19 +961,54 @@ func f563b70(a: int, b: int) -> int:
 	if u2 >= 0x7d0 and u2 < 2500:
 		u2 = (u2 + 0xf830) & 0xffff
 	var off := 0
-	while off < 0x13e:
-		if u1 == m.u16(0x5aa890 + off):
-			if m.u16(0x5aa892 + off) == u2 or m.u16(0x5aa894 + off) == u2:
+	while off < FUSION2_BYTES:
+		if u1 == m.u16(FUSION2 + off):
+			if m.u16(FUSION2 + off + 2) == u2 or m.u16(FUSION2 + off + 4) == u2:
 				return 1
 		off += 6
 	off = 0
-	while off < 0x20:
-		if u1 == m.u16(0x5aa9d0 + off):
-			if m.u16(0x5aa9d2 + off) == u2 or m.u16(0x5aa9d4 + off) == u2 \
-					or m.u16(0x5aa9d6 + off) == u2:
+	while off < FUSION3_ROWS * 8:
+		if u1 == m.u16(FUSION3 + off):
+			if m.u16(FUSION3 + off + 2) == u2 or m.u16(FUSION3 + off + 4) == u2 \
+					or m.u16(FUSION3 + off + 6) == u2:
 				return 1
 		off += 8
 	return 1 if f563b40(u2) != 0 else 0
+
+
+## Las dos tablas nativas como {id de fusion: [ids de material]}, con el id plegado igual que lo
+## guarda el motor (2000..2499 -> +0xf830). Es el mismo recorrido que f563e50 y f563b70: mismas
+## direcciones, mismo DuelMem, misma normalizacion. Devuelve {} si la imagen del motor no esta
+## cargada (m.bytes vacio), para que quien la use pueda degradar en voz alta.
+func fusion_recipes() -> Dictionary:
+	var out := {}
+	if m == null or m.bytes.is_empty():
+		return out
+	for k in FUSION2_BYTES / 6:
+		var off: int = k * 6
+		var fid := m.u16(FUSION2 + off)
+		if fid == 0 or fid == FUSION_NONE:
+			continue
+		var mats: Array[int] = []
+		for j in [2, 4]:
+			var mid := m.u16(FUSION2 + off + j)
+			if mid != 0 and mid != FUSION_NONE and not mats.has(mid):
+				mats.append(mid)
+		if not mats.is_empty():
+			out[fid] = mats
+	for k in FUSION3_ROWS:
+		var off: int = k * 8
+		var fid := m.u16(FUSION3 + off)
+		if fid == 0 or fid == FUSION_NONE:
+			continue
+		var mats: Array[int] = []
+		for j in [1, 2, 3]:
+			var mid := m.u16(FUSION3 + off + j * 2)
+			if mid != 0 and mid != FUSION_NONE and not mats.has(mid):
+				mats.append(mid)
+		if not mats.is_empty():
+			out[fid] = mats
+	return out
 
 
 ## FUN_00583e00: siempre 0 (filtro vacio de FUN_0056ba50).

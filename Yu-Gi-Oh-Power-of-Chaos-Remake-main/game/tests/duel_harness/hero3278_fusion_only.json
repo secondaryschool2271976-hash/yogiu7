@@ -1,0 +1,89 @@
+{
+ "file": "hero3278_fusion_only.json",
+ "scenarios": [
+  {
+   "name": "3278 Contrast HERO Chaos: cannot be Special Summoned by other ways - Monster Reborn cannot revive it",
+   "note": "THE FUSION-ONLY LINE. \"Must be Fusion Summoned and cannot be Special Summoned by other ways.\" Monster Reborn (1008) is the revival route every revivable monster in this tree rides; with 3278 alone in my GY it must NOT reach the field. The positive control in the companion cell drives the same route on an ordinary monster, so a green here is about this card and not about a route that never worked. DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3278
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3278": true,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3278 Contrast HERO Chaos ALREADY-WORKING: the same Monster Reborn route DOES revive an ordinary monster",
+   "note": "CONTROL for the fusion-only deny: the identical route, the identical declaration, an ordinary monster in the GY instead of 3278. It must reach the field, which is what makes the deny cell's green mean \"this card is refused\" rather than \"this route is broken\". DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:2555": false
+   }
+  }
+ ]
+}

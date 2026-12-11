@@ -60,3 +60,28 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Field background photos (Wikimedia Commons photos, darkened and fitted into the Joey board)
+
+- 2846 Necrovalley: https://commons.wikimedia.org/wiki/File:Thebes,_Luxor,_Egypt,_Valley_of_the_Kings_from_above.jpg | CC BY 4.0 | Vyacheslav Argenberg
+- 2576 Fallen Paradise: https://commons.wikimedia.org/wiki/File:Sky_Forest_Clouds.jpg | CC0 | unknown author
+- 2577 Fallen Paradise of the Sacred Beasts: https://commons.wikimedia.org/wiki/File:Sunset_sky_water.jpg | CC0 | unknown author
+- 2645 Skyscraper: https://commons.wikimedia.org/wiki/File:Dubai_skyscrapers_at_night_2011.jpg | CC0 | Michaelbibin from Pixabay
+- 2646 Skyscraper 2 - Hero City: https://commons.wikimedia.org/wiki/File:Skyscrapers_and_traffic_in_city_(Unsplash).jpg | CC0 | Alexander Pidgeon is400o
+- 2680 Wedju Temple: https://commons.wikimedia.org/wiki/File:Temple_of_Edfu,_Columns,_Egypt.jpg | CC BY 4.0 | Vyacheslav Argenberg
+- 2697 A Legendary Ocean: https://commons.wikimedia.org/wiki/File:Great_Barrier_Reef_011_(5441015088).jpg | CC BY 2.0 | Steve Evans from Citizen o
+- 2760 Array of Revealing Light: https://commons.wikimedia.org/wiki/File:Light_rays_through_storm_clouds_(M%C3%A1laga,_Mar_2026).jpg | CC BY 4.0 | Alan Grant
+- 3078 Pandemonium: https://commons.wikimedia.org/wiki/File:Lightning_in_Christmas_Valley_(48056367752).jpg | Public domain | BLM Oregon & Washington
+- 2619 Mound of the Bound Creator: https://commons.wikimedia.org/wiki/File:Mysterious_ancient_mound,_Nangarhar_-g.jpg | CC BY 2.0 | Todd Huffman from Phoenix,
+
+## Droid Sans Fallback, Japanese subset
+
+`game/assets/fonts/DroidSansFallback-ja-subset.ttf` is a derived work of Droid Sans Fallback
+(Apache License 2.0), subset to the 535 codepoints that appear in this project's own Japanese
+strings. It is used only as a fallback: DejaVu Sans draws every character it has, and this file is
+consulted for kana and kanji that DejaVu lacks.
+
+- Source: https://android.googlesource.com/platform/frameworks/base/+/master/data/fonts/DroidSansFallback.ttf
+- License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+- Regenerate: `python3 tools/subset_ja_font.py --source <full DroidSansFallbackFull.ttf>`
+  The selection rule lives in that script's header.

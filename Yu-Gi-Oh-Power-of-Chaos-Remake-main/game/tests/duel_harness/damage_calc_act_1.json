@@ -1,0 +1,25 @@
+{
+ "_note": "Proves the damage_calc act: it calls CustomCardEffects.on_damage_calc, the hook the engine runs at that window, so a card whose text says 'during damage calculation' can be measured. Cat's Ear Tribe 2983 (printed: the attacking monster's ATK becomes 200 during damage calculation) is the witness: the attacker reads 200 after the act and 2500 before it.",
+ "scenarios": [
+  {
+   "name": "damage_calc act: Cat's Ear Tribe 2983 is the defender, so the attacking monster's ATK becomes 200 in the window",
+   "hand": [[], []],
+   "field": [
+    [{"card": 2561, "zone": 0, "c": 0}],
+    [{"card": 2983, "zone": 0, "c": 1}]
+   ],
+   "act": {"p": 0, "kind": "damage_calc", "ap": 0, "az": 0, "dp": 1, "dz": 0},
+   "expect": {"p0.atk.0": 200, "p1.field.0": 2983}
+  },
+  {
+   "name": "damage_calc act ALREADY-WORKING: with a defender that has no damage-calculation effect the attacker's ATK is untouched",
+   "hand": [[], []],
+   "field": [
+    [{"card": 2561, "zone": 0, "c": 0}],
+    [{"card": 89, "zone": 0, "c": 1}]
+   ],
+   "act": {"p": 0, "kind": "damage_calc", "ap": 0, "az": 0, "dp": 1, "dz": 0},
+   "expect": {"p0.atk.0": 2500}
+  }
+ ]
+}

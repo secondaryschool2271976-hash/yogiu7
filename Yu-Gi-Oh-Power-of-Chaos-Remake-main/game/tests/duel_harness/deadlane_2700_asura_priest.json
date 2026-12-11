@@ -1,0 +1,4 @@
+{"scenarios":[
+ {"name":"2700 Asura Priest: 'This card can attack all monsters your opponent controls once each' is an attack allowance, and beside two opponent monsters the card's allowance reads 5 (the engine's cap) - STATIC claim, declared as such: the act changes nothing, the number is a board property","lang":"e","field":[[{"card":2700,"zone":0,"c":0}],[{"card":2000,"zone":0,"c":0},{"card":37,"zone":1,"c":0}]],"act":{"kind":"hold","frames":2},"expect":{"p0.maxatk.0":5},"allow_static_expect":true},
+ {"name":"CONTROL 2700: a plain monster (40 Celtic Guardian) on the same board reads 1, so the 5 is the card's own allowance and not what the reader returns for every monster","lang":"e","field":[[{"card":40,"zone":0,"c":0}],[{"card":2000,"zone":0,"c":0},{"card":37,"zone":1,"c":0}]],"act":{"kind":"hold","frames":2},"expect":{"p0.maxatk.0":1},"allow_static_expect":true}
+]}

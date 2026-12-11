@@ -19,14 +19,14 @@ const TYPE_NAMES_AR := {
 	7: "آلة", 8: "سمك", 9: "ديناصور", 10: "حشرة", 11: "وحش",
 	12: "وحش محارب", 13: "نبات", 14: "مائي", 15: "محارب", 16: "وحش مجنح",
 	17: "جنية", 18: "ساحر", 19: "رعد", 20: "زاحف",
-	21: "بطاقة فخ", 22: "بطاقة سحر", 23: "طقوس", 24: "إله",
+	21: "بطاقة فخ", 22: "بطاقة سحر", 23: "طقوس", 24: "زعيم",
 }
 const KIND_SUFFIX_AR := {"effect": "/تأثير", "fusion": "/اندماج", "ritual": "/طقوس"}
 const TYPE_NAMES_EN := {
 	1: "Dragon", 2: "Zombie", 3: "Fiend", 4: "Pyro", 5: "Sea Serpent", 6: "Rock",
 	7: "Machine", 8: "Fish", 9: "Dinosaur", 10: "Insect", 11: "Beast",
 	12: "Beast-Warrior", 13: "Plant", 14: "Aqua", 15: "Warrior", 16: "Winged Beast",
-	17: "Fairy", 18: "Spellcaster", 19: "Thunder", 20: "Reptile", 24: "Divine-Beast",
+	17: "Fairy", 18: "Spellcaster", 19: "Thunder", 20: "Reptile", 24: "Boss-Beast",
 }
 ## Razas de monstruo ofrecidas en el filtro (type_id de card_prop.bin; 24 = divino)
 const RACE_FILTER_IDS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24]
@@ -34,6 +34,20 @@ const RACE_FILTER_IDS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 ## Grupos del editor de mazos, en el orden de las gemas del original:
 ## oro = normal, rojo = efecto, verde = magia, rosa = trampa, azul = ritual.
 enum Group { NORMAL, EFFECT, SPELL, TRAP, RITUAL, FUSION }
+
+## Zonas del dike en las que cabe cada grupo: la regla del editor de mazos (_rule_ok, 541950:
+## una fusion solo va a la zona de fusion, el resto a cualquier zona menos esa), escrita una sola
+## vez para que el editor y la carga de un codigo de dike no puedan discrepar. Las zonas se
+## nombran como en DeckCode: "main", "side", "fusion".
+const DECK_ZONES_BY_GROUP := {
+	Group.NORMAL: ["main", "side"],
+	Group.EFFECT: ["main", "side"],
+	Group.RITUAL: ["main", "side"],
+	Group.SPELL: ["main", "side"],
+	Group.TRAP: ["main", "side"],
+	Group.FUSION: ["fusion"],
+}
+const DECK_ZONES_MAIN := ["main", "side"]
 
 const ALL_PACK_BITS := 1 | 2 | 4
 const ORIGINAL_PACK_BITS := {"yugi": 1, "kaiba": 2, "joey": 4}
@@ -46,10 +60,26 @@ var extra_cards: Array[Dictionary] = []
 var _by_internal_id := {}
 var _type_labels := {}
 var _orig_art_map := {}
+## Original rows the base game ships in no pack and without a face (pack 0, no image): internal_id -> {pack, image}.
+## Gives them a pack and a face so they can be obtained and unlock_all grants them.
+var _original_rows := {}
 var _extra_props := {}
 var _effect_aliases := {}
 var _search_cache := {}
 var _name_sort_ranks := {}
+
+## Materiales de fusion (filtros "fusion_mat" y "fusion_mat_generic"). El juego base solo los nombra
+## en las tablas del motor (duel_port_e.gd FUSION2/FUSION3, leidas por fusion_recipes()); el pack
+## extra los nombra en ExtraCardEffects y en las fusiones por contacto. Los ids se comparan PLEGADOS
+## como los pliega el motor (2000..2499 -> +0xf830): cards.json trae 14 y 2014 para la misma carta y
+## una de las dos es pack 0, asi que comparar el id crudo perderia todas las cartas plegadas.
+const FUSION_WILDCARDS := [108, 257, 268, 641]  # f563b40: Diosa del Tercer Ojo, Rey de los Pantanos, Versago, Oveja Mistica #1
+const FUSION_EXTRA_WILDCARDS := [2596]          # King of the Swamp: texto impreso "substitute for any 1 Fusion Material"
+var _fusion_materials := {}
+var _fusion_generics := {}
+var _fusion_built := false
+## "ok" cuando la tabla del motor se leyo; si no, el motivo (una linea en el log, nunca silencio).
+var _fusion_base_state := ""
 
 
 func _ready() -> void:
@@ -59,16 +89,22 @@ func _ready() -> void:
 func _load_extra_pack() -> void:
 	extra_cards.clear()
 	_orig_art_map.clear()
+	_original_rows.clear()
 	_extra_props.clear()
 	_effect_aliases.clear()
 	if not FileAccess.file_exists(EXTRA_CARDS_PATH):
+		push_warning("card_db: %s is missing - no extra cards, no original art, no effect aliases" % EXTRA_CARDS_PATH)
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(EXTRA_CARDS_PATH))
 	if not parsed is Dictionary:
+		push_warning("card_db: %s did not parse as an object (%s) - no extra cards, no original art, no effect aliases" % [EXTRA_CARDS_PATH, type_string(typeof(parsed))])
 		return
 	var art_map: Variant = parsed.get("original_art", {})
 	if art_map is Dictionary:
 		_orig_art_map = art_map
+	var rows: Variant = parsed.get("original_rows", {})
+	if rows is Dictionary:
+		_original_rows = rows
 	var extra_list: Variant = parsed.get("cards", [])
 	if extra_list is Array:
 		for raw: Variant in extra_list:
@@ -92,18 +128,18 @@ func _db_cache_path() -> String:
 
 
 func _db_cache_key() -> String:
-	var extra_size := 0
+	# El tamano del JSON no basta como clave: una edicion que conserva la longitud (2046 -> 2048,
+	# 300 -> 400) daba la misma clave y servia las filas viejas. Un digest del contenido si cambia.
+	# Se lee una vez por arranque, el mismo archivo que antes solo se medía.
+	var extra_digest := ""
 	if FileAccess.file_exists(EXTRA_CARDS_PATH):
-		var ef := FileAccess.open(EXTRA_CARDS_PATH, FileAccess.READ)
-		if ef != null:
-			extra_size = ef.get_length()
-			ef.close()
+		extra_digest = FileAccess.get_md5(EXTRA_CARDS_PATH)
 	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
 	var stamp := Paths.content_pack_stamp()
 	var cards_path := Assets.resolve("common/db/cards.json")
 	if stamp == "" and cards_path != "" and not cards_path.begins_with("res://"):
 		stamp = "%d" % FileAccess.get_modified_time(cards_path)
-	return "%s|%s|%d|%s|%s" % [Paths.data_dir, stamp, extra_size, ver, cards_path]
+	return "%s|%s|%s|%s|%s" % [Paths.data_dir, stamp, extra_digest, ver, cards_path]
 
 
 func _try_load_db_cache() -> bool:
@@ -115,7 +151,7 @@ func _try_load_db_cache() -> bool:
 		return false
 	var parsed: Variant = f.get_var(false)
 	f.close()
-	if not (parsed is Dictionary) or int(parsed.get("v", 0)) != 6:
+	if not (parsed is Dictionary) or int(parsed.get("v", 0)) != 7:
 		return false
 	if str(parsed.get("key", "")) != _db_cache_key():
 		return false
@@ -144,7 +180,7 @@ func _save_db_cache() -> void:
 	if f == null:
 		return
 	f.store_var({
-		"v": 6,
+		"v": 7,
 		"key": _db_cache_key(),
 		"cards": cards,
 		"extra_cards": extra_cards,
@@ -158,6 +194,45 @@ func _save_db_cache() -> void:
 		DirAccess.rename_absolute(tmp, cache_file)
 	else:
 		DirAccess.remove_absolute(tmp)
+
+
+## Las cartas base traen kind_bits (2 bits de (prop>>18)&3), que no distingue
+## campo de equipo ni continuo de juego rapido, y ningun campo prop. El subtipo
+## exacto (prop>>17)&7 si esta en common/bin/card_prop.bin, una palabra por index.
+## Se rellena subcategory al cargar para que los filtros clasifiquen por el flag
+## real de la carta y no por su nombre. Sin card_prop.bin no cambia nada.
+var _native_prop_words := PackedByteArray()
+var _native_prop_words_read := false
+
+
+func _native_prop_word(card: Dictionary) -> int:
+	var idx := int(card.get("index", 0))
+	if idx <= 0:
+		return 0
+	if not _native_prop_words_read:
+		_native_prop_words_read = true
+		var path := Assets.resolve("common/bin/card_prop.bin")
+		if path != "":
+			_native_prop_words = FileAccess.get_file_as_bytes(path)
+	if (idx + 1) * 4 > _native_prop_words.size():
+		return 0
+	return _native_prop_words.decode_u32(idx * 4)
+
+
+func _fill_native_subcategory(card: Dictionary) -> void:
+	if str(card.get("category", "")) != "spell" and str(card.get("category", "")) != "trap":
+		return
+	if str(card.get("subcategory", "")).strip_edges() != "":
+		return
+	if int(card.get("prop", 0)) != 0:
+		return
+	match (_native_prop_word(card) >> 17) & 7:
+		1: card["subcategory"] = "counter"
+		2: card["subcategory"] = "field"
+		3: card["subcategory"] = "equip"
+		4: card["subcategory"] = "continuous"
+		5: card["subcategory"] = "quickplay"
+		6: card["subcategory"] = "ritual"
 
 
 func load_db() -> void:
@@ -180,12 +255,17 @@ func load_db() -> void:
 			if is_card_back_image(card.get("image", null), card):
 				card["image"] = null
 			var art_key := str(iid)
+			var orow: Variant = _original_rows.get(art_key, null)
+			if orow is Dictionary and int(card.get("pack", 0)) == 0 and card.get("image", null) == null:
+				card["pack"] = int(orow.get("pack", 0))
+				card["image"] = str(orow.get("image", ""))
 			if _orig_art_map.has(art_key):
 				var arab_img := str(_orig_art_map[art_key])
 				if not is_card_back_image(arab_img, card):
 					card["arab_image"] = arab_img
 			elif card.has("arab_image") and is_card_back_image(card.get("arab_image", null), card):
 				card.erase("arab_image")
+			_fill_native_subcategory(card)
 			cards.append(card)
 			_by_internal_id[iid] = card
 	for extra: Dictionary in extra_cards:
@@ -221,11 +301,63 @@ func by_id(internal_id: int) -> Dictionary:
 	return _by_internal_id.get(internal_id, {})
 
 
+## English printed text of a card; "" when the card or its text is missing.
+## MATCHING ALWAYS RUNS ON THE ENGLISH TEXT, never on the displayed one. A card is matched by the name printed on
+## it, and translations are not word for word, so a match run against the Arabic or Spanish text would miss cards
+## in an Arabic UI and pass in an English one - the same effect working or not depending on the language setting.
+## Display stays localised; matching does not.
+func text_of(internal_id: int, lang := "eng") -> String:
+	var card := by_id(internal_id)
+	if card.is_empty():
+		return ""
+	return text(card, "descriptions", lang)
+
+
+## True when this card's TEXT names a specific Destiny HERO monster, e.g. "Destiny HERO - Dreadmaster".
+## The test is the printed "Destiny HERO - " form, NOT the bare archetype phrase: a card that says
+## "a 'Destiny HERO' monster" generically names nothing and answers false. Same rule as the offline dump in
+## tools/gen_card_text_dump.py (has_specific_destiny_hero), so the two cannot drift.
+## A card with no text answers false: missing text is read as "names nothing", never as "unknown".
+func names_a_destiny_hero(internal_id: int) -> bool:
+	return text_of(internal_id).contains("Destiny HERO - ")
+
+
+## Names of every "Elemental HERO" monster in the pool, built once. Elemental HERO names carry NO dash
+## ("Elemental HERO Burstinatrix"), so the by-name test cannot be one prefix string the way names_a_destiny_hero's
+## "Destiny HERO - " is: it has to look for each printed name.
+var _elemental_hero_names: Array[String] = []
+
+
+## True when this card's TEXT names a specific "Elemental HERO" monster, e.g. "Elemental HERO Burstinatrix".
+## Same rule as names_a_destiny_hero: the printed card NAME, not the bare archetype phrase, so a card that says
+## 'an "Elemental HERO" monster' generically names nothing and answers false. English text, so the match does not
+## move with the UI language; a card with no row answers false, which reads as "names nothing", never "unknown".
+func mentions_an_elemental_hero_name(internal_id: int) -> bool:
+	var t := text_of(internal_id)
+	if t == "":
+		return false
+	if _elemental_hero_names.is_empty():
+		for card in _by_internal_id.values():
+			var nm := str((card.get("names", {}) as Dictionary).get("eng", ""))
+			if nm.begins_with("Elemental HERO "):
+				_elemental_hero_names.append(nm)
+	for hero_name in _elemental_hero_names:
+		if t.contains(hero_name):
+			return true
+	return false
+
+
 func name_of(internal_id: int, lang := "") -> String:
 	var card := by_id(internal_id)
 	return text(card, "names", lang) if card else "?"
 
 
+## Filling a language field: leave the key out when there is no text, and never write null.
+## A missing key falls through to English in the line below. A key present with null returns null
+## here, and str(null) prints "<null>" on the card panel instead of any text.
+## A null is also invisible to a coverage check that counts absent keys: the card scores as covered
+## while showing nothing. The 231 extra cards with no Spanish description are missing the key, which
+## is the safe shape; copy that rather than "completing" the field with a null.
 func text(card: Dictionary, field: String, language := "") -> String:
 	if language == "":
 		language = Assets.text_language()
@@ -247,6 +379,45 @@ func usable_in(game: String) -> Array[Dictionary]:
 func is_usable(internal_id: int, game: String) -> bool:
 	var card := by_id(internal_id)
 	return not card.is_empty() and (int(card["pack"]) & USABLE_BITS[game]) != 0
+
+
+const CARD_LIMITS := preload("res://core/native_card_limits.gd")
+
+
+## A row the player cannot legally hold in this game: its copy limit is 0. The ORIGINAL printing of a
+## card the pack also ships is one of these. 1910, 1911 and 1912 are the base table's God rows (0/0,
+## type 24, password ffffffff) and OLD_FORBIDDEN gives them 0 copies in Yugi and Kaiba, while the pack's
+## own rows 2500, 2501 and 2502 carry the same card at 4000/4000; original_rows gives BOTH the same face,
+## so the player cannot tell them apart and can neither deck the twin nor tell why it is there. Such a
+## row must not appear in the collection or in the deck editor's search. It is a view filter, not a data
+## removal: the row still resolves, so a save that already references it keeps working, and a game where
+## the row IS legal (1910/1911/1912 in Joey, which lists neither in JOEY_FORBIDDEN nor JOEY_LIMITED)
+## keeps showing it.
+## The stat a card PRINTS, for the panels that show a card's own text. A row has to store a number for the
+## engine, and two God rows store 4000/4000 because that is a placeholder the duel then replaces: 2501's ATK/DEF
+## come from the monsters Tributed for its summon and 2502's from the cards in your hand. Printing the stored
+## 4000 in the collection and in the deck editor showed the player a number the duel never uses (measured
+## 2026-12-11: panels 4000/4000, field 3600/3000 and 5000/5000). The printed forms here are the user's own
+## card images, which are the authority for what these three read.
+## Only the two rows his images cover are listed. 2500 Obelisk prints 4000/4000 and is not here because its
+## stored value already matches.
+const PRINTED_STATS := {2501: ["?", "?"], 2502: ["X000", "X000"]}
+
+
+## The ATK/DEF text for a card's detail panel: the printed form when the row's number is a placeholder, the
+## row's number otherwise. Returned as text so the panel does not have to know which cards are special.
+func printed_stat(card: Dictionary, use_def: bool) -> String:
+	var id := int(card.get("internal_id", 0))
+	if PRINTED_STATS.has(id):
+		return str(PRINTED_STATS[id][1 if use_def else 0])
+	return str(int(card.get("defense", 0) if use_def else int(card.get("atk", 0))))
+
+
+func is_holdable(card: Dictionary, game: String, native: Dictionary) -> bool:
+	var id := int(card.get("internal_id", 0))
+	if id <= 0:
+		return true
+	return CARD_LIMITS.copy_limit(game, id, native) > 0
 
 
 var _fallback_face_cache: Dictionary = {}
@@ -278,6 +449,27 @@ static func card_abilities(card: Dictionary) -> Array[String]:
 			if tok != "" and tok not in out:
 				out.append(tok)
 	return out
+
+
+## Monstruo de volteo (flip): se reconoce por el dato, no por el grupo. La bandera `abilities` trae
+## "flip" en 21 cartas; otras 40 solo lo dicen en el texto impreso (Man-Eater Bug, Penguin Soldier,
+## Morphing Jar...), asi que mirar solo la bandera dejaria fuera la mayoria del arquetipo.
+static func is_flip_monster(card: Dictionary) -> bool:
+	if str(card.get("category", "")) != "monster":
+		return false
+	if card_abilities(card).has("flip"):
+		return true
+	var desc: Dictionary = card.get("descriptions", {})
+	for lang in ["eng", "spa", "ara"]:
+		var raw := str(desc.get(lang, "")).strip_edges()
+		if raw == "":
+			continue
+		var head := raw.to_upper()
+		if head.begins_with("FLIP") or head.begins_with("VOLTEO"):
+			return true
+		if raw.begins_with("انقلاب") or raw.begins_with("قلب"):
+			return true
+	return false
 
 
 static func card_shape_of(card: Dictionary) -> String:
@@ -434,7 +626,100 @@ static func has_card_art(card: Dictionary) -> bool:
 	return (not is_card_back_image(card.get("image", null), card)) or (not is_card_back_image(card.get("arab_image", null), card))
 
 
+static var _face_trace_flag := -1
+static var _face_trace_seen := {}
+
+
+## Diagnostico del arte: por que una carta acabo dibujando el sustituto. Apagado por defecto,
+## porque una linea por carta y por fotograma inunda el log. Se enciende con YGO_FACE_TRACE=1 o
+## con --face-trace. Existe porque una carta sin arte y una carta que no carga dan el MISMO
+## dibujo: sin esta linea, una foto no distingue las dos.
+static func _face_trace_on() -> bool:
+	if _face_trace_flag < 0:
+		var on := OS.get_environment("YGO_FACE_TRACE") == "1"
+		if not on:
+			on = "--face-trace" in OS.get_cmdline_args() or "--face-trace" in OS.get_cmdline_user_args()
+		_face_trace_flag = 1 if on else 0
+	return _face_trace_flag == 1
+
+
+static func _note_face_fallback(internal_id: int, why: String, detail: String) -> void:
+	if not _face_trace_on():
+		return
+	var key := "%d|%s" % [internal_id, why]
+	if _face_trace_seen.has(key):
+		return
+	_face_trace_seen[key] = true
+	print("FACETRACE id=%d %s %s" % [internal_id, why, detail])
+
+
+## Las caras empaquetadas en arabe llevan la descripcion IMPRESA en los pixeles, asi que una correccion hecha en
+## translations/arabic-cards.json no llega al duelo: el panel muestra la fila corregida y la carta en juego sigue
+## imprimiendo la vieja. core/card_face_overlay.gd dibuja la fila corregida sobre la caja de texto de la propia cara,
+## solo para los ids de assets/cards/face_text_stale.json (los que la transcripcion de la cara y la fila mostrada
+## discrepan). La textura compuesta se cachea por carta; el zip no se toca.
+const FACE_OVERLAY_SCRIPT := preload("res://core/card_face_overlay.gd")
+const FACE_STALE_PATH := "res://assets/cards/face_text_stale.json"
+
+var _face_stale := {}
+var _face_stale_loaded := false
+var _face_overlay_cache := {}
+
+
+func _face_is_stale(internal_id: int) -> bool:
+	if not _face_stale_loaded:
+		_face_stale_loaded = true
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(FACE_STALE_PATH))
+		if raw is Dictionary and raw.get("ids") is Array:
+			for id in raw["ids"]:
+				_face_stale[int(id)] = true
+		else:
+			# Silent here meant "the overlay draws nothing" looked exactly like "no card needs it".
+			push_warning("card_db: %s is missing or has no ids array (%s) - the face overlay draws nothing" % [FACE_STALE_PATH, type_string(typeof(raw))])
+	return _face_stale.has(internal_id)
+
+
+func _face_overlay(internal_id: int, tex: Texture2D, mini: bool) -> Texture2D:
+	if mini or tex == null or internal_id <= 0:
+		return tex
+	if not _face_is_stale(internal_id):
+		return tex
+	if _face_overlay_cache.has(internal_id):
+		return _face_overlay_cache[internal_id]
+	var card := by_id(internal_id)
+	var text := text(card, "descriptions", "ara")
+	if text.strip_edges() == "":
+		_face_overlay_cache[internal_id] = tex
+		return tex
+	var img: Image = tex.get_image()
+	if img == null:
+		_face_overlay_cache[internal_id] = tex
+		return tex
+	img = img.duplicate()
+	img.convert(Image.FORMAT_RGBA8)
+	var res: Dictionary = FACE_OVERLAY_SCRIPT.composite(img, text, Assets.ui_font(), TextServer.DIRECTION_RTL)
+	if not bool(res.get("ok", false)):
+		# No cabe a un tamano legible: se deja la cara como esta (una linea cortada es peor que la palabra vieja).
+		# Se registra el motivo: sin esto no se distingue un salto deliberado de una carta que el overlay olvido.
+		push_warning("face overlay: %d left as it is (%s)" % [internal_id, str(res.get("reason", "?"))])
+		_face_overlay_cache[internal_id] = tex
+		return tex
+	var out := ImageTexture.create_from_image(img)
+	_face_overlay_cache[internal_id] = out
+	return out
+
+
 func card_texture(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
+	return _face_overlay(internal_id, _card_texture_raw(internal_id, mini, allow_defer), mini)
+
+
+## Ultima cara real ya cargada, por id y tamano ("<id>:<mini>"). Una carga diferida
+## pendiente NO puede sustituir el marco vacio: se sigue dibujando esta hasta que la
+## nueva llegue. Son referencias a texturas que Assets ya tiene en cache, no VRAM nueva.
+var _last_good_face := {}
+
+
+func _card_texture_raw(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
 	var fallback := "common/mini/card_ura.png" if mini else "common/card/card_ura.png"
 	var card := by_id(internal_id)
 	if card.is_empty():
@@ -468,12 +753,28 @@ func card_texture(internal_id: int, mini := false, allow_defer := false) -> Text
 			rel = cand
 			break
 	if rel == "":
+		_note_face_fallback(internal_id, "no candidate", str(candidates))
 		return _fallback_face_texture(card, mini)
+	var face_key := "%d:%d" % [internal_id, 1 if mini else 0]
 	if allow_defer:
 		var deferred := Assets.texture_card_deferred(rel, "")
-		return deferred if deferred != null else _fallback_face_texture(card, mini)
+		if deferred != null:
+			_last_good_face[face_key] = deferred
+			return deferred
+		# Pendiente no es lo mismo que sin arte: si la carga solo espera turno, se sigue
+		# dibujando la cara anterior. El marco vacio queda para cuando no hay nada que dibujar.
+		if Assets.card_defer_pending():
+			var held: Variant = _last_good_face.get(face_key, null)
+			if held != null:
+				return held as Texture2D
+		_note_face_fallback(internal_id, "load failed (deferred):", rel)
+		return _fallback_face_texture(card, mini)
 	var tex := Assets.texture(rel)
-	return tex if tex != null else _fallback_face_texture(card, mini)
+	if tex != null:
+		_last_good_face[face_key] = tex
+		return tex
+	_note_face_fallback(internal_id, "load failed:", rel)
+	return _fallback_face_texture(card, mini)
 
 
 func group_of(card: Dictionary) -> Group:
@@ -490,6 +791,12 @@ func group_of(card: Dictionary) -> Group:
 		"ritual":
 			return Group.RITUAL
 	return Group.NORMAL
+
+
+## Zonas del dike ("main", "side", "fusion") donde el editor acepta esta carta. La usan el
+## propio editor al mover una carta y la carga de un codigo de dike al rechazarlo.
+func deck_zones_of(card: Dictionary) -> Array:
+	return DECK_ZONES_BY_GROUP.get(group_of(card), DECK_ZONES_MAIN)
 
 
 ## Rotulos nativos dlg_text: tipos501..524 y sufijos550..554, en los seis idiomas.
@@ -547,7 +854,7 @@ func type_text(card: Dictionary) -> String:
 	var abil := card_abilities(card)
 	var base_type := ""
 	if bool(card.get("divine", false)) or int(card.get("type_id", 0)) == 24:
-		base_type = "إله وحش" if Assets.lang == "a" else ("Bestia Divina" if Assets.lang == "s" else "Divine-Beast")
+		base_type = "وحش زعيم" if Assets.lang == "a" else ("Bestia Divina" if Assets.lang == "s" else "Boss-Beast")
 	else:
 		base_type = type_name(int(card.get("type_id", 0)))
 
@@ -581,29 +888,28 @@ func _filter(bits: int) -> Array[Dictionary]:
 	return out
 
 
+static var _norm_marks_re: RegEx = null
+
+
 static func normalize_search_text(raw: String) -> String:
+	## Same folding as the old per-character loop, done with native String/RegEx calls
+	## (the loop cost ~0.5 s per 3200 cards on a PC, so the first search froze the UI).
 	var s := raw.strip_edges().to_lower()
 	if s.is_empty():
 		return ""
-	var out := ""
-	for i in s.length():
-		var code := s.unicode_at(i)
-		# Strip Arabic diacritics (tashkeel) and tatweel
-		if (code >= 0x064b and code <= 0x065f) or code == 0x0670 or code == 0x0640:
-			continue
-		# Normalize Arabic Alef variants, Ta Marbuta, Alef Maksura, Hamza-on-Waw/Ya
-		match code:
-			0x0622, 0x0623, 0x0625, 0x0671:
-				out += "ا"
-			0x0629:
-				out += "ه"
-			0x0649, 0x0626:
-				out += "ي"
-			0x0624:
-				out += "و"
-			_:
-				out += s[i]
-	return out
+	if _norm_marks_re == null:
+		_norm_marks_re = RegEx.new()
+		# Arabic diacritics (tashkeel), superscript alef and tatweel.
+		_norm_marks_re.compile("[\u064b-\u065f\u0670\u0640]")
+	s = _norm_marks_re.sub(s, "", true)
+	# Alef variants, Ta Marbuta, Alef Maksura / Hamza-on-Ya, Hamza-on-Waw.
+	for alef: String in ["\u0622", "\u0623", "\u0625", "\u0671"]:
+		s = s.replace(alef, "\u0627")
+	s = s.replace("\u0629", "\u0647").replace("\u0649", "\u064a").replace("\u0626", "\u064a").replace("\u0624", "\u0648")
+	# Arabic-Indic and Extended Arabic-Indic digits fold to ASCII, so "٢٥٠٠" finds 2500.
+	for d in 10:
+		s = s.replace(String.chr(0x0660 + d), str(d)).replace(String.chr(0x06f0 + d), str(d))
+	return s
 
 
 func _card_search_haystack(card: Dictionary) -> String:
@@ -678,6 +984,97 @@ static func _filter_values(filter_value: Variant) -> Array[String]:
 	return out
 
 
+## Id plegado como lo guarda el motor de duelo (f563e50: 2000..2499 -> +0xf830).
+static func fusion_norm(id: int) -> int:
+	var i := id & 0xffff
+	return ((i + 0xf830) & 0xffff) if (i >= 0x7d0 and i < 2500) else i
+
+
+func _fusion_add(id: int) -> void:
+	var n := fusion_norm(id)
+	if n > 0 and n != 999:
+		_fusion_materials[n] = true
+
+
+## Tabla nativa de fusion leida del pack por el mismo lector que usa el duelo. {} si no se pudo.
+func _read_engine_fusion_recipes() -> Dictionary:
+	var dir: String = Paths.data_dir
+	if dir.is_empty():
+		_fusion_base_state = "no data dir"
+		return {}
+	var path := dir.path_join("common/duel/yugi_image.bin")
+	if not FileAccess.file_exists(path):
+		_fusion_base_state = "missing %s" % path
+		return {}
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		_fusion_base_state = "empty %s" % path
+		return {}
+	var tables = load("res://duel/core/card_tables.gd").new()
+	if not tables.load_from(dir):
+		_fusion_base_state = "card tables did not load from %s" % dir
+		return {}
+	var port = load("res://duel/core/duel_port_e.gd").new(tables)
+	if not port.m.load_image(bytes):
+		_fusion_base_state = "image does not fit the memory model"
+		return {}
+	var recipes: Dictionary = port.fusion_recipes()
+	if recipes.is_empty():
+		_fusion_base_state = "no recipes in the image"
+	return recipes
+
+
+func _build_fusion_materials() -> void:
+	_fusion_built = true
+	_fusion_materials.clear()
+	_fusion_generics.clear()
+	var base: Dictionary = _read_engine_fusion_recipes()
+	if not base.is_empty():
+		_fusion_base_state = "ok"
+		for fid: Variant in base:
+			for mid: Variant in base[fid]:
+				_fusion_add(int(mid))
+	# Pack extra: recetas con nombre (2, 3 y 4+ materiales) y fusiones por contacto. Solo los ids
+	# explicitos; los huecos con especificacion (9001-9047) no nombran una carta y no entran.
+	var fx = load("res://duel/core/extra_card_effects.gd")
+	for fid: Variant in fx.EXTRA_FUSION_RECIPES:
+		for mid: Variant in fx.EXTRA_FUSION_RECIPES[fid]:
+			if int(mid) < 9000:
+				_fusion_add(int(mid))
+	for fid: Variant in fx.EXTRA_FUSION_N:
+		for mid: Variant in fx.EXTRA_FUSION_N[fid]:
+			if int(mid) < 9000:
+				_fusion_add(int(mid))
+	var contact: Dictionary = load("res://duel/core/custom_effects_monsters_2.gd").CONTACT_FUSION_RECIPES
+	for fid: Variant in contact:
+		for slot: Variant in contact[fid]:
+			for mid: Variant in slot:
+				_fusion_add(int(mid))
+	for id: int in FUSION_WILDCARDS:
+		_fusion_generics[fusion_norm(id)] = true
+	for id: int in FUSION_EXTRA_WILDCARDS:
+		_fusion_generics[fusion_norm(id)] = true
+	print("CARD FILTER fusion: base table %s, %d material ids, %d generic" % [
+		_fusion_base_state, _fusion_materials.size(), _fusion_generics.size()])
+
+
+func fusion_material_ids() -> Dictionary:
+	if not _fusion_built:
+		_build_fusion_materials()
+	return _fusion_materials
+
+
+func is_fusion_material(card: Dictionary) -> bool:
+	var n := fusion_norm(int(card.get("internal_id", 0)))
+	return n > 0 and fusion_material_ids().has(n)
+
+
+func is_generic_fusion_material(card: Dictionary) -> bool:
+	if not _fusion_built:
+		_build_fusion_materials()
+	return _fusion_generics.has(fusion_norm(int(card.get("internal_id", 0))))
+
+
 func matches_filters(card: Dictionary, normalized_query: String, attr_filter: Variant = "all", type_filter: Variant = "all", sub_filter: Variant = "all", race_filter: Variant = "all") -> bool:
 	if not matches_search(card, normalized_query):
 		return false
@@ -718,6 +1115,12 @@ func matches_filters(card: Dictionary, normalized_query: String, attr_filter: Va
 					type_matches = group_of(card) == Group.FUSION
 				"ritual":
 					type_matches = group_of(card) == Group.RITUAL
+				"flip":
+					type_matches = is_flip_monster(card)
+				"fusion_mat":
+					type_matches = str(card.get("category", "")) == "monster" and is_fusion_material(card)
+				"fusion_mat_generic":
+					type_matches = is_generic_fusion_material(card)
 				"spell":
 					type_matches = group_of(card) == Group.SPELL
 				"trap":
@@ -739,7 +1142,7 @@ static func attribute_filter_options(lang: String) -> Array[Dictionary]:
 			{"id": "water", "label": "الماء (WATER)"},
 			{"id": "earth", "label": "الأرض (EARTH)"},
 			{"id": "wind", "label": "الرياح (WIND)"},
-			{"id": "divine", "label": "إلهي (DIVINE)"},
+			{"id": "divine", "label": "الزعيم (DIVINE)"},
 		]
 	if lang == "s":
 		return [
@@ -760,7 +1163,7 @@ static func attribute_filter_options(lang: String) -> Array[Dictionary]:
 		{"id": "water", "label": "WATER"},
 		{"id": "earth", "label": "EARTH"},
 		{"id": "wind", "label": "WIND"},
-		{"id": "divine", "label": "DIVINE"},
+		{"id": "divine", "label": "BOSS"},
 	]
 
 
@@ -814,6 +1217,9 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 			{"id": "effect", "label": "وحش تأثير"},
 			{"id": "fusion", "label": "وحش اندماج"},
 			{"id": "ritual", "label": "وحش طقوس"},
+			{"id": "flip", "label": "وحش قلب"},
+			{"id": "fusion_mat", "label": "وحوش الدمج"},
+			{"id": "fusion_mat_generic", "label": "وحوش الدمج العامة"},
 			{"id": "spell", "label": "بطاقات السحر"},
 			{"id": "trap", "label": "بطاقات الفخ"},
 		]
@@ -825,6 +1231,9 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 			{"id": "effect", "label": "Monstruo de Efecto"},
 			{"id": "fusion", "label": "Monstruo de Fusión"},
 			{"id": "ritual", "label": "Monstruo de Ritual"},
+			{"id": "flip", "label": "Monstruo de Volteo"},
+			{"id": "fusion_mat", "label": "Material de Fusión"},
+			{"id": "fusion_mat_generic", "label": "Material de Fusión genérico"},
 			{"id": "spell", "label": "Cartas Mágicas"},
 			{"id": "trap", "label": "Cartas de Trampa"},
 		]
@@ -835,6 +1244,9 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 		{"id": "effect", "label": "Effect Monster"},
 		{"id": "fusion", "label": "Fusion Monster"},
 		{"id": "ritual", "label": "Ritual Monster"},
+		{"id": "flip", "label": "Flip Monster"},
+		{"id": "fusion_mat", "label": "Fusion Material Monsters"},
+		{"id": "fusion_mat_generic", "label": "Generic Fusion Materials"},
 		{"id": "spell", "label": "Spell Cards"},
 		{"id": "trap", "label": "Trap Cards"},
 	]
@@ -862,24 +1274,20 @@ static func race_filter_options(lang: String) -> Array[Dictionary]:
 
 
 func _build_name_sort_ranks(language: String) -> Dictionary:
-	var entries: Array[Dictionary] = []
-	entries.resize(cards.size())
+	# One native PackedStringArray sort instead of sort_custom with a GDScript lambda
+	# (59 ms for 3200 cards, enough to drop frames). Key = normalized name, a separator
+	# below every printable character, then the zero-padded id: same order as name, then id.
+	var keys := PackedStringArray()
+	keys.resize(cards.size())
 	for i in cards.size():
 		var card: Dictionary = cards[i]
 		var iid := int(card.get("internal_id", 0))
-		var raw_name := text(card, "names", language)
-		var norm := normalize_search_text(raw_name)
-		entries[i] = {"id": iid, "key": norm}
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ka := str(a["key"])
-		var kb := str(b["key"])
-		if ka != kb:
-			return ka < kb
-		return int(a["id"]) < int(b["id"])
-	)
+		keys[i] = normalize_search_text(text(card, "names", language)) + "\u0001" + ("%010d" % maxi(iid, 0))
+	keys.sort()
 	var ranks := {}
-	for i in entries.size():
-		ranks[int(entries[i]["id"])] = i
+	for i in keys.size():
+		var k := keys[i]
+		ranks[int(k.substr(k.rfind("\u0001") + 1))] = i
 	return ranks
 
 

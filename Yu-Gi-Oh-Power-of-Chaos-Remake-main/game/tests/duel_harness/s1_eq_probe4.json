@@ -1,0 +1,152 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 1047 Paralyzing Potion on non-machine 40: equip, then try to attack",
+   "note": "Record only. Printed text: A non Machine-Type monster equipped with this card cannot attack. The cell equips on the real route then declares an attack on the opponent's empty field.",
+   "record_only": true,
+   "record_reason": "probe: does the engine refuse the declaration, and what does the board read after it",
+   "hand": [
+    [
+     1047
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1047,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1047
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   }
+  },
+  {
+   "name": "PROBE 1068 Snatch Steal: activate against the opponent's only monster",
+   "note": "Record only. Printed text: Take control of 1 of your opponent's face-up monsters. Your opponent gains 1000 Life Points at each of his/her Standby Phases.",
+   "record_only": true,
+   "record_reason": "probe: whether control moves and which side's zones hold the monster after the act",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1068,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1068
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   }
+  },
+  {
+   "name": "PROBE 651 Magical Labyrinth: activate on Labyrinth Wall 365",
+   "note": "Record only. Printed text: Equip Labyrinth Wall with this card. If you offer Labyrinth Wall equipped with this card as a Tribute, you can Special Summon Wall Shadow from your Deck.",
+   "record_only": true,
+   "record_reason": "probe: does the equip link land on the only legal target",
+   "hand": [
+    [
+     651
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 365,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 651,
+    "steps": [
+     {
+      "op": "set",
+      "card": 651
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   }
+  }
+ ]
+}

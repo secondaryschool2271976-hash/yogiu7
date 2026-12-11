@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "3013 row_card claim: the pick line must name the card the row HELD (the first window is the GY Spell list, row 0 = 1547)",
+   "hand": [
+    [
+     3013,
+     2984,
+     1003
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1547
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_row_cards": {
+    "0": 1547
+   },
+   "note": "Asserts the LIST PICK row_card line, not the window's contents. THE FIRST WINDOW IS NOT THE HAND DISCARD: it is the GY Spell list (LIST PICK loc=14), and on this board the entries line reads LIST ENTRIES [[1547,1003,2984]] rows=3, so row 0 holds 1547 (Fusion Gate) and that is the card the pick takes. The earlier note claimed the candidates were [2984, 1003] and row 0 held 2984; that was refuted three ways before this constant was written - with the readers in at the base the line printed row_card=1003, with the readers in at 5a46ba06 it printed 1547, and with the readers reverted it printed 0 - so the claim was detecting the reader defect correctly and the CONSTANT was the broken part. The cell DOES depend on the pile-space patch: that patch changes which cards window 0 offers (pre-patch the entries line was [[1003,2984]] rows=2, with the legal target missing), so a tree without it lists different cards and this claim is not portable to it."
+  },
+  {
+   "name": "3013 closed claim: the pick line must report the row the window accepted",
+   "hand": [
+    [
+     3013,
+     2984,
+     1003
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1547
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "list_close_capture": true,
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_list_pick_closed": 0,
+   "note": "Asserts the LIST PICK line, not duel.list_close_choice. With list_close_capture the pump records the row the engine accepted before the closing call zeroed it, and the line reads closed=0 (captured) - this cell passes as a judged claim. HONEST LIMIT: with the capture reverted the cell does NOT go judged-red. It prints the -1 placeholder, raises LIST PICK CLOSED PLACEHOLDER as a non-absorbable guard, and the scenario still reads ok. That is weaker than a judged red, and a guard that reads ok beside a placeholder is exactly the shape that fools a later reader into treating it as an assertion."
+  }
+ ]
+}

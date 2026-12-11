@@ -36,7 +36,8 @@ func f53dee0(p: int) -> int:
 				break
 		if not eligible:
 			return 1
-		if p != 0:
+		if not human_answers(p):
+			_note_remote_decision("f53dee0", p)
 			m.set_u16(0xa13428, 1)
 			for hand in m.u8(DuelMem.pl(1) + 2):
 				if ctype(m.u16(DuelMem.pl(1) + 0x674 + hand * 4) & 0xfff) == 0x16:
@@ -61,10 +62,10 @@ func f53dee0(p: int) -> int:
 		return 0
 	if f57a060(1) != 0:
 		var hand := m.u32(0xa161ac)
-		var card := m.u32(DuelMem.pl(0) + 0x674 + hand * 4)
+		var card := m.u32(DuelMem.pl(p & 1) + 0x674 + hand * 4)
 		if ctype(card & 0xfff) == 0x16 and (card & 0x60000) == 0 and f579890() != 0:
 			m.set_u16(0xa13428, 1)
-			f54e680(0, hand, 1, 1)
+			f54e680(p & 1, hand, 1, 1)
 			return 1
 	return 0
 
@@ -77,6 +78,32 @@ func f53f860(index: int) -> int:
 				total += 1
 	return total
 
+## Graveyard activation in Core (Yugi/Kaiba). The original Core engine has no such action; Joey wires the same
+## ids in joey_port_w.gd. Clicking your own Graveyard offers Activate when one of these cards can use its GY effect.
+const GY_ACT_IDS := [2507, 2625, 2650, 2653, 2658, 3138, 3139, 3181, 3239, 3401, 3402, 3403, 3404, 3405, 3504, 3901]
+
+## Every Graveyard card whose effect can be activated right now, as pile slots, in pile order.
+func _m_gy_act_slots(p: int) -> Array:
+	var out := []
+	var n: int = CustomDuelOps.pile_count(self, p & 1, CustomDuelOps.LOC_GRAVE)
+	for gi in range(n):
+		var g_idx: int = CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_GRAVE, gi)
+		var g_cid: int = cards.id_of(g_idx) & 0xffff
+		if g_cid in GY_ACT_IDS and CustomCardEffects.can_activate(self, p & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
+			out.append(gi)
+	return out
+
+func _m_gy_act_pick(p: int) -> int:
+	var slots := _m_gy_act_slots(p)
+	return int(slots[0]) if not slots.is_empty() else -1
+
+## Activate the Graveyard effect of the card in pile slot `gi`.
+func _m_gy_activate_slot(p: int, gi: int) -> void:
+	var gy_idx: int = CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_GRAVE, gi)
+	var gy_cid: int = cards.id_of(gy_idx) & 0xffff
+	CustomDuelOps.note_activation(self, p, gy_cid)
+	CustomCardEffects.resolve_chain_link(self, p, gy_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi})
+
 ## FUN_0053a400: ejecuta la accion elegida en el menu de una carta.
 func f53a400() -> int:
 	var action := (m.u32(0xa13408) >> 2) & 0xf
@@ -87,7 +114,9 @@ func f53a400() -> int:
 	match action:
 		0:
 			var raw_ns := cards.id_of(index) & 0xffff
-			if loc == 11 and ctype(index) <= 0x14 and CustomCardEffects.handles(raw_ns) and not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
+			# Exodia 2574 (state 0x70 of f56e6e0): the 5 Tributes are already paid, so the >= 5 monsters check no longer holds.
+			var exo_paying: bool = raw_ns == 2574 and m.u8(0xa1340d) == 0x70
+			if not exo_paying and loc == 11 and ctype(index) <= 0x14 and CustomCardEffects.handles(raw_ns) and not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
 				_f_card_action_finish()
 				return 0
 			return invoke_original(0x56e6e0, [1, 0])
@@ -101,6 +130,25 @@ func f53a400() -> int:
 			m.set_u32(0xa13408, m.u32(0xa13408) & 0xfffffffd)
 			return action
 		3:
+			if loc == 14:
+				var gy_slots := _m_gy_act_slots(p)
+				if gy_slots.size() <= 1:
+					if not gy_slots.is_empty():
+						_m_gy_activate_slot(p, int(gy_slots[0]))
+					_f_card_action_finish()
+					return 0
+				# More than one Graveyard card can be activated: the player picks which one. The engine never picks for him.
+				var gy_idxs := []
+				for gs in gy_slots:
+					gy_idxs.append(CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_GRAVE, int(gs)))
+				var gy_flt := func(_d, idx, _i) -> bool: return int(idx) in gy_idxs
+				var gy_done := func(slot: int) -> void:
+					_m_gy_activate_slot(p, slot if slot in gy_slots else int(gy_slots[0]))
+					_f_card_action_finish()
+				if CustomDuelOps.ask_pile_card(self, p, CustomDuelOps.LOC_GRAVE, gy_flt, gy_done):
+					return 0
+				gy_done.call(int(gy_slots[0]))
+				return 0
 			var packed := m.u16(0xa1340e)
 			match loc:
 				0:
@@ -206,6 +254,14 @@ func f53a400() -> int:
 					# to the generic Tribute Summon flow.
 					_f_card_action_finish()
 					return 0
+			if loc == 12:
+				# Contact fusion from the Extra Deck pile: the card's own effect performs the summon, and the
+				# action never falls through to the Tribute/Normal Summon state machine with a pile card.
+				var raw_cf := cards.id_of(index) & 0xffff
+				if CustomCardEffects.handles(raw_cf) and CustomCardEffects.can_special_summon(self, p, raw_cf, CustomDuelOps.LOC_FUSION, z):
+					CustomCardEffects.special_summon(self, p, raw_cf, CustomDuelOps.LOC_FUSION, z)
+				_f_card_action_finish()
+				return 0
 			return invoke_original(0x56e6e0, [1 if action == 10 else 0, 1])
 	_f_card_action_finish()
 	return action
@@ -279,6 +335,67 @@ func _net_active() -> bool:
 ## estado 101) o su eslabon en resolucion (53c2a0 estados 3/5 y 53ca00 estados 6/7 con 53b930).
 ## No se muestra mientras el jugador local decide (a558ac & 0x4000 en Joey): ventana remota
 ## 56a460 abierta, cuadro o lista.
+## Online command pipeline (user: online must feel as smooth as offline).
+## The local queue used to send one engine command and wait for the peer's 0xf043 before sending the
+## next, so an action with N commands cost N sequential round trips (measured on the relay: 11 round
+## trips, 2817 ms for one set-trap activation). Now up to NET_ACK_WINDOW commands are in flight; the
+## receiver still applies them in order from its own queue, so both engines stay in step. Every
+## command carries a sequence number and the ack echoes it with a hash of the command, so a lost,
+## duplicated or reordered command is detected and reported instead of silently desyncing the duel.
+## YOGIU7_NET_PIPELINE=0 restores the strict one-in-flight protocol (used as the rig control).
+const NET_ACK_WINDOW := 4
+static var net_pipeline := OS.get_environment("YOGIU7_NET_PIPELINE") != "0"
+var net_cmd_sent := 0
+var net_cmd_acked := 0
+var net_cmd_recv := 0
+var net_cmd_hashes: Dictionary = {}
+var _net_recv_seqs: Array[int] = []
+var _net_recv_hashes: Array[int] = []
+var _net_dispatch_seq := 0
+var _net_dispatch_hash := 0
+var net_fault := ""
+
+
+func _net_cmd_hash(seq: int, addr: int) -> int:
+	var h := (seq * 31 + 0x1f) & 0xffff
+	for i in 4:
+		h = ((h << 5) ^ (h >> 11) ^ m.u16(addr + i * 2)) & 0xffff
+	return h
+
+
+## Sequence check for the command pipeline. Returns "" when this is the command the peer owed us,
+## or a fault message when commands were lost or reordered on the way. Pure so it can be tested
+## without a duel: a lost command shows up as a gap, a repeated one as an old sequence number.
+static func net_seq_fault(expected: int, got: int) -> String:
+	if got == expected:
+		return ""
+	if got > expected:
+		return "comando %d recibido, esperaba %d" % [got, expected]
+	return "comando %d repetido, ya se aplico hasta %d" % [got, expected - 1]
+
+
+func _net_fault(what: String) -> void:
+	if net_fault != "":
+		return
+	net_fault = what
+	print("NET_DESYNC ", what)
+
+
+## 0xf041 with the sequence number appended after the 8 command bytes, so the receiver's reads of
+## 0xa15742..0xa15749 stay exactly as they were and the seq lands at 0xa1574a.
+func f53ea40_seq(kind: int, src: int, size: int, seq: int) -> int:
+	if net == null:
+		f5808b0()
+		return 0
+	var packet := PackedByteArray()
+	packet.resize(4 + size)
+	packet.encode_u16(0, kind & 0xffff)
+	for i in size:
+		packet[2 + i] = m.u8(src + i)
+	packet.encode_u16(2 + size, seq & 0xffff)
+	net.send(packet)
+	return 0
+
 var _core_net_cmd_queue: Array[PackedInt32Array] = []
 var _core_pending_f0a1 := PackedByteArray()
 var _core_pending_f0a2 := false
@@ -419,6 +536,11 @@ func f539ac0(p: int, zero_attack: int) -> int:
 			m.set_u16(def, m.u16(def) & 0xfff7)
 		if CustomDuelOps.battle_indestructible(self, p, source):
 			m.set_u16(atk, m.u16(atk) & 0xfff7)
+		# Return of the Dragon Lords (3137): a Dragon that would be destroyed by battle stays, the card is banished instead.
+		if (m.u16(def) & 8) != 0 and CustomDuelOps.replace_destruction(self, other, target):
+			m.set_u16(def, m.u16(def) & 0xfff7)
+		if (m.u16(atk) & 8) != 0 and CustomDuelOps.replace_destruction(self, p, source):
+			m.set_u16(atk, m.u16(atk) & 0xfff7)
 		_f_battle_prevent_damage(def, other)
 		_f_battle_prevent_damage(atk, p)
 		# Dimension Fusion Destruction (2548): no battle damage to the summoner of the marked monster.
@@ -434,6 +556,11 @@ func f539ac0(p: int, zero_attack: int) -> int:
 			m.set_u16(def + 10, 0)
 		for out in [0xa114c4, 0xa114d0]:
 			m.set_u8(out, m.u8(out) ^ (((m.u8(out) * 4) ^ m.u8(out)) & 0x20))
+	CustomDuelOps.reset_core_battle_destruction(self)
+	if (m.u8(atk) & 8) != 0:
+		CustomDuelOps.register_core_battle_destruction(self, 0xa114dc + p * 0x94, p, source, cards.id_of(m.u16(atk + 2) & 0xfff) & 0xffff)
+	if (flags & 4) == 0 and (m.u8(def) & 8) != 0:
+		CustomDuelOps.register_core_battle_destruction(self, 0xa11570 - p * 0x94, other, target, cards.id_of(m.u16(def + 2) & 0xfff) & 0xffff)
 	return 0
 
 func _f_battle_prevent_destruction(out: int, p: int) -> void:
@@ -857,6 +984,8 @@ func f53dbf0() -> int:
 
 ## FUN_0053d550: traslada efectos pendientes al bloque de resolucion.
 func f53d550() -> int:
+	if OS.get_environment("DIAG3224") != "" and (((m.u16(0xa15fce) & 1) | (m.u8(0xa15fd0) & 1)) != 0 or m.u16(0xa15fc2) != 0):
+		print("DIAG3224 transfer_route prep_bit=%d exec_bit=%d pending=%d" % [m.u16(0xa15fce) & 1, m.u8(0xa15fd0) & 1, m.u16(0xa15fc2)])
 	if (m.u16(0xa15fce) & 1) != 0:
 		return f53c2a0()
 	if (m.u8(0xa15fd0) & 1) != 0:
@@ -866,6 +995,9 @@ func f53d550() -> int:
 		# Kaiba (53fc20) devuelve el resultado de 53df70; Yugi devuelve 0.
 		var busy := f53b8b0()
 		return busy if rules_game != "yugi" else 0
+	if OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 chain_transfer count=%d" % count)
+	CustomDuelOps.clear_native_chain_cards(self)
 	m.set_u16(0xa15fc0, 0)
 	for i in count:
 		m.copy(0xa15e80 + i * 0x14, 0xa15c00 + i * 0x14, 0x14)
@@ -913,12 +1045,18 @@ func f53b930(entry: int) -> int:
 
 ## FUN_0053bac0: inserta una entrada en la lista de efectos activos.
 func f53bac0(a: int, b: int) -> int:
+	if OS.get_environment("DIAGCHAIN") != "":
+		print("DIAGCHAIN f53bac0 APPEND-to-active-list code=0x%x count_before=%d" % [a & 0xffffffff, m.u16(0xa15fc0)])
 	f53b960(1, a, b)
 	return 0
 
 
 ## FUN_0053bae0: copia un efecto con jugadores invertidos a la lista elegida.
 func f53bae0(active: int, src: int) -> int:
+	# Mismo tope que f53b960: esta es la otra escritura de la lista de efectos activos (ruta de red) y sin el
+	# tope desbordaria igual, encima del contador de 0xa15fc0.
+	if chain_link_refused(active):
+		return 0
 	var counter := 0xa15fc2 if active == 0 else 0xa15fc0
 	var dst := (0xa15c00 if active == 0 else 0xa15e80) + m.u16(counter) * 0x14
 	m.copy(dst, src, 0x14)
@@ -950,6 +1088,9 @@ func f53e370() -> int:
 		m.set_u8(0xa13413, m.u8(0xa13413) & 0xfd)
 		return 0
 	var flags := m.u8(0xa13413)
+	# bit 1 = accion en curso, bit 0 = llego del rival por red: mientras dure, el helper
+	# pregunta en vez de contestar por la CPU, y el final de esta funcion manda 0xf0a2.
+	remote_action = (flags & 3) == 3
 	if (flags & 2) == 0:
 		return 0
 	var done := 0
@@ -989,6 +1130,7 @@ func f53e370() -> int:
 			return 1
 		f53ea40(0xf0a2, 0xa13428, 0x10)
 	m.set_u8(0xa13413, m.u8(0xa13413) & 0xfd)
+	remote_action = false
 	return 0
 
 
@@ -1080,9 +1222,10 @@ func f53e100(_p: int, card: int) -> int:
 	return 1
 
 
-## FUN_0053e180: la CPU acepta siempre; el humano decide sobre la carta 0x5f0.
+## FUN_0053e180: la CPU acepta siempre; el humano (p0 o, en hot seat, p1) decide sobre 0x5f0.
 func f53e180(p: int) -> int:
-	if p != 0:
+	if not human_answers(p):
+		_note_remote_decision("f53e180", p, {"card": 0x5f0})
 		m.set_u16(0xa13428, 1)
 		return 1
 	if m.u8(0xa13426) != 0:
@@ -1115,10 +1258,12 @@ func f53e220(_p: int, excluded: int) -> int:
 	return 0
 
 
-## FUN_0053e2a0: CPU toma la primera zona ocupada; humano elige otra zona enemiga.
+## FUN_0053e2a0: CPU toma la primera zona ocupada; el humano (p0, o p1 en hot seat) elige
+## otra zona enemiga.
 func f53e2a0(p: int, excluded: int) -> int:
 	if m.u8(0xa13426) == 0:
-		if p != 0:
+		if not human_answers(p):
+			_note_remote_decision("f53e2a0", p)
 			for z in 5:
 				if z != excluded and (m.u32(DuelMem.zone((~p) & 1, z)) & 0xfff) != 0:
 					m.set_u16(0xa13428, z)
@@ -1130,8 +1275,11 @@ func f53e2a0(p: int, excluded: int) -> int:
 		return 0
 	if m.u8(0xa13426) != 1:
 		return 1
-	# El humano senala con el cursor otra zona de monstruo enemiga (mascara 0xf00000).
-	if f57a060(0xf00000) != 0 and m.u32(0xa161ac) != (excluded & 0xffffffff) and f579890() != 0:
+	# El humano senala con el cursor otra zona de monstruo enemiga. f579630 decodifica la mascara con
+	# shift = (p << 4) & 31 y prueba 0x20/0x10 (boca) y 0x80/0x40 (posicion) desplazados: 0xf0 son las zonas
+	# de monstruo de p0 y 0xf00000 las de p1. El enemigo de p0 es p1 y el de p1 es p0.
+	var enemy_mask := 0xf00000 if (p & 1) == 0 else 0xf0
+	if f57a060(enemy_mask) != 0 and m.u32(0xa161ac) != (excluded & 0xffffffff) and f579890() != 0:
 		m.set_u8(0xa13426, 2)
 		m.set_u16(0xa13428, m.u32(0xa161ac))
 		return 0
@@ -1243,7 +1391,11 @@ func _f_chain_advance(delta: int = 2) -> void:
 
 ## FUN_0053c2a0: prepara efectos, ofrece respuestas en prioridad y monta la cadena.
 func f53c2a0() -> int:
+	if OS.get_environment("DIAGCHAIN") != "":
+		print("DIAGCHAIN f53c2a0 ENTER chain_build flags=0x%04x pending=%d active=%d" % [m.u16(0xa15fce), m.u16(0xa15fc2), m.u16(0xa15fc0)])
 	var state := m.u8(0xa15fce) >> 1
+	if OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 chain_resolve_pass state=%d links=%d idx=%d" % [state, m.u16(0xa15fc0), m.u8(0xa15fcf)])
 	if state == 0:
 		m.set_u16(0xa15fce, m.u16(0xa15fce) & 0xff)
 		_f_chain_advance()
@@ -1257,6 +1409,8 @@ func f53c2a0() -> int:
 			m.set_u32(0xa16080, 0)
 		if (m.u8(entry + 4) & 2) != 0:
 			m.set_u32(0xa16084, 0)
+		if OS.get_environment("DIAG3224") != "":
+			print("DIAG3224 link_resolve entry_cid=%d" % effect_card_id(m.u16(entry)))
 		f54eed0(m.u16(entry + 2) & 1, m.u16(entry), (m.u16(entry + 2) >> 4) & 0x3f)
 		m.set_u32(0xa15a44, m.u32(0xa15a44) & 0xfebfffff)
 		m.set_u16(0xa15fe4, 0)
@@ -1335,7 +1489,10 @@ func f53c2a0() -> int:
 		var player := m.u8(last + 2) & 1
 		if state == 12:
 			player = 1 - player
-		if f53bd50(last, player) == 0:
+		var _dret := f53bd50(last, player)
+		if OS.get_environment("DIAG3224") != "":
+			print("DIAG3224 s14_ret state=%d ret=%d s90=%d" % [state, _dret, m.u8(0xa16090)])
+		if _dret == 0:
 			return 1
 		if m.s8(0xa16092) < 0:
 			m.set_u16(0xa15fce, (m.u16(0xa15fce) & 0xff03) | 2)
@@ -1345,6 +1502,33 @@ func f53c2a0() -> int:
 	m.set_u16(0xa15fce, m.u16(0xa15fce) & 0xfffe)
 	m.set_u16(0xa15fd0, 1)
 	return 1
+
+
+## La carta del descriptor acaba de quedar enlazada como equipo (un monstruo tiene un vinculo de
+## tipo 1 hacia su zona). El bono de equipo se lee de la carta presente en esa zona (f5460a0 via
+## f546470), asi que una carta enlazada no puede abandonar su zona al resolverse: el vinculo
+## quedaria apuntando a una zona vacia y el bono no se aplicaria nunca. Es el caso de las trampas
+## de equipo como Kunai con la cadena (0x28a), que el cuerpo del efecto enlaza igual que una magia
+## de equipo (f557e80 -> f54e730). El tipo de carta y el subtipo no lo distinguen: en los datos
+## Kunai es trampa normal (tipo 21, subtipo 0).
+func _f_equip_attached(entry: int) -> bool:
+	var flags := m.u16(entry + 2)
+	var p := flags & 1
+	var z := (flags >> 4) & 0x3f
+	if z > 10:
+		return false
+	var where := ((z & 0xff) << 8) | (p & 0xff)
+	for owner in 2:
+		for slot in 5:
+			var zone := DuelMem.zone(owner, slot)
+			if (m.u32(zone) & 0xfff) == 0:
+				continue
+			for i in m.u16(zone + 0x88):
+				if m.u8(zone + 0x48 + i * 2) != 1:
+					continue
+				if m.u16(zone + 8 + i * 2) == where:
+					return true
+	return false
 
 
 ## FUN_0053bb70: el efecto usa una magia/trampa que debe abandonar su ubicacion al resolverse.
@@ -1358,7 +1542,7 @@ func f53bb70(entry: int) -> int:
 		return 0
 	var subtype := csub(index) if kind <= 0x16 else 0
 	if subtype < 2 or subtype > 4:
-		if effect_card_id(index) not in [0x4ce, 0x47, 0x15b, 0x291, 0x4ea, 0x609]:
+		if effect_card_id(index) not in [0x4ce, 0x47, 0x15b, 0x28a, 0x291, 0x4ea, 0x609]:
 			return 1
 	return (m.u8(entry + 4) & 8) >> 3
 
@@ -1380,6 +1564,17 @@ func _f_resolve_remove(entry: int, negated: bool) -> void:
 	var flags := m.u16(entry + 2)
 	var p := flags & 1
 	var loc := (flags >> 4) & 0x3f
+	# La carta quedo enlazada como equipo durante su propia resolucion (f557e80 -> f54e730 ->
+	# vinculo de tipo 1 hacia su zona). f53bb70 la desengancha ANTES de ejecutar el cuerpo (0x78 en
+	# f53ca00), asi que el vinculo apunta a una zona vacia y el bono de equipo (f5460a0 via
+	# f546470) no se aplicaria nunca. f53bb70 solo deja en el campo los subtipos 2-4 y las trampas
+	# de equipo como Kunai con la cadena (0x28a) son tipo 21 / subtipo 0, asi que se devuelve la
+	# carta a su zona en vez de mandarla al Cementerio.
+	if not negated and _f_equip_attached(entry):
+		var own := DuelMem.zone(p, loc)
+		if (m.u16(own) & 0xfff) == 0:
+			m.set_u16(own, (m.u16(own) & 0xf000) | (m.u16(entry) & 0xfff))
+		return
 	# Winged Kuriboh LV9 (2684): las Magicas activadas se excluyen en vez de ir al Cementerio.
 	var lv9_banish: bool = ctype(moving & 0xfff) == 0x16 and CustomDuelOps.lv9_banish_active(self)
 	var alternate := f543010(0, 0x453) > 0 or f543010(1, 0x453) > 0 or lv9_banish
@@ -1429,6 +1624,10 @@ func f53ca00() -> int:
 			var entry_idx := m.u16(entry)
 			var raw_id := cards.id_of(entry_idx) & 0xffff
 			var at := f56e540(entry_idx)
+			if OS.get_environment("DIAG3224") != "":
+				var diag_has_arm := CustomCardEffects.handles(raw_id)
+				var diag_branch := "native" if at >= 0 else ("custom" if diag_has_arm else "no_custom_arm")
+				print("DIAG3224 exec_entry raw_id=%d at=%d custom_arm_exists=%s branch=%s" % [raw_id, at, str(diag_has_arm), diag_branch])
 			m.set_u16(0xa15fd4, at) # ASM 53cb59: mov word ptr; 0xa15fd6 se conserva
 			if at < 0:
 				if CustomCardEffects.handles(raw_id):
@@ -1527,7 +1726,33 @@ func f53ca00() -> int:
 				_f_resolve_advance()
 				return 1
 			var target := m.u32(0xa15fd8)
+			# Every native chain link resolves through this invoke_original. Record who controls the resolving link and its
+			# card type (0x16 Spell, 0x15 Trap) for the native destroy gate; restored afterwards so nothing outside a native
+			# resolution sees it. Separate from effect_source/effect_source_p, which the custom resolve path owns.
+			var nat_st: Dictionary = CustomDuelOps.state(self)
+			var nat_prev: Variant = nat_st.get("native_src", null)
+			# The card of the link being resolved, from the same index the type is read at, so it can never name a
+			# different link than the one being typed. native_chain_ids is cleared when the engine moves the pending
+			# links into the resolution block, so the destroy gate cannot recover this from there.
+			nat_st["native_src"] = {"p": m.u16(entry + 2) & 1, "type": ctype(m.u16(entry) & 0xfff), "cid": CustomDuelOps.raw_id(self, m.u16(entry) & 0xfff)}
+			# Instrument only (silent unless a test installed the watch): names the moment the native window opens, so a
+			# reader that reports "none" at a zone gain can be told apart from a gain that happened outside the window.
+			# SUMMON SOURCE RECORD: the intent is written HERE, while the information exists, because the zone gain for a
+			# native Special Summon happens after this window has closed (measured 2026-12-09: Monster Reborn 1008
+			# reviving 3908 places the monster with native_src already erased, so a gain-point derivation answers "none"
+			# for a summon that did happen). Unlike native_src this is NOT restored/erased here: the placement primitive
+			# consumes it (duel_prims.gd f5422b0), and only for the player it names, so a stale record cannot answer.
+			nat_st["native_intent"] = {"p": int((nat_st["native_src"] as Dictionary).get("p", 0)), "cid": int((nat_st["native_src"] as Dictionary).get("cid", 0)), "entry": int(entry)}
+			if CustomDuelOps.summon_source_watch.is_valid():
+				print("  NATIVE_WINDOW_OPEN cid=%d p=%d type=0x%x" % [int((nat_st["native_src"] as Dictionary).get("cid", 0)), int((nat_st["native_src"] as Dictionary).get("p", 0)), int((nat_st["native_src"] as Dictionary).get("type", 0))])
+			# A Spell-stat refusal (custom_duel_ops.native_spell_stat_refuse) belongs to one resolution only.
+			nat_st.erase("native_spell_refused_entry")
+			nat_st.erase("native_spell_refused_amount")
 			var result := invoke_original(target, [entry, 0 if count < 2 else entry - 0x14])
+			if nat_prev == null:
+				nat_st.erase("native_src")
+			else:
+				nat_st["native_src"] = nat_prev
 			m.set_u8(0xa15fe0, result)
 			if m.u8(0xa15fe0) != 0:
 				return 1
@@ -1576,7 +1801,14 @@ func f53b4e0() -> int:
 		m.set_u32(0xa15a44, m.u32(0xa15a44) | 0x4000)
 		m.set_u32(DuelMem.CMD_STATE, m.u32(DuelMem.CMD_STATE) | DuelMem.CMD_RUNNING)
 		if m.u8(0xa16181) & 1:
-			f53ea40(0xf041, DuelMem.CMD, 8)
+			net_cmd_sent += 1
+			net_cmd_hashes[net_cmd_sent] = _net_cmd_hash(net_cmd_sent, DuelMem.CMD)
+			while net_cmd_hashes.size() > 64:
+				net_cmd_hashes.erase(net_cmd_hashes.keys()[0])
+			if net_pipeline:
+				f53ea40_seq(0xf041, DuelMem.CMD, 8, net_cmd_sent)
+			else:
+				f53ea40(0xf041, DuelMem.CMD, 8)
 			m.set_u32(0xa15a44, m.u32(0xa15a44) & 0xffffbfff)
 			m.set_u16(0xa15940, 0)
 			m.set_u16(0xa15942, 0)
@@ -1591,7 +1823,10 @@ func f53b4e0() -> int:
 		m.set_u8(0xa13412, 2)
 	elif phase != 2:
 		return 0
-	if m.u32(0xa15a44) & 0x4000:
+	var _ack_ok := (m.u32(0xa15a44) & 0x4000) != 0
+	if net_pipeline and (m.u8(0xa16181) & 1) != 0 and (net_cmd_sent - net_cmd_acked) < NET_ACK_WINDOW:
+		_ack_ok = true
+	if _ack_ok:
 		m.set_u16(0xa15942, 0)
 		m.set_u8(0xa13412, 0)
 		if commands_from_outside() and not is_running():
@@ -1606,6 +1841,9 @@ func f53b4e0() -> int:
 func f53b650() -> int:
 	var state := m.u8(0xa15bca)
 	if state == 0:
+		if not _net_recv_seqs.is_empty():
+			_net_dispatch_seq = _net_recv_seqs.pop_front()
+			_net_dispatch_hash = _net_recv_hashes.pop_front()
 		m.copy(DuelMem.CMD, 0xa15bc2, 8)
 		m.set_u32(DuelMem.CMD_STATE, (m.u32(DuelMem.CMD_STATE) & 0xf01fc000) | DuelMem.CMD_RUNNING)
 		m.set_u8(0xa15bca, 1)
@@ -1622,7 +1860,7 @@ func f53b650() -> int:
 				return 1
 			m.set_u32(0xa15a44, m.u32(0xa15a44) & 0xffffdfff)
 			return 0
-		f53ed60(0xf043, 0, 0, 0)
+		f53ed60(0xf043, _net_dispatch_seq, _net_dispatch_hash, 0)
 		m.set_u8(0xa15bca, state + 1)
 		return 1
 	dispatch()
@@ -1637,6 +1875,8 @@ func f53bc40(effect: int, p: int, loc: int, index: int) -> int:
 		if (m.u32(zone) & 0xfff) != 0 and (m.u8(zone + 6) & 2) != 0 and effect_card_id(m.u16(zone) & 0xfff) == 0x5f5:
 			if ((f401a20(m.u16(effect)) >> 20) & 31) == 0x16 and f542f30(0, 0x58a) == 0 and f542f30(1, 0x58a) == 0 and effect_card_id(m.u16(effect)) != 0x603:
 				return 8
+		if f551e40(effect, p, index) != 0:
+			return 8
 	elif loc == 5:
 		return 8 if f551dc0(effect, p, index + 5) != 0 else 0
 	elif loc == 11:
@@ -1672,6 +1912,16 @@ func f53ea90() -> int:
 			m.set_u32(0xa15a44, m.u32(0xa15a44) | 0x400)
 		8:
 			a = 1 - a
+		0x33:
+			# 0x33 dirige el ataque a una carta (a = zona del atacante, b = zona del objetivo,
+			# c = jugador defensor + 1) en la perspectiva del emisor. El bit 15 del op ya se
+			# invierte arriba; sin invertir tambien este byte, la maquina que recibe el ataque
+			# dibuja el golpe sobre el campo del propio atacante (el defensor sale c - 1 = 1,
+			# el atacante) en vez de sobre el suyo. c = 0 significa "el rival" y se deja: la
+			# presentacion lo resuelve con su propio 1 - p, que ya es el receptor.
+			if c == 1 or c == 2:
+				c = 3 - c
+				m.set_u16(0xa15bc8, c)
 		0x30, 0x31:
 			m.set_u16(0xa15bc6, a)
 			a = b
@@ -1759,6 +2009,20 @@ func f53eda0() -> int:
 			# (48dd00). Yugi no tiene caso; la ventana aun no esta portada (D17).
 			present("lan_chat", {"message": m.u16(0xa15742)})
 		0xf041:
+			if net_pipeline:
+				var cseq := m.u16(0xa1574a)
+				var seq_fault := net_seq_fault(net_cmd_recv + 1, cseq)
+				if seq_fault == "" or cseq > net_cmd_recv + 1:
+					if seq_fault != "":
+						_net_fault(seq_fault)
+					net_cmd_recv = cseq
+					_net_recv_seqs.append(cseq)
+					# Hash of the command exactly as it arrived: f53ea90 transforms 0xa15bc2 later, so
+					# hashing the dispatch copy compared different bytes and raised a false desync.
+					_net_recv_hashes.append(_net_cmd_hash(cseq, 0xa15742))
+				else:
+					# Already applied: report it and do not dispatch it a second time.
+					_net_fault(seq_fault)
 			if (m.u32(0xa15a44) & 0x2000) != 0:
 				_core_net_cmd_queue.append(PackedInt32Array([
 					m.u16(0xa15742), m.u16(0xa15744), m.u16(0xa15746), m.u16(0xa15748)
@@ -1770,6 +2034,13 @@ func f53eda0() -> int:
 		0xf042:
 			m.set_u16(0xa15942, 0)
 		0xf043:
+			if net_pipeline:
+				var aseq := m.u16(0xa15742)
+				var ahash := m.u16(0xa15744)
+				if aseq > net_cmd_acked:
+					net_cmd_acked = aseq
+				if net_cmd_hashes.has(aseq) and int(net_cmd_hashes[aseq]) != ahash:
+					_net_fault("hash del comando %d no coincide" % aseq)
 			_net_flag(0x4000)
 		0xf051:
 			m.copy(0xa160be, 0xa15742, 0x14)
@@ -1827,6 +2098,13 @@ func f53eda0() -> int:
 			var at := 0xa15a48 + m.u16(0xa15742) * 0x14
 			m.copy(at, 0xa15744, 0x14)
 			m.set_u16(at + 2, m.u16(at + 2) ^ 1)
+			# The target bytes (+6 player, +8 second target player) arrive in the sender's perspective: flip them like the owner bit
+			# (0xf054 does the same), or Core custom responses (Dragon's Bead...) look at the wrong side of the field.
+			# Only for custom cards (CustomCardEffects.handles): native cards keep the original bytes.
+			if m.u16(at + 6) != 0 and CustomCardEffects.handles(cards.id_of(m.u16(at) & 0xfff) & 0xffff):
+				m.set_u8(at + 6, 1 - (m.u8(at + 6) & 1))
+				if m.u16(at + 8) != 0:
+					m.set_u8(at + 8, 1 - (m.u8(at + 8) & 1))
 		0xf063, 0xf064:
 			f403010(0xa15a48, 0 if kind == 0xf063 else 1)
 			_net_flag(0x8000000)
@@ -1841,8 +2119,15 @@ func f53eda0() -> int:
 			m.set_u8(0xa15bce, low)
 			_net_flag(0x2000000)
 		0xf072:
-			f53b960(m.u16(0xa15742), (m.u16(0xa15746) << 16) | m.u16(0xa15744),
-					(m.u16(0xa1574a) << 16) | m.u16(0xa15748))
+			# Response link from the rival: `extra` holds its targets (+6 player/zone, +8) in the sender's perspective; flip the
+			# player bytes so the entry is stored in this machine's view (the 0xf062 resend then flips it back for the sender).
+			var rx_lo := m.u16(0xa15748)
+			var rx_hi := m.u16(0xa1574a)
+			if rx_lo != 0 and CustomCardEffects.handles(cards.id_of(m.u16(0xa15744) & 0xfff) & 0xffff):
+				rx_lo ^= 1
+				if rx_hi != 0:
+					rx_hi ^= 1
+			f53b960(m.u16(0xa15742), (m.u16(0xa15746) << 16) | m.u16(0xa15744), (rx_hi << 16) | rx_lo)
 		0xf073:
 			_net_flag(0x4000000)
 		0xf081, 0xf091:
@@ -1918,17 +2203,23 @@ func f53bd50(effect: int, p: int) -> int:
 				return 0
 			# Cuadro Si/No: mensaje 7 (monstruo) u 8 con el nombre de la carta (53fac0/401010).
 			var template := 7 if ((f401a20(m.u16(effect)) >> 20) & 31) < 0x15 else 8
+			if OS.get_environment("DIAG3224") != "":
+				print("DIAG3224 sino_open p=%d template=%d ans=%d" % [p, template, m.u16(0xa16178)])
 			dialog_format(template, [{"card": m.u16(effect)}])
 			f540d60(1, 0)
 			m.set_u8(0xa16090, 2)
 			return 0
 		2:
+			if OS.get_environment("DIAG3224") != "" and m.u16(0xa16178) != 0:
+				print("DIAG3224 sino_answered ans=%d" % m.u16(0xa16178))
 			if m.u16(0xa16178) != 0:
 				m.set_u16(0xa13408, m.u16(0xa13408) & 0xfffc)
 				m.set_u8(0xa16090, 10)
 				return 0
 			return 1
 		10:
+			if OS.get_environment("DIAG3224") != "":
+				print("DIAG3224 s10 f5407e0=%d a114a8=0x%x a13408=0x%x a1340a=0x%x" % [f5407e0(), m.u32(0xa114a8), m.u32(0xa13408), m.u16(0xa1340a)])
 			# 53bd50 caso 10: llama a 57a060 pero decide solo por el objeto bajo el cursor
 			# (5407e0); sin objeto, o con la tecla 2, borra la accion y el clic derecho vuelve
 			# a la pregunta Si/No (estado 1). Traza Frida 2026-10-08, comando 514.
@@ -1991,9 +2282,53 @@ func f53bd50(effect: int, p: int) -> int:
 		101:
 			return (m.u32(0xa15a44) >> 16) & 1
 		200:
+			# Igual que la maquina gemela f569c30 200: recorre las colocadas del respondedor,
+			# valida cada una con f5691b0 y pregunta al heuristico de CADENA sobre la candidata
+			# (antes se preguntaba sobre la entrada rival de la cadena, que es la carta que se
+			# intenta responder, no la que la CPU usaria).
+			# La validacion NO puede usar f5691b0: termina en f551a40(entry, 0, 0), y con other=0
+			# el evento nunca se mapea a chain_negate, asi que las contras de cadena (3102) no
+			# pasan. Se replican sus filtros de colocada y se valida contra el eslabon rival.
+			for z in range(5, 10):
+				var a := DuelMem.zone(p, z)
+				var index := m.u16(a) & 0xfff
+				if index == 0 or ctype(index) < 0x15:
+					continue
+				var zflags := m.u8(a + 6)
+				# Solo cartas propias: las originales las decide f57fb00(effect) sobre la entrada rival
+				# (esa funcion busca y construye el eslabon ella misma, ver el paso final).
+				if not CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+					continue
+				var flags2 := m.u16(a + 0x8e)
+				if (flags2 & 0x200) == 0 or (flags2 & 0x400) != 0:
+					continue
+				m.set_u16(0xa160aa, index)
+				m.set_u16(0xa160aa + 2, ((z & 0x3f) << 4) | (m.u16(0xa160aa + 2) & 0xfc0e) | (p & 1))
+				if f551a40(0xa160aa, effect, 0) == 0:
+					continue
+				if f57fb00(0xa160aa) != 0:
+					m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (z & 0xf))
+					m.set_u8(0xa16090, 201)
+					return 0
 			if f57fb00(effect) != 0:
 				m.set_u32(0xa16090, m.u32(0xa16090) | 0x800000)
+			return 1
+		201:
+			# Construye el eslabon igual que el camino humano (estado 11) pero con la zona
+			# elegida por la CPU, y con el constructor de cadena f53bac0.
+			var flags := m.u16(0xa16092)
+			var z := flags & 0xf
+			if (m.u8(DuelMem.zone(p, z) + 6) & 2) == 0:
+				issue(((flags & 0xfff0) << 11) | 0x91, z, 0, 0)
+				flags = m.u16(0xa16092)
+			var descriptor := (5 << 9) | ((p & 1) << 8)
+			var code := ((((descriptor & 0xffffff03) << 8) | m.u16(effect + 2)) & 0xfffffc40) | 0x40
+			code = (code << 15) | ((z & 31) << 16) | (m.u32(DuelMem.zone(p & 1, z)) & 0xfff)
+			f53bac0(code & 0xffffffff, m.u32(effect + 6))
+			m.set_u16(0xa16092, (m.u16(0xa16092) & 0xffbf) | 0x80)
+			return 1
 	return 1
+
 
 ## FUN_00404070: reacción de retrato del comando; objetos gráficos pasan a present().
 func f404070() -> int:

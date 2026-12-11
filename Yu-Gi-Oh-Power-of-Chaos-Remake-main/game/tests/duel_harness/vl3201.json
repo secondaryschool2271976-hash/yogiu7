@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO monster",
+   "note": "RED BEFORE expected: no handler for 3201. | 2026-12-09 HERO-35 lane: list_picks [0] declared (was empty, so the harness picked row 0 by default and the verdict was a PUMP GAP). The declaration changes no expectation: the cell still asserts p0.field.1 == 2555 and 2555 no longer banished.",
+   "field": [
+    [
+     {
+      "card": 3201,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2555
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3201,
+    "loc": "field",
+    "kind": "battle_damage",
+    "z": 0,
+    "amount": 1000,
+    "answers": [
+     1
+    ],
+    "steps": 3,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:2555": true,
+    "p0.banish.has:2555": false
+   }
+  }
+ ]
+}

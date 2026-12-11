@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7k_3512_twin_same_board",
+   "fusion": [
+    [
+     3512
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3501,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3502,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3512,
+    "loc": "fusion",
+    "kind": "special_summon",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3512": true,
+    "p0.field.0": 3500,
+    "p0.field.1": 3501,
+    "p0.field.2": 3502
+   }
+  }
+ ]
+}

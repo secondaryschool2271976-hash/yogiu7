@@ -218,6 +218,8 @@ Compatible ISO images of all three games have been imported; truncated images ar
 
 Gameplay, AI, presentation and timing are under active comparison with the originals. Passing these checks does not certify every duel or every card interaction. Please report the game, edition, import source and steps needed to reproduce a problem; do not attach original game files to issues.
 
+Field Spell backgrounds follow the game being played. The Yugi pack ships seven terrains (`normal`, `mori`, `kouya`, `yama`, `sougen`, `umi`, `yami`); a Field Spell that selects a terrain above those - Fallen Paradise and Fallen Paradise of the Sacred Beasts at 7, Wedju Temple at 11, Array of Revealing Light at 12, Pandemonium at 13 - falls back to `fie_normal` when its own background image is not present. That fallback is silent by design: a plain field is a valid background, so a missing custom image shows as an ordinary field rather than as an error. If a Field Spell leaves the field looking plain, check `assets/field_art/fie_custom_<id>.jpg` and the terrain row in `CUSTOM_FIELD_TERRAIN` before looking anywhere else.
+
 Supported original MSI/CAB discs are extracted with bundled 7-Zip. Inno Setup media require `innoextract` on `PATH`; other unsupported installers should be installed separately before selecting their installed folder.
 
 ## Languages and voice packs
@@ -318,3 +320,105 @@ The APK is copied unchanged only after its pinned checksum and the private PCK's
 Joey connections have previously been tested PC↔PC and PC↔Android. The new import and update workflow has been validated on the build computer; it has not yet been verified on a physical Android device. Engine fidelity and support for other configurations are still in development.
 
 For developers, `tools/configure_android_builder.py --help` allows an optional custom toolchain and Android checkout through `android-builder.json`. The distributed EXE handles its normal setup inside the launcher.
+
+## Designation coverage: Fiber Jar, Dark Cat and the Dark Sanctuary batch (2026-12-07)
+
+Tree A = harness branch at `f3c7dad` (label 0.1.0-Abdo.94), driver `14e14194`. Tree B = shipping build `a6a2a070` (label
+0.1.0-Abdo.113), full pack at `/tmp/data2/data`. Every verdict below names its tree. The six fixtures of this section are on
+the tip; the two corrections that follow them are separate patches (`0005` the Sanctuary boards, `0006` the spirit reader).
+
+**`des_2770_all.json` (tree A, GREEN, 9 asserts; control CONTROL OK).** Fiber Jar: "each player shuffles all cards from
+their hand, field, and Graveyard into the Deck, then draws 5 cards". `seed_deck40` makes each player's pool exactly 40 by
+construction (measured before: P0 hand 5 field 1 gy 1 deck 33; P1 hand 3 field 2 gy 1 deck 34), so the rule is asserted as
+both fields empty, both graves empty, both hands 5, both decks 35 = 40 shuffled in, 5 drawn. No per-card location is
+asserted: the 5 drawn come out of the shuffled deck, so "2530 is in the deck" is a claim about the shuffle order rather
+than about the card - on the first run 2530 and 195 were drawn into the hand and the counts still conserved 40 per player.
+The control flips 37 Summoned Skull (Normal) face-down in the same zone and reds every key except `p0.hand.count`, which is
+5 both before and after on this board; P0's draw is carried by `p0.deck.count` 33 -> 35. W04 fires four times because these
+are hand and deck counts; under `seed_deck40` the 35/5 pair follows from the card text, not from `_filler()`.
+
+**`des_2900_all.json` (tree A, GREEN, 6 asserts; control CONTROL OK; answer-variant GREEN).** Dark Cat with White Tail:
+"return 2 Monster Cards on your opponent's side of the field and 1 Monster Card on your side". The board gives p1 exactly 2
+monsters and p0 only the flipped Dark Cat, so there is no legal choice and all three must go: both p1 monsters are in p1's
+hand, Dark Cat is in p0's hand, both fields empty. The dialog "Choose the target" opens (2 buttons) and is answered;
+answering 1 and answering 0 both leave the six keys true, which is the correct result for a board with nothing to choose
+between. The surplus board - p0 controlling a second monster, where a real choice exists - is NOT built: it needs the
+picker port to mean anything.
+
+**`ds_neg.json` (tree B, landed).** a1/a2: Spirit Message N offered at Destiny Board stage 0, which wants I - GREEN (4
+asserts: nothing placed, S/T zone 6 empty, N still in hand, no replacement prompt) and its pair a2, the same board and act
+with I in hand - GREEN (9 asserts: I in Monster Zone 0 with ATK 0, DEF 0, Fiend, DARK, Level 1, S/T zone 6 empty, the hand
+lost it, and the prompt opened - the log prints its literal text). b0/b1/b2: b0, the same Spirit Message placed as a trap
+monster WITHOUT the sanct mark and with no Dark Sanctuary on the field, is destroyed - GREEN. b1, the same card WITH the
+mark and still no Dark Sanctuary, SURVIVES - **RED, and that red is the finding**: the immunity is armed by the historical
+sanct mark and never checked against Dark Sanctuary being on the field. `CustomDuelOps.sanct_card_immune`
+(duel/core/custom_duel_ops.gd:734) tests `is_spirit_monster`, then `effect_source_p >= 0`, then `resolving_card !=
+DESTINY_BOARD_ID`, and never calls `sanct_active` (:672, `has_faceup_id(duel, p, DSANCT_ID)`); callers at :2989, :5582 and
+:5610. b2, Sanctuary face-up in the Field Spell zone, survives - GREEN. b1 stays an asserting RED: it is the cell that has
+to flip red -> green when the engine fix lands, and these three cells are its proof.
+
+**Per card on tree B, reader in place.** 3610 Dark Sanctuary: 6 of 6 green (placement replaces the S/T placement 9 asserts,
+cannot be targeted for attacks 1, does not stop a direct attack 1, unaffected by a custom card effect 2, coin heads 4, coin
+tails 3). 1528 Destiny Board: 5 of 5 green (native placement without Sanctuary 4, four letters in order 4, FINAL with four
+monster letters 1, FINAL mixed 1, FINAL missing-letter control 1). 1541 Spirit Message I: 3 of 3 green (place replaces 9,
+unaffected by native destroy 1, normal-monster destroy control 1). 1542 / 1543 / 1544: `ds_card_1542.json`,
+`ds_card_1543.json`, `ds_card_1544.json`, 4 asserts each - with Destiny Board and Dark Sanctuary up, n placements put I in
+Monster Zone 0, N in 1, A in 2, L in 3, each at ATK 0 and Level 1, each leaving the hand.
+
+**The four protection cells now carry the card that grants the immunity (`0005`).** `ds_cannot_be_targeted_for_attacks`,
+`ds_does_not_stop_direct_attack`, `ds_unaffected_by_custom_card_effect` and `ds_unaffected_by_native_destroy` all ran with a
+sanct-marked Spirit Message on the board and no Dark Sanctuary anywhere on it, so each was a green that meant nothing - and
+`ds_unaffected_by_native_destroy` was green for the wrong reason twice over, because the mark alone survives a native
+destroy. All four now have 3610 face-up in the Field Spell zone (zone 10) and a name that says so: measured on `a6a2a070`,
+GREEN with 1, 1, 2 and 1 asserts. Only the board changed, never a key.
+
+**The `pN.spirit.Z` reader (`0006`).** The reader's companion file `engine_probe_spirit.gd` was missing on BOTH trees, not
+only on .113: the harness `load()`s it in `_probe_capabilities()` and reports the capability ABSENT when the file is not
+there, which makes `pN.spirit.Z` BLOCKED-BY-ENGINE and then RED with one undeclared guard whatever the card did. That is an
+instrument gap producing fake reds, which is as bad as a fake green. The file is added here with a two-cell selftest,
+`ds_spirit_selftest.json`: with the sanct mark the reader answers true, without it false, both GREEN. On `a6a2a070` the four
+cells that used to read BLOCKED-BY-ENGINE now read their real verdicts (3610 and 1528 above).
+
+**Row dependency, per card.** 3610's placement cells consume `answers: [1]` on the yes/no dialog "Dark Sanctuary: Special
+Summon the Spirit Message as a Normal Monster instead of placing it?" - a yes/no, not a row index. 1528's FINAL cells
+consume nothing. 1541's destroy cells consume nothing. 1542/1543/1544 consume `answers: [1]` once per placement, the same
+yes/no. No cell in this batch asserts WHICH row a custom dialog chose; with the list-row fix still unlanded that assertion
+cannot be trusted. And no mask on a board is not no designation anywhere: these cells measure what they name on the board
+they declare, nothing wider.
+
+## Two owners of the same fact (2026-12-09)
+
+A shape to search for, not a bug to fix in bulk. Two places in the code hold a belief about the same fact - where a card
+is, which mode a Summon took - and each is correct on its own. The card misbehaves because they disagree, and the
+disagreement is invisible in either file alone.
+
+Two members, both measured:
+
+- **The True Sun God (3407), clause 1.** `custom_effects_horus.gd:83` offers the activation from the hand. The engine
+  resolves the same card with `cloc` derived from its own chain entry at `duel_port_f.gd:1633`, and for a Continuous
+  Spell that has just been placed that is `LOC_FIELD_ST`. Offer and resolution disagree about where the card is, so the
+  activation resolved through the field branch and the search never ran. Fixed by telling the two apart with the chain
+  entry (`ctx.has("chain_entry")`), not by loosening either side.
+- **Gilasaurus (1520).** `duel_port_l.gd:1424`. The engine offers two Summon modes (action 11 and mode 1) and the GY
+  revive fired on both, so a player who chose the plain Normal Summon still handed the opponent a monster. One side of
+  the code believed both modes were the special one. Fixed by asking on the mode that is not the special Summon.
+
+Why they are not the same bug: the first is a location computed twice by two owners; the second is a mode that was never
+threaded through. A name like "location bug" would have hidden the second member and "mode bug" would have hidden the
+first. What they share is the shape.
+
+The tell: when a card behaves differently under `st_native` than under the custom resolver, look for a fact the engine
+computes from its own chain entry that the card code computes from the act's arguments. That is a one-line search rather
+than a card-by-card hunt.
+
+Do not unify these on sight. Some member of this family is correct code on both sides that happens to disagree for a
+reason, and merging the two owners without the reason breaks a card that currently works.
+
+### A copy behind a gate: the same fact, one owner, a stale copy
+
+The two-owners family has a second mechanism, and the distinction decides how you fix it.
+
+- An EVENT copy: the summon animation draws its own copy of a card and never re-reads it. Fixed by a guard at the draw site (`d5b30c8e`).
+- A TABLE copy: `table.piles[p][loc]["top"]` is a COPY of engine memory, refreshed only by two readers - `_follow_piles` at `duel_presentation.gd:1762-1776` and the idle backstop at `:1828-1857` - and both skip a location while `table.inflight[p]` has it. The backstop's own comment at `:1830-1833` says it: a flight entry that stays set means both pile readers skip it forever, and the pile keeps its last image while memory and the list already have it right. Fixed by unblocking the readers (`529c4f15`), not by a draw-site guard.
+
+The tell for the second kind: memory and the list agree and only the pixels disagree. A lane that can show the table and the engine agreeing while the screen is wrong is looking at a copy behind a gate, and the fix is in the reader, not the renderer.

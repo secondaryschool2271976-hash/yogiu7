@@ -1,5 +1,5 @@
 {"scenarios":[
-{"name":"core 3046 flame lord menu","hand":[[3046],[]],"act":{"p":0,"card":3046,"loc":"hand","kind":"core_menu"}},
-{"name":"core 3071 shinato menu","hand":[[3071],[]],"act":{"p":0,"card":3071,"loc":"hand","kind":"core_menu"}},
-{"name":"core 3046 normal action0","hand":[[3046],[]],"act":{"p":0,"card":3046,"loc":"hand","kind":"core_hand_action","action":0}}
+{"record_only": true, "record_reason": "prints the Core hand-menu mask for 3046; the instrument has no query for a menu mask, so the 'Normal yes / Set no' shape its name states is recorded and never asserted", "name":"core 3046 flame lord menu","hand":[[3046],[]],"act":{"p":0,"card":3046,"loc":"hand","kind":"core_menu"}},
+{"record_only": true, "record_reason": "prints the Core hand-menu mask for 3071; the instrument has no query for a menu mask, so the 'Normal yes / Set no' shape its name states is recorded and never asserted", "name":"core 3071 shinato menu","hand":[[3071],[]],"act":{"p":0,"card":3071,"loc":"hand","kind":"core_menu"}},
+{"record_only": true, "record_reason": "drives the Core card-action handler for 3046 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name":"core 3046 normal action0","hand":[[3046],[]],"act":{"p":0,"card":3046,"loc":"hand","kind":"core_hand_action","action":0}}
 ]}

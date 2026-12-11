@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "2603 Marshmallon attacked while face-down: 1000 damage to the attacker's controller",
+   "field": [
+    [
+     {
+      "card": 2603,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2603,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "CONTROL 2603: expecting no damage (must fail)",
+   "field": [
+    [
+     {
+      "card": 2603,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2603,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "role": "control"
+  }
+ ]
+}

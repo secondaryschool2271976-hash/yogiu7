@@ -1,0 +1,55 @@
+{
+ "_note": "2932 Spell Shield Type-8 in the response window, the second card of group (b) re-measured with the state its OWN gate reads. Gate (custom_effects_traps.gd:2932): ev == chain_negate and is_spell and (targets_1_monster or the player holds a Spell). So the offered cell holds two Spells in hand; the control holds none and has no target, and must be refused. Same window step as 2944: a real chain entry at 0xa15e80, then the engine's own f552090. RESOLVED 2026-12-08: the control was INVALID, not a defect. The harness fills a declared-empty hand to six cards, so the control board held six Spells (hand_spells=6 printed by card_gate) and 2932's gate (targets_1_monster or a Spell in hand) was satisfied. 2932 is offered correctly; a real control needs a way to leave the hand empty. CONTROL REMOVED 2026-12-08: the 'no Spells in hand' control was invalid because the harness fills a declared-empty hand to six cards (card_gate printed hand_spells=6), so it measured a satisfied gate. The offered cell above stands as a real measurement; the control is not rebuilt because the harness has no way to leave a hand empty yet.",
+ "scenarios": [
+  {
+   "name": "W2932 armed, two Spells in hand, opponent Spell in the chain: offered",
+   "hand": [
+    [
+     1027,
+     1027
+    ],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5
+     },
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0,
+      "expect": true
+     }
+    ]
+   }
+  }
+ ]
+}

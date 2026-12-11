@@ -1,0 +1,149 @@
+{
+ "scenarios": [
+  {
+   "name": "T1 [xvfb] 2567 Tempest: send 81 as the cost -> 81 in GY",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2567,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2567,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2567,
+    "p0.field.1": 0,
+    "p0.grave.has:81": true
+   }
+  },
+  {
+   "name": "T2 [xvfb] same again -> must match T1",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2567,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2567,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2567,
+    "p0.field.1": 0,
+    "p0.grave.has:81": true
+   }
+  },
+  {
+   "name": "T3 [xvfb] CONTROL one fact flipped (no second card to send): cannot activate, must go red",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2567,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2567,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2567,
+    "p0.field.1": 0,
+    "p0.grave.has:81": true
+   },
+   "expect_can": false,
+   "expect_fail": true
+  },
+  {
+   "name": "T4 [xvfb] one-card board asserted the right way: no activation, nothing sent",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2567,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2567,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2567,
+    "p0.field.1": 0,
+    "p0.grave.count": 0
+   },
+   "expect_can": false
+  }
+ ]
+}

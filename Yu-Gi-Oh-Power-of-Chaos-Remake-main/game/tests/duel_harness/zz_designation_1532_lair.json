@@ -1,0 +1,247 @@
+{
+ "scenarios": [
+  {
+   "name": "1532 Skull Lair: the pick decides both the target and the banish count (GY holds 2, so Level <= 2): row 1 named = the Level 2 monster -> it dies and both GY monsters are banished",
+   "phase": 2,
+   "grave": [
+    [
+     81,
+     37
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1532,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 103,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 427,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1532,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 427,
+    "p0.grave.count": 0,
+    "p0.field.5": 1532
+   }
+  },
+  {
+   "name": "1532 Skull Lair: the pick decides both the target and the banish count (GY holds 2, so Level <= 2): same board and same row named again -> must match",
+   "phase": 2,
+   "grave": [
+    [
+     81,
+     37
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1532,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 103,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 427,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1532,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 427,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "1532 Skull Lair: the pick decides both the target and the banish count (GY holds 2, so Level <= 2): CONTROL one fact flipped (row 1 named, the cell claims the Level 1 monster died and only one was banished): must go red",
+   "phase": 2,
+   "grave": [
+    [
+     81,
+     37
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1532,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 103,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 427,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1532,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 103,
+    "p0.grave.count": 1
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1532 Skull Lair: the pick decides both the target and the banish count (GY holds 2, so Level <= 2): row 2 named = the Level 1 monster -> it dies and only one GY monster is banished",
+   "phase": 2,
+   "grave": [
+    [
+     81,
+     37
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1532,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 103,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 427,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1532,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 103,
+    "p0.grave.count": 1
+   }
+  },
+  {
+   "name": "1532 Skull Lair: the pick decides both the target and the banish count (GY holds 2, so Level <= 2): CONTROL row 2 named, the cell claims the Level 2 monster died and both were banished: must go red",
+   "phase": 2,
+   "grave": [
+    [
+     81,
+     37
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1532,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 103,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 427,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1532,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 427,
+    "p0.grave.count": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

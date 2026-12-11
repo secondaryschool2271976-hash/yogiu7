@@ -1,0 +1,49 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Ojama Match: the cost pick row 1 sends Ojama Black to the GY, the Armed Dragon search pick row 0 adds Armed Dragon LV3, and the send leaves Ojama Green in hand (the Normal Summon prompt is ENGINE-ANSWERED - see note)",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999,
+     3178
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3177,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {}
+   },
+   "list_picks": [
+    1,
+    0
+   ],
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "expect": {
+    "p0.grave.has:3178": true,
+    "p0.grave.has:3181": true,
+    "p0.field.0": 3177,
+    "p0.hand.has:2510": true,
+    "p0.hand.has:2999": true,
+    "p0.hand.has:2511": false
+   },
+   "note": "Row order in both pickers was established by two calibration runs on this exact board, not assumed: list_picks 0,0 sent Ojama Green 2999 to the GY and added Armed Dragon LV3 2510, list_picks 1,1 sent Ojama Black 3178 and added LV5 2511. Both windows print their options in the log. Ojama Black 3178 is DECLARED IN HAND, not left in deck_top: on the calibration board it was drawn into the opening hand by the first deck_top slot, and a deck_top entry whose card has already been drawn raises the harness guard 'card N is not in the deck of engine p0' - the board was fixed, the guard was not waived. The summon is answered by answers 1, which summons Ojama Yellow 3177 to zone 0; answers 0 and 2 both leave the field empty, so the answer value does not index the dialog's rows and no assert here rests on which row it means - the cell asserts what the board shows after the answer it declares. THE SUMMON IS NOT CLAIMED BY THIS CELL, and the name says so as of 2026-12-10: the trailer prints `!! AUTO-ANSWERED PROMPT (dlg): 'Choose the monster to Normal Summon'` and counts auto_answered=1, so the engine answered that picker itself and the monster on the field is its default, not a player's choice. This file was cited as proof of the summon; it is proof of the two searches and the send, and nothing more. The player-choice version is zz_3181_match_summon_choice.json, and zz_3181_match_summon_control.json is the same board with the default answered on purpose. Expectation and assertions are unchanged. Two further facts from the lane that relabelled this cell, kept because they are what a reader needs before trusting any number here: the summon is answered by `answers` 1, which summons Ojama Yellow 3177 to zone 0, and answers 0 and 2 both leave the field empty, so the answer value does not index the dialog's rows and no assert here rests on which row it means. And a declared pick for that window would make the summon the player's, but the row order of that monster list on this board is not calibrated here, so the summon stays unclaimed rather than asserted blind."
+  }
+ ]
+}

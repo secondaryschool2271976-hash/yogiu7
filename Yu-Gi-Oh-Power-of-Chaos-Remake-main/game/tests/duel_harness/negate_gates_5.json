@@ -1,0 +1,208 @@
+{
+ "scenarios": [
+  {
+   "name": "2798 Trap of Board Eraser: effect damage incoming at us -> the opponent discards, and the negate flag is set",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2798,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2798,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 2000,
+     "target_link": -1
+    },
+    "drive": 300
+   },
+   "expect": {
+    "p1.hand.count": 4
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 2798: the effect damage is aimed at the opponent -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2798,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2798,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 1,
+     "amount": 2000,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "2875 Barrel Behind the Door: effect damage incoming at us -> gate accepts (its whole effect is a flag; nothing on the board moves)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2875,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2875,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 2000,
+     "target_link": -1
+    }
+   },
+   "expect_can": true,
+   "skip_resolve": true
+  },
+  {
+   "name": "ALREADY-WORKING 2875: the effect damage is aimed at the opponent -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2875,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2875,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 1,
+     "amount": 2000,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "2926 Jar Robber: the chain negates Pot of Greed -> we draw 1 (the negation needs a real chain entry, see the note)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2926,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "clear_hand": 0,
+   "act": {
+    "p": 0,
+    "card": 2926,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "target_card_id": 1010,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 2926: the negated Spell is not Pot of Greed -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2926,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2926,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "target_card_id": 2000,
+     "target_link": -1,
+     "chain_p": 1,
+     "other": 1
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  }
+ ]
+}

@@ -1,0 +1,111 @@
+{
+ "scenarios": [
+  {
+   "name": "2539 Cyber End Dragon the Decisive Strike Dragon: Fusion Summon from 3 Machines with 2100+ ATK",
+   "note": "Text: 3 Machine monsters with 2100 or more ATK. Must be Fusion Summoned. (1) If this card is Fusion Summoned using only LIGHT monsters: You can pay 4000 LP; add 1 Limiter Removal from your Deck to your hand. You can only use this effect once per turn. Hand: Polymerization 1003 plus the three Machines in the pool with 2100+ ATK, Cyber Dragon 2531 (LIGHT), Toon Cyber Dragon 2668 (LIGHT) and Malefic Cyber End Dragon 2602 (DARK). The Fusion Summon is the claim here; the LIGHT-only clause is false in this hand because 2602 is DARK, so no LP is paid and nothing is added.",
+   "hand": [
+    [
+     1003,
+     2531,
+     2668,
+     2602
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2539
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 80,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2539
+   },
+   "list_close_capture": true
+  },
+  {
+   "name": "PROBE 2539: can a fixture hold the same card id twice as two separate materials",
+   "note": "Diagnostic for the LIGHT-only clause: three LIGHT Machines with 2100+ ATK exist in the pool only as two ids (2531 and 2668), so testing the pay-4000 branch needs two copies of one card. A repeated id in a hand has been treated as one card by the loader before, so this cell asks the question directly: if it fuses, duplicates are separate cards and the LIGHT-only branch is testable; if it does not, that branch cannot be measured on this pool and that is a fixture limit to record, not a card failure.",
+   "hand": [
+    [
+     1003,
+     2531,
+     2531,
+     2668
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2539
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2539
+   },
+   "list_close_capture": true
+  }
+ ]
+}

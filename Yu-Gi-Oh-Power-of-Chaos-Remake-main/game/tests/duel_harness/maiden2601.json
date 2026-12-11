@@ -1,0 +1,447 @@
+{
+ "scenarios": [
+  {
+   "name": "MM1 1411 attacks Maiden 2601: Maiden must survive",
+   "field": [
+    [
+     {
+      "card": 1411,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2601,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1411,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 110,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.field.0": 2601
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    },
+    {
+     "p": 1,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "MM2 same: attacker must survive too ('neither can be destroyed')",
+   "field": [
+    [
+     {
+      "card": 1411,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2601,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1411,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 110,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p0.field.0": 1411
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    },
+    {
+     "p": 1,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "MM3 liveness control: 1411 attacks 7@800 -> 7 destroyed (field empty)",
+   "field": [
+    [
+     {
+      "card": 1411,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1411,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 110,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    },
+    {
+     "p": 1,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "MM4 false control: Maiden destroyed expected 0 (must FAIL if Maiden survives)",
+   "field": [
+    [
+     {
+      "card": 1411,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2601,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1411,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 110,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect_fail": true,
+   "expect": {
+    "p1.field.0": 0
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    },
+    {
+     "p": 1,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "MM5 Maiden attacks 7@800: neither destroyed",
+   "field": [
+    [
+     {
+      "card": 2601,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2601,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 110,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.field.0": 7
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    },
+    {
+     "p": 1,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "MM6 weaker attacker 7@800 into Maiden: attacker must survive",
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2601,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 110,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p0.field.0": 7
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    },
+    {
+     "p": 1,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "MM7 false control: expect attacker gone (must FAIL if it survives)",
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2601,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 110,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.field.0": 0
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    },
+    {
+     "p": 1,
+     "z": 0
+    }
+   ]
+  }
+ ]
+}

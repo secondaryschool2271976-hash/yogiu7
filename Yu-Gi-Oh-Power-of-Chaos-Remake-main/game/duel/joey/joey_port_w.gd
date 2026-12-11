@@ -44,7 +44,7 @@ func f59ff50(a: int, b: int, c: int) -> int:
 		for gi in range(gy_cnt):
 			var g_idx: int = CustomDuelOps.pile_idx(self, b & 1, CustomDuelOps.LOC_GRAVE, gi)
 			var g_cid: int = cards.id_of(g_idx) & 0xffff
-			if g_cid in [2507, 2625, 2650, 2653, 2658, 3138, 3139] and CustomCardEffects.can_activate(self, b & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
+			if g_cid in [2507, 2625, 2650, 2653, 2658, 3138, 3139, 3181, 3401, 3402, 3403, 3404, 3405, 3504] and CustomCardEffects.can_activate(self, b & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
 				CustomDuelOps.note_activation(self, b & 1, g_cid)
 				CustomCardEffects.resolve_chain_link(self, b & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi})
 				_jw_clear_window()
@@ -61,7 +61,7 @@ func f59ff90(_unused: int, p: int, kind: int) -> int:
 		for gi in range(gy_cnt):
 			var g_idx: int = CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_GRAVE, gi)
 			var g_cid: int = cards.id_of(g_idx) & 0xffff
-			if g_cid in [2507, 2625, 2650, 2653, 2658, 3138, 3139] and CustomCardEffects.can_activate(self, p & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
+			if g_cid in [2507, 2625, 2650, 2653, 2658, 3138, 3139, 3181, 3401, 3402, 3403, 3404, 3405, 3504] and CustomCardEffects.can_activate(self, p & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
 				return (g_idx & 0xffff) | ((p & 1) << 31) | 0x5f0000
 	for i in range(_s32(m.u32(0x5efa64))):
 		var at := 0x5efa44 + i * 6
@@ -173,7 +173,13 @@ func f5b8c60() -> int:
 			if m.u8(0xa57809) != 1:
 				return 0
 			if m.u16(0xa558b4) != 0:
-				f5b9170((m.u16(0xa5780a) & 0xff00) << 7 | 0x40, 1, 0, 0)
+				if get("network_transport") != null:
+					# Online: the LP-0 command is not mirrored to the rival and left both sides
+					# waiting on each other. Ask the duel scene for a real forfeit instead.
+					if p == (m.u32(JoeyMem.MODE) & 1):
+						set("surrender_requested", true)
+				else:
+					f5b9170((m.u16(0xa5780a) & 0xff00) << 7 | 0x40, 1, 0, 0)
 		10:
 			f59df40(1, 1, 0)
 			return 0

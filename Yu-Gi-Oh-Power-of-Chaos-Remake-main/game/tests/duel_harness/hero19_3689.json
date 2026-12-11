@@ -1,0 +1,19 @@
+{
+ "scenarios": [
+  {
+   "name": "3689 Destiny HERO - Defender: during the opponent's Standby Phase, while it is face-up in Defense, the opponent draws 1 (route: on_standby_tick), pinned by card id",
+   "field": [[{"card": 3689, "zone": 0, "c": 1}], []],
+   "deck_top": [[2555], [1003]],
+   "act": {"p": 1, "kind": "standby_tick", "turn_p": 1, "z": 0},
+   "expect": {"p1.hand.has:1003": true, "p1.deck.has:1003": false}
+  },
+  {
+   "name": "3689 RED-BEFORE (expect_fail): the same Standby Phase with Defender face-up in ATTACK, so the opponent draws nothing",
+   "field": [[{"card": 3689, "zone": 0, "c": 0}], []],
+   "deck_top": [[2555], [1003]],
+   "act": {"p": 1, "kind": "standby_tick", "turn_p": 1, "z": 0},
+   "expect": {"p1.hand.has:1003": true},
+   "expect_fail": true
+  }
+ ]
+}

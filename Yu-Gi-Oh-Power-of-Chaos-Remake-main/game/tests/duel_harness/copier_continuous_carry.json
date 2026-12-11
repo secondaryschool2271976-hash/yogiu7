@@ -1,0 +1,309 @@
+{
+ "_note": "Does a copier carry a CONTINUOUS clause once the two id-keyed on_continuous_enforce passes resolve the copied id? Same fixture run before and after the change.",
+ "scenarios": [
+  {
+   "name": "C2554-A pass1: a Panther copying 2554 survives battle (2554 clause 2 via on_continuous_enforce)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2554
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:3243": true,
+    "p1.isnamed.0.Egyptian_Boss_Slime": true
+   },
+   "note": "on_continuous_enforce (custom_effects_monsters_1.gd:3019) writes indest_battle for 2554 at :3096 from the RAW zone id, so before the fix the copier never receives it and this attack destroys the Panther (the pre-fix run of this same fixture measured exactly that: P1 8000->4500, 3243 gone). After the pass resolves the id through copied_effect_cid, the Panther cannot be destroyed by battle: it stays, the damage still lands (4500 into 1000). The binding is staged and its liveness is asserted with isnamed."
+  },
+  {
+   "name": "C2554-B pass1 CONTROL: the same board with no binding - the Panther is destroyed",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:3243": false,
+    "p1.isnamed.0.Egyptian_Boss_Slime": false
+   },
+   "note": "The control that proves the change did not make every copier immune: same board, no binding, same click. The Panther is destroyed, P1 8000->4500. It must read this way BOTH before and after the fix."
+  },
+  {
+   "name": "C3148-A pass2: a Panther copying 3148 Phoenix Enforcer survives battle (via on_continuous_enforce M2)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 3148
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:3243": true
+   },
+   "note": "The second pass, CustomEffectsMonsters2.on_continuous_enforce (custom_effects_monsters_2.gd:4908), writes the same kind of grant for 3148 Elemental HERO Phoenix Enforcer at :5019 ('cannot be destroyed by battle'). Same board, same staged-binding shape, different pass - so a change to one pass cannot carry the other."
+  },
+  {
+   "name": "C3148-B pass2 CONTROL: no binding - the Panther is destroyed",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:3243": false
+   },
+   "note": "Control for the second pass: no binding, the Panther is destroyed by the same attack."
+  },
+  {
+   "name": "C2554-SD Skill Drain: the copied clause is suppressed with Skill Drain face-up",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2554
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:3243": false
+   },
+   "note": "Skill Drain control: copied_effect_cid returns the RAW id while Skill Drain is up (CustomLegendary._suppressed), so the pass must fall back and the Panther must still die. Without this cell the fix could pass by making copiers immune to everything."
+  }
+ ]
+}

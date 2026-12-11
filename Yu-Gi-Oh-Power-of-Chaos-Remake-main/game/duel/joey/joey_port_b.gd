@@ -153,6 +153,8 @@ func f569d90(p: int, face_up: int, no_bit0: int) -> int:
 ## de jugador de p (zona 11) hacia una carta 0x528 activa que apunte a z, ni una marca 0x40 de
 ## la lista de +0xc88 (contador en +0xc) de cualquier jugador para (p, z).
 func f569e10(p: int, z: int) -> int:
+	if CustomOjama.zone_locked(self, p, z): # Ojama King / Ojama Knight
+		return 0
 	var player := JoeyMem.pl(p)
 	var i := 0
 	while i < m.u16(player + 0x64e):
@@ -227,7 +229,7 @@ func f56a030(p: int) -> int:
 ## Joey FUN_0056a0d0: 56a140 salvo para los ids 0x781-0x782.
 func f56a0d0(who: int, p: int, z: int) -> int:
 	var card_id := effect_card_id(m.u16(_jb_za(p, z)) & 0xfff) & 0xffff
-	if card_id >= 0x781 and card_id <= 0x782:
+	if (card_id >= 0x781 and card_id <= 0x782) or card_id == 0x784: # 0x784 = Ojama Token
 		return 0
 	return f56a140(who, p, z)
 

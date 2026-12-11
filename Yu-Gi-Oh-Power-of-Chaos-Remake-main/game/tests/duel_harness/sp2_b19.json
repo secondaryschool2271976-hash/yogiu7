@@ -1,0 +1,118 @@
+{
+ "scenarios": [
+  {
+   "name": "1160 Premature Burial: pay 800 LP, Special Summon 40 from the GY in ATK position and equip it",
+   "hand": [
+    [
+     1160
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     40
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1160,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1160
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7200,
+    "p0.field.0": 40
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1550 Dragonic Attack on the Warrior 40: +500 ATK (and it is treated as Dragon-Type)",
+   "hand": [
+    [
+     1550
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1550,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1550
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

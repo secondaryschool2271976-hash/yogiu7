@@ -7,13 +7,37 @@ extends Node2D
 signal changed
 signal exit_requested
 signal update_requested
-signal card_code_requested
 signal github_repo_requested
 var update_available := false
+## Lo que el pie reserva abajo (release_footer.bottom_offset). El boton de actualizaciones se
+## queda por encima de la fila de enlaces en vez de taparla.
+var footer_reserve := 0.0
+## Banda que el selector reserva para su dock de primera ejecucion: el boton de
+## actualizaciones no baja nunca de su borde superior.
+var dock_reserve_top := 0.0
+## Si es > 0, la pantalla que manda coloca el boton de actualizaciones en su propia fila con el
+## borde de arriba en ese y, pegado a la derecha. Lo usa la pantalla del telefono: en su banda de
+## abajo no cabe (entre la fila de logos y el pie quedan 98 px y la pila pide 130), y ahi el boton
+## es una accion secundaria que va con el resto del cromo, no en la banda de juego.
+var check_top := 0.0
+## Apaga el boton del todo. Lo usa la pantalla del telefono por debajo de 480 px de alto: ahi la
+## barra mide 62, el titulo dibujado llega a 96 y el subtitulo a 100, y la primera fila del dock
+## empieza en 128, asi que no queda ninguna fila libre para el boton. Una accion secundaria que no
+## esta se lee mejor que un recuadro encima del titulo.
+var check_hidden := false
+## True while the online hub (or any of its panels) is showing. The check button is drawn at a fixed
+## top band on Android (launcher_android.gd:282, CHECK_TOP = 58) that overlaps the hub's first tab
+## row, and this control's _input runs before the hub's, so without this flag a tab press in that
+## band also opened the version dialog. The check belongs to the main screen only.
+var hub_open := false
 
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 const _CardBackArt = preload("res://core/card_back_art.gd")
 const RADIUS := 23.0
+## Boton de texto de actualizaciones, en el grupo de abajo a la derecha.
+const CHECK_FONT_SIZE := 16
+const CHECK_PAD_X := 16.0
+const CHECK_HEIGHT := 34.0
 const MARGIN := 18.0
 const ICON_SIZE := 21.0
 const GOLD := DialogTheme.GOLD
@@ -25,11 +49,25 @@ const OUTLINE := DialogTheme.OUTLINE
 const CYAN := DialogTheme.CYAN
 const CYAN_SOFT := DialogTheme.CYAN_SOFT
 const PANEL_SIZE := Vector2(560, 588)
+const PANEL_MARGIN := 12.0      # aire entre el panel y el borde del lienzo cuando no cabe entero
+const PANEL_INSET := 4.0        # aire entre las filas y el borde interior del panel
 const ROW_TOP := 82.0             # primera fila bajo la cabecera del panel
 const ROW_PITCH := 43.0
-const CONTROL_X := 224.0          # columna de valores, alineada en todas las filas
-const KEY_STEP := 0.05
-const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back"]
+const CONTROL_X := 240.0          # columna de valores, alineada en todas las filas
+const PILL_H := 29.0              # alto del control de una fila
+const FOOTER_ROOM := 40.0         # pie del panel bajo la ultima fila: filete y linea de estado
+const ROW_AIR := 10.0             # aire minimo entre la ultima fila y el filete del pie
+const ROW_GAP := 6.0              # el rectangulo de una fila es este tanto mas bajo que el paso
+const KEY_STEP := 0.01            # one percent per key press (ui_left / ui_right)
+const SLIDERS := 3                # row 0 = music, row 1 = voices, row 2 = effects; selectors start after them
+## Aire extra bajo la fila del modo para su linea de aviso. Medido, no supuesto: a 16 px la linea
+## mide 19 px de alto (ascenso 15, descenso 4) y se dibuja centrada 10 px bajo el rectangulo de la
+## fila, asi que ocupa 19.5 de los 30 que dejan este valor mas ROW_GAP. El suelo es ese 19.5: mas
+## abajo la linea choca con la fila siguiente, y por arriba ya queda a 0.5 px del rectangulo. El ancho
+## a 16 px es 292 arabe, 460 espanol, 374 ingles, contra 476 de panel en un lienzo de 540.
+const ASPECT_HINT_PITCH := 24.0
+const SLIDER_KEYS := ["slider", "voice_slider", "sfx_slider"]
+const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const TOOLTIP_DELAY := 0.45
 
@@ -43,8 +81,13 @@ const SVG_EXIT := SVG_HEAD + "<path d='M18.36 6.64a9 9 0 1 1-12.73 0'/><line x1=
 const SVG_UPDATE := SVG_HEAD + "<path d='M20 7a9 9 0 1 0 1 9'/><polyline points='20 2 20 8 14 8'/></svg>"
 const SVG_CLOUD := SVG_HEAD + "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/><polyline points='10 13 12 11 14 13'/><line x1='12' y1='11' x2='12' y2='16'/></svg>"
 
-const DEFAULT_VOLUME := 0.5
-var volume := DEFAULT_VOLUME
+## Out of the box the music sits at 70%, the same default Audio.load_saved_volumes() applies, so the
+## slider shows what the bus is doing on a fresh install. The slider still reaches 100%.
+const DEFAULT_VOLUME := 0.7
+var volume := DEFAULT_VOLUME      # music, 0..1
+var voice_volume := 1.0           # character voices, 0..1
+var sfx_volume := 1.0             # effects: everything that is not music or a voice, 0..1
+var _drag_row := -1               # slider being dragged, -1 when none
 var muted := false
 var pointer_mode := "menu"
 var panel_open := false
@@ -52,7 +95,8 @@ var panel_open := false
 var _icons := {}             # nombre -> {tex, offset} (offset = centrado optico medido)
 var _hover := ""             # "sound", "settings", "close", "slider", "mute"
 var _dragging := false
-var _focused_row := 0
+var _focused_row := -1            # -1 = ninguna fila elegida: el panel se abre sin anillo en
+                                  # ninguna fila; el primer movimiento de navegacion elige una
 var _time := 0.0
 var _tip_key := ""
 var _tip_point := Vector2.ZERO
@@ -125,6 +169,11 @@ func _ready() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
 	volume = clampf(float(config.get_value("launcher", "music_volume", saved.get("music_volume", DEFAULT_VOLUME))), 0.0, 1.0)
+	voice_volume = clampf(float(config.get_value("launcher", "voice_volume", saved.get("voice_volume", 1.0))), 0.0, 1.0)
+	sfx_volume = clampf(float(config.get_value("launcher", "sfx_volume", saved.get("sfx_volume", 1.0))), 0.0, 1.0)
+	Audio.set_music_percent(roundi(volume * 100.0))
+	Audio.set_voice_percent(roundi(voice_volume * 100.0))
+	Audio.set_sfx_percent(roundi(sfx_volume * 100.0))
 	muted = bool(config.get_value("launcher", "music_muted", saved.get("music_muted", false)))
 	pointer_mode = "menu"
 	for pair in [["sound", SVG_SOUND], ["muted", SVG_MUTED], ["gear", SVG_GEAR],
@@ -135,7 +184,7 @@ func _ready() -> void:
 
 ## Volumen efectivo de la musica (0..1).
 func level() -> float:
-	return 0.0 if muted else volume
+	return 0.0 if muted else Audio.percent_to_amplitude(roundi(volume * 100.0))
 
 
 func _process(delta: float) -> void:
@@ -164,25 +213,124 @@ func _cloud_center() -> Vector2:
 	return _exit_center() - Vector2(RADIUS * 2.0 + 14.0, 0)
 
 
-func _update_center() -> Vector2:
-	return _cloud_center() - Vector2(RADIUS * 2.0 + 14.0, 0)
+## Etiqueta del boton en el idioma del menu.
+func _check_label() -> String:
+	return _tr("التحقق من وجود تحديثات", "Buscar actualizaciones", "Check for updates")
+
+
+## Caja del boton: encima del icono de sincronizacion, alineada al borde derecho del grupo.
+## El ancho sale del texto medido, asi que la etiqueta nunca se recorta.
+func _check_rect() -> Rect2:
+	if check_hidden or hub_open:
+		return Rect2()
+	var label_w := _font.get_string_size(_check_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_FONT_SIZE).x
+	var width := label_w + CHECK_PAD_X * 2.0
+	var right := _exit_center().x + RADIUS
+	if check_top > 0.0:
+		return Rect2(Vector2(right - width, check_top), Vector2(width, CHECK_HEIGHT))
+	var bottom := _cloud_center().y - RADIUS - 8.0
+	# El pie sube bottom_offset y su fila de enlaces ocupa 50 px sobre eso: a 800x600 la fila
+	# llega hasta la derecha y el boton la tapaba ("حقوق النشر" quedaba medio detras). El boton
+	# no baja nunca del borde superior de esa fila.
+	if footer_reserve > 0.0:
+		bottom = minf(bottom, _screen().y - footer_reserve - 50.0 - 6.0)
+	if dock_reserve_top > 0.0:
+		bottom = minf(bottom, dock_reserve_top - 8.0)
+	return Rect2(Vector2(right - width, bottom - CHECK_HEIGHT), Vector2(width, CHECK_HEIGHT))
+
+
+## Mismo lenguaje que los botones del menu; dorado cuando el actualizador sabe de una version nueva.
+func _draw_check_updates() -> void:
+	if check_hidden or hub_open or panel_open or _dialog_visible():
+		return
+	var box := _check_rect()
+	var hot := _hover == "update"
+	var fill := DialogTheme.SURFACE_HOVER if hot else DialogTheme.SURFACE
+	var border := GOLD if (hot or update_available) else Color(CYAN, 0.52)
+	_round_rect(box, fill, 8, border)
+	var label := _check_label()
+	var baseline := Vector2(box.position.x, box.get_center().y + _baseline(CHECK_FONT_SIZE))
+	draw_string_outline(_font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x,
+			CHECK_FONT_SIZE, 4, Color(0, 0, 0, 0.7))
+	draw_string(_font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x,
+			CHECK_FONT_SIZE, GOLD_LIGHT)
 
 
 func _settings_center() -> Vector2:
 	return Vector2(MARGIN + RADIUS, _screen().y - MARGIN - RADIUS)
 
 
+## Alto del panel segun su contenido: una fila menos que antes (el codigo de carta se canjea desde
+## el boton de la pantalla principal), mas la fila de revertir cuando existe copia, mas la linea de
+## aviso del modo. El pie (separador y nota de traducciones) cuelga del borde inferior del panel, asi
+## que al crecer el panel el pie baja con el y no puede chocar con la ultima fila.
+func _panel_content_height() -> float:
+	return _row_top() + float(_last_row()) * _base_pitch() + (_base_pitch() - ROW_GAP) \
+			+ ASPECT_HINT_PITCH + _panel_air() + FOOTER_ROOM
+
+
+## Aire entre la ultima fila y el pie. Sale del paso de fila (19 con 31, 18 con 30), que es lo que el
+## panel ya media: los dos numeros fijos que habia aqui (560 y 549) escondian el pie y el relleno
+## dentro del alto como si fueran filas.
+func _panel_air() -> float:
+	return _base_pitch() - 12.0
+
+
+## Alto maximo que cabe en el lienzo; si el contenido lo supera, solo entonces se aprieta el paso de fila.
+func _panel_max_height() -> float:
+	return _screen().y - 4.0
+
+
+## Ancho del panel: su tamano nominal, salvo que el lienzo sea mas estrecho, y entonces el ancho del
+## lienzo menos un margen por lado. Con 560 fijos sobre un lienzo de 548 el marco se salia por los dos
+## bordes y el panel parecia correr de canto a canto sin marco; el marco es lo que lo separa del fondo.
 func _panel_rect() -> Rect2:
-	var panel_size := Vector2(560, 590) if _mobile_controls() else Vector2(560, 580)
+	var width := minf(PANEL_SIZE.x, _screen().x - PANEL_MARGIN * 2.0)
+	var panel_size := Vector2(width, minf(_panel_content_height(), _panel_max_height()))
 	return Rect2((_screen() - panel_size) / 2.0, panel_size)
 
 
 func _row_top() -> float:
-	return 62.0 if _mobile_controls() else 66.0
+	return 58.0 if _mobile_controls() else 62.0
 
 
+## Paso de fila con el que se dibuja el panel cuando cabe entero.
+func _base_pitch() -> float:
+	return 30.0 if _mobile_controls() else 31.0
+
+
+## Paso de fila. `over` se mide contra el alto que el panel acaba teniendo y contra las filas que se
+## dibujan, no contra el contenido nominal: el nominal cuenta el pie y el relleno como si fueran
+## filas, asi que en un lienzo de 600 de alto apretaba el paso sin que hiciera falta. El pie se ancla
+## al borde del panel, de modo que cuando el lienzo lo recorta sube hasta tocar la ultima fila; por
+## eso se descuenta ROW_AIR antes de repartir el sobrante entre las filas.
 func _row_pitch() -> float:
-	return 34.0 if _mobile_controls() else 36.0
+	var base := _base_pitch()
+	var room := minf(_panel_content_height(), _panel_max_height()) - FOOTER_ROOM
+	var over := _rows_bottom_at_base() + ROW_AIR - room
+	if over <= 0.0:
+		return base
+	return base - over / float(_last_row() + 1)
+
+
+## Borde inferior de la ultima fila si el paso fuera el base.
+func _rows_bottom_at_base() -> float:
+	return _row_top() + float(_last_row()) * _base_pitch() + ASPECT_HINT_PITCH + (_base_pitch() - ROW_GAP)
+
+
+## Primer movimiento de navegacion: elige la primera fila (abajo) o la ultima (arriba). A partir de
+## ahi envuelve como siempre.
+func _step_focus(step: int) -> void:
+	if _focused_row < 0:
+		_focused_row = 0 if step > 0 else _last_row()
+	else:
+		_focused_row = wrapi(_focused_row + step, 0, _last_row() + 1)
+
+
+## Anillo de la fila elegida: el dibujo y la celda de prueba preguntan lo mismo, para que la celda no
+## pueda pasar mirando otra cosa que lo que se pinta.
+func _row_ringed(row: int) -> bool:
+	return _focused_row == row
 
 
 func _mobile_controls() -> bool:
@@ -190,36 +338,53 @@ func _mobile_controls() -> bool:
 
 
 func _mode_rect(mode: String) -> Rect2:
-	return _control_rect(OPTION_KEYS.size() + 1) if mode == "menu" else Rect2()
+	return _control_rect(OPTION_KEYS.size() + SLIDERS) if mode == "menu" else Rect2()
 
 
 func _reset_row() -> int:
-	return (OPTION_KEYS.size() + 2) if _mobile_controls() else (OPTION_KEYS.size() + 1)
+	return (OPTION_KEYS.size() + SLIDERS + 1) if _mobile_controls() else (OPTION_KEYS.size() + SLIDERS)
 
 
 func _backup_row() -> int:
 	return _reset_row() + 1
 
 
-func _code_row() -> int:
-	return _reset_row() + 2
+## La fila de revertir solo existe si hay copia de la coleccion anterior al codigo de
+## desbloqueo. El codigo de carta ya no tiene fila: se canjea desde el boton de la pantalla
+## principal, que abre el mismo dialogo.
+func _has_revert_row() -> bool:
+	return SaveData.has_unlock_snapshot()
+
+
+func _revert_row() -> int:
+	return _backup_row() + 1
+
+
+## Ultima fila que el panel dibuja hoy: la navegacion y el paso de fila terminan aqui.
+func _last_row() -> int:
+	return _revert_row() if _has_revert_row() else _backup_row()
 
 
 func _repo_row() -> int:
-	return _reset_row() + 3
+	return _last_row() + 1
 
 
-## Fila Codigo de carta: canjear; a un lado, pequeno, el boton para revertir el
-## desbloqueo por codigo, solo si hay copia de la coleccion anterior. No cambia el
-## resto del panel: reparte la misma fila, como Partida/Importar .pck.
-func _code_rect(choice: String) -> Rect2:
-	var box := _control_rect(_code_row())
-	if not SaveData.has_unlock_snapshot():
-		return box if choice == "card_code" else Rect2()
-	var width := mini(96, int(box.size.x * 0.3))
-	if choice == "revert":
-		return Rect2(box.end.x - width, box.position.y, width, box.size.y)
-	return Rect2(box.position, Vector2(box.size.x - width - 6.0, box.size.y))
+## Fila Revertir: el control ocupa toda la columna de valores, la misma forma que la fila Reset de
+## arriba, asi que la fila se lee como rotulo a la izquierda y un solo objeto a la derecha.
+##
+## 1.4.1 dibujaba aqui una pastilla del 42% del ancho (suelo 120 px) con la etiqueta centrada y sin
+## recorte. Cabia la etiqueta arabe (107 px en 119) y no cabia la espanola (134) ni la inglesa (147):
+## las palabras se salian por los dos extremos redondeados y la pastilla desaparecia detras de ellas,
+## con lo que la fila se leia como una sola linea de texto. Un porcentaje que hoy encaja hay que
+## reajustarlo el dia que entre otra lengua; el ancho de la columna no.
+##
+## Caja del boton Revertir. Vacia cuando la fila no existe: la fila solo se dibuja si hay una
+## instantanea de desbloqueo, y una caja valida sin fila es justo la que acaba en un dibujo fantasma
+## el dia que alguien recorra las filas en vez de preguntar por _has_revert_row().
+func _revert_rect() -> Rect2:
+	if not _has_revert_row():
+		return Rect2()
+	return _control_rect(_revert_row())
 
 
 ## Recursos por paquete .pck: Importar .pck sustituye el paquete (p. ej. para añadir Kaiba).
@@ -257,34 +422,44 @@ func _close_center() -> Vector2:
 
 
 ## Fila completa del panel: 0 = musica, 1..5 = selectores.
+## El marco va fuera del panel y el relleno dentro, asi que el relleno es lo que se aprieta cuando el
+## lienzo es estrecho: 18/14 px de relleno dejaban la columna de valores en 268 px sobre un lienzo de
+## 548 y el valor mas largo del panel ("Modern (Arab Duelists)") tocaba sus chevrones. Con 4 px la
+## columna vuelve a 292 sin mover el marco ni la columna de rotulos, que en espanol ya va justa.
+## El rectangulo de la fila es mas bajo que el paso (ROW_GAP), y la pastilla de 29 es mas alta que el,
+## asi que sobresale media diferencia por arriba y por abajo: por eso el aire del pie se mide desde la
+## pastilla y no desde el rectangulo.
 func _row_rect(row: int) -> Rect2:
 	var r := _panel_rect()
 	var pitch := _row_pitch()
-	return Rect2(r.position.x + 18, r.position.y + _row_top() + row * pitch, r.size.x - 36, pitch - 6)
+	var extra := ASPECT_HINT_PITCH if row > SLIDERS else 0.0
+	return Rect2(r.position.x + PANEL_INSET, r.position.y + _row_top() + row * pitch + extra,
+			r.size.x - PANEL_INSET * 2.0, pitch - ROW_GAP)
 
 
 ## Caja de valor de una fila, con la misma columna y anchura para musica y selectores.
 func _control_rect(row: int) -> Rect2:
 	var line := _row_rect(row)
-	var x := _panel_rect().position.x + CONTROL_X
-	return Rect2(x, line.get_center().y - 14.5, line.end.x - 14 - x, 29)
+	var x := _panel_rect().position.x + _control_x()
+	# El alto se capa al paso: si el paso baja de 29 dos pastillas seguidas se solapan (28.875 en el
+	# movil a 540 daba -0.125). A paso base devuelve 29 y no cambia nada.
+	var h := minf(PILL_H, _row_pitch() - 1.0)
+	return Rect2(x, line.get_center().y - h / 2.0, line.end.x - PANEL_INSET - x, h)
 
 
-func _slider_rect() -> Rect2:
-	var box := _control_rect(0)
+func _slider_rect(row := 0) -> Rect2:
+	var box := _control_rect(row)
 	return Rect2(box.position.x + 14, box.get_center().y - 4, box.size.x - 86, 8)
 
 
 func _option_rect(row: int) -> Rect2:
-	return _control_rect(row + 1)
+	return _control_rect(row + SLIDERS)
 
 
 func _hit(pos: Vector2) -> String:
 	if panel_open:
-		if _code_rect("revert").has_point(pos):
+		if _has_revert_row() and _revert_rect().has_point(pos):
 			return "revert_unlock"
-		if _code_rect("card_code").has_point(pos):
-			return "card_code"
 		for choice in ["export_save", "import_save", "import_ydc", "export_ydc"]:
 			if _backup_rect(choice).has_point(pos):
 				return choice
@@ -297,6 +472,10 @@ func _hit(pos: Vector2) -> String:
 			return "close"
 		if _slider_rect().grow_individual(8, 12, 8, 12).has_point(pos):
 			return "slider"
+		if _slider_rect(1).grow_individual(8, 12, 8, 12).has_point(pos):
+			return "voice_slider"
+		if _slider_rect(2).grow_individual(8, 12, 8, 12).has_point(pos):
+			return "sfx_slider"
 		for row in OPTION_KEYS.size():
 			if _option_rect(row).has_point(pos):
 				return OPTION_KEYS[row]
@@ -309,7 +488,7 @@ func _hit(pos: Vector2) -> String:
 		return "exit"
 	if pos.distance_to(_cloud_center()) <= RADIUS:
 		return "cloud"
-	if update_available and pos.distance_to(_update_center()) <= RADIUS:
+	if _check_rect().has_point(pos):
 		return "update"
 	return ""
 
@@ -334,7 +513,7 @@ func _input(event: InputEvent) -> void:
 		else:
 			_clear_tooltip()
 		if _dragging:
-			_set_volume_from(local_pos.x)
+			_set_volume_from(local_pos.x, _drag_row)
 		if panel_open or _hover != "":
 			get_viewport().set_input_as_handled()
 		return
@@ -381,26 +560,23 @@ func _input(event: InputEvent) -> void:
 				_focused_row = _backup_row()
 				_backup_choice = "export_ydc"
 				open_ydc_export()
-			"card_code":
-				_focused_row = _code_row()
-				_open_panel(false)
-				card_code_requested.emit()
 			"revert_unlock":
-				_focused_row = _code_row()
+				_focused_row = _revert_row()
 				_request_revert()
 			"menu":
 				pointer_mode = "menu"
-				_focused_row = OPTION_KEYS.size() + 1
+				_focused_row = OPTION_KEYS.size() + SLIDERS
 				_save_pointer_mode()
 			"close", "outside":
 				_open_panel(false)
-			"slider":
-				_focused_row = 0
+			"slider", "voice_slider", "sfx_slider":
+				_drag_row = SLIDER_KEYS.find(_hit(local_pos))
+				_focused_row = _drag_row
 				_dragging = true
-				_set_volume_from(local_pos.x)
-			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back":
-				_focused_row = OPTION_KEYS.find(_hit(local_pos)) + 1
-				_cycle_option(_focused_row - 1, 1)
+				_set_volume_from(local_pos.x, _drag_row)
+			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub":
+				_focused_row = OPTION_KEYS.find(_hit(local_pos)) + SLIDERS
+				_cycle_option(_focused_row - SLIDERS, 1)
 			"panel":
 				pass
 			_:
@@ -413,25 +589,26 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_open_panel(false)
 	elif event.is_action_pressed("ui_up"):
-		_focused_row = wrapi(_focused_row - 1, 0, _code_row() + 1)
+		_step_focus(-1)
 	elif event.is_action_pressed("ui_down"):
-		_focused_row = wrapi(_focused_row + 1, 0, _code_row() + 1)
+		_step_focus(1)
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		var step := -1 if event.is_action_pressed("ui_left") else 1
-		if _focused_row == 0:
-			_set_volume(volume + KEY_STEP * step)
-			_save()
+		if _focused_row < 0:
+			# Sin fila elegida no hay valor que cambiar: izquierda/derecha no eligen fila.
+			pass
+		elif _focused_row < SLIDERS:
+			nudge_volume(_focused_row, step)
 		elif _focused_row < _reset_row():
-			_cycle_option(_focused_row - 1, step)
+			_cycle_option(_focused_row - SLIDERS, step)
 		elif _focused_row == _reset_row() and _pack_available():
 			_save_choice = "pack" if _save_choice == "reset" else "reset"
 		elif _focused_row == _backup_row():
 			var choices := ["export", "import", "ydc", "export_ydc"]
 			_backup_choice = choices[wrapi(choices.find(_backup_choice) + step, 0, choices.size())]
 	elif event.is_action_pressed("ui_accept"):
-		if _focused_row == _code_row():
-			_open_panel(false)
-			card_code_requested.emit()
+		if _focused_row == _revert_row() and _has_revert_row():
+			_request_revert()
 		elif _focused_row == _backup_row():
 			if _backup_choice == "import":
 				_request_import_save()
@@ -446,8 +623,8 @@ func _input(event: InputEvent) -> void:
 				_import_pack()
 			else:
 				_request_reset()
-		elif _focused_row >= 1:
-			_cycle_option(_focused_row - 1, 1)
+		elif _focused_row >= SLIDERS:
+			_cycle_option(_focused_row - SLIDERS, 1)
 	get_viewport().set_input_as_handled()
 
 
@@ -464,6 +641,11 @@ func _request_export_save() -> void:
 
 func _request_import_save() -> void:
 	_import_dialog.popup_file_dialog()
+
+
+## Abre el dialogo de sincronizacion desde otra pantalla (p. ej. el aviso del dike online).
+func open_cloud() -> void:
+	_cloud_dialog.popup_centered()
 
 
 func open_ydc_import() -> void:
@@ -654,11 +836,40 @@ func _on_import_ydc(path: String) -> void:
 	var res := SaveData.import_ydc_to_all_games(path)
 	if not bool(res.get("ok", false)):
 		_reset_result.title = "Import .YDC"
-		_reset_result.dialog_text = _tr(
-			"الملف المحدد ليس ملف مجموعة (.ydc) صالحاً.",
-			"El archivo seleccionado no es un mazo (.ydc) válido.",
-			"The selected file is not a valid .ydc deck file."
-		)
+		if str(res.get("error", "")) == "deck_refused":
+			var parts := PackedStringArray()
+			var unknown: Array = res.get("unknown", [])
+			if not unknown.is_empty():
+				var unk := PackedStringArray()
+				for id: Variant in unknown:
+					unk.append(str(int(id)))
+				parts.append(_tr("بطاقات غير موجودة في نسختك (كود تالف): %s",
+					"Cartas que esta versión no tiene (código dañado): %s",
+					"Cards this version does not have (damaged code): %s") % ", ".join(unk))
+			var unplayable: Array = res.get("unplayable", [])
+			if not unplayable.is_empty():
+				var unp := PackedStringArray()
+				for id: Variant in unplayable:
+					unp.append(str(int(id)))
+				parts.append(_tr("بطاقات موجودة لكن نسختك لا تستطيع لعبها: %s",
+					"Cartas que esta versión no puede jugar: %s",
+					"Cards this version cannot play: %s") % ", ".join(unp))
+			var overflow: Dictionary = res.get("overflow", {})
+			for zone: String in ["main", "fusion", "side"]:
+				if not overflow.has(zone):
+					continue
+				var part: Dictionary = overflow[zone]
+				var zone_name: String = {"main": _tr("الديك الرئيسي", "el mazo principal", "the main deck"), "fusion": _tr("ديك الدمج", "el mazo de fusión", "the fusion deck"), "side": _tr("الديك الجانبي", "el mazo lateral", "the side deck")}[zone]
+				parts.append(_tr("%s فيه %d بطاقة والحد %d",
+					"%s tiene %d cartas y el límite es %d",
+					"%s holds %d cards and the limit is %d") % [zone_name, int(part.get("cards", 0)), int(part.get("cap", 0))])
+			_reset_result.dialog_text = _tr("لم يتم الاستيراد:", "Importación cancelada:", "Import cancelled:") + "\n" + "\n".join(parts)
+		else:
+			_reset_result.dialog_text = _tr(
+				"الملف المحدد ليس ملف مجموعة (.ydc) صالحاً.",
+				"El archivo seleccionado no es un mazo (.ydc) válido.",
+				"The selected file is not a valid .ydc deck file."
+			)
 		_reset_result.popup_centered()
 		return
 	SaveData.saved.emit()
@@ -731,6 +942,11 @@ func _confirm_reset() -> void:
 		LauncherSettings.apply_timing()
 		Assets.set_language(Assets.preferred_language())
 		volume = DEFAULT_VOLUME
+		voice_volume = 1.0
+		sfx_volume = 1.0
+		Audio.set_music_percent(roundi(volume * 100.0))
+		Audio.set_voice_percent(roundi(voice_volume * 100.0))
+		Audio.set_sfx_percent(roundi(sfx_volume * 100.0))
 		muted = false
 		pointer_mode = "menu"
 		if is_instance_valid(Game._mobile_pointer):
@@ -760,6 +976,22 @@ func _confirm_revert() -> void:
 	_revert_result.dialog_text = _tr("عادت مجموعتك الحقيقية.", "Tu colección real ha vuelto.", "Your real collection is back.") if ok else _tr("لا توجد مجموعة محفوظة قبل الكود.", "No hay colección guardada anterior al código.", "There is no saved collection from before the code.")
 	_revert_result.popup_centered()
 	queue_redraw()
+	if ok and is_instance_valid(Online) and Online.is_logged_in():
+		_push_reverted_collection()
+	# Sin copia, la fila de revertir deja de existir: el foco vuelve a la ultima fila real.
+	_focused_row = mini(_focused_row, _last_row())
+
+
+## The account's stored collection has to match the reverted save, or the next session merges the
+## free cards straight back in and the revert looks broken. The relay replaces the stored list when
+## the push says replace: true, and this push never merges the account's cards in first.
+func _push_reverted_collection() -> void:
+	var res: Dictionary = await Online.push_collection_replace_now()
+	if bool(res.get("ok", false)):
+		_revert_result.dialog_text = _tr("عادت مجموعتك الحقيقية، وحُدِّثت نسخة حسابك.", "Tu colección real ha vuelto y tu cuenta ya tiene esa copia.", "Your real collection is back, and your account now holds that copy.")
+	else:
+		_revert_result.dialog_text = _tr("عادت مجموعتك على هذا الجهاز، لكن تعذّر تحديث نسخة حسابك. اتصل بالشبكة ثم أعد المحاولة.", "Tu colección ha vuelto en este dispositivo, pero no se pudo actualizar tu cuenta. Conéctate y vuelve a intentarlo.", "Your collection is back on this device, but your account copy could not be updated. Reconnect and try again.")
+	_revert_result.popup_centered()
 
 
 ## Un conflicto surgido al volver al selector se pregunta en cuanto aparece.
@@ -768,11 +1000,38 @@ func _cloud_changed() -> void:
 		_cloud_dialog.popup_centered()
 
 
+## La fila elige el aspecto de la MESA, no el del lanzador. Este canvas esta pensado para EXPAND (lo dice
+## el comentario del selector) y escribir aqui el valor del juego estiraba el propio panel a 2.37x hasta
+## el siguiente cambio de pantalla: el aviso del pie prometia que no se quitaba y el codigo si lo quitaba.
+## Con un duelo en pantalla si se aplica, porque ahi el jugador esta mirando la mesa; si no, la eleccion
+## queda guardada y game.gd:660 la aplica al empezar la partida.
+func _apply_aspect_live() -> void:
+	if not (is_instance_valid(Game) and Game.is_in_match()):
+		return
+	var tree := get_tree()
+	if tree != null and tree.root != null:
+		tree.root.content_scale_aspect = LauncherSettings.gameplay_aspect()
+
+
+## Una linea corta bajo "نسبة العرض" que dice lo que el jugador va a ver en la mesa.
+func _aspect_hint() -> String:
+	match LauncherSettings.aspect:
+		"stretch":
+			return _tr("البطاقات تطلع أطول من شكلها", "Las cartas salen más altas que su forma", "Cards come out taller than their shape")
+		"balanced":
+			return _tr("البطاقات تحفظ شكلها", "Las cartas mantienen su forma", "Cards keep their shape")
+		"original":
+			return _tr("البطاقات تحفظ شكلها مع فراغ أسود", "Las cartas mantienen su forma, con franjas negras", "Cards keep their shape, with black bands")
+		_:
+			return _tr("البطاقات تحفظ شكلها فوق خلفية", "Las cartas mantienen su forma sobre un fondo", "Cards keep their shape over a backdrop")
+
+
 func _cycle_option(row: int, step: int) -> void:
 	match row:
 		0:
 			var choices := LauncherSettings.ASPECTS
 			LauncherSettings.aspect = choices[wrapi(choices.find(LauncherSettings.aspect) + step, 0, choices.size())]
+			_apply_aspect_live()
 		1:
 			var choices := LauncherSettings.FRAME_RATES
 			LauncherSettings.frame_rate = choices[wrapi(choices.find(LauncherSettings.frame_rate) + step, 0, choices.size())]
@@ -806,6 +1065,13 @@ func _cycle_option(row: int, step: int) -> void:
 			queue_redraw()
 			return
 		8:
+			# Dub: only the voice set. UI language and card text language are not touched.
+			var dub_now := Assets.dub_lang()
+			LauncherSettings.set_dub_language("e" if dub_now == "a" else "a")
+			changed.emit()
+			queue_redraw()
+			return
+		9:
 			pointer_mode = "menu"
 			_save_pointer_mode()
 	LauncherSettings.save_preferences()
@@ -826,16 +1092,42 @@ func _toggle_mute() -> void:
 	_save()
 
 
-func _set_volume_from(x: float) -> void:
-	var r := _slider_rect()
-	_set_volume((x - r.position.x) / r.size.x)
+func _set_volume_from(x: float, row := 0) -> void:
+	var r := _slider_rect(row)
+	var v := (x - r.position.x) / r.size.x
+	match row:
+		1: _set_voice_volume(v)
+		2: _set_sfx_volume(v)
+		_: _set_volume(v)
+
+
+## Keyboard / controller: one percent per press, for any of the three sliders.
+func nudge_volume(row: int, step: int) -> void:
+	match row:
+		1: _set_voice_volume(voice_volume + KEY_STEP * step)
+		2: _set_sfx_volume(sfx_volume + KEY_STEP * step)
+		_: _set_volume(volume + KEY_STEP * step)
+	_save()
 
 
 func _set_volume(v: float) -> void:
 	volume = snappedf(clampf(v, 0.0, 1.0), 0.01)
+	Audio.set_music_percent(roundi(volume * 100.0))
 	# Subir el volumen desde el panel quita el silencio, como en cualquier mezclador.
 	if volume > 0.0 and muted:
 		muted = false
+	changed.emit()
+
+
+func _set_voice_volume(v: float) -> void:
+	voice_volume = snappedf(clampf(v, 0.0, 1.0), 0.01)
+	Audio.set_voice_percent(roundi(voice_volume * 100.0))
+	changed.emit()
+
+
+func _set_sfx_volume(v: float) -> void:
+	sfx_volume = snappedf(clampf(v, 0.0, 1.0), 0.01)
+	Audio.set_sfx_percent(roundi(sfx_volume * 100.0))
 	changed.emit()
 
 
@@ -843,6 +1135,8 @@ func _save() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
 	config.set_value("launcher", "music_volume", volume)
+	config.set_value("launcher", "voice_volume", voice_volume)
+	config.set_value("launcher", "sfx_volume", sfx_volume)
 	config.set_value("launcher", "music_muted", muted)
 	var error := config.save(Paths.settings_path())
 	if error != OK:
@@ -864,9 +1158,7 @@ func _draw() -> void:
 	_medallion(_sound_center(), RADIUS, "muted" if muted else "sound", _hover == "sound")
 	_medallion(_exit_center(), RADIUS, "exit", _hover == "exit")
 	_draw_cloud_badge(_cloud_center(), RADIUS, _hover == "cloud")
-	if update_available:
-		_medallion(_update_center(), RADIUS, "update", _hover == "update")
-		draw_circle(_update_center() + Vector2(17, -17), 5, GOLD_LIGHT)
+	_draw_check_updates()
 	if panel_open:
 		_draw_panel()
 	_draw_tooltip()
@@ -897,6 +1189,12 @@ func _draw_cloud_badge(c: Vector2, r: float, hot: bool) -> void:
 		var pt := c + Vector2(cos(rad), sin(rad)) * (s - 0.5)
 		_diamond(pt, 2.4, GOLD_LIGHT if hot else GOLD)
 	draw_icon_on(self, "cloud", c, ICON_SIZE * (1.10 if hot else 1.0), Color.WHITE if hot else CYAN_SOFT)
+	# Sin vincular no se dibuja el punto: un punto gris apagado sobre el boton se lee como un
+	# aviso sin leer. El estado sigue en _cloud_dot() y el punto vuelve al vincular la cuenta.
+	# Ni con la cuenta al dia: un punto gris sobre el boton no dice nada y solo se lee como algo
+	# pendiente. El punto vuelve cuando hay algo que contar: trabajando, vinculando o error.
+	if CloudSync.state == "off" or CloudSync.state == "idle":
+		return
 	var dot_pos := c + Vector2(16, -16)
 	draw_circle(dot_pos, 6.2, STONE)
 	draw_circle(dot_pos, 4.6, _cloud_dot())
@@ -915,12 +1213,10 @@ func _track_tooltip(point: Vector2) -> void:
 	if key == "panel":
 		# Los rótulos explican el mismo ajuste sin ampliar su área de clic.
 		key = ""
-		for row in OPTION_KEYS.size() + 1:
+		for row in OPTION_KEYS.size() + SLIDERS:
 			if _row_rect(row).has_point(point):
-				key = "slider" if row == 0 else OPTION_KEYS[row - 1]
+				key = SLIDER_KEYS[row] if row < SLIDERS else OPTION_KEYS[row - SLIDERS]
 				break
-		if key == "" and _row_rect(_code_row()).has_point(point):
-			key = "card_code"
 	elif key == "outside":
 		key = ""
 	if key != _tip_key:
@@ -934,7 +1230,7 @@ func _tooltip_text() -> String:
 		return ""
 	match _tip_key:
 		"sound": return Tips.text("unmute" if muted else "mute", Assets.lang)
-		"update": return Tips.text("update", Assets.lang) % Updates.available if update_available else ""
+		"update": return Tips.text("update", Assets.lang) % UpdateFeed.available_version() if update_available else ""
 	return Tips.text(_tip_key, Assets.lang)
 
 
@@ -1011,44 +1307,31 @@ func _draw_panel() -> void:
 	_medallion(_close_center(), 15.0, "close", _hover == "close")
 	var arabic := Assets.lang == "a"
 	var spanish := Assets.lang == "s"
-	var names := [Assets.port_label(2)]
+	var names := [Assets.port_label(2), _tr("صوت الشخصيات", "Voces", "Voices"), _tr("المؤثرات الصوتية", "Efectos", "Effects")]
 	names.append_array(
-		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة"] if arabic else (
-		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta"] if spanish else
-		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back"]))
-	var aspects := (
-		["متوازن (ملء الشاشة)", "ممتد (ملء العرض)", "أصلي بدون خلفية", "إطار جانبي (Overlay)"] if arabic else (
-		["Equilibrado", "Estirado", "Original sin fondo", "Overlay"] if spanish else
-		["Balanced (Fullscreen)", "Stretched", "Original, no background", "Overlay"]))
-	var aspect_idx := LauncherSettings.ASPECTS.find(LauncherSettings.aspect)
-	var trans_label := ("العربية (مفعّلة)" if arabic else (
-		("Mejoradas (ES)" if spanish else "Enhanced (ES)") if LauncherSettings.improved_card_texts else ("Originales" if spanish else "Original")))
-	var card_style_lbl := LauncherSettings.card_style_label(LauncherSettings.card_style, Assets.lang)
-	var bg_label := LauncherSettings.bg_style_label(LauncherSettings.bg_style, Assets.lang)
-	var back_label := _CardBackArt.label_for(LauncherSettings.card_back, Assets.lang)
-	var values := [str(aspects[maxi(0, aspect_idx)]),
-		((("الشاشة (%d Hz)" if arabic else "Display (%d Hz)") % LauncherSettings.display_fps())) if LauncherSettings.frame_rate == 0 else str(LauncherSettings.frame_rate),
-		_tr("عادي", "Normal", "Normal") if LauncherSettings.simulation_speed == 1.0 else "2×",
-		_tr("مفعّل", "Activado", "On") if LauncherSettings.fast_play else _tr("معطّل", "Desactivado", "Off"),
-		trans_label,
-		card_style_lbl,
-		bg_label,
-		back_label]
-	var keys := ["slider"] + OPTION_KEYS
-	for row in OPTION_KEYS.size() + 1:
+		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة", "الدبلجة"] if arabic else (
+		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta", "Doblaje"] if spanish else
+		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back", "Dubbing"]))
+	var values := option_values()
+	var keys := SLIDER_KEYS + OPTION_KEYS
+	for row in OPTION_KEYS.size() + SLIDERS:
 		var line := _row_rect(row)
-		var hot: bool = _focused_row == row or _hover == keys[row] or (row == 0 and _dragging)
-		if _focused_row == row:
+		var hot: bool = _focused_row == row or _hover == keys[row] or (row < SLIDERS and _dragging and _drag_row == row)
+		if _row_ringed(row):
 			_round_rect(line, Color(CYAN, 0.08), 8)
 		_label_mid(names[row], Vector2(r.position.x + 36, line.get_center().y), 16, GOLD_LIGHT)
+		if row == SLIDERS:
+			# Linea completa bajo la fila del modo, al mismo cuerpo que las etiquetas: dice lo que el
+			# jugador va a notar en la mesa (la forma de las cartas), no el nombre del modo.
+			_label_mid(_aspect_hint(), Vector2(r.position.x + 36, line.end.y + 10.0), 16, Color(GOLD_LIGHT, 0.86))
 		var box := _control_rect(row)
 		_round_rect(box, Color(0.032, 0.04, 0.095), 7, CYAN if hot else Color(CYAN, 0.35))
-		if row == 0:
-			_draw_slider()
+		if row < SLIDERS:
+			_draw_slider(row)
 		else:
-			_draw_selector(box, values[row - 1], hot)
+			_draw_selector(box, values[row - SLIDERS], hot)
 	if _mobile_controls():
-		_label_mid(_tr("التحكم باللمس", "Control táctil", "Touch controls"), Vector2(r.position.x + 36, _control_rect(OPTION_KEYS.size() + 1).get_center().y), 16, GOLD_LIGHT)
+		_label_mid(_tr("التحكم باللمس", "Control táctil", "Touch controls"), Vector2(r.position.x + 36, _control_rect(OPTION_KEYS.size() + SLIDERS).get_center().y), 16, GOLD_LIGHT)
 		var box := _mode_rect("menu")
 		_round_rect(box, Color(CYAN, 0.16), 7, CYAN)
 		var label := _tr("ضغطة واحدة للخيارات", "Un toque → menú", "Tap card → options")
@@ -1058,13 +1341,13 @@ func _draw_panel() -> void:
 	var reset_hot := _hover == "reset" or (_focused_row == _reset_row() and _save_choice == "reset")
 	_label_mid(_tr("بيانات الحفظ", "Partida", "Save data"), Vector2(r.position.x + 36, reset_box.get_center().y), 16, GOLD_LIGHT)
 	_round_rect(reset_box, Color(0.24, 0.04, 0.07), 7, GOLD if reset_hot else Color(GOLD, 0.35))
-	var reset_label := "Reset"
+	var reset_label := _tr("إعادة الضبط", "Reiniciar", "Reset")
 	_label_mid(reset_label, reset_box.get_center() - Vector2(_font.get_string_size(reset_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 2.0, 0), 15, GOLD_LIGHT)
 	if _pack_available():
 		var pack_box := _save_rect("pack")
 		var pack_hot := _hover == "pack" or (_focused_row == _reset_row() and _save_choice == "pack")
 		_round_rect(pack_box, STONE, 7, CYAN if pack_hot else Color(CYAN, 0.35))
-		var pack_label := "Import .pck"
+		var pack_label := _tr("استيراد .pck", "Importar .pck", "Import .pck")
 		_label_mid(pack_label, pack_box.get_center() - Vector2(_font.get_string_size(pack_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2.0, 0), 14, GOLD_LIGHT)
 	var export_box := _backup_rect("export_save")
 	var import_box := _backup_rect("import_save")
@@ -1076,29 +1359,30 @@ func _draw_panel() -> void:
 	var ydc_exp_hot := _hover == "export_ydc" or (_focused_row == _backup_row() and _backup_choice == "export_ydc")
 	_label_mid(_tr("نسخ احتياطي", "Respaldo", "Backup"), Vector2(r.position.x + 36, export_box.get_center().y), 16, GOLD_LIGHT)
 	_round_rect(export_box, STONE, 7, CYAN if export_hot else Color(CYAN, 0.35))
-	var export_label := "Export .json"
-	_label_mid(export_label, export_box.get_center() - Vector2(_font.get_string_size(export_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+	var labels := backup_labels()
+	var export_label: String = labels[0]
+	_label_wrapped(export_label, export_box, 10, GOLD_LIGHT)
 	_round_rect(import_box, STONE, 7, CYAN if import_hot else Color(CYAN, 0.35))
-	var import_label := "Import .json"
-	_label_mid(import_label, import_box.get_center() - Vector2(_font.get_string_size(import_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+	var import_label: String = labels[1]
+	_label_wrapped(import_label, import_box, 10, GOLD_LIGHT)
 	_round_rect(ydc_box, STONE, 7, GOLD if ydc_hot else Color(CYAN, 0.35))
-	var ydc_label := "Import .ydc"
-	_label_mid(ydc_label, ydc_box.get_center() - Vector2(_font.get_string_size(ydc_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+	# Las cuatro pastillas de Respaldo envuelven su texto por palabras: a 10 px "Import .ydc" mide
+	# 65.0 y la pastilla 63.25 en el movil, asi que iba 1.75 px fuera de su borde. Envolver las dos
+	# de .ydc como las otras dos deja las cuatro a dos lineas y al mismo cuerpo, sin mover nada.
+	var ydc_label: String = labels[2]
+	_label_wrapped(ydc_label, ydc_box, 10, GOLD_LIGHT)
 	_round_rect(ydc_exp_box, STONE, 7, GOLD if ydc_exp_hot else Color(CYAN, 0.35))
-	var ydc_exp_label := "Export .ydc"
-	_label_mid(ydc_exp_label, ydc_exp_box.get_center() - Vector2(_font.get_string_size(ydc_exp_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
-	var code_box := _code_rect("card_code")
-	var code_hot := _hover == "card_code" or _focused_row == _code_row()
-	_label_mid(_tr("كود البطاقة", "Código de carta", "Card code"), Vector2(r.position.x + 36, code_box.get_center().y), 16, CYAN_SOFT)
-	_round_rect(code_box, Color(0.08, 0.22, 0.34, 0.92), 7, GOLD if code_hot else Color(CYAN, 0.55))
-	var code_label := _tr("أدخل كود البطاقة…", "Canjear código…", "Enter card code…")
-	_label_mid(code_label, code_box.get_center() - Vector2(_font.get_string_size(code_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 2.0, 0), 15, Color.WHITE if code_hot else GOLD_LIGHT)
-	if SaveData.has_unlock_snapshot():
-		var revert_box := _code_rect("revert")
-		var revert_hot := _hover == "revert_unlock"
+	var ydc_exp_label: String = labels[3]
+	_label_wrapped(ydc_exp_label, ydc_exp_box, 10, GOLD_LIGHT)
+	if _has_revert_row():
+		var revert_box := _revert_rect()
+		var revert_hot := _hover == "revert_unlock" or _focused_row == _revert_row()
+		# La fila lleva su nombre a la izquierda, como todas las del panel: el rotulo dice de que es
+		# la fila y el boton dice que hace al pulsarlo.
+		_label_mid(_tr("إلغاء فتح البطاقات", "Revertir desbloqueo", "Revert unlock"), Vector2(r.position.x + 36, revert_box.get_center().y), 16, GOLD_LIGHT)
 		_round_rect(revert_box, Color(0.24, 0.04, 0.07), 7, GOLD if revert_hot else Color(GOLD, 0.35))
-		var revert_label := _tr("إلغاء الفتح", "Revertir", "Revert")
-		_label_mid(revert_label, revert_box.get_center() - Vector2(_font.get_string_size(revert_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+		var revert_label := _tr("استعادة مجموعتي", "Restaurar colección", "Restore my collection")
+		_label_mid(revert_label, revert_box.get_center() - Vector2(_font.get_string_size(revert_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2.0, 0), 12, GOLD_LIGHT)
 	if LauncherSettings.improved_card_texts or arabic:
 		var foot := r.end.y - 26
 		draw_line(Vector2(r.position.x + 36, foot - 14), Vector2(r.end.x - 36, foot - 14), Color(CYAN, 0.2), 1.0, true)
@@ -1106,6 +1390,47 @@ func _draw_panel() -> void:
 		var width := minf(_font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, r.size.x - 72)
 		draw_string(_font, Vector2(r.get_center().x - width / 2.0, foot + _baseline(12)), status,
 			HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, 12, Color(CYAN_SOFT, 0.75))
+
+
+## Valores que el panel dibuja hoy en cada fila de selector, en el idioma activo. Getter de solo
+## lectura: el panel lo usa para dibujar y la celda lo usa para medir cada cadena contra su caja.
+func option_values() -> Array:
+	var arabic := Assets.lang == "a"
+	var spanish := Assets.lang == "s"
+	var aspects := (
+		["متوازن (ملء الشاشة)", "ممتد (ملء العرض)", "أصلي بدون خلفية", "إطار جانبي (Overlay)"] if arabic else (
+		["Equilibrado", "Estirado", "Original sin fondo", "Overlay"] if spanish else
+		["Balanced (Fullscreen)", "Stretched", "Original, no background", "Overlay"]))
+	var aspect_idx := LauncherSettings.ASPECTS.find(LauncherSettings.aspect)
+	var trans_label := ("العربية (مفعّلة)" if arabic else (
+		("Mejoradas (ES)" if spanish else "Enhanced (ES)") if LauncherSettings.improved_card_texts else ("Originales" if spanish else "Original")))
+	var card_style_lbl := LauncherSettings.card_style_label(LauncherSettings.card_style, Assets.lang)
+	var bg_label := LauncherSettings.bg_style_label(LauncherSettings.bg_style, Assets.lang)
+	var back_label := _CardBackArt.label_for(LauncherSettings.card_back, Assets.lang)
+	# El numero y su unidad son un run latino dentro de una frase arabe. Sin aislarlo, bidi pone
+	# "Hz" delante del numero y la fila lee "Hz 60". LRI/PDI lo fijan sin dejar un RLM invisible
+	# dentro de la cadena de formato, que es lo que se pierde en la siguiente edicion.
+	var fps_value := "%d Hz" % LauncherSettings.display_fps()
+	var fps_label := ("الشاشة (" + "\u2066" + fps_value + "\u2069" + ")") if arabic else ("Display (%s)" % fps_value)
+	var values := [str(aspects[maxi(0, aspect_idx)]),
+		(fps_label if LauncherSettings.frame_rate == 0 else str(LauncherSettings.frame_rate)),
+		_tr("عادي", "Normal", "Normal") if LauncherSettings.simulation_speed == 1.0 else "2×",
+		_tr("مفعّل", "Activado", "On") if LauncherSettings.fast_play else _tr("معطّل", "Desactivado", "Off"),
+		trans_label,
+		card_style_lbl,
+		bg_label,
+		back_label,
+		"العربية" if Assets.dub_lang() == "a" else "English"]
+	return values
+
+
+## Las cuatro etiquetas de la fila Respaldo, en el idioma activo. Getter de solo lectura, igual
+## que option_values(): el panel dibuja lo que devuelve y la celda mide lo que se dibuja.
+func backup_labels() -> Array:
+	return [_tr("حفظ الورق على جهازك", "Guardar al equipo", "Save cards to device"),
+		_tr("استرداد الورق من جهازك", "Cargar del equipo", "Load cards from device"),
+		_tr("استيراد .ydc", "Importar .ydc", "Import .ydc"),
+		_tr("تصدير .ydc", "Exportar .ydc", "Export .ydc")]
 
 
 ## Selector: valor centrado entre dos chevrones que indican que se puede cambiar.
@@ -1120,22 +1445,44 @@ func _draw_selector(box: Rect2, value: String, hot: bool) -> void:
 	_label_mid(value, Vector2(box.get_center().x - width / 2.0, y), 16, Color.WHITE if hot else GOLD_LIGHT)
 
 
-func _draw_slider() -> void:
-	var t := _slider_rect()
-	var on := not muted
+func _draw_slider(row := 0) -> void:
+	var t := _slider_rect(row)
+	var shown: float = [volume, voice_volume, sfx_volume][clampi(row, 0, 2)]
+	var on := not muted or row != 0
 	_round_rect(t, Color(0.0, 0.0, 0.0, 0.6), 4, Color(GOLD, 0.3))
-	if volume > 0.0:
-		_round_rect(Rect2(t.position, Vector2(maxf(t.size.x * volume, 8.0), t.size.y)), GOLD if on else Color(0.4, 0.35, 0.3), 4)
-	var knob := Vector2(t.position.x + t.size.x * volume, t.get_center().y)
-	var hot := _hover == "slider" or _dragging
+	if shown > 0.0:
+		_round_rect(Rect2(t.position, Vector2(maxf(t.size.x * shown, 8.0), t.size.y)), GOLD if on else Color(0.4, 0.35, 0.3), 4)
+	var knob := Vector2(t.position.x + t.size.x * shown, t.get_center().y)
+	var hot: bool = _hover == SLIDER_KEYS[clampi(row, 0, 2)] or (_dragging and _drag_row == row)
 	var radius := 9.0 if hot else 8.0
 	draw_circle(knob + Vector2(1, 2), radius, Color(0, 0, 0, 0.5), true, -1.0, true)
 	draw_circle(knob, radius, GOLD_DARK, true, -1.0, true)
 	draw_circle(knob, radius - 1.5, GOLD_LIGHT if hot else GOLD, true, -1.0, true)
 	draw_circle(knob, 3, GOLD_DARK, true, -1.0, true)
-	var text := "%d%%" % roundi(volume * 100)
+	var text := "%d%%" % roundi(shown * 100)
 	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	_label_mid(text, Vector2(_control_rect(0).end.x - 16 - width, t.get_center().y), 16, GOLD_LIGHT)
+	_label_mid(text, Vector2(_control_rect(row).end.x - 16 - width, t.get_center().y), 16, GOLD_LIGHT)
+
+
+## Etiqueta del respaldo en dos lineas centradas: la frase árabe no cabe en una sola caja.
+## La columna de valores. Son 240 y no 224 porque la etiqueta mas larga ("Revertir desbloqueo" a
+## 16 px) mide 184 y con 224 solo cabian 180: se salia 4 px en los dos layouts. 240 deja 196, que
+## son 12 px de aire para la proxima metrica o la proxima traduccion. Cortar la etiqueta seria peor.
+func _control_x() -> float:
+	return CONTROL_X
+
+
+func _label_wrapped(text: String, box: Rect2, size: int, color: Color) -> void:
+	var parts := text.split(" ", false)
+	var mid := int(ceil(parts.size() / 2.0))
+	var lines := [" ".join(parts.slice(0, mid)), " ".join(parts.slice(mid))]
+	for i in lines.size():
+		var line: String = lines[i]
+		if line == "":
+			continue
+		var width := _font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var y := box.get_center().y + (-size * 0.55 if i == 0 else size * 0.75)
+		_label_mid(line, Vector2(box.get_center().x - width / 2.0, y), size, color)
 
 
 ## Texto centrado verticalmente en `left_mid.y` (por altura de letra, no por linea base).

@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "presents move+special from the S/T zone and prints the events; no expect declared, so the events are recorded and never asserted",
+   "name": "Special Summon from S/T zone presents move+special (Millennium monster 2586 in ST zone 5)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2586,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2586,
+    "z": 5,
+    "loc": "st",
+    "kind": "ss_st_events",
+    "phase": 2
+   },
+   "allow_st_zone_monster": true
+  }
+ ]
+}

@@ -1,0 +1,201 @@
+{
+ "scenarios": [
+  {
+   "name": "3187 destroyed by the engine's own destroy route: it lands in the GY and the landed clause-2 arm offers the add",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 90,
+      "dlg_ans": 1
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3187": true,
+    "p0.dlgseen": 1,
+    "p0.hand.has:2555": true,
+    "p0.deck.has:2555": false
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3187 SENT to the GY with the send_gy route - no destroy port runs, so this is the write site's own dispatch: the add is offered and one HERO comes out of the Deck",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 0,
+      "frames": 90,
+      "dlg_ans": 1
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3187": true,
+    "p0.dlgseen": 1,
+    "p0.hand.has:2555": true,
+    "p0.deck.has:2555": false
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3187 ALREADY-WORKING / seeded-in-GY control: 3187 already in the GY at setup, nothing sends it there this turn - no offer, Deck untouched",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3187
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "frames": 90,
+      "dlg_ans": 1
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p1.grave.has:2000": true,
+    "p0.grave.has:3187": true,
+    "p0.dlgseen": 0,
+    "p0.hand.has:2555": false,
+    "p0.deck.has:2555": true
+   }
+  },
+  {
+   "name": "3187 sent to the GY with no legal HERO monster left in the Deck: the send happens and no prompt opens",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 0,
+      "frames": 90,
+      "dlg_ans": 1
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.grave.has:3187": true,
+    "p0.dlgseen": 0,
+    "p0.hand.has:2000": false,
+    "p0.deck.has:2000": true
+   }
+  }
+ ]
+}

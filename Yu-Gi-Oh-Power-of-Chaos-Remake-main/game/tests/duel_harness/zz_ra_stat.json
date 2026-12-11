@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "2501 RA ATK/DEF: the printed rule is the combined ORIGINAL ATK/DEF of the monsters Tributed for its Summon (400/700 + 400/800 + 500/300 = 1300/1800), not max(3000, top three in the GY)",
+   "seed_deck40": true,
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3209,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2903,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2819,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 20
+     }
+    ],
+    "post_frames": 400,
+    "auto_answer": 0
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.atk.0": 1300,
+    "p0.def.0": 1800,
+    "p0.grave.has:3209": true,
+    "p0.grave.has:2903": true,
+    "p0.grave.has:2819": true
+   },
+   "note": "The board is chosen so the two rules DIFFER: the tributed monsters' original stats sum to 1300/1800, below the old 3000 floor, so the old code reads 3000/3000 and the printed rule reads 1300/1800. LP is set to 100 so Ra's 'pay LP so that you only have 100 left' clause contributes 0 (it pays LP - 100) and the cell reads the BASE rule alone; with LP 8000 the same board read 10900/10900 = 3000 + 7900.",
+   "lp": [
+    100,
+    8000
+   ]
+  }
+ ]
+}

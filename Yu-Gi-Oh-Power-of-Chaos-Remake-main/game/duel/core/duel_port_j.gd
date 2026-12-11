@@ -128,7 +128,7 @@ func f55ebf0(e: int) -> int:
 	match state:
 		0x60:
 			var entry: int = f4073b0()
-			if f54dc60(p, effect_card_id(m.u16(entry) & 0xfff)) != 0:
+			if f54dc60(p, f401a70(m.u16(entry) & 0xfff)) != 0:
 				issue(m.s16(e + 2) << 15 | 0x60, 0, 0, 0)
 			return 10
 		0x61:
@@ -288,7 +288,8 @@ func f55df90(e: int) -> int:
 					m.set_u16(e + 14, m.u16(card) & 0xfff)
 					f54e640(target, z, 0)
 					f54ef30(target, m.u16(e + 14))
-					f54e340(target, z, 0)
+					# 1157/1158 (0x485/0x486): printed "destroy it and banish it from play", so this removal banishes.
+					f54e340(target, z, 0, DuelMem.REMOVE_BANISH)
 					var id: int = effect_card_id(m.u16(e)) & 0xffff
 					if id == 0x485 and ctype(m.u16(e + 14)) < 0x15:
 						var selected_id: int = effect_card_id(m.u16(e + 14))
@@ -350,12 +351,10 @@ func f561680(e: int, argument: int) -> int:
 		0x79:
 			for i in range(3):
 				if i != m.u8(0xa15fe2):
-					f54e680(p, m.u16(e + 12 + i * 2), 0, 0)
+					f54e680(p, m.u16(e + 12 + i * 2), 0, 1)
 			return 0x78
 		0x7a:
 			var which: int = rng.rand() % 3
-			while which == m.u8(0xa15fe2):
-				which = rng.rand() % 3
 			m.set_u8(0xa15fe2, which)
 			issue(m.u16(e + 2) << 15 | 8, p, m.u8(e + 12 + which * 2) << 8 | 0xb, 0)
 			return 0x79
@@ -449,7 +448,7 @@ func f55d7a0(e: int) -> int:
 	if (m.u8(e + 4) & 4) != 0:
 		return 0
 	var id: int = effect_card_id(m.u16(e)) & 0xffff
-	if id == 0x45c and (m.u8(e + 2) & 0xe) != 6:
+	if id == 0x45c and (m.u8(e + 2) & 0xe) != 4:
 		issue(m.u16(e + 2) << 15 | 0x94, (m.u16(e + 2) >> 4) & 0x3f, 0, 0)
 		return 0
 	var p: int = m.u8(0xa15fe1)
@@ -1171,7 +1170,7 @@ func f55d1b0(e: int) -> int:
 			return 1
 		0x7d:
 			var entry: int = f4073b0()
-			if f54dc60(p, effect_card_id(m.u16(entry) & 0xfff)) != 0:
+			if f54dc60(p, f401a70(m.u16(entry) & 0xfff)) != 0:
 				entry = f4073b0()
 				f54ef30(p, m.u16(entry) & 0xfff)
 				entry = f4073b0()
@@ -1603,7 +1602,7 @@ func f55c2a0(e: int, argument: int) -> int:
 			f54f4c0(p, 4, 0)
 			return 100
 		0x7c:
-			f54dc60(p, effect_card_id(m.u16(0xa13428)))
+			f54dc60(p, f401a70(m.u16(0xa13428)))
 			return 0x7b
 		0x7d:
 			var buffer: int = m.local(10)

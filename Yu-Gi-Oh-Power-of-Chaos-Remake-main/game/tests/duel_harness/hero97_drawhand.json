@@ -1,0 +1,164 @@
+{
+ "scenarios": [
+  {
+   "name": "3709 clause 1: Special Summoned by 3707's effect, a HERO monster, so each player draws 1",
+   "note": "3709 Destiny HERO - Drawhand sits in the hand next to 3707 Masked HERO Fountain. 3707's clause 1 reveals itself and Special Summons 1 HERO monster from the hand, so Drawhand is summoned BY A HERO MONSTER'S EFFECT and its clause 1 must fire. Both draws are asserted by card id off each player's declared deck top, so a draw for one player only fails the other assertion. Measured: the optional prompt opens (LIVE_CHOICE 'Activate the effect of Destiny HERO - Drawhand?') and both players draw; 3151 was replaced as the declared card because that id does not come back into the hand on this board.",
+   "hand": [
+    [
+     3707,
+     3709
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    [
+     1504
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3707,
+    "loc": "hand",
+    "settle": true,
+    "answers": [
+     1
+    ],
+    "steps": []
+   },
+   "expect": {
+    "p0.field.0": 3709,
+    "p0.hand.has:2000": true,
+    "p1.hand.has:1504": true
+   }
+  },
+  {
+   "name": "3709 clause 2: sent to the GY, revived in the next Standby Phase, and clause 1 fires again because the revive is a HERO's own effect",
+   "note": "The destroy is the engine's own, so on_sent_to_gy schedules the delayed revive, pinned to the controller's own Standby (schedule_delayed_on_turn_of). Measured contract: the turn step needs n and tp (a turn step without tp only writes the counter), the delayed task only runs after a phase tick, and the optional revive is answered by a pump. The revive is Drawhand's OWN effect and Drawhand is a HERO monster, so clause 1 fires again on the revived copy and each player draws 1 - the earlier version of this cell asserted the opposite and was wrong about the card, not about the code (measured: p1 drew). The clause-1 once-per-turn mark is per turn, so it is available again on turn 2.",
+   "field": [
+    [
+     {
+      "card": 3709,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    [
+     1504
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3709,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "z": 0
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3709,
+    "p0.grave.has:3709": false,
+    "p0.hand.has:2000": true,
+    "p1.hand.has:1504": true
+   },
+   "answers": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "3709 clause 2 rider: the revived copy is banished when it leaves the field, not sent to the GY",
+   "note": "The same revive as the cell above (destroy, next Standby, pump), then the revived copy is destroyed again. The card says \"but banish it when it leaves the field\", so the second destroy must leave 3709 in the banish pile and NOT in the Graveyard. The revive arms a zone flag on the copy's zone (banish_on_leave) and the engine's 0x79 handler (duel_port_a.gd f4052b0) diverts that zone to f543610(p, z, 1) instead of f543740(p, z). Red before that change: banish.has:3709 false and grave.has:3709 true. The two draws are clause 1 firing on the revived copy, as in the cell above, and are asserted so a cell that stops at setup cannot read green.",
+   "field": [
+    [
+     {
+      "card": 3709,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    [
+     1504
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3709,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "z": 0
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1,
+       1
+      ]
+     },
+     {
+      "op": "destroy",
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3709": true,
+    "p0.grave.has:3709": false,
+    "p0.field.0": 0,
+    "p0.hand.has:2000": true,
+    "p1.hand.has:1504": true
+   },
+   "answers": [
+    1,
+    1
+   ]
+  }
+ ]
+}

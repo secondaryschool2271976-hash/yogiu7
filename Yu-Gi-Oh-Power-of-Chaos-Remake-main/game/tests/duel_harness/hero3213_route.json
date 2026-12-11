@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "ROUTE-3213 can Polymerization 1003 reach 3213 Nova Master from Avian 2555 + Burstinatrix 2557 (an Elemental HERO and a FIRE monster)? It has no row; a route census",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3213
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3213
+   }
+  }
+ ]
+}

@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "name": "bth ctl local BTH vs opponent Normal Summon Axe Raider 77 (1700): window opens, answer yes",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:77": true,
+    "p0.field.5": 0
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ],
+   "note": "msg 257 (the Bottomless window) is still open at STEP 39: neither act.dlg_answer=1 nor a scenario-level answers:[1] closes it (answers made it worse - guards+1, failure_events+4). The destruction claim cannot be reached by this rig yet; left RED and visible rather than flipped to match a board that never answered the window."
+  },
+  {
+   "name": "bth ctl local BTH vs opponent Axe Raider 77: answer no, summon stays",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 0,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 77,
+    "p0.field.5": 2521
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ],
+   "note": "the claim is a real board state (raider at p1.field.0, trap still set at p0.field.5), but it does NOT prove the answer-no path: the same board comes out with dlg_answer=1, because the msg 257 window is never answered (see the first cell). Kept as a board claim, not as a control on the answer."
+  },
+  {
+   "name": "bth ctl no trap: opponent summons Axe Raider, no prompt",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 77,
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "bth ctl control: the answer-yes claims against a board where the window was never answered",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 0,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:77": true,
+    "p0.field.5": 0
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  }
+ ]
+}

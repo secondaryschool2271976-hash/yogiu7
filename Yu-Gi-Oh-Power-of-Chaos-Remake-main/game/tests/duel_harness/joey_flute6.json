@@ -1,0 +1,167 @@
+{
+ "scenarios": [
+  {
+   "name": "joey flute two dragons",
+   "hand": [
+    [
+     966,
+     2000,
+     81,
+     740
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 740
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 966,
+    "kind": "joey_hand_action",
+    "kind_code": 3,
+    "face": 1,
+    "set": 0,
+    "dlg_ans": 1,
+    "answer_all": true
+   },
+   "expect": {
+    "p0.field.2": 2000,
+    "p0.field.3": 81,
+    "p0.grave.has:966": true,
+    "p0.field.0": 740
+   }
+  },
+  {
+   "name": "joey flute two dragons (control: answer_all omitted, the choose-a-card dialog is never answered)",
+   "hand": [
+    [
+     966,
+     2000,
+     81,
+     740
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 740
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 966,
+    "kind": "joey_hand_action",
+    "kind_code": 3,
+    "face": 1,
+    "set": 0
+   },
+   "expect": {
+    "p0.field.0": 740,
+    "p0.field.1": 966,
+    "p0.field.2": 0,
+    "p0.field.3": 0,
+    "p0.grave.has:966": false,
+    "p0.hand.has:2000": true,
+    "p0.hand.has:81": true
+   },
+   "allow_open_prompt": true,
+   "note": "CONTROL: no answer is declared, so the choose-a-card dialog stays open and nothing resolves. The expect describes that unanswered state: 966 is activated onto the field, 2000 and 81 are still in hand, the grave is empty and no dragon was Special Summoned. allow_open_prompt is declared because the open prompt is the thing under test (duel_harness.gd:2117)."
+  },
+  {
+   "name": "joey flute one dragon",
+   "hand": [
+    [
+     966,
+     2000,
+     740
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 740
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 966,
+    "kind": "joey_hand_action",
+    "kind_code": 3,
+    "face": 1,
+    "set": 0,
+    "dlg_ans": 1,
+    "answer_all": true
+   },
+   "expect": {
+    "p0.field.2": 2000,
+    "p0.field.3": 0,
+    "p0.grave.has:966": true
+   }
+  },
+  {
+   "name": "joey flute one dragon (control: Lord of D. not on the field, so the Flute cannot resolve)",
+   "hand": [
+    [
+     966,
+     2000,
+     740
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 966,
+    "kind": "joey_hand_action",
+    "kind_code": 3,
+    "face": 1,
+    "set": 0,
+    "answer_all": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.2": 2000,
+    "p0.field.3": 0,
+    "p0.grave.has:966": true
+   }
+  },
+  {
+   "name": "joey flute no lord: no Lord of D., the driven Flute ends face-up in monster zone 0 with @0 stats and never reaches the GY (expected RED: a Normal Spell must not stay on the field)",
+   "hand": [
+    [
+     966,
+     2000,
+     81,
+     740
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 966,
+    "kind": "joey_hand_action",
+    "kind_code": 3,
+    "face": 1,
+    "set": 0,
+    "dlg_ans": 1,
+    "answer_all": true
+   },
+   "expect": {
+    "p0.grave.has:966": true,
+    "p0.field.0": 0,
+    "p0.field.2": 0,
+    "p0.field.3": 0
+   },
+   "note": "Observed board: ANSWERED P0 hand=[2000, 81, 740, 2521, 2522] field={ 0: \"966@0\" } gy=[]. The Flute was driven through the hand-action handler on a board with no Lord of D., so it could not legally be activated; instead of going to the GY it is left face-up in monster zone 0 with @0 stats. The claims are the correct behaviour (Flute in the GY, monster zone 0 empty, no dragons summoned), so this cell is RED and the red is the defect, not a rig gap."
+  }
+ ]
+}

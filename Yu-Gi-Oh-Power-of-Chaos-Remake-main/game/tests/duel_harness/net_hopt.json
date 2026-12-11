@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "NET once-per-turn markers (HOPT slot 0, HOPT slot 2, OPT, OPD) set here by a remote owner's effect reach the peer: 4 packets and p0 sees them spent",
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_hopt",
+    "p": 1
+   },
+   "expect": {
+    "p0.netop24": 4,
+    "p0.canhopt.2534": false,
+    "p0.canhopt.2588.2": false,
+    "p0.canopt.2726.0": false,
+    "p0.canopd.2739": false
+   }
+  },
+  {
+   "name": "CONTROL: expecting the peer's HOPT still available (must fail)",
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_hopt",
+    "p": 1
+   },
+   "expect": {
+    "p0.canhopt.2534": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

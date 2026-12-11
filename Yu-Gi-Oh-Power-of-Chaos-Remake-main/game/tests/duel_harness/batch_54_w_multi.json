@@ -1,0 +1,116 @@
+{
+ "scenarios": [
+  {
+   "name": "2545 Dark Paladin with TWO Dark Magicians in hand, materials chosen by hand taps (first Dark Magician copy)",
+   "note": "Two copies of Dark Magician in hand make the same pair two different ways, so the engine has to ask which materials. The picks tap the hand cards the way the real client does; the list row picks the fusion monster. If this is green the choice-fusion family was never broken, only never driven.",
+   "hand": [
+    [
+     1003,
+     34,
+     2034,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "2545 Dark Paladin with TWO Dark Magicians in hand, materials chosen by hand taps (second Dark Magician copy)",
+   "note": "Two copies of Dark Magician in hand make the same pair two different ways, so the engine has to ask which materials. The picks tap the hand cards the way the real client does; the list row picks the fusion monster. If this is green the choice-fusion family was never broken, only never driven.",
+   "hand": [
+    [
+     1003,
+     34,
+     2034,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  }
+ ]
+}

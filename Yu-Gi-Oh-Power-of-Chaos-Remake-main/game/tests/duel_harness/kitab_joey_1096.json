@@ -1,0 +1,45 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY SET+ACTIVATE 1096 (original Book-type spell, Standby skip) probe",
+   "hand": [
+    [
+     1096,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1096
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 1096,
+    "loc": "st",
+    "arm": true,
+    "activate_z": 5,
+    "jdlg": 1,
+    "frames": 300
+   },
+   "expect": {
+    "p1.grave.has:1096": true
+   }
+  }
+ ]
+}

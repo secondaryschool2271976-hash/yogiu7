@@ -1,0 +1,63 @@
+{
+ "scenarios": [
+  {
+   "name": "OPD-A [M1] 3915 clause 5, once per Duel: with the use already spent the same card is NOT offered for activation",
+   "note": "custom_effects_spells.gd:432-433 refuses through CustomDuelOps.can_opd(ORICHALCOS_ID) and marks it in :784-785. opd_seed pre-sets that store with the write mark_opd makes, so the gate is asked to refuse; before this key the store was unreachable from a fixture and the only way to spend the use was a second activation, which cannot be told apart from a Field Spell being replaced.",
+   "hand": [
+    [
+     3915
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "opd_seed": [
+    [
+     0,
+     3915
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3915,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.10": 0,
+    "p0.canopd.3915": false
+   }
+  },
+  {
+   "name": "OPD-A-CONTROL the same board with the store untouched: the same card IS offered and lands in the Field Zone",
+   "hand": [
+    [
+     3915
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3915,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.10": 3915,
+    "p0.canopd.3915": false
+   }
+  }
+ ]
+}

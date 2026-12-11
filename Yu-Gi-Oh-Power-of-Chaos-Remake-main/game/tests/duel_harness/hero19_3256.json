@@ -1,0 +1,101 @@
+{
+ "scenarios": [
+  {
+   "name": "3256 Masked HERO Furnace clause 1: reveal in hand, add Polymerization 1003 from the Deck, then discard the picked card (route: hand ignition, can_activate + resolve)",
+   "note": "One declared list pick, not two: the Deck holds a single legal search target (one legal candidate opens no window, by the standing rule), so the only window this card opens is the discard. The old declaration [0, 1] spent its first pick on that discard window and chose slot 0 - Furnace itself - which is why the card landed in the GY and the expected discard never did.",
+   "hand": [
+    [
+     3256,
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "list_picks": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:1003": true,
+    "p0.hand.has:3256": true,
+    "p0.grave.count": 1,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3256 RED-BEFORE (expect_fail): same reveal but the Deck holds no Mask Change and no Polymerization, so the ignition must not be offered and 1003 must never reach the hand",
+   "hand": [
+    [
+     3256,
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:1003": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3256 with Mask Change 3697 in the Deck: the search finds it now that the row exists (was inert for want of a row)",
+   "note": "One declared list pick, not two: the Deck holds a single legal search target (one legal candidate opens no window, by the standing rule), so the only window this card opens is the discard. The old declaration [0, 1] spent its first pick on that discard window and chose slot 0 - Furnace itself - which is why the card landed in the GY and the expected discard never did.",
+   "hand": [
+    [
+     3256,
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3697,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "list_picks": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:3697": true,
+    "p0.hand.has:3256": true,
+    "p0.grave.has:2555": true
+   }
+  }
+ ]
+}

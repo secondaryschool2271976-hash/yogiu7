@@ -3,6 +3,8 @@ extends "res://scenes/duel/replay_viewer.gd"
 var _lesson_clock := 0.0
 var _press_bits := 0
 var _list_window: Node2D
+## El duel.list_open con el que se construyo _list_window (ver normal_duel._show_list).
+var _list_window_src: Dictionary = {}
 var _background := Sprite2D.new()
 var _back_layout: Layout
 var _cursor_target: Dictionary = {}
@@ -125,7 +127,15 @@ func _answer_dialog(value: int) -> void:
 	_duel.answer_dialog(value)
 
 func _show_list() -> void:
-	if is_instance_valid(_list_window): return
+	# Una lista nueva del motor necesita una ventana nueva: row, row_max, has_scroll y
+	# slot_exists se leen una sola vez en setup() y los de la lista anterior dejan la fila
+	# vieja sobre la lista nueva (normal_duel._show_list tiene la medida).
+	if is_instance_valid(_list_window):
+		if is_same(_list_window_src, _duel.list_open): return
+		_list_window.set_process(false)
+		_list_window.queue_free()
+		_list_window = null
+	_list_window_src = _duel.list_open
 	_list_window = preload("res://scenes/duel/duel_list_window.gd").new()
 	_list_window.setup(self, _duel, game)
 	add_child(_list_window)

@@ -1,0 +1,10 @@
+{"scenarios":[
+{"record_only": true, "record_reason": "drives the Core card-action handler for 2524 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name":"SP1_special_hook_count","hook_log":true,"print_counters":true,
+ "hand":[[2524],[]],"field":[[],[]],"grave":[[2520,2522],[]],
+ "act":{"p":0,"card":2524,"loc":"hand","kind":"core_hand_action","action":0,"phase":2,"frames":6,
+        "sumdone":true,"sumdone_call":false,"special":true,"mode":1,"zone":0,"tributes":0,"print_zflags":[[0,0]]}},
+{"record_only": true, "record_reason": "drives the Core card-action handler for 2524 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name":"SP2_control_normal_hook_count","hook_log":true,"print_counters":true,
+ "hand":[[2524],[]],"field":[[],[]],"grave":[[2520,2522],[]],
+ "act":{"p":0,"card":2524,"loc":"hand","kind":"core_hand_action","action":0,"phase":2,"frames":6,
+        "sumdone":true,"sumdone_call":false,"mode":1,"zone":0,"tributes":0,"print_zflags":[[0,0]]}}
+]}

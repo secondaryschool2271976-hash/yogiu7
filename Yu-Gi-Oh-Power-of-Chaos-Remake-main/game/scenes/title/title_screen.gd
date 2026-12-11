@@ -29,16 +29,17 @@ const VARIANT_GLOW := {
 const GLOW_TABLE := [0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1]   # DAT_0059cb24
 
 ## Opciones por menu y juego. Joey anade "Duelo LAN" y la barra de nivel en el de duelo.
-const MAIN_ITEMS := ["duel", "deck", "list", "options", "exit"]
+const MAIN_ITEMS := ["duel", "deck", "list", "allcards", "options", "exit"]
 const DUEL_ITEMS := {
 	"yugi": ["single", "tournament", "replay", "tutorial"],
 	"kaiba": ["single", "tournament", "replay", "tutorial"],
-	"joey": ["single", "tournament", "level", "replay", "lan"],
+	"joey": ["single", "tournament", "replay", "lan"],
 }
 const AR_MENU_LABELS := {
 	"duel": "وضع المبارزة",
 	"deck": "تكوين المجموعة",
 	"list": "قائمة البطاقات",
+	"allcards": "البطاقات الموجودة في اللعبة",
 	"options": "الإعدادات",
 	"exit": "خروج",
 	"single": "مبارزة فردية",
@@ -66,6 +67,10 @@ var _layout: Layout
 var _splash: Sprite2D
 var _menu_root := Node2D.new()
 var _panel := Sprite2D.new()
+var _level_strip: Node2D = null   # nivel del duelista en el menu de duelo
+var _mode_screen: Node2D = null   # pantalla de modo de duelo (una sola / partida completa)
+var _levels_screen: Node2D = null   # شاشة المستويات: eight levels, four stages each
+var _back_row: Node2D = null      # fila "volver" del menu de duelo, debajo del panel
 var _panel_other := Sprite2D.new()   # Yugi, estado 4: el panel que se va
 var _glow := Sprite2D.new()
 var _ar_overlay := Node2D.new()
@@ -115,7 +120,7 @@ func _init(game_id: String, focus := "") -> void:
 
 
 func _ready() -> void:
-	add_child(BuildInfo.make_label())
+	add_child(BuildInfo.make_badge())
 	_layout = Assets.layout(TitleArt.SCRIPT % game)
 	add_child(_cursor)
 	_mouse = get_local_mouse_position()
@@ -143,11 +148,32 @@ func _ready() -> void:
 	var duel_base := "menu_?_d_ani0.bmp" if game == "joey" else "menu_?_duel.bmp"
 	_menus["duel"] = _read_menu(duel_base, "menu_?_d_ani%d.bmp", DUEL_ITEMS[game])
 	if game == "joey":
-		var level_display := preload("res://scenes/title/joey_level_display.gd").new()
-		level_display.setup(self, _layout)
-		_menu_root.add_child(level_display)
+		# El nivel del duelista ya no se dibuja con estrellas en este menu: lo muestra
+		# duel_level_strip.gd sobre el panel del menu de duelo. Se quita la fila del panel
+		# original para que no quede una barra "DUELIST LV." vacia.
+		_menus["duel"] = _drop_row(_menus["duel"], 2, 5)
+		# El arte de Joey no tiene cabecera: sus cuatro filas llenan el panel, asi que la banda del
+		# nivel quedaria encima de la primera fila. Se le da la misma cabecera que tienen los otros
+		# dos: las filas empiezan 17 px mas abajo (14 de banda + 3 de aire) y esa altura se reparte
+		# entre las cuatro, de modo que la ultima sigue terminando en el borde inferior del panel.
+		var dm: Dictionary = _menus["duel"]
+		var dpos: Vector2 = dm["base_pos"]
+		# Sin arte de panel no hay banda de cabecera que repartir: _drop_row ya devolvio el menu
+		# intacto, y pedirle get_size a un null tiraba la pantalla de titulo entera al construirla.
+		var dbase: Texture2D = dm["base"] as Texture2D
+		if dbase != null:
+			var dsize: Vector2 = dbase.get_size()
+			var head := 19.0
+			dm["rows_top"] = dpos.y + head
+			dm["row_h"] = (dsize.y - head) / float((dm["items"] as Array).size())
 	_ar_overlay.draw.connect(_draw_ar_menu_overlay)
 	_menu_root.add_child(_ar_overlay)
+	_level_strip = preload("res://scenes/title/duel_level_strip.gd").new()
+	_level_strip.visible = false
+	_menu_root.add_child(_level_strip)
+	_back_row = preload("res://scenes/title/duel_back_row.gd").new()
+	_back_row.visible = false
+	_menu_root.add_child(_back_row)
 	_setup_offline_overlay()
 	_setup_card_search()
 	if _retail:
@@ -207,7 +233,6 @@ func _build_options() -> void:
 		_options_to = "main"
 		_c = 0)
 	add_child(_options)
-	Audio.set_option_volume(_options.volume)
 
 
 func _setup_offline_overlay() -> void:
@@ -323,7 +348,12 @@ func _dismiss_splash() -> void:
 	var splash := _splash
 	_splash = null
 	Game.reset_native_tick()     # Constructor del menu tras la portada.
-	_open_menu("main")
+	# Tras elegir duelista se entra directo al panel de modo de duelo (individual, completa,
+	# repeticion, tutorial) en vez de al menu principal: es lo que se viene a hacer al entrar.
+	# La vuelta al principal sigue donde estaba: clic fuera del panel, boton derecho o Esc
+	# (_pending_action "main" con _menu "duel", o _back()).
+	_open_menu("duel")
+	_selected = 0
 	var tween := create_tween()
 	tween.tween_property(splash, "modulate:a", 0.0, SPLASH_FADE)
 	tween.tween_callback(splash.queue_free)
@@ -349,6 +379,38 @@ func _read_menu(base_name: String, glow_pattern: String, items: Array) -> Dictio
 	}
 
 
+## Quita una fila del panel del menu (y de sus fotogramas de brillo): el arte original de Joey
+## lleva la barra "DUELIST LV." entre MATCH DUEL y REPLAY MODE, y ya no se muestra.
+func _drop_row(m: Dictionary, row_index: int, rows: int) -> Dictionary:
+	var base_tex: Texture2D = m["base"]
+	if base_tex == null:
+		return m
+	var row_h: int = base_tex.get_height() / rows
+	if row_h <= 0 or row_index < 0 or row_index >= rows:
+		return m
+	var cut := func(tex: Texture2D) -> Texture2D:
+		if tex == null:
+			return tex
+		var img: Image = tex.get_image()
+		if img == null:
+			return tex
+		img.convert(Image.FORMAT_RGBA8)
+		var w: int = img.get_width()
+		var h: int = img.get_height()
+		var top: int = row_index * row_h
+		var out := Image.create(w, h - row_h, false, Image.FORMAT_RGBA8)
+		if top > 0:
+			out.blit_rect(img, Rect2i(0, 0, w, top), Vector2i(0, 0))
+		if top + row_h < h:
+			out.blit_rect(img, Rect2i(0, top + row_h, w, h - top - row_h), Vector2i(0, top))
+		return ImageTexture.create_from_image(out)
+	var frames: Array[Texture2D] = []
+	for f in m["frames"]:
+		frames.append(cut.call(f))
+	return {"base": cut.call(base_tex), "base_pos": m["base_pos"], "frames": frames,
+			"glow_pos": m["glow_pos"], "items": m["items"]}
+
+
 func _open_menu(menu: String) -> void:
 	_menu = menu
 	_state_frames = 0
@@ -359,18 +421,59 @@ func _open_menu(menu: String) -> void:
 	_panel.position = m["base_pos"]
 	_panel.modulate.a = 1.0
 	_menu_root.visible = true
+	if _level_strip != null:
+		# El nivel del duelista va en la cabecera del panel del menu de duelo, no flotando sobre el
+		# arte: la banda entre el borde superior del panel y la primera fila. Lee board_line(), el
+		# mismo numero que el badge del tablero (scenes/duel/duel_level_badge.gd), asi que el
+		# submenu, la pantalla de modo y el tablero no pueden desviarse. Sin estrellas.
+		# Sin arte de panel no hay banda donde ponerlo: la banda se colapsa a cero y el texto se dibuja
+		# recortado contra el borde izquierdo. Un arte ausente tiene que verse ausente, no como un resto
+		# de texto. Medido en tests/layout_missing_menu_base_cell.gd y tests/layout_menu_base_present_cell.gd.
+		var strip_base: Texture2D = m["base"] as Texture2D
+		_level_strip.visible = menu == "duel" and strip_base != null
+		if _level_strip.visible:
+			var base_size: Vector2 = strip_base.get_size()
+			var first: Rect2 = _row_rect(0)
+			var top: float = m["base_pos"].y + 2.0
+			var h: float = maxf(14.0, first.position.y - top - 3.0)
+			_level_strip.call("place_in_band", game,
+					Rect2(m["base_pos"].x + 6.0, top, base_size.x - 12.0, h))
+	if _back_row != null:
+		# La fila de vuelta va debajo del panel, fuera del arte: no es una quinta opcion.
+		# Sin arte de panel (paquete incompleto) no hay sitio donde colgarla: se oculta en vez de
+		# quedarse en su rect por defecto, que dejaba el unico "volver" util en la esquina 242x16
+		# de arriba a la izquierda. Medido en tests/layout_missing_menu_base_cell.gd.
+		var back_base: Texture2D = m["base"] as Texture2D
+		_back_row.visible = menu == "duel" and back_base != null
+		if _back_row.visible:
+			_back_row.setup(game, m["base_pos"], back_base.get_size())
+			_back_row.set_hovered(false)
 	_update_glow()
 
 
 func _row_height(m: Dictionary) -> float:
-	return m["frames"][0].get_height() / float(m["items"].size())
+	if m.has("row_h"):
+		return float(m["row_h"])
+	var frames: Array = m.get("frames", [])
+	var items: Array = m.get("items", [])
+	if frames.is_empty() or frames[0] == null or items.is_empty():
+		return 0.0
+	return frames[0].get_height() / float(items.size())
 
 
 func _row_rect(index: int) -> Rect2:
+	if not _menus.has(_menu):
+		return Rect2()
 	var m: Dictionary = _menus[_menu]
-	var w: float = m["frames"][0].get_width()
+	# Un fotograma que no resuelve llega aqui como null (Assets.texture devuelve null cuando el
+	# paquete no trae el recurso), y pedirle get_width a un null tira el menu entero.
+	var frames: Array = m.get("frames", [])
+	if frames.is_empty() or frames[0] == null:
+		return Rect2()
+	var w: float = frames[0].get_width()
 	var h := _row_height(m)
-	return Rect2(m["glow_pos"] + Vector2(0, h * index), Vector2(w, h))
+	var top: float = float(m.get("rows_top", m["glow_pos"].y))
+	return Rect2(Vector2(m["glow_pos"].x, top + h * index), Vector2(w, h))
 
 
 func _update_glow() -> void:
@@ -390,6 +493,9 @@ func _update_glow() -> void:
 		if game == "joey" and _phase == "choose": frame = ((~_c >> 4) & 1) + 4
 	# Native rectangles divide integers: top=h*row/n; height=h/n (Kaiba h198).
 	var rows: int = m["items"].size()
+	if rows == 0 or frame < 0 or frame >= frames.size() or frames[frame] == null:
+		_glow.visible = false
+		return
 	var top: int = frames[frame].get_height() * _selected / rows
 	var height: int = frames[frame].get_height() / rows
 	var row := Rect2(m["glow_pos"] + Vector2(0, top), Vector2(frames[frame].get_width(), height))
@@ -409,6 +515,21 @@ func _draw_ar_menu_overlay() -> void:
 	if items.is_empty() or frames.is_empty() or frames[0] == null:
 		return
 	var font := Assets.ui_font(700)
+	# El panel del menu es arte del original con el rotulo ingles grabado y no hay arte en arabe
+	# (Assets cae al ingles), asi que una placa translucida dejaba leer los dos textos a la vez, el
+	# fallo de la 113. La placa de la fila va opaca y tapa el rotulo grabado: del panel solo quedan
+	# a la vista el marco de madera de Joey y los separadores entre filas.
+	# Yugi graba el rotulo ingles mas alto que la fila, asi que asoma por la separacion entre
+	# placas y por encima de la primera. Un fondo opaco sobre toda la pila de filas lo tapa sin
+	# tocar el arte: el marco del panel queda a la vista.
+	var first_row := _row_rect(0)
+	var last_row := _row_rect(items.size() - 1)
+	# La ultima fila acaba justo en el borde del panel: su linea inferior caia sobre la madera y se
+	# veia cortada. Se recorta 1 px para que el borde se dibuje entero sobre el fondo de la placa.
+	var block := Rect2(first_row.position.x + _ar_plaque_inset(), first_row.position.y,
+			first_row.size.x - _ar_plaque_inset() * 2.0,
+			last_row.position.y + last_row.size.y - first_row.position.y - 2.0)
+	_ar_overlay.draw_rect(block, Color(0.06, 0.09, 0.16), true)
 	for i in items.size():
 		var item_key := String(items[i])
 		if item_key == "level" and game == "joey":
@@ -418,14 +539,24 @@ func _draw_ar_menu_overlay() -> void:
 			continue
 		var r := _row_rect(i)
 		var is_sel: bool = (i == _selected)
-		var pill := Rect2(r.position.x + 14.0, r.position.y + 4.0, r.size.x - 28.0, r.size.y - 8.0)
-		var bg_col: Color = Color(0.14, 0.25, 0.44, 0.90) if is_sel else Color(0.06, 0.09, 0.16, 0.84)
+		var last := i == items.size() - 1
+		var pill := Rect2(r.position.x + _ar_plaque_inset(), r.position.y,
+				r.size.x - _ar_plaque_inset() * 2.0, r.size.y - (2.0 if last else 0.0))
+		var bg_col: Color = Color(0.14, 0.25, 0.44) if is_sel else Color(0.06, 0.09, 0.16)
 		var border_col: Color = Color(0.98, 0.84, 0.36, 0.96) if is_sel else Color(0.58, 0.48, 0.24, 0.72)
 		_ar_overlay.draw_rect(pill, bg_col, true)
-		_ar_overlay.draw_rect(pill, border_col, false, 1.5)
+		# La fila de abajo tiene la madera debajo, no la placa: con el borde translucido se perdia.
+		_ar_overlay.draw_rect(pill, Color(border_col.r, border_col.g, border_col.b, 1.0) if last else border_col, false, 1.5)
 		var ty: float = pill.position.y + (pill.size.y + font.get_ascent(15) - font.get_descent(15)) / 2.0
 		_ar_overlay.draw_string(font, Vector2(pill.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15, Color(0, 0, 0, 0.9))
 		_ar_overlay.draw_string(font, Vector2(pill.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15, Color(1, 0.96, 0.80) if is_sel else Color(0.90, 0.92, 0.96))
+
+
+## Joey lleva un marco de madera dentro del panel y su rotulo deja margen: la placa se mete 14 px
+## y deja ver el marco. En Yugi y Kaiba el arte llega al borde y el rotulo tambien ("DECK
+## CONSTRUCTION" toca los dos lados), asi que la placa va de lado a lado.
+func _ar_plaque_inset() -> float:
+	return 14.0 if game == "joey" else 0.0
 
 
 func _process(delta: float) -> void:
@@ -451,6 +582,7 @@ func _process(delta: float) -> void:
 			background.advance(_c, maxi(0, background_tick - 1) if game == "kaiba" else background_tick)
 			if _c == 192: _c = 252 if game == "kaiba" else 256
 			if render_counter >= 256:
+				# La entrada de Kaiba/Joey termina en el menu principal, no en el de duelo.
 				_open_menu("main")
 				_panel.modulate.a = minf(1.0, (_c - 256) * 4 / 256.0)
 				_glow.visible = false
@@ -571,6 +703,8 @@ func _retail_tick() -> void:
 		"menu":
 			# 0x4661d0 en cada tick: opcion bajo el puntero (o bajo su destino si se desliza).
 			if _modal == null and not _offline_overlay_open():
+				if _back_row != null and _back_row.visible:
+					_back_row.set_hovered(_back_row.contains(_mouse))
 				_set_selected(_hit(PointerGlide.hover(_mouse)))
 			_update_glow()
 			_glow_counter += 1
@@ -654,6 +788,52 @@ func _draw_intro() -> void:
 			_intro_node.draw_texture_rect_region(_intro_to, rect, rect, Color(1, 1, 1, alpha / 256.0))
 
 
+## Pantalla de modo de duelo: sustituye a la entrada directa al menu de duelo. Sus dos opciones
+## enrutan a lo que ya hacian las filas "single" y "tournament", y la tercera abre el menu de
+## duelo original (repeticiones, tutorial, LAN).
+func _open_mode_screen() -> void:
+	if _mode_screen == null:
+		_mode_screen = preload("res://scenes/title/duel_mode_screen.gd").new()
+		_mode_screen.chosen.connect(_on_mode_chosen)
+		add_child(_mode_screen)
+	_mode_screen.setup(game)
+	_menu_root.visible = false
+	_phase = "menu"
+	_c = 0
+	# Con _modal no nulo el menu de detras no recibe entrada, y la pantalla consume la suya.
+	_modal = _mode_screen
+
+
+func _on_mode_chosen(action: String) -> void:
+	if _mode_screen != null:
+		_mode_screen.visible = false
+	_modal = null
+	match action:
+		"levels":
+			_open_levels_screen()
+		"single":
+			if not _duel_deck_ready(): return
+			_acknowledge_joey_level()
+			Game.start_normal_duel(game)
+		"tournament":
+			if not _duel_deck_ready(): return
+			_acknowledge_joey_level()
+			Game.start_normal_duel(game, 1)
+		"options":
+			_menu_root.visible = true
+			_retail_switch("duel")
+		"replay":
+			_open_replay_list()
+		"tutorial":
+			Audio.stop_music()
+			Game.open_tutorial(game)
+		"lan" when game == "joey":
+			Game.open_lan(game)
+		_:
+			_menu_root.visible = true
+			_retail_switch("main")
+
+
 func _retail_switch(menu: String) -> void:
 	_phase = "switch"
 	_switch_to = menu
@@ -670,7 +850,12 @@ func _retail_choose() -> void:
 ## si se esta usando el teclado; la opcion se elige en el tick siguiente por el destino.
 func _warp_to(index: int) -> void:
 	var m: Dictionary = _menus[_menu]
-	var height: int = m["frames"][0].get_height() / m["items"].size()
+	var frames: Array = m.get("frames", [])
+	# Sin fotograma de brillo no hay alto de fila que calcular (el mismo caso que _row_height y
+	# _row_rect ya tratan): el puntero se queda donde esta en vez de tirar el menu.
+	if frames.is_empty() or frames[0] == null or (m["items"] as Array).is_empty():
+		return
+	var height: int = frames[0].get_height() / m["items"].size()
 	PointerGlide.request(_mouse, Vector2(400, m["glow_pos"].y + (index + 1) * height - 1))
 
 
@@ -709,7 +894,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _menu == "" or _modal != null:
 		return
 	if event is InputEventMouseButton:
-		var over_panel := Rect2(_panel.position, _panel.texture.get_size()).has_point(event.position)
+		# El mismo rectangulo de reserva que usa _retail_input (:929): sin arte de panel el clic
+		# no se lee como "fuera del panel".
+		var panel_rect := Rect2(Vector2.ZERO, get_viewport_rect().size)
+		if _panel != null and _panel.texture != null:
+			panel_rect = Rect2(_panel.position, _panel.texture.get_size())
+		var over_panel := panel_rect.has_point(event.position)
 		if preload("res://core/touch_input.gd").outside(event, over_panel):
 			_back()
 			return
@@ -741,7 +931,18 @@ func _retail_input(event: InputEvent) -> void:
 		return
 	if _phase != "menu" or _modal != null or _offline_overlay_open():
 		return
-	if preload("res://core/touch_input.gd").outside(event, Rect2(_panel.position, _panel.texture.get_size()).has_point(_mouse)):
+	if _menu == "duel" and _back_row != null and _back_row.visible and _back_row.contains(_mouse):
+		# La fila de vuelta, dibujada debajo del panel. El clic fuera del panel ya volvia al
+		# principal; esto es la misma accion con un sitio visible donde pulsar.
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_pending_action = "main"
+		return
+	# Sin arte de panel (paquete incompleto) el rectangulo cae al viewport: pulsar sigue
+	# funcionando y no se lee como un clic fuera del panel.
+	var panel_rect := Rect2(Vector2.ZERO, get_viewport_rect().size)
+	if _panel != null and _panel.texture != null:
+		panel_rect = Rect2(_panel.position, _panel.texture.get_size())
+	if preload("res://core/touch_input.gd").outside(event, panel_rect.has_point(_mouse)):
 		_pending_action = "main" if _menu == "duel" else "back"
 		return
 	var rows: int = _menus[_menu]["items"].size()
@@ -785,7 +986,7 @@ func _move(step: int) -> void:
 
 func _activate() -> void:
 	match _menus[_menu]["items"][_selected]:
-		"duel", "list", "deck", "replay", "tutorial", "single", "exit", "options":
+		"duel", "list", "allcards", "deck", "replay", "tutorial", "single", "exit", "options":
 			Audio.play_sfx("%s/voice/internal/%s.wav" % [game, "return" if _menus[_menu]["items"][_selected] == "exit" else "decide"])
 	_run_selected()
 
@@ -795,9 +996,11 @@ func _run_selected() -> void:
 	var item: String = _menus[_menu]["items"][_selected]
 	match item:
 		"duel":
-			_retail_switch("duel")
+			_open_mode_screen()
 		"list":
 			Game.open_card_list(game)
+		"allcards":
+			Game.open_card_list_all(game)
 		"deck":
 			Game.open_deck_editor(game)
 		"replay":
@@ -815,9 +1018,6 @@ func _run_selected() -> void:
 			_acknowledge_joey_level()
 			# Y437f40, Ka469fc4->4386a0 y Jo48ae2d->44bee0: modo1.
 			Game.start_normal_duel(game, 1)
-		"level" when game == "joey":
-			if _offline_overlay != null and is_instance_valid(_offline_overlay):
-				open_online_modal()
 		"lan" when game == "joey":
 			# Jo48a150: decidir (0x10000001) y pantalla de conexion LAN (4207d0, D17).
 			Audio.play_sfx("%s/voice/internal/decide.wav" % game)
@@ -836,10 +1036,6 @@ func _run_selected() -> void:
 
 ## Jo48a150 ->44aa00: el duelo sólo empieza si la validación del mazo retorna cero.
 func _duel_deck_ready() -> bool:
-	if is_instance_valid(LauncherSettings):
-		var preset := LauncherSettings.get_offline_player_deck(game)
-		if preset != "" and Assets.exists(preset):
-			return true
 	if game != "joey":
 		return true
 	# Jo48a150 ->44aa00: pruning returns 0xb, as do invalid deck sizes.
@@ -853,8 +1049,11 @@ func _duel_deck_ready() -> bool:
 	if not resolved.removed.is_empty():
 		# 5bea80 deja el mazo podado: el siguiente intento ya empieza si quedan 40 o más.
 		SaveData.apply_deck_prune(game, resolved.deck)
-	if _modal != null:
-		return false
+	if _modal != null and is_instance_valid(_modal):
+		# A modal already on screen must not swallow the deck error: close it and show the deck dialog,
+		# so an invalid deck always ends on a readable message instead of doing nothing.
+		_modal.queue_free()
+		_modal = null
 	_phase = "menu"
 	_c = 0
 	_pending_action = ""
@@ -922,3 +1121,37 @@ func _build_effects() -> void:
 		s.texture = groups[key]["frames"][0]
 		add_child(s)
 		_effects.append({"sprite": s, "frames": groups[key]["frames"]})
+
+
+## شاشة المستويات: opened from the duel-mode screen, eight levels with four stage chips each.
+## The screen only picks a stage; the duel starts through the same path "single" uses.
+func _open_levels_screen() -> void:
+	if _levels_screen == null:
+		_levels_screen = preload("res://scenes/title/levels_screen.gd").new()
+		_levels_screen.chosen.connect(_on_levels_chosen)
+		add_child(_levels_screen)
+	_levels_screen.setup(game)
+	_menu_root.visible = false
+	_phase = "menu"
+	_c = 0
+	_modal = _levels_screen
+
+
+## A stage picked on the levels screen is played on the new progression, so the duel credits it:
+## the progression is set to "new" for this duelist (the setup screen can set it back), the stage
+## is already remembered by NewLadder.pick, and the duel reads it through NewLadder.next_group.
+func _on_levels_chosen(action: String) -> void:
+	if _levels_screen != null:
+		_levels_screen.visible = false
+	_modal = null
+	match action:
+		"duel":
+			if not _duel_deck_ready(): return
+			if is_instance_valid(LauncherSettings):
+				LauncherSettings.set_offline_setup(game, LauncherSettings.PROGRESSION_NEW,
+						LauncherSettings.get_offline_rival_deck(game),
+						LauncherSettings.get_offline_player_deck(game))
+			_acknowledge_joey_level()
+			Game.start_normal_duel(game)
+		"back":
+			_open_mode_screen()

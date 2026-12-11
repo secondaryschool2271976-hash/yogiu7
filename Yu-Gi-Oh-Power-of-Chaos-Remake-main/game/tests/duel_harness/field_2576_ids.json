@@ -1,0 +1,38 @@
+{
+ "_note": "2576 clause 1: the protection list is too broad - 2595 Infinity of the Sacred Beasts is not named by the printed text and must get neither flag.",
+ "scenarios": [
+  {
+   "name": "2576 OVER-BROAD CHECK: 2595 Infinity of the Sacred Beasts - Raviel is NOT named by the printed text, so no flags",
+   "field": [
+    [
+     {
+      "card": 2595,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "terrain_check",
+    "p": 0,
+    "card": 2576,
+    "loc": "field",
+    "z": 10
+   },
+   "expect": {
+    "p0.zflag.0.untargetable": false,
+    "p0.zflag.0.indest_opp_effect": false
+   }
+  }
+ ]
+}

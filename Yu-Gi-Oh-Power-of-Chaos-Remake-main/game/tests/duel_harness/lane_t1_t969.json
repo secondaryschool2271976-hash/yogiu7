@@ -1,0 +1,11 @@
+{
+ "scenarios": [
+  {
+   "name": "LANE1 969 Chain Destruction set on p0's side, CPU summons one of its two 77s: the hand copy must be destroyed",
+   "hand": [[], [77, 77]],
+   "field": [[{"card": 969, "zone": 5, "c": 1}], []],
+   "act": {"kind": "auto_turn", "p": 0, "frames": 900, "dlg_ans": 1, "list_ans": 0},
+   "expect": {"p0.grave.has:969": true, "p1.hand.has:77": false}
+  }
+ ]
+}

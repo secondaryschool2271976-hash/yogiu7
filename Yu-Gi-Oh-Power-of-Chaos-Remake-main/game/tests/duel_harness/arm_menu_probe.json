@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "prints the armed S/T menu mask; the mask is recorded, never asserted",
+   "name": "arm menu: BTH 2521 set, armed by turn start - mask for a summon-window trap",
+   "hand": [
+    [
+     2521,
+     2522
+    ],
+    [
+     2522
+    ]
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": false
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 2521,
+    "loc": "st",
+    "dbg": true,
+    "arm": true
+   }
+  },
+  {
+   "record_only": true,
+   "record_reason": "prints the armed S/T menu mask; the mask is recorded, never asserted",
+   "name": "arm menu: Sun God Unification 2652 set, armed by turn start - ctx-free card",
+   "hand": [
+    [
+     2652,
+     2522
+    ],
+    [
+     2522
+    ]
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2652,
+     "ready": false
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 2652,
+    "loc": "st",
+    "dbg": true,
+    "arm": true
+   }
+  }
+ ]
+}

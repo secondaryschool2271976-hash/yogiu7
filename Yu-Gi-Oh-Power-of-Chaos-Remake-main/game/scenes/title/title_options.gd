@@ -43,7 +43,8 @@ func _ready() -> void:
 	for i in _layout.items.size():
 		_tex.append(Assets.texture(_dir + _layout.resource(i)))
 	var saved: Dictionary = SaveData.data.get("options", {}).get(game, {})
-	volume = clampi(int(saved.get("volume", 15)), 0, 15)
+	# The launcher volume settings are the source: this screen shows and edits the same value.
+	volume = Audio.option_position()
 	bits = int(saved.get("display", 0))
 	if game == "joey":
 		card_set_full = bool(saved.get("card_set_full", Game.has_previous_cards("joey")))
@@ -55,10 +56,32 @@ func _pos(i: int) -> Vector2:
 	return Vector2(v / 1000, v % 1000)
 
 
+## An op_*.bmp the pack does not carry arrives here as null (Assets.texture returns null for a
+## missing resource). Every read of a piece's size goes through these two, so a missing frame
+## measures 0 and the piece simply does not draw, instead of taking the whole screen down.
+func _tex_w(i: int) -> int:
+	return _tex[i].get_width() if i >= 0 and i < _tex.size() and _tex[i] != null else 0
+
+
+func _tex_h(i: int) -> int:
+	return _tex[i].get_height() if i >= 0 and i < _tex.size() and _tex[i] != null else 0
+
+
+func _size(i: int) -> Vector2:
+	return Vector2(_tex_w(i), _tex_h(i))
+
+
+## A missing piece draws nothing. draw_texture(null) is an engine error every frame, and a
+## placeholder rectangle would be art the pack does not have.
+func _blit(i: int, at: Vector2, tint := Color(1, 1, 1, 1)) -> void:
+	if i >= 0 and i < _tex.size() and _tex[i] != null:
+		draw_texture(_tex[i], at, tint)
+
+
 ## 465f10/468000/48bc20: item12 = ancho de botón y ancho de pieza.
 ## Atlas Y/K57x42 (filas21); Joey67x23 (una fila).
 func _piece_size() -> Vector2:
-	return Vector2(_pos(12).y, _tex[12].get_height() if game == "joey" else _pos(12).x)
+	return Vector2(_pos(12).y, _tex_h(12) if game == "joey" else _pos(12).x)
 
 
 func _travel() -> int:
@@ -79,7 +102,7 @@ func _hit(p: Vector2) -> int:
 		var item := k + (1 if game == "joey" else 4)
 		if game == "joey" and k == 5 and not Game.has_previous_cards("joey"):
 			continue # 488bc0: FULL no responde sin cartas previas propias.
-		if Rect2(_pos(item), _tex[item].get_size()).has_point(p):
+		if Rect2(_pos(item), _size(item)).has_point(p):
 			return k + 2
 	return -1
 
@@ -87,7 +110,7 @@ func _hit(p: Vector2) -> int:
 func handle_input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_mouse = get_global_transform_with_canvas().affine_inverse() * event.position
-	if preload("res://core/touch_input.gd").outside(event, Rect2(_pos(0), _tex[0].get_size()).has_point(_mouse)):
+	if preload("res://core/touch_input.gd").outside(event, Rect2(_pos(0), _size(0)).has_point(_mouse)):
 		_dragging = false
 		Audio.play_sfx("%s/voice/internal/return.wav" % game)
 		exit_requested.emit()
@@ -164,7 +187,7 @@ func _warp(index: int) -> void:
 	var target: Vector2
 	if index > 1:
 		var item := index - 1 if game == "joey" else index + 2
-		target = _pos(item) + _tex[item].get_size() / 2
+		target = _pos(item) + _size(item) / 2
 	else:
 		target = _pos(10 + index) + _pos(12) / 2
 	PointerGlide.request(_mouse, target)
@@ -213,46 +236,75 @@ func _draw() -> void:
 	if alpha <= 0.0:
 		return
 	var tint := Color(1, 1, 1, draw_alpha if alpha < 1.0 else alpha)
-	draw_texture(_tex[0], _pos(0), tint)
+	_blit(0, _pos(0), tint)
 	if alpha < 1.0:
 		return
 	if game == "joey":
 		_draw_joey_controls()
 	elif bits == 0:
-		draw_texture(_tex[1], _pos(1))
+		_blit(1, _pos(1))
 	else:
-		draw_texture(_tex[2], _pos(2))
-		var w := _tex[3].get_width()
+		_blit(2, _pos(2))
+		var w := _tex_w(3)
+		var h := _tex_h(3)
 		var x := (bits / 8 - 2) * w / 3
-		draw_texture_rect_region(_tex[3], Rect2(_pos(3) + Vector2(x, 0), Vector2(w / 3, _tex[3].get_height())),
-				Rect2(x, 0, w / 3, _tex[3].get_height()))
+		if _tex[3] != null:
+			draw_texture_rect_region(_tex[3], Rect2(_pos(3) + Vector2(x, 0), Vector2(w / 3, h)),
+					Rect2(x, 0, w / 3, h))
+	if Assets.lang == "a" and game != "joey":
+		_draw_ar_options()
 	if game != "joey" and selected > 1:
-		draw_texture(_tex[selected + 2], _pos(selected + 2))
+		_blit(selected + 2, _pos(selected + 2))
 	# 42dea0: dos columnas de flechas y una pieza; Y/K segunda fila señalada.
 	var size := _piece_size()
 	var button := _pos(12).x
 	var hover := Rect2(Vector2(_thumb_x(), _pos(10).y), size).has_point(_mouse) or _dragging
 	var row := button if game != "joey" and hover else 0.0
-	draw_texture_rect_region(_tex[12], Rect2(Vector2(_thumb_x(), _pos(10).y), size),
-			Rect2(Vector2(button * 2, row), size))
-	if selected in [0, 1]:
-		var arrow_size := Vector2(button, size.y)
-		draw_texture_rect_region(_tex[12], Rect2(_pos(10 + selected), arrow_size),
-				Rect2(Vector2(button * selected, button if game != "joey" else 0.0), arrow_size))
+	if _tex[12] != null:
+		draw_texture_rect_region(_tex[12], Rect2(Vector2(_thumb_x(), _pos(10).y), size),
+				Rect2(Vector2(button * 2, row), size))
+		if selected in [0, 1]:
+			var arrow_size := Vector2(button, size.y)
+			draw_texture_rect_region(_tex[12], Rect2(_pos(10 + selected), arrow_size),
+					Rect2(Vector2(button * selected, button if game != "joey" else 0.0), arrow_size))
+
+## Arabic: the panel is original art with the English labels baked in and there is no Arabic art, so
+## each baked label is covered by an opaque plate and relabelled on top, the same treatment as the title
+## menu (title_screen.gd _draw_ar_menu_overlay). The wood, the frame, the speakers and the slider stay
+## visible. Drawn after the pieces and before the selection frame, which still draws above the plates.
+func _ar_plaque(r: Rect2, label: String, size: int) -> void:
+	draw_rect(r, Color(0.06, 0.09, 0.16), true)
+	draw_rect(r, Color(0.58, 0.48, 0.24, 0.72), false, 1.5)
+	var font := Assets.ui_font(700)
+	var ty: float = r.position.y + (r.size.y + font.get_ascent(size) - font.get_descent(size)) / 2.0
+	draw_string(font, Vector2(r.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, Color(0, 0, 0, 0.9))
+	draw_string(font, Vector2(r.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, Color(1, 0.96, 0.80))
+
+
+func _draw_ar_options() -> void:
+	_ar_plaque(Rect2(295, 322, 218, 46), "الإعدادات", 26)
+	_ar_plaque(Rect2(290, 373, 222, 32), "مستوى الصوت", 18)
+	_ar_plaque(Rect2(343, 447, 117, 32), "الشاشة", 18)
+	_ar_plaque(Rect2(206, 477, 180, 37), "نافذة", 15)
+	_ar_plaque(Rect2(402, 477, 189, 37), "ملء الشاشة", 15)
+	_ar_plaque(Rect2(385, 508, 229, 36), "16 / 24 / 32 بت", 14)
+	_ar_plaque(Rect2(326, 544, 151, 38), "رجوع", 17)
 
 
 
 ## 489d50: imagen separada de bits, selector de cardset y LIMITED; hover con alfa128.
 func _draw_joey_controls() -> void:
 	if bits == 0:
-		draw_texture(_tex[1], _pos(1))
+		_blit(1, _pos(1))
 	else:
-		draw_texture(_tex[2], _pos(2))
+		_blit(2, _pos(2))
 		var item := bits / 8 + 1
-		draw_texture(_tex[item], _pos(item))
+		_blit(item, _pos(item))
 	var set_item := 6 if card_set_full else 7
-	draw_texture(_tex[set_item], _pos(set_item))
-	if limited: draw_texture(_tex[8], _pos(8))
+	_blit(set_item, _pos(set_item))
+	if limited: _blit(8, _pos(8))
 	if selected > 1:
 		var item := selected - 1
-		draw_texture(_tex[item], _pos(item), Color(1, 1, 1, 0.5))
+		_blit(item, _pos(item), Color(1, 1, 1, 0.5))

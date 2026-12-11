@@ -1,0 +1,21 @@
+{
+ "scenarios": [
+  {
+   "name": "ROUTE CELL, not a card verdict: 3235 Necroid Shaman Fusion Summoned through Fusion Gate 1547 from Wildheart 2570 + Necroshade 3175. Its clause destroys the opponent's Flame Wingman 2559 and revives Avian 2555 to THEIR side. THE HEADER IS THE POINT: this file used to hold a RED built on the synthetic act kind summon_trigger with 3235 already sitting on the field. That act kind places a monster without ever delivering the on-Special-Summon hook the handler waits for, so the red it printed measured the act kind and said nothing about the card. Read a red here as a card finding only because this cell now takes the real route.",
+   "note": "Avian 2555 is the revivable monster on purpose: Mudballman 3146 prints 'Must be Fusion Summoned and cannot be Special Summoned by other ways', so a cell reviving 3146 would be refused by that card rather than by this clause - which is exactly how the old red's expect set was built, and one more reason it could not have gone green. Measured GREEN on 1.3.7 (39d6b742) and 1.3.10 (2b759fc8); this cell is the same route re-cut under this filename so the gate list keeps resolving.",
+   "hand": [[2570, 3175], []],
+   "fusion": [[3235], []],
+   "field": [[{"card": 1547, "zone": 10, "c": 0}], [{"card": 2559, "zone": 0, "c": 0}]],
+   "grave": [[], [2555]],
+   "act": {"p": 0, "card": 2570, "loc": "hand", "kind": "fgate2", "taps": [2570, 3175]},
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3235,
+    "p1.field.1": 2555,
+    "p1.grave.has:2559": true,
+    "p1.grave.has:2555": false,
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

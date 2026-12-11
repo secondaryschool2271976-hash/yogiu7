@@ -1,0 +1,38 @@
+{
+  "scenarios": [
+    {
+      "name": "3136 (800) attacks 81 (2400) declared BY INPUT on the attacker: attacker destroyed, 1600 to P0",
+      "hand": [[2521], [2521]],
+      "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+      "first": 0,
+      "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+        {"op": "next_turn", "n": 2},
+        {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 250}
+      ]},
+      "expect": {"p0.lp": 6400, "p1.lp": 8000, "p0.grave.has:3136": true, "p1.field.0": 81, "p0.field.0": 0}
+    },
+    {
+      "name": "ALREADY-WORKING direct-call declaration (attack op): the same board reached with no input on the attacker",
+      "hand": [[2521], [2521]],
+      "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+      "first": 0,
+      "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+        {"op": "next_turn", "n": 2},
+        {"op": "attack", "p": 0, "z": 0, "dz": 0, "frames": 250}
+      ]},
+      "expect": {"p0.lp": 6400, "p1.lp": 8000, "p0.grave.has:3136": true, "p1.field.0": 81, "p0.field.0": 0}
+    },
+    {
+      "name": "CONTROL false-expect on the input-declared cell: 1600 damage claimed as 0 (must fail)",
+      "expect_fail": true,
+      "hand": [[2521], [2521]],
+      "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+      "first": 0,
+      "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+        {"op": "next_turn", "n": 2},
+        {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 250}
+      ]},
+      "expect": {"p0.lp": 8000}
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "T1 3231 Yubel - Terror Incarnate ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller, 800 reflected to the attacker controller.",
+   "field": [
+    [
+     {
+      "card": 3231,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3231,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:3231": true,
+    "p0.lp": 8000,
+    "p1.lp": 7200,
+    "p1.atk.0": 800
+   }
+  },
+  {
+   "name": "T2 ALREADY-WORKING a plain 0-ATK monster (Ojama Green 2999) in the same shape: destroyed by battle, its controller takes the 800, nothing reflected",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2999,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:2999": false,
+    "p0.grave.has:2999": true,
+    "p0.lp": 7200,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}

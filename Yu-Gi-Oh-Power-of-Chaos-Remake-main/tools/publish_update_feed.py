@@ -1,0 +1,225 @@
+"""Publish the in-game update feed for a build that has just been published.
+
+Run this as the last step of a cut, after the APK is on the release. It reads the
+release's ANDROID_RELEASE.json, writes version / version_code / url into
+android_update.json on the update-feed branch (the file the game fetches at launch),
+and then verifies that the notice really points at something:
+
+  1. the raw URL serves the JSON we just wrote,
+  2. the feed's version_code equals the release JSON's and the APK's own
+     assets/build_info.json (they must agree),
+  3. the feed's url serves the APK whose sha256 is the release's,
+  4. optional: the state an installed build with --installed-code would read.
+
+Any failure exits non-zero. A published build whose feed still points at the old
+version is worse than no build: the notice either never appears or leads nowhere.
+
+Notes come from a file, one changelog line per line, blank lines dropped. They are
+editorial and nothing can generate them, which is why they are an input here.
+
+Usage:
+    python tools/publish_update_feed.py --notes-file ../update_notes.txt \
+        --token-file /path/to/token            # token with contents:write on the repo
+
+    # verify without writing (feed already published):
+    python tools/publish_update_feed.py --notes-file ... --dry-run --skip-apk
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import pathlib
+import sys
+import time
+import urllib.error
+import urllib.request
+import zipfile
+
+DEFAULT_REPO = "secondaryschool2271976-hash/yogiu7"
+DEFAULT_TAG = "latest-build"
+FEED_BRANCH = "update-feed"
+FEED_PATH = "android_update.json"
+APK_ASSET = "PowerOfChaos-Android.apk"
+RELEASE_JSON_ASSET = "ANDROID_RELEASE.json"
+EDIT_HINT = (
+    "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: "
+    "التطبيق يقرأ هذا الملف عند كل فتح."
+)
+
+
+def get(url: str, token: str | None = None, timeout: int = 60) -> bytes:
+    req = urllib.request.Request(url)
+    req.add_header("Cache-Control", "no-cache")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return response.read()
+
+
+def release_asset_url(repo: str, tag: str, asset: str) -> str:
+    return f"https://github.com/{repo}/releases/download/{tag}/{asset}"
+
+
+def read_release(repo: str, tag: str, path: pathlib.Path | None = None) -> dict:
+    body = path.read_bytes() if path else get(release_asset_url(repo, tag, RELEASE_JSON_ASSET))
+    info = json.loads(body.decode("utf-8"))
+    for key in ("version", "version_code", "sha256"):
+        if key not in info:
+            raise SystemExit(f"release JSON has no {key}: {info}")
+    return info
+
+
+def read_notes(path: pathlib.Path) -> str:
+    lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()]
+    return "\n".join(line for line in lines if line)
+
+
+def build_feed(version: str, version_code: int, url: str, notes: str) -> dict:
+    return {
+        "version": version.lstrip("v"),
+        "version_code": int(version_code),
+        "url": url,
+        "notes": notes,
+        "_edit": EDIT_HINT,
+    }
+
+
+def render(feed: dict) -> str:
+    return json.dumps(feed, ensure_ascii=False, indent=2) + "\n"
+
+
+def current_feed(repo: str) -> str | None:
+    url = f"https://raw.githubusercontent.com/{repo}/{FEED_BRANCH}/{FEED_PATH}?t={int(time.time())}"
+    try:
+        return get(url).decode("utf-8")
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def put_feed(repo: str, token: str, text: str, message: str) -> str:
+    api = f"https://api.github.com/repos/{repo}/contents/{FEED_PATH}"
+    existing = None
+    try:
+        existing = json.loads(get(api + f"?ref={FEED_BRANCH}", token=token).decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+    import base64
+
+    payload = {
+        "message": message,
+        "branch": FEED_BRANCH,
+        "content": base64.b64encode(text.encode("utf-8")).decode("ascii"),
+    }
+    if existing:
+        payload["sha"] = existing["sha"]
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(api, data=body, method="PUT")
+    req.add_header("Authorization", "Bearer " + token)
+    req.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(req, timeout=60) as response:
+        return json.loads(response.read().decode("utf-8"))["commit"]["sha"]
+
+
+def check_raw(repo: str, expected: dict) -> list[str]:
+    served = json.loads(current_feed(repo) or "{}")
+    problems = []
+    for key in ("version", "version_code", "url", "notes"):
+        if served.get(key) != expected.get(key):
+            problems.append(f"raw URL serves {key}={served.get(key)!r}, expected {expected.get(key)!r}")
+    return problems
+
+
+def check_apk(url: str, release: dict, verify_bytes: bool) -> list[str]:
+    problems = []
+    req = urllib.request.Request(url)
+    with urllib.request.urlopen(req, timeout=300) as response:
+        status = response.status
+        if status != 200:
+            return [f"APK url answered HTTP {status}"]
+        if not verify_bytes:
+            return []
+        digest = hashlib.sha256()
+        buffer = io.BytesIO()
+        while True:
+            chunk = response.read(1 << 20)
+            if not chunk:
+                break
+            digest.update(chunk)
+            buffer.write(chunk)
+    size = buffer.tell()
+    if digest.hexdigest() != release["sha256"]:
+        problems.append(f"APK sha256 {digest.hexdigest()} != release {release['sha256']}")
+    buffer.seek(0)
+    with zipfile.ZipFile(buffer) as apk:
+        try:
+            info = json.loads(apk.read("assets/build_info.json").decode("utf-8"))
+        except KeyError:
+            problems.append("APK has no assets/build_info.json")
+        else:
+            if int(info.get("android_version_code", -1)) != int(release["version_code"]):
+                problems.append(
+                    f"APK build_info android_version_code {info.get('android_version_code')} "
+                    f"!= release {release['version_code']}"
+                )
+    print(f"APK: {size} bytes, sha256 {digest.hexdigest()}")
+    return problems
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", default=DEFAULT_REPO)
+    parser.add_argument("--release-tag", default=DEFAULT_TAG)
+    parser.add_argument("--notes-file", type=pathlib.Path, required=True)
+    parser.add_argument("--release-json", type=pathlib.Path,
+                        help="use this ANDROID_RELEASE.json instead of downloading it (tests)")
+    parser.add_argument("--token-file", type=pathlib.Path,
+                        help="file holding a token with contents:write; omit for a check-only run")
+    parser.add_argument("--dry-run", action="store_true", help="verify only, never write")
+    parser.add_argument("--skip-apk", action="store_true", help="skip the APK download and byte check")
+    parser.add_argument("--installed-code", type=int, help="also report the state a build with this code reads")
+    args = parser.parse_args()
+
+    release = read_release(args.repo, args.release_tag, args.release_json)
+    apk_url = release_asset_url(args.repo, args.release_tag, APK_ASSET)
+    notes = read_notes(args.notes_file)
+    if not notes:
+        raise SystemExit(f"notes file {args.notes_file} is empty")
+    feed = build_feed(release["version"], release["version_code"], apk_url, notes)
+    text = render(feed)
+    print(f"release: {release['version']} code {release['version_code']}")
+
+    if args.dry_run or args.token_file is None:
+        if not args.dry_run:
+            print("no --token-file: verifying only, not writing", file=sys.stderr)
+    else:
+        token = args.token_file.read_text(encoding="utf-8").strip()
+        if current_feed(args.repo) == text:
+            print("feed already says this; no commit")
+        else:
+            sha = put_feed(args.repo, token, text, f"feed: {feed['version']}, version_code {feed['version_code']}, {args.release_tag} APK")
+            print(f"feed committed: {sha}")
+
+    problems = []
+    problems += check_raw(args.repo, feed)
+    problems += check_apk(apk_url, release, verify_bytes=not args.skip_apk)
+    if args.installed_code is not None:
+        state = "available" if int(release["version_code"]) > args.installed_code else "current"
+        print(f"an install with code {args.installed_code} reads: {state}")
+
+    if problems:
+        print("FAILED:", file=sys.stderr)
+        for problem in problems:
+            print("  - " + problem, file=sys.stderr)
+        return 1
+    print("OK: feed, release and APK agree")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

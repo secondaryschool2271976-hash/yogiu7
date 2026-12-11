@@ -1,0 +1,64 @@
+{
+ "scenarios": [
+  {
+   "name": "P19 3039 Kelbek: attacked by monster -> attacker returned to hand (bounded battle)",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 576,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3039,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 576,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 100,
+    "every": 2,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    },
+    "dlg": true,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p0.hand.has:576": true
+   }
+  }
+ ]
+}

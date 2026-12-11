@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "2870 Pyramid Turtle destroyed by battle: GREEN companion - the flow reaches the GY and a Zombie arrives in zone 1",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_destroy_flow",
+    "dp": 0,
+    "dz": 0,
+    "ap": 1,
+    "az": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:2870": true,
+    "p0.field.1": 2870
+   },
+   "note": "GREEN COMPANION of the red cell below: this cell proves the summon worked (2870 in the grave, a 2870 in zone 1 from the deck). It does NOT prove the destroyed card left the field, and the cell beside it shows why. KNOWN AND LABELLED: the on-destroy trigger prompt is answered by the ENGINE here, not by this fixture - answers [1] does not route it (measured on 2844: answers reads AUTO-ANSWERED, dlg_ans does nothing), so this cell proves the trigger fires and a Zombie is summoned, not that the player accepted the optional. With one legal Zombie the engine answer and the player answer are the same card. FIXTURE FIX (2026-12-09): list_picks [0] was removed. It declared a list window that this effect never opens (the on-destroy trigger is a dialog), so on harness cb68656c it counted as an unused declared choice and made the cell red for a reason that has nothing to do with the card."
+  },
+  {
+   "name": "RED (deliberate, proves an ENGINE DEFECT, not a card bug): 2870 was destroyed by battle and never left zone 0",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_destroy_flow",
+    "dp": 0,
+    "dz": 0,
+    "ap": 1,
+    "az": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2870": true
+   },
+   "note": "THIS CELL IS SUPPOSED TO BE RED. It is the measurement that keeps a real engine defect visible, not a card finding and not a missing feature.\nWhat the run prints: BDF after: P0 ... field={ 0: \"2870@1200\", 1: \"2870@1200\" } gy=[2870] ... - the destroyed Pyramid Turtle is still in zone 0, the Zombie it summoned is in zone 1, both report as card 2870, and a 2870 is in the grave at the same time. So one id occupies two zones and the grave at once, and the destroyed card never left its zone.\nWhy it matters beyond this card: the destroy-to-grave move does not clear the zone byte, so every cell in the corpus that asserts \"the card left the field\" is wrong in one direction, and every cell that asserts only the arrival or the grave - this file's green companion included - passes on a ghost. The reader is CustomDuelOps.zone_id on the zone address, the same one the expects use, and the grave list is a separate pile, so this is engine state and not a print artefact.\nOwner: the player-path lane is reading the destroy path to say whether the zone clear is in the move-to-grave function, absent from it, or in a second function only some callers reach. When that is fixed, this cell should go green without a word changing in it. If someone deletes this cell to get a clean run, the defect goes back to being invisible. FIXTURE FIX (2026-12-09): list_picks [0] was removed. It declared a list window that this effect never opens (the on-destroy trigger is a dialog), so on harness cb68656c it counted as an unused declared choice and made the cell red for a reason that has nothing to do with the card."
+  }
+ ]
+}

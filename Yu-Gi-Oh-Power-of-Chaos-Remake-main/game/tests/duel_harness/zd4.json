@@ -1,0 +1,5 @@
+{"scenarios":[
+{"name":"ZD C1 own 81 + Dreadroot (Core)","field":[[{"card":2662,"zone":0,"c":0},{"card":81,"zone":1,"c":0}],[]],"act":{"p":0,"card":81,"loc":"field","kind":"field_stats","z":1},"expect":{"p0.atk.1":1200}},
+{"name":"ZD C2 opp 81 vs Dreadroot (Core)","field":[[{"card":2662,"zone":0,"c":0}],[{"card":81,"zone":0,"c":0}]],"act":{"p":1,"card":81,"loc":"field","kind":"field_stats","z":0},"expect":{"p1.atk.0":1200}},
+{"name":"ZD C3 Dreadroot alone (Core)","field":[[{"card":2662,"zone":0,"c":0}],[]],"act":{"p":0,"card":2662,"loc":"field","kind":"field_stats","z":0},"expect":{"p0.atk.0":4000}}
+]}

@@ -1,0 +1,453 @@
+{
+ "scenarios": [
+  {
+   "name": "H3400 KS in hand activates (no condition)",
+   "hand": [
+    [
+     "King's Sarcophagus"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "hand"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "H3400 KS face-up, 1 card in hand, no Horus in Deck -> second effect off",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": false
+  },
+  {
+   "name": "H3400 KS face-up, 1 card in hand, Horus in Deck -> second effect on",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "Hapi, Guidance of Horus"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "st",
+    "z": 5,
+    "declare_picks": [
+     0
+    ],
+    "list_picks": [
+     0
+    ],
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.grave.has:3402": true
+   },
+   "list_picks": [
+    0
+   ],
+   "note": "resolving green, not a picking green - the effect chose its own card, the log prints UNUSED DECLARATION with no list window"
+  },
+  {
+   "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
+   "hand": [
+    [
+     "Imsety, Glory of Horus",
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "King's Sarcophagus"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Imsety, Glory of Horus",
+    "loc": "hand",
+    "answers": [
+     1,
+     1
+    ],
+    "declare_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3400": true,
+    "p0.grave.has:3401": true
+   }
+  },
+  {
+   "name": "H3401 Imsety in GY with King's Sarcophagus -> Special Summon",
+   "grave": [
+    [
+     3401
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Imsety, Glory of Horus",
+    "loc": "grave"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3401
+   }
+  },
+  {
+   "name": "H3402 Hapi in GY with King's Sarcophagus -> Special Summon",
+   "grave": [
+    [
+     3402
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Hapi, Guidance of Horus",
+    "loc": "grave"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3402
+   }
+  },
+  {
+   "name": "H3403 Duamutef in GY with King's Sarcophagus -> Special Summon",
+   "grave": [
+    [
+     3403
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Duamutef, Blessing of Horus",
+    "loc": "grave"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3403
+   }
+  },
+  {
+   "name": "H3404 Qebehsenuef in GY with King's Sarcophagus -> Special Summon",
+   "grave": [
+    [
+     3404
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Qebehsenuef, Protection of Horus",
+    "loc": "grave"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3404
+   }
+  },
+  {
+   "name": "H3401 Imsety in GY without King's Sarcophagus -> no Special Summon",
+   "grave": [
+    [
+     3401
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Imsety, Glory of Horus",
+    "loc": "grave"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "H3405 Exxod Fires of Rage with Level 10 Exodia -> destroy the opponent's field",
+   "field": [
+    [
+     {
+      "card": 2574,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": "Exxod Fires of Rage",
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": "Exxod Fires of Rage",
+    "loc": "st",
+    "z": 5,
+    "drive": 40,
+    "dlg_ans": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "H3405 Exxod Fires of Rage without a Level 10 Exodia -> no activation",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": "Exxod Fires of Rage",
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": "Exxod Fires of Rage",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": false
+  },
+  {
+   "name": "H3405 Exxod Fires of Rage in GY -> banish itself and resolve",
+   "grave": [
+    [
+     3405
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Exxod Fires of Rage",
+    "loc": "grave"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:3405": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "H3407 The True Sun God in hand, Ra in Deck -> search Ra",
+   "hand": [
+    [
+     "The True Sun God"
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "The True Sun God",
+    "loc": "hand",
+    "ctx": {
+     "chain_entry": {
+      "p": 0,
+      "z": 5,
+      "idx": 0
+     }
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2501": true
+   },
+   "note": "H3407 is a cell gap, not a card finding: the card opens its own cost prompt 'Send this card from the field to the GY' and this cell declares no answer for it, so the trailer prints ANSWERS kind=activate declared=0 consumed=1 and AUTO_ANSWER 0 IMPLICIT, the answer came out no, the card stayed in S/T zone 5 and Ra was never added. The red is that this cell never answered a question it created; declare the answer and the cell is a real green about the card."
+  },
+  {
+   "name": "H3407 The True Sun God in hand, nothing that mentions Ra -> no activation",
+   "hand": [
+    [
+     "The True Sun God"
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "The True Sun God",
+    "loc": "hand"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "H3408 Heart of the Blue-Eyes in hand, Millennium Ankh in Deck -> discard and add",
+   "hand": [
+    [
+     "Heart of the Blue-Eyes"
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2608
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Heart of the Blue-Eyes",
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2608": true,
+    "p0.grave.has:3408": true
+   }
+  },
+  {
+   "name": "H3408 Heart of the Blue-Eyes in hand, no Millennium Ankh -> no activation",
+   "hand": [
+    [
+     "Heart of the Blue-Eyes"
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Heart of the Blue-Eyes",
+    "loc": "hand"
+   },
+   "expect_can": false
+  }
+ ]
+}

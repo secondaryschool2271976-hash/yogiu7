@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 962 answer 0 with the window actually opened (answers declared): DEF +700 -> 1400/1900",
+   "note": "The earlier answer-0 cell declared only dlg_ans, so the step defaulted auto_answer to 0 and the PORT answered its own window (SCRIPTED_WINDOWS n=2). Here the step declares answers so auto_answer goes to -1 and the window opens.",
+   "hand": [
+    [
+     962
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 962,
+    "steps": [
+     {
+      "op": "set",
+      "card": 962
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300,
+      "answers": [
+       0
+      ],
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400,
+    "p0.def.0": 1900,
+    "p0.field.5": 962
+   }
+  },
+  {
+   "name": "PROBE 1046 with a real phase walk (auto_turn) after the fixture link",
+   "note": "Record only: auto_turn walks End -> Draw -> Standby -> Main 1 for real, instead of next_turn's counter write, so the standby drain is exercised by the engine's own transition.",
+   "record_only": true,
+   "record_reason": "probe: does a real phase walk show the -300 drain on the linked board",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1046,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "tp": 0,
+    "turns": 1,
+    "frames": 500
+   }
+  }
+ ]
+}

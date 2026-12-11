@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "3235 Necroid Shaman on the REAL route: Fusion Summoned through Fusion Gate from Wildheart 2570 + Necroshade 3175, with the opponent's Flame Wingman 2559 on their field and Avian 2555 in their Graveyard. The clause must destroy 2559 and revive 2555 to THEIR side. Avian is the revivable one on purpose: Mudballman 3146 prints 'Must be Fusion Summoned and cannot be Special Summoned by other ways', so a cell reviving it would be refused by the card, not by this clause.",
+   "hand": [
+    [
+     2570,
+     3175
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3235
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2555
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2570,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2570,
+     3175
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3235,
+    "p1.field.1": 2555,
+    "p1.grave.has:2559": true,
+    "p1.grave.has:2555": false,
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

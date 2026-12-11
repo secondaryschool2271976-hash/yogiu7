@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "3798 clause 3 CLAIM: Dark City at Midnight is destroyed while face up in the Field Zone, and a Destiny HERO must come out of the Deck",
+   "note": "PRINTED: \"If this card is destroyed: You can Special Summon 1 'Destiny HERO' monster from your Deck (this is treated as a Special Summon with 'Clock Tower Prison').\" ROUTE, read at d254feb9: 3798 is registered in custom_effects_spells.gd IDS at :40, its clauses 1 and 2 have code (dark_city_boost at :4295, the Main Phase search gate at :715-746), and clause 3 has NO ARM: on_field_spell_destroyed (:4274-4293) carries one arm, for 3797, and none for 3798. The registration comment says so in the card's own words. So this cell is a RED-BEFORE and its red is the missing arrival, not a board fault: the destroy runs CustomDuelOps.destroy_zone, the only route into on_field_spell_destroyed, the card lands in the GY, and 3641 stays in the Deck. NOT ASSERTED HERE, on purpose: the printed '(this is treated as a Special Summon with Clock Tower Prison)' is the Dreadmaster mark, and no writer exists for it on this path, so asserting the flag by name would be a question written as a fact. It belongs to the fix's cell. THE OPTIONAL ASK IS NOT DECLARED, and that is deliberate: \"You can\" means the summon sits behind a Yes/No prompt, but on a card with no code no window opens at all, and a declared answer that nothing can consume is refused R-UA - neither a pass nor a finding. The earlier 3798 C3 red was taken the same way and read FAIL, not a bail. WHEN THE FIX LANDS this cell must be run with the prompt answered (answers: [1] or the fix's own answer key) or it will measure a declined prompt and stay red for the wrong reason - the cell asserts the ARRIVAL, and the arrival is only reachable through that Yes.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3798,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3641
+    ],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "allow_open_prompt": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3798,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 10,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3798": true,
+    "p0.deck.has:3641": false,
+    "p0.field.0": 3641
+   }
+  },
+  {
+   "name": "3798 clause 3 GUARD: the same destroy with a NON-Destiny monster on top of the Deck, so the search must summon nothing",
+   "note": "The paired arm separates the two fixes rather than offering two ways to pass. The claim arm measures THAT the Deck is searched; this one measures that the search is restricted to Destiny HEROes, which is the clause's own word. Avian 2555 is a legal Special Summon target in every other respect, so a fix that summons whatever is on top of the Deck is green on the claim and red here. 3641's absence from the Deck is not the test - the Deck is simply not seeded with one. THE OPTIONAL ASK IS NOT DECLARED, and that is deliberate: \"You can\" means the summon sits behind a Yes/No prompt, but on a card with no code no window opens at all, and a declared answer that nothing can consume is refused R-UA - neither a pass nor a finding. The earlier 3798 C3 red was taken the same way and read FAIL, not a bail. WHEN THE FIX LANDS this cell must be run with the prompt answered (answers: [1] or the fix's own answer key) or it will measure a declined prompt and stay red for the wrong reason - the cell asserts the ARRIVAL, and the arrival is only reachable through that Yes.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3798,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "allow_open_prompt": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3798,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 10,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3798": true,
+    "p0.deck.has:2555": true,
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

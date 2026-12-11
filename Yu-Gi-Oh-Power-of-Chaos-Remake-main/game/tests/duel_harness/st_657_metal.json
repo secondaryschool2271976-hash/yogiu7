@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "CHECK Metalmorph 657 (second card in the same fix): equip trap on own 3136, +300 -> 1100, trap stays in zone 5",
+   "hand": [
+    [
+     657
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 657,
+    "steps": [
+     {
+      "op": "set",
+      "card": 657
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1100,
+    "p0.field.5": 657
+   }
+  }
+ ]
+}

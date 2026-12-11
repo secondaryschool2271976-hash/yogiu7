@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "R2881 direct attack: opp discards 1 (hand 6 -> 5)",
+   "hand": [
+    [
+     81,
+     81,
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2881,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2881,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.hand.count": 5
+   }
+  },
+  {
+   "name": "R2881F false control: expect hand 6 (must FAIL once the discard works)",
+   "hand": [
+    [
+     81,
+     81,
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2881,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2881,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.count": 6
+   }
+  }
+ ]
+}

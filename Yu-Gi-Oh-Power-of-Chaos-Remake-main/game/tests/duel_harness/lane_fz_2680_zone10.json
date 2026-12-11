@@ -1,0 +1,86 @@
+{
+ "scenarios": [
+  {
+   "name": "2680 Wedju Temple: its face-up effect is used from the Field Zone (z=10) - a monster in hand is Set face-up and the Millennium monster comes out of the deck",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2680,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2578
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 10,
+      "frames": 240,
+      "expect": {
+       "p0.field.5": 2555,
+       "p0.field.6": 2578
+      }
+     }
+    ]
+   },
+   "note": "The 2626ac9 hunk: a Field Spell sits in zone 10, so an effect that only accepts loc == LOC_FIELD_ST (5..9) never resolves. 2555 is the only monster in hand and 2578 (Fiend Reflection of the Millennium) the only Millennium monster on top of the deck, so both picks have exactly one legal answer. Zone 5/6 are the two free S/T zones the sets land in."
+  },
+  {
+   "name": "CONTROL 2680 from zone 10 with no monster in hand: nothing may be Set (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2680,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2578
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 10,
+      "frames": 240,
+      "expect": {
+       "p0.field.5": 2555
+      }
+     }
+    ]
+   },
+   "expect_fail": true,
+   "note": "The false-expect control: same board, same activation from zone 10, empty hand. It declares the set that cannot happen. It must go RED, or the cell above is not measuring the effect."
+  }
+ ]
+}

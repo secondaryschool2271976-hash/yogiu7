@@ -1,0 +1,68 @@
+{
+ "cases": [
+  {
+   "name": "CONTROL-MUST-FAIL 2534 Herz: pick Zwei, claim the auto-pick card (Cyber Dragon) landed",
+   "deck_top": [
+    [
+     2531,
+     2537
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "gy",
+    "p": 0,
+    "card": 2534,
+    "from": 0
+   },
+   "script": [
+    "yes",
+    "pick:2537"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_hand": [
+     2531
+    ],
+    "not_p0_hand": [
+     2537
+    ]
+   }
+  },
+  {
+   "name": "CONTROL-MUST-FAIL 2704 Double Snare: pick Sorcerer (row 0), claim it survived",
+   "field": [
+    [],
+    [
+     {
+      "card": 2648,
+      "zone": 5
+     },
+     {
+      "card": 2780,
+      "zone": 6
+     }
+    ]
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2704,
+    "loc": 11,
+    "z": 0
+   },
+   "script": [
+    "optidx:0"
+   ],
+   "min_prompts": 1,
+   "expect": {
+    "p1_field": [
+     2648
+    ]
+   },
+   "count": {
+    "p1_field": 1
+   }
+  }
+ ]
+}

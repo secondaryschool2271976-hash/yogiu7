@@ -1,0 +1,82 @@
+{
+ "game": "yugi",
+ "boot": "duel:yugi",
+ "opts": {
+  "game": "yugi"
+ },
+ "steps": [
+  {
+   "wait": 300
+  },
+  {
+   "waitfor": "probe_tick(s) and hover_once(s) and mask_tick(s)",
+   "max": 1500,
+   "unjudged": true
+  },
+  {
+   "waitfor": "act_scan(s)",
+   "max": 600,
+   "unjudged": true
+  },
+  {
+   "eval": "act_report()"
+  },
+  {
+   "listbuttons": true
+  },
+  {
+   "press": "Activate"
+  },
+  {
+   "wait": 120
+  },
+  {
+   "eval": "hand_scan(s)"
+  },
+  {
+   "shot": "real_duel_activate2"
+  }
+ ],
+ "deck_cards": [
+  291,
+  820,
+  986,
+  152,
+  291,
+  820,
+  986,
+  152,
+  291,
+  820,
+  986,
+  152,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28
+ ]
+}

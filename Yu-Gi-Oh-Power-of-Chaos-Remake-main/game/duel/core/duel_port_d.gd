@@ -867,6 +867,14 @@ func f54b140() -> int:
 
 ## 0x9a FUN_0054b270: bit 4 de zona+0x8e.
 func f54b270() -> int:
+	# Flag bit 0x10 of zone+0x8e is what f546470 reads as one halving step; this is the only writer of it. When the
+	# Spell resolving right now is halving a monster unaffected by Spell effects (Horus LV6 2592, Kay'est 2993),
+	# the flag is never set - and the refusal is recorded so f543e20 drops the ATK link the same resolution adds to
+	# the other target. The opcode still finishes, so the card's script goes on normally.
+	if CustomDuelOps.native_spell_stat_refused_here(self, cmd_player(), cmd_a()):
+		CustomDuelOps.native_spell_stat_refuse(self, cmd_player(), cmd_a())
+		finish()
+		return 0
 	var at := DuelMem.zone(cmd_player(), cmd_a()) + 0x8e
 	m.set_u8(at, m.u8(at) | 0x10)
 	finish()

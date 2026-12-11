@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "2697 A Legendary Ocean: WATER Gagagigo 3033 (1850) reads 2050 (1850+200)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2697,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2050
+   },
+   "note": "A Legendary Ocean's +200 to WATER monsters, read in the damage window.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "CONTROL 2697 absent: the same Gagagigo reads 1850",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1850
+   },
+   "note": "Same board minus the Field Spell.",
+   "allow_static_expect": true
+  }
+ ]
+}

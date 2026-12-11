@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "SANGAN-47 CLAIM: Sangan sent from the field to the GY moves a monster with 1500 or less ATK (2555 Avian, 1000) from its owner's Deck to the hand",
+   "note": "Printed text (/tmp/data/common/db/cards.json internal_id 47, also game/translations/arabic-cards.json): 'When this card is sent from the field to the Graveyard, move 1 monster with an ATK of 1500 or less from your Deck to your hand. Your Deck is then shuffled.' Sangan is a BASE id: CustomCardEffects.handles returns overrides(cid) below 2500 (custom_card_effects.gd:52) and NATIVE_OVERRIDES is [1532, 489, 540, 1048, 1521] (:27), so the custom layer never sees 47 and no custom branch for it exists anywhere in duel/core (swept). Whatever this cell measures is the ENGINE'S OWN effect row, so a red here is an engine finding, not a custom-layer one. Board: p1 zone 0 is Sangan in Attack Position (1000 ATK) and p0 zone 0 is 2561 Neos (2500 ATK); the attack destroys Sangan, which is 'sent from the field to the Graveyard'. p1's deck top is 2555 Elemental HERO Avian (1000 ATK), the only monster in a deck that is otherwise 2521/2522 fillers, so it is the only legal target. Control in this file: the same board with a 4000 ATK monster (2501) on top of p1's deck - over the 1500 limit - and the card does not move.",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2555
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.has:2555": true,
+    "p1.grave.has:47": true
+   }
+  },
+  {
+   "name": "SANGAN-47 CONTROL: the same board with a 4000 ATK monster on top of the deck (over the 1500 limit) and nothing moves",
+   "note": "One thing changed from the claim cell: p1's deck top is 2501 The Winged Dragon of Ra (4000 ATK) instead of 2555 Avian (1000 ATK). Sangan is destroyed the same way and reaches the same Graveyard; the only searchable monster in the deck is now over the printed 1500 ATK limit, so it stays in the deck and p1's hand does not gain it. This is the red control for the claim: it shows the add in the claim cell was the 1500-or-less condition being satisfied, not any card moving from the deck to the hand.",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2501
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.has:2501": false,
+    "p1.grave.has:47": true
+   }
+  }
+ ]
+}

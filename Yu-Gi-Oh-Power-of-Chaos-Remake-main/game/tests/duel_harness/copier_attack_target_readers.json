@@ -1,0 +1,361 @@
+{
+ "_note": "The six remaining raw SOURCE readers in can_attack_target, re-cut through CustomDuelOps.has_effect_id / effect_id_zone. Part 1: 2702, 2907, 3058.",
+ "scenarios": [
+  {
+   "name": "2702-1 copier: a Dark Panther copying 2702 carries its attack restriction (Warrior)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400,
+      "expect_target_refused": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2702
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:3243": true
+   },
+   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 2702's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 2702 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused.  The no-binding control below is the twin that keeps this attributable.",
+   "absence": true,
+   "red_witness": "2702-0C copier: a Dark Panther copying 2702 carries its attack restriction (Warrior) - the same board with no binding, where the click lands"
+  },
+  {
+   "name": "2702-0C CONTROL: the same board with no binding - the click lands",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:2555": false
+   },
+   "note": "Subtractive control for 2702-1: identical board, no binding, same click. It lands, so the refusal above is the copied clause and not the board shape."
+  },
+  {
+   "name": "2907-1 copier: a Dark Panther copying 2907 carries its attack restriction (Amazoness)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2940,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400,
+      "expect_target_refused": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2907
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:3243": true
+   },
+   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 2907's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 2907 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused.  The no-binding control below is the twin that keeps this attributable.",
+   "absence": true,
+   "red_witness": "2907-0C copier: a Dark Panther copying 2907 carries its attack restriction (Amazoness) - the same board with no binding, where the click lands"
+  },
+  {
+   "name": "2907-0C CONTROL: the same board with no binding - the click lands",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2940,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5300,
+    "p1.field.any:2940": false
+   },
+   "note": "Subtractive control for 2907-1: identical board, no binding, same click. It lands, so the refusal above is the copied clause and not the board shape."
+  },
+  {
+   "name": "3058-1 copier: a Dark Panther copying 3058 carries its attack restriction (Archfiend)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2694,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400,
+      "expect_target_refused": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 3058
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:3243": true
+   },
+   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 3058's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 3058 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused. 2694 Black Skull Dragon is an ARCHFIEND_IDS member; its ATK is 3200, so the control's damage is 1300 and its LP claim is left out rather than guessed. The no-binding control below is the twin that keeps this attributable.",
+   "absence": true,
+   "red_witness": "3058-0C copier: a Dark Panther copying 3058 carries its attack restriction (Archfiend) - the same board with no binding, where the click lands"
+  },
+  {
+   "name": "3058-0C CONTROL: the same board with no binding - the click lands",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2694,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2694": false
+   },
+   "note": "Subtractive control for 3058-1: identical board, no binding, same click. It lands, so the refusal above is the copied clause and not the board shape."
+  }
+ ]
+}

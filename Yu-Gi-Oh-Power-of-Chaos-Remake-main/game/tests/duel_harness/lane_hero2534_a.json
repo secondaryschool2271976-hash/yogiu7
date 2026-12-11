@@ -1,0 +1,49 @@
+{
+ "_lane": "hero 25-34 (uncelled Elemental HERO ids 25..34 of docs/elemental-hero-audit-2026-12-09.md): 3261, 3263, 3264, 3265, 3266, 3268, 3183, 3200, 3204, 3205. Lane file A: the two continuous-ATK clauses whose value depends on something outside the card.",
+ "_rule": "Every claim here is a DELTA the act makes. A static board read is UNMEASURED on this harness (NOTES 11.12 / README 'A cell that reads a static value'), so the LP, GY and banish changes are the measurement and the ATK is read after them.",
+ "scenarios": [
+  {
+   "name": "3261 Air Neos: p0 pays 2000 LP (8000 -> 6000) while the opponent stays at 8000, so the card gains the 2000 difference: ATK 2500 -> 4500",
+   "lp": [8000, 8000],
+   "hand": [[], []],
+   "field": [[{"card": 3261, "zone": 0, "c": 0}], []],
+   "act": {"p": 0, "kind": "pay_lp", "amount": 2000},
+   "expect": {"p0.lp": 6000, "p0.atk.0": 4500},
+   "note": "The LP payment is the act; the ATK is the reading. Before the act both keys read 8000 and 2500, so the cell cannot pass on the board it set up."
+  },
+  {
+   "name": "3261 CONTROL: the same 2000 LP payment with a non-HERO monster (2555 Avian, 1000) in the zone - LP falls, ATK does not move",
+   "lp": [8000, 8000],
+   "hand": [[], []],
+   "field": [[{"card": 2555, "zone": 0, "c": 0}], []],
+   "act": {"p": 0, "kind": "pay_lp", "amount": 2000},
+   "expect": {"p0.lp": 6000, "p0.atk.0": 1000},
+   "note": "Isolates the variable: the delta is the LP payment, the thing that did NOT move is the ATK of a card that does not print the clause. A green here plus a green in cell 1 is the pair."
+  },
+  {
+   "name": "3261 SCOPE: paying 500 while still AHEAD on LP (9000 vs 8000, 8500 after) grants nothing - the clause is 'lower than your opponent's', not 'any difference'",
+   "lp": [9000, 8000],
+   "hand": [[], []],
+   "field": [[{"card": 3261, "zone": 0, "c": 0}], []],
+   "act": {"p": 0, "kind": "pay_lp", "amount": 500},
+   "expect": {"p0.lp": 8500, "p0.atk.0": 2500},
+   "note": "Delta key: p0.lp. A cell that read 2500 with no act could not go red; this one moves the LP and then reads the ATK."
+  },
+  {
+   "name": "3266 Electrum: a WIND monster on the opponent's side (2555) shares an Attribute, so Electrum reads 2900 + 300 = 3200; sending that monster to the GY takes the +300 with it and the ATK falls back to 2900",
+   "hand": [[], []],
+   "field": [[{"card": 3266, "zone": 0, "c": 0}], [{"card": 2555, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "send_gy", "p": 1, "z": 0}]},
+   "expect": {"p1.grave.has:2555": true, "p0.atk.0": 2900},
+   "note": "Before the act the ATK reads 3200; the act removes the only Attribute-sharing monster and the ATK is 2900 after. The delta is -300 and it is the card's own continuous clause doing it."
+  },
+  {
+   "name": "3266 CONTROL: a DARK monster on the opponent's side (3175) shares no Attribute with the five Electrum counts as, so the ATK is 2900 before and after it is sent to the GY",
+   "hand": [[], []],
+   "field": [[{"card": 3266, "zone": 0, "c": 0}], [{"card": 3175, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "send_gy", "p": 1, "z": 0}]},
+   "expect": {"p1.grave.has:3175": true, "p0.atk.0": 2900},
+   "note": "Delta key: p1.grave.has. The ATK is unchanged on purpose (DARK is the one Attribute Electrum does not count), which is what makes cell 4 attributable to the shared Attribute and not to 'an opponent monster left the field'."
+  }
+ ]
+}

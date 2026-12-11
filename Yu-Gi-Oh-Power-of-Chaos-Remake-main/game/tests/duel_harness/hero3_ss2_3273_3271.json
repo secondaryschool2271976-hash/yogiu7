@@ -1,0 +1,95 @@
+{
+ "scenarios": [
+  {
+   "name": "Solid Soldier 3273: Normal Summon -> Special Summon 1 L4-or-lower HERO from the hand (TWO candidates, player picks the second)",
+   "note": "Hand pile opens a declare dialog: answers [1] = Yes, declare_picks [1] = option index 1 = the second candidate. The fixture asks for the second, so 2556 is summoned and 2555 must stay in hand.",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3273,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ],
+    "declare_picks": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2556,
+    "p0.hand.has:2556": false,
+    "p0.hand.has:2555": true
+   },
+   "expect_guards": 0,
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    1
+   ]
+  },
+  {
+   "name": "Liquid Soldier 3271: Normal Summon -> Special Summon 1 L4-or-lower HERO from the GY (TWO candidates, player picks the second)",
+   "note": "GY holds 2555 then 2556; the fixture asks for pile row 1, so 2556 is summoned and 2555 must still be in the GY.",
+   "field": [
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3271,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2556,
+    "p0.grave.has:2556": false,
+    "p0.grave.has:2555": true
+   },
+   "expect_guards": 0
+  }
+ ]
+}

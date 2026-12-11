@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 83,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "which-prompt: 83 flip raises msg 258 then msg 7",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.dlgseen": 2,
+    "p0.dlgmsg.0": 258,
+    "p0.dlgmsg.1": 7,
+    "p0.dlgtype.0": 1,
+    "p0.dlghas.258": 1,
+    "p0.dlghas.251": 0
+   },
+   "lang": "e"
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 83,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "CONTROL which-prompt: claims msg 251 first (must fail)",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.dlgmsg.0": 251
+   },
+   "expect_fail": true,
+   "lang": "e"
+  }
+ ]
+}

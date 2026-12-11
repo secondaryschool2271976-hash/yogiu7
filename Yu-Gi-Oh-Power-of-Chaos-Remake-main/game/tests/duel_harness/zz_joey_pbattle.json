@@ -1,0 +1,43 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY player route: 3177 attacks 81 declared BY INPUT (no pair register written) - 3177 destroyed, 2400 to P0",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3177,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3177,
+    "loc": "field",
+    "kind": "joey_pbattle",
+    "az": 0,
+    "dz": 0,
+    "z": 0,
+    "frames": 40
+   },
+   "expect": {
+    "p0.lp": 5600,
+    "p1.lp": 8000,
+    "p0.grave.has:3177": true,
+    "p1.field.0": 81
+   }
+  }
+ ]
+}

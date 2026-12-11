@@ -1,0 +1,3 @@
+{"scenarios":[
+ {"name":"PROBE (instrument, not a card claim) 2739: does the engine's own turn machine reach phase 5 under auto_turn, and does a battle inside it resolve? 2739 (1500) attacks Gaia (2300), so the act's own change is 2739 leaving the field for the GY; the run prints phases_seen and the end phase so the phase coverage is readable","lang":"e","field":[[{"card":2739,"zone":0,"c":0}],[{"card":37,"zone":0,"c":0}]],"act":{"kind":"auto_turn","watch_p":0,"watch_z":0,"turns":3,"frames":9000,"attack":{"z":0,"target_p":1,"target_z":0}},"expect":{"p0.grave.has:2739":true}}
+]}

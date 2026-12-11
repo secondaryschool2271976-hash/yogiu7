@@ -1,0 +1,19 @@
+{
+ "scenarios": [
+  {
+   "name": "3059 Kotetsu FLIP: add an Equip Spell (303 Axe of Despair) to hand",
+   "field": [[{"card":3059,"zone":0,"c":11}],[{"card":37,"zone":0,"c":0}]],
+   "deck_top": [[303,3065,3065,3065],[3065,3065]],
+   "act": {"kind":"ai_battle","p":1,"card":37,"loc":"field","z":0,"turn_p":1,"bp":true,"frames":80,"dlg":true,"dlg_ans":1},
+   "expect": {"p0.hand.count":7}
+  },
+  {
+   "name": "3059 control: hand.count 8 must fail",
+   "field": [[{"card":3059,"zone":0,"c":11}],[{"card":37,"zone":0,"c":0}]],
+   "deck_top": [[303,3065,3065,3065],[3065,3065]],
+   "act": {"kind":"ai_battle","p":1,"card":37,"loc":"field","z":0,"turn_p":1,"bp":true,"frames":80,"dlg":true,"dlg_ans":1},
+   "expect": {"p0.hand.count":8},
+   "expect_fail": true
+  }
+ ]
+}

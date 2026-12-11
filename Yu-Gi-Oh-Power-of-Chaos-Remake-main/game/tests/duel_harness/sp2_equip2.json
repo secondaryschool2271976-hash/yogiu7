@@ -1,0 +1,296 @@
+{
+ "scenarios": [
+  {
+   "name": "1422 Lightning Blade: set, next turn, activate on 7 -> ATK 1600",
+   "hand": [
+    [
+     1422
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1422,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1422
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   }
+  },
+  {
+   "name": "1422 control: the same activation targeting the SECOND monster leaves monster 0 at 800",
+   "hand": [
+    [
+     1422
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 7,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1422,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1422
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 800
+   }
+  },
+  {
+   "name": "1420 Mask of Brutality: activate on 7 -> ATK 1800",
+   "hand": [
+    [
+     1420
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1420,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1420
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   }
+  },
+  {
+   "name": "1450 Mage Power: activate on 7, one own S/T -> ATK 1300",
+   "hand": [
+    [
+     1450
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1450,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1450
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   }
+  },
+  {
+   "name": "1449 United We Stand: activate on 7 with two monsters -> ATK 2400",
+   "hand": [
+    [
+     1449
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 7,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1449,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1449
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2400
+   }
+  },
+  {
+   "name": "1182 Sword of Dragon's Soul: equip the Dragon 2000 -> ATK 3700",
+   "hand": [
+    [
+     1182
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1182,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1182
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3700
+   }
+  }
+ ]
+}

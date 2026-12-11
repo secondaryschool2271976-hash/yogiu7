@@ -1,0 +1,170 @@
+{
+ "scenarios": [
+  {
+   "name": "phantom: a declared hand card comes out of the 40-card pool",
+   "seed_deck40": true,
+   "hand": [
+    [
+     2530
+    ],
+    []
+   ],
+   "act": {
+    "kind": "wait_for",
+    "p": 0,
+    "wait": [
+     {
+      "query": "p0.hand.has:2530",
+      "value": true
+     }
+    ],
+    "max_frames": 5,
+    "chunk": 1
+   },
+   "expect": {
+    "p0.hand.count": 6,
+    "p0.deck.count": 34,
+    "p0.hand.has:2530": true,
+    "p0.deck.has:2530": false
+   }
+  },
+  {
+   "name": "CONTROL phantom: the old path adds the same card on top of the 40",
+   "hand": [
+    [
+     2530
+    ],
+    []
+   ],
+   "act": {
+    "kind": "wait_for",
+    "p": 0,
+    "wait": [
+     {
+      "query": "p0.hand.has:2530",
+      "value": true
+     }
+    ],
+    "max_frames": 5,
+    "chunk": 1
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.count": 6,
+    "p0.deck.count": 34,
+    "p0.hand.has:2530": true,
+    "p0.deck.has:2530": false
+   }
+  },
+  {
+   "name": "phantom two piles: a hand card and a grave card both inside the 40",
+   "seed_deck40": true,
+   "hand": [
+    [
+     2530
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2531
+    ],
+    []
+   ],
+   "act": {
+    "kind": "wait_for",
+    "p": 0,
+    "wait": [
+     {
+      "query": "p0.hand.has:2530",
+      "value": true
+     }
+    ],
+    "max_frames": 5,
+    "chunk": 1
+   },
+   "expect": {
+    "p0.hand.count": 6,
+    "p0.deck.count": 33,
+    "p0.hand.has:2530": true,
+    "p0.grave.has:2531": true
+   }
+  },
+  {
+   "name": "phantom field: a hand card and a field card still make a pool of 40",
+   "seed_deck40": true,
+   "hand": [
+    [
+     2530
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "wait_for",
+    "p": 0,
+    "wait": [
+     {
+      "query": "p0.hand.has:2530",
+      "value": true
+     }
+    ],
+    "max_frames": 5,
+    "chunk": 1
+   },
+   "expect": {
+    "p0.hand.count": 5,
+    "p0.deck.count": 34,
+    "p0.field.0": 2531,
+    "p0.hand.has:2530": true
+   }
+  },
+  {
+   "name": "CONTROL phantom field: the old path makes the pool 43",
+   "hand": [
+    [
+     2530
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "wait_for",
+    "p": 0,
+    "wait": [
+     {
+      "query": "p0.hand.has:2530",
+      "value": true
+     }
+    ],
+    "max_frames": 5,
+    "chunk": 1
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.count": 5,
+    "p0.deck.count": 34,
+    "p0.field.0": 2531,
+    "p0.hand.has:2530": true
+   }
+  }
+ ]
+}

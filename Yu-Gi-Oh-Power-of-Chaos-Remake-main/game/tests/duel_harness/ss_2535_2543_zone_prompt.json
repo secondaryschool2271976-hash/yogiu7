@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "RUN UNDER xvfb - 2535 Nachster question path (needs_prompt): the discard prompt opens and the card waits for the answer",
+   "note": "The card DOES ask: the discard is a declare dialog with one row per legal candidate, and with two monsters in hand it has two rows. What this cell was missing was an ANSWER - with nothing declared the window opened and was never answered, so the body returned -1, nothing resolved and p0.dlgseen (which counts ANSWERED dialogs) stayed 0. Measured 2026-12-10: row 1 discards 3035 and summons 2535; the row-0 control in this file discards the other 2535 instead, so a card that ignored the declared row and took its own pick fails one of the two.",
+   "hand": [
+    [
+     2535,
+     2535,
+     3035
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "needs_prompt": true,
+   "allow_open_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 2535,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.dlgseen>=1": true,
+    "p0.field.0": 2535,
+    "p0.grave.has:3035": true,
+    "p0.hand.has:3035": false
+   },
+   "list_picks": [
+    1
+   ]
+  },
+  {
+   "name": "2535 Nachster CONTROL: row 0 declared - the OTHER 2535 is the discard, not 3035",
+   "note": "Control for the cell above: same board, same act, the other row. It exists to fail if the declared row is ignored and the card takes its own pick, which is the defect this row is hunting. Both rows land 2535 on the field; only the GY tells them apart.",
+   "hand": [
+    [
+     2535,
+     2535,
+     3035
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "needs_prompt": true,
+   "allow_open_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 2535,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.dlgseen>=1": true,
+    "p0.field.0": 2535,
+    "p0.grave.has:3035": false,
+    "p0.grave.has:2535": true
+   },
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

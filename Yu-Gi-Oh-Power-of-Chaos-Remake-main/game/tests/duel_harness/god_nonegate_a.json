@@ -1,0 +1,209 @@
+{
+ "scenarios": [
+  {
+   "name": "god Obelisk Normal Summon vs Trap Hole: the Summon cannot be negated, god stays, trap stays face-down",
+   "hand": [
+    [
+     2500
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     }
+    ],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2500,
+    "p0.up.0": true,
+    "p0.grave.count": 3,
+    "p1.field.5": 1002,
+    "p1.up.5": false
+   }
+  },
+  {
+   "name": "god Ra Normal Summon vs Trap Hole: the Summon cannot be negated, god stays, trap stays face-down (CAVEAT: the engine answers Ra's own 'Activate the effect of The Winged Dragon of Ra?' prompt, so this scenario measures the summon - god face-up, tributes paid, trap unused - and NOT the player's choice of Ra's effect; the harness has no declared-answer route for that open window)",
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     }
+    ],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2501,
+    "p0.up.0": true,
+    "p0.grave.count": 3,
+    "p1.field.5": 1002,
+    "p1.up.5": false
+   }
+  },
+  {
+   "name": "god Slifer Normal Summon vs Trap Hole: the Summon cannot be negated, god stays, trap stays face-down",
+   "hand": [
+    [
+     2502
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2502,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     }
+    ],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2502,
+    "p0.up.0": true,
+    "p0.grave.count": 3,
+    "p1.field.5": 1002,
+    "p1.up.5": false
+   }
+  }
+ ],
+ "_measured_on": "Measured on lane branch gods-final (tip a2d10939, fix 20546059) with the Kaiba arm too, and on build line hero2-on-b92 2c262715 at 6:51 PM Dec 5, Yugi only (executed=3 asserted=15 failed=0). Not b92. Untested: Joey, online. Trailer shows controls=0."
+}

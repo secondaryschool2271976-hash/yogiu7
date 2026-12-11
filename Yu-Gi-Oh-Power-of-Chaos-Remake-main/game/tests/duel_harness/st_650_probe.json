@@ -1,0 +1,16 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE Kunai 650 main phase: read field/gy state after resolution (no expectations)",
+   "hand": [[650],[2521]],
+   "field": [[{"card":3136,"zone":0,"c":0}],[{"card":81,"zone":0,"c":0}]],
+   "first": 0,
+   "act": {"kind":"st_native","p":0,"card":650,"steps":[
+     {"op":"set","card":650},
+     {"op":"next_turn","n":2},
+     {"op":"activate","z":5,"pick_loc":0,"pick_i":0,"frames":300}
+   ]},
+   "expect": {}
+  }
+ ]
+}

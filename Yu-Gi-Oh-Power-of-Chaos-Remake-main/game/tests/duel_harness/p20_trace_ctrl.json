@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL non-flip face-down 33 (DEF 600) attacked by 37 (ATK 2300): expect 33 destroyed and 1700 damage",
+   "field": [
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 33,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 6300
+   }
+  }
+ ]
+}

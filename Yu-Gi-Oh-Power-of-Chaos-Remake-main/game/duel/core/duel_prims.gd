@@ -477,7 +477,10 @@ func f544e00(p: int) -> int:
 # --- Cementerio y excluidas -------------------------------------------------------------
 
 ## FUN_00544300: manda la carta al cementerio de su propietario.
-func f544300(entry_addr: int) -> int:
+## `route` is supplied by the caller and names how the card got here. Only a caller that knows no port has run the
+## sent-to-the-Graveyard hooks for this card passes "send"; every other caller leaves it empty and the write site
+## dispatches nothing, so a destroyed card is never announced twice.
+func f544300(entry_addr: int, destruction: Dictionary = {}, route := "") -> int:
 	var entry := m.u32(entry_addr)
 	var owner := (entry >> 12) & 1
 	var q := owner * PS
@@ -486,9 +489,33 @@ func f544300(entry_addr: int) -> int:
 		return 0
 	if f401a70(entry & 0xfff) > 0x77f and f401a70(entry & 0xfff) < 2000:
 		return 0
+	# "but banish it when it leaves the field": a covered copy is written to the banish pile instead of the Graveyard.
+	# This is the write itself, so every route that reaches the Graveyard is covered here - including battle, which
+	# reaches this function through f4054b0 and never through the 0x79 handler f4052b0, and the custom send_zone_to_gy
+	# that calls this function directly. f4052b0's diversion stays for the animation and the zone clear it performs.
+	if CustomDuelOps.banishes_on_leave_entry(self, entry_addr):
+		return f5443a0(entry_addr)
 	m.set_u32(entry_addr, m.u32(entry_addr) & 0xfffbffff)
 	f541cb0(0xa12238 + n * 4 + q, entry_addr)
 	m.set_u8(0xa11948 + q, m.u8(0xa11948 + q) + 1)
+	if not destruction.is_empty():
+		CustomDuelOps.commit_core_grave(self, destruction, owner, n, "battle")
+		CustomDuelOps.flush_core_grave_callbacks(self)
+	elif route == "send" and cards.id_of(entry & 0xfff) == 3187 and game_mode == GAME_NORMAL and not commands_from_outside():
+		# A bare Graveyard write - the custom send_zone_to_gy, a pile move, a mill - reaches no port that calls
+		# on_destroyed for the card, so this write site supplies the record itself. The record carries its route
+		# and the callback the landed Shadow Mist clause-2 arm is reached through, so the clause keeps one body.
+		# The seed ordinal and the putback restore are consumed here, at the only call site that knows it is
+		# seeding or restoring (duel.gd _place_scenario_field, custom_duel_ops _put_core_gy_without_send).
+		var st := CustomDuelOps.state(self)
+		var seeds: Dictionary = st.get("shadow_mist_gy_seeds", {})
+		if not seeds.erase(executed) and not bool(st.get("shadow_mist_gy_restore", false)):
+			var gy_p: int = owner
+			var rec := {"id": "sm_gy_%d_%d" % [executed, owner], "cid": 3187, "route": "gy_write"}
+			rec["on_gy"] = func(_r: Dictionary) -> void:
+				CustomCardEffects.on_destroyed(self, gy_p, 3187, false, false, -1, -1, {})
+			CustomDuelOps.commit_core_grave(self, rec, owner, n, "gy_write")
+			CustomDuelOps.flush_core_grave_callbacks(self)
 	return 0
 
 
@@ -502,6 +529,11 @@ func f5443a0(entry_addr: int) -> int:
 		return 0
 	if f401a70(entry & 0xfff) > 0x77f and f401a70(entry & 0xfff) < 2000:
 		return 0
+	# The card is about to be banished: tell the cards that care. This is the one primitive every route ends in,
+	# so the notification covers the engine's field removal (f543610), the banish-on-leave diversion and the
+	# custom pile-move path alike. Notify only - no print, no return, no pile or flag touched here. Owner and id
+	# come out of the entry word: owner is bit 12, the card id is the low 12 bits (effect_card_id resolves it).
+	CustomCardEffects.on_banished(self, owner, effect_card_id(entry & 0xfff) & 0xffff, CustomDuelOps.turn_number(self))
 	m.set_u32(entry_addr, m.u32(entry_addr) & 0xfffbffff)
 	f541cb0(0xa124b8 + n * 4 + owner * PS, entry_addr)
 	m.set_u16(0xa125f8 + (m.u8(count_at) + owner * 0x6aa) * 2, 0)
@@ -515,6 +547,7 @@ func f5446c0(p: int, i: int) -> int:
 	var count_at := 0xa11948 + q
 	if i >= m.u8(count_at):
 		return 0
+	CustomDuelOps.shift_core_battle_grave(self, p, i)
 	m.set_u8(count_at, m.u8(count_at) - 1)
 	var at := 0xa12238 + q + i * 4
 	while i < m.u8(count_at):
@@ -530,6 +563,7 @@ func f544740(p: int, i: int, out_addr: int) -> int:
 	var count_at := 0xa11948 + q
 	if i >= m.u8(count_at):
 		return 0
+	CustomDuelOps.shift_core_battle_grave(self, p, i)
 	var at := 0xa12238 + q + i * 4
 	f541cb0(out_addr, at)
 	var n := m.u8(count_at)
@@ -587,6 +621,18 @@ func f5422b0(p: int, z: int, entry_addr: int, a4: int, a5: int) -> int:
 		m.set_u16(flags, m.u16(flags) & ~(1 << (z & 0x1f)))
 	if f541ce0(f401a70(m.u16(entry_addr) & 0xfff)) != 0:
 		m.set_u8(zone + 0x8e, m.u8(zone + 0x8e) | 8)
+	# SUMMON SOURCE RECORD, consumed at the gain: the first monster placement for the player the pending native intent
+	# names takes that card as its source, and the intent is cleared so it can never answer for a later summon. A
+	# replayed move (net_apply_zone_move) has no pending intent, so it writes nothing and cannot name the replayer.
+	var _si: Variant = CustomDuelOps.state(self).get("native_intent", null)
+	if _si is Dictionary and int((_si as Dictionary).get("p", -1)) == (p & 1):
+		CustomDuelOps.zflags(self, p & 1, z)["summoned_by"] = int((_si as Dictionary).get("cid", 0))
+		CustomDuelOps.state(self).erase("native_intent")
+	# TEST HOOK, read-only: one registration point for CustomDuelOps.summon_source, called AFTER the zone is written
+	# because the reader answers "none" for an empty zone. This is the only moment a native summoner is visible as
+	# "unknown": state["native_src"] is erased when the resolution returns. Empty in every normal duel.
+	if CustomDuelOps.summon_source_watch.is_valid():
+		CustomDuelOps.summon_source_watch.call(self, p & 1, z)
 	return 0
 
 
@@ -721,7 +767,7 @@ func f53d6c0(p: int) -> int:
 	if f542f30(p, 0x5f8) == 0:
 		return 0
 	for card_id in range(0x605, 0x609):
-		if f542da0(p, card_id) < 0:
+		if f542da0(p, card_id) < 0 and CustomDuelOps.spirit_monster_zone(self, p, card_id) < 0:
 			return 0
 	return 1
 

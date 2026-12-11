@@ -1,0 +1,136 @@
+{
+ "scenarios": [
+  {
+   "name": "G1 GY[1504 orig, 2555 Avian, 2557 Burstinatrix] tap row1 -> field.0 must be 2557",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1504,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "needs_prompt": true,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2557,
+    "p0.grave.has:2557": false
+   }
+  },
+  {
+   "name": "G2 GY[2555 Avian, 1504 orig, 2557 Burstinatrix] tap row1 -> field.0 must be 2557",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     1504,
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "needs_prompt": true,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2557,
+    "p0.grave.has:2557": false
+   }
+  },
+  {
+   "name": "G3 CONTROL G2 board tap row1 -> field.0 must NOT be 1504 (must go red)",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     1504,
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "needs_prompt": true,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 1504
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "G4 GY[2555 Avian, 2557 Burstinatrix, 1504 orig] tap row0 -> field.0 must be 2555",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     2557,
+     1504
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "needs_prompt": true,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:2555": false
+   }
+  }
+ ]
+}

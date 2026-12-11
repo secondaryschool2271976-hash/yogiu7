@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL 3008 Tryce (equip, has a handler): same board, equip slot, can_activate must be TRUE",
+   "hand": [
+    [
+     3008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3008,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 1500
+   },
+   "note": "Positive control for the equip-shaped NO HANDLER cells (3275, 3913). 2555 reads 1000; Tryce is -500, so 1500 is the effect, not just the activation."
+  },
+  {
+   "name": "CONTROL 2984 Spellbook Organization (normal spell, has a handler): can_activate must be TRUE",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2984": false
+   },
+   "note": "Positive control for the normal/quickplay NO HANDLER cells. If this is red, those cells measure the board shape and not the cards."
+  }
+ ]
+}

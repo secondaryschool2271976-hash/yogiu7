@@ -982,7 +982,7 @@ func _on_redeem_pressed() -> void:
 	if current_count >= 99:
 		_code_status.add_theme_color_override("font_color", DialogTheme.GOLD)
 		_code_status.text = _tr("وصلت للحد الأقصى (99 نسخة) لهذه البطاقة.", "Ya tienes el máximo (99 copias).", "Already at max (99 copies) for this card.")
-		_code_card_sub.text = _tr("الكود: %s · النسخ في المستودع: %d", "Código: %s · En baúl: %d", "Code: %s · In trunk: %d") % [code_str, current_count]
+		_code_card_sub.text = _tr("الكود: \u200e%s\u200e · النسخ في المستودع: %d", "Código: %s · En baúl: %d", "Code: %s · In trunk: %d") % [code_str, current_count]
 		return
 	SaveData.add_card(cid, copies_to_add)
 	SaveData.save()
@@ -993,12 +993,13 @@ func _on_redeem_pressed() -> void:
 		var max_n := int(gift_meta.get("maxUses", 1))
 		var rem_n := int(gift_meta.get("remaining", 0))
 		_code_status.text = _tr(
-			"🎁 تم استلام بطاقة الهدية بنجاح! (%d / %d · المتبقي: %d)",
+			# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+			"🎁 تم استلام بطاقة الهدية بنجاح! (\u2066%d / %d\u2069 · المتبقي: %d)",
 			"🎁 ¡Carta de regalo canjeada con éxito! (%d / %d · Restantes: %d)",
 			"🎁 Gift card claimed successfully! (%d / %d · Remaining: %d)"
 		) % [used_n, max_n, rem_n]
 		_code_card_sub.text = _tr(
-			"كود الهدية: %s → البطاقة: %s · لديك الآن %d نسخة",
+			"كود الهدية: \u200e%s\u200e → البطاقة: \u200e%s\u200e · لديك الآن %d نسخة",
 			"Regalo: %s → Carta: %s · Ahora tienes %d",
 			"Gift: %s → Card: %s · Owned: %d"
 		) % [str(gift_meta.get("code", raw_entry)), code_str, after_count]
@@ -1010,7 +1011,7 @@ func _on_redeem_pressed() -> void:
 			"✓ ¡Carta registrada y guardada en tu baúl!",
 			"✓ Card unlocked and saved to your card trunk!"
 		)
-		_code_card_sub.text = _tr("الكود: %s · لديك الآن %d نسخة", "Código: %s · Ahora tienes %d", "Code: %s · Owned: %d") % [code_str, after_count]
+		_code_card_sub.text = _tr("الكود: \u200e%s\u200e · لديك الآن %d نسخة", "Código: %s · Ahora tienes %d", "Code: %s · Owned: %d") % [code_str, after_count]
 	_code_input.text = ""
 	card_unlocked.emit(cid)
 
@@ -1113,19 +1114,20 @@ func _redeem_deck_gift(raw_entry: String, gift_res: Dictionary) -> void:
 	var rem_n := int(gift_res.get("remaining", 0))
 	_code_status.add_theme_color_override("font_color", Color(0.42, 0.96, 0.65))
 	_code_status.text = _tr(
-		"🎁 تم استلام مجموعة الهدية بنجاح! (+%d بطاقة · %d / %d · المتبقي: %d)",
+		# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+		"🎁 تم استلام مجموعة الهدية بنجاح! (+%d بطاقة · \u2066%d / %d\u2069 · المتبقي: %d)",
 		"🎁 ¡Mazo de regalo canjeado! (+%d cartas · %d / %d · Restantes: %d)",
 		"🎁 Gift deck claimed! (+%d cards · %d / %d · Remaining: %d)"
 	) % [total_added, used_n, max_n, rem_n]
 
 	var sub_txt := _tr(
-		"كود الهدية: %s · أضيفت %d بطاقة إلى المستودع",
+		"كود الهدية: \u200e%s\u200e · أضيفت %d بطاقة إلى المستودع",
 		"Regalo: %s · %d cartas añadidas al baúl",
 		"Gift: %s · %d cards added to trunk"
 	) % [gcode, total_added]
 	if saved_ydc_name != "":
 		sub_txt += _tr(
-			"\nتم حفظ المجموعة الجاهزة للاستيراد: %s.ydc",
+			"\nتم حفظ المجموعة الجاهزة للاستيراد: \u200e%s\u200e.ydc",
 			"\nMazo guardado listo para importar: %s.ydc",
 			"\nSaved deck ready to import: %s.ydc"
 		) % saved_ydc_name
@@ -1165,12 +1167,13 @@ func _redeem_unlock_all_gift(raw_entry: String, gift_res: Dictionary) -> void:
 	_code_card_title.text = _tr("🔓 تم فتح جميع البطاقات!", "🔓 ¡Todas las cartas desbloqueadas!", "🔓 All Cards Unlocked!")
 	_code_status.add_theme_color_override("font_color", Color(0.42, 0.96, 0.65))
 	_code_status.text = _tr(
-		"🎁 تم تفعيل كود فتح كل البطاقات بنجاح! (3 نسخ لكل بطاقة · %d / %d · المتبقي: %d)",
+		# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+		"🎁 تم تفعيل كود فتح كل البطاقات بنجاح! (3 نسخ لكل بطاقة · \u2066%d / %d\u2069 · المتبقي: %d)",
 		"🎁 ¡Código de todas las cartas canjeado! (3 copias · %d / %d · Restantes: %d)",
 		"🎁 Unlock All Cards code redeemed! (3 copies each · %d / %d · Remaining: %d)"
 	) % [used_n, max_n, rem_n]
 	_code_card_sub.text = _tr(
-		"الكود: %s\nلضمان العدل في الأونلاين، تم نقل حسابك إلى «🧪 وضع اختبار المجموعات» بدلاً من وضع المنافسة.",
+		"الكود: \u200e%s\u200e\nلضمان العدل في الأونلاين، تم نقل حسابك إلى «🧪 وضع اختبار المجموعات» بدلاً من وضع المنافسة.",
 		"Código: %s\nPara mantener el juego justo, tu cuenta pasó al servidor «🧪 Prueba de Mazos» en Online.",
 		"Code: %s\nTo keep Online fair, your account is now placed in the «🧪 Deck Testing» server pool."
 	) % gcode
@@ -1459,7 +1462,8 @@ func _show_wheel_slice(index: int) -> void:
 	_wheel_card_name.text = CardDB.name_of(cid)
 	var owned := SaveData.card_count(cid) if is_instance_valid(SaveData) and not SaveData.data.is_empty() else 0
 	_wheel_card_meta.text = _tr(
-		"البطاقة %d / 10 على العجلة · في مستودعك: %d",
+		# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+		"البطاقة \u2066%d / 10\u2069 على العجلة · في مستودعك: %d",
 		"Carta %d / 10 en la ruleta · En tu baúl: %d",
 		"Card %d / 10 on wheel · Owned: %d"
 	) % [idx + 1, owned]
@@ -1569,7 +1573,7 @@ func _update_single_wheel_hint() -> void:
 		return
 	var next_rot := format_duration(_seconds_until_next_wheel_rotation())
 	var wanted := _tr(
-		"البطاقة التي يتوقف عليها السهم تُضاف فوراً إلى مستودعك · تتبدل بطاقات العجلة تلقائياً كل 4 ساعات (التبديل القادم بعد: %s)",
+		"البطاقة التي يتوقف عليها السهم تُضاف فوراً إلى مستودعك · تتبدل بطاقات العجلة تلقائياً كل 4 ساعات (التبديل القادم بعد: \u200e%s\u200e)",
 		"La carta donde se detenga la flecha se añade directo a tu baúl · Cambian solas cada 4 h (próximo cambio: %s)",
 		"The card under the arrow is added straight to your trunk · Wheel cards rotate automatically every 4h (next refresh: %s)"
 	) % next_rot
@@ -1617,12 +1621,12 @@ func _refresh_wheel_cooldown_ui() -> void:
 		else:
 			_wheel_spin_btn.disabled = true
 			var fmt_sets := format_duration(rem_sets)
-			var wait_sets_btn := _tr("⏳ متبقي %s", "⏳ Faltan %s", "⏳ %s left") % fmt_sets
+			var wait_sets_btn := _tr("⏳ متبقي \u200e%s\u200e", "⏳ Faltan %s", "⏳ %s left") % fmt_sets
 			if _wheel_spin_btn.text != wait_sets_btn:
 				_wheel_spin_btn.text = wait_sets_btn
 			_wheel_status.add_theme_color_override("font_color", DialogTheme.GOLD)
 			var wait_sets_status := _tr(
-				"اللفة القادمة لعجلة المجموعات متاحة بعد: %s (مرة كل ساعتين)",
+				"اللفة القادمة لعجلة المجموعات متاحة بعد: \u200e%s\u200e (مرة كل ساعتين)",
 				"Próximo giro de mazos disponible en: %s (cada 2 horas)",
 				"Next Sets Wheel spin ready in: %s (every 2 hours)"
 			) % fmt_sets
@@ -1653,12 +1657,12 @@ func _refresh_wheel_cooldown_ui() -> void:
 	else:
 		_wheel_spin_btn.disabled = true
 		var formatted := format_duration(rem)
-		var wait_btn := _tr("⏳ متبقي %s", "⏳ Faltan %s", "⏳ %s left") % formatted
+		var wait_btn := _tr("⏳ متبقي \u200e%s\u200e", "⏳ Faltan %s", "⏳ %s left") % formatted
 		if _wheel_spin_btn.text != wait_btn:
 			_wheel_spin_btn.text = wait_btn
 		_wheel_status.add_theme_color_override("font_color", DialogTheme.GOLD)
 		var wait_status := _tr(
-			"اللفة القادمة متاحة بعد: %s (مرة كل 4 ساعات)",
+			"اللفة القادمة متاحة بعد: \u200e%s\u200e (مرة كل 4 ساعات)",
 			"Próximo giro disponible en: %s (cada 4 horas)",
 			"Next spin ready in: %s (every 4 hours)"
 		) % formatted
@@ -1798,13 +1802,13 @@ func _finish_spin() -> void:
 		var entry: Dictionary = SPECIAL_SETS[_won_set_index]
 		var full_deck := _build_special_set_full_deck(entry)
 		var export_name = "Set_" + str(entry.get("id", "ready"))
-		var res := SaveData.apply_ready_made_deck(full_deck, export_name, true)
+		var res := SaveData.apply_ready_made_deck(full_deck, export_name, false)
 		_refresh_wheel_cooldown_ui()
 		_wheel_status.add_theme_color_override("font_color", Color(0.45, 1.0, 0.68))
 		_wheel_status.text = _tr(
-			"🎉 مبروك! تم فتح جميع البطاقات وحفظ «%s.ydc» (%d بطاقة) وتصديرها لواجهة الدكات وتفعيلها!",
-			"🎉 ¡Mazo «%s.ydc» (%d cartas) guardado, exportado y activado con todas las cartas!",
-			"🎉 Unlocked all cards, saved \"%s.ydc\" (%d cards), and exported to Deck Editor!"
+			"🎉 مبروك! تم حفظ «\u200e%s\u200e.ydc» (%d بطاقة) وتصديرها لواجهة الدكات وتفعيلها!",
+			"🎉 ¡Mazo «%s.ydc» (%d cartas) guardado, exportado y activado!",
+			"🎉 Deck \"%s.ydc\" (%d cards) saved and exported to the Deck Editor!"
 		) % [str(res.get("name", export_name)), int(res.get("main_count", 40))]
 		if is_instance_valid(Online) and Online.is_logged_in():
 			Online.sync_collection_now()
@@ -2652,6 +2656,13 @@ func _on_admin_deck_cards_changed() -> void:
 		) % [total, _admin_resolved_deck.size()]
 
 
+## The passcode an Arabic entry prints for itself. A key is an INTERNAL_ID, so it must never be shown as
+## a code; the pack's "ffffffff" sentinel means "no passcode" and stays empty.
+func _entry_passcode(entry: Dictionary) -> String:
+	var p := str(entry.get("password", "")).strip_edges()
+	return "" if p == "" or p == "ffffffff" else p.lpad(8, "0")
+
+
 func _lookup_card_preview_info(raw_text: String) -> Dictionary:
 	var cleaned := normalize_digits(raw_text).strip_edges()
 	if cleaned.is_empty():
@@ -2669,18 +2680,17 @@ func _lookup_card_preview_info(raw_text: String) -> Dictionary:
 			"en": en_n,
 			"label": ar_n if ar_n != "" else en_n
 		}
-	# 2) Fallback: search bundled CardTranslations._arabic_cards (works even before PCK import!)
-	if is_instance_valid(CardTranslations) and CardTranslations._arabic_cards is Dictionary:
-		var dict: Dictionary = CardTranslations._arabic_cards
+	# 2) Fallback: search the bundled Arabic pack (works even before PCK import!)
+	# Through CardTranslations' own accessors, never its dictionary: the pack is keyed by INTERNAL_ID, so
+	# searching it by PASSCODE answers a different card or nothing, with no error (2026-12-09). by_passcode
+	# owns that key space; entries() is for the name scan below, which reads values, not keys.
+	if is_instance_valid(CardTranslations):
+		var dict: Dictionary = CardTranslations.entries()
 		var is_num := cleaned.is_valid_int()
 		if is_num:
-			var padded := cleaned.lpad(8, "0")
-			if dict.has(padded):
-				var e: Dictionary = dict[padded]
-				return {"cid": -1, "code": padded, "ar": str(e.get("name", "")), "en": "", "label": str(e.get("name", ""))}
-			if dict.has(cleaned):
-				var e2: Dictionary = dict[cleaned]
-				return {"cid": -1, "code": cleaned.lpad(8, "0"), "ar": str(e2.get("name", "")), "en": "", "label": str(e2.get("name", ""))}
+			var e: Dictionary = CardTranslations.by_passcode(cleaned)
+			if not e.is_empty():
+				return {"cid": -1, "code": cleaned.lpad(8, "0"), "ar": str(e.get("name", "")), "en": "", "label": str(e.get("name", ""))}
 		var needle := _normalize_card_name(cleaned)
 		if not needle.is_empty():
 			var best_key := ""
@@ -2693,7 +2703,7 @@ func _lookup_card_preview_info(raw_text: String) -> Dictionary:
 				var nm_raw := str((entry as Dictionary).get("name", ""))
 				var nm := _normalize_card_name(nm_raw)
 				if nm == needle:
-					return {"cid": -1, "code": str(k).lpad(8, "0"), "ar": nm_raw, "en": "", "label": nm_raw}
+					return {"cid": -1, "code": _entry_passcode(entry), "ar": nm_raw, "en": "", "label": nm_raw}
 				var rank := 99999
 				if nm.begins_with(needle):
 					rank = nm.length()
@@ -2704,7 +2714,7 @@ func _lookup_card_preview_info(raw_text: String) -> Dictionary:
 					best_key = str(k)
 					best_name = nm_raw
 			if best_key != "":
-				return {"cid": -1, "code": best_key.lpad(8, "0"), "ar": best_name, "en": "", "label": best_name}
+				return {"cid": -1, "code": _entry_passcode(dict[best_key] as Dictionary), "ar": best_name, "en": "", "label": best_name}
 	return {}
 
 
@@ -2734,12 +2744,12 @@ func _on_admin_card_input_changed(new_text: String) -> void:
 		var en_n := str(info.get("en", ""))
 		var disp := ("%s · %s" % [ar_n, en_n]) if (ar_n != "" and en_n != "" and ar_n != en_n) else (ar_n if ar_n != "" else en_n)
 		_admin_preview_lbl.add_theme_color_override("font_color", Color(0.45, 0.96, 0.65))
-		_admin_preview_lbl.text = _tr("✓ تم التعرف على البطاقة: %s  (الكود: %s)", "✓ Carta encontrada: %s  (Código: %s)", "✓ Matched card: %s  (Code: %s)") % [disp, _admin_resolved_code]
+		_admin_preview_lbl.text = _tr("✓ تم التعرف على البطاقة: \u200e%s\u200e  (الكود: \u200e%s\u200e)", "✓ Carta encontrada: %s  (Código: %s)", "✓ Matched card: %s  (Code: %s)") % [disp, _admin_resolved_code]
 	else:
 		_admin_preview_tex.texture = null
 		_admin_preview_lbl.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 		_admin_preview_lbl.text = _tr(
-			"سيتم مطابقة «%s» تلقائياً عبر السيرفر عند الإنشاء.",
+			"سيتم مطابقة «\u200e%s\u200e» تلقائياً عبر السيرفر عند الإنشاء.",
 			"Se buscará «%s» en el servidor al crear el código.",
 			"Will resolve \"%s\" on the server when creating."
 		) % raw
@@ -2809,19 +2819,19 @@ func _on_admin_create_pressed() -> void:
 		_admin_status_lbl.add_theme_color_override("font_color", Color(0.42, 0.96, 0.65))
 		if reward_type == "unlock_all":
 			_admin_status_lbl.text = _tr(
-				"✓ تم إنشاء كود فتح كل البطاقات %s (الحد: %d أشخاص) · تم نسخه للحافظة!",
+				"✓ تم إنشاء كود فتح كل البطاقات \u200e%s\u200e (الحد: %d أشخاص) · تم نسخه للحافظة!",
 				"✓ Código de todas las cartas %s creado (límite: %d) · ¡Copiado!",
 				"✓ Created Unlock All Cards code %s (max: %d users) · Copied!"
 			) % [created_code, max_uses]
 		elif reward_type == "deck":
 			_admin_status_lbl.text = _tr(
-				"✓ تم إنشاء كود المجموعة %s (الحد: %d أشخاص) → 📦 %s (%d بطاقة) · تم نسخه للحافظة!",
+				"✓ تم إنشاء كود المجموعة \u200e%s\u200e (الحد: %d أشخاص) → 📦 \u200e%s\u200e (%d بطاقة) · تم نسخه للحافظة!",
 				"✓ Mazo %s creado (límite: %d) → 📦 %s (%d cartas) · ¡Copiado!",
 				"✓ Created deck code %s (max: %d) → 📦 %s (%d cards) · Copied!"
 			) % [created_code, max_uses, created_lbl, deck_total]
 		else:
 			_admin_status_lbl.text = _tr(
-				"✓ تم إنشاء الكود %s (الحد: %d أشخاص) → %s (%s) · تم نسخه للحافظة!",
+				"✓ تم إنشاء الكود \u200e%s\u200e (الحد: %d أشخاص) → \u200e%s\u200e (\u200e%s\u200e) · تم نسخه للحافظة!",
 				"✓ Código %s creado (límite: %d) → %s (%s) · ¡Copiado!",
 				"✓ Created %s (max: %d users) → %s (%s) · Copied!"
 			) % [created_code, max_uses, created_lbl if created_lbl != "" else created_card, created_card]
@@ -2843,7 +2853,7 @@ func _on_admin_create_pressed() -> void:
 		elif err in ["invalid_code", "invalid_code_format"]:
 			_admin_status_lbl.text = _tr("كود الهدية يجب أن يكون 3 إلى 32 حرف/رقم إنجليزي.", "El código debe tener entre 3 y 32 caracteres.", "Gift code must be 3-32 letters/numbers/dashes.")
 		else:
-			_admin_status_lbl.text = _tr("تعذر إنشاء الكود (%s).", "No se pudo crear el código (%s).", "Failed to create code (%s).") % err
+			_admin_status_lbl.text = _tr("تعذر إنشاء الكود (\u200e%s\u200e).", "No se pudo crear el código (%s).", "Failed to create code (%s).") % err
 
 
 func _refresh_admin_codes() -> void:
@@ -2919,7 +2929,7 @@ func _refresh_admin_codes() -> void:
 				if dc is Dictionary:
 					total_c += int((dc as Dictionary).get("copies", 1))
 			var dtitle := clbl if clbl != "" else _tr("مجموعة هدية", "Mazo de regalo", "Gift Deck")
-			card_disp = _tr("📦 %s (%d بطاقة)", "📦 %s (%d cartas)", "📦 %s (%d cards)") % [dtitle, total_c]
+			card_disp = _tr("📦 \u200e%s\u200e (%d بطاقة)", "📦 %s (%d cartas)", "📦 %s (%d cards)") % [dtitle, total_c]
 		else:
 			card_disp = ("%s (%s)" % [clbl, ccode]) if clbl != "" else ccode
 		info.text = "%s  →  %s  ·  %d/%d  [%s]" % [gcode, card_disp, used, max_u, state_txt]
@@ -2932,7 +2942,7 @@ func _refresh_admin_codes() -> void:
 		copy_btn.pressed.connect(func() -> void:
 			DisplayServer.clipboard_set(gcode)
 			_admin_status_lbl.add_theme_color_override("font_color", Color(0.45, 0.95, 0.65))
-			_admin_status_lbl.text = _tr("تم نسخ الكود: %s", "Copiado: %s", "Copied: %s") % gcode)
+			_admin_status_lbl.text = _tr("تم نسخ الكود: \u200e%s\u200e", "Copiado: %s", "Copied: %s") % gcode)
 		row.add_child(copy_btn)
 
 		var toggle_btn := Button.new()
@@ -3040,7 +3050,11 @@ func _build_ready_decks_panel() -> void:
 	_ready_decks_title.add_theme_font_override("font", Assets.ui_font(700))
 	_ready_decks_title.add_theme_font_size_override("font_size", 19)
 	_ready_decks_title.add_theme_color_override("font_color", DialogTheme.GOLD)
-	header_row.add_child(_ready_decks_title)
+	# El titulo va en su propia fila: dentro de la fila de cabecera su texto entero era el que
+	# fijaba el ancho minimo del modal (943 en una pantalla de 800) y empujaba los botones de la
+	# derecha fuera de la pantalla. Va primero, encima de los botones.
+	root.add_child(_ready_decks_title)
+	root.move_child(_ready_decks_title, 0)
 
 	_ready_decks_wheel_btn = Button.new()
 	_ready_decks_wheel_btn.custom_minimum_size = Vector2(150, 32)
@@ -3063,8 +3077,11 @@ func _build_ready_decks_panel() -> void:
 	_ready_decks_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_ready_decks_hint)
 
-	var filter_row := HBoxContainer.new()
-	filter_row.add_theme_constant_override("separation", 6)
+	# Los chips de categoria van en un contenedor que envuelve: si no caben en una linea bajan a
+	# la siguiente en vez de alargar la fila y con ella el modal.
+	var filter_row := HFlowContainer.new()
+	filter_row.add_theme_constant_override("h_separation", 6)
+	filter_row.add_theme_constant_override("v_separation", 6)
 	root.add_child(filter_row)
 
 	_ready_decks_search = LineEdit.new()
@@ -3156,7 +3173,7 @@ func _refresh_ready_decks_texts() -> void:
 	if rem_sets <= 0:
 		_ready_decks_wheel_btn.text = _tr("👑 عجلة المجموعات · جاهزة!", "👑 Ruleta de Mazos · ¡Lista!", "👑 Sets Wheel · Ready!")
 	else:
-		_ready_decks_wheel_btn.text = _tr("👑 عجلة المجموعات · %s", "👑 Ruleta · %s", "👑 Sets · %s") % format_duration(rem_sets)
+		_ready_decks_wheel_btn.text = _tr("👑 عجلة المجموعات · \u200e%s\u200e", "👑 Ruleta · %s", "👑 Sets · %s") % format_duration(rem_sets)
 	_ready_decks_unlock_all_btn.text = _tr(
 		"🔓 فتح كل البطاقات + تصدير الكل (.YDC)",
 		"🔓 Desbloquear todo + Exportar (.YDC)",
@@ -3308,11 +3325,12 @@ func _rebuild_ready_decks_list() -> void:
 
 		var title_lbl := Label.new()
 		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title_lbl.text = "%s   (%d بطاقة · %s.ydc)" % [nm, m_cnt + f_cnt + s_cnt, ex] if Assets.lang == "a" else "%s   (%d cards · %s.ydc)" % [nm, m_cnt + f_cnt + s_cnt, ex]
+		title_lbl.text = "\u200e%s\u200e   (%d بطاقة · \u200e%s\u200e.ydc)" % [nm, m_cnt + f_cnt + s_cnt, ex] if Assets.lang == "a" else "%s   (%d cards · %s.ydc)" % [nm, m_cnt + f_cnt + s_cnt, ex]
 		title_lbl.add_theme_font_override("font", Assets.ui_font(700))
 		title_lbl.add_theme_font_size_override("font_size", 13)
 		title_lbl.add_theme_color_override("font_color", Color.WHITE)
-		title_lbl.clip_text = true
+		# Envolver, no recortar: con clip el final del nombre y el numero de cartas se perdian.
+		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(title_lbl)
 
 		var pick_btn := Button.new()
@@ -3337,14 +3355,14 @@ func _on_select_ready_made_deck(item: Dictionary) -> void:
 	var deck_dict: Dictionary = item.get("deck", {})
 	var exp_name := str(item.get("export_name", "Ready_Deck"))
 	var disp_name := str(item.get("name", exp_name))
-	var res := SaveData.apply_ready_made_deck(deck_dict, exp_name, true)
+	var res := SaveData.apply_ready_made_deck(deck_dict, exp_name, false)
 	# Also export all other ready-made decks to saves/decks/ so the Deck Editor's Load (.YDC) screen has all of them ready!
 	SaveData.export_all_ready_made_decks_to_ydc(_ready_decks_entries)
 	_ready_decks_status.add_theme_color_override("font_color", Color(0.42, 0.98, 0.66))
 	_ready_decks_status.text = _tr(
-		"✓ تم فتح جميع البطاقات وحفظ «%s» بصيغة (%s.ydc) وتصدير المجموعات الجاهزة لواجهة الدكات وتفعيلها!",
-		"✓ ¡Todas las cartas desbloqueadas! «%s» guardado como (%s.ydc) y exportado al Editor de Mazos.",
-		"✓ All cards unlocked! \"%s\" saved as (%s.ydc), exported to Deck Editor, and activated!"
+		"✓ تم حفظ «\u200e%s\u200e» بصيغة (\u200e%s\u200e.ydc) وتصدير المجموعات الجاهزة لواجهة الدكات وتفعيلها!",
+		"✓ ¡Mazo «%s» guardado como (%s.ydc) y exportado al Editor de Mazos!",
+		"✓ Deck \"%s\" saved as (%s.ydc), exported to the Deck Editor, and activated!"
 	) % [disp_name, str(res.get("name", exp_name))]
 	card_unlocked.emit(int(item.get("cover_id", 34)))
 
@@ -3373,8 +3391,8 @@ func _on_ready_decks_unlock_and_export_all() -> void:
 func _on_ready_decks_open_editor() -> void:
 	if _ready_decks_entries.is_empty():
 		_populate_ready_decks_entries()
-	# Ensure all cards are unlocked and all ready-made decks are exported to .ydc before opening the Deck Editor
-	SaveData.unlock_all()
+	# Export the ready-made decks for the Deck Editor. Opening the editor does NOT unlock the pool:
+	# that made a player who only wanted to look at a deck own every card in the game.
 	SaveData.export_all_ready_made_decks_to_ydc(_ready_decks_entries)
 	close_all()
 	var target_game := "joey"

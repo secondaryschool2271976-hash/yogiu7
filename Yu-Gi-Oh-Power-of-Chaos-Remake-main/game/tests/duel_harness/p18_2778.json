@@ -1,0 +1,182 @@
+{
+ "scenarios": [
+  {
+   "name": "2778 Winged Minion: tribute it, the Fiend gains 700/700",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2778,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 57,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2778,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.atk.1": 1000,
+    "p0.def.1": 900
+   }
+  },
+  {
+   "name": "CONTROL (must fail): same activation expecting the Fiend untouched",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2778,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 57,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2778,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.atk.1": 300,
+    "p0.def.1": 200
+   }
+  },
+  {
+   "name": "2778 face-up but not tributed: no boost at all (it is not a continuous aura)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2778,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 57,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 57,
+    "loc": "field",
+    "z": 1,
+    "kind": "seq",
+    "steps": [
+     {
+      "p": 0,
+      "card": 57,
+      "loc": "field",
+      "z": 1,
+      "expect_can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 300,
+    "p0.def.1": 200
+   }
+  },
+  {
+   "name": "2778 Winged Minion: no Fiend on the field -> cannot activate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2778,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2778,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "2778 Winged Minion: the opponent's Fiend can be the target",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2778,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 57,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2778,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p1.atk.0": 1000,
+    "p1.def.0": 900
+   }
+  }
+ ]
+}

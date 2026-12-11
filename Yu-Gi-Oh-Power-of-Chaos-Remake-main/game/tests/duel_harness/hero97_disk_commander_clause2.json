@@ -1,0 +1,131 @@
+{
+ "scenarios": [
+  {
+   "name": "3628 Disk Commander clause 2: revived from the GY on a later turn -> draw 2",
+   "note": "'If this card is Special Summoned from the GY: You can draw 2 cards. You can only use this effect of \"Destiny HERO - Disk Commander\" once per Duel.' The revival is Monster Reborn 1008 after a turn boundary, a native 0x71 revival. The opening hand is 6 cards: minus the played Reborn = 5, plus 2 drawn = 7. The optional prompt is answered 1 (yes). DISPLAY MODE: xvfb (X11), answers declared.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3628,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3628,
+    "p0.hand.count": 7
+   }
+  },
+  {
+   "name": "3628 clause 2 (delta form): the card starts in the GY, is revived on turn 3 (draws 2), sent back, and revived AGAIN on turn 5 - the second revival lands it on the field and draws NOTHING",
+   "note": "Restructured so the claim has a delta: the opening field is EMPTY, so p0.field.0 0 -> 3628 can only hold if the second revival actually resolved. hand.count 6 is the once-per-DUEL half: two Reborns leave 4 in hand and only one draw of 2 happens; a per-turn implementation would land on 8. dlgseen is NOT used - measured at 5 on the old form because Monster Reborn's target pick is a dialog too, so it cannot express 'no window on the second revival'.",
+   "hand": [
+    [
+     1008,
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "answers": []
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3628,
+    "p0.hand.count": 6
+   },
+   "grave": [
+    [
+     3628
+    ],
+    []
+   ]
+  }
+ ],
+ "_note": "3628 Disk Commander clause 2. The once-per-Duel limit is proved by cell 2: the second revival is on turn 4, a later turn than the first, and its log carries a dialog for the first revival and none for the second. A separate 'flag pre-set' control cell was measured and then removed, not because it failed the card but because the harness cannot express it: with the flag spent and an answer declared, the answer goes unused (the prompt never opens, hand stays 5) and the unused declaration is a hard PUMP GAP red, while declaring expect_no_dialog with no answer is reported UNREAD for an st_native act. Both measurements are in the lane log /tmp/c_dc2_e.log and /tmp/c_dc2_f.log. DISPLAY MODE: xvfb (X11), answers declared."
+}

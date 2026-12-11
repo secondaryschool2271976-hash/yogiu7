@@ -1,0 +1,5 @@
+{"scenarios": [
+{"name": "contact fusion 3211 in the pile, no Fusion Gate: the pile offers the card's own summon (0x400) and not the Gate's 0x200", "fusion": [[3211], []], "field": [[{"card": 2561, "zone": 0}, {"card": 3245, "zone": 1}, {"card": 3244, "zone": 2}], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 1024}},
+{"name": "positive probe ALREADY-WORKING: Fusion Gate board offers 0x200 on the pile", "fusion": [[2559], []], "field": [[{"card": 1547, "zone": 10}, {"card": 2555, "zone": 0}, {"card": 2557, "zone": 1}], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 512}},
+{"name": "contact fusion 3211 with Fusion Gate on the field: the pile still offers the card's own summon (0x400), not the Gate's 0x200", "fusion": [[3211], []], "field": [[{"card": 2561, "zone": 0}, {"card": 3245, "zone": 1}, {"card": 3244, "zone": 2}, {"card": 1547, "zone": 10}], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 1024}}
+]}

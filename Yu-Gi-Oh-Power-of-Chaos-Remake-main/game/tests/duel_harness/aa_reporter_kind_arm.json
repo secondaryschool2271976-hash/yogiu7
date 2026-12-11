@@ -1,0 +1,56 @@
+{
+ "scenarios": [
+  {
+   "name": "KIND-SUPPRESSION ARM (stage 1): the DHID-A board with every list declaration stripped and dlg_ans kept, so the cell declares a dialog answer and nothing for a list. The list window this cell opens is then an auto-answer, and the reporter must say so: silent on a reporter with one flag per cell (harness ea1501e7), one line on the per-kind reporter (fe56277d).",
+   "note": "Claim 2 of the DESTINY_HERO_IDS enumeration (extra_card_effects.gd:216 SPEC_DESTINY_HERO_LV5). Dreadmaster is Level 8 and its printed name is Destiny HERO, so route (a)'s sentence admits it as material. Route (b)'s tribute sentence is a different sentence about a different route. RED with 3916 absent from the list: the fusion has no legal pair and 3687 never lands.",
+   "hand": [
+    [
+     1003,
+     3916,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.grave.has:3916": true,
+    "p0.grave.has:3683": true
+   }
+  }
+ ]
+}

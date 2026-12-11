@@ -127,17 +127,33 @@ const PUBLIC_VIEW_BEAT_HEAD = Buffer.from([PUBLIC_VIEW_BEAT_TYPE & 0xff, (PUBLIC
 const MAX_OBSERVERS_PER_ROOM = 20;
 // How many live matches a watch_list answer carries.
 const MAX_WATCH_LIST = 50;
-
-// The watch throttle: 12 attempts per 10 s per socket, 60 per 60 s per client address. Two axes,
-// because either alone is a free bypass - a new socket resets the socket window, and one address
-// can open as many sockets as it likes. Ported to this line from tmp-1.4.9-test (84b25952) with one
-// change: the address comes from the forwarded header, because this relay runs behind a proxy and
-// the socket address there is the proxy's for every player.
+// The watch key. A room code is not a credential: watch_list used to hand every live code to any
+// socket and watch attached on the code alone (measured: 2,000 watch attempts answered in 38 ms,
+// and the live code delivered to a socket with no account). The key is 12 characters over A-Z2-9,
+// 32 symbols, 60 bits, and it is deliberately not base64url: both ends' room-field normalizers
+// strip - and _ and lower case, so a key carrying them would be silently corrupted the moment a
+// player typed it. Displayed in groups of four: K7QM 3XPD ZR9A.
+//
+// The key alone would have made the live board a browse of strangers' matches, so the key is only
+// half of it: a room also carries an explicit public flag, off unless its owner sets it. A public
+// room is listed and watched by anyone; every other room is private, and for a private room the
+// list says nothing at all and the watch path says nothing that a dead label would not say.
+const WATCH_KEY_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789";
+const WATCH_KEY_LENGTH = 12;
+// Same shape as the chat limiter (a sliding window on the socket), with a second axis on the
+// address because a fresh socket is free and the measured probe made 2,000 attempts from one.
 const WATCH_SOCKET_WINDOW_MS = 10000;
 const WATCH_SOCKET_MAX = 12;
 const WATCH_ADDRESS_WINDOW_MS = 60000;
 const WATCH_ADDRESS_MAX = 60;
 const watchAddressHits = new Map();
+// The single answer every failed watch gets. Defined once so the three failures cannot drift into
+// three different strings, which is how a refusal becomes an oracle.
+const WATCH_UNAVAILABLE = {
+  type: "error",
+  code: "watch_unavailable",
+  message: "This match is not open to spectators"
+};
 const MAX_JSON_BODY_BYTES = 128 * 1024;
 const WAITING_ROOM_TTL_MS = 15 * 60 * 1000;
 const HEARTBEAT_MS = 15 * 1000;
@@ -254,7 +270,8 @@ function sanitizeDeckPayload(value) {
     const ids = [];
     for (const raw of list) {
       const id = Number(raw);
-      if (!Number.isInteger(id) || id <= 0 || id > 0xffff) return null;
+      // Card id 0 is a real card: `id <= 0` refused the whole payload (400 invalid_deck).
+      if (!Number.isInteger(id) || id < 0 || id > 0xffff) return null;
       ids.push(id);
     }
     out[zone] = ids;
@@ -287,7 +304,8 @@ function sanitizeCollection(raw) {
     if (keys >= 2000) break;
     const id = Number.parseInt(k, 10);
     const count = Number.parseInt(String(v), 10);
-    if (Number.isInteger(id) && id >= 1 && id <= 9999 && Number.isInteger(count) && count >= 1 && count <= 99) {
+    // Card id 0 is a real card (Blue-Eyes White Dragon): the range starts at 0, not 1.
+    if (Number.isInteger(id) && id >= 0 && id <= 9999 && Number.isInteger(count) && count >= 1 && count <= 99) {
       out[String(id)] = count;
       keys += 1;
     }
@@ -351,7 +369,8 @@ function sanitizeDeckList(raw, max) {
   for (const v of raw) {
     if (out.length >= max) break;
     const n = Number.parseInt(String(v), 10);
-    if (Number.isInteger(n) && n >= 1 && n <= 9999) out.push(n);
+    // Card id 0 is a real card: dropping it here stored a 40-card deck as 37 with no error.
+    if (Number.isInteger(n) && n >= 0 && n <= 9999) out.push(n);
   }
   return out;
 }
@@ -393,6 +412,12 @@ function sanitizeDecks(raw) {
       if (d) out.active[g] = d;
     }
   }
+  // The deck online duels are played with: one deck, not one per edition. It is what a peer may copy
+  // when the owner leaves the switch on, and it is the only deck that leaves the account.
+  if (raw.online) {
+    const d = sanitizeDeck(raw.online);
+    if (d) out.online = d;
+  }
   if (raw.deleted && typeof raw.deleted === "object") {
     for (const [k, v] of Object.entries(raw.deleted)) {
       if (Object.keys(out.deleted).length >= MAX_DECKS) break;
@@ -424,6 +449,10 @@ function mergeDecks(existing, incoming) {
   for (const [name, t] of Object.entries(out.deleted)) {
     if (out.items[name] && t > out.items[name].updated) delete out.items[name];
   }
+  // The online deck merges by the same rule as the others: the newest copy wins, and a missing copy
+  // never takes the stored one away.
+  if (a.online) out.online = a.online;
+  if (b.online && (!out.online || (b.online.updated || 0) >= (out.online.updated || 0))) out.online = b.online;
   const names = Object.keys(out.items);
   if (names.length > MAX_DECKS) {
     names.sort((x, y) => out.items[y].updated - out.items[x].updated);
@@ -646,19 +675,25 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
     unlockRevertedAt: Number(player.unlockRevertedAt || 0),
-    // The owner's switch, and only the switch. Every account that never touched it reads true, which
-    // is the default the feature shipped with.
-    allowCopy: player.allowCopy !== false,
+    // The owner's switch, and only the switch. Copying starts closed, so a record with no value (an
+    // older row, a partial write, a null column) reads closed rather than open.
+    allowCopy: player.allowCopy === true,
     stats: player.stats || {},
     lastSeenAt: player.lastSeenAt || 0,
     friendStatus
   };
   if (includeCollection) {
-    // The collection is the owner's to hand out: a player who turned copying off does not get their
-    // collection read by anyone else, and the relay is the only place that can promise that. Their
-    // own account always sees it, and so do the decks they saved.
-    if (friendStatus === "self" || player.allowCopy !== false) out.collection = player.collection || {};
-    if (friendStatus === "self") out.decks = sanitizeDecks(player.decks);
+    if (friendStatus === "self") {
+      // The owner sees everything that is theirs.
+      out.collection = player.collection || {};
+      out.decks = sanitizeDecks(player.decks);
+    } else if (player.allowCopy === true) {
+      // Anyone else gets the deck he plays and only that deck: not the collection, not his other saved
+      // decks, not a card count. Only an explicit yes serves it, because this is the only place that
+      // can promise it.
+      const d = sanitizeDeck((player.decks || {}).online);
+      if (d) out.deck = d;
+    }
   }
   return out;
 }
@@ -741,6 +776,68 @@ function generateRoomCode() {
     if (!rooms.has(code)) return code;
   }
   return null;
+}
+
+/** A room's watch key: 12 characters over A-Z2-9, minted once when the room is made. */
+function generateWatchKey() {
+  let out = "";
+  for (let i = 0; i < WATCH_KEY_LENGTH; i += 1) {
+    out += WATCH_KEY_ALPHABET[crypto.randomInt(0, WATCH_KEY_ALPHABET.length)];
+  }
+  return out;
+}
+
+/** What a player typed, made comparable: upper case, only the alphabet's characters, 12 of them. */
+function normalizeWatchKey(value) {
+  if (typeof value !== "string") return "";
+  const ascii = value
+    .replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06F0));
+  return ascii.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, WATCH_KEY_LENGTH);
+}
+
+/**
+ * Constant-time comparison of the presented key against the room's. A length mismatch is a
+ * mismatch, and it never short-circuits on the first differing character.
+ */
+function watchKeyMatches(room, presented) {
+  if (!room || typeof room.watchKey !== "string") return false;
+  const given = normalizeWatchKey(presented);
+  if (given.length !== room.watchKey.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(room.watchKey));
+}
+
+/**
+ * Sliding-window limiter for the two watch paths. Two axes, because either alone is a free
+ * bypass: a new socket resets the socket window, and one address can open as many sockets as it
+ * likes. Returns true when the attempt should be refused.
+ */
+function watchThrottled(ws, kind) {
+  const now = Date.now();
+  const key = `${kind}:socket`;
+  const stamps = (ws[`_watch_${key}`] || []).filter((t) => now - t < WATCH_SOCKET_WINDOW_MS);
+  if (stamps.length >= WATCH_SOCKET_MAX) {
+    ws[`_watch_${key}`] = stamps;
+    return true;
+  }
+  stamps.push(now);
+  ws[`_watch_${key}`] = stamps;
+
+  const addr = ws._addr || "unknown";
+  const akey = `${kind}:${addr}`;
+  const hits = (watchAddressHits.get(akey) || []).filter((t) => now - t < WATCH_ADDRESS_WINDOW_MS);
+  if (hits.length >= WATCH_ADDRESS_MAX) {
+    watchAddressHits.set(akey, hits);
+    return true;
+  }
+  hits.push(now);
+  watchAddressHits.set(akey, hits);
+  if (watchAddressHits.size > 4096) {
+    for (const [k, v] of watchAddressHits) {
+      if (!v.length || now - v[v.length - 1] > WATCH_ADDRESS_WINDOW_MS) watchAddressHits.delete(k);
+    }
+  }
+  return false;
 }
 
 function sendWsJson(ws, payload) {
@@ -916,6 +1013,13 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     // watchable only when both say yes; refreshWatchable() is the only thing that combines them.
     hostAllowsWatch: true,
     guestAllowsWatch: true,
+    // The watch key: minted with the room, handed to both players, required to watch. Matchmaking
+    // rooms get one too, so the watch path has a single rule instead of two.
+    watchKey: generateWatchKey(),
+    // Never public. A matchmade room has no owner and no switch, so there is no path in this file
+    // that could mark it public, and this false is not a default that something later flips. That is
+    // what makes the queue safe: a room only becomes discoverable when a host decides it should be.
+    publicRoom: false,
     observers: new Set(),
     lastSnapshot: null,
     snapshotAt: 0,
@@ -929,6 +1033,8 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     pool,
     roomCode: code,
     isHost: firstIsHost,
+    // Both seats get the key: either player may hand it to whoever they want watching.
+    watchKey: rooms.get(code).watchKey,
     opponentId: b.playerId,
     opponentName: b.displayName
   });
@@ -938,6 +1044,7 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     pool,
     roomCode: code,
     isHost: !firstIsHost,
+    watchKey: rooms.get(code).watchKey,
     opponentId: a.playerId,
     opponentName: a.displayName
   });
@@ -1625,7 +1732,7 @@ async function handleHttp(req, res) {
         writeJson(res, 404, { ok: false, error: "player_not_found" });
         return;
       }
-      writeJson(res, 200, { ok: true, allowCopy: updated.allowCopy !== false, player: publicPlayerSummary(updated, true, "self") });
+      writeJson(res, 200, { ok: true, allowCopy: updated.allowCopy === true, player: publicPlayerSummary(updated, true, "self") });
       return;
     }
 
@@ -1919,40 +2026,6 @@ const wss = new WebSocketServer({
   maxPayload: MAX_PACKET_BYTES,
   perMessageDeflate: false
 });
-
-/**
- * Sliding-window limiter for the two watch paths. Two axes, because either alone is a free
- * bypass: a new socket resets the socket window, and one address can open as many sockets as it
- * likes. Returns true when the attempt should be refused.
- */
-function watchThrottled(ws, kind) {
-  const now = Date.now();
-  const key = `${kind}:socket`;
-  const stamps = (ws[`_watch_${key}`] || []).filter((t) => now - t < WATCH_SOCKET_WINDOW_MS);
-  if (stamps.length >= WATCH_SOCKET_MAX) {
-    ws[`_watch_${key}`] = stamps;
-    return true;
-  }
-  stamps.push(now);
-  ws[`_watch_${key}`] = stamps;
-
-  const addr = ws._addr || "unknown";
-  const akey = `${kind}:${addr}`;
-  const hits = (watchAddressHits.get(akey) || []).filter((t) => now - t < WATCH_ADDRESS_WINDOW_MS);
-  if (hits.length >= WATCH_ADDRESS_MAX) {
-    watchAddressHits.set(akey, hits);
-    return true;
-  }
-  hits.push(now);
-  watchAddressHits.set(akey, hits);
-  if (watchAddressHits.size > 4096) {
-    for (const [k, v] of watchAddressHits) {
-      if (!v.length || now - v[v.length - 1] > WATCH_ADDRESS_WINDOW_MS) watchAddressHits.delete(k);
-    }
-  }
-  return false;
-}
-
 
 wss.on("connection", (ws, req) => {
   ws._alive = true;
@@ -2278,11 +2351,14 @@ wss.on("connection", (ws, req) => {
         ws._playerId = hostPlayerId || null;
         ws._roomCode = claimCode;
         ws._role = "host";
-        sendWsJson(ws, { type: "hosted", code: claimCode, game, pool: reservedPool });
+        sendWsJson(ws, { type: "hosted", code: claimCode, game, pool: reservedPool, watchKey: reservedRoom.watchKey });
         if (reservedRoom.guest && reservedRoom.guest.readyState === WebSocket.OPEN) {
           reservedRoom.pairedAt = Date.now();
-          sendWsJson(reservedRoom.host, { type: "ready", code: claimCode, role: "host", pool: reservedPool, opponent: reservedRoom.guestName });
-          sendWsJson(reservedRoom.guest, { type: "ready", code: claimCode, role: "guest", pool: reservedPool, opponent: reservedRoom.hostName });
+          // opponentId rides beside opponent so a hosted duel can log who it was against: a room's
+          // ready message used to carry the name only, and a match row is keyed on the id. Additive:
+          // an older client ignores the field, and a missing id costs a row, never the room.
+          sendWsJson(reservedRoom.host, { type: "ready", code: claimCode, role: "host", pool: reservedPool, watchKey: reservedRoom.watchKey, opponent: reservedRoom.guestName, opponentId: reservedRoom.guestId });
+          sendWsJson(reservedRoom.guest, { type: "ready", code: claimCode, role: "guest", pool: reservedPool, watchKey: reservedRoom.watchKey, opponent: reservedRoom.hostName, opponentId: reservedRoom.hostId });
         }
         return;
       }
@@ -2308,13 +2384,23 @@ wss.on("connection", (ws, req) => {
         reserved: false,
         host: ws,
         hostName: name,
+        // The seat's account, from the verified token. A room made from a typed code recorded no ids,
+        // so its ready message had nothing to put in opponentId and the match row was dropped.
+        hostId: hostPlayerId || null,
         guest: null,
         guestName: "",
+        guestId: null,
         createdAt: Date.now(),
         pairedAt: 0,
         watchable: true,
         hostAllowsWatch: true,
         guestAllowsWatch: true,
+        // The key the two friends share with whoever they want watching. A typed room code is not
+        // a credential (watch_list used to hand live codes out), so the room carries its own.
+        watchKey: generateWatchKey(),
+        // Off unless the host asked for it when it made the room: nothing becomes discoverable by
+        // accident, and a room that says nothing stays private.
+        publicRoom: msg.public === true,
         observers: new Set(),
         lastSnapshot: null,
         snapshotAt: 0
@@ -2327,7 +2413,7 @@ wss.on("connection", (ws, req) => {
         newRoom.hostAllowsWatch = msg.allowWatch !== false;
         refreshWatchable(newRoom);
       }
-      sendWsJson(ws, { type: "hosted", code, game, pool });
+      sendWsJson(ws, { type: "hosted", code, game, pool, watchKey: rooms.get(code) ? rooms.get(code).watchKey : "" });
       return;
     }
 
@@ -2378,6 +2464,9 @@ wss.on("connection", (ws, req) => {
       }
       room.guest = ws;
       room.guestName = name;
+      // Same on the other seat: keep the verified account id on a room built from a typed code.
+      // A matchmaking-reserved room already carries it, and that value is the credential checked above.
+      if (!room.reserved) room.guestId = guestPlayerId || null;
       // The guest's own switch counts too: being watched is about the guest's board as much as the
       // host's, so one player saying no is enough to close the room to spectators.
       room.guestAllowsWatch = msg.allowWatch !== false;
@@ -2388,8 +2477,8 @@ wss.on("connection", (ws, req) => {
 
       if (room.host && room.host.readyState === WebSocket.OPEN) {
         room.pairedAt = Date.now();
-        sendWsJson(room.host, { type: "ready", code, role: "host", pool: roomPool, opponent: room.guestName });
-        sendWsJson(room.guest, { type: "ready", code, role: "guest", pool: roomPool, opponent: room.hostName });
+        sendWsJson(room.host, { type: "ready", code, role: "host", pool: roomPool, watchKey: room.watchKey, opponent: room.guestName, opponentId: room.guestId });
+        sendWsJson(room.guest, { type: "ready", code, role: "guest", pool: roomPool, watchKey: room.watchKey, opponent: room.hostName, opponentId: room.hostId });
       }
       return;
     }
@@ -2400,10 +2489,12 @@ wss.on("connection", (ws, req) => {
         sendWsJson(ws, { type: "error", code: "bad_request", message: "A player cannot watch their own match" });
         return;
       }
-      // The rate limit is the part that closes the enumeration and it breaks nobody: a throttled
-      // caller gets the bytes a dead label already answers with, so the limit cannot be used to
-      // learn which rooms exist.
+      // INTERIM, THROTTLE ONLY. The attach gate is held until a client build sends keyAware, so a
+      // caller that does not send it is served exactly as it was before the key existed. The rate
+      // limit is the part that closes the enumeration and it breaks nobody.
       if (watchThrottled(ws, "watch")) {
+        // The bytes a dead label already answers with, so a throttled caller cannot tell the limit
+        // apart from a room that does not exist.
         sendWsJson(ws, { type: "error", code: "not_found", message: "Match not found" });
         return;
       }
@@ -2459,6 +2550,10 @@ wss.on("connection", (ws, req) => {
     }
 
     if (msg.type === "watch_list") {
+      // INTERIM, THROTTLE ONLY. The list answers every watchable live room again, exactly as it did
+      // before the key existed, and the rate limit is the only new thing. The public-only rule is
+      // held together with the attach gate, because no shipped client can mark a room public yet, so
+      // turning it on alone would show every player an empty live tab.
       if (watchThrottled(ws, "watch_list")) {
         sendWsJson(ws, { type: "watch_list", matches: [] });
         return;
@@ -2493,6 +2588,20 @@ wss.on("connection", (ws, req) => {
       room.hostAllowsWatch = Boolean(msg.watchable);
       refreshWatchable(room);
       sendWsJson(ws, { type: "watchable", watchable: room.watchable });
+      return;
+    }
+
+    if (msg.type === "set_public") {
+      const code = ws._roomCode;
+      const room = code ? rooms.get(code) : null;
+      if (!room || ws._role !== "host") {
+        sendWsJson(ws, { type: "error", code: "bad_request", message: "Only the host of a room can open it to spectators" });
+        return;
+      }
+      // One field, one enforcement point, the same shape as the watch switch: a room is public
+      // because its owner said so, and off is what it is until then.
+      room.publicRoom = msg.public === true;
+      sendWsJson(ws, { type: "public", public: room.publicRoom });
       return;
     }
 

@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY Wroughtweiler 3315: destroyed by battle -> add 1 Elemental HERO card + 1 Polymerization from GY to hand",
+   "note": "Joey engine. JSON p1 owns 3315 (engine p0), so the expects are on engine p0.",
+   "hand": [
+    [
+     81
+    ],
+    [
+     3315,
+     2555,
+     1003
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 3315,
+     "zone": 0
+    }
+   ],
+   "jgy": [
+    {
+     "p": 1,
+     "card": 2555
+    },
+    {
+     "p": 1,
+     "card": 1003
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": false,
+    "turn_hi": 2,
+    "force_ans": 1,
+    "ui_target": true
+   },
+   "expect": {
+    "p1.hand.has:2555": true,
+    "p1.hand.has:1003": true,
+    "p1.grave.has:2555": false,
+    "p1.grave.has:1003": false
+   }
+  }
+ ]
+}

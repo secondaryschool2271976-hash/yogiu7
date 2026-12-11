@@ -1,0 +1,192 @@
+{
+ "scenarios": [
+  {
+   "name": "3200 Escuridao: +100 ATK for each Elemental HERO in my Graveyard, two in the GY reads 2500 -> 2700",
+   "field": [
+    [
+     {
+      "card": 3200,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "expect": {
+    "p0.atk.0": 2700
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   }
+  },
+  {
+   "name": "3200 CONTROL: the same board with an empty Graveyard reads the printed 2500",
+   "field": [
+    [
+     {
+      "card": 3200,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   }
+  },
+  {
+   "name": "3216 Shining Phoenix Enforcer: +300 ATK for each Elemental HERO card in my Graveyard, two in the GY reads 2500 -> 3100",
+   "field": [
+    [
+     {
+      "card": 3216,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "expect": {
+    "p0.atk.0": 3100
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   }
+  },
+  {
+   "name": "3216 CONTROL: the same board with an empty Graveyard reads the printed 2500",
+   "field": [
+    [
+     {
+      "card": 3216,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   }
+  },
+  {
+   "name": "3211 Magma Neos: contact fusion from the field (Neos 2561 + Flare Scarab 3245 + Grand Mole 3244) summons it from the Extra Deck, materials shuffled into the Deck",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3245,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3211
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3211,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3211": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3245": false,
+    "p0.field.any:3244": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "The summon lands in the first free monster zone: 3 material zones 0..2 are vacated, so the Fusion is read at zone 3."
+  },
+  {
+   "name": "3221 Storm Neos: contact fusion from the field (Neos 2561 + Air Hummingbird 3242 + Aqua Dolphin 3241) summons it from the Extra Deck, materials shuffled into the Deck",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3242,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3241,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3221
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3221,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3221": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3242": false,
+    "p0.field.any:3241": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "The summon lands in the first free monster zone: 3 material zones 0..2 are vacated, so the Fusion is read at zone 3."
+  }
+ ]
+}

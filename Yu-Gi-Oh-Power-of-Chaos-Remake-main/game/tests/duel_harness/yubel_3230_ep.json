@@ -1,0 +1,135 @@
+{
+ "scenarios": [
+  {
+   "name": "Y0-A 3230 End Phase tribute: Avian 2555 face-up beside it, the tribute answered yes -> 2555 goes to the GY and 3230 stays.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3230,
+    "p0.field.1": 0,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "Y0-B 3230 End Phase with nothing to tribute: no other monster exists, so it must destroy itself.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3230": true
+   }
+  },
+  {
+   "name": "Y0-C 3230 End Phase answered no: it must destroy itself and leave Avian 2555 in zone 1.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "answers": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 2555,
+    "p0.grave.has:3230": true
+   }
+  },
+  {
+   "name": "Y0-D ALREADY-WORKING 3230 in the OPPONENT's End Phase: 'During your End Phase' means nothing may happen - 3230 and 2555 both stay.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3230,
+    "p0.field.1": 2555
+   }
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "1550 Dragonic Attack, second cell: 40 is the ONLY monster on the field, so the designate has one candidate",
+   "hand": [
+    [
+     1550
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1550,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1550
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "declare_picks": [
+    0
+   ]
+  }
+ ]
+}

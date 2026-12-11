@@ -1,0 +1,10 @@
+{
+  "name": "poc-duel-relay-standin",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Minimal stand-in relay for the two-process online duel rig (port 8111)",
+  "main": "relay.js",
+  "engines": { "node": ">=18.0.0" },
+  "scripts": { "start": "node relay.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}

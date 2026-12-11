@@ -1,0 +1,299 @@
+{
+ "scenarios": [
+  {
+   "name": "dsj_place_replaces_deck",
+   "deck_top": [
+    [
+     1541
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1528,
+     3610
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 1528
+    },
+    {
+     "p": 0,
+     "card": 3610
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.spirit.0": true,
+    "p0.atk.0": 0,
+    "p0.def.0": 0,
+    "p0.race.0": 3,
+    "p0.attr.0": 2,
+    "p0.level.0": 1,
+    "p0.field.6": 0
+   },
+   "answers": [
+    1
+   ],
+   "note": "JOEY KEYS: p0.* read on CUT 15 (scenario player; board print shows 1541 at P0 zone 0). The earlier p1.* keys were measured on the lane fork db2c615f. No zflag/usable/zlock/pile keys are asserted here; none of these cells read a zflag after a joey_st_menu pre-write."
+  },
+  {
+   "name": "dsj_place_native_deck_control",
+   "deck_top": [
+    [
+     1541
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1528
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 1528
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.spirit.0": false,
+    "p0.field.6": 1541
+   }
+  },
+  {
+   "name": "dsj_place_replaces_hand",
+   "hand": [
+    [
+     1528,
+     3610,
+     1541
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 1528
+    },
+    {
+     "p": 0,
+     "card": 3610
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.spirit.0": true,
+    "p0.field.6": 0
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "dsj_decline_keeps_native_placement",
+   "deck_top": [
+    [
+     1541
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1528,
+     3610
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 1528
+    },
+    {
+     "p": 0,
+     "card": 3610
+    }
+   ],
+   "confirm_decline": true,
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.spirit.0": false,
+    "p0.field.6": 1541
+   },
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "dsj_final_counts_monster_letters",
+   "deck_top": [
+    [
+     1541,
+     1542,
+     1543,
+     1544
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1528,
+     3610,
+     1541,
+     1542,
+     1543,
+     1544
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 1528
+    },
+    {
+     "p": 0,
+     "card": 1541
+    },
+    {
+     "p": 0,
+     "card": 1542
+    },
+    {
+     "p": 0,
+     "card": 1543
+    },
+    {
+     "p": 0,
+     "card": 1544
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.final": 1,
+    "p0.spirit.0": true,
+    "p0.spirit.1": true,
+    "p0.spirit.2": true,
+    "p0.spirit.3": true
+   },
+   "pretm": [
+    {
+     "p": 0,
+     "st": 6,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 7,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 8,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 9,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "note": "Rebuilt like the Core twin: the four Spirit Messages are declared in Joey S/T zones and activated as monsters with the sanct mark, instead of four placements in one turn. The old shape placed one letter and marked the three filler Traps that were already in zones 1-3, so final=0 was the engine answering a board that held one letter - the cell was the defect, not the engine."
+  },
+  {
+   "name": "dsj_final_missing_letter_control",
+   "deck_top": [
+    [
+     1541,
+     1542,
+     1543
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1528,
+     3610
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 1528
+    },
+    {
+     "p": 0,
+     "card": 3610
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 3
+   },
+   "expect": {
+    "p0.final": 0
+   },
+   "answers": [
+    1,
+    1,
+    1
+   ]
+  }
+ ]
+}

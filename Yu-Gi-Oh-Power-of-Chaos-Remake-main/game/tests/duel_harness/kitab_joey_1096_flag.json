@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 1096 Solomon's Lawbook: Set, Activate, flag set on activator only; opp Standby runs, own next Standby skipped",
+   "hand": [
+    [
+     1096,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1096
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 1096,
+    "loc": "st",
+    "arm": true,
+    "activate_z": 5,
+    "jdlg": 1,
+    "frames": 300
+   },
+   "expect": {
+    "p1.grave.has:1096": true,
+    "p1.sb6d0": 4,
+    "p1.sbskip": true,
+    "p0.sbskip": false
+   },
+   "joey_standby": [
+    {
+     "p": 0,
+     "expect_skip": false
+    },
+    {
+     "p": 1,
+     "expect_skip": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "WJ-A (3914 clause 1): Wotan's Judgment switches the top card of the Deck with a Spell Card in the hand, then shuffles. The Spell 3053 leaves p1 hand and is in p1 Deck afterwards.",
+   "note": "Clause 1 only. Driven through the card own resolve with an attack-declare ctx, because the attack_declare act declares the attack without answering the trap window: a real answered window is a bigger instrument and this cell does not claim it. NOT claimed here: the negation of the attack and the end of the Battle Phase - clause 2 is not written at all, see the card record, because this tree can negate an attack but cannot end a Battle Phase.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 3914,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3053
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3914,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 0,
+     "def_p": 1,
+     "atk_z": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p1.hand.has:3053": false,
+    "p1.deck.has:3053": true
+   }
+  },
+  {
+   "name": "WJ-A-CONTROL: the same activation with the attack-declare event removed is refused, so the Spell stays in hand and the card stays set.",
+   "note": "Control for clause 1: identical board and act, only the attack-declare event removed, so the card must refuse. The claim is the refusal itself, asserted with expect_can:false; no board keys, because on a refused act every board key already holds before the act and the harness correctly refuses to count it.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 3914,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3053
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3914,
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": false
+  }
+ ]
+}

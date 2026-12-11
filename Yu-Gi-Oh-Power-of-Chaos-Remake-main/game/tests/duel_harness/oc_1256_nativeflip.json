@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1256 position-change flip, hot seat: p0 picks 1520 to discard; 1520 leaves, 3059 stays, p1 loses exactly one",
+   "note": "REGRESSION GUARD, not proof of the custom-handler deletion. The position-change flip (f54d420) never reached the custom 1256 handler, so this cell is green both with that handler in the tree and without it; it exists because this path, the one most duels take to flip a monster, had no coverage at all. Same claims as oc_1256_flipsummon.json: the engine's own type-8 window is answered with the card 1520, so 1520 is the card that leaves, 3059 (the card a random discard would take) stays in hand, and each player loses exactly one card.",
+   "hot_seat": true,
+   "hand": [
+    [
+     81,
+     1520,
+     3059
+    ],
+    [
+     1059,
+     1071,
+     1081
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1256,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "discard_pick": [
+    1520,
+    1081
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 0
+   },
+   "expect": {
+    "p0.grave.has:1520": true,
+    "p0.grave.count": 1,
+    "p0.hand.has:3059": true,
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

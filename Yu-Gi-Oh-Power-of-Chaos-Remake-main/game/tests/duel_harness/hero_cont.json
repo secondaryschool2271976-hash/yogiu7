@@ -1,0 +1,7 @@
+{"scenarios":[
+{"name":"3261 Air Neos: LP behind by 2000, ATK 2500 -> 4500","lp":[6000,8000],"field":[[{"card":3261,"zone":0,"c":0}],[]],"hand":[[],[]],"act":{"kind":"field_stats","p":0,"z":0},"expect":{"p0.atk.0":4500}},
+{"name":"3261 ALREADY-WORKING: LP equal, ATK stays 2500","lp":[8000,8000],"field":[[{"card":3261,"zone":0,"c":0}],[]],"hand":[[],[]],"act":{"kind":"field_stats","p":0,"z":0},"expect":{"p0.atk.0":2500}},
+{"name":"3182 Sunrise: two Attributes you control, +400 to each","field":[[{"card":3182,"zone":0,"c":0},{"card":2555,"zone":1,"c":0}],[]],"hand":[[],[]],"act":{"kind":"field_stats","p":0,"z":0},"expect":{"p0.atk.0":2900,"p0.atk.1":1400}},
+{"name":"3266 Electrum: opponent WIND + DARK, only the WIND shares, +300","field":[[{"card":3266,"zone":0,"c":0}],[{"card":2555,"zone":0,"c":0},{"card":3175,"zone":1,"c":0}]],"hand":[[],[]],"act":{"kind":"field_stats","p":0,"z":0},"expect":{"p0.atk.0":3200}},
+{"name":"3266 ALREADY-WORKING: opponent DARK only, no share, 2900","field":[[{"card":3266,"zone":0,"c":0}],[{"card":3175,"zone":0,"c":0}]],"hand":[[],[]],"act":{"kind":"field_stats","p":0,"z":0},"expect":{"p0.atk.0":2900}}
+]}

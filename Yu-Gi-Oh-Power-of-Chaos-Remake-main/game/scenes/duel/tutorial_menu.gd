@@ -32,7 +32,7 @@ func _ready() -> void:
 
 func button_rect(index: int) -> Rect2:
 	var item := index + 5
-	return Rect2(Vector2(_layout.position(item)), Assets.texture(DIR + _layout.resource(item)).get_size())
+	return Rect2(Vector2(_layout.position(item)), Assets.texture_size(DIR + _layout.resource(item)))
 
 func _hit(pos: Vector2) -> int:
 	for i in 5:

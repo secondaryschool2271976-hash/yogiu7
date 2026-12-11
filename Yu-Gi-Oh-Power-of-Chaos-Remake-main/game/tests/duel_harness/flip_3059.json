@@ -1,0 +1,88 @@
+{
+ "scenarios": [
+  {
+   "field": [
+    [],
+    [
+     {
+      "card": 3059,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "name": "3059 Kotetsu flip: Equip Spell (2729) in Deck -> added to hand",
+   "deck_top": [
+    [],
+    [
+     2729
+    ]
+   ],
+   "expect": {
+    "p1.hand.has:2729": true
+   }
+  },
+  {
+   "field": [
+    [],
+    [
+     {
+      "card": 3059,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2729
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "name": "3059 Kotetsu flip: no Equip Spell in Deck (2729 sits in the graveyard) -> nothing added",
+   "expect": {
+    "p1.hand.has:2729": false,
+    "p1.grave.has:2729": true,
+    "p1.up.0": true
+   }
+  },
+  {
+   "field": [
+    [],
+    [
+     {
+      "card": 3059,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "name": "CONTROL 3059: Equip in Deck but expects NOT in hand (must fail)",
+   "deck_top": [
+    [],
+    [
+     2729
+    ]
+   ],
+   "expect": {
+    "p1.hand.has:2729": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

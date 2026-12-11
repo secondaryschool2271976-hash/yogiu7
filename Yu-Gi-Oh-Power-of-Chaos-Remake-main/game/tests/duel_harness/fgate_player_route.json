@@ -1,0 +1,223 @@
+{
+ "_note": "1547 Fusion Gate, Core (the engine the Kaiba online duel runs), build line next-build-94-chatpanel at e393845. Cells 1-2 are the player's own route to a completed fusion: play the Gate from hand through the card action handler f53a400 action 3, then the Fusion action (mask 0x200, action 9) on the Fusion deck pile (duel_port_f.gd:243 -> f5703c0) and tap the two materials. Cells 3-6 are the mask gate and the reporting player's own board (his screenshot: Gate face up, hand Mystical Sheep #2 281, Harpie's Brother 1174, Baby Dragon 3). The Gate itself never offers Activate (loc 10 = 0x0); the fusion lives on the Fusion deck pile (loc 12).",
+ "scenarios": [
+  {
+   "name": "fgate_player_route play 1547 from hand, Fusion action on the pile, fuse 2555+2557, materials banished",
+   "hand": [
+    [
+     1547,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "fgate2",
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "play_card": 1547,
+    "enter_action9": true,
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "expect": {
+    "p0.field.10": 1547,
+    "p0.field.0": 2559,
+    "p0.banish.has:2555": true,
+    "p0.banish.has:2557": true,
+    "p0.grave.has:2555": false,
+    "p0.grave.has:2557": false
+   },
+   "allow_open_prompt": true,
+   "expect_guards": 1
+  },
+  {
+   "name": "fgate_placed_gate same fusion with the Gate placed face up by the fixture",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fgate2",
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "enter_action9": true,
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559,
+    "p0.banish.has:2555": true,
+    "p0.banish.has:2557": true,
+    "p0.grave.has:2555": false
+   },
+   "allow_open_prompt": true,
+   "expect_guards": 1
+  },
+  {
+   "name": "fgate_mask no Gate in the field zone: the Fusion pile offers nothing",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 0,
+    "p0.nsummon": 0
+   }
+  },
+  {
+   "name": "fgate_mask Gate face up: the Gate itself offers no Activate, the pile offers Fusion",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.nsummon": 0,
+    "p0.validated": 512
+   }
+  },
+  {
+   "name": "fgate_his_board his hand (Mystical Sheep #2 281, Harpie's Brother 1174, Baby Dragon 3), Thousand Dragon 68 in the fusion deck: correctly no fusion, the sheep is vanilla and no recipe matches",
+   "hand": [
+    [
+     281,
+     1174,
+     3
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     68
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.nsummon": 0,
+    "p0.validated": 0
+   }
+  },
+  {
+   "name": "fgate_his_board_control Baby Dragon 3 + Time Wizard 15, Thousand Dragon 68 in the fusion deck",
+   "hand": [
+    [
+     3,
+     15
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     68
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 512
+   }
+  }
+ ]
+}

@@ -1,0 +1,173 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY printed text: human Solemn Judgment 1028 set, opponent Normal Summons Obelisk 2500: the Summon stands (window closed), Solemn stays face-down, no LP paid",
+   "hand": [
+    [
+     1028
+    ],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2500,
+    "p1.up.0": true,
+    "p1.grave.count": 3,
+    "p1.grave.has:2500": false,
+    "p0.field.5": 1028,
+    "p0.up.5": false,
+    "p0.grave.count": 0,
+    "p0.lp": 8000
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 1028,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "JOEY printed text: human Horn of Heaven 1031 set (own monster to offer), opponent Normal Summons Obelisk 2500: no prompt, the Summon stands, nothing offered",
+   "hand": [
+    [
+     1031
+    ],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2500,
+    "p1.up.0": true,
+    "p1.grave.count": 3,
+    "p1.grave.has:2500": false,
+    "p0.field.0": 81,
+    "p0.field.5": 1031,
+    "p0.up.5": false,
+    "p0.grave.count": 0
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 1031,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "JOEY live control: Horn of Heaven 1031 vs a plain Normal Summon (Axe Raider 77): the confirm prompt (msg 250) DOES open for a non-God; only the prompt is claimed, the harness does not run the command queue after yes",
+   "hand": [
+    [
+     1031
+    ],
+    [
+     77
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 77,
+    "p1.up.0": true,
+    "p0.field.5": 1031,
+    "p0.up.5": true,
+    "p0.grave.has:1031": false
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 1031,
+     "ready": true
+    }
+   ]
+  }
+ ]
+}

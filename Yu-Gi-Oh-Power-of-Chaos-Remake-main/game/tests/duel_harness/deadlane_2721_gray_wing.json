@@ -1,0 +1,57 @@
+{
+ "scenarios": [
+  {
+   "name": "2721 Gray Wing: discard 1 in Main Phase 1 to attack twice this turn. Printed: 'Discard 1 card from your hand during your Main Phase 1. This monster can attack twice during the Battle Phase of this turn.'",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2721,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "activate",
+    "card": 2721,
+    "loc": "field",
+    "z": 0,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.zflag.0.multi_atk_2": 1
+   }
+  },
+  {
+   "name": "CONTROL 2721: the same board outside Main Phase 1 (phase 3) is not a legal activation, so the flag must not be set (must fail)",
+   "lang": "e",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2721,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "activate",
+    "card": 2721,
+    "loc": "field",
+    "z": 0,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.zflag.0.multi_atk_2": 1
+   },
+   "expect_fail": true,
+   "note": "clear_hand empties the OPPONENT's hand, not the acting player's, so the phase is the honest control here"
+  }
+ ]
+}

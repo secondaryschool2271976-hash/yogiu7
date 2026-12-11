@@ -1,0 +1,196 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7g_claw_3509_dragon_pick", "lang": "e",
+   "hand": [
+    [
+     2654,
+     2000,
+     3141,
+     2541
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3509
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2541,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Baby",
+   "expect": {
+    "p0.fusion.has:3509": false,
+    "p0.field.5": 3509,
+    "p0.field.0": 2541,
+    "p0.hand.has:2541": true,
+    "p0.hand.has:2000": true,
+    "p0.grave.has:3141": true,
+    "p0.grave.has:2000": false,
+    "p0.grave.has:2541": false,
+    "p0.grave.has:2654": true,
+    "p0.atk.0": 3000,
+    "p0.equip_link.5": 3509,
+    "p0.equip_link_tgt.5": 0
+   }
+  },
+  {
+   "name": "leg7g_claw_refused_no_type",
+   "hand": [
+    [
+     2654,
+     2541
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3509
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.fusion.has:3509": true,
+    "p0.hand.has:2541": true
+   }
+  },
+  {
+   "name": "leg7g_2676_with_wing",
+   "hand": [
+    [
+     2656,
+     3513
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2676
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:2676": false,
+    "p0.field.0": 2676,
+    "p0.grave.has:3513": true,
+    "p0.hand.has:3513": false,
+    "p0.grave.has:2656": true
+   }
+  },
+  {
+   "name": "leg7g_2676_without_wing",
+   "hand": [
+    [
+     2656
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2676
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3513
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.fusion.has:2676": true,
+    "p0.hand.has:2656": true,
+    "p0.hand.has:3513": false
+   }
+  },
+  {
+   "name": "leg7g_claw_3509_equip_second_row", "lang": "e",
+   "hand": [
+    [
+     2654,
+     2000
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3509
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2541,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2550,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Warrior Lady",
+   "expect": {
+    "p0.fusion.has:3509": false,
+    "p0.grave.has:2000": true,
+    "p0.equip_link.5": 3509,
+    "p0.equip_link_tgt.5": 0,
+    "p0.atk.1": 1400,
+    "p0.atk.0": 3000
+   }
+  }
+ ]
+}

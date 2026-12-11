@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "name": "prompt: the one-Tribute question in Arabic, plain form (the fixed engine)",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 1
+   },
+   "expect_text": [
+    "استدعاء هذا الوحش يتطلب تضحية واحدة",
+    "هل تريد استدعاءه؟"
+   ]
+  },
+  {
+   "name": "prompt: the two-Tribute question in Arabic, plain form (what he saw)",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2
+   },
+   "expect_text": [
+    "استدعاء هذا الوحش يتطلب تضحيتين",
+    "هل تريد استدعاءه؟"
+   ]
+  },
+  {
+   "name": "prompt: the marked form the box draws, two Tributes (the real path, tribs from the card)",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2,
+    "tribs": 2,
+    "keep_marks": true
+   },
+   "expect_text": [
+    "استدعاء هذا الوحش يتطلب @3تضحيتين@0",
+    "@2استدعاءه@0"
+   ]
+  },
+  {
+   "name": "prompt: the marked form the box draws, three Tributes",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2,
+    "tribs": 3,
+    "keep_marks": true
+   },
+   "expect_text": [
+    "تضحيات"
+   ]
+  },
+  {
+   "name": "prompt: the marked form, three Tributes, the mark and the word read separately",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2,
+    "tribs": 3,
+    "keep_marks": true
+   },
+   "expect_text": [
+    "@2استدعاءه@0",
+    "تضحيات"
+   ]
+  },
+  {
+   "name": "prompt control: English stays English",
+   "lang": "e",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2
+   },
+   "expect_text": [
+    "Summoning this monster requires 2 Tributes"
+   ]
+  },
+  {
+   "name": "prompt: three Tributes, plain form (the 2500-2503 count)",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2,
+    "tribs": 3
+   },
+   "expect_text": [
+    "3 تضحيات",
+    "هل تريد استدعاءه؟"
+   ]
+  },
+  {
+   "name": "prompt: five Tributes, marked form (the 2574 count)",
+   "lang": "a",
+   "act": {
+    "kind": "dialog_text",
+    "msg": 2,
+    "tribs": 5,
+    "keep_marks": true
+   },
+   "expect_text": [
+    "@35 تضحيات@0",
+    "@2استدعاءه@0"
+   ]
+  }
+ ]
+}

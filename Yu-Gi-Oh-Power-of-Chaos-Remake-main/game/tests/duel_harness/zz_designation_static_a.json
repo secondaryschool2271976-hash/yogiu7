@@ -1,0 +1,429 @@
+{
+ "scenarios": [
+  {
+   "name": "2705 Woodland Sprite: two Equip Cards linked, the declared pick sends Cestus of Dagla (zone 6) to the GY and deals 500; Butterfly Dagger in zone 5 stays",
+   "field": [
+    [
+     {
+      "card": 2705,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3054,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3011,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    },
+    {
+     "p": 0,
+     "eq": 6,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2705,
+    "loc": "field",
+    "zone": 0,
+    "kind": "activate",
+    "frames": 200
+   },
+   "prompt_pick": "Cestus of Dagla",
+   "prompt_picks": [
+    "Cestus of Dagla"
+   ],
+   "expect": {
+    "p0.grave.has:3011": true,
+    "p0.field.6": 0,
+    "p0.field.5": 3054,
+    "p1.lp": 7500
+   }
+  },
+  {
+   "name": "CONTROL 2705: same pick, a cell claiming Butterfly Dagger (zone 5) was the one sent must fail",
+   "field": [
+    [
+     {
+      "card": 2705,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3054,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3011,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    },
+    {
+     "p": 0,
+     "eq": 6,
+     "tgt": 0
+    }
+   ],
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "card": 2705,
+    "loc": "field",
+    "zone": 0,
+    "kind": "activate",
+    "frames": 200
+   },
+   "prompt_pick": "Cestus of Dagla",
+   "prompt_picks": [
+    "Cestus of Dagla"
+   ],
+   "expect": {
+    "p0.grave.has:3054": true
+   }
+  },
+  {
+   "name": "2567 Elemental HERO Tempest: two own cards can pay the cost, the declared pick sends Blackland Fire Dragon and leaves Gaia; then the declared target pick is Tempest itself",
+   "field": [
+    [
+     {
+      "card": 2567,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 9,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2567,
+    "loc": "field",
+    "zone": 0,
+    "kind": "activate",
+    "frames": 220
+   },
+   "prompt_pick": "Blackland Fire Dragon",
+   "prompt_picks": [
+    "Blackland Fire Dragon",
+    "Elemental HERO Tempest"
+   ],
+   "expect": {
+    "p0.grave.has:9": true,
+    "p0.field.2": 0,
+    "p0.field.1": 37,
+    "p0.field.0": 2567
+   }
+  },
+  {
+   "name": "CONTROL 2567: same picks, a cell claiming Gaia (zone 1) paid the cost must fail",
+   "field": [
+    [
+     {
+      "card": 2567,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 9,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "card": 2567,
+    "loc": "field",
+    "zone": 0,
+    "kind": "activate",
+    "frames": 220
+   },
+   "prompt_pick": "Blackland Fire Dragon",
+   "prompt_picks": [
+    "Blackland Fire Dragon",
+    "Elemental HERO Tempest"
+   ],
+   "expect": {
+    "p0.grave.has:37": true
+   }
+  },
+  {
+   "name": "2590 Horus the Black Flame Boss from the hand with Horus LV4 and King's Sarcophagus up: discard one, then the declared pick sends Gaia to the GY",
+   "hand": [
+    [
+     2590,
+     2630,
+     2526
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3400,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 2590,
+    "loc": "hand",
+    "frames": 300,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2590,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": [
+    "Cerulean Sacred Phoenix of Nephthys",
+    "Gaia The Fierce Knight"
+   ],
+   "expect": {
+    "p0.grave.has:2526": true,
+    "p1.field.0": 0,
+    "p1.grave.has:37": true,
+    "p0.field.0": 2591
+   }
+  },
+  {
+   "name": "CONTROL 2590: same picks, a cell claiming Gaia stayed on the field must fail",
+   "hand": [
+    [
+     2590,
+     2630,
+     2526
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3400,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect_fail": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 2590,
+    "loc": "hand",
+    "frames": 300,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2590,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": [
+    "Cerulean Sacred Phoenix of Nephthys",
+    "Gaia The Fierce Knight"
+   ],
+   "expect": {
+    "p1.field.0": 37
+   }
+  },
+  {
+   "name": "2995 Guardian Ceal: its linked Equip Card goes to the GY, then the declared pick destroys Gaia and leaves Blackland alive",
+   "field": [
+    [
+     {
+      "card": 2995,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3054,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 9,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2995,
+    "loc": "field",
+    "zone": 0,
+    "kind": "activate",
+    "frames": 220
+   },
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": [
+    "Gaia The Fierce Knight"
+   ],
+   "expect": {
+    "p0.grave.has:3054": true,
+    "p1.field.0": 0,
+    "p1.grave.has:37": true,
+    "p1.field.1": 9,
+    "p0.field.0": 2995
+   }
+  },
+  {
+   "name": "CONTROL 2995: same pick, a cell claiming Blackland Fire Dragon was the target must fail",
+   "field": [
+    [
+     {
+      "card": 2995,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3054,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 9,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "card": 2995,
+    "loc": "field",
+    "zone": 0,
+    "kind": "activate",
+    "frames": 220
+   },
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": [
+    "Gaia The Fierce Knight"
+   ],
+   "expect": {
+    "p1.field.1": 0
+   }
+  }
+ ]
+}

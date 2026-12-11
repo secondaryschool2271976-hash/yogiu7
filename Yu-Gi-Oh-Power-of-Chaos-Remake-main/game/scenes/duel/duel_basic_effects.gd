@@ -4,6 +4,16 @@ const Math = preload("res://scenes/duel/duel_visual_math.gd")
 const Geometry = preload("res://scenes/duel/duel_geometry.gd")
 const Portrait = preload("res://scenes/duel/duel_portrait_effects.gd")
 const RegionBatch = preload("res://scenes/duel/duel_region_batch.gd")
+## Invocacion especial: ni el destello ni el velo blanco de las filas deben borrar la carta. Medido en
+## el banco (gy_revive, 30 fps, zona recortada): con el tope del destello en 255 la zona queda 99.4%
+## blanca durante diez fotogramas seguidos (f=48-57), que es la carta que desaparece y vuelve tal como
+## la describe el jugador. El tope deja el destello como brillo y la carta legible por debajo todo el
+## efecto; por encima de 0x50 el recorte vuelve a pasar del 30% de blanco sobre la cara.
+const SPECIAL_FLASH_CAP := 0x80
+## El velo por fila lo pone el port, no la traza del motor: con 0.25 la carta se lava y el jitter de
+## filas que si viene del motor (4394a0 -> 523740) se lee como franjas al volver la cara. Con 0.08 el
+## brillo se queda y las franjas dejan de leerse.
+const SPECIAL_ROW_WHITE := 0.08
 static var _white_card: Shader
 static var _white_card_mat: ShaderMaterial
 static var _add_material: CanvasItemMaterial
@@ -166,7 +176,13 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 		if not d.has("card"): d["card"] = duel.cards.id_of(duel.m.u16(DuelMem.zone(p, z)) & 0xfff)
 		d["flags"] = flags
 		d["hide"] = [d["center"]]
-		var texture: Texture2D = CardDB.card_texture(d["card"], not hand) if flags & 2 else Assets.texture("common/card/card_ura.png" if hand else "common/mini/card_ura.png")
+		# A destroyed card is public. It leaves for the Graveyard face up (duel_presentation.gd:1630 for the
+		# move, :1593 for the pile flip) and command 0x79 names it in the detail panel (duel_port_a.gd:565),
+		# so `flags & 2` says how the card sat on the field, not what the player may see when it breaks. With
+		# the check the victim shattered as the card back while the Graveyard showed its face one frame later.
+		# Both branches of 0x79 end in the Graveyard, and a card destroyed from the hand or the deck
+		# (native_pile_destroy, Chain Destruction) is revealed too, so every arm uses the card's own art.
+		var texture: Texture2D = CardDB.card_texture(d["card"], not hand)
 		if texture:
 			var image := texture.get_image().duplicate() as Image
 			if hand: image.resize(int(Geometry.HAND_SIZE.x), int(Geometry.HAND_SIZE.y), Image.INTERPOLATE_NEAREST)
@@ -315,7 +331,26 @@ static func _additive(item: CanvasItem) -> void:
 		_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	item.material = _add_material
 
+
+## Un evento de invocacion/colocacion dibuja su propia copia de la carta y tapa la zona mientras
+## dura (event["hide"]). Si la zona ya tiene OTRA carta - el motor la cambio durante la animacion -
+## esa copia es de una carta que ya no esta ahi: no se dibuja y la zona vuelve a mostrarse tal
+## como esta. Con la zona vacia o con la misma carta no se toca nada, que es el caso normal.
+static func zone_stale(owner: Node2D, event: Dictionary) -> bool:
+	if not event.has("card") or not event.has("zone"): return false
+	var table = owner.get("table")
+	if table == null: return false
+	var p := int(event.get("p", 0))
+	if p < 0 or p > 1: return false
+	var z := clampi(int(event.get("zone", 0)), 0, 4)
+	var slot: Dictionary = table.field[p][z]
+	if slot.is_empty(): return false
+	if int(slot.get("card", -1)) == int(event["card"]): return false
+	event["hide"] = []
+	return true
+
 static func _summon(owner: Node2D, event: Dictionary, counter: int) -> void:
+	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
 	var scale := (counter + 64) * 256
 	if scale <= 32768:
@@ -347,6 +382,7 @@ static func _summon(owner: Node2D, event: Dictionary, counter: int) -> void:
 		second.modulate.a = first.modulate.a
 
 static func _render_set(owner: Node2D, event: Dictionary, counter: int) -> void:
+	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
 	var wave := Math.cos_fx(counter - 128)
 	var alpha := (wave * 176) >> 16
@@ -369,6 +405,7 @@ static func _render_set(owner: Node2D, event: Dictionary, counter: int) -> void:
 ## Joey 44efd0: dibujo portado funcion a funcion (JoeyFxSet: 44f370/44f390). La carta base no
 ## es de este objeto: la mesa aun no ha escrito la zona mientras espera, igual que en _render_set.
 static func _render_joey_set(owner: Node2D, event: Dictionary, frame: int) -> void:
+	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
 	_card(owner, event, center, Geometry.FIELD_SIZE, 256, event.get("angle", 0), event.get("face", false))
 	var fx := JoeyFxSet.new()
@@ -385,6 +422,7 @@ static func _render_joey_set(owner: Node2D, event: Dictionary, frame: int) -> vo
 ## Joey 44f630: dibujo portado funcion a funcion (JoeyFxSummon: 44f9f0/44fa10). Durante el arco
 ## iris la carta base es de la mesa, que aun no ha escrito la zona (como en _summon).
 static func _render_joey_summon(owner: Node2D, event: Dictionary, frame: int) -> void:
+	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
 	var fx := JoeyFxSummon.new()
 	fx.center = Vector2i(center)
@@ -445,7 +483,80 @@ static func _shuffle(owner: Node2D, event: Dictionary, counter: int) -> void:
 	var pos := center + Vector2(Math.trunc_div(int(deck.x - center.x) * weight, 256), Math.trunc_div(int(deck.y - center.y) * weight, 256))
 	_asset(owner, "deck_shuf_waku_?", pos, (128 + transition * 2) * 256, transition * 4)
 
+## Un card_effect se descarta cuando su id no tiene fila en la tabla de cartas de este duelo. Sin fila
+## no hay ruta de arte ni objeto al que volver, y CardDB.card_texture dibuja la cara UNKNOWN (marco
+## dorado, caja de arte vacia, sin nombre); la activacion grande la pone a 200x290 sobre el centro del
+## campo, que es el panel de carta en blanco que reporto el jugador. El centinela 0xffff es el caso
+## normal -cards.index_of y cards.id_of lo devuelven para un indice fuera de rango-, pero la regla es
+## la fila y no el numero: cualquier id que no resuelva se descarta igual, no solo el centinela.
+## El id 0 NO se descarta: la fila 0 de la tabla es una carta de verdad (Blue-Eyes White Dragon,
+## 89631139), y un monstruo revivido desde una pila presenta su card_effect al ponerse boca arriba. Un
+## id que si es una carta se dibuja siempre, aunque CardDB no lo conozca todavia (una fila que solo
+## vive en el pack): solo se avisa, una vez por duelo e id.
+## Las ranuras de relleno de la tabla (indices 1897-1903 devuelven id 0) son un problema de la tabla,
+## no del dibujo: se registran aqui y no se arreglan en este punto.
+static var _unresolved_card_logged: Dictionary = {}
+## Tramos de descarte en curso, para escribir una linea por evento y no por fotograma.
+static var _skip_spans: Dictionary = {}
+
+const CARD_ID_INVALID := 0xffff
+
+## NOTA: esta guarda NO es la causa del panel negro que el jugador reporto en Mound of the Bound
+## Creator (2619). Medido en su propio camino, la activacion desde la mano por la accion de carta de
+## la UI no emite ningun card_effect: 400 frames dan seis move, seis table_sync, un reaction_card con
+## portrait_native, un hand_to_spell y card_effect 0, y ninguno de los 39 ops despachados cae en
+## 0x70-0x7f. El motivo esta en duel_port_f.gd:189: la rama custom exige ctype(index) < 0x15 y 2619
+## es Field Spell, ctype 0x16, asi que esa activacion cae en la ruta nativa (0xc5).
+## La guarda sigue valiendo por si misma, porque un card_effect con un id que no se puede dibujar
+## pinta un panel en blanco y eso si esta medido; lo que no hace es arreglar el caso de 2619.
+
+
+static func _skip_unresolved_card(owner: Node2D, event: Dictionary) -> bool:
+	if not event.has("card"):
+		return false
+	var id := int(event.get("card", 0))
+	if not CardDB.by_id(id).is_empty():
+		return false
+	var duel: Duel = owner.get("_duel_ref") as Duel
+	if id != CARD_ID_INVALID and (duel == null or duel.cards.index_of(id) != 0xffff):
+		var key_known := "%d:%d" % [owner.get_instance_id(), id]
+		if not _unresolved_card_logged.has(key_known):
+			_unresolved_card_logged[key_known] = true
+			push_warning("card_effect: card id %d is not in CardDB; drawing it anyway (p=%s loc=%s zone=%s c=%s)" % [
+				id, str(event.get("p", -1)), str(event.get("loc", -1)), str(event.get("zone", -1)), str(event.get("c", -1))])
+		return false
+	# La ruta de arte sale de la propia entrada de la carta (image/arab_image), asi que un id sin fila
+	# no tiene ruta. Una linea por evento y no por fotograma: el cmd_a crudo y el indice nombran la
+	# carta que el cliente no puede dibujar, y el tramo de ticks dice si el comando se repite.
+	var tick := int(owner.get("visual_tick"))
+	var span_key := "%d:%d:%d:%d" % [owner.get_instance_id(), id, int(event.get("cmd_a", -1)), int(event.get("loc", -1))]
+	var span: Dictionary = _skip_spans.get(span_key, {})
+	if span.is_empty() or tick - int(span["last"]) > 1:
+		if not span.is_empty(): _close_skip_span(span, int(span["last"]))
+		_skip_spans[span_key] = {
+			"start": tick, "last": tick, "frames": maxi(1, int(event.get("frames", 33))),
+			"id": id, "cmd_a": int(event.get("cmd_a", -1)), "index": int(event.get("index", -1)),
+			"p": int(event.get("p", -1)), "loc": int(event.get("loc", -1)),
+			"c": int(event.get("c", -1)), "flags": int(event.get("flags", -1))}
+		return true
+	span["last"] = tick
+	if tick - int(span["start"]) + 1 >= int(span["frames"]):
+		_skip_spans.erase(span_key)
+		_close_skip_span(span, tick)
+	return true
+
+
+## Cierra el tramo de un descarte: una sola linea con el primer y el ultimo tick.
+static func _close_skip_span(span: Dictionary, end_tick: int) -> void:
+	var index := int(span["index"])
+	push_warning("card_effect: skipped id=%d (cmd_a=%d index=%d/0x%s) ticks %d..%d span=%d p=%d loc=%d c=%d flags=%d" % [
+		int(span["id"]), int(span["cmd_a"]), index, "?" if index < 0 else "%x" % index,
+		int(span["start"]), end_tick, end_tick - int(span["start"]) + 1,
+		int(span["p"]), int(span["loc"]), int(span["c"]), int(span["flags"])])
+
+
 static func _activation(owner: Node2D, event: Dictionary, counter: int) -> void:
+	if _skip_unresolved_card(owner, event): return
 	var large: bool = event.get("large_activation", true)
 	var center: Vector2 = event["center"]
 	var size: Vector2 = event.get("effect_size", Geometry.FIELD_SIZE)
@@ -603,17 +714,50 @@ static func kaiba_start_banner(counter: int, source: Vector2i) -> Dictionary:
 	elif counter > 256: alpha = Math.cos_fx(counter * 2) >> 8
 	return {"x":400-width/2, "y":300-height/2, "width":width, "height":height, "alpha":alpha}
 
+## La imagen de la carta la manda el modelo. Una animación que posee la zona puede seguir dibujando
+## la cara de una carta SOLO mientras el modelo siga teniendo ESA carta en esa zona: en cuanto la
+## zona cambia de carta (o se vacía) el dueño deja de dibujar cara y conserva su brillo y su tiempo.
+## Una cara sobre una zona que el modelo ya ha dado a otra carta es la mentira que hace pulsar un
+## monstruo que no está: el jugador ataca lo que ve, y ve la carta anterior.
+static func _still_holds(owner: Node2D, event: Dictionary) -> bool:
+	if not event.has("card"): return true
+	var duel: Duel = owner.get("_duel_ref") as Duel
+	if duel == null: return true
+	var p: int = int(event.get("p", 0)) & 1
+	var z: int = clampi(int(event.get("zone", 0)), 0, 10)
+	var obj: Dictionary = DuelCardTable.memory_zone(duel, p, z)
+	var there: int = int(obj.get("card", -1)) if not obj.is_empty() else -1
+	var mine := int(event["card"])
+	if there < 0:
+		# La memoria no ve esa zona (los tokens viven fuera de la lista de zonas): manda el tablero,
+		# que es lo que el jugador ve, y el tablero solo tiene esta carta si nadie la ha sustituido.
+		var tab: DuelCardTable = owner.get("table") as DuelCardTable
+		if tab != null:
+			var tobj: Dictionary = tab.field[p][z]
+			there = int(tobj.get("card", -1)) if not tobj.is_empty() else -1
+	if there == mine:
+		# El modelo ya tiene esta carta en la zona: la animacion puede dibujarla.
+		event["mem_seen"] = true
+		return true
+	if there < 0 and not bool(event.get("mem_seen", false)):
+		# Zona aun vacia y nunca la tuvo: el nucleo escribe la zona DESPUES de la espera, asi que
+		# durante una llegada normal el efecto es lo unico que dibuja la carta. Sigue dibujando.
+		return true
+	# La zona tuvo esta carta y ya no la tiene, o tiene otra: el dueno deja de dibujar la cara.
+	return false
+
 static func _special(owner: Node2D, event: Dictionary, counter: int) -> void:
 	var center: Vector2 = event["center"]
+	var holds := _still_holds(owner, event)
 	# El último cuadro ya no tiene distorsión; el núcleo escribe la zona después de la espera.
-	if counter >= 320:
+	if counter >= 320 and holds:
 		var flags: int = event.get("flags", 0)
 		_card(owner, event, center, Geometry.FIELD_SIZE, 256, ((flags & 1) + int(event.get("p", 0)) * 2) * 128, bool(flags & 2))
-	if counter > 63 and counter < 320 and event.has("special_texture"):
+	if counter > 63 and counter < 320 and holds and event.has("special_texture"):
 		var texture: Texture2D = event["special_texture"]
 		if _white_card == null:
 			_white_card = Shader.new()
-			_white_card.code = "shader_type canvas_item; void fragment() { vec4 c = texture(TEXTURE, UV); COLOR = vec4(mix(c.rgb, vec3(1.0), 0.25), c.a); }"
+			_white_card.code = "shader_type canvas_item; void fragment() { vec4 c = texture(TEXTURE, UV); COLOR = vec4(mix(c.rgb, vec3(1.0), %.3f), c.a); }" % SPECIAL_ROW_WHITE
 		if _white_card_mat == null:
 			_white_card_mat = ShaderMaterial.new()
 			_white_card_mat.shader = _white_card
@@ -630,7 +774,7 @@ static func _special(owner: Node2D, event: Dictionary, counter: int) -> void:
 			owner.add_child(sprite)
 	if counter < 192:
 		var color = "d" if int(event.get("flags", 0)) & 1 else "a"
-		_asset(owner, "sp_sum_%s%d" % [color, counter / 16 % 4 + 1], center, 65536, mini(255, Math.cos_fx(counter - 96) >> 8))
+		_asset(owner, "sp_sum_%s%d" % [color, counter / 16 % 4 + 1], center, 65536, mini(SPECIAL_FLASH_CAP, Math.cos_fx(counter - 96) >> 8))
 
 static func _hand_shuffle(owner: Node2D, event: Dictionary, frame: int) -> void:
 	var cards: Array = event.get("hand_cards", [])

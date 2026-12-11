@@ -1,0 +1,198 @@
+{
+ "_comment": "PROOF CELLS for the attack_declare unread-key guard (duel_harness.gd, ATTACK_DECLARE_UNREAD). Deliberately a .txt, not a .json: the pre-flight walks every *.json in this directory, so a .json here would join the corpus and red it by design. Run it directly: --scenarios=res://tests/duel_harness/ad_unread_keys.proof.txt. Each cell is the same prompt-free board (Cyber Dragon Zwei 2537 attacking, 1500 ATK + the hook's 300 = 1800) plus ONE key the act does not read. On driver c2d416d every cell is GREEN and the key leaves no trace in the log: that green is the defect. On a driver with that key in ATTACK_DECLARE_UNREAD the cell is RED and the log names the key. One cell per key, one key per commit.",
+ "scenarios": [
+  {
+   "name": "AD KEY turn: act.turn on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "turn": 3
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "The expect is a real claim about the card (2537's hook adds 300 until the End Phase, 1500 -> 1800), so the cell also proves the act ran. It is NOT sensitive to act.turn, and that is the finding: turn is applied at duel_harness.gd:6976, after this act returns, so nothing here could ever have observed it. The verdict on a guarding driver comes from the guard, not from this expect. MEASURED 2026-12-06: GREEN on c2d416d (asserted=1, failed=0, guards=0, AFTER line shows turn=1, not 3), RED on the guarded driver (failed=2 guards=1, log names 'turn')."
+  },
+  {
+   "name": "AD KEY expect_can: act.expect_can on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "expect_can": true
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "act-level expect_can is read only at :5235, :6350 and the step reader :6945; the scenario-level reader is :7000, also after this act returns. MEASURED 2026-12-06: GREEN on c2d416d (asserted=1, the declared can_activate claim never checked), RED on the guarded driver."
+  },
+  {
+   "name": "AD KEY turn_p: act.turn_p on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "turn_p": 1
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "turn_p is applied at :6982, after this act returns. MEASURED 2026-12-06: GREEN on c2d416d, RED on the guarded driver."
+  },
+  {
+   "name": "AD KEY counters: act.counters on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "counters": [
+     {
+      "p": 0,
+      "z": 0,
+      "n": 2
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "counters are applied at :6990, after this act returns. MEASURED 2026-12-06: GREEN on c2d416d (no counter on the board), RED on the guarded driver."
+  },
+  {
+   "name": "AD KEY zflag: act.zflag on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "ad_proof",
+      "value": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "zflag is applied at :6992, after this act returns. MEASURED 2026-12-06: GREEN on c2d416d, RED on the guarded driver."
+  },
+  {
+   "name": "AD KEY clear_engine_dialog: scenario.clear_engine_dialog on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "SCENARIO-level key, applied at :6994 (and :5655 for p16_steps), both after this act returns - so the same hole reaches every act kind that returns before :6976. Three corpus cells already declare it on this act (leg_all.json x2, leg_kh.json) and are green today for that reason. MEASURED 2026-12-06: GREEN on c2d416d, RED on the guarded driver.",
+   "clear_engine_dialog": true
+  }
+ ]
+}

@@ -32,10 +32,18 @@ var first := 1
 ## LP de cada jugador tras el reparto (vacio = 8000).
 var lp: Array = []
 var seed := -1
+## DEV ONLY. Fase y contador de turno con los que empieza el duelo (vacio = -1 = el motor decide).
+## Sirve para abrir un escenario en la Battle Phase del jugador sin gastar el turno de la CPU en una
+## partida renderizada. Un duelo normal nunca lo activa: solo lo pone un JSON de res://scenarios/ con
+## "start_phase"/"start_turn", y ningun escenario enviado los trae.
+var start_phase := -1
+var start_turn := -1
 var decks: Array = [null, null]
 var hands: Array = [[], []]
 var field: Array = [[], []]
 var grave: Array = [[], []]
+## Cartas que se roban justo despues de la mano inicial (orden de robo).
+var top: Array = [[], []]
 ## Cartas que se anaden al mazo de fusion de cada jugador ("fusion": [[ids], [ids]]).
 var fusion: Array = [[], []]
 var errors: PackedStringArray = []
@@ -61,7 +69,10 @@ static func from_dict(data: Dictionary) -> DuelScenario:
 	s.hands = Array(data.get("hands", [[], []]))
 	s.field = Array(data.get("field", [[], []]))
 	s.grave = Array(data.get("grave", [[], []]))
+	s.top = Array(data.get("top", [[], []]))
 	s.lp = Array(data.get("lp", []))
+	s.start_phase = int(data.get("start_phase", -1))
+	s.start_turn = int(data.get("start_turn", -1))
 	s.fusion = Array(data.get("fusion", [[], []]))
 	return s
 
@@ -85,6 +96,9 @@ func _read(d: Dictionary) -> void:
 	description = String(d.get("description", ""))
 	first = int(d.get("first", 1)) & 1
 	seed = int(d.get("seed", -1))
+	# DEV ONLY: solo un JSON de escenario los trae; -1 (apagado) si no estan.
+	start_phase = int(d.get("start_phase", -1))
+	start_turn = int(d.get("start_turn", -1))
 	lp = []
 	for v in d.get("lp", []):
 		lp.append(int(v))
@@ -93,12 +107,14 @@ func _read(d: Dictionary) -> void:
 	var raw_field: Array = d.get("field", [[], []])
 	var raw_grave: Array = d.get("grave", [[], []])
 	var raw_fusion: Array = d.get("fusion", [[], []])
+	var raw_top: Array = d.get("top", [[], []])
 	for p in 2:
 		decks[p] = null
 		if p < raw_decks.size() and raw_decks[p] is Dictionary:
 			decks[p] = {"main": _ids(raw_decks[p].get("main", [])), "side": _ids(raw_decks[p].get("side", [])), "fusion": _ids(raw_decks[p].get("fusion", []))}
 		hands[p] = _ids(raw_hands[p]) if p < raw_hands.size() else PackedInt32Array()
 		grave[p] = _ids(raw_grave[p]) if p < raw_grave.size() else PackedInt32Array()
+		top[p] = _ids(raw_top[p]) if p < raw_top.size() else PackedInt32Array()
 		fusion[p] = _ids(raw_fusion[p]) if p < raw_fusion.size() else PackedInt32Array()
 		var placed: Array = []
 		if p < raw_field.size():
@@ -150,7 +166,15 @@ static func _card_list() -> Array:
 	if _cards_cache.is_empty():
 		var path := ProjectSettings.globalize_path("res://../data/common/db/cards.json").simplify_path()
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		_cards_cache = parsed if parsed is Array else []
+		if not parsed is Array or parsed.is_empty():
+			# Sin base de cartas el escenario se juega con el mazo vacio y la prueba miente sobre
+			# lo que probo. Se para en vez de seguir con una lista vacia.
+			printerr("SCENARIO REFUSED: %s is missing, empty or does not parse to an array of cards." % path)
+			printerr("SCENARIO REFUSED: the scenario would run with no cards; nothing was tested.")
+			if tree != null:
+				tree.quit(1)
+			return []
+		_cards_cache = parsed
 	return _cards_cache
 
 
@@ -162,7 +186,7 @@ func build_decks(defaults: Array[Dictionary]) -> Array[Dictionary]:
 		var deck: Dictionary = (decks[p] if decks[p] != null else defaults[p]).duplicate(true)
 		var main: PackedInt32Array = deck["main"]
 		var available := Array(main)
-		for id in Array(hands[p]) + Array(grave[p]):
+		for id in Array(hands[p]) + Array(top[p]) + Array(grave[p]):
 			var k := available.find(id)
 			if k >= 0:
 				available.remove_at(k)
@@ -184,5 +208,5 @@ func build_decks(defaults: Array[Dictionary]) -> Array[Dictionary]:
 ## Aplica al motor la mano y el campo (despues de start_normal).
 func apply(duel: Duel) -> PackedStringArray:
 	var warnings := errors.duplicate()
-	warnings.append_array(duel.apply_scenario({"hands": hands, "field": field, "grave": grave, "lp": lp}))
+	warnings.append_array(duel.apply_scenario({"hands": hands, "top": top, "field": field, "grave": grave, "lp": lp}))
 	return warnings

@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "3706 clause 2: destroys a Pyro monster on the field (2763, the higher-ATK target the chooser prefers)",
+   "note": "3706 Hero of the Ashened City (DARK Level 7 Pyro 2600/2100) sits in zone 0 next to 2763 Hino-Kagu-Tsuchi, a Level 8 Pyro at 2800 ATK, and 3618 Evil HERO Vicious Claws, a Level 7 Fiend at 2500, in zone 2. The clause is 'target 1 Pyro monster on the field; destroy it'. The chooser prefers the highest ATK, so the Pyro at 2800 is the target and the Fiend must survive untouched. The Quick Effect timing and the 'then, if you destroyed Veidos' branch are named gaps (no quick-effect window in this lane, and neither Veidos nor Obsidim is in any table in this tree).",
+   "field": [
+    [
+     {"card": 3706, "zone": 0, "c": 0},
+     {"card": 2763, "zone": 1, "c": 0},
+     {"card": 3618, "zone": 2, "c": 0}
+    ],
+    []
+   ],
+   "hand": [[], []],
+   "act": {"kind": "activate", "p": 0, "card": 3706, "loc": "field", "z": 0, "settle": true},
+   "expect": {
+    "p0.grave.has:2763": true,
+    "p0.field.0": 3706,
+    "p0.field.1": 0,
+    "p0.field.2": 3618
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 3706: a Fiend on the field is not a Pyro, so it is never the target - the card targets itself",
+   "note": "Same card, but the only other monster is 3618 Evil HERO Vicious Claws, a Fiend. If the predicate ignored the race the chooser would take the Fiend (2500 ATK against the card's own 2600 is close, and a predicate without the race test would offer both). What the cell pins down is that the Fiend is untouched and the card destroys itself, which is the only legal Pyro target on that board.",
+   "field": [
+    [
+     {"card": 3706, "zone": 0, "c": 0},
+     {"card": 3618, "zone": 1, "c": 0}
+    ],
+    []
+   ],
+   "hand": [[], []],
+   "act": {"kind": "activate", "p": 0, "card": 3706, "loc": "field", "z": 0, "settle": true},
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3706": true,
+    "p0.field.1": 3618
+   }
+  }
+ ]
+}

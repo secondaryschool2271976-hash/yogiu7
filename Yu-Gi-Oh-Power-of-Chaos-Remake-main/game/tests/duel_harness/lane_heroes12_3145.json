@@ -1,0 +1,16 @@
+{"scenarios":[
+ {"name":"3145 Elemental HERO Steam Healer gains LP equal to the ATK of the monster it destroyed by battle (2557, 1200): p0 8000 -> 9200",
+  "note":"The clause is in on_battle_end (custom_effects_monsters_2.gd:3498, 'acid == 3145 -> heal(atk_p, base_atk(def_idx))'), so the cell calls that hook through act kind battle_end with def_destroyed=true - the act's own documented contract. The destroyed monster stays in its zone so the hook reads its ATK from the board; the cell measures the HEAL AMOUNT, not the destruction. 2557 Burstinatrix is 1200 ATK.",
+  "field":[[{"card":3145,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "hand":[[],[]],
+  "act":{"kind":"battle_end","p":0,"z":0,"dz":0,"def_destroyed":true},
+  "expect":{"p0.lp":9200}
+ },
+ {"name":"CONTROL 3145 absent: 2559 Flame Wingman in the same shape heals nothing - the 9200 claim must go RED",
+  "field":[[{"card":2559,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "hand":[[],[]],
+  "act":{"kind":"battle_end","p":0,"z":0,"dz":0,"def_destroyed":true},
+  "expect":{"p0.lp":9200},
+  "expect_fail":true
+ }
+]}

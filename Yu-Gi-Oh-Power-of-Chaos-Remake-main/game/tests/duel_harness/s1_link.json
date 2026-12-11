@@ -1,0 +1,14 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 LINK 300: after a real activation of Legendary Sword does zone 5 carry a link to p0 zone 0?",
+   "note": "equip_link.5 reads CustomDuelOps.state(duel).equip_links, which note_native_control_equip writes from f54e730. Green here and a flat ATK means the link exists but the stat readers ignore it; red here means the native equip association was never created.",
+   "hand": [[300], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [
+     {"op": "hand_activate", "card": 300, "frames": 200, "dlg_ans": 1, "dbg": true}
+   ]},
+   "expect": {"p0.equip_link.5": 300, "p0.equip_link_tgt.5": 0}
+  }
+ ]
+}

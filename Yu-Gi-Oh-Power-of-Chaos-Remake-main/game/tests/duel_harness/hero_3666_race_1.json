@@ -1,0 +1,56 @@
+{
+ "_note": "HERO batch (hero97 plan), 3666 Evil HERO Lightning Golem: the ROW's prop type nibble. The card is a LIGHT Fiend Fusion; its row carried the Warrior nibble (15) in bits 20-24 of prop while type_id said Fiend (3), and the engine's race is that nibble (custom_duel_ops.gd ctype = (prop>>20)&0x1f, read by monster_race), not type_id. Cell 1 fails on the old row (race 15) and passes on the fixed one (race 3). Cell 2 is the guard on the same write: ATK, DEF and Level live in the same word (ATK bits 9-17, DEF bits 0-8, Level bits 25-28), so a nibble write that bled would show up here.",
+ "scenarios": [
+  {
+   "name": "3666 Lightning Golem: the engine decodes its race as Fiend (3), not Warrior (15)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3666,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.race.0": 3
+   },
+   "act": {
+    "p": 0,
+    "kind": "battle_end"
+   }
+  },
+  {
+   "name": "3666 Lightning Golem: the same word still decodes ATK 2400, DEF 1500, Level 6 and LIGHT (attr 1)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3666,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.atk.0": 2400,
+    "p0.def.0": 1500,
+    "p0.level.0": 6,
+    "p0.attr.0": 1
+   },
+   "act": {
+    "p": 0,
+    "kind": "battle_end"
+   }
+  }
+ ]
+}

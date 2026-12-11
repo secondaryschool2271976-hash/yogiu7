@@ -1,0 +1,123 @@
+{
+ "file": "hero3278_negate.json",
+ "scenarios": [
+  {
+   "name": "3278 Contrast HERO Chaos: negates the effects of 1 face-up card until the end of this turn",
+   "note": "THE NEGATE. \"Once per turn, during either player's turn: You can target 1 face-up card on the field; negate that target's effects until the end of this turn.\" Board: my 3278 and the opponent's 2572 Exiled Force, whose effect the harness can drive through the tree's own activation gate. The cell activates 3278 (the picker has two face-up candidates - 3278 itself is a legal target - so the row is declared; MEASURED: row 0 is the OPPONENT's monster and row 1 is 3278 itself, which the first run showed by negating my own card), runs the enforce pass, then drives the OPPONENT's activation with can:false. p1.grave.has:2572 false is the positive half: Exiled Force Tributes itself as the cost, so \"never activated\" shows up as \"never paid\". DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "field": [
+    [
+     {
+      "card": 3278,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2572,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.zflag.0.negated": true,
+    "p1.grave.has:2572": false,
+    "p0.field.0": 3278
+   },
+   "act": {
+    "p": 0,
+    "card": 3278,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "activate",
+      "card": 3278,
+      "loc": "field",
+      "z": 0,
+      "can": true,
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "activate",
+      "p": 1,
+      "card": 2572,
+      "loc": "field",
+      "z": 0,
+      "can": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "3278 Contrast HERO Chaos NEGATE EXPIRY: once the turn has moved on, the target's effects work again",
+   "note": "THE OTHER HALF of \"until the end of this turn\". Same board and same activation, then the turn counter moves (turn step n=2, tp=0) and the enforce pass runs: the flag must be gone and the opponent's 2572 must activate - can:true - and pay itself, which the board then shows. Without this cell a negation that never expires would pass the claim cell. DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "field": [
+    [
+     {
+      "card": 3278,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2572,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.zflag.0.negated": false,
+    "p1.grave.has:2572": true
+   },
+   "act": {
+    "p": 0,
+    "card": 3278,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "activate",
+      "card": 3278,
+      "loc": "field",
+      "z": 0,
+      "can": true,
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "activate",
+      "p": 1,
+      "card": 2572,
+      "loc": "field",
+      "z": 0,
+      "can": true
+     }
+    ]
+   }
+  }
+ ]
+}

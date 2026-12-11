@@ -1,0 +1,14 @@
+{
+ "scenarios": [
+  {
+   "name": "guard: a probe's expect block is actually checked",
+   "hand": [[], []],
+   "field": [
+    [{"card": 3023, "zone": 0, "c": 0}],
+    []
+   ],
+   "act": {"kind": "ctx_probe", "card": 3023, "loc": "field", "tp": 0, "tz": 0, "by_battle": true},
+   "expect": {"p0.field.0": 0, "p0.grave.has:3023": true}
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+{
+ "_note": "2577 Fallen Paradise of the Sacred Beasts, effect 1 (new): send 3 other cards of the same type from hand and/or face-up field to the GY, then Special Summon 1 Sacred Beast from hand, Deck, GY or banishment. The layer has no effect selector, so the send-3 takes precedence over the draw-2 when both are legal; that precedence is what S2 pins.",
+ "scenarios": [
+  {
+   "name": "2577 S1: three monsters in hand, Raviel on top of the deck - the three are sent to the GY and Raviel is Special Summoned",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2624
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.field.0": 2624,
+    "p0.hand.count": 3,
+    "p0.grave.has:2522": true
+   },
+   "note": "Claim corrected 2026-12-09 (spells lane 2): the three cards sent to the GY are 2522s - the 'Choose the type' window picks Spell and the send takes those - and 2521 stays in hand, so the old p0.grave.has:2521 claim was the cell naming the wrong card while the effect worked (Raviel 2624 was on the field)."
+  },
+  {
+   "name": "2577 S3: the summoned Sacred Beast carries the opponent's-activated-Spell/Trap immunity flag",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2624
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.field.0": 2624,
+    "p0.zflag.0.spell_immune_opp": true
+   }
+  },
+  {
+   "name": "2577 S2: three monsters in hand AND a Level 10 Sacred Beast on the field - the send-3 takes precedence and the draw does not happen",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2589
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.hand.count": 3,
+    "p0.field.1": 2589,
+    "p0.grave.has:2522": true
+   },
+   "note": "Claim corrected 2026-12-09 (spells lane 2), same cause as S1: the send takes the 2522s the 'Choose the type' window selects, not 2521."
+  }
+ ]
+}

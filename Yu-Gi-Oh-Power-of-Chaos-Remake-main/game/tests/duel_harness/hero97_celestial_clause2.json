@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "3641 Destiny HERO - Celestial clause 2: hand empty, 3641 and 3622 Malicious in the GY -> banish both and draw 2",
+   "note": "Printed text: 'While you have no cards in your hand, except the turn this card was sent to the GY: You can banish this card and 1 \"Destiny HERO\" monster from your GY; draw 2 cards.' The 2532 Cyber Dragon Core shape (a GY ignition with the optional question and the pick in the same window). DISPLAY MODE: xvfb (X11), answers declared.",
+   "grave": [
+    [
+     3641,
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3641,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:3641": true,
+    "p0.banish.has:3622": true,
+    "p0.grave.has:3641": false,
+    "p0.hand.count": 2
+   },
+   "clear_hand": 0
+  },
+  {
+   "name": "ALREADY-WORKING 3641 clause 2: 3641 in the GY with NO other Destiny HERO - the partner is mandatory, so the effect is not offered",
+   "note": "'this card AND 1 \"Destiny HERO\" monster' - with only itself in the GY the cost cannot be paid. This cell must stay refused after the clause lands, which is what separates the gate from a blanket allow. DISPLAY MODE: xvfb (X11).",
+   "grave": [
+    [
+     3641
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3641,
+    "loc": "grave",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:3641": true,
+    "p0.banish.has:3641": false
+   },
+   "clear_hand": 0,
+   "prompt_pick": "",
+   "prompt_pick_any": true
+  },
+  {
+   "name": "ALREADY-WORKING 3641 clause 2: a card in the hand - the effect needs an empty hand, so it is not offered",
+   "note": "'While you have no cards in your hand'. One filler in the hand is enough to refuse it; the GY still holds a legal partner, so the refusal is the hand gate and nothing else. DISPLAY MODE: xvfb (X11).",
+   "grave": [
+    [
+     3641,
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3641,
+    "loc": "grave",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:3641": true,
+    "p0.banish.has:3641": false
+   },
+   "prompt_pick": "",
+   "prompt_pick_any": true
+  }
+ ]
+}

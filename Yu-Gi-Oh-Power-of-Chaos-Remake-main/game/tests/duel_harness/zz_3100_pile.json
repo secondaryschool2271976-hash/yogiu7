@@ -1,0 +1,31 @@
+{
+ "scenarios": [
+  {
+   "name": "3100 Freed the Brave Wanderer: banish 2 LIGHT from the GY by pile row (two pile windows), then destroy Kaiser Dragon (row 1 of 2); Gaia stays",
+   "field": [
+    [{"card": 3100, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 426, "zone": 1, "c": 0}]
+   ],
+   "grave": [[2531, 2000, 462], []],
+   "act": {"p": 0, "card": 3100, "loc": "field", "kind": "activate", "frames": 260},
+   "prompt_pick": "Kaiser Dragon",
+   "prompt_picks": ["Kaiser Dragon"],
+   "pile_picks": [0, 0],
+   "expect": {"p0.banish.has:2531": true, "p0.banish.has:2000": true, "p0.grave.has:462": true, "p1.field.1": 0, "p1.field.0": 37}
+  },
+  {
+   "name": "CONTROL 3100: same pile rows and same pick, a cell claiming the row-0 monster (Gaia) was destroyed must fail",
+   "field": [
+    [{"card": 3100, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 426, "zone": 1, "c": 0}]
+   ],
+   "grave": [[2531, 2000, 462], []],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 3100, "loc": "field", "kind": "activate", "frames": 260},
+   "prompt_pick": "Kaiser Dragon",
+   "prompt_picks": ["Kaiser Dragon"],
+   "pile_picks": [0, 0],
+   "expect": {"p1.field.0": 0}
+  }
+ ]
+}

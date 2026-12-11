@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "2599 Magical Mallet: one prompt per hand card, six answers consumed in order",
+   "hand": [
+    [
+     2599
+    ],
+    []
+   ],
+   "answers": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2599,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.count": 6,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: the same six prompts answered No, so nothing is shuffled and the spell alone leaves the hand",
+   "hand": [
+    [
+     2599
+    ],
+    []
+   ],
+   "answers": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 2599,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.count": 5,
+    "p0.grave.count": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     336
+    ],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "counters": [
+     {
+      "p": 1,
+      "z": 0,
+      "kind": "spell",
+      "n": 2
+     }
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "frames": 400
+     }
+    ]
+   },
+   "phase": 3,
+   "name": "MUTATION of the depth-2 arm 1: the same board with the monster claim inverted to 0 - this MUST go red, or the green above was not measuring the negate",
+   "expect": {
+    "p1.field.0": 0
+   }
+  },
+  {
+   "hand": [
+    [
+     336
+    ],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "frames": 400
+     }
+    ]
+   },
+   "phase": 3,
+   "name": "MUTATION of the depth-2 control: the same board with the '2944 stayed set' claim inverted to 0 - this MUST go red",
+   "expect": {
+    "p1.field.5": 0
+   }
+  }
+ ]
+}

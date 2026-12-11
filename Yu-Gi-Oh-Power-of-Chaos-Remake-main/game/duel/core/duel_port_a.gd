@@ -555,16 +555,37 @@ func f4052b0() -> int:
 		0:
 			m.set_u32(0x5aed08, m.u32(zone) & 0xfff)
 		1:
+			var victim := visual_card_index(p, z)
+			# The card this command destroys is named in the detail panel (5af76c+0x38, method +0x24) at
+			# the moment it is chosen, the same way 0x1e/0x71/0x72/0xa5/0xdf name theirs. It is presented
+			# for BOTH branches: with b&0xff set the card shatters and without it the card only flies to
+			# the Graveyard, and a card that leaves the field unnamed is the defect being fixed. Without
+			# this the panel keeps the previous card and a face-down victim is never identified at all.
+			if victim >= 0:
+				present("detail", {"card": f401a70(victim)})
 			if (cmd_b() & 0xff) != 0:
-				if visual_card_index(p, z) < 0:
+				if victim < 0:
 					finish()
 				else:
-					present("destroy_effect", {"p": p, "zone": z, "card": f401a70(visual_card_index(p, z))})
+					present("destroy_effect", {"p": p, "zone": z, "card": f401a70(victim)})
 		2:
 			f541cb0(DuelMem.MOVING_CARD, zone)
 			var source := animation_location(p, z, 0, m.u8(zone + 6))
 			m.set_u32(zone, m.u32(zone) & 0xfffbffff)
-			f543740(p, z)
+			# "but banish it when it leaves the field": a copy carrying the armed rider banishes instead of going to
+			# the Graveyard. f543610(p, z, 1) is the same removal with the destination as a parameter, so this is a
+			# diversion rather than a second removal path. This is NOT the one site every destruction route reaches,
+			# and the two routes it misses are covered below the handlers rather than here: f54e250 -> f54de00 issues
+			# 0x79 and custom destroy_zone reaches f54de00 too, but battle (f54cf50 -> 0x7a) goes to f4054b0 and moves
+			# the card itself, and CustomDuelOps.send_zone_to_gy (custom_duel_ops.gd:2124) calls f544300 directly.
+			# Both reach the Graveyard write, so the rider is also read at f544300 (duel_prims.gd:489), which covers
+			# every route that reaches the Graveyard; this handler keeps its diversion for the animation and the zone
+			# clear it performs. Measured: hero97_bol_battle2.json is red with the diversion only here and green with
+			# the write covered (tests/duel_harness/DESTRUCTION_ROUTES_ENGINE.md).
+			if CustomDuelOps.banishes_on_leave(self, p, z):
+				f543610(p, z, 1)
+			else:
+				f543740(p, z)
 			# 407880 (buzon tipo 9 -> 407cb0/414810): sin vuelo; el comando dura 7 fotogramas y
 			# la carta ya esta en el cementerio mientras sigue la explosion (traza del 10 oct).
 			var entry := m.u16(DuelMem.MOVING_CARD)
@@ -633,12 +654,34 @@ func f405d10() -> int:
 	var dst := a >> 12
 	var entry := (cmd_c() << 16) | cmd_b()
 	entry = entry ^ ((f401ad0(cmd_b() & 0xfff) ^ entry) & 0xfff)
+	# THE GATE, and this handler is the route: 0x71 is how the engine's own card effects perform a Special Summon,
+	# so one check here answers for every card that issues one instead of one check per card. a & 15 is the source
+	# pile (decoded for ss_src_loc two lines down), and the card's own text decides whether it may be Special
+	# Summoned from that pile at all: Monster Reborn (1008) revived The Winged Dragon of Ra (2501) here while the
+	# pile route refused the same summon (measured 2026-12-10). A refusal leaves the card where it was, which is
+	# what the card text asks for, and it must land BEFORE the step machine presents or places anything.
+	if CustomDuelOps.ss_intrinsic_refuses_native(self, f401a70(entry & 0xfff), a & 15, p):
+		var back := m.local(4)
+		m.set_u32(back, entry)
+		CustomDuelOps.put_limbo_entry_back(self, (entry >> 12) & 1, a & 15, back)
+		finish()
+		return 0
 	var s := step()
 	if s == 0:
 		next_step()
 		s = 1
 	match s:
 		1:
+			# The source pile this packet carries (a & 0xf) is the pile the card is being special summoned FROM, and it
+			# is the one fact the summon descriptor does not carry (decoded 2026-12-08: the descriptor holds the owner,
+			# the destination zone and the hi*16+lo pair; 0xa15bee holds the kind; 0xa15bec holds flags). Record it here,
+			# on the consuming side that performs the summon and therefore knows it happened, so a card revived from the
+			# GY raises its "if Special Summoned from the GY" hook with LOC_GRAVE. DuelMem's LOC_* are the same values
+			# CustomDuelOps uses (HAND 0xb, DECK 0xd, GRAVE 0xe, BANISH 0xf), so no mapping is needed. The erase at
+			# custom_card_effects.gd:734 still clears it after the summon it belongs to, at the same moment as before.
+			# In one line: a & 15 is the source pile of the special summon, decoded by this handler, consumed by the
+			# hook raise at port_n:1032 and erased at custom_card_effects.gd:734 after the summon it belongs to.
+			CustomDuelOps.state(self)["ss_src_loc"] = a & 15
 			present("special_summon", {"p": p, "card": f401a70(entry & 0xfff), "from": a & 0xf,
 					"index": (a & 0xff) >> 4, "zone": dst, "a": a})
 			present("detail", {"card": f401a70(entry & 0xfff)}) # 5af76c+0x38, metodo +0x24.
@@ -670,6 +713,14 @@ func f405f90() -> int:
 	var p := cmd_player()
 	var index := f401ad0(cmd_a()) & 0xffff
 	var loc := cmd_b()
+	# 0xffff es el centinela de index_of (card_tables.gd:150-158): el id del comando no resuelve a
+	# ninguna fila. Todos los pasos de este manejador son sobre una carta que tiene que existir (subirla
+	# al tope del cementerio, reaction_flip, el destello), asi que con el centinela no hay nada que decir.
+	# Sin esto, el paso 2 presenta card_effect con f401a70(0xffff) = 0xffff, que no es una carta: el
+	# destello dibuja la cara UNKNOWN en el centro del campo.
+	if index == 0xffff:
+		finish()
+		return 0
 	match step():
 		0:
 			if loc == 0xe:
@@ -684,7 +735,9 @@ func f405f90() -> int:
 				present("reaction_flip", {"p": p, "card": f401a70(index), "cmd_72": true})
 			next_step()
 		2:
-			present("card_effect", {"p": p, "card": f401a70(index), "loc": loc, "c": cmd_c()})
+			# cmd_a/index crudos: la guarda de dibujo los registra si el id no tiene fila, para nombrar
+			# la carta que el cliente no puede dibujar.
+			present("card_effect", {"p": p, "card": f401a70(index), "loc": loc, "c": cmd_c(), "cmd_a": cmd_a(), "index": index})
 			present("detail", {"card": f401a70(index)}) # 5af76c+0x38, metodo +0x24.
 			next_step()
 		3:
@@ -781,7 +834,7 @@ func f406d20() -> int:
 	match b:
 		0, 3:
 			pos = 0
-		1, 2:
+		1, 2, 4:
 			pos = 1
 		_:
 			finish()

@@ -1,0 +1,167 @@
+{
+ "scenarios": [
+  {
+   "name": "2667 Toon Cannon Soldier: on the field with no Toon World, it is not destroyed",
+   "note": "MEASURED DEFECT, LEFT RED ON PURPOSE. Printed text: 'If \"Toon World\" on the field is destroyed, destroy this card.' The trigger is Toon World being DESTROYED, not Toon World being absent, so a Toon that is on the field while no Toon World is up stays and only loses its direct attack. On the unfixed tree custom_effects_monsters_1.gd:2830 destroys it on 'not has_toon_w', and has_toon_world(duel, -1) is a presence check across BOTH players. Drive: a real Normal Summon through the engine's hand-action handler, then the harness's idle frames run on_continuous_enforce.",
+   "hand": [
+    [
+     2667
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2667,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 2667
+   }
+  },
+  {
+   "name": "2669 Toon Dark Magician Girl: on the field with no Toon World, it is not destroyed",
+   "note": "MEASURED DEFECT, LEFT RED ON PURPOSE. 2669 prints the same clause: 'If \"Toon World\" on the field is destroyed, destroy this card.' (English and Arabic rows both carry it; the withdrawn patch's note that 2669 prints only a Special Summon condition is wrong.) It cannot be Normal Summoned, so the board puts it in zone 1 and the act is a real Normal Summon of 2667 in zone 0, which makes the harness's idle frames run on_continuous_enforce over the whole board. Both cards are asserted: the summon proves the drive ran, the 2669 read is the claim.",
+   "hand": [
+    [
+     2667
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2669,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2667,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0
+   },
+   "expect": {
+    "p0.field.1": 2669,
+    "p0.field.0": 2667
+   }
+  },
+  {
+   "name": "2670 Toon Gemini Elf: on the field with no Toon World, it is not destroyed",
+   "note": "MEASURED DEFECT, LEFT RED ON PURPOSE. Same clause and same drive as 2667. This is the card the incoming test patch names; the cell is repeated here so all five cards of the destroy list are measured by one file.",
+   "hand": [
+    [
+     2670
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2670,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 2670
+   }
+  },
+  {
+   "name": "2671 Toon Goblin Attack Force: on the field with no Toon World, it is not destroyed",
+   "note": "MEASURED DEFECT, LEFT RED ON PURPOSE. Same clause and same drive as 2667.",
+   "hand": [
+    [
+     2671
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2671,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 2671
+   }
+  },
+  {
+   "name": "2672 Toon Masked Sorcerer: on the field with no Toon World, it is not destroyed",
+   "note": "MEASURED DEFECT, LEFT RED ON PURPOSE. Same clause and same drive as 2667.",
+   "hand": [
+    [
+     2672
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2672,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 2672
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: Toon World destroyed by a card effect destroys the Toon that prints the clause",
+   "note": "GREEN BEFORE AND AFTER, and that is the point of it: the half of the text the engine already gets right is the half a fix can lose. Toon World (954) face-up in zone 5, 2670 in zone 0; the act destroys zone 5 through the engine's destroy primitive and then tells on_destroyed what the effect-destroy ports tell it (duel_port_e:137: by_battle false, opp_effect true), which the log names in its NDESTROY line. The claim is that 2670 is gone. Not role: control - a positive claim that passes.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 954,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2670,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 5,
+    "then_on_destroyed": {
+     "cid": 954,
+     "by_battle": false,
+     "opp_effect": true
+    }
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

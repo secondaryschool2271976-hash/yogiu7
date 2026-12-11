@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "ERS-A (green): Valkyrie Erste banishes a monster from the opponent's GY and its ATK becomes that monster's original ATK (1600 -> 2400).",
+   "note": "Clause 2, driven as a field ignition. The opponent's GY holds exactly one monster (81, original ATK 2400), so the designate has only one legal target and the claim cannot be about whichever card the engine listed first; the engine auto-takes it, which is why the cell declares no answers. Another face-up Valkyrie (3906) is beside Erste, which is the printed condition. p1.banish.has:81 is asserted too, so a green cannot come from the ATK alone.",
+   "field": [
+    [
+     {
+      "card": 3905,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3906,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3905,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect": {
+    "p0.atk.0": 2400,
+    "p1.banish.has:81": true
+   }
+  },
+  {
+   "name": "ERS-A-CONTROL (green): the same board and the same GY with Erste alone (no other Valkyrie) -> the clause is refused, ATK stays 1600 and nothing is banished.",
+   "note": "Control for ERS-A: identical board and GY with Erste alone, so the printed condition (another Valkyrie) is absent and the activation must be refused. The claim is the refusal itself, asserted with expect_can:false; the old form asserted the ATK staying 1600, which is true before the act. The red half of Erste's proof stays where it was: deleting the resolver and re-running ERS-A.",
+   "field": [
+    [
+     {
+      "card": 3905,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3905,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect_can": false
+  }
+ ]
+}

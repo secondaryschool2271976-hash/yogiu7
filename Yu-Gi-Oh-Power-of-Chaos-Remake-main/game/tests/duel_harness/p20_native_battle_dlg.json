@@ -1,0 +1,109 @@
+{
+ "scenarios": [
+  {
+   "name": "NATIVE 500 Man-Eater Bug attacked while fd: flip effect destroys attacker 37",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 500,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL 500 battle flip: expecting attacker 37 to survive (must fail)",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 500,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p1.field.0": 37
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "NATIVE 540 Hane-Hane attacked while fd: attacker 37 returns to hand",
+   "field": [
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 540,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.hand.has:37": true
+   }
+  }
+ ]
+}

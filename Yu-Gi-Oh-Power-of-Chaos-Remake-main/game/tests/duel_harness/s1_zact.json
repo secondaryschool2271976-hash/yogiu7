@@ -1,0 +1,18 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 ZACT-A: activate the equip from zone 5 (already set) with list row 0",
+   "hand": [[], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}, {"card": 300, "zone": 5, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "activate", "z": 5, "frames": 400, "list_ans": 0, "dlg_ans": 1}]},
+   "expect": {"p0.equip_link.5": 300, "p0.atk.0": 1700}
+  },
+  {
+   "name": "S1 ZACT-B: same with list row 1",
+   "hand": [[], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}, {"card": 300, "zone": 5, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "activate", "z": 5, "frames": 400, "list_ans": 1, "dlg_ans": 1}]},
+   "expect": {"p0.equip_link.5": 300, "p0.atk.0": 1700}
+  }
+ ]
+}

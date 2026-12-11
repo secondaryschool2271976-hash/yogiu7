@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "2846 Necrovalley: O - Oversoul cannot Special Summon 2555 out of the GY - it stays there",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": true,
+    "dlg_ans": 1,
+    "list_picks": [
+     0
+    ],
+    "frames": 300
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "2846 HOLDS: the same summon with no Necrovalley puts 2555 on the field (fails only if the negate becomes unconditional)",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": true,
+    "dlg_ans": 1,
+    "list_picks": [
+     0
+    ],
+    "frames": 300
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2555": false,
+    "p0.field.0": 2555
+   }
+  }
+ ]
+}

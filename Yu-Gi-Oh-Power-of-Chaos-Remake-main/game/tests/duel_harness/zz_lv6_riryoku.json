@@ -1,0 +1,176 @@
+{
+ "scenarios": [
+  {
+   "name": "RIR CONTROL non-immune: Gaia 37 on p1 halved to 1150, p0 Gaia gains to 3450",
+   "hand": [
+    [
+     1181
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1181,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1181,
+      "frames": 80,
+      "picks": [
+       {
+        "f": 12,
+        "p": 1,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 30,
+        "p": 0,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 1150,
+    "p0.atk.0": 3450,
+    "p0.grave.has:1181": true
+   },
+   "note": "control: Riryoku resolves"
+  },
+  {
+   "name": "RIR LV6 2592 on p1: ATK stays 2300 and nothing is transferred",
+   "hand": [
+    [
+     1181
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1181,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1181,
+      "frames": 80,
+      "picks": [
+       {
+        "f": 12,
+        "p": 1,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 30,
+        "p": 0,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 2300,
+    "p0.atk.0": 2300,
+    "p0.grave.has:1181": true
+   },
+   "note": "the proof cell: both halves in one cell. It is not a static claim - p0.grave.has:1181 goes false to true across the act, which is the delta that proves the Spell resolved and that the LV6 body was left alone by it."
+  },
+  {
+   "name": "RIR gain onto LV6 2592: p1's Gaia is halved to 1150, but the +1150 does not land on 2592 (stays 2300)",
+   "hand": [
+    [
+     1181
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1181,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1181,
+      "frames": 80,
+      "picks": [
+       {
+        "f": 12,
+        "p": 1,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 30,
+        "p": 0,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 1150,
+    "p0.atk.0": 2300,
+    "p0.grave.has:1181": true
+   },
+   "note": "the gain guard's other half: the halving is legal here (p1's monster is not immune), so the Spell runs, and the transfer must still not land on the immune 2592."
+  }
+ ],
+ "_note": "Horus the Black Flame Dragon LV6 (2592, printed \"Unaffected by Spell effects\") against Riryoku 1181, an original base-pack Spell that changes ATK. Riryoku does two things in one resolution and the fix is two guards, so the proof cell asserts BOTH in one cell (p1.atk.0 2300 and p0.atk.0 2300): a half fix cannot go green. Cell 1 is the control that keeps the guards honest - Riryoku still halves and transfers between two non-immune monsters (1150 / 3450). Cell 3 is the gain guard's other half: the halving is legal there, and the +1150 still must not land on the immune 2592.\nMEASURED 2026-12-09 on build-135 (beefbb1f), harness from that tree, data pack from the README: unpatched, cell 2 RED (p1 1150, p0 3450) and cell 3 RED (p0 3450); patched, all three GREEN. probe_horus_lv6_removal.json (Dark Hole 335, Change of Heart 1027) stayed GREEN after the patch.\nGOTCHA: Riryoku takes TWO target picks, the monster to halve first and the one that gains second, driven by frame (picks at frames 12 and 30). With one pick the Spell never resolves and the LV6 arm reads green for nothing. Every cell also asserts p0.grave.has:1181: the Spell itself must have activated and resolved, so a run where the frame-timed picks miss and Riryoku never resolves goes RED instead of reading green for nothing. The two picks are a precondition the cell checks, not a convention the reader has to know. RE-MEASURED 2026-12-09 15:24 EET on build-135 tip be45e32f, harness md5 8db49fa9 / 15250 lines: 3 cells, 3/3 green, exit 0. Fixture repaired that day without touching any claim: `_why` renamed to `note` (this harness refuses unknown scenario keys), and the p0.grave.has:1181 assertion restored in all three cells - it had been dropped on a wrong reading that the key was unsupported, which would have removed exactly the picks-miss safeguard the GOTCHA paragraph above describes."
+}

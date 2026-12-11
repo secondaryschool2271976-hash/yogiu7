@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "U1 3231 End Phase destroy-all: 3231 plus Avian 2555 on its side and Bubbleman 2556 on the other - the End Phase destroys both other monsters and leaves 3231",
+   "field": [
+    [
+     {
+      "card": 3231,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3231,
+    "p0.field.1": 0,
+    "p1.field.0": 0,
+    "p0.grave.has:2555": true,
+    "p1.grave.has:2556": true
+   }
+  },
+  {
+   "name": "U2 ALREADY-WORKING 3231 in the OPPONENT End Phase: nothing may be destroyed - 2555 and 2556 both stay",
+   "field": [
+    [
+     {
+      "card": 3231,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3231,
+    "p0.field.1": 2555,
+    "p1.field.0": 2556
+   }
+  }
+ ]
+}

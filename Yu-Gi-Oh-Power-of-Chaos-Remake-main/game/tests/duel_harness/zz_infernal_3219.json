@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "name": "3219 Evil HERO Infernal Rider CLAIM clause 1, Deck source: summon trigger fired with Dark Fusion (3700) in the Deck, the declared yes adds Dark Fusion to the hand.",
+   "note": "act kind summon_trigger calls on_summon_or_flip and runs _pump_choices INSIDE the act, which is the pump that answers a queued ask_optional prompt; answers [0] is the declared yes. Handler half only: the card is placed on the field by the fixture, so this proves the trigger resolves, not that a player reaches the summon. DECLARED YES = 1 (answers [1]); the run with [0] opened the prompt and added nothing, so 0 reads as No on this window.",
+   "field": [
+    [
+     {
+      "card": 3219,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3219
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3700
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3219,
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3700": true,
+    "p0.deck.has:3700": false
+   }
+  },
+  {
+   "name": "3219 Evil HERO Infernal Rider CLAIM clause 1, GY source: summon trigger fired with Dark Fusion (3700) in the GY and none in the Deck, the declared yes still adds it to the hand.",
+   "note": "The GY half of 'from your Deck or GY', same declared yes, kept apart from the Deck cell so a source-pile defect can be told from a card defect. DECLARED YES = 1 (answers [1]); the run with [0] opened the prompt and added nothing, so 0 reads as No on this window.",
+   "field": [
+    [
+     {
+      "card": 3219,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3219
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3700
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3219,
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3700": true,
+    "p0.grave.has:3700": false
+   }
+  },
+  {
+   "name": "3219 Evil HERO Infernal Rider CONTROL: the player answers NO to the trigger, so Dark Fusion stays in the Deck - the add is the player's choice and not the card's.",
+   "note": "The negative half of clause 1's optionality: the SAME act the claim cells use (summon_trigger, which runs the pump that answers a queued ask_optional prompt inside the act), the same board, and the only difference is the declared answer, [0] instead of [1]. Nothing is added. The delta this cell measures is the handler's own summon marker (p0.zflag.0.summoned_turn is written by on_summon_or_flip at the top of the arm), so it is not a no-delta green; the two absence keys say the search did not happen. Answers [0] is No and [1] is Yes on this window - the claim cells are the same cell with [1].",
+   "field": [
+    [
+     {
+      "card": 3219,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3219
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3700
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3219,
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.zflag.0.summoned_turn": 1,
+    "p0.hand.has:3700": false,
+    "p0.deck.has:3700": true
+   }
+  }
+ ]
+}

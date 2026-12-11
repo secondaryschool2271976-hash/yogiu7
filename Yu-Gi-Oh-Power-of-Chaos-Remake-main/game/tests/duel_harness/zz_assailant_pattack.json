@@ -1,0 +1,137 @@
+{
+ "scenarios": [
+  {
+   "name": "2822 Assailant: the attack is DECLARED BY INPUT on 2822 (p_attack) and the player picks Gaia -> Gaia changes position",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "prompt_pick": "Gaia The Fierce Knight",
+   "expect_prompt_options": [
+    "Gaia The Fierce Knight",
+    "Summoned Skull"
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": true
+   }
+  },
+  {
+   "name": "CONTROL 2822 Assailant: the same board through ai_battle's scored pick path (no touch on 2822, the pick is forced)",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "prompt_pick": "Gaia The Fierce Knight",
+   "expect_prompt_options": [
+    "Gaia The Fierce Knight",
+    "Summoned Skull"
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2822,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": true
+   }
+  }
+ ]
+}

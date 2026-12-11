@@ -1,0 +1,128 @@
+{
+ "scenarios": [
+  {
+   "name": "AIRNEOS-3261 green-after: Air Neos sits on the field through the End Phase and its printed return sends it back to the Extra Deck, so the zone is empty.",
+   "field": [
+    [
+     {
+      "card": 3261,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3261": false
+   }
+  },
+  {
+   "name": "AIRNEOS-3220 CONTROL: Shining Neos Wingman prints no End Phase return, so the same route leaves it on the field. The empty zone above is the clause.",
+   "field": [
+    [
+     {
+      "card": 3220,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3220": true
+   }
+  },
+  {
+   "name": "AIRNEOS-3264: Cosmo Neos prints the End Phase return too, so it leaves the field. Its destroy rider is NOT implemented and is not claimed here.",
+   "field": [
+    [
+     {
+      "card": 3264,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3264": false
+   }
+  },
+  {
+   "name": "AIRNEOS-3268: Nebula Neos prints the End Phase return, so it leaves the field. Its banish rider is NOT implemented and is not claimed here.",
+   "field": [
+    [
+     {
+      "card": 3268,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3268": false
+   }
+  }
+ ]
+}

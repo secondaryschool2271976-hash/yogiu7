@@ -1,0 +1,159 @@
+{
+ "scenarios": [
+  {
+   "name": "Y1 [xvfb] 2738 Flip Summon, row 0 = 81 -> 81 toggles atk->def, 37 untouched",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2738,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 2738,
+    "kind": "direct_flip_body",
+    "how": "flip_summon",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2738,
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": false
+   }
+  },
+  {
+   "name": "Y2 [xvfb] same again -> must match Y1",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2738,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 2738,
+    "kind": "direct_flip_body",
+    "how": "flip_summon",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2738,
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": false
+   }
+  },
+  {
+   "name": "Y3 [xvfb] CONTROL one fact flipped (Flip Summon -> flipped): the flipped arm returns early, must go red",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2738,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 2738,
+    "kind": "direct_flip_body",
+    "how": "flipped"
+   },
+   "expect": {
+    "p0.field.0": 2738,
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "Y4 [xvfb] flipped asserted the right way: nothing toggles (a flip is not a Summon)",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2738,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 2738,
+    "kind": "direct_flip_body",
+    "how": "flipped"
+   },
+   "expect": {
+    "p0.field.0": 2738,
+    "p1.atkpos.0": true,
+    "p1.atkpos.1": false
+   }
+  }
+ ]
+}

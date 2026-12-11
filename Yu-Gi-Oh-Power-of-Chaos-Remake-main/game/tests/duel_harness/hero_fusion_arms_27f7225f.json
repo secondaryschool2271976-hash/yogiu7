@@ -1,0 +1,117 @@
+{
+ "format": "duel_harness scenarios",
+ "source": "hero_fusion arm cells, cut against 27f7225f for the ship lane; NOT run on the HERO lane's tree, per Main's instruction - these are for the shipped file",
+ "scenarios": [
+  {
+   "name": "ARM 1 FIELD MATERIAL: Polymerization 1003 fuses Elemental HERO Gaia 3267 with Clayman 2558 STARTING ON THE FIELD (EARTH) and Avian 2555 in the hand - the fusion must land and the field material must reach the GY",
+   "note": "Card: Elemental HERO Gaia 3267, printed '1 \"Elemental HERO\" monster + 1 EARTH monster', recipe row [9001, 9044] at extra_card_effects.gd. Materials: Avian 2555 (Elemental HERO, WIND) in the HAND, Clayman 2558 (Elemental HERO, EARTH) ON THE FIELD in zone 1. This is the exact shape the greedy-slot defect broke: f563e50 resolved slot 0 first and f563c20 scans the field before the hand, so the field monster was consumed by the flexible 9001 slot and the 9044 EARTH slot then had nothing. Asserts, as required: the Fusion lands (p0.field.any:3267 true) and the FIELD material reaches the GY (p0.grave.has:2558 true), plus the hand material too (p0.grave.has:2555 true). The two picks are the hand material at f120 (loc 11 = hand, index 0 after Polymerization leaves it) and the field material at f160 (loc 0 = field monster, zone 1). If the ship harness's list opens on a different frame, the picks are the only thing to move - the assertions do not depend on them.",
+   "hand": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 400,
+      "picks": [
+       {
+        "f": 120,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 160,
+        "loc": 0,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3267": true,
+    "p0.grave.has:2558": true,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "ARM 2 ILLEGAL MATERIAL: Polymerization 1003 with Avian 2555 (WIND) and Burstinatrix 2557 (FIRE) offered against Gaia 3267, which needs an EARTH - the summon must be refused and NOTHING may move",
+   "note": "Same card and same act as ARM 1, with no EARTH monster anywhere: Avian 2555 and Burstinatrix 2557 are both Elemental HEROes but neither is EARTH, so the pair does not satisfy 3267's printed '1 \"Elemental HERO\" monster + 1 EARTH monster'. Asserts the negatives, not only the refusal: Polymerization still in the hand (p0.hand.has:1003 true), both materials still in the hand (2555, 2557), no 3267 on the field, and the GY empty of all three (grave.has false for 1003, 2555, 2557). A refusal that still eats a material fails here. NOTE FOR THE SHIP LANE: these negatives are static claims, so on a harness with the NO-DELTA guard this cell reads UNMEASURED unless it is paired. Its witness is ARM 1 in the same file - the same act kind, the same Polymerization, a legal pair - which DOES move cards. If the harness demands a named twin, ARM 1's name is the static_expect_mutant value.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true,
+    "p0.hand.has:2555": true,
+    "p0.hand.has:2557": true,
+    "p0.field.any:3267": false,
+    "p0.grave.has:1003": false,
+    "p0.grave.has:2555": false,
+    "p0.grave.has:2557": false
+   }
+  }
+ ]
+}

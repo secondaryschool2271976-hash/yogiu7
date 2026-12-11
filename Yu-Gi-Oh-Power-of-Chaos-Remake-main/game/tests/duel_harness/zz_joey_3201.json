@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY player route, ACCEPTANCE 3201 Voltic: the attack is declared BY INPUT on 3201 vs 81 (no pair register written)",
+   "hand": [
+    [
+     3201
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3201,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_pbattle",
+    "p": 0,
+    "card": 3201,
+    "loc": "field",
+    "az": 0,
+    "dz": 0,
+    "z": 0,
+    "frames": 40
+   },
+   "expect": {
+    "p0.lp": 6600,
+    "p1.lp": 8000,
+    "p0.grave.has:3201": true,
+    "p1.field.0": 81
+   },
+   "note": "ACCEPTANCE CELL. 3201 Voltic (ATK 1000) attacks 81 (ATK 2400) on the joey engine, with the attack declared by the input alone: the harness writes none of 0xa57840/0xa57810/0xa577fc/0xa5799e and 0xa57840 walks 0x0 -> 0x1 -> 0x9 -> 0x19 by the engine's own hand. 1400 damage to P0, 3201 to the GY, 81 untouched."
+  }
+ ]
+}

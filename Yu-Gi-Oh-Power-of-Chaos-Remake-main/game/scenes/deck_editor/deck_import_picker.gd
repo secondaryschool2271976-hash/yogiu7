@@ -6,6 +6,15 @@ extends CanvasLayer
 signal confirmed(names: PackedStringArray)
 signal cancelled
 signal browse_external
+## Guardar el dike abierto en el editor como dike importado, con nombre y codigo.
+signal save_current_requested
+## Recuperar un dike por codigo y anadirlo a los dikes importados.
+signal recover_by_code_requested
+## Poner un codigo a un dike importado que todavia no tiene.
+signal add_code_requested(deck_name: String)
+## Cargar una fila concreta sin pasar por el pie: el pie ya significa "desde el dispositivo".
+## Borrar dikes importados que el jugador ya no quiere: solo los de esta lista, nunca los del juego.
+signal delete_requested(names: PackedStringArray)
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 ## Names returned for built-in ready decks start with this prefix followed by the resource path.
@@ -34,12 +43,30 @@ var _tab_ready: Button = null
 var _tab_photo: Button = null
 var _list_ready: VBoxContainer = null
 var _list_photo: VBoxContainer = null
+var _notice: Label = null
+var _delete_btn: Button = null
+## Que pestana se ve: el borrado solo existe en la de dikes importados.
+var _showing_ready := true
+var _overlay: Control = null
+var _confirm_btns: Array[Button] = []
+var _confirm_names := PackedStringArray()
+var _notice_text := ""
+var _notice_code := ""
+## Codigos ya publicados, por nombre de dike: {nombre: codigo}.
+var _codes := {}
+## Abrir directamente en la pestana de dikes importados: despues de borrar uno, el jugador sigue
+## donde estaba y ve el aviso, en vez de aterrizar en los conjuntos listos.
+var _start_imported := false
 
 
-func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = []) -> void:
+func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = [], notice := "", code := "", codes := {}, start_imported := false) -> void:
+	_start_imported = start_imported
 	_decks_dir = decks_dir
 	_files = files
 	_presets = presets
+	_notice_text = notice
+	_notice_code = code
+	_codes = codes
 
 
 func _total() -> int:
@@ -101,29 +128,51 @@ func _build_ui() -> void:
 	panel.add_child(root)
 
 	var title := Label.new()
-	title.text = _tr("استيراد المجموعات", "Importar mazos", "Import decks")
+	title.text = _tr("الديكات المستوردة", "Mazos importados", "Imported decks")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", Assets.ui_font(700))
 	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", DialogTheme.GOLD)
 	root.add_child(title)
 
-	var hint := Label.new()
-	hint.text = _tr("اضغط على الدائرة لتحديد المجموعات ثم اضغط استيراد.",
-			"Toca el círculo para elegir mazos y pulsa Importar.",
-			"Tap the circle to select decks, then press Import.")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_override("font", Assets.ui_font())
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
-	root.add_child(hint)
+	# Guardar el dike actual y recuperar por codigo: van arriba, antes de las listas.
+	var codes := HBoxContainer.new()
+	codes.add_theme_constant_override("separation", 10)
+	root.add_child(codes)
+	var save_btn := _make_button(_tr("حفظ الديك الحالي", "Guardar el mazo actual", "Save current deck"), true)
+	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_btn.pressed.connect(func() -> void:
+		if _done:
+			return
+		_done = true
+		save_current_requested.emit())
+	codes.add_child(save_btn)
+	_btns.append(save_btn)
+	var recover_btn := _make_button(_tr("استرداد بالكود", "Recuperar con código", "Recover by code"), false)
+	recover_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	recover_btn.pressed.connect(func() -> void:
+		if _done:
+			return
+		_done = true
+		recover_by_code_requested.emit())
+	codes.add_child(recover_btn)
+	_btns.append(recover_btn)
+
+	if _notice_text != "":
+		_notice = Label.new()
+		_notice.text = _notice_text if _notice_code == "" else "%s    %s" % [_notice_text, _notice_code]
+		_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_notice.add_theme_font_override("font", Assets.ui_font(700))
+		_notice.add_theme_font_size_override("font_size", 17)
+		_notice.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+		root.add_child(_notice)
 
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)
 	root.add_child(tabs)
 	# Left tab: photo decks. Right tab: ready decks (as asked by the user, in every language).
-	_tab_photo = _make_button(_tr("المجموعات المصورة", "Mazos con foto", "Photo decks"), false)
+	_tab_photo = _make_button(_tr("المجموعات المستوردة", "Mazos importados", "Imported decks"), false)
 	_tab_photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_photo.pressed.connect(_show_tab.bind(false))
 	tabs.add_child(_tab_photo)
@@ -133,10 +182,23 @@ func _build_ui() -> void:
 	_tab_ready.pressed.connect(_show_tab.bind(true))
 	tabs.add_child(_tab_ready)
 	_btns.append(_tab_ready)
+	# Archivos del dispositivo: otro verbo, y arriba no le quita alto a la lista.
+	var ext := _make_button(_tr("ملفات", "Archivos", "Files"), false)
+	ext.custom_minimum_size = Vector2(130, 0)
+	ext.add_theme_font_size_override("font_size", 15)
+	ext.pressed.connect(func() -> void:
+		if _done:
+			return
+		_done = true
+		browse_external.emit())
+	tabs.add_child(ext)
+	_btns.append(ext)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.custom_minimum_size = Vector2(0, 300)
+	# Cuatro filas enteras: el corte de la lista cae entre dos filas y no a media fila, que se
+	# lee como un fallo de dibujo. La barra lateral y el contador dicen que hay mas abajo.
+	_scroll.custom_minimum_size = Vector2(0, ROW_H * 4.0 + ROW_GAP * 3.0)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.get_v_scroll_bar().custom_minimum_size.x = 26
 	root.add_child(_scroll)
@@ -168,15 +230,6 @@ func _build_ui() -> void:
 	_count_lbl.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	root.add_child(_count_lbl)
 
-	var ext := _make_button(_tr("استيراد ملفات YDC/YDK من الجهاز", "Archivos YDC/YDK del dispositivo", "Import .YDC/.YDK files from device"), false)
-	ext.pressed.connect(func() -> void:
-		if _done:
-			return
-		_done = true
-		browse_external.emit())
-	root.add_child(ext)
-	_btns.append(ext)
-
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
 	root.add_child(bar)
@@ -185,12 +238,18 @@ func _build_ui() -> void:
 	cancel.pressed.connect(_cancel)
 	bar.add_child(cancel)
 	_btns.append(cancel)
+	_delete_btn = _make_button("", false)
+	_delete_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_delete_btn.visible = false
+	_delete_btn.pressed.connect(_ask_delete)
+	bar.add_child(_delete_btn)
+	_btns.append(_delete_btn)
 	_import_btn = _make_button("", true)
 	_import_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_import_btn.pressed.connect(_confirm)
 	bar.add_child(_import_btn)
 	_btns.append(_import_btn)
-	_show_tab(not _presets.is_empty() or _files.is_empty())
+	_show_tab(false if _start_imported else (not _presets.is_empty() or _files.is_empty()))
 	_refresh()
 
 
@@ -213,12 +272,14 @@ func _empty_label(text: String) -> Label:
 
 
 func _show_tab(ready: bool) -> void:
+	_showing_ready = ready
 	_list_ready.visible = ready
 	_list_photo.visible = not ready
 	if _scroll != null:
 		_scroll.scroll_vertical = 0
 	_style_tab(_tab_ready, ready)
 	_style_tab(_tab_photo, not ready)
+	_refresh()
 
 
 func _style_tab(b: Button, active: bool) -> void:
@@ -277,6 +338,22 @@ func _make_row(i: int) -> Control:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		box.move_child(circle, 0)
 	box.add_child(lbl)
+	# Sin boton por fila: el pie ya carga lo marcado, y la fila se queda con el nombre, su cuenta
+	# y el circulo (mas "anadir codigo" en los dikes importados que no tienen).
+	# Un dike importado sin codigo ofrece ponerselo aqui; con codigo ya se ve en la fila.
+	if i >= _presets.size():
+		var deck_file: String = _files[i - _presets.size()]
+		if str(_codes.get(deck_file, "")) == "":
+			var add := _make_button(_tr("إضافة كود", "Añadir código", "Add code"), false)
+			add.custom_minimum_size = Vector2(150, 48)
+			add.add_theme_font_size_override("font_size", 15)
+			add.pressed.connect(func() -> void:
+				if _done:
+					return
+				_done = true
+				add_code_requested.emit(deck_file))
+			box.add_child(add)
+			_btns.append(add)
 	_circles.append(circle)
 	return panel
 
@@ -325,13 +402,16 @@ func _row_text(i: int) -> String:
 		return str(_presets[i].get("label", ""))
 	var n := _files[i - _presets.size()]
 	# With hundreds of decks, reading every file just for its card count makes the dialog slow to open.
+	var code := str(_codes.get(n, ""))
 	if _files.size() > BIG_LIST:
-		return n
+		return n if code == "" else "%s    %s" % [n, code]
 	var deck := Ydc.load(_decks_dir.path_join(n + ".ydc"))
 	if deck.is_empty():
-		return n
+		return n if code == "" else "%s    %s" % [n, code]
 	var total: int = (deck.get("main", []) as Array).size() + (deck.get("fusion", []) as Array).size() + (deck.get("side", []) as Array).size()
-	return "%s    (%d)" % [n, total]
+	if code == "":
+		return "%s    (%d)" % [n, total]
+	return "%s    (%d)    %s" % [n, total, code]
 
 
 func _selected() -> PackedStringArray:
@@ -345,13 +425,143 @@ func _selected() -> PackedStringArray:
 	return out
 
 
+## Solo los dikes importados marcados: borrar no puede alcanzar un mazo del juego ni una
+## coleccion lista aunque haya filas marcadas en la otra pestana.
+func _selected_imported() -> PackedStringArray:
+	var out := PackedStringArray()
+	for i in _files.size():
+		if bool(_checked.get(_presets.size() + i, false)):
+			out.append(_files[i])
+	return out
+
+
+## "ديك واحد", "ديكين", "3 ديكات", "15 ديكاً": el numero y el sustantivo concuerdan, que es lo que
+## hace que la frase se lea y no se adivine.
+static func count_text(n: int) -> String:
+	if is_instance_valid(Assets) and Assets.lang == "s":
+		return "1 mazo" if n == 1 else "%d mazos" % n
+	if is_instance_valid(Assets) and Assets.lang != "a":
+		return "1 deck" if n == 1 else "%d decks" % n
+	if n == 1:
+		return "ديك واحد"
+	if n == 2:
+		return "ديكين"
+	if n >= 3 and n <= 10:
+		return "%d ديكات" % n
+	return "%d ديكاً" % n
+
+
 func _refresh() -> void:
 	var n := _selected().size()
 	if _import_btn != null:
 		_import_btn.disabled = n == 0
 		_import_btn.text = _tr("استيراد (%d)", "Importar (%d)", "Import (%d)") % n
 	if _count_lbl != null:
-		_count_lbl.text = _tr("المحدد: %d من %d", "Seleccionados: %d de %d", "Selected: %d of %d") % [n, _total()]
+		# El pie cuenta la pestana que se ve. Conjuntos listos e importados son dos listas distintas:
+		# sumarlas hacia que, despues de borrar todos los importados, el pie dijera que quedan los
+		# conjuntos listos, como si el borrado no hubiera hecho nada.
+		var shown_total := _presets.size() if _showing_ready else _files.size()
+		var shown := 0
+		for i in shown_total:
+			var idx: int = i if _showing_ready else _presets.size() + i
+			if bool(_checked.get(idx, false)):
+				shown += 1
+		_count_lbl.text = _tr("المحدد: %d من %d", "Seleccionados: %d de %d", "Selected: %d of %d") % [shown, shown_total]
+	if _delete_btn != null:
+		var doomed := _selected_imported().size()
+		_delete_btn.visible = not _showing_ready and doomed > 0
+		_delete_btn.disabled = doomed == 0
+		_delete_btn.text = _tr("حذف (%d)", "Borrar (%d)", "Delete (%d)") % doomed
+
+
+## Antes de borrar se dice cuantos y se pide confirmacion: lo borrado no vuelve, y esta lista se
+## toca con el dedo.
+func _ask_delete() -> void:
+	if _done or _overlay != null:
+		return
+	var names := _selected_imported()
+	if names.is_empty():
+		return
+	_confirm_names = names
+	var overlay := Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	_overlay = overlay
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.015, 0.04, 0.9)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(470, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var pstyle := StyleBoxFlat.new()
+	pstyle.bg_color = DialogTheme.BACKGROUND
+	pstyle.border_color = DialogTheme.GOLD
+	pstyle.set_border_width_all(2)
+	pstyle.set_corner_radius_all(14)
+	pstyle.set_content_margin_all(18)
+	pstyle.shadow_color = Color(0, 0, 0, 0.72)
+	pstyle.shadow_size = 20
+	panel.add_theme_stylebox_override("panel", pstyle)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = _tr("حذف %s؟" % count_text(names.size()),
+			"¿Borrar %s?" % count_text(names.size()),
+			"Delete %s?" % count_text(names.size()))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_font_override("font", Assets.ui_font(700))
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", DialogTheme.GOLD)
+	box.add_child(title)
+	var body := Label.new()
+	body.text = _tr("سيُحذف من قائمة الديكات المستوردة.",
+			"Se borrará de la lista de mazos importados.",
+			"It will be removed from the imported decks list.")
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_override("font", Assets.ui_font())
+	body.add_theme_font_size_override("font_size", 15)
+	body.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
+	box.add_child(body)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var no := _make_button(_tr("إلغاء", "Cancelar", "Cancel"), false)
+	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	no.pressed.connect(_close_delete_confirm)
+	row.add_child(no)
+	var yes := _make_button(_tr("حذف", "Borrar", "Delete"), true)
+	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	yes.pressed.connect(_do_delete)
+	row.add_child(yes)
+	_confirm_btns = [no, yes]
+
+
+func _close_delete_confirm() -> void:
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.queue_free()
+	_overlay = null
+	_confirm_btns = []
+	_confirm_names = PackedStringArray()
+
+
+func _do_delete() -> void:
+	if _done:
+		return
+	var names := _confirm_names
+	_done = true
+	delete_requested.emit(names)
+	queue_free()
 
 
 func _cancel() -> void:
@@ -388,6 +598,12 @@ func _viewport_point(scene_pos: Vector2) -> Vector2:
 
 
 func _button_at(point: Vector2) -> Button:
+	# Con la confirmacion abierta solo existen sus dos botones: el pie de debajo no se toca.
+	if _overlay != null:
+		for btn in _confirm_btns:
+			if is_instance_valid(btn) and btn.visible and not btn.disabled and btn.get_global_rect().grow(4.0).has_point(point):
+				return btn
+		return null
 	# Los botones van primero: estan dibujados encima de la lista.
 	for btn in _btns:
 		if is_instance_valid(btn) and btn.visible and not btn.disabled and btn.get_global_rect().grow(4.0).has_point(point):

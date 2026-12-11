@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "live control: a non-god monster (Axe Raider 77, ATK 1700) Normal Summoned vs Trap Hole: the trap DOES fire and destroys it (proves the window opens in this cell shape)",
+   "hand": [
+    [
+     77
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.5": 0,
+    "p0.grave.count": 1,
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

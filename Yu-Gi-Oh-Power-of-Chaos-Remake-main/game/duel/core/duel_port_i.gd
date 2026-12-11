@@ -90,7 +90,15 @@ func f556820(a: int) -> int:
 			if effect_card_id(m.u16(zone) & 0xfff) == 0x14d and effect_card_id(m.u16(a)) != 0x14d:
 				f54cbb0(0, 0x58f)
 				f54cbb0(1, 0x58f)
-		issue((m.u16(a + 2) << 15) | 0x11, f542ce0(effect_card_id(m.u16(a))), 1, 0)
+	# 0x11 fija el terreno (nibble bajo de 0xa133ec). Estaba DENTRO del test de ocupación de arriba, así que
+	# la PRIMERA magia de campo de un duelo no fijaba terreno: sólo se trataba el caso de sustitución.
+	# Se decide por la respuesta de la tabla del propio motor (f542ce0) y no por un rango de ids: nuestros ids
+	# personalizados están por encima de 0x60b y la tabla no tiene terreno para ellos, así que pedirle un
+	# terreno que no tiene emitiría 0x11 con a=0 y borraría el nibble que el paso personalizado va a fijar.
+	# Para esas cartas el paso personalizado sigue siendo el único escritor.
+	var terrain := f542ce0(effect_card_id(m.u16(a)))
+	if terrain != 0:
+		issue((m.u16(a + 2) << 15) | 0x11, terrain, 1, 0)
 	return 0
 
 ## FUN_00556910: cambia el control siguiendo el jugador del turno.
@@ -441,11 +449,13 @@ func f557d10(a: int) -> int:
 ## FUN_00557e80: cambia posicion del objetivo de batalla y enlaza el objetivo propio.
 func f557e80(a: int) -> int:
 	var flags := m.u16(a + 2)
-	if (flags & 0xfc00) == 0x4000:
+	# 0x4000: declaracion de ataque; 0x4400: respuesta de la ventana de ataque (f551a40).
+	if (flags & 0xfc00) in [0x4000, 0x4400]:
 		var p := m.u8(a + 6)
 		var z := m.u8(a + 7)
 		var zone := DuelMem.zone(p & 1, z)
-		if (m.u32(zone) & 0xfff) != 0 and (m.u8(zone + 6) & 1) == 0 and (flags & 1) != p: call("f54e660", p, z, 0, 0)
+		if (m.u32(zone) & 0xfff) != 0 and (m.u8(zone + 6) & 1) == 0 and (flags & 1) != p:
+			call("f54e660", p, z, 0, 0)
 	if (m.u8(a + 10) & 7) == 1:
 		var target := m.u16(a + 12)
 		var zone := DuelMem.zone(target & 1, target >> 8)
@@ -648,6 +658,14 @@ func f55b030(a: int) -> int:
 	var zone := DuelMem.zone(p & 1, z)
 	var index := m.u32(zone) & 0xfff
 	if index != 0:
+		# "Unaffected by Spell effects": a native Spell (Change of Heart) must not link it to the other side.
+		if CustomDuelOps.native_spell_immune(self, p & 1, z):
+			return 0
+		# "Control of this face-up card cannot switch" (2591 Horus LV4, 3408 Heart of the Blue-Eyes): the same link is
+		# what carries a control change, and this engine path never reaches CustomDuelOps.change_control, so the gate
+		# has to be asked here too. Measured 2026-12-09 before it: Change of Heart took 2591 (probe_horus_lv4_lv8.json).
+		if CustomDuelOps.control_switch_blocked(self, p & 1, z):
+			return 0
 		if effect_card_id(index) == 0x4b1 and (m.u16(zone + 6) & 3) == 1:
 			issue((0x8000 if p != 0 else 0) | 0x80, z, 0, 0)
 			f54eed0(p, index, z)
@@ -1422,6 +1440,12 @@ func f559010(a: int) -> int:
 			return 0x78
 	return 0
 
+## Invocaciones hechas en la activacion en curso de FUN_005596c0. El contador original 0xa15fe1 no
+## sirve: es un byte compartido que el propio camino de invocacion vuelve a escribir a 0 (medido 0
+## tras cada invocacion en las cinco escenas de tests/duel_harness/core_flute_summon.json), asi que
+## "!= 2" nunca se cumplia y la Flauta invocaba todos los Dragones de la mano en vez de dos.
+var _flute_summons := 0
+
 ## FUN_005596c0: invoca hasta dos monstruos de tipo 1 desde la mano.
 func f5596c0(a: int) -> int:
 	if (m.u8(a + 4) & 4) != 0: return 0
@@ -1429,7 +1453,9 @@ func f5596c0(a: int) -> int:
 	var state := m.u8(0xa15fe0)
 	match state:
 		0x80, 0x7f:
-			if state == 0x80: m.set_u16(0xa15fe0, 0x7f)
+			if state == 0x80:
+				m.set_u16(0xa15fe0, 0x7f)
+				_flute_summons = 0
 			if f543330(p) != 0 and call("f552bb0", a) != 0:
 				# Cuadro Si/No: mensaje 0x22 con el texto del mensaje 0x1f5 en su "%s".
 				dialog_format(0x22, [{"msg": 0x1f5}])
@@ -1458,7 +1484,8 @@ func f5596c0(a: int) -> int:
 			# Espera a que el descriptor de invocacion (bit 0 de 0xa15bee) se consuma antes de elegir otro Dragon.
 			if (m.u8(0xa15bee) & 1) != 0: return 0x7d
 			m.set_u8(0xa15fe1, m.u8(0xa15fe1) + 1)
-			if m.u8(0xa15fe1) != 2 and f543330(p) != 0:
+			_flute_summons += 1
+			if _flute_summons < 2 and f543330(p) != 0:
 				for i in range(m.u8(DuelMem.pl(p) + 2)):
 					if ctype(m.u16(0xa11fb8 + p * PS + i * 4) & 0xfff) == 1:
 						# Cuadro Si/No con el mensaje 0x23; 0x7c lee la respuesta.

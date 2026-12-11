@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "3694 Dread Servant destroyed by battle: it destroys the Spell/Trap its controller chose",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3694,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "battle_end",
+    "atk_destroyed": true,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "3694 ALREADY-WORKING: not destroyed by battle, so the Spell/Trap stays (zone 5 still 2521)",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3694,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "battle_end",
+    "atk_destroyed": false
+   },
+   "expect": {
+    "p0.field.5": 2521
+   }
+  }
+ ]
+}

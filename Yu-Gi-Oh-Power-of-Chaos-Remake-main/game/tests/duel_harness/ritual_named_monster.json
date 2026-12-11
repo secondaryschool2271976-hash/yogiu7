@@ -1,0 +1,52 @@
+{
+ "_note": "Ritual: the Spell summons only the monster its own text names. Two cells, one must-fail control. Written to prove the ritual-fixes patches (ef060c87, 605eff2e) from the outside: cell 1 hands the ritual Spell 2904 together with its named monster 2966 and two tributes and requires 2966 on the field; cell 2 hands it 363 instead of 2966 and requires that NOTHING is summoned (the pre-fix signature was a substitution to some other ritual monster). Tributes are taken from the hand by the effect itself, so no field setup is needed.",
+ "scenarios": [
+  {
+   "name": "ritual 2904 with its named monster 2966 in hand: 2966 is summoned and the Spell goes to the GY",
+   "hand": [
+    [
+     2904,
+     2966,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2904,
+    "loc": "hand",
+    "z": -1
+   },
+   "expect": {
+    "p0.field.0": 2966,
+    "p0.grave.has:2904": true,
+    "p0.hand.has:2966": false
+   }
+  },
+  {
+   "name": "ritual 2904 with 363 instead of its named monster: zone 0 stays empty and 363 stays in hand (HOLDS now; it was red before the fix)",
+   "hand": [
+    [
+     2904,
+     363,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2904,
+    "loc": "hand",
+    "z": -1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:363": true
+   }
+  }
+ ]
+}

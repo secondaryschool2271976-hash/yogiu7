@@ -1,0 +1,244 @@
+{
+ "scenarios": [
+  {
+   "name": "SONICBIRD mixed row 0",
+   "record_only": "row-to-entry measurement with two non-rituals ahead of the rituals: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1010,
+     1003,
+     673,
+     958,
+     720,
+     669
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "list_picks": [
+    0
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD mixed row 1",
+   "record_only": "row-to-entry measurement with two non-rituals ahead of the rituals: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1010,
+     1003,
+     673,
+     958,
+     720,
+     669
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "list_picks": [
+    1
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD mixed row 2",
+   "record_only": "row-to-entry measurement with two non-rituals ahead of the rituals: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1010,
+     1003,
+     673,
+     958,
+     720,
+     669
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     2
+    ]
+   },
+   "list_picks": [
+    2
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD mixed row 3",
+   "record_only": "row-to-entry measurement with two non-rituals ahead of the rituals: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1010,
+     1003,
+     673,
+     958,
+     720,
+     669
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     3
+    ]
+   },
+   "list_picks": [
+    3
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD mixed row 4",
+   "record_only": "row-to-entry measurement with two non-rituals ahead of the rituals: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1010,
+     1003,
+     673,
+     958,
+     720,
+     669
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     4
+    ]
+   },
+   "list_picks": [
+    4
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD mixed row 5",
+   "record_only": "row-to-entry measurement with two non-rituals ahead of the rituals: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1010,
+     1003,
+     673,
+     958,
+     720,
+     669
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     5
+    ]
+   },
+   "list_picks": [
+    5
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

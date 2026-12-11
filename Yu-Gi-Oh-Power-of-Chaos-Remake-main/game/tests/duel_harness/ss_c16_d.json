@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "3015 Ojama Trio -> 3 Tokens on the opponent field",
+   "field": [
+    [
+     {
+      "card": 3015,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3015,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.field.0": 1924,
+    "p1.field.1": 1924,
+    "p1.field.2": 1924
+   }
+  },
+  {
+   "name": "2626 Reactor Slime Normal Summon -> 2 Slime Tokens",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2626,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.1": 1923,
+    "p0.field.2": 1923
+   },
+   "note": "Token id corrected 2026-12-10: spawn_token computes 0x780 + token_type (custom_duel_ops.gd:3934), so Reactor Slime's type-3 Slime Token is 1923, not 1920. Measured on release/1.4.1 8fe1a215: after the summon the field reads {0: \"2626@500\", 1: \"1923@500\", 2: \"1923@500\"}. 1920 is type 0 and belongs to no Slime Token."
+  }
+ ]
+}

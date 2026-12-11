@@ -1,0 +1,111 @@
+{
+ "scenarios": [
+  {
+   "name": "3223 Dark Neos: target Heat, its continuous +200-per-Elemental-HERO stops (2000 -> 1600)",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3223,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.zflag.0.negated": true,
+    "p1.atk.0": 1600
+   }
+  },
+  {
+   "name": "3223 ALREADY-WORKING: with no Dark Neos on the field Heat reads 2000",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 1,
+    "z": 0
+   },
+   "expect": {
+    "p1.atk.0": 2000
+   }
+  },
+  {
+   "name": "3223 ALREADY-WORKING: Dark Neos set face-down on the field cannot negate (activation not offered)",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3223,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p1.zflag.0.negated": false
+   }
+  }
+ ]
+}

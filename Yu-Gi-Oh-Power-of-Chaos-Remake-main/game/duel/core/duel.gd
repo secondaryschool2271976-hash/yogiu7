@@ -7,11 +7,16 @@ extends DuelCmds
 ##     duel.start_replay(Ydr.load_file(ruta))
 ##     duel.run_until_idle()
 
+const DeckCodeLib = preload("res://core/deck_code.gd")
 const IMAGE_FILE := "common/duel/yugi_image.bin"
 
 ## DAT_005af770 / DAT_005af774: opciones y semilla de la partida (cabecera del .ydr).
 var options := 0
 var seed := 0
+
+## Test visibility: the image file this duel ACTUALLY loaded. create() falls back to IMAGE_FILE
+## when the per-game image is missing, so rules_game alone cannot prove which engine is running.
+var loaded_image_path := ""
 
 
 func hand_face_up(p: int) -> bool:
@@ -41,6 +46,7 @@ static func create(data_dir: String, game_id: String = "yugi") -> Duel:
 	duel.native_version = 100
 	if not duel.m.load_image(image):
 		return null
+	duel.loaded_image_path = image_path
 	return duel
 
 
@@ -119,6 +125,29 @@ func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 			m.set_u32(deck + top * 4, m.u32(deck + found * 4))
 			m.set_u32(deck + found * 4, a)
 			top += 1
+		# `top[p]`: cartas que se roban despues de la mano inicial (posiciones 5, 6, ... del mazo), en ese orden.
+		var tops: Array = scenario.get("top", [])
+		if p < tops.size() and not (tops[p] as Array).is_empty():
+			var hand_n := top
+			var target := maxi(5, hand_n)
+			for wanted in tops[p]:
+				if target >= count:
+					break
+				var found_t := -1
+				for k in range(hand_n, count):
+					if k >= 5 and k < target:
+						continue
+					if cards.id_of(m.u16(deck + k * 4) & 0xfff) == int(wanted):
+						found_t = k
+						break
+				if found_t < 0:
+					warnings.append("jugador %d: la carta 0x%x no esta en el mazo (top)" % [p, int(wanted)])
+					continue
+				var a_t := m.u32(deck + target * 4)
+				m.set_u32(deck + target * 4, m.u32(deck + found_t * 4))
+				m.set_u32(deck + found_t * 4, a_t)
+				target += 1
+			top = target
 		# Reservar las cartas del cementerio al fondo antes del reparto. Si la mano no esta
 		# fijada, el robo aleatorio podia consumirlas y dejar incompleto el escenario.
 		var grave: Array = scenario.get("grave", [])
@@ -153,6 +182,10 @@ func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 
 ## Comandos 0xf4 del escenario pendientes de colocar tras el reparto.
 var _scenario_field: Array[PackedInt32Array] = []
+## Frames the scenario field has waited on the placement gate. Only read by the one diagnostic in
+## _place_scenario_field; it changes nothing.
+var _scenario_field_frames := 0
+const SCENARIO_FIELD_WARN_FRAMES := 120
 ## LP del escenario que se fijan tras el reparto (el comando 0x10 los pone a 8000).
 var _scenario_lp: Array = []
 ## Cartas [jugador, id] del escenario que pasan del mazo al cementerio tras el reparto.
@@ -162,7 +195,24 @@ var _scenario_grave: Array[PackedInt32Array] = []
 ## Coloca el campo del escenario en cuanto el reparto ha terminado (estado del turno >= 2,
 ## cola vacia y ningun comando en curso). Los comandos se ejecutan en el flujo normal.
 func _place_scenario_field() -> void:
-	if (_scenario_field.is_empty() and _scenario_grave.is_empty() and _scenario_lp.is_empty()) or m.u8(0xa16180) < 2 or is_running() or m.u16(DuelMem.QUEUE_COUNT) != 0:
+	# DIAGNOSTIC ONLY (no behaviour change). A field entry that is never placed is completely silent today:
+	# apply_scenario warns for a hand card it cannot find in the deck and for nothing else, so a rig or a cell sees an
+	# empty board with no line saying why. This counts the frames the scenario field spends waiting on the gate and
+	# raises ONE printerr at SCENARIO_FIELD_WARN_FRAMES. Nothing is retried, dropped or reordered by it, and this
+	# function is reached only from scenario setup (apply_scenario queues, frame() calls it).
+	var pending: bool = not (_scenario_field.is_empty() and _scenario_grave.is_empty() and _scenario_lp.is_empty())
+	if not pending:
+		_scenario_field_frames = 0
+		return
+	if m.u8(0xa16180) < 2 or is_running() or m.u16(DuelMem.QUEUE_COUNT) != 0:
+		_scenario_field_frames += 1
+		if _scenario_field_frames == SCENARIO_FIELD_WARN_FRAMES and not _scenario_field.is_empty():
+			var c0: PackedInt32Array = _scenario_field[0]
+			printerr("!! SCENARIO FIELD NOT PLACED after %d frames: card %d was declared for player %d zone %d and is still queued (state 0xa16180=%d running=%s queue=%d). Diagnostic only: nothing was retried or dropped, and %d frames is a report threshold, not a timeout." % [SCENARIO_FIELD_WARN_FRAMES, int(c0[2]), int(c0[0]) >> 15, int(c0[1]), m.u8(0xa16180), str(is_running()), m.u16(DuelMem.QUEUE_COUNT), SCENARIO_FIELD_WARN_FRAMES])
+		return
+	# Online the state byte reaches 2 before the network deal has run (it waits for the rival's deck), and the deal's
+	# command 0x10 then wipes the GY and field just placed. Wait for both opening hands (the deal is finished) first.
+	if game_mode == GAME_NETWORK and (m.u8(DuelMem.pl(0) + DuelMem.P_HAND_N) == 0 or m.u8(DuelMem.pl(1) + DuelMem.P_HAND_N) == 0):
 		return
 	for p in mini(_scenario_lp.size(), 2):
 		m.set_u16(DuelMem.pl(p), clampi(int(_scenario_lp[p]), 1, 0xffff))
@@ -182,7 +232,12 @@ func _place_scenario_field() -> void:
 		used[p * 256 + found] = true
 		var entry := m.u32(deck + found * 4)
 		# El comando lleva el id de la carta en los 12 bits bajos (el manejador lo pasa a indice).
+		var queued := m.u16(DuelMem.QUEUE_COUNT)
 		enqueue((p << 15) | 0x67, (entry & 0xf000) | (f401a70(entry & 0xfff) & 0xfff), (entry >> 16) & 0xffff, 0)
+		# 0x67 also implements real Deck sends. Exclude only this setup command, not every 0x67.
+		if g[1] == 3187 and m.u16(DuelMem.QUEUE_COUNT) == queued + 1:
+			var seeds: Dictionary = CustomDuelOps.state(self).get_or_add("shadow_mist_gy_seeds", {})
+			seeds[executed + queued + 1] = true
 	_scenario_grave.clear()
 	for c in _scenario_field:
 		enqueue(c[0], c[1], c[2], c[3])
@@ -193,6 +248,13 @@ func _place_scenario_field() -> void:
 func _load_deck(p: int, deck: Dictionary) -> void:
 	var at := DuelMem.DECKS + p * DuelMem.DECK_SIZE
 	m.clear(at, DuelMem.DECK_SIZE)
+	# index_of() no devuelve -1 (card_tables.gd:100): un id que el paquete no trae cae en
+	# el indice de una carta BASE y el dike se cargaria con la carta equivocada, sin error.
+	# Un dike que nombre cartas ausentes se rechaza aqui y se dicen los ids.
+	var unresolved: Array = DeckCodeLib.unresolved_ids(deck, cards)
+	if not unresolved.is_empty():
+		push_error("_load_deck: jugador %d: el dike nombra cartas que este paquete no trae: %s" % [p, DeckCodeLib.describe(unresolved)])
+		return
 	var main: PackedInt32Array = deck["main"]
 	var fusion: PackedInt32Array = deck["fusion"]
 	var side: PackedInt32Array = deck["side"]

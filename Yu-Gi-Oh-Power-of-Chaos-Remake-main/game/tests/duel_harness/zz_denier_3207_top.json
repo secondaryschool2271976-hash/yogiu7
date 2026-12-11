@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "3207 Denier clause 1 GREEN: Normal Summon takes 1 Destiny HERO from the Deck and places it on TOP; the once-per-turn limit is spent, so canhopt must read false afterwards.",
+   "note": "Deck order 2559, 3626, 2559: the archetype card sits at pile index 1, so a no-op leaves 2559 on top and only a real move puts 3626 there. The hopt assertion is the limit itself: the arm calls mark_hopt on resolution, so canhopt false afterwards is the store written, not merely the store existing. Action 0 is the Normal Summon in the core hand action (action 1 is not a summon, which is what the first cut of this cell measured: no summon, no trigger).",
+   "hand": [
+    [
+     3207
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2559,
+     3626,
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3207,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "pile_card": 3207
+   },
+   "expect": {
+    "p0.field.0": 3207,
+    "p0.top": 3626,
+    "p0.canhopt.3207": false
+   }
+  },
+  {
+   "name": "3207 Denier clause 1 CONTROL: the same board with the once-per-turn use already spent (hopt_seed) must not move the deck at all.",
+   "note": "Only difference from the GREEN cell is hopt_seed [[0,3207]]. Same deck order, same act. If the top becomes 3626 here, the limit is not being consulted and the GREEN cell above proves nothing about it. Action 0 is the Normal Summon in the core hand action (action 1 is not a summon, which is what the first cut of this cell measured: no summon, no trigger).",
+   "hand": [
+    [
+     3207
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2559,
+     3626,
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     3207
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3207,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "pile_card": 3207
+   },
+   "expect": {
+    "p0.field.0": 3207,
+    "p0.top": 2559
+   }
+  }
+ ]
+}

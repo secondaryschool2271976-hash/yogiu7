@@ -16,22 +16,74 @@ static func text() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", "dev"))
 
 
+## Texto con una sola "v" inicial, para cualquier pantalla.
+static func display() -> String:
+	var stamp := text()
+	return stamp if stamp.begins_with("v") else "v" + stamp
+
+
 ## Esquina del rotulo: abajo a la izquierda (titulo) o arriba a la derecha (duelo).
 static func make_label(top_right := false) -> Label:
 	var label := Label.new()
 	label.name = "BuildVersionLabel"
 	label.text = text()
+	# Fuente explicita del proyecto, no la del tema por defecto ni un fallback del sistema: si el
+	# rotulo cae en otra fuente, el texto (que lleva letras fuera de ASCII) se dibuja distinto o
+	# con cuadros en un telefono con otro tipo de letra instalado.
+	label.add_theme_font_override("font", Assets.ui_font(700))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.focus_mode = Control.FOCUS_NONE
 	label.size = Vector2(240, 18)
+	# Se suele anadir antes que el arte de la escena (titulo, fondos): sin z alto queda
+	# tapado y la version no se ve. Sigue bajo los CanvasLayer de dialogos y overlays.
+	label.z_index = 4096
 	if top_right:
-		# En el duelo: pequena y tenue, sin tapar tablero ni el boton de chat.
-		label.modulate = Color(1, 1, 1, 0.65)
+		# En el duelo: pequena, en la esquina, y sobre el arte de las cartas del rival. A 12 pt y al
+		# 65% de opacidad el texto se perdia en el dibujo: en una captura parecia un rotulo cortado y
+		# roto. Lleva una placa oscura pegada a las letras - mismo tamano, misma esquina, mismo borde
+		# derecho en x=792 - para que se lea sin tapar mas tablero del que ya tapaba.
 		label.add_theme_font_size_override("font_size", 12)
-		label.position = Vector2(552, 6)
+		label.add_theme_color_override("font_color", Color(0.85, 0.88, 0.93, 0.95))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var font: Font = label.get_theme_font("font")
+		var tw := 150.0
+		if font != null:
+			tw = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(0.03, 0.045, 0.08, 0.80)
+		plate.set_corner_radius_all(3)
+		plate.content_margin_left = 5.0
+		plate.content_margin_right = 5.0
+		plate.content_margin_top = 1.0
+		plate.content_margin_bottom = 1.0
+		label.add_theme_stylebox_override("normal", plate)
+		label.size = Vector2(ceilf(tw) + 10.0, 18)
+		label.position = Vector2(792.0 - label.size.x, 6)
 	else:
 		label.modulate = Color(1, 1, 1, 0.9)
 		label.add_theme_font_size_override("font_size", 14)
 		label.position = Vector2(8, 578)
 	return label
+
+
+## Rotulo destacado de la pantalla principal: va en su propia capa para que
+## ningun arte, panel o efecto del titulo lo tape.
+static func make_badge() -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.name = "BuildVersionLayer"
+	layer.layer = 120
+	var label := Label.new()
+	label.name = "BuildVersionBadge"
+	label.text = display()
+	# Misma razon que en make_label: fuente del proyecto, fijada aqui, no la del sistema.
+	label.add_theme_font_override("font", Assets.ui_font(700))
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.focus_mode = Control.FOCUS_NONE
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+	label.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.06, 0.95))
+	label.add_theme_constant_override("outline_size", 8)
+	label.size = Vector2(420, 34)
+	label.position = Vector2(12, 548)
+	layer.add_child(label)
+	return layer

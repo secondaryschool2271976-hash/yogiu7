@@ -1,0 +1,708 @@
+{
+ "scenarios": [
+  {
+   "name": "OC1 [M1] 3915 clause 2: a card effect that would destroy it does not, the first time in the turn",
+   "note": "Act kind native_destroy with custom_destroy+by_battle=false runs CustomDuelOps.destroy_zone(p,z,false), the function every custom effect in this tree destroys through. The Seal is face-up in the Field Zone (10). STATIC CLAIM (allow_static_expect): the destruction is refused, so nothing changes during the act. COUNTERFACTUAL, named: the same board and the same act with the turn's protection already spent, where destroy_zone takes the card. That is OC2's board and act, GREEN on the same run, and OC1-CONTROL asserts the flipped claim here and is caught.",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "z": 10,
+    "kind": "native_destroy",
+    "custom_destroy": true,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.10": 3915,
+    "p0.grave.has:3915": false
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "OC1-CONTROL same board and act, claim the destroy went through: must go RED",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "z": 10,
+    "kind": "native_destroy",
+    "custom_destroy": true,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.10": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "OC2 [M1] 3915 clause 2 is once per turn: with the turn's use already spent the same effect takes it",
+   "note": "hopt_seed pre-sets the engine's own once-per-turn store for (p0, 3915) with the same write mark_hopt makes, so the protection has already saved it this turn.",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "hopt_seed": [
+    [
+     0,
+     3915
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 10,
+    "kind": "native_destroy",
+    "custom_destroy": true,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.10": 0,
+    "p0.grave.has:3915": true
+   }
+  },
+  {
+   "name": "OC2-CONTROL same seed, claim the card survived: must go RED",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "hopt_seed": [
+    [
+     0,
+     3915
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 10,
+    "kind": "native_destroy",
+    "custom_destroy": true,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.10": 3915
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "OC3 [M1] 3915 clause 1: every monster its controller controls gains 500 ATK (Blue-Eyes 3000 -> 3500)",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.field.10": 3915
+   },
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   },
+   "note": "STATIC CLAIM (allow_static_expect): the +500 is continuous, so it is applied before the act and the act changes nothing. COUNTERFACTUAL, named: the same monster with no Seal in play reads 3000 - OC3b measures that read for the opponent's Seal on the same run, and OC3-CONTROL asserts 3000 on this board and is caught.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "OC3-CONTROL same board, claim the printed 3000: must go RED",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   }
+  },
+  {
+   "name": "OC3b [M1] the bonus follows the controller: the opponent's Seal gives p0's monster nothing",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.atk.0": 3000,
+    "p1.field.10": 3915
+   },
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   },
+   "note": "STATIC CLAIM (allow_static_expect): nothing changes during the act. COUNTERFACTUAL, named: the same monster with the Seal on p0's own side reads 3500, which is OC3's board on the same run, and OC3b-CONTROL asserts that 3500 here and is caught.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "OC3b-CONTROL same board, claim the bonus crossed the field: must go RED",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.atk.0": 3500
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   }
+  },
+  {
+   "name": "OC4 [M1] 3915 clause 3: with two face-up Attack Position monsters the opponent cannot attack the lowest-ATK one, and can attack the other",
+   "note": "p0 has Blue-Eyes (3000+500=3500) in zone 0 and Earthbound Spirit (500+500=1000) in zone 1, so the lowest is zone 1. p1's attacker is Blue-Eyes. cantgt reads CustomCardEffects.can_attack_target, the engine's own attack-target predicate. STATIC CLAIM (allow_static_expect): can_attack_target already answers this before the act. COUNTERFACTUAL, named: the same board with only ONE face-up Attack Position monster, where the restriction is off and the lowest is attackable - OC4b, GREEN on the same run - and OC4-CONTROL asserts that attackable read here and is caught.",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p1.cantgt.0.0.1": false,
+    "p1.cantgt.0.0.0": true,
+    "p0.atk.0": 3500,
+    "p0.atk.1": 1000
+   },
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "OC4-CONTROL same board, claim the lowest is attackable: must go RED",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p1.cantgt.0.0.1": true
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   }
+  },
+  {
+   "name": "OC4b [M1] with ONE face-up Attack Position monster the restriction is off",
+   "field": [
+    [
+     {
+      "card": 1504,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p1.cantgt.0.0.1": true,
+    "p0.atk.1": 1000
+   },
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "z": 1,
+    "kind": "field_stats"
+   },
+   "note": "STATIC CLAIM (allow_static_expect): nothing changes during the act. COUNTERFACTUAL, named: the same board with a second face-up Attack Position monster, where the lowest becomes untargetable - OC4, GREEN on the same run - and OC4b-CONTROL asserts the restriction here and is caught.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "OC4b-CONTROL same board, claim the restriction holds with one monster: must go RED",
+   "field": [
+    [
+     {
+      "card": 1504,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p1.cantgt.0.0.1": false
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "z": 1,
+    "kind": "field_stats"
+   }
+  },
+  {
+   "name": "OC5 [M1] 3915 clause 4: activating it destroys the monsters that arrived by Special Summon and keeps the one that did not",
+   "note": "Blue-Eyes arrives through CustomDuelOps.special_summon_from_pile (the engine's own special-summon placement, which writes the record the clause reads); Earthbound Spirit is placed by the fixture loader in a zone, which is not a summon. Zone 1 must survive, zone 0 must not.",
+   "hand": [
+    [
+     3915
+    ],
+    []
+   ],
+   "summon_post": [
+    [
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1504,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3915,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2000": true,
+    "p0.field.0": 0,
+    "p0.field.1": 1504,
+    "p0.field.10": 3915,
+    "p0.zflag.1.ss_idx": false
+   }
+  },
+  {
+   "name": "OC5-CONTROL same board and activation, claim the placed monster was the one destroyed: must go RED",
+   "hand": [
+    [
+     3915
+    ],
+    []
+   ],
+   "summon_post": [
+    [
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1504,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3915,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect": {
+    "p0.grave.has:1504": true,
+    "p0.field.1": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "OC6 [M1] clause 5 baseline: a real Polymerization summon with NO Seal puts Flame Wingman on the field",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559
+   }
+  },
+  {
+   "name": "OC6-CONTROL baseline flipped, claim the summon did not happen: must go RED",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "OC6c [M1] clause 5 on the engine's native Extra Deck route: with the Seal face up the Fusion Monster stays in the Extra Deck (2559 never leaves the fusion pile, never lands in zone 0)",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.fusion.has:2559": true,
+    "p0.field.0": 2555
+   },
+   "note": "The st_native drive activates Polymerization regardless of the menu, so with the gate Polymerization resolves with no candidate and the leftover drive picks Normal Summon 2555 into zone 0 (the measured board: field 0 = 2555, GY = [1003]). The claim is only the Extra Deck half: 2559 is still in the fusion pile and not on the field. The menu mask drops from 0x18 to 0x10 with the Seal up (the 'ST_NATIVE hand_activate id=1003 mask=' line), which is the not-offered evidence. History: this cell was RED until commit ace8be55 (3915 Seal of Orichalcos clause 5: refuse the engine's own Fusion offer while the controller's Seal is face up) gated the engine's own fusion offer in duel_port_h.gd; a record-only cell that said the clause was NOT enforced on this route was true then and was deleted here because it is false on this tip. The once-per-Duel half of clause 5 (opd) is a separate claim and is not asserted in this file."
+  },
+  {
+   "name": "OC6d [M1] clause 5 is the controller's OWN Extra Deck: the Seal face up on the OPPONENT's side does not stop my Polymerization, Flame Wingman lands",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559
+   }
+  }
+ ]
+}

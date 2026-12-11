@@ -1,0 +1,141 @@
+{
+"scenarios": [
+{
+"name": "core 2648 two DM on field",
+"hand": [
+[
+2648
+],
+[]
+],
+"field": [
+[
+{
+"card": 34,
+"zone": 0
+},
+{
+"card": 34,
+"zone": 1
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2648,
+"loc": "hand",
+"kind": "core_hand_action", "expect_mask_has": [1024],
+"action": 10
+},
+"expect": {
+"p0.field.2": 2648,
+"p0.grave.has:34": true
+}
+},
+{
+"name": "core 2648 two DM + 3 others (full field)",
+"hand": [
+[
+2648
+],
+[]
+],
+"field": [
+[
+{
+"card": 34,
+"zone": 0
+},
+{
+"card": 34,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2648,
+"loc": "hand",
+"kind": "core_hand_action", "expect_mask_has": [1024],
+"action": 10
+},
+"expect": {
+"p0.field.0": 2648
+}
+},
+{
+"name": "core 2648 two DM in zones 3,4",
+"hand": [
+[
+2648
+],
+[]
+],
+"field": [
+[
+{
+"card": 34,
+"zone": 3
+},
+{
+"card": 34,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2648,
+"loc": "hand",
+"kind": "core_hand_action", "expect_mask_has": [1024],
+"action": 10
+},
+"expect": {
+"p0.field.0": 2648
+}
+},
+{
+"record_only": true, "record_reason": "prints the Core hand-menu mask for 2648; the instrument has no query for a menu mask, so the 'Normal yes / Set no' shape its name states is recorded and never asserted", "name": "core 2648 menu",
+"hand": [
+[
+2648
+],
+[]
+],
+"field": [
+[
+{
+"card": 34,
+"zone": 0
+},
+{
+"card": 34,
+"zone": 1
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2648,
+"loc": "hand",
+"kind": "core_menu"
+}
+}
+]
+}

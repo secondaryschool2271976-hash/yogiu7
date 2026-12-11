@@ -1,0 +1,479 @@
+{
+ "note": "Sonic Bird 1122 deck search, effect_alias 720. WHAT THIS CELL PROVES: the deck search that adds the picked ritual spell must find the TAPPED card's own deck entry, not the first card that shares its effect_alias. Six ritual spells in extra_cards.json declare effect_alias 720 (2904, 3018, 3047, 3053, 3083, 3611), so effect_card_id() collapses all six to 720; measured on build-100 c87fb7a (133) the hand gains the first alias-720 card in deck order whatever row is tapped. WHAT IT DOES NOT EXERCISE: no mouse event and no wheel - the harness answers a mode-1 list with f4073a0(row) + list_close(row), which is what duel_list_window._pick does, but the row index here is ABSOLUTE. So this cell says nothing about the window's hit areas or its scroll arithmetic (SC_PAGE 5, measured correct elsewhere); a green from it means the SEARCH is right, not the window. Rows: see each cell's note.",
+ "scenarios": [
+  {
+   "name": "ALIAS 3053 row 14 (scrolled) -> hand must gain 3053",
+   "note": "Tap the 3053 drawn at row 14 (rows 0-18: 0 958 | 1 2904 | 2 3053 | 3 3018 | 4 3047 | 5 3047 | 6 670 | 7 3083 | 8 3083 | 9 669 | 10 3611 | 11 3611 | 12 673 | 13 673 | 14 3053 | 15 958 | 16 672 | 17 2904 | 18 3018). 2904 is the first alias-720 card in deck order, so the alias search takes 2904 instead. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     669,
+     670,
+     672,
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     14
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    14
+   ],
+   "expect": {
+    "p0.hand.has:3053": true,
+    "p0.hand.has:2904": false
+   }
+  },
+  {
+   "name": "ALIAS 3018 row 18 (scrolled) -> hand must gain 3018",
+   "note": "Tap the 3018 drawn at row 18. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     669,
+     670,
+     672,
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     18
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    18
+   ],
+   "expect": {
+    "p0.hand.has:3018": true,
+    "p0.hand.has:2904": false
+   }
+  },
+  {
+   "name": "ALIAS 3047 row 5 (scrolled, second copy) -> hand must gain 3047",
+   "note": "Two 3047 in the deck at rows 4 and 5; this taps the second copy. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     669,
+     670,
+     672,
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     5
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    5
+   ],
+   "expect": {
+    "p0.hand.has:3047": true,
+    "p0.hand.has:2904": false
+   }
+  },
+  {
+   "name": "ALIAS 3083 row 7 (scrolled) -> hand must gain 3083",
+   "note": "Tap the 3083 drawn at row 7. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     669,
+     670,
+     672,
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     7
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    7
+   ],
+   "expect": {
+    "p0.hand.has:3083": true,
+    "p0.hand.has:2904": false
+   }
+  },
+  {
+   "name": "ALIAS 3611 row 10 (scrolled) -> hand must gain 3611",
+   "note": "Tap the 3611 drawn at row 10. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     669,
+     670,
+     672,
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     10
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    10
+   ],
+   "expect": {
+    "p0.hand.has:3611": true,
+    "p0.hand.has:2904": false
+   }
+  },
+  {
+   "name": "ALIAS 2904 row 10 (scrolled, 3053 above it) -> hand must gain 2904",
+   "note": "Second deck (rows 0-20: 0 3053 | 1 3611 | 2 3083 | 3 670 | 4 958 | 5 3018 | 6 3611 | 7 669 | 8 672 | 9 3047 | 10 2904 | 11 3611 | 12 3053 | 13 673 | 14 3053 | 15 3047 | 16 2904 | 17 3083 | 18 673 | 19 958 | 20 3018): 3053 is the first alias-720 card in deck order, so 2904 must not come out as 3053. In DECK1 2904 is itself first and tapping it is correct by luck, which is why this cell needs its own deck. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     669,
+     670,
+     672,
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     3611,
+     3053
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     10
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    10
+   ],
+   "expect": {
+    "p0.hand.has:2904": true,
+    "p0.hand.has:3053": false
+   }
+  },
+  {
+   "name": "ALREADY-WORKING base ritual 958 row 15 (scrolled) -> hand must gain 958",
+   "note": "Base ritual spell, no effect_alias: must be correct before and after the fix. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     669,
+     670,
+     672,
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     15
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    15
+   ],
+   "expect": {
+    "p0.hand.has:958": true,
+    "p0.hand.has:2904": false
+   }
+  },
+  {
+   "name": "DUP first copy 3047 row 4 -> hand must gain 3047",
+   "note": "The other 3047 copy: a duplicate id must still resolve to 3047. Does not exercise the window: no mouse event, no wheel, row index is absolute - green here means the deck search is right, not the list window.",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958,
+     669,
+     670,
+     672,
+     2904,
+     3018,
+     3047,
+     3053,
+     3083,
+     3611,
+     673,
+     958
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     4
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "list_picks": [
+    4
+   ],
+   "expect": {
+    "p0.hand.has:3047": true,
+    "p0.hand.has:2904": false
+   }
+  }
+ ]
+}

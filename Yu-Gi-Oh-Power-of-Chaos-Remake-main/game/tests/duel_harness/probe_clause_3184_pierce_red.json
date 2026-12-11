@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "3184 Darkbright clause 1: it attacks a face-up Defense Position monster (card 33: ATK 600, DEF 1500 measured by field_stats on this build) with 2000 ATK, so the printed piercing clause inflicts 500 to the defender's controller - p0.lp must fall to 7500.",
+   "field": [
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3184,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 33,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 7500
+   }
+  },
+  {
+   "name": "3184 clause 1 ALREADY-WORKING: card 37 (2300 ATK, no piercing clause) attacks the same face-up Defense Position monster - it is destroyed and p0.lp stays 8000, so the LP assert can tell a piercer from a non-piercer. (Flame Wingman 2559 was the first control and was wrong for this job: its own battle-destroy effect inflicts damage equal to the destroyed monster's ATK, so it read 7400 and could not separate piercing from effect damage.)",
+   "field": [
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 33,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}

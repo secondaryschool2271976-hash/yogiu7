@@ -1,6 +1,7 @@
 extends Node2D
 const NATIVE_SORT := preload("res://core/native_card_sort.gd")
 const CARD_LIMITS := preload("res://core/native_card_limits.gd")
+const NORMAL_DUEL := preload("res://scenes/duel/normal_duel.gd")
 var _name_ranks := {}
 var _deck_criteria := {"main": "default", "side": "default", "fusion": "default"}
 var _sort_properties := PackedByteArray()
@@ -195,6 +196,9 @@ var _modal: Node = null
 var _new_rows := {}                 # 44f920/447ed0/44ea60: estado NEW por fila
 var _dirty := false
 var _swap := false
+## El editor esta editando el dike online (SaveData.online_deck()), no el activo de una edicion.
+## Cada escritura va a su clave: una edicion nunca se lleva una edicion del dike online.
+var _online := false
 var _swap_initial_main := 0
 var _swap_transition: RefCounted = preload("res://scenes/deck_editor/swap_arrow_transition.gd").new()
 var _swap_surface_cache := {}
@@ -258,6 +262,7 @@ var _trunk_name_font: Font
 var _detail := RichTextLabel.new()
 var _detail_reveal: RefCounted = preload("res://core/card_detail_reveal.gd").new()
 var _stats := Label.new()
+var _deck_source := Label.new()
 var _detail_clip: Control
 var _detail_scroll: NativeScrollBar
 var _trunk_bar: NativeScrollBar
@@ -308,10 +313,14 @@ func _init(game_id: String, mode := "edit") -> void:
 	game = game_id
 	_swap_transition.variant = game_id
 	_swap = mode == "swap"
+	_online = mode == "online"
 	_dir = "%s/deck_c/" % game
 
 
 const LOCALIZED_SCRIPTS := ["dlg_export_ok", "dlg_export_cancel", "dlg_import_ok", "dlg_import_cancel"]
+const DeckCodeLib = preload("res://core/deck_code.gd")
+const ImportPickerLib = preload("res://scenes/deck_editor/deck_import_picker.gd")
+var _code_deck_name := ""
 
 func _script(name: String) -> Layout:
 	if not _scripts.has(name):
@@ -354,6 +363,7 @@ func _ready() -> void:
 	if not _swap:
 		_build_search_bar()
 	_apply_view()
+	_refresh_deck_source()
 	_sync_uids()
 	_relayout(true)
 	if _swap:
@@ -384,14 +394,18 @@ func _start_editor_music() -> void:
 func _save_initial_deck_ydc() -> void:
 	if not is_inside_tree() or _swap:
 		return
-	Ydc.save(_decks_dir().path_join("Deck.ydc"), _deck, SaveData.deck_file_header())
+	# El espejo del dike activo es un archivo mas en la carpeta de dikes: si el jugador importo un dike con
+	# ese nombre, este guardado lo pisaria con el dike activo.
+	if (SaveData.data.get("user_imported_decks", {}) as Dictionary).has(SaveData.ACTIVE_DECK_MIRROR):
+		return
+	Ydc.save(_decks_dir().path_join(SaveData.ACTIVE_DECK_MIRROR + ".ydc"), _deck, SaveData.deck_file_header())
 
 
 # --- datos ---------------------------------------------------------------------------------
 
 func _load_deck() -> void:
-	var saved := SaveData.deck(game)
-	var draft: Variant = SaveData.data.get("deck_drafts", {}).get(game)
+	var saved: Dictionary = SaveData.online_deck() if _online else SaveData.deck(game)
+	var draft: Variant = SaveData.data.get("deck_drafts", {}).get(_draft_key())
 	if not _swap and draft is Dictionary:
 		saved = draft
 	for zone in ["main", "side", "fusion"]:
@@ -400,7 +414,11 @@ func _load_deck() -> void:
 			ids.append(int(id))
 		_deck[zone] = ids
 		_deck_criteria[zone] = _stored_criterion(zone)
-	if not _swap:
+	if _online:
+		# El duelo online no manda side (lan_connect.gd:_deck_packet lleva principal y fusion), asi que
+		# el dike online no tiene zona de side: dejarla en pantalla seria un control que no hace nada.
+		_deck["side"] = []
+	if not _swap and not _online:
 		# 458610 ->436e80: Deck.ydc activo tambien figura en el catalogo publico (diferido para no trabar la apertura en movil).
 		_save_initial_deck_ydc.call_deferred()
 	_sort_deck()
@@ -409,6 +427,8 @@ func _load_deck() -> void:
 func _build_trunk() -> void:
 	_trunk.clear()
 	for card in CardDB.usable_in(game):
+		if not CardDB.is_holdable(card, game, SaveData.data.get("native_system", {})):
+			continue
 		if CardDB.has_card_art(card) and SaveData.card_count(int(card["internal_id"])) > 0:
 			_trunk.append(card)
 
@@ -637,6 +657,38 @@ func _build_static() -> void:
 			_trunk_sprites.append(s)
 	_add_sprite(_tex(_script("kaban_detail").resource(0)), Vector2.ZERO)
 	_place_trunk()
+	_build_deck_source()
+
+
+
+## Que mazo jugara el proximo duelo offline. Lo resuelve normal_duel.resolve_offline_player_deck,
+## el mismo que usa el duelo, asi que lo que se lee aqui es lo que se juega. El editor es el
+## unico almacen del mazo offline: si no es valido, el duelo no empieza y se dice aqui.
+func _build_deck_source() -> void:
+	_deck_source.position = Vector2(216, 5)
+	_deck_source.size = Vector2(384, 20)
+	_deck_source.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_deck_source.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_deck_source.add_theme_font_override("font", _text_font)
+	_deck_source.add_theme_font_size_override("font_size", 13)
+	_deck_source.add_theme_color_override("font_color", Color(1.0, 0.97, 0.85))
+	_deck_source.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_deck_source.add_theme_constant_override("outline_size", 4)
+	add_child(_deck_source)
+	_refresh_deck_source()
+
+
+func _refresh_deck_source() -> void:
+	if _swap:
+		return
+	var active: Dictionary = SaveData.data.get("decks", {}).get(game, {})
+	var sel: Dictionary = NORMAL_DUEL.resolve_offline_player_deck(active)
+	if str(sel.get("kind", "")) == "active":
+		_deck_source.text = "مجموعتك النشطة" if Assets.lang == "a" else ("Tu mazo activo" if Assets.lang == "s" else "Active deck")
+	else:
+		var n: int = active.get("main", []).size()
+		_deck_source.text = (("لا يمكن بدء المبارزة: المجموعة %d بطاقة (المطلوب 40 إلى 80)" % n) if Assets.lang == "a" else (("El duelo no puede empezar: el mazo tiene %d cartas (40 a 80)" % n) if Assets.lang == "s" else ("Duel can't start: deck has %d cards (40 to 80)" % n)))
+	_deck_source.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _place_trunk() -> void:
@@ -799,7 +851,8 @@ func _refresh_add_card_button() -> void:
 	if _add_card_btn == null:
 		return
 	var card_id := _selected_trunk_id
-	var can_show = (not _swap) and (_modal == null) and card_id > 0 and int(_detail_card.get("internal_id", -1)) == card_id
+	# Id 0 es una carta (Blue-Eyes): con `card_id > 0` el panel de detalle no la mostraba.
+	var can_show = (not _swap) and (_modal == null) and card_id >= 0 and int(_detail_card.get("internal_id", -1)) == card_id
 	_add_card_btn.visible = can_show
 	if can_show:
 		var card := CardDB.by_id(card_id)
@@ -1458,7 +1511,7 @@ func _toggle_filter_selection(mode: String, opt_id: String) -> Array[String]:
 
 
 func _type_allows_race(type_id: String) -> bool:
-	return type_id in ["monster", "normal", "effect", "fusion", "ritual"]
+	return type_id in ["monster", "normal", "effect", "fusion", "ritual", "flip"]
 
 
 func _prune_incompatible_subtypes() -> void:
@@ -1734,6 +1787,10 @@ func handle_mobile_search_touch(event: InputEventScreenTouch, scene_pos: Vector2
 			if event.pressed:
 				_toggle_filter_dropdown("type")
 			return true
+		if _filter_race_btn != null and _popup_control_rect(_filter_race_btn).grow(4.0).has_point(scene_pos):
+			if event.pressed:
+				_toggle_filter_dropdown("race")
+			return true
 		if _has_open_filter_dropdown() and not _search_popup.get_rect().grow(6.0).has_point(scene_pos):
 			if event.pressed:
 				_close_filter_dropdown()
@@ -1839,7 +1896,7 @@ func _show_detail(card: Dictionary) -> void:
 	_detail.text = detail_bb
 	_detail_reveal.reset(_detail.get_parsed_text(), Assets.lang == "j")
 	_detail.visible_characters = -1 if Assets.lang == "a" else 0
-	_stats.text = "ATK/%4d DEF/%4d" % [int(card.get("atk", 0)), int(card.get("defense", 0))] \
+	_stats.text = "ATK/%4s DEF/%4s" % [CardDB.printed_stat(card, false), CardDB.printed_stat(card, true)] \
 			if str(card.get("category", "")) == "monster" else ""
 	SaveData.mark_seen(int(card["internal_id"]))
 	_refresh_add_card_button()
@@ -1875,6 +1932,10 @@ func _zone_at(p: Vector2) -> int:
 	if x > ZONE_BAG_X + (0 if _swap else _bag_shift()):
 		return BAG
 	if x < ZONE_LEFT:
+		return -1
+	if _online and y >= ZONE_MAIN_Y and y < ZONE_SIDE_Y:
+		# Dike online: no hay zona de side, asi que esa banda no es zona de nada. Devolver -1 la deja
+		# inerte: ni se coge ni se suelta una carta donde nadie la lee.
 		return -1
 	if y < ZONE_MAIN_Y:
 		return 0
@@ -2096,8 +2157,85 @@ func _draw() -> void:
 		var tex: Texture2D = b["push"] if (_pressed == name or active) else (b["on"] if _hover == name else null)
 		if tex != null:
 			draw_texture(tex, b["rect"].position)
+	if Assets.lang == "a":
+		_draw_ar_labels(buttons)
+		_draw_ar_title()
 	_draw_top(self)
 	_draw_rect_selection()
+
+
+## Arabic labels over the baked English art of the header controls (رجوع / استيراد / تصدير).
+## The plaque covers the word only: the frame, the arrows and the medallions stay visible.
+## Hit areas are untouched, because this only draws; it adds no control.
+const AR_BTN_LABEL := {"btn_back": "رجوع", "btn_load": "استيراد", "btn_save": "تصدير"}
+const AR_BTN_INNER := {
+	"btn_back": Rect2(0.22, 0.20, 0.56, 0.58),
+	"btn_load": Rect2(0.09, 0.14, 0.82, 0.72),
+	"btn_save": Rect2(0.09, 0.14, 0.82, 0.72),
+}
+
+
+func _draw_ar_labels(buttons: Dictionary) -> void:
+	for name in AR_BTN_INNER:
+		if not buttons.has(name):
+			continue
+		var r: Rect2 = buttons[name]["rect"]
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			continue
+		var f: Rect2 = AR_BTN_INNER[name]
+		var box := Rect2(r.position + Vector2(r.size.x * f.position.x, r.size.y * f.position.y),
+				Vector2(r.size.x * f.size.x, r.size.y * f.size.y))
+		_ar_plaque(box, AR_BTN_LABEL[name], clampi(int(box.size.y * 0.66), 10, 17))
+
+
+func _ar_plaque(r: Rect2, label: String, size: int) -> void:
+	_ar_plaque_tinted(r, label, size, Color(0.06, 0.09, 0.16), Color(1, 0.96, 0.80),
+			Color(0.58, 0.48, 0.24, 0.72))
+
+
+func _ar_plaque_tinted(r: Rect2, label: String, size: int, fill: Color, ink: Color,
+		border: Color) -> void:
+	draw_rect(r, fill, true)
+	draw_rect(r, border, false, 1.5)
+	var font := Assets.ui_font(700)
+	var ty: float = r.position.y + (r.size.y + font.get_ascent(size) - font.get_descent(size)) / 2.0
+	# Shadow opposite to the ink: light text on a dark plaque, dark text on a light one.
+	var shadow := Color(1, 1, 1, 0.30) if ink.get_luminance() < 0.35 else Color(0, 0, 0, 0.55)
+	draw_string(font, Vector2(r.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, shadow)
+	draw_string(font, Vector2(r.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, ink)
+
+
+## Baked "DECK CONSTRUCTION" title of the editor. Yugi and joey end up with the Arabic search box
+## over it; kaiba's plate is taller than that box, so the English word stays on screen in an Arabic
+## UI. Cover the word with the skin's own plate colour and print the Arabic title in its place.
+## Ratios of the window, measured on kaiba at 720x1280: the word sits at (10,43)-(187,78) inside a
+## plate that runs (8,26)-(190,88). Drawing only: no Control is added and no hit area moves.
+const AR_TITLE_BAND := {"kaiba": Rect2(0.0111, 0.0203, 0.2556, 0.0500)}
+const AR_TITLE_LABEL := "بناء الديك"
+
+
+func _draw_ar_title() -> void:
+	if not AR_TITLE_BAND.has(game):
+		return
+	var f: Rect2 = AR_TITLE_BAND[game]
+	var vs := get_viewport_rect().size
+	var box := Rect2(vs.x * f.position.x, vs.y * f.position.y,
+			vs.x * f.size.x, vs.y * f.size.y)
+	# The plate is brushed metal, not a flat swatch: a shallow vertical gradient plus a hairline
+	# inset keeps the cover reading as part of the plate instead of a rectangle pasted on it.
+	var light := Color(0.953, 0.988, 1.000)
+	var dark := Color(0.906, 0.941, 0.980)
+	var strips := 12
+	for i in strips:
+		var t := float(i) / float(strips - 1)
+		var strip := Rect2(box.position.x, box.position.y + box.size.y * float(i) / float(strips),
+				box.size.x, box.size.y / float(strips) + 1.0)
+		draw_rect(strip, light.lerp(dark, t), true)
+	draw_rect(box.grow(-1.0), Color(0.686, 0.714, 0.765, 0.85), false, 1.0)
+	_ar_plaque_tinted(box, AR_TITLE_LABEL, clampi(int(box.size.y * 0.62), 11, 20),
+			Color(0, 0, 0, 0), Color(0.20, 0.21, 0.24), Color(0.55, 0.58, 0.64, 0.85))
 
 
 ## Y44ed00/44ed90, Ka450150/4501e0 y Jo476d20/476db0: la flecha refleja
@@ -2123,24 +2261,32 @@ func _draw_swap() -> void:
 	var tex: Texture2D = back["push"] if _pressed == "btn_back" else (back["on"] if _hover == "btn_back" else null)
 	if tex != null:
 		draw_texture(tex, back["rect"].position)
+	if Assets.lang == "a":
+		_draw_ar_labels(buttons)
 	var index := _swap_arrow_index()
 	if game in ["kaiba", "joey"]:
 		_draw_swap_composition(self)
 	elif game == "yugi":
-		var width := _script_tex("kaban_swap", 2).get_width()
-		var blend: NativeBlend = _swap_transition.blend
-		for layer in _swap_transition.layers(game, width):
-			var key := [_swap_transition.generation, layer.slot]
-			if layer.get("kind", "") == "alpha":
-				draw_rect(Rect2(layer.position, _script_tex("kaban_swap", 2).get_size()), Color(0, 0, 0, float(layer.alpha) / 255.0))
-				continue
-			if layer.get("kind", "") == "number":
-				var strip := _tex(_script("font").resource(layer.index))
-				var pitch := 23 if layer.index == 12 else 21
-				draw_texture_rect_region(strip, Rect2(layer.position, Vector2(pitch, strip.get_height())), Rect2((layer.value - 1) * pitch, 0, pitch, strip.get_height()))
-				continue
-			draw_texture(_script_tex("kaban_swap", layer.index), blend.at(key + ["p"], layer.position),
-				Color(1, 1, 1, blend.at(key + ["a"], float(layer.alpha)) / 255.0))
+		# La flecha de intercambio es un fotograma del pack (kaban_swap, entrada 2). Sin el no hay
+		# composicion que dibujar; sin esta guarda cada fotograma levantaba
+		# "Cannot call method 'get_width' on a null value" en la linea de get_width.
+		var arrow_frame := _script_tex("kaban_swap", 2)
+		if arrow_frame != null:
+			var width := arrow_frame.get_width()
+			var blend: NativeBlend = _swap_transition.blend
+			for layer in _swap_transition.layers(game, width):
+				var key := [_swap_transition.generation, layer.slot]
+				if layer.get("kind", "") == "alpha":
+					draw_rect(Rect2(layer.position, arrow_frame.get_size()), Color(0, 0, 0, float(layer.alpha) / 255.0))
+					continue
+				if layer.get("kind", "") == "number":
+					var strip := _tex(_script("font").resource(layer.index))
+					if strip == null: continue
+					var pitch := 23 if layer.index == 12 else 21
+					draw_texture_rect_region(strip, Rect2(layer.position, Vector2(pitch, strip.get_height())), Rect2((layer.value - 1) * pitch, 0, pitch, strip.get_height()))
+					continue
+				draw_texture(_script_tex("kaban_swap", layer.index), blend.at(key + ["p"], layer.position),
+					Color(1, 1, 1, blend.at(key + ["a"], float(layer.alpha)) / 255.0))
 	elif index >= 0:
 		draw_texture(_script_tex("kaban_swap", index), buttons["swap_arrow"]["rect"].position)
 	_draw_top(self)
@@ -2148,7 +2294,12 @@ func _draw_swap() -> void:
 
 
 func _draw_swap_composition(canvas: CanvasItem) -> void:
-	var width := _script_tex("kaban_swap", 2).get_width()
+	# Kaiba y Joey pasan por aqui con la misma entrada 2 de kaban_swap: sin el fotograma no hay
+	# composicion, y sin esta guarda cada fotograma levantaba el mismo error de null.
+	var frame := _script_tex("kaban_swap", 2)
+	if frame == null:
+		return
+	var width := frame.get_width()
 	var commands: Array = _swap_transition.composition(game, width)
 	for command: Dictionary in commands:
 		if game == "kaiba" and command.kind == "number": continue
@@ -2156,11 +2307,13 @@ func _draw_swap_composition(canvas: CanvasItem) -> void:
 		var tint := Color(1, 1, 1, float(command.alpha)/255.0)
 		if command.kind == "number":
 			var strip := _tex(_script("font").resource(12))
+			if strip == null: continue
 			var pitch := int(command.pitch)
 			canvas.draw_texture_rect_region(strip, Rect2(at, Vector2(pitch, strip.get_height())),
 				Rect2((int(command.value)-1)*pitch, 0, pitch, strip.get_height()), tint)
 			continue
 		var texture := _script_tex("kaban_swap", int(command.index))
+		if texture == null: continue
 		if game == "kaiba" and command.has("group"):
 			var numbers: Array = commands.filter(func(op: Dictionary) -> bool: return op.kind == "number" and op.group == command.group)
 			if not numbers.is_empty():
@@ -2170,7 +2323,9 @@ func _draw_swap_composition(canvas: CanvasItem) -> void:
 					# El original compone cifra y fondo ANTES de aplicar el alfa de superficie.
 					var image := texture.get_image()
 					image.convert(Image.FORMAT_RGBA8)
-					var strip := _tex(_script("font").resource(12)).get_image()
+					var strip_tex := _tex(_script("font").resource(12))
+					if strip_tex == null: continue
+					var strip := strip_tex.get_image()
 					strip.convert(Image.FORMAT_RGBA8)
 					image.blend_rect(strip, Rect2i((int(number.value)-1)*24, 0, 24, strip.get_height()), Vector2i(number.position-command.position))
 					_swap_surface_cache[cache_key] = ImageTexture.create_from_image(image)
@@ -2330,7 +2485,8 @@ func _draw_counters() -> void:
 	var total: int = _deck["main"].size()
 	var total_font := _font_big if total >= MAIN_MIN else _font_big_red
 	total_font.draw_right(self, _counter_text(total), Vector2(positions[0], positions[2]))
-	_font_big.draw_right(self, _counter_text(_deck["side"].size()), Vector2(positions[0], positions[3]))
+	if not _online:
+		_font_big.draw_right(self, _counter_text(_deck["side"].size()), Vector2(positions[0], positions[3]))
 	_font_big.draw_right(self, _counter_text(_deck["fusion"].size()), Vector2(positions[0], positions[4]))
 
 func _counter_text(value: int) -> String:
@@ -2502,9 +2658,10 @@ func _draw_rect_selection() -> void:
 func _process(delta: float) -> void:
 	if _swap: _swap_transition.advance(delta)
 	_clock += NativeClock.ticks(delta)
+	# El panel revela por reloj, una vez por fotograma: el tope de ticks no estira el texto.
+	_detail.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.advance(delta)
 	while _clock >= 1.0:
 		_clock -= 1.0
-		_detail.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.step()
 		_blend.tick()
 		_native_tick()
 	_blend.fraction = _clock
@@ -2544,9 +2701,12 @@ func _deck_valid(deck: Dictionary) -> bool:
 func _autosave_deck() -> void:
 	if _swap or not _deck_valid(_deck):
 		return
-	SaveData.set_deck(game, _deck.duplicate(true))
+	if _online:
+		SaveData.set_online_deck(_deck.duplicate(true))
+	else:
+		SaveData.set_deck(game, _deck.duplicate(true))
 	_store_criteria()
-	SaveData.data.get_or_add("deck_drafts", {}).erase(game)
+	SaveData.data.get_or_add("deck_drafts", {}).erase(_draft_key())
 	SaveData.save()
 	_dirty = false
 
@@ -2556,7 +2716,7 @@ func _autosave_deck() -> void:
 func _exit_tree() -> void:
 	if _swap or _leaving or not _dirty or _deck_valid(_deck):
 		return
-	SaveData.data.get_or_add("deck_drafts", {})[game] = _deck.duplicate(true)
+	SaveData.data.get_or_add("deck_drafts", {})[_draft_key()] = _deck.duplicate(true)
 	SaveData.save()
 
 
@@ -2579,13 +2739,19 @@ func _leave() -> void:
 		return
 	_leaving = true
 	set_process(false)
-	SaveData.set_deck(game, _deck.duplicate(true))
-	SaveData.data.get_or_add("deck_drafts", {}).erase(game)
+	if _online:
+		SaveData.set_online_deck(_deck.duplicate(true))
+	else:
+		SaveData.set_deck(game, _deck.duplicate(true))
+	SaveData.data.get_or_add("deck_drafts", {}).erase(_draft_key())
 	_dirty = false
 	_save_settings()
 	SaveData.save()
 	Audio.play_sfx("%s/voice/internal/return.wav" % game)
-	Game.open_title(game, "deck")
+	if _online:
+		Game.close_online_deck_editor()
+	else:
+		Game.open_title(game, "deck")
 
 
 func _set_filter(filter: String) -> void:
@@ -2631,19 +2797,30 @@ func _copy_limit_used(id: int) -> int:
 func _rule_ok(id: int, src: int, dest: int) -> bool:
 	if src == dest:
 		return false
+	if _online and dest == 1:
+		return false
 	if dest != BAG and not (src in [0, 1, 2] and dest in [0, 1, 2]):
 		# 448e80: copias en el mazo por debajo del limite (53fd30).
 		if _copy_limit_used(id) >= _copy_limit(id):
 			return false
 	# 541950 == 2: las fusiones solo van a Fusion o a la bolsa; el resto a cualquiera salvo Fusion.
-	if CardDB.group_of(CardDB.by_id(id)) == CardDB.Group.FUSION:
-		return dest == 2 or dest == BAG
-	return dest != 2
+	# Las zonas que admite cada clase salen de CardDB.deck_zones_of: la misma tabla con la que la
+	# carga de un codigo de dike rechaza una carta fuera de sitio.
+	var zones: Array = CardDB.deck_zones_of(CardDB.by_id(id))
+	if dest == BAG:
+		return true
+	if dest < 0 or dest >= ZONES.size():
+		# Sin zona de destino no se mueve nada (_capacity_ok ya la rechaza); se responde lo mismo
+		# que antes para no cambiar el conteo que ve _drop.
+		return not zones.has("fusion")
+	return ZONES[dest] in zones
 
 
 ## 448090: caben `count` cartas mas en dest.
 func _capacity_ok(dest: int, count: int) -> bool:
 	if dest == -1:
+		return false
+	if _online and dest == 1:
 		return false
 	if dest == BAG:
 		return true
@@ -2831,7 +3008,7 @@ func _move_card(zone: String, index: int, dest: int) -> void:
 func _open_sort(at := Vector2(-1, -1)) -> void:
 	var bg := _script_tex("filter", 0)
 	var pos := Vector2(800 - 31 - 385, 32)
-	if at.x >= 0:
+	if at.x >= 0 and bg != null:
 		pos = Vector2(int(at.x) - bg.get_width() / 2, int(at.y) - bg.get_height() / 2)
 	var d := PocDialog.new(bg, pos)
 	d.cancel_id = "cancel"
@@ -2859,7 +3036,8 @@ func _open_sort(at := Vector2(-1, -1)) -> void:
 	if at.x >= 0 and preload("res://core/duel_input.gd").pointer_motion(game):
 		# 45fff0 (opcion DAT_005aed20+0xef5, activa por defecto)
 		var first: Texture2D = _script_tex(SORT_BUTTONS[0][1], 0)
-		_glide = {"from": _mouse, "delta": pos + SORT_POS.get(game, SORT_POS.yugi)[0] + first.get_size() / 2.0 - _mouse,
+		var first_half := first.get_size() / 2.0 if first != null else Vector2.ZERO
+		_glide = {"from": _mouse, "delta": pos + SORT_POS.get(game, SORT_POS.yugi)[0] + first_half - _mouse,
 				"k": 0, "at": _mouse}
 
 
@@ -2930,13 +3108,28 @@ func _decks_dir() -> String:
 	return Paths.save_dir.path_join(DECKS_DIR)
 
 
+## Clave de guardado a la que pertenece lo que se esta editando. El dike online tiene la suya, asi que
+## un borrador o un guardado del editor online nunca escribe en el dike activo de una edicion.
+func _draft_key() -> String:
+	return "online" if _online else game
+
+
+## Importar un .ydc desde el editor. En el editor del dike online el archivo se guarda y la coleccion
+## se completa, pero NO se convierte en el dike activo de ninguna edicion: el dike online vive aparte y
+## el activo de la edicion es el del jugador offline.
+func _import_ydc(path: String, custom_name: String, defer_save: bool, ready_made: bool) -> Dictionary:
+	return SaveData.import_ydc_to_all_games(path, custom_name, defer_save, ready_made,
+			"" if _online else game, not _online)
+
+
 func _deck_files() -> PackedStringArray:
 	var out := PackedStringArray()
 	if not DirAccess.dir_exists_absolute(_decks_dir()):
 		return out
-	for f in DirAccess.get_files_at(_decks_dir()):
-		if f.get_extension().to_lower() == "ydc":
-			out.append(f.get_basename())
+	# Solo los mazos del jugador. El launcher deja en esta carpeta copias de los mazos preparados
+	# (ruleta de conjuntos y predefinidos de Yugi/Kaiba/Joey) y esos no son mazos importados: van en
+	# la pestana de mazos preparados, no en la de mazos importados.
+	out = SaveData.imported_deck_file_names(DirAccess.get_files_at(_decks_dir()))
 	# Lo importado o guardado mas recientemente va primero: entre los ~50 mazos preparados del
 	# juego, un mazo nuevo quedaba enterrado en orden alfabetico y parecia que no se importaba.
 	var arr: Array = Array(out)
@@ -2952,11 +3145,15 @@ func _deck_files() -> PackedStringArray:
 
 ## Importar: lista grande con seleccion multiple (reemplaza la ventana pequena del original,
 ## donde un toque en la fila equivocada importaba ese mazo al instante).
-func _open_import_picker() -> void:
+func _open_import_picker(notice := "", notice_code := "", start_imported := false) -> void:
 	var picker: CanvasLayer = preload("res://scenes/deck_editor/deck_import_picker.gd").new()
 	var ready_decks: Array[Dictionary] = []
+	# Etiquetas de los conjuntos listos: con ese nombre exacto el juego escribe su copia en
+	# saves/decks/, asi que sirven para marcar las que dejaron versiones anteriores.
+	var ready_names := PackedStringArray()
 	for key: String in ReadyDecks.keys():
 		var rd := ReadyDecks.deck(key)
+		ready_names.append(ReadyDecks.label(key))
 		ready_decks.append({"path": ReadyDecks.PREFIX + key, "label": "⭐ %s    (%d)" % [ReadyDecks.label(key), (rd["main"] as Array).size() + (rd["fusion"] as Array).size()]})
 	for entry: Dictionary in RivalDeckChoice.available_presets(game):
 		# Weak decks (starter decks and the "easy" tier beginner decks) are not offered as ready decks.
@@ -2970,8 +3167,13 @@ func _open_import_picker() -> void:
 		if pj is Dictionary:
 			for z: String in ["main", "side", "fusion"]:
 				n_cards += (pj.get(z, []) as Array).size()
+		ready_names.append(lbl)
 		ready_decks.append({"path": entry.get("path", ""), "label": "%s    (%d)" % [lbl, n_cards] if n_cards > 0 else lbl, "name": lbl})
-	picker.setup(_decks_dir(), _deck_files(), ready_decks)
+	# Una copia de conjunto listo que ya este en saves/decks/ (de una version anterior) se marca
+	# aqui: la pestana de importados es solo para los mazos que el jugador trajo el mismo.
+	if SaveData.mark_ready_made_decks(ready_names):
+		SaveData.save()
+	picker.setup(_decks_dir(), SaveData.user_imported_deck_names(_deck_files()), ready_decks, notice, notice_code, _deck_codes(), start_imported)
 	_modal = picker
 	_hover = ""
 	_pressed = ""
@@ -2985,6 +3187,21 @@ func _open_import_picker() -> void:
 	picker.confirmed.connect(func(names: PackedStringArray) -> void:
 		_modal = null
 		_import_many(names))
+	picker.save_current_requested.connect(func() -> void:
+		_modal = null
+		picker.queue_free()
+		_open_save_deck_code_dialog())
+	picker.recover_by_code_requested.connect(func() -> void:
+		_modal = null
+		picker.queue_free()
+		_open_recover_deck_code_dialog())
+	picker.delete_requested.connect(func(names: PackedStringArray) -> void:
+		_modal = null
+		_delete_imported_decks(names))
+	picker.add_code_requested.connect(func(deck_name: String) -> void:
+		_modal = null
+		picker.queue_free()
+		_open_add_code_dialog(deck_name))
 	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
 	add_child(picker)
 
@@ -2992,6 +3209,7 @@ func _open_import_picker() -> void:
 ## Los mazos marcados se guardan todos (y sus cartas pasan a la coleccion); el primero de la
 ## lista queda abierto en el editor. Se importa en orden inverso para que el primero sea el activo.
 func _import_many(raw_names: PackedStringArray) -> void:
+	var refused: Dictionary = {}
 	# Built-in ready decks come as "preset:<resource path>": write each to a temp .ydc and import it
 	# like any other deck; imported ones are plain file names from the decks folder.
 	var names := PackedStringArray()
@@ -3019,17 +3237,298 @@ func _import_many(raw_names: PackedStringArray) -> void:
 				ints.append(int(v))
 			deck[z] = ints
 		if Ydc.save(tmp, deck, SaveData.deck_file_header()):
-			var res := SaveData.import_ydc_to_all_games(tmp, label, true)
+			# ready_made: la copia va a la pestana de conjuntos listos, no a la de importados.
+			var res := _import_ydc(tmp, label, true, true)
 			if bool(res.get("ok", false)):
 				names.append(str(res.get("name", label)))
+			elif str(res.get("error", "")) == "deck_refused":
+				refused = res
 		DirAccess.remove_absolute(tmp)
+	if not refused.is_empty():
+		_message("warning", "dlg_ok_ok_derr", Vector2(-1, -1), PackedStringArray([_import_refusal_text(refused)]))
 	if names.is_empty():
 		return
 	for i in range(names.size() - 1, 0, -1):
 		# No cap on the number of decks. Write the profile once at the end, not once per deck.
-		SaveData.import_ydc_to_all_games(_decks_dir().path_join(names[i] + ".ydc"), names[i], true)
+		_import_ydc(_decks_dir().path_join(names[i] + ".ydc"), names[i], true, false)
 	SaveData.save()
 	_import(names[0])
+
+
+## Guardar el dike abierto en el editor como dike importado: nombre + codigo opcional.
+## Sin codigo queda local (funciona sin internet); con codigo el relay guarda el codigo unico.
+func _open_save_deck_code_dialog() -> void:
+	var main_ids: Variant = _deck.get("main", [])
+	if main_ids == null or main_ids.size() == 0:
+		_message("warning", "dlg_ok_ok_derr")
+		return
+	var d: CanvasLayer = preload("res://scenes/deck_editor/deck_code_dialog.gd").new()
+	d.setup("save", _suggested_deck_name())
+	_modal = d
+	d.cancelled.connect(func() -> void:
+		_modal = null
+		Audio.play_sfx("%s/voice/internal/return.wav" % game))
+	d.submitted.connect(_save_deck_with_code)
+	add_child(d)
+	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
+
+
+func _open_recover_deck_code_dialog() -> void:
+	var d: CanvasLayer = preload("res://scenes/deck_editor/deck_code_dialog.gd").new()
+	d.setup("recover")
+	_modal = d
+	d.cancelled.connect(func() -> void:
+		_modal = null
+		Audio.play_sfx("%s/voice/internal/return.wav" % game))
+	d.submitted.connect(_recover_deck_by_code)
+	add_child(d)
+	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
+
+
+func _suggested_deck_name() -> String:
+	var base := "ديك جديد" if Assets.lang == "a" else ("Mazo nuevo" if Assets.lang == "s" else "New deck")
+	var n := 1
+	while FileAccess.file_exists(_decks_dir().path_join("%s %d.ydc" % [base, n])):
+		n += 1
+	return "%s %d" % [base, n]
+
+
+func _safe_deck_name(raw: String) -> String:
+	var out := ""
+	for ch: String in raw.strip_edges():
+		if ch.is_valid_identifier() or ch.is_valid_int() or ch in " -_()." or ch.unicode_at(0) > 127:
+			out += ch
+	return out.strip_edges().substr(0, 40)
+
+
+func _unique_deck_name(raw: String) -> String:
+	var base := _safe_deck_name(raw)
+	if base == "":
+		base = "ديك مستورد" if Assets.lang == "a" else ("Mazo importado" if Assets.lang == "s" else "Imported deck")
+	var deck_name := base
+	var n := 2
+	while FileAccess.file_exists(_decks_dir().path_join(deck_name + ".ydc")):
+		deck_name = "%s %d" % [base, n]
+		n += 1
+	return deck_name
+
+
+func _deck_tables():
+	var tables = preload("res://duel/core/card_tables.gd").new()
+	if not tables.load_from(Paths.data_dir):
+		return null
+	return tables
+
+
+func _code_status(text: String, is_error: bool) -> void:
+	var dlg = _modal
+	if dlg != null and is_instance_valid(dlg) and dlg.has_method("set_status"):
+		dlg.set_status(text, is_error)
+		if dlg.has_method("set_busy"):
+			dlg.set_busy(false)
+		# Un fallo no cierra el dialogo ni lo deja muerto: se corrige lo escrito y se reintenta.
+		if is_error and dlg.has_method("allow_retry"):
+			dlg.allow_retry()
+
+
+func _close_code_dialog() -> void:
+	var dlg = _modal
+	_modal = null
+	if dlg != null and is_instance_valid(dlg):
+		dlg.queue_free()
+
+
+## Guarda el dike con su codigo. El codigo se publica ANTES de escribir nada: si esta tomado
+## o no hay internet, no se guarda ningun dike y el dialogo lo dice con palabras.
+func _save_deck_with_code(deck_name: String, code: String) -> void:
+	var clean := _safe_deck_name(deck_name)
+	if clean == "":
+		_code_status("اكتب اسماً للديك", true)
+		return
+	var tables = _deck_tables()
+	if tables == null:
+		_code_status("تعذر قراءة بطاقات اللعبة", true)
+		return
+	var bad: Array = DeckCodeLib.unresolved_ids(_deck, tables)
+	if not bad.is_empty():
+		_code_status("هذا الديك فيه بطاقات غير موجودة في نسختك: %s" % DeckCodeLib.describe(bad), true)
+		return
+	if code == "":
+		var reason := ""
+		var dlg0 = _modal
+		if dlg0 != null and is_instance_valid(dlg0) and "code_error" in dlg0:
+			reason = str(dlg0.code_error)
+		_finish_deck_save(clean, "", reason)
+		return
+	var dlg = _modal
+	if dlg != null and is_instance_valid(dlg) and dlg.has_method("set_status"):
+		dlg.set_status("جارٍ حفظ الكود على الخادم…", false)
+		if dlg.has_method("set_busy"):
+			dlg.set_busy(true)
+	var res: Dictionary = await Online.publish_deck_code(code, clean, DeckCodeLib.payload(_deck))
+	if bool(res.get("ok", false)):
+		_finish_deck_save(clean, code)
+		return
+	# El codigo nunca bloquea el guardado: se guarda el dike sin codigo y se dice el motivo.
+	_finish_deck_save(clean, "", _publish_error_text(str(res.get("error", ""))))
+
+
+func _finish_deck_save(deck_name: String, code: String, warning := "") -> void:
+	var path := _decks_dir().path_join(deck_name + ".ydc")
+	if not Ydc.save(path, _deck, SaveData.deck_file_header(true)):
+		_code_status("تعذر حفظ ملف الديك", true)
+		return
+	var res: Dictionary = _import_ydc(path, deck_name, true, false)
+	if not bool(res.get("ok", false)):
+		_code_status("تعذر إضافة الديك إلى الديكات المستوردة", true)
+		return
+	if code != "":
+		_set_deck_code(deck_name, code)
+	SaveData.save()
+	_autosave_deck()
+	_close_code_dialog()
+	if warning != "":
+		_open_import_picker("تم حفظ الديك بدون كود — " + warning, "")
+	elif code == "":
+		_open_import_picker("تم حفظ الديك:", deck_name)
+	else:
+		_open_import_picker("تم حفظ الديك، كوده:", code)
+
+
+## Codigos ya publicados por nombre de dike: {nombre: codigo}.
+func _deck_codes() -> Dictionary:
+	return SaveData.data.get_or_add("deck_codes", {})
+
+
+func _set_deck_code(deck_name: String, code: String) -> void:
+	_deck_codes()[deck_name] = code
+
+
+func _publish_error_text(err: String) -> String:
+	if err == "code_taken":
+		return "هذا الكود موجود بالفعل، استخدم كود آخر"
+	if err == "invalid_code":
+		return "الكود غير صالح: استخدم 4 إلى 12 حرفاً أو رقماً"
+	if err == "invalid_deck":
+		return "هذا الديك لا يمكن مشاركته"
+	return "يجب الاتصال بالانترنت"
+
+
+## Poner un codigo a un dike importado que no lo tiene. Si falla, el dike queda como estaba.
+func _open_add_code_dialog(deck_name: String) -> void:
+	var d: CanvasLayer = preload("res://scenes/deck_editor/deck_code_dialog.gd").new()
+	d.setup("add")
+	_code_deck_name = deck_name
+	_modal = d
+	d.cancelled.connect(func() -> void:
+		_modal = null
+		Audio.play_sfx("%s/voice/internal/return.wav" % game))
+	d.submitted.connect(_add_code_to_deck)
+	add_child(d)
+	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
+
+
+func _add_code_to_deck(_unused: String, code: String) -> void:
+	var deck_name := _code_deck_name
+	var path := _decks_dir().path_join(deck_name + ".ydc")
+	var deck := Ydc.load(path)
+	if deck.is_empty():
+		_code_status("تعذر قراءة ملف الديك", true)
+		return
+	var dlg = _modal
+	if dlg != null and is_instance_valid(dlg) and dlg.has_method("set_status"):
+		dlg.set_status("جارٍ حفظ الكود على الخادم…", false)
+		if dlg.has_method("set_busy"):
+			dlg.set_busy(true)
+	var res: Dictionary = await Online.publish_deck_code(code, deck_name, DeckCodeLib.payload(deck))
+	if not bool(res.get("ok", false)):
+		_code_status(_publish_error_text(str(res.get("error", ""))), true)
+		return
+	_set_deck_code(deck_name, code)
+	SaveData.save()
+	_close_code_dialog()
+	_open_import_picker("تم إضافة الكود للديك:", code)
+
+
+## Entrada por codigo: se valida cada id contra el paquete instalado ANTES de escribir el .ydc.
+## Un id ausente se nombra y no se importa nada.
+##
+## Todo fallo empieza por la misma frase ("فشل استرداد الكود") y sigue con el motivo, para que
+## pulsar استرداد nunca sea a ciegas: el jugador distingue su propio tecleo de un fallo del
+## servidor, y de un dike que no se puede traer entero.
+func _recover_failure_text(reason: String) -> String:
+	return "فشل استرداد الكود: " + reason
+
+
+func _recover_deck_by_code(_deck_name: String, code: String) -> void:
+	var dlg = _modal
+	if dlg != null and is_instance_valid(dlg) and dlg.has_method("set_status"):
+		dlg.set_status("جارٍ البحث عن الكود…", false)
+		if dlg.has_method("set_busy"):
+			dlg.set_busy(true)
+	var res: Dictionary = await Online.fetch_deck_code(code)
+	if not bool(res.get("ok", false)):
+		var err := str(res.get("error", ""))
+		if err == "code_not_found":
+			_code_status(_recover_failure_text("لا يوجد ديك بهذا الكود.\nتأكد من كتابته كما وصلك."), true)
+		elif err == "invalid_code":
+			_code_status(_recover_failure_text("الخادم لم يقبل شكل الكود.\nالكود من %d إلى %d حرفاً أو رقماً" % [DeckCodeLib.CODE_MIN, DeckCodeLib.CODE_MAX]), true)
+		elif err == "network_error":
+			_code_status(_recover_failure_text("لا اتصال بالخادم.\nهذه مشكلة اتصال وليست خطأ في الكود. تحقق من الإنترنت وحاول مرة أخرى."), true)
+		else:
+			_code_status(_recover_failure_text("لم يأتِ رد من الخادم.\nهذه مشكلة في الخادم وليست خطأ في الكود. حاول مرة أخرى بعد قليل."), true)
+		return
+	var report: Dictionary = DeckCodeLib.deck_from_json_report(res.get("deck", null))
+	var deck: Dictionary = report.get("deck", {})
+	if deck.is_empty():
+		var why := str(report.get("error", ""))
+		_code_status(_recover_failure_text(why if why != "" else "هذا الكود لا يحتوي ديكاً صالحاً."), true)
+		return
+	var tables = _deck_tables()
+	if tables == null:
+		_code_status(_recover_failure_text("تعذر قراءة بطاقات اللعبة."), true)
+		return
+	var bad: Array = DeckCodeLib.unresolved_ids(deck, tables)
+	if not bad.is_empty():
+		_code_status(_recover_failure_text("هذا الديك فيه بطاقات غير موجودة في نسختك: %s" % DeckCodeLib.describe(bad)), true)
+		return
+	# Resolver no basta: el importador tira en silencio lo que no se puede jugar, y el jugador
+	# se queda con un dike al que le faltan cartas sin que nadie se lo diga.
+	var unplayable: Array = DeckCodeLib.unplayable_ids(deck, Callable(SaveData, "is_playable_card"))
+	if not unplayable.is_empty():
+		_code_status(_recover_failure_text("هذا الديك فيه بطاقات لا يمكن لعبها في نسختك: %s" % DeckCodeLib.describe(unplayable)), true)
+		return
+	var deck_name := _unique_deck_name(str(res.get("name", "")))
+	var path := _decks_dir().path_join(deck_name + ".ydc")
+	if not Ydc.save(path, deck, SaveData.deck_file_header(true)):
+		_code_status(_recover_failure_text("تعذر حفظ ملف الديك."), true)
+		return
+	var imported: Dictionary = _import_ydc(path, deck_name, true, false)
+	if not bool(imported.get("ok", false)):
+		_code_status(_recover_failure_text("تعذر إضافة الديك إلى الديكات المستوردة."), true)
+		return
+	SaveData.save()
+	_close_code_dialog()
+	_open_import_picker("تم استرداد الديك بالكود:", code)
+
+
+## Borrar dikes importados: se van el archivo y sus datos, y el aviso dice cuantos se fueron.
+## El dike activo del juego no se toca: borrar de la lista no es perder la partida en curso.
+func _delete_imported_decks(names: PackedStringArray) -> void:
+	var removed := 0
+	for n: String in names:
+		if SaveData.delete_imported_deck(n, true):
+			removed += 1
+	SaveData.save()
+	var total := names.size()
+	var notice := ""
+	if removed == total:
+		notice = "تم حذف الديك" if total == 1 else "تم حذف %s" % ImportPickerLib.count_text(total)
+	elif removed == 0:
+		notice = "تعذر حذف الديك" if total == 1 else "تعذر حذف %s" % ImportPickerLib.count_text(total)
+	else:
+		notice = "تم حذف %s وتعذر حذف الباقي" % ImportPickerLib.count_text(removed)
+	_open_import_picker(notice, "", true)
 
 
 func _open_file_dialog(mode: String) -> void:
@@ -3089,12 +3588,17 @@ func _import_external_many(paths: PackedStringArray) -> void:
 		return
 	var decks: Array = []
 	for path: String in paths:
-		var res := SaveData.import_ydc_to_all_games(path)
+		var res := _import_ydc(path, "", false, false)
 		if not bool(res.get("ok", false)):
-			_import_error(0x1029, "dlg_ok_ok_derr")
+			if str(res.get("error", "")) == "deck_refused":
+				_message("warning", "dlg_ok_ok_derr", Vector2(-1, -1), PackedStringArray([_import_refusal_text(res)]))
+			else:
+				_import_error(0x1029, "dlg_ok_ok_derr")
 			return
 		decks.append(res["deck"])
-		if not _deck_files().has(str(res.get("name", ""))):
+		# Se comprueba el archivo en disco: la lista de mazos importados oculta las copias de mazos
+		# preparados, asi que un archivo importado con ese nombre no apareceria en ella.
+		if not FileAccess.file_exists(_decks_dir().path_join(str(res.get("name", "")) + ".ydc")):
 			_import_error(0x1029, "dlg_ok_ok_derr")
 			return
 	if decks.is_empty():
@@ -3182,18 +3686,38 @@ func _import(name: String) -> void:
 	var head := Ydc.header(path)
 	var expected := SaveData.deck_file_header()
 	if head.size() != 8 or not Ydc.header_matches(head, expected):
-		var cross := SaveData.import_ydc_to_all_games(path, name)
+		var cross := _import_ydc(path, name, false, false)
 		if bool(cross.get("ok", false)):
 			_accept_import(cross["deck"])
 			return
 	var cleaned: Dictionary = preload("res://core/native_deck_import.gd").filter(deck, game, SaveData.data.collection, _copy_limit, COPY_VARIANTS, CardDB.by_id)
 	if not cleaned.removed.is_empty():
-		var cross := SaveData.import_ydc_to_all_games(path, name)
+		var cross := _import_ydc(path, name, false, false)
 		if bool(cross.get("ok", false)):
 			_accept_import(cross["deck"])
 			return
-	SaveData.import_ydc_to_all_games(path, name)
+	_import_ydc(path, name, false, false)
 	_accept_import(cleaned.deck)
+
+## Texto de un import rechazado porque el dike trae cartas que esta version no tiene o no puede
+## jugar. Se dicen los ids: el dike no entra a medias, y el jugador sabe que le sobra.
+func _import_refusal_text(res: Dictionary) -> String:
+	var lines := PackedStringArray(["لم يتم الاستيراد:"])
+	var unknown: Array = res.get("unknown", [])
+	if not unknown.is_empty():
+		lines.append("بطاقات غير موجودة في نسختك (كود تالف): %s" % DeckCodeLib.describe(unknown))
+	var unplayable: Array = res.get("unplayable", [])
+	if not unplayable.is_empty():
+		lines.append("بطاقات موجودة لكن نسختك لا تستطيع لعبها: %s" % DeckCodeLib.describe(unplayable))
+	var overflow: Dictionary = res.get("overflow", {})
+	for zone: String in ["main", "fusion", "side"]:
+		if not overflow.has(zone):
+			continue
+		var part: Dictionary = overflow[zone]
+		var zone_name: String = {"main": "الديك الرئيسي", "fusion": "ديك الدمج", "side": "الديك الجانبي"}[zone]
+		lines.append("%s فيه %d بطاقة والحد %d" % [zone_name, int(part.get("cards", 0)), int(part.get("cap", 0))])
+	return "\n".join(lines)
+
 
 func _import_error(message_id: int, ok_script: String) -> void:
 	var labels: Variant = Assets.dialog_texts()
@@ -3525,7 +4049,8 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 	if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		if event.pressed and not _swap:
 			var step := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
-			if _button_at(event.position) == "filter_label":
+			var pointed := _button_at(event.position)
+			if pointed == "filter_label" or _over_filter_button_column(event.position):
 				_set_filter(FILTERS[wrapi(FILTERS.find(_filter) + step, 0, FILTERS.size())])
 			else:
 				_trunk_scroll = clampi(_trunk_scroll + step, 0, maxi(0, _view.size() - TRUNK_ROWS))
@@ -3629,6 +4154,19 @@ func _move_deck_zone(step: int) -> void:
 		if not _deck[z].is_empty():
 			_deck_cursor = {"zone": z, "index": 0}
 			return
+
+
+func _over_filter_button_column(pos: Vector2) -> bool:
+	var buttons := _buttons()
+	var column := Rect2()
+	var found := false
+	for name in FILTER_BUTTONS:
+		if not buttons.has(name):
+			continue
+		var rect: Rect2 = buttons[name]["rect"]
+		column = rect if not found else column.merge(rect)
+		found = true
+	return found and column.has_point(pos)
 
 
 func _button_at(pos: Vector2) -> String:

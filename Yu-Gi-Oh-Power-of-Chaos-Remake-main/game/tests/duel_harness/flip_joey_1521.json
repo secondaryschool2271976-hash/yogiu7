@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 1521 Tornado Bird: 2 Spell/Traps return to hand",
+   "hand": [
+    [
+     37,
+     2971,
+     2859
+    ],
+    [
+     1521
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37
+    },
+    {
+     "p": 1,
+     "card": 1521,
+     "down": true
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.field.6": 0
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2971
+    },
+    {
+     "p": 0,
+     "card": 2859
+    }
+   ]
+  },
+  {
+   "name": "CONTROL 1521: expects the Spell/Trap to stay (must fail)",
+   "hand": [
+    [
+     37,
+     2971,
+     2859
+    ],
+    [
+     1521
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37
+    },
+    {
+     "p": 1,
+     "card": 1521,
+     "down": true
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.5": 2971
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2971
+    },
+    {
+     "p": 0,
+     "card": 2859
+    }
+   ],
+   "expect_fail": true
+  }
+ ]
+}

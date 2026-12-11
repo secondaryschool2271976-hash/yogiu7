@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "E1 Skyscraper 2 - Hero City (2646): the GY holds two Elemental HEROes destroyed by battle (2555 Avian 1000, 2566 Sparkman 1600) and the screen is blocked at resolution, so the list cannot open. The player names a row and THAT card must be the one Special Summoned - the scoring pick would take Sparkman 2566, the highest ATK.",
+   "note": "Row 0 is declared; the GY row order is measured here, not assumed. bd_gy marks both cards as destroyed by battle, which is the condition the card reads.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     2566
+    ],
+    []
+   ],
+   "bd_gy": [
+    [
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2646,
+      "zone": 10,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "st",
+    "z": 10,
+    "kind": "activate",
+    "list_picks": [
+     0
+    ],
+    "block_screen": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:2566": true,
+    "p0.grave.has:2555": false
+   }
+  }
+ ]
+}

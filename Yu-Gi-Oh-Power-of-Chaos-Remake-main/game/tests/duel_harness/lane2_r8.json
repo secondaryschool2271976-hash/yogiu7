@@ -1,0 +1,335 @@
+{
+ "scenarios": [
+  {
+   "name": "2953 Meteorain: grants piercing this turn",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2953,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2953,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.pflag.piercing_turn": 1
+   }
+  },
+  {
+   "name": "2953 Meteorain: CONTROL: no piercing flag (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2953,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2953,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.pflag.piercing_turn": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3007 Altar for Tribute: tributes a monster and heals its ATK",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3007,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3007,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 10400
+   }
+  },
+  {
+   "name": "3007 Altar for Tribute: CONTROL: no LP gained (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3007,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3007,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3024 Interdimensional Matter Transporter: banishes its own monster until the End Phase",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3024,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3024,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.banish.has:34": true
+   }
+  },
+  {
+   "name": "3024 Interdimensional Matter Transporter: CONTROL: monster stays (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3024,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3024,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 34
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3037 Final Attack Orders: turns every face-up monster to Attack Position",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3037,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3037,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atkpos.0": true
+   }
+  },
+  {
+   "name": "3037 Final Attack Orders: CONTROL: stays in Defense (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3037,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3037,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atkpos.0": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3067 Ray of Hope: returns 2 LIGHT monsters from the GY to the Deck",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3067,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2000,
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3067,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "3067 Ray of Hope: CONTROL: they stay in the GY (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3067,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2000,
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3067,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.count": 2
+   },
+   "expect_fail": true
+  }
+ ]
+}

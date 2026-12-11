@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7r_3507_spellcaster_twin",
+   "hand": [
+    [
+     2654,
+     2523,
+     2524,
+     2541
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3507
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2550,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3507": true,
+    "p0.hand.has:2654": true,
+    "p0.hand.has:2523": true,
+    "p0.hand.has:2524": true,
+    "p0.hand.has:2541": true
+   }
+  },
+  {
+   "name": "leg7r_3508_warrior_twin",
+   "hand": [
+    [
+     2654,
+     2541,
+     2550,
+     2523
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3508": true,
+    "p0.hand.has:2654": true,
+    "p0.hand.has:2541": true,
+    "p0.hand.has:2550": true,
+    "p0.hand.has:2523": true
+   }
+  },
+  {
+   "name": "leg7r_3510_warrior_twin",
+   "hand": [
+    [
+     2654,
+     2541,
+     2550,
+     2523
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3510
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3510": true,
+    "p0.hand.has:2654": true,
+    "p0.hand.has:2541": true,
+    "p0.hand.has:2550": true,
+    "p0.hand.has:2523": true
+   }
+  }
+ ]
+}

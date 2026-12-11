@@ -1,0 +1,175 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "582 Weather Report FLIP: the opponent's face-up Swords of Revealing Light (347) is destroyed",
+   "field": [
+    [
+     {
+      "card": 582,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 347,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.field.5": 0,
+    "p1.grave.has:347": true
+   },
+   "note": "first cell for 582 in the corpus. The printed text also has a battle-phase rider; that clause is not measured here."
+  },
+  {
+   "name": "CONTROL 582: the same board claims the Swords stayed on the field (must fail)",
+   "field": [
+    [
+     {
+      "card": 582,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 347,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p1.field.5": 347
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1330 Bite Shoes FLIP: the one face-up monster (37) switches to Defense Position",
+   "field": [
+    [
+     {
+      "card": 1330,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.atkpos.0": false
+   },
+   "note": "RED before the fix on 6def337b (the card flipped up and 37 kept Attack Position: no prompt, no guard, so the effect did nothing) and GREEN with the fix, which adds a 1330 case to CustomEffectsMonsters1.on_summon_or_flip: pick 1 face-up monster on the field and flip its battle position. The card's text (translations/arabic-cards.json, id 1330, Bite Shoes) is FLIP: change the battle position of 1 face-up monster on the field. No control: with nothing changing before the fix, an inverted claim about 37 staying put could not fail and the harness would report CONTROL BROKEN, which is the same finding counted twice. The probe cell below is the two-target board that ruled out a picker."
+  },
+  {
+   "name": "PROBE 1330 with two face-up targets: the engine opens no picker and changes no position",
+   "record_only": true,
+   "record_reason": "record-only probe for the cell above: Bite Shoes flipped with two face-up monsters on the opponent's side (37 attack, 73 attack). It prints the board and asks nothing; if a picker existed it would show here. No verdict is claimed.",
+   "field": [
+    [
+     {
+      "card": 1330,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 73,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 60
+   }
+  },
+  {
+   "name": "1116 Spear Cretin: flipped by battle and sent to the graveyard - both players should special summon from their graveyards",
+   "field": [
+    [
+     {
+      "card": 1116,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     73
+    ],
+    [
+     81
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 37,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.grave.has:1116": true,
+    "p1.grave.has:81": false,
+    "p0.grave.has:73": false
+   },
+   "note": "RED on build-100 at 71dd4b4b, classification PRODUCT DEFECT. Spear Cretin flips, is sent to the graveyard by the battle, and the opponent's half of the effect runs: p1's 81 leaves the graveyard and stands on p1's field zone 1. The flipper's half does not: p0's 73 stays in the graveyard with 1116 and p0's field stays empty. Every question the engine asks is answered here - list_picks [0] for the graveyard window and answers [1] for the position dialog whose keys include defense_face_down - with guards 0 and no PUMP GAP, so this is not an unanswered prompt. Two earlier cuts of this cell were red for cell shape (PROMPT LEFT OPEN, then a defaulted dialog); those are the reason the answers are declared.",
+   "list_picks": [
+    0
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

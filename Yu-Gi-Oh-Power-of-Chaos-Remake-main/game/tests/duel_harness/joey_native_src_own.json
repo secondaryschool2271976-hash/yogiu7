@@ -1,0 +1,60 @@
+{
+ "_note": "Joey native destroy, own-cause only: the joey_native_destroy act derives the cause controller from the same p it targets, so an OPPONENT cause cannot be expressed (needs a cause_p key from the harness lane). Proves the Joey native_src edit does not block own effects. Not an opponent-protection proof.",
+ "scenarios": [
+  {
+   "name": "JOEY own 335 (cause controller = victim's side) vs 2660 indest_opp_effect: destroyed (own effect is not blocked)",
+   "hand": [
+    [
+     2660
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 2660,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "JOEY CONTROL (expect_fail): same, expecting 2660 survives",
+   "hand": [
+    [
+     2660
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 2660,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335
+   },
+   "expect": {
+    "p0.field.0": 2660
+   },
+   "expect_fail": true
+  }
+ ]
+}

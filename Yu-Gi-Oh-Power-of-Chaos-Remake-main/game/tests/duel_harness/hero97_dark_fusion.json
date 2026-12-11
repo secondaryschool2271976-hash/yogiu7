@@ -1,0 +1,110 @@
+{
+ "_note": "3700 Dark Fusion. Text: 'Fusion Summon 1 Fiend Fusion Monster from your Extra Deck, using monsters from your hand or field as Fusion Material. Your opponent cannot target it with card effects this turn.' Target 3653 Evil HERO Inferno Wing = Avian (2555) + Burstinatrix (2557), race Fiend in this tree's numbering (3). Cell 1 splits the materials, Avian in the hand and Burstinatrix on the field, which is the 'hand or field' clause. Cell 2 is the resolution: both materials go to the GY and the Fusion lands. Cell 3 is the exclusion that separates this card from Dark Calling (3699): the same materials in the GRAVEYARD must not make it offered.",
+ "scenarios": [
+  {
+   "name": "3700 Dark Fusion OFFERED: Inferno Wing in the Extra Deck, Avian in hand and Burstinatrix on the field",
+   "hand": [
+    [
+     3700,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3653
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3700,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "3700 Dark Fusion EFFECT: the field Burstinatrix and the hand Avian go to the GY and Inferno Wing (3653) lands",
+   "hand": [
+    [
+     3700,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3653
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3700,
+      "loc": "hand",
+      "resolve": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3653,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:2557": true
+   }
+  },
+  {
+   "name": "3700 NEGATIVE: the materials are in the GRAVEYARD, which Dark Fusion may not use, so it is not offered",
+   "hand": [
+    [
+     3700
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3653
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3700,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

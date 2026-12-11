@@ -1,0 +1,291 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 301 Sword of Dark Destruction on 5 (1300/1400) -> 1700/1200",
+   "hand": [
+    [
+     301
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 301,
+    "steps": [
+     {
+      "op": "set",
+      "card": 301
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700,
+    "p0.def.0": 1200,
+    "p0.field.5": 301
+   },
+   "note": "Printed text: A DARK monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points."
+  },
+  {
+   "name": "S1 EQ 302 Dark Energy on 5 (1300/1400) -> 1600/1700",
+   "hand": [
+    [
+     302
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 302,
+    "steps": [
+     {
+      "op": "set",
+      "card": 302
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1600,
+    "p0.def.0": 1700,
+    "p0.field.5": 302
+   },
+   "note": "Printed text: A Fiend-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 303 Axe of Despair on 40 (1400/1200) -> 2400/1200",
+   "hand": [
+    [
+     303
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 303,
+    "steps": [
+     {
+      "op": "set",
+      "card": 303
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2400,
+    "p0.def.0": 1200,
+    "p0.field.5": 303
+   },
+   "note": "Printed text: A monster equipped with this card increases its ATK by 1000 points. When this card is sent from the field to the Graveyard, you ca"
+  },
+  {
+   "name": "S1 EQ 304 Laser Cannon Armor on 48 (1200/1500) -> 1500/1800",
+   "hand": [
+    [
+     304
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 48,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 304,
+    "steps": [
+     {
+      "op": "set",
+      "card": 304
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1800,
+    "p0.field.5": 304
+   },
+   "note": "Printed text: An Insect-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 305 Insect Armor with Laser Cannon on 48 (1200/1500) -> 1900/1500",
+   "hand": [
+    [
+     305
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 48,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 305,
+    "steps": [
+     {
+      "op": "set",
+      "card": 305
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900,
+    "p0.def.0": 1500,
+    "p0.field.5": 305
+   },
+   "note": "Printed text: An Insect-Type monster equipped with this card increases its ATK by 700 points."
+  },
+  {
+   "name": "S1 CONTROL (must fail) S1 EQ 301 Sword of Dark Destruction on 5 (1300/1400) -> 1700/1200",
+   "hand": [
+    [
+     301
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 301,
+    "steps": [
+     {
+      "op": "set",
+      "card": 301
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "note": "Printed text: A DARK monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points.",
+   "expect_fail": true
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3175 CLAIM: Necroshade 3175 in the Graveyard lets Bladedge 3149 (Level 7) be Normal Summoned with no Tribute",
+   "note": "Board: 3149 in p0's hand, 3175 in p0's Graveyard, no monster on p0's field. The core_summon step drives the real Normal Summon through the core card-action handler f53a400, which is the path that consults CustomCardEffects.necroshade_free (duel_port_l.gd:1428) when the card's tribute requirement is above zero. Reading: 3149 lands on the field and 3175 stays in the Graveyard (consumed by a state flag, not removed). LIMIT: this cell is the Necroshade-enabled summon only; the no-Necroshade counterfactual needs a Tribute dialog, which this op does not answer.",
+   "hand": [
+    [
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3175
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "core_summon",
+      "card": 3149,
+      "p": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3149": true,
+    "p0.grave.has:3175": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "scenarios": [
+  {
+   "name": "core BTH 2521 vs Axe Raider 77, trap face down (c=1)",
+   "hand": [
+    [
+     77
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.banish.count": 1,
+    "p1.grave.count": 1
+   }
+  },
+  {
+   "name": "core POSITIVE ALREADY-WORKING Trap Hole 1002 vs Axe Raider 77, trap face down (c=1)",
+   "hand": [
+    [
+     77
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.count": 1,
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

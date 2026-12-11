@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "p_jst: 2780 Dragons Bead set from the hand by the press (Joey)",
+   "hand": [
+    [
+     2780
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p_jst",
+    "card": 2780,
+    "frames": 240,
+    "action": 4
+   },
+   "expect": {
+    "p0.field.5": 2780,
+    "p0.hand.has:2780": false
+   }
+  },
+  {
+   "name": "p_jst control: the same board seeded by jst with no press, so the expect is about the board",
+   "hand": [
+    [
+     2780
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2780
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.field.5": 2780,
+    "p0.hand.has:2780": false
+   }
+  },
+  {
+   "name": "p_jst negative control: the same board and the same expects with NO press - this cell must fail",
+   "hand": [
+    [
+     2780
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.field.5": 2780,
+    "p0.hand.has:2780": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

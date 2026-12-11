@@ -1,0 +1,232 @@
+{
+ "scenarios": [
+  {
+   "name": "CORE 2585 (mandatory cost, printed text): set monster not named, no declining Cancel offered, the two picks are a real player choice and the cost is paid",
+   "hand": [
+    [
+     2585,
+     2820
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "prompt_picks": [
+    "Face-down monster",
+    "Gravekeeper"
+   ],
+   "forbid_prompt_options": [
+    "Opticlops"
+   ],
+   "expect_prompt_options": [
+    "Gravekeeper"
+   ],
+   "expect_cancel_offered": false,
+   "expect": {
+    "p0.grave.has:2708": true,
+    "p0.grave.has:2820": true,
+    "p0.hand.has:2585": false
+   }
+  },
+  {
+   "name": "CORE CONTROL leak check can fail: monster face-up is named (must fail)",
+   "hand": [
+    [
+     2585,
+     2820
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "prompt_picks": [
+    "Opticlops",
+    "Gravekeeper"
+   ],
+   "forbid_prompt_options": [
+    "Opticlops"
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "CORE CONTROL expecting a Cancel on 2585 (must fail)",
+   "hand": [
+    [
+     2585,
+     2820
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "prompt_picks": [
+    "Face-down monster",
+    "Gravekeeper"
+   ],
+   "expect_cancel_offered": true,
+   "expect_fail": true
+  },
+  {
+   "name": "CORE 2509 (printed: optional effect) list offers a declining Cancel; Cancel destroys nothing",
+   "field": [
+    [
+     {
+      "card": 2509,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "forbid_prompt_options": [
+    "Bottomless",
+    "2521"
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 2511,
+    "p1.field.5": 2521
+   },
+   "prompt_cancel": true,
+   "expect_cancel_offered": true
+  },
+  {
+   "name": "CORE CONTROL expecting no Cancel on 2509 (must fail)",
+   "field": [
+    [
+     {
+      "card": 2509,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "forbid_prompt_options": [
+    "Bottomless",
+    "2521"
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 2511,
+    "p1.field.5": 2521
+   },
+   "prompt_cancel": true,
+   "expect_cancel_offered": false,
+   "expect_fail": true
+  }
+ ]
+}

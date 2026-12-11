@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "c3013_two_spells_sent_one_returned",
+   "hand": [
+    [
+     3013,
+     2984,
+     2904
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3016
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "z": -1
+   },
+   "expect": {
+    "p0.hand.count": 5,
+    "p0.grave.count": 2,
+    "p0.grave.has:3013": false
+   }
+  },
+  {
+   "name": "c3013_ctrl_one_spell_refused",
+   "hand": [
+    [
+     3013,
+     2984
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3016
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "z": -1
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.count": 1,
+    "p0.hand.has:3016": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "2668 Toon Cyber Dragon: special summonable with an opponent's monster and none of your own",
+   "hand": [
+    [
+     2668
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2668,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2668
+   }
+  },
+  {
+   "name": "CONTROL 2668: the same claim with a monster already on your field (must fail)",
+   "hand": [
+    [
+     2668
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2668,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect_fail": true,
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

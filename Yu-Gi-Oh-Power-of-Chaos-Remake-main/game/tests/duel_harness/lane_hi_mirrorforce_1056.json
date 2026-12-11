@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "LANE1 validate 1056 Mirror Force: CPU 81 attacks 3136 -> attack negated, 81 destroyed, LP untouched",
+   "allow_open_prompt": true,
+   "hand": [
+    [
+     1056
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1056,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1056
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1056
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "expect": {
+       "p1.field.0": 0,
+       "p0.lp": 8000,
+       "p0.field.0": 3136
+      }
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}

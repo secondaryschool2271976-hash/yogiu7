@@ -1,0 +1,14 @@
+{
+ "scenarios": [
+  {
+   "name": "2504 IMMORTAL PHOENIX: face up, End Phase sends it to the GY and Special Summons 2503 (its text says ignoring Summoning conditions)",
+   "hand": [[], []],
+   "grave": [[2503], []],
+   "field": [[{"card": 2504, "zone": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "phase": 2, "auto_answer": -1,
+           "steps": [{"op": "end_phase", "p": 0}]},
+   "expect": {"p0.field.0": 2503, "p0.grave.has:2504": true},
+   "note": "Does 0012's pile gate break a shipped card? 2504's text summons 2503 ignoring its Summoning conditions, and custom_effects_monsters_1.gd:2765-2770 calls special_summon_from_pile with ignore_conditions at its default false. 2503 is in SS_FORBIDDEN_IDS ('Cannot be Special Summoned'), so the gate refuses it there unless the gate or the call site honours the card text."
+  }
+ ]
+}

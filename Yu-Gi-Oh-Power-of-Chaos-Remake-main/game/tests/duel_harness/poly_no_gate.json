@@ -1,0 +1,5 @@
+{"scenarios": [
+{"name": "Poly-style fusion Red-Eyes in hand + Summoned Skull on field, NO Fusion Gate, NO Polymerization: the pile must offer nothing (0)", "hand": [[81], []], "field": [[{"card": 21, "zone": 0}], []], "fusion": [[2694], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 0}},
+{"name": "positive ALREADY-WORKING: same board with Fusion Gate 1547 in the field zone offers the Gate's 0x200", "hand": [[81], []], "field": [[{"card": 21, "zone": 0}, {"card": 1547, "zone": 10}], []], "fusion": [[2694], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 512}},
+{"name": "both materials in hand, NO Fusion Gate, NO Polymerization: the pile must offer nothing (0)", "hand": [[81, 21], []], "field": [[], []], "fusion": [[2694], []], "act": {"kind": "fmenu", "p": 0, "phase": 2}, "expect": {"p0.validated": 0}}
+]}

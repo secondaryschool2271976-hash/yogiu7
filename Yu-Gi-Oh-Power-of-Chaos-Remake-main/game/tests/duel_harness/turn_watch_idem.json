@@ -1,0 +1,26 @@
+{
+ "file": "turn_watch_idem.json",
+ "scenarios": [
+  {
+   "name": "turn_watch idempotency: the same key through net_send_flag and through the setter, in both orders, must converge",
+   "kind": "turn_watch",
+   "tw_turns": 4,
+   "tw_frames": 4000,
+   "tw_four_keys": false,
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "record_only": true,
+   "record_reason": "idempotency of the two flag write paths for one key: it prints what the peer holds after op 14 alone, after op 23 alone, and after each order of the pair, with the translated value as the reference. It declares no card-value claim.",
+   "note": "THE ORDER WAS THE RESULT AND IS NOW THE ASSERTION. Before the fix: net_send_flag-then-setter converged (2 -> 3) because the op-23 path repairs a key op 14 put there, and setter-then-net_send_flag went back to RAW (3 -> 2) because op 14 wrote unconditionally and landed last. With net_send_flag sending the name form, BOTH orders converge to the translated value, and this cell now fails if either order leaves the peer in the sender's numbering. The card in p0 zone 0 is kept so the same fixture can also run with tw_four_keys on.",
+   "tw_idem": true
+  }
+ ],
+ "_note": "The four-key half of the *_turn replication defect. Two engines in one process over LoopT peers, using the shipping op 13/14/23 codec: the flag semantics are exercised, the relay transport is not."
+}

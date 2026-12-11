@@ -1,0 +1,40 @@
+{
+"scenarios": [
+{
+"name": "JOEY 3181 Match: send Green from hand, add Yellow + Armed Dragon from Deck and Normal Summon the added Yellow (dialog answered; the board has one legal candidate per search, so no list window is claimed)",
+"hand": [
+[
+3181,
+2999
+],
+[]
+],
+"deck_top": [
+[
+3177,
+2508
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "hand",
+"kind": "activate",
+"ctx": {},
+"answers": [
+1
+]
+},
+"expect_can": true,
+"expect": {
+"p0.grave.has:2999": true,
+"p0.hand.has:3177": false,
+"p0.hand.has:2508": true,
+"p0.field.0": 3177
+},
+"needs_prompt": true,
+"clear_engine_dialog": true
+}
+]
+}

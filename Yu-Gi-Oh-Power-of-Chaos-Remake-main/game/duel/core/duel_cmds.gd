@@ -259,6 +259,9 @@ func f54c880(p: int, a: int, b: int, c: int) -> int:
 
 ## FUN_0054eed0: emite 0x72 con el id de la carta.
 func f54eed0(p: int, index: int, b: int) -> int:
+	if OS.get_environment("DIAG3224") != "":
+		var r72: int = f401a70(index)
+		print("DIAG3224 cmd72_issue p=%d raw_index=0x%x resolved_card=0x%x sentinel=%s" % [p, index, r72, str(r72 == 0xffff)])
 	issue((0x8000 if p != 0 else 0) | 0x72, f401a70(index), b, 0)
 	return 0
 
@@ -535,6 +538,29 @@ func f548e80() -> int:
 	return 0
 
 
+## Hand slot a placement command (0xc4 / 0xc5) takes its card from. The card is the one the command NAMES (cmd_a): when this machine's
+## own view of that hand slot holds another card (the rival's hand is not known here), the slot is resolved by the id that was sent,
+## first in the hand (any slot), else the named slot is rewritten to the sent card. Returns -1, and records the mismatch, when the id
+## is not a card or the slot is not in the hand: the caller must then abort the command instead of placing a card.
+func _cmd_hand_slot(p: int, hand_i: int, what: String) -> int:
+	var want := cmd_a() & 0xffff
+	var idx := f401ad0(want)
+	var n := m.u8(DuelMem.pl(p) + DuelMem.P_HAND_N)
+	var slot := 0xa11fb8 + p * PS + hand_i * 4
+	if idx == 0 or hand_i >= n:
+		mismatches.append("cmd %d op 0x%02x: %s: la carta %d (mano %d de %d) no se puede resolver; comando abortado" % [executed, cmd_op() & 0xfff, what, want, hand_i, n])
+		push_error("net command 0x%02x aborted: card id %d slot %d (hand %d) cannot be resolved" % [cmd_op() & 0xfff, want, hand_i, n])
+		return -1
+	if cards.id_of(m.u32(slot) & 0xfff) == want:
+		return slot
+	for i in n:
+		var s2 := 0xa11fb8 + p * PS + i * 4
+		if cards.id_of(m.u32(s2) & 0xfff) == want:
+			return s2
+	m.set_u32(slot, (m.u32(slot) & 0xfffff000) | idx)
+	return slot
+
+
 ## 0xc4 FUN_00405750: colocar o invocar un monstruo desde la mano.
 func f405750() -> int:
 	var p := cmd_player()
@@ -547,8 +573,10 @@ func f405750() -> int:
 		0:
 			next_step()
 		1:
-			var slot := 0xa11fb8 + p * PS + hand_i * 4
-			expect_card(cmd_a(), m.u32(slot), "mano[%d]" % hand_i)
+			var slot := _cmd_hand_slot(p, hand_i, "mano[%d]" % hand_i)
+			if slot < 0:
+				finish()
+				return 0
 			f541cb0(DuelMem.MOVING_CARD, slot)
 			m.set_u32(slot, m.u32(slot) & 0xfffff000)
 			present_card_motion(3, f401ad0(cmd_a()), animation_location(p, DuelMem.LOC_HAND, hand_i, bit8 << 1),
@@ -598,8 +626,10 @@ func f405950() -> int:
 			next_step()
 		1:
 			if not anim_busy():
-				var slot := 0xa11fb8 + p * PS + hand_i * 4
-				expect_card(cmd_a(), m.u32(slot), "mano[%d]" % hand_i)
+				var slot := _cmd_hand_slot(p, hand_i, "mano[%d]" % hand_i)
+				if slot < 0:
+					finish()
+					return 0
 				f541cb0(DuelMem.MOVING_CARD, slot)
 				m.set_u32(slot, m.u32(slot) & 0xfffff000)
 				# zona del campo (0-10): magia/trampa = 5 + z, magia de campo = 10

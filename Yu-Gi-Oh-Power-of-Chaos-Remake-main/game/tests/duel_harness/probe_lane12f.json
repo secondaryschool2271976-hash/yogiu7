@@ -1,0 +1,40 @@
+{"scenarios":[
+ {"name":"PROBE 2559 battle_end burn",
+  "field":[[{"card":2559,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "act":{"kind":"battle_end","p":0,"z":0,"dz":0,"def_destroyed":true},
+  "expect":{"p1.lp":6800}
+ },
+ {"name":"PROBE 3145 battle_end heal",
+  "field":[[{"card":3145,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "act":{"kind":"battle_end","p":0,"z":0,"dz":0,"def_destroyed":true},
+  "expect":{"p0.lp":9200}
+ },
+ {"name":"PROBE 2569 nuke after fusion",
+  "hand":[[1003,2555,2557],[]],
+  "fusion":[[2569],[]],
+  "field":[[],[{"card":81,"zone":0,"c":0},{"card":81,"zone":1,"c":0}]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "answers":[1],
+  "expect":{"p0.field.any:2569":true,"p1.grave.has:81":true}
+ },
+ {"name":"PROBE 2570 Wildheart survives a trap-sourced destroy",
+  "field":[[{"card":2570,"zone":0,"c":0}],[]],
+  "act":{"kind":"prot","p":0,"tp":0,"tz":0,"src":"trap"},
+  "expect":{"p0.field.0":2570,"p0.grave.has:2570":false}
+ },
+ {"name":"PROBE 2570 CONTROL: 2555 dies to the same trap-sourced destroy",
+  "field":[[{"card":2555,"zone":0,"c":0}],[]],
+  "act":{"kind":"prot","p":0,"tp":0,"tz":0,"src":"trap"},
+  "expect":{"p0.grave.has:2555":true}
+ },
+ {"name":"PROBE 2556 summon_post draw 2",
+  "clear_hand":0,
+  "summon_post":[[2556],[]],
+  "deck_top":[[2555,2557],[]],
+  "answers":[1],
+  "act":{"kind":"hold","frames":4},
+  "expect":{"p0.field.any:2556":true,"p0.hand.has:2555":true,"p0.hand.has:2557":true}
+ }
+]}

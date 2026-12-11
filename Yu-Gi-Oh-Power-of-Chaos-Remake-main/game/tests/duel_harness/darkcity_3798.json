@@ -1,0 +1,206 @@
+{
+  "note": "3270 Elemental HERO Ice Edge clause 2 and 3798 Dark City at Midnight clause 2: TARGETED REGISTRATION cells. Both cards had their effect code already written and could never reach it, because neither id was in its module's IDS array and handles() therefore answered false - the router skipped the card before can_activate was asked. Each card gets (a) a GATE cell that declares can:true and mismatches while the card is dark, (b) a CLAUSE cell that drives the effect and reads what it changed, and (c) a REFUSAL control that is green on both trees and that a gate which simply returned true would fail. The gate is the right instrument because it fails for the reason the card is dead, not for a reason a later reader has to reconstruct. Every run must be read for the tree it came from: the before-values in these cells were measured on the tree without these arms.",
+  "scenarios": [
+    {
+      "name": "3798 DARK CITY clause 2 GATE: activating the Field Spell records the turn, and the face-up ignition is then offered - can:true on both steps",
+      "note": "RED-BEFORE. Two steps and both are gate probes. Step 1 is the card's own activation from the hand (loc hand -> LOC_HAND, the loc duel_port_f.gd:1632 hands the resolver for a chain entry whose zone is 11): it must be legal, and its resolve is what writes the 'activated this turn' record, so it cannot be declared resolve:false. Step 2 is the face-up effect in the Field Zone (loc fspell -> LOC_FIELD_SPELL, zone 10), which is legal only once that record exists. Before the registration BOTH printed 'STEP can 3798 = false'. INSTRUMENT LIMIT, stated rather than papered over: this harness cannot place a hand-activated Field Spell into the Field Zone (its activate op calls can_activate and resolve directly and moves nothing), so the hand copy drives the activation path and the field copy is the card whose gate is read. The record the activation writes is the player's, which is what the printed condition is about. The top-level act.loc is vestigial for p16_steps; each step declares its own.",
+      "field": [
+        [
+          {
+            "card": 3798,
+            "zone": 10,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3798
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          3641,
+          2555
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3798,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "activate",
+            "card": 3798,
+            "loc": "hand",
+            "z": 0,
+            "can": true,
+            "frames": 90
+          },
+          {
+            "op": "activate",
+            "card": 3798,
+            "loc": "fspell",
+            "z": 10,
+            "can": true,
+            "resolve": false,
+            "frames": 60
+          }
+        ]
+      }
+    },
+    {
+      "name": "3798 DARK CITY clause 2 CLAUSE (monster half): the search adds the Destiny HERO monster from the Deck and leaves the decoy there",
+      "note": "Printed: 'add 1 Destiny HERO monster or 1 card that mentions a Destiny HERO monster by name from your Deck to your hand'. The Deck holds exactly one legal target (3641 Celestial) and one decoy (2555 Avian, a monster whose name is not a Destiny HERO), so the pick has one candidate and is taken without a window. The decoy read is what makes the search a predicate and not 'add the top card', and the deck read shows the card left the Deck rather than being copied.",
+      "field": [
+        [
+          {
+            "card": 3798,
+            "zone": 10,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3798
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          3641,
+          2555
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3798,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "activate",
+            "card": 3798,
+            "loc": "hand",
+            "z": 0,
+            "can": true,
+            "frames": 90
+          },
+          {
+            "op": "activate",
+            "card": 3798,
+            "loc": "fspell",
+            "z": 10,
+            "can": true,
+            "frames": 150
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:3641": true,
+        "p0.hand.has:2555": false,
+        "p0.deck.has:3641": false
+      }
+    },
+    {
+      "name": "3798 DARK CITY clause 2 CLAUSE (mentions half): the search also reaches 3797 Clock Tower Prison, the one card in this pool whose text names a Destiny HERO",
+      "note": "The second half of the printed clause. MEASURED 2026-12-10 over the 891 rows of extra_cards.json: looking for every printed 'Destiny HERO - ...' name inside every English description returns exactly two cards, 3687 (an Extra Deck Fusion, unsearchable from the Deck) and 3797 Clock Tower Prison, whose text Special Summons 'Destiny HERO - Dreadmaster' by name. Without this cell the mentions half would be a claim about a table nobody read.",
+      "field": [
+        [
+          {
+            "card": 3798,
+            "zone": 10,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3798
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          3797,
+          2555
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3798,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "activate",
+            "card": 3798,
+            "loc": "hand",
+            "z": 0,
+            "can": true,
+            "frames": 90
+          },
+          {
+            "op": "activate",
+            "card": 3798,
+            "loc": "fspell",
+            "z": 10,
+            "can": true,
+            "frames": 150
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:3797": true,
+        "p0.hand.has:2555": false
+      }
+    },
+    {
+      "name": "3798 REFUSAL CONTROL: a face-up Dark City that was NOT activated this turn is not offered - can:false",
+      "note": "GREEN on both trees, and it is the control that makes the GATE cell's second step mean something: a gate that returned true for any face-up Field Spell would fail here. The Deck holds the same legal target, so the refusal cannot be explained by an empty Deck, and no activation step runs, so the record the printed clause asks for is genuinely absent.",
+      "field": [
+        [
+          {
+            "card": 3798,
+            "zone": 10,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          3641,
+          2555
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3798,
+        "loc": "field",
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "activate",
+            "card": 3798,
+            "loc": "fspell",
+            "z": 10,
+            "can": false,
+            "resolve": false,
+            "frames": 60
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "3703 REAL Normal Summon through the engine: does the summon hook reach the handler?",
+   "note": "The question this answers is not about the card, it is about every cell in this lane that uses the harness op summon_trigger. The harness says (duel_harness.gd:7251) that summon_trigger fires on_summon_or_flip and does NOT put a card on the field, and that a real Normal Summon is core_hand_action action 0. So: normal summon 3703 for the human side through the engine's own card-action handler, declare the two prompts (effect, then the direction where the target takes this card's Level), and read the board. If 3638's Level becomes 1 and can_attack reads false, the hook IS reached on a real summon and the handler runs there, which is what makes the summon_trigger cells meaningful. If the summon lands and the Level does not move, then those cells prove the handler GIVEN a synthetic trigger and nothing about the engine path. DISPLAY MODE: xvfb (X11).",
+   "field": [
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3703
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3703,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1,
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3703,
+    "p0.level.1": 1,
+    "p0.canatk.1": false
+   }
+  }
+ ]
+}

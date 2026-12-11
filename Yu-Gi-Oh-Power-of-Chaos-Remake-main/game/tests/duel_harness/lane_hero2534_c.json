@@ -1,0 +1,199 @@
+{
+ "_lane": "hero 25-34, lane file C: the two field ignitions - 3265 Divine Neos (banish 1 Neos/Neo Space/Neo-Spacian/HERO from the GY: +500 ATK) and 3205 Wild Wingman (discard 1: destroy 1 Spell/Trap on the field).",
+ "scenarios": [
+  {
+   "name": "3265 Divine Neos: the ignition banishes 2555 Avian from the GY and the card gains 500 (2500 -> 3000); the other monster on the field (2554, 3000) is untouched",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3265,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3265,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.banish.has:2555": true,
+    "p0.atk.0": 3000,
+    "p0.atk.1": 3000
+   },
+   "note": "Delta keys: the GY loses 2555 into the banished pile and Divine Neos moves 2500 -> 3000. The second ATK is the scope read: the +500 is on this card, not a field-wide boost."
+  },
+  {
+   "name": "3265 GATE: with only a non-Neos monster in the GY (2554) the ignition is not offered - can_activate is false",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3265,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3265,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:2554": true
+   },
+   "note": "The cost predicate is _is_neos_name over the GY. This cell reads the gate, not a delta; if the instrument marks it UNMEASURED that is the gate's shape and not a card finding.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "3205 Wild Wingman: discard Sacred Phoenix (2630) and destroy the opponent's set Trap Hole (1002) in the S/T row",
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3205,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 220
+   },
+   "prompt_pick": "Sacred Phoenix of Nephthys",
+   "prompt_picks": [
+    "Sacred Phoenix of Nephthys"
+   ],
+   "expect": {
+    "p0.grave.has:2630": true,
+    "p1.field.5": 0,
+    "p0.field.0": 3205
+   },
+   "note": "Delta keys: the discarded card lands in the GY and the opponent's zone 5 empties. The card itself stays on the field, which is the 'discard a card' cost and not 'tribute this card'."
+  },
+  {
+   "name": "3205 RED CONTROL: the same two picks on the same board, claiming the Trap Hole survived - must fail",
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3205,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 220
+   },
+   "prompt_pick": "Sacred Phoenix of Nephthys",
+   "prompt_picks": [
+    "Sacred Phoenix of Nephthys"
+   ],
+   "expect_fail": true,
+   "expect": {
+    "p1.field.5": 1002
+   },
+   "note": "The control for cell 3: if the destruction were a no-op this cell would pass, so a red here is what makes cell 3's empty zone a measurement."
+  },
+  {
+   "name": "3205 GATE: with no Spell/Trap anywhere on the field the ignition is not offered - can_activate is false",
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3205,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:2630": true
+   },
+   "note": "The gate is 'a hand card AND a face-up S/T zone'. This is the S/T half; the hand half is covered by the discard in cell 3.",
+   "allow_static_expect": true
+  }
+ ]
+}

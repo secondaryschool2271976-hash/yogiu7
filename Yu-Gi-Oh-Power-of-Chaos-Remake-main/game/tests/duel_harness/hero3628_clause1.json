@@ -1,0 +1,152 @@
+{
+ "file": "hero3628_clause1.json",
+ "scenarios": [
+  {
+   "name": "3628 clause 1: sent to the GY this turn, Monster Reborn has no legal target",
+   "note": "3628 starts on the field in p0 zone 0 and is sent to the GY through the engine route (send_gy z=0) this turn, so it is not in the turn-start Graveyard snapshot and the engine's own revive legality filter (f56b9e0) refuses it. The filter fires at RESOLUTION, so the Spell is still spent and nothing is summoned: hand 5 = 5 fillers + 1 declared - 1 Reborn played. DISPLAY MODE: xvfb (X11).",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3628,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 5,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3628 clause 1 control: in the GY since an earlier turn, Monster Reborn revives it",
+   "note": "Identical to the refusal cell except the turn advances (next_turn n=2: the engine counter starts at 0 and CustomDuelOps.turn_number clamps to maxi(1, counter), so a single bump still reads as turn 1 and no turn boundary is crossed), so 3628 is in the turn-start snapshot and is a legal target. Clause 2's optional draw is declined. DISPLAY MODE: xvfb (X11).",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3628,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "answers": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3628
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 2: a plain monster sent to the GY this turn is still a legal Monster Reborn target",
+   "note": "2555 Elemental HERO Avian is an unrestricted Normal Monster, so the clause that guards 3628 must not touch it: the target list contains it and the revival happens on the same turn it entered the Graveyard. This is the cell that fails if the gate forgets to check WHICH card it is looking at. HAND ARITHMETIC: 5 fillers + 1 declared = 6, the played Reborn leaves 5. DISPLAY MODE: xvfb (X11).",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555
+   }
+  }
+ ]
+}

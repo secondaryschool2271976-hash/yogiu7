@@ -1,0 +1,452 @@
+{
+ "scenarios": [
+  {
+   "name": "Goka: 3 Elemental HERO in your GY -> ATK 2200+300",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3660,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     2556,
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   }
+  },
+  {
+   "name": "Goka: 1 Elemental HERO in your GY -> ATK 2200+100 (per-card count, not presence)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3660,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   }
+  },
+  {
+   "name": "Goka: GY holds no HERO -> ATK stays 2200",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3660,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     81,
+     82,
+     83
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2200
+   }
+  },
+  {
+   "name": "Heroic Chance: Spartan 1600 doubles to 3200 and is marked cannot-attack-directly this turn",
+   "hand": [
+    [
+     3659
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3657,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3659,
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 3200,
+    "p0.zflag.0.cannot_direct_turn": 1
+   }
+  },
+  {
+   "name": "Heroic Chance: no face-up Heroic monster -> cannot activate",
+   "hand": [
+    [
+     3659
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3659,
+    "loc": "hand"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Inferno Wing: destroys Red-Eyes (2400/2000) -> burn 2400",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3653,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "def_destroyed": true
+   },
+   "expect": {
+    "p1.lp": 5600
+   }
+  },
+  {
+   "name": "Inferno Wing: nothing destroyed -> no burn",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3653,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "def_destroyed": false
+   },
+   "expect": {
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "Spartan: a second Heroic monster on the field -> +1600 during the opponent's attack",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3657,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3657,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 3200
+   }
+  },
+  {
+   "name": "Spartan: alone -> no boost",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3657,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   }
+  },
+  {
+   "name": "Adoration: opponent's Red-Eyes loses ATK and DEF equal to my Avian's ATK (1000)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3662,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p1.atk.0": 1400,
+    "p1.def.0": 1000
+   }
+  },
+  {
+   "name": "Adoration: my Bubbleman (ATK 800) -> the loss is 800, not a fixed number",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3662,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p1.atk.0": 1600,
+    "p1.def.0": 1200
+   }
+  },
+  {
+   "name": "Adoration: only a non-HERO monster beside it (Heroic Challenger - Spartan) -> cannot activate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3657,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3662,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Adoration: opponent controls no face-up monster -> cannot activate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3662,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Adoration row: its own ATK 2800 / DEF 2100 come through the card table",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2800,
+    "p0.def.0": 2100
+   }
+  }
+ ]
+}

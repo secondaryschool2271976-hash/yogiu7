@@ -1,0 +1,269 @@
+{
+ "scenarios": [
+  {
+   "name": "W1 3230 destroyed by an opponent's card effect -> may Special Summon 3231 Yubel - Terror Incarnate from the GY.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3231
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3230,
+    "loc": "field"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 3231,
+    "p0.grave.has:3230": true
+   }
+  },
+  {
+   "name": "W2 ALREADY-WORKING 3230 destroyed by its OWN End Phase clause (nothing to tribute): the summon clause excludes its own effect, so 3231 must NOT appear.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3231
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.grave.has:3230": true
+   }
+  },
+  {
+   "name": "W3 3231 Yubel - Terror Incarnate leaves the field by an opponent's card effect -> may Special Summon 3234 Yubel - The Ultimate Nightmare from the GY.",
+   "field": [
+    [
+     {
+      "card": 3231,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3234
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3231,
+    "loc": "field"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 3234,
+    "p0.grave.has:3231": true
+   }
+  },
+  {
+   "name": "W4 ALREADY-WORKING a plain monster (Avian 2555) destroyed by the same effect with 3234 in the GY -> nothing is summoned.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3234
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 2555,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "W5 3231 Yubel - Terror Incarnate in the HAND: 3230 destroyed by an opponent's card effect -> may Special Summon 3231 from the hand. The hand is the only copy, so no location pick is offered.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3231
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3230,
+    "loc": "field"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 3231,
+    "p0.grave.has:3230": true,
+    "p0.hand.has:3231": false
+   }
+  },
+  {
+   "name": "W6 3231 Yubel - Terror Incarnate in the DECK: 3230 destroyed by an opponent's card effect -> may Special Summon 3231 from the Deck, and the Deck loses that copy.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3231
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3230,
+    "loc": "field"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 3231,
+    "p0.grave.has:3230": true,
+    "p0.deck.has:3231": false,
+    "p0.deck.count": 35
+   }
+  },
+  {
+   "name": "W7 NEGATIVE 3230 destroyed by its OWN End Phase clause (nothing to tribute) with 3231 in the HAND -> the summon clause excludes its own effect, so the hand copy must NOT be summoned and stays in hand.",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3231
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.grave.has:3230": true,
+    "p0.hand.has:3231": true
+   }
+  },
+  {
+   "name": "W8 NEGATIVE a plain monster (Avian 2555) destroyed by the same effect with 3231 in the DECK -> nothing is summoned and the Deck copy stays where it is.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3231
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 2555,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2555": true,
+    "p0.deck.has:3231": true
+   }
+  }
+ ]
+}

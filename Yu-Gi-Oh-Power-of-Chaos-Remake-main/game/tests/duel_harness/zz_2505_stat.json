@@ -1,0 +1,193 @@
+{
+ "scenarios": [
+  {
+   "name": "2505 Holactie: three-god Tribute Summon at 8000 LP - face-up, 5000/5000, gods in own GY, opponent LP 0",
+   "hand": [
+    [
+     2505
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2500,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 2501,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 2502,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2505,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "dlg_answer": 0,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "holactie summon: the three-god tribute chain needs frames to resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2505,
+    "p0.up.0": true,
+    "p0.atk.0": 5000,
+    "p0.def.0": 5000,
+    "p0.grave.has:2500": true,
+    "p0.grave.has:2501": true,
+    "p0.grave.has:2502": true,
+    "p1.lp": 0
+   }
+  },
+  {
+   "name": "2505 Holactie: same summon at 3000 LP - 5000/5000 still, the printed stat does not follow LP",
+   "hand": [
+    [
+     2505
+    ],
+    []
+   ],
+   "lp": [
+    3000,
+    8000
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2500,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 2501,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 2502,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2505,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "dlg_answer": 0,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "holactie summon: the three-god tribute chain needs frames to resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2505,
+    "p0.up.0": true,
+    "p0.atk.0": 5000,
+    "p0.def.0": 5000,
+    "p1.lp": 0
+   }
+  },
+  {
+   "name": "2505 CONTROL: 81 in place of Ra - the summon does not happen, 2505 stays in hand, LP untouched",
+   "hand": [
+    [
+     2505
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2500,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 2501,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2505,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "dlg_answer": 0,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "holactie summon: the three-god tribute chain needs frames to resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2505": true,
+    "p1.lp": 8000,
+    "p0.grave.has:2500": false,
+    "p0.field.any:2505": false
+   },
+   "note": "Silent arm by design: every key here holds before the act, because the whole claim is that nothing changed. It is a control in the PAIR sense only - its sibling is cell 0, the 8000 LP summon. Proven to move by a mutant that gives the board its third god (zone 4: 81 -> 2502), which summons 2505 and turns this cell RED on all four keys (hand.has:2505 false, p1.lp 0, grave.has:2500 true, field.any:2505 true). UNMEASURED is the correct verdict when the summon is refused; allow_static_expect is deliberately NOT declared, because it would turn the unchanged value into a pass and let a broken refusal go green."
+  }
+ ]
+}

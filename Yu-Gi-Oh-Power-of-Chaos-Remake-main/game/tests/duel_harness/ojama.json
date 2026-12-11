@@ -1,0 +1,377 @@
+{
+ "scenarios": [
+  {
+   "name": "3095 Delta Hurricane: Green+Yellow+Black face-up -> destroys the opponent's cards",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3177,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3178,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green and Yellow -> cannot activate",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3177,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3179 Ojama King: the player picks 2 of the 3 zones, two zones are locked",
+   "field": [
+    [
+     {
+      "card": 3179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 3179,
+    "how": "special",
+    "kind": "direct_flip_body"
+   },
+   "expect": {
+    "p1.zlock.1": true,
+    "p1.zlock.3": true,
+    "p1.zlock.0": false,
+    "p1.zlock.2": false,
+    "p1.usable.1": false,
+    "p1.usable.3": false,
+    "p1.usable.2": true,
+    "p1.usable.4": true,
+    "p0.zlock.1": false,
+    "p0.dlgseen": 3
+   },
+   "list_picks": [
+    1,
+    2,
+    3
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "3179 Ojama King control: a zone that was not picked stays usable (must fail)",
+   "field": [
+    [
+     {
+      "card": 3179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 3179,
+    "how": "special",
+    "kind": "direct_flip_body"
+   },
+   "expect": {
+    "p1.usable.4": false
+   },
+   "expect_fail": true,
+   "list_picks": [
+    1,
+    2,
+    3
+   ],
+   "needs_prompt": true,
+   "note": "must fail: zone 4 is not in list_picks, so it stays usable and the opposite claim is false. Zone 4, not zone 2: a headless run auto-picks the first zones and locked 2, which made this control's check pass and the control broken. needs_prompt is declared because the pick window needs a display (xvfb), not headless."
+  },
+  {
+   "name": "3180 Ojama Knight: up to 2 zones (third pick not offered)",
+   "field": [
+    [
+     {
+      "card": 3180,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 3180,
+    "how": "special",
+    "kind": "direct_flip_body"
+   },
+   "expect": {
+    "p1.zlock.0": true,
+    "p1.zlock.2": true,
+    "p1.zlock.1": false,
+    "p1.zlock.3": false,
+    "p1.zlock.4": false,
+    "p0.dlgseen": 2
+   },
+   "list_picks": [
+    0,
+    1
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green -> cannot activate",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Yellow+Black -> cannot activate",
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3178,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Green+Black -> cannot activate",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3178,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Yellow -> cannot activate",
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3095 Delta Hurricane ALREADY-WORKING: only Black -> cannot activate",
+   "field": [
+    [
+     {
+      "card": 3178,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false
+  }
+ ]
+}

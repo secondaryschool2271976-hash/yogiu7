@@ -1,0 +1,127 @@
+{
+ "scenarios": [
+  {
+   "name": "3709 revived copy destroyed in battle: banished, not sent to the GY (route 3)",
+   "note": "The revive arms the rider (zone counter), then the copy is destroyed BY BATTLE with the attack op from 0007: p0's 3709 attacks p1's 2500 Obelisk (4000 ATK) and dies. Route 3 is f54cf50 -> 0x7a -> f4054b0 -> f544300, which never passes f4052b0, so this cell is red until the diversion is also placed at the write (duel_prims.gd f544300).",
+   "field": [
+    [
+     {
+      "card": 3709,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    [
+     1504
+    ]
+   ],
+   "auto_answer": -1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3709,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "z": 0
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1,
+       1
+      ]
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3709": true,
+    "p0.grave.has:3709": false
+   }
+  },
+  {
+   "name": "control for the banish-on-battle rider: a 3709 that was never revived dies in the same battle and goes to the GY",
+   "note": "Same board, same attacker, same defender, same steps minus the destroy+revive that arms the rider. If the banish were a property of battle destruction rather than of the revived copy, this cell would be red. Fixture note: the first version kept the revive cell's pump step with answers [1,1]; with no revive there is no prompt, so it printed PUMP GAP and the cell went red on a fixture fault while its two asserts had already passed (gy=[3709], banish=[]). The pump step is removed; nothing else changed.",
+   "field": [
+    [
+     {
+      "card": 3709,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    [
+     1504
+    ]
+   ],
+   "auto_answer": -1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3709,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3709": true,
+    "p0.banish.has:3709": false
+   }
+  }
+ ]
+}

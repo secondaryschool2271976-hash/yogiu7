@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "SUNRISE-3182 continuous PAIR (three attributes): Sunrise plus Avian WIND and Burstinatrix FIRE gives three different Attributes you control, so each gains 200 per Attribute - Sunrise 2500 -> 3100",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3182,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "allow_static_expect": true,
+   "act": {
+    "kind": "hold",
+    "frames": 60
+   },
+   "expect": {
+    "p0.atk.0": 3100
+   }
+  },
+  {
+   "name": "SUNRISE-3182 continuous PAIR (two attributes, SAME three monsters): Sunrise plus two WIND monsters is two different Attributes, so each gains 400 - Sunrise 2500 -> 2900. The 200 between this cell and the three-attribute cell is the clause counting ATTRIBUTES, not monsters",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3182,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "allow_static_expect": true,
+   "act": {
+    "kind": "hold",
+    "frames": 60
+   },
+   "expect": {
+    "p0.atk.0": 2900
+   }
+  }
+ ]
+}

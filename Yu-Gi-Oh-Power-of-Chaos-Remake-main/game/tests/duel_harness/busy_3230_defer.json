@@ -1,0 +1,28 @@
+{
+ "scenarios": [
+  {
+   "name": "3230 Yubel at the End Phase with a SYNTHETIC engine dialog armed before the tick (inject_dialog - NOT opened by the engine, and the trailer counts it): the question must be DEFERRED and then presented when the screen frees, so answering No destroys Yubel exactly as it does with no dialog up. This is the fixed behaviour asserted; the same board asserting that nothing happens is probe_ep_busy_dialog.json cell B, which is the defect",
+   "hand": [[], []],
+   "field": [[{"card": 3230, "zone": 0}, {"card": 2555, "zone": 1}], []],
+   "lp": [8000, 8000],
+   "first": 0,
+   "phase": 4,
+   "act": {"p": 0, "kind": "end_phase_tick", "turn_p": 0},
+   "inject_dialog": true,
+   "answers": [0, 0],
+   "allow_open_prompt": true,
+   "expect": {"p0.field.0": 0, "p0.field.1": 2555}
+  },
+  {
+   "name": "ALREADY-WORKING, the same board with NO dialog armed: the question opens and No destroys Yubel, so the cell above is about the busy dialog and not about Yubel failing to resolve",
+   "hand": [[], []],
+   "field": [[{"card": 3230, "zone": 0}, {"card": 2555, "zone": 1}], []],
+   "lp": [8000, 8000],
+   "first": 0,
+   "phase": 4,
+   "act": {"p": 0, "kind": "end_phase_tick", "turn_p": 0},
+   "answers": [0],
+   "expect": {"p0.field.0": 0, "p0.field.1": 2555}
+  }
+ ]
+}

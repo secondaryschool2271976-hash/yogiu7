@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "core dark factory 3143: exactly one Normal Monster in the GY - cannot activate",
+   "note": "The text asks for two Normal Monsters, so one eligible card is no legal activation. _factory_targets returns [] and can_activate is false. No state expect is declared here on purpose: the harness does not evaluate an expect block on the non-activation path (it stops after the can check), so a 'nothing moves' key would look like coverage and never run. The absence of an after-state line in the log is the evidence that nothing resolved.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "CONTROL dark factory 3143: one target is not activatable",
+   "note": "expect_fail on can_activate: if the card ever activated with a single eligible monster this would pass and the control would report broken.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect_fail": true
+  }
+ ]
+}

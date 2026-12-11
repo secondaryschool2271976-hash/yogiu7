@@ -1,0 +1,117 @@
+{
+ "scenarios": [
+  {
+   "name": "joey full 2833 richie",
+   "hand": [
+    [
+     2833
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2884,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2833,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "dlg_answer": 0,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "dezard_kills",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2833
+   }
+  },
+  {
+   "name": "joey full 2833 richie NEGATIVE control: Great Dezard has 1 kill, Richie not summoned, Dezard stays",
+   "hand": [
+    [
+     2833
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2884,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2833,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "dlg_answer": 0,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "dezard_kills",
+      "value": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2884,
+    "p0.hand.has:2833": true
+   }
+  }
+ ]
+}

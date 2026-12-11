@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "S3407-3P clause 3 second cost: send Ra - Immortal Phoenix (2504) from the Deck, keep 3407 on the field",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2504
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3407,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "answers": [
+    0,
+    1
+   ],
+   "expect": {
+    "p0.deck.has:2504": false,
+    "p0.grave.has:2501": true,
+    "p0.field.5": 3407,
+    "p0.field.any:2504": true
+   },
+   "note": "2504 leaves the Deck as the cost's second option; it reaches the GY and its own printed effect Special Summons it when Ra is sent from the field to the GY (2504 text: 'If The Winged Dragon of Ra is sent from the field to your GY while this card is in your GY: Special Summon this card'). So the measurable claim is that the Deck lost it, Ra went to the GY, and 3407 stayed face up."
+  },
+  {
+   "name": "S3407-3N clause 3: no Ra in the Monster Zone - the cost is still paid and nothing else moves",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3407,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:3407": true
+   }
+  }
+ ]
+}

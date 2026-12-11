@@ -1,0 +1,47 @@
+{
+ "_note": "SPOT CHECK, not a fix. 1249 Cyber Harpie: this card is treated as Harpie Lady. Uses the harness isnamed reader. Cell 2 is the control so a green cannot come from the reader always answering true. RESULT AT 544da468: cell 1 RED, cell 2 GREEN. THE SENTENCE THAT USED TO BE HERE WAS FALSE - it said \"the engine does not treat 1249 as Harpie Lady and 1249 stays in the audit list\". The isnamed reader asks CustomDuelOps.name_matches, the CUSTOM layer's single name reader, not the engine's own equality test: the engine pairs 1249 with 61 in f541c10 (duel_prims.gd, FUN_00541c10) and its own Harpie count already gives Harpie's Pet Dragon 2300 with Cyber Harpie on the field. So the red measured a missing arm in the custom reader, which is what it was: name_matches had no way to ask f541c10. RE-RUN AT bec28405 AFTER THAT ARM LANDED: cell 1 ok (reads true), cell 2 ok (reads false).",
+ "scenarios": [
+  {
+   "name": "1249 PROBE: Cyber Harpie on the field counts as named Harpie Lady",
+   "field": [
+    [
+     {
+      "card": 1249,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.isnamed.0.Harpie Lady": true
+   }
+  },
+  {
+   "name": "1249 CONTROL: Elemental HERO Avian does not count as named Harpie Lady",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.isnamed.0.Harpie Lady": false
+   }
+  }
+ ]
+}

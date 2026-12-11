@@ -1,0 +1,293 @@
+{
+ "_note": "Horus LV6 (2592): the Skill Drain withdrawal 9e4eb1f6 changed, and the LV6 -> LV8 upgrade. release/next 7a657b81, harness md5 3ea89229c7191a36c5c2b79b4a2b7d50, README data pack (card_id.bin md5 00129527721aa4f71e1d8e5e519029f9). Written 2026-12-09.",
+ "scenarios": [
+  {
+   "name": "HORUS-LV6-SD-A: with Skill Drain 2644 resolved, Change of Heart 1027 DOES take Horus LV6 2592 - the immunity the pass had granted is withdrawn",
+   "note": "This is the claim the 15:53 commit 9e4eb1f6 changed: it clears CONT_PASS_OWNED at the top of every monster zone and re-grants only what still holds, so a spell_immune granted while no Skill Drain was up cannot survive Skill Drain resolving. Sequence, both steps native: Skill Drain activated from p0's hand, then Change of Heart. RED before the fix: the flag the pass wrote before Drain was up was never withdrawn, native_spell_immune read it (custom_duel_ops.gd:6519) and refused the link.",
+   "hand": [
+    [
+     2644,
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2644,
+      "frames": 300
+     },
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2592,
+    "p1.field.0": 0,
+    "p0.grave.has:1027": true
+   }
+  },
+  {
+   "name": "HORUS-LV6-SD-A CONTROL: the same two steps with Royal Decree 1033 instead of Skill Drain leave 2592 where it is",
+   "note": "Control for the cell above: Royal Decree is a Continuous Trap that negates TRAP effects, not monster effects, so 2592 keeps its Spell immunity and the same Spell is refused. Identical hand shape, identical second step; only the first card changes. If this ever reads red the control switch is not being caused by Skill Drain.",
+   "hand": [
+    [
+     1033,
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1033,
+      "frames": 300
+     },
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p1.field.0": 2592,
+    "p0.field.0": 0,
+    "p0.grave.has:1027": true
+   }
+  },
+  {
+   "name": "HORUS-LV6-SD-B: a spell_immune left on the zone while Skill Drain 2644 is face-up is withdrawn by the enforce pass, so the Spell lands",
+   "note": "The withdrawal read on its own, for a board where the flag is already there (the exact state the bug produced). act.zflag seeds spell_immune on 2592 as the pre-fix pass left it; the end_phase step runs on_phase_tick, which ends with on_continuous_enforce (custom_card_effects.gd:892). Post-fix the pass erases the flag with Drain up and the Change of Heart takes 2592. Pre-fix the seeded flag survived and the link was refused. The seed is a reproduction of the bug state, not a grant the game would make.",
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "spell_immune",
+      "value": true
+     }
+    ],
+    "steps": [
+     {
+      "op": "end_phase"
+     },
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2592,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "HORUS-LV6-C: LV6 2592 destroys a monster by battle, then in the End Phase it sends itself to the GY and Special Summons Horus LV8 2593 from the Deck",
+   "note": "Printed text of 2592. Same harness hooks as the LV4 cell: a real by_battle destroy, on_battle_end with def_destroyed to arm evolve_ready_turn (custom_effects_monsters_1.gd:2438), then the End Phase tick (2828-2836), with the LV8 on top of p0's Deck so the arrival can only come from there.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2593
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2592,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "battle": true
+     },
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "def_destroyed": true
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 5
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.0": 2593,
+    "p0.grave.has:2592": true,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "HORUS-LV6-C CONTROL: the same battle and End Phase with no LV8 in the hand or Deck leaves 2592 on the field",
+   "note": "Control for the cell above: only change is that 2593 is not in the Deck, so the evolve has nothing to summon. 2592 staying proves the LV8 above came from the Deck.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2592,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "battle": true
+     },
+     {
+      "op": "battleend",
+      "dp": 1,
+      "dz": 0,
+      "def_destroyed": true
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 5
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "allow_static_expect": true,
+   "expect": {
+    "p0.field.0": 2592,
+    "p0.grave.has:2592": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,171 @@
+{
+ "_note": "Horus the Black Flame Dragon LV6 (2592, printed \"Unaffected by Spell effects\") against the two removal kinds the player named that are not ATK numbers: destruction (Dark Hole 335) and control (Change of Heart 1027). Both are native rows the engine resolves, not custom effects. Expect comes from the printed text: 2592 stays on the field and stays with its controller. Each arm has a non-immune control (Gaia 37, the plain monster god_phoenix_unaffected.json already uses) so a green on a 2592 arm cannot be a card that never resolved. Shape copied from god_phoenix_unaffected.json, which measures the same two cards against Immortal Phoenix 2504. UNMEASURED: written offline, no Godot and no game data in the authoring box.",
+ "scenarios": [
+  {
+   "name": "DH335 vs LV6 2592: 2592 survives (unaffected by Spell effects); p0's own Gaia dies, which proves Dark Hole ran",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 335,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2592,
+    "p0.field.0": 0
+   },
+   "note": "Both fields empty means the native destroy path ignored spell_immune (native_effect_destroy_blocked, custom_duel_ops.gd:2108, reads indest_* and the Horus/Yubel/Wiseman helpers but not spell_immune). p1.field.0 empty while p0.field.0 is still 37 means the Spell never resolved and this cell measured nothing."
+  },
+  {
+   "name": "DH335 CONTROL (non-immune): Gaia 37 in the same seat is destroyed",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 335,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "note": "Same board and same card, only the immunity differs. This is what makes the arm above a statement about 2592."
+  },
+  {
+   "name": "CoH1027 vs LV6 2592: control does not change",
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2592,
+    "p0.field.0": 0,
+    "p0.grave.has:1027": true
+   },
+   "note": "Controller after a control effect is decided in duel_port_g.gd f54c6e0 (FUN_0054c6e0): it reads the tag-3 link's card id and never an immunity flag. 2504 passes the equivalent cell because the engine refuses control of a Divine-Beast type by itself; 2592 is a Dragon, so nothing refuses it today. ADDED 2026-12-09: p0.grave.has:1027, because the two field keys alone were UNMEASURED (they already held before the act, so the cell was asserting the board it set up); the Spell landing in the GY is what shows it resolved and was refused."
+  },
+  {
+   "name": "CoH1027 CONTROL (non-immune): Gaia 37 changes controller",
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 0
+   },
+   "note": "Live control. If this arm is red the instrument is wrong (target pick or frames), not the card."
+  }
+ ]
+}

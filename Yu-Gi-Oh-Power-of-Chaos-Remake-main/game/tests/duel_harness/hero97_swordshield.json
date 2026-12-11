@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "3647 Heroic Challenger - Swordshield: sends itself from the hand to the GY while you control a Heroic monster, and stamps the rest-of-turn protection on that monster",
+   "note": "Clause: You can send this card from your hand to the GY while you control a \"Heroic\" monster; for the rest of this turn, you take no battle damage, also your \"Heroic\" monsters cannot be destroyed by battle. Route: a hand activation, so can_activate is asked with loc=hand and the card is in the hand; the send is the cost and lands first, then the turn's indest_battle stamp is written on each face-up Heroic monster you control. Before the effect code 3647 is in no IDS list, so handles() is false and can_activate is never asked: the card stays in the hand and no flag is written, so this cell is RED before the change. The battle-damage half of the clause is the player flag no_battle_damage_turn, which the harness has no reader for; this cell does not claim it, and the flag is written by the same resolve arm this cell exercises. The indest_battle value is the turn number the stamp carries (1 in this fixture, whose turn is 1), not a bare true: the reader returns what the zone flag holds, and a strict comparison against true does not pass for 1. The clause asks nothing: the send is the cost of the activation the cell itself performs, so no optional window opens and no answer is owed. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3647
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3647,
+    "loc": "hand",
+    "settle": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3647": true,
+    "p0.hand.has:3647": false,
+    "p0.zflag.0.indest_battle": 1
+   }
+  },
+  {
+   "name": "3647 Heroic Challenger - Swordshield ALREADY-WORKING: no Heroic monster on your field -> cannot activate",
+   "note": "Same hand, but the only monster you control is Elemental HERO Avian (2555), which is not a \"Heroic\" name: the cost cannot be paid, so nothing may move and no flag may be written. The clause asks nothing: the send is the cost of the activation the cell itself performs, so no optional window opens and no answer is owed. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3647
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3647,
+    "loc": "hand"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3647": true,
+    "p0.grave.has:3647": false,
+    "p0.zflag.0.indest_battle": false
+   }
+  }
+ ]
+}

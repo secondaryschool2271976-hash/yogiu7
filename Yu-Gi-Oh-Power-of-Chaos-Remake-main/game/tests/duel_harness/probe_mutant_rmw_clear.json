@@ -1,0 +1,49 @@
+{
+ "_note": "RMW test: one cell mutates the equip zone entry (clear the low 12 bits, the link) and must go red; one cell mutates a word that is already zero and must be a FAILURE, not a skip. Addresses are decimal because JSON has no hex literals: 0xa11c40 = 10558528. The NO-OP arm lives in probe_mutant_rmw_noop.json: a cell cannot carry both record_only and a claim (PF28), and the no-op arm is a judged cell.",
+ "scenarios": [
+  {
+   "name": "RMW: clear the low 12 bits of the zone-5 entry so the equip link is gone - Bubbleman must read 800, so the 1300 expect goes RED",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 310,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10558528,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "expect_fail": true
+  }
+ ]
+}

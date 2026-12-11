@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "2639 Silent Swordsman: one Standby pass -> +500, and the second pass -> +500 again",
+   "note": "Clause: Once per turn, during the Standby Phase: This card gains 500 ATK. Route: on_standby_tick's own 2639 case (a permanent +500), plus the tail of the same function that also fires the trigger on the OPPONENT's Standby Phase, because the Ignis trigger is EVENT_PHASE|PHASE_STANDBY with no turn-player condition.\nThe two reads are the phase separation. The harness's own note at duel_harness.gd:4780 records that the SCENARIO SETUP already runs one Standby pass before the act, so the board enters the act at 1500 (printed 1000 + one pass), which expect_baseline_atk pins, and the single standby_tick act adds exactly one more pass, which the 2000 read proves. 1500 -> 2000 is 'one gain per pass', not 'one gain per turn': a once-only card would read 1500 at the end as well.\nMy first version of this cell asserted 1500 for the whole thing and read 2000, and then explained it as one act running both players' phases. That explanation was wrong - the act adds one pass and the setup adds the other. The note keeps the wrong guess because the measurement is the claim and the reason is not.",
+   "field": [
+    [
+     {
+      "card": 2639,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   },
+   "expect_baseline_atk": 1500,
+   "expect": {
+    "p0.atk.0": 2000
+   }
+  },
+  {
+   "name": "2639 Silent Swordsman ALREADY-WORKING: the same pass with no Silent Swordsman on the field -> no ATK change",
+   "note": "The same act with Elemental HERO Avian in the zone instead: the baseline reads 1000 and stays 1000, so the +500 is the card's own and not the phase's. If the gain were applied by the pass rather than by the card, this cell reads 1500 and fails.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   },
+   "expect_baseline_atk": 1000,
+   "expect": {
+    "p0.atk.0": 1000
+   }
+  }
+ ]
+}

@@ -40,6 +40,9 @@ var _scroll_amount := 0.0
 var _busy_lock_elapsed := 0.0
 var _finger_idle_elapsed := 0.0
 const JOEY_VIEW_PILE_ACTION := 1 << 12
+## Scroll slop in scene pixels. One number for every list that scrolls by touch: a press that stays inside it is a
+## tap on the card that was PRESSED, a press that leaves it is a scroll (or a card drag) and selects nothing.
+const TAP_SLOP := 16.0
 const JOEY_PILE_TIMEOUT_MS := 2500
 
 static func _action_name(action: int) -> String:
@@ -344,7 +347,7 @@ func _input(event: InputEvent) -> void:
 			_target = event.position
 			if _scroll_drag(_target): return
 			if _drag_starting: return
-			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch and _target.distance_to(_start) > 16:
+			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch and not _within_slop(_target):
 				_begin_drag(_start)
 				return
 			if not PlatformInput._normal_duel_active() or Game.has_active_root_dialog():
@@ -387,6 +390,14 @@ func _input(event: InputEvent) -> void:
 				return
 			if event.index == _finger:
 				_finger = -1
+				# Where the finger is now, which is where the lift lands. A gesture that already
+				# dispatched a press and then left the slop is a drag, not a tap: the release has to
+				# land under the finger. _tap_point() answers the PRESS point, and with it the deck
+				# editor read the release back in the zone the drag started in - the card that was
+				# dragged to the collection never left the deck (a drop in its own zone is no drop),
+				# and the selection rectangle collapsed to zero width at the press point, erasing
+				# every mark the drag had just made.
+				_target = event.position
 				if _scrolling:
 					_scrolling = false
 					_scroll_kind = ""
@@ -404,12 +415,12 @@ func _input(event: InputEvent) -> void:
 					_touch_active = false
 					if _pressed_button == MOUSE_BUTTON_NONE:
 						if _touch_card == "pile": _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _start, _pile_request)
-						elif _touch_card != "": _finish_card_tap(_target)
+						elif _touch_card != "": _finish_card_tap(_tap_point())
 						elif _deck_touch:
 							if is_instance_valid(Game._screen) and Game._screen.has_method("handle_mobile_card_tap"):
-								Game._screen.handle_mobile_card_tap(_scene_point(_target))
-						else: _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _target)
-					else: _release(_target)
+								Game._screen.handle_mobile_card_tap(_scene_point(_tap_point()))
+						else: _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _tap_point())
+					else: _release(_tap_point() if _within_slop(_target) else _target)
 			return
 		if _cancel_btn.visible and _cancel_btn.get_global_rect().grow(6.0).has_point(event.position):
 			_cancel_finger = event.index
@@ -706,7 +717,9 @@ func _show_at(point: Vector2) -> void:
 		y_cursor += row_step * rows + 4.0
 	_action_label.size = Vector2(w - 16.0, 24.0)
 	var card_id: int = _preview_duel_card(point) if _touch_card.begins_with("duel:") else -1
-	var card_title: String = CardDB.name_of(card_id) if card_id > 0 else ""
+	# card_id es -1 cuando no hay carta, asi que >= 0: con `> 0` un Blue-Eyes bajo el dedo no
+	# tenia titulo y el menu caia en el texto generico en vez de nombrar la carta.
+	var card_title: String = CardDB.name_of(card_id) if card_id >= 0 else ""
 	_action_label.text = card_title if card_title != "" and card_title != "?" else _ui_label("choose_action")
 	_menu_cancel.text = _ui_label("cancel")
 	var cancel_h := maxf(38.0 if is_deck_editor else 42.0, ceilf(_menu_cancel.get_combined_minimum_size().y) + 4.0)
@@ -789,6 +802,9 @@ func _execute_action(action: int, point: Vector2) -> void:
 	_executing_card_action = true
 	_move_mouse(point)
 	var d = Game._screen._duel
+	# Activate (4): keep the picked card marked while the engine catches up. Presentation only.
+	if action == 4 and Game._screen.get("_visual") != null:
+		Game._screen._visual.pick_mark(point)
 	if action == 9 and (d.m.u16(0xa1340a) & (1 << 8)) == 0 and int(d.cursor_action) != 9:
 		await get_tree().create_timer(1.5 / NativeClock.HZ).timeout
 		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
@@ -890,6 +906,16 @@ func _top_embedded_subwindow() -> Window:
 			return w
 	return null
 
+func _scene_to_viewport(point: Vector2) -> Vector2:
+	if Game.has_active_root_dialog():
+		return point
+	if is_instance_valid(Game._screen_host) and Game._screen_host.has_method("duel_transform"):
+		return Game._screen_host.duel_transform() * point
+	if is_instance_valid(Game._screen) and Game._screen.is_inside_tree():
+		return Game._screen.get_global_transform_with_canvas() * point
+	return point
+
+
 func _dispatch_mouse(ev: InputEventMouse) -> void:
 	if get_tree() == null:
 		return
@@ -915,7 +941,16 @@ func _dispatch_mouse(ev: InputEventMouse) -> void:
 			return
 	if vp != get_tree().root:
 		Game._input(ev)
-	vp.push_input(ev, true)
+	# push_input(..., true) toma el punto en coordenadas del viewport de destino. En la ventana raiz
+	# eso es espacio de ventana, y ahi el consumidor (editor de mazos, 70b1ba8e) lo vuelve a pasar a
+	# lienzo con su propio get_global_transform_with_canvas(). En un SubViewport el mismo argumento
+	# es el lienzo del juego (800x600): convertir ahi sumaba el desplazamiento del contenedor de
+	# duel_margins y escalaba 1.33x, y el tablero, la pantalla de modo y el titulo probaban el punto
+	# de ventana contra rects de escena (celdas device_path_test 18F/12P, mode_rows_test 4F/12P).
+	var out: InputEventMouse = ev.duplicate()
+	out.position = _scene_to_viewport(ev.position) if vp == get_tree().root else ev.position
+	out.global_position = out.position
+	vp.push_input(out, true)
 
 func _move_mouse(point: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
@@ -1092,13 +1127,25 @@ func _scroll_control(node: Node, point: Vector2) -> Node:
 	if node is ScrollContainer and node.is_visible_in_tree() and node.get_global_rect().has_point(point): return node
 	return null
 
+## True while the finger has not left the slop around where it went down.
+func _within_slop(point: Vector2) -> bool:
+	return (_scene_point(point) - _scene_point(_start)).length() < TAP_SLOP
+
+## Where a tap lands: the PRESS point, unless the gesture became a scroll. TAP_SLOP is not the test,
+## because it is not the threshold that decides the gesture: a card in a duel ignores every move under
+## 32 px (see the move handler), so a thumb that drifts between 16 and 32 px is still making a tap -
+## and aiming it at the lift point put the tap on the neighbouring card. A real drag never reaches
+## here: the release branch takes `_drag_starting` first and drops at `_target`.
+func _tap_point() -> Vector2:
+	return _target if _scrolling else _start
+
 func _scroll_drag(point: Vector2) -> bool:
 	if _scroll_kind == "" or not is_instance_valid(_scroll_node): return false
 	var local := _scene_point(point)
 	var distance := local - _scene_point(_start)
 	var horizontal := _scroll_kind in ["pages", "list"]
 	if not _scrolling:
-		if distance.length() < 16: return true
+		if distance.length() < TAP_SLOP: return true
 		if _scroll_kind == "bag" and absf(distance.x) > absf(distance.y):
 			_scroll_kind = ""
 			return false
@@ -1331,21 +1378,48 @@ func _cancel_context() -> String:
 		return "cancel"
 	return ""
 
+## Identidad de la pregunta que tiene abierto el boton de cancelar. La esquina se decide UNA vez por
+## pregunta y se mantiene: `avoid_top_hand` sale de estado del motor que puede alternar cada fotograma
+## (bit 0x10000 de ui_target_selection_mask, o el descubierto de la mano rival), y recalcularlo por
+## fotograma hacia que el boton saltara de esquina en esquina a 30 Hz en el movil. Una pregunta nueva
+## (otro tipo, otro mensaje, otra lista) vuelve a decidir la esquina.
+var _cancel_corner_key := ""
+var _cancel_corner_bottom := false
+
+func _cancel_corner_signature(ctx: String) -> String:
+	var scene: Node = Game._screen
+	if not is_instance_valid(scene) or scene.get("_duel") == null:
+		return ctx
+	var d = scene._duel
+	# `executed` is the engine's command counter: it does not move inside one prompt and has moved by
+	# the time a new one opens, so two prompts with the same type and message still get their own corner.
+	if not d.dialog_open.is_empty():
+		return "%s|dlg%s|msg%s|n%d" % [ctx, str(d.dialog_open.get("type", 0)), str(d.dialog_open.get("msg", -1)), int(d.executed)]
+	if not d.list_open.is_empty():
+		return "%s|list%d|n%d" % [ctx, d.list_open.size(), int(d.executed)]
+	return "%s|n%d" % [ctx, int(d.executed)]
+
+
 func _update_cancel_button() -> void:
 	var ctx := _cancel_context()
 	if ctx == "":
 		_cancel_btn.hide()
+		_cancel_corner_key = ""
 		return
 	_cancel_btn.text = _ui_label(ctx if ctx in ["close", "done", "undo"] else "cancel")
 	var bounds := get_viewport().get_visible_rect()
-	var avoid_top_hand := false
-	var scene: Node = Game._screen
-	if ctx == "cancel" and is_instance_valid(scene) and scene.get("_duel") != null:
-		var d = scene._duel
-		var mask := int(d.get("ui_target_selection_mask"))
-		if (mask & 0x10000) != 0 or (d.has_method("hand_face_up") and d.hand_face_up(1)):
-			avoid_top_hand = true
-	if avoid_top_hand:
+	var key := _cancel_corner_signature(ctx)
+	if key != _cancel_corner_key:
+		_cancel_corner_key = key
+		var avoid_top_hand := false
+		var scene: Node = Game._screen
+		if ctx == "cancel" and is_instance_valid(scene) and scene.get("_duel") != null:
+			var d = scene._duel
+			var mask := int(d.get("ui_target_selection_mask"))
+			if (mask & 0x10000) != 0 or (d.has_method("hand_face_up") and d.hand_face_up(1)):
+				avoid_top_hand = true
+		_cancel_corner_bottom = avoid_top_hand
+	if _cancel_corner_bottom:
 		_cancel_btn.position = Vector2(bounds.position.x + 12.0, bounds.end.y - _cancel_btn.size.y - 12.0)
 	else:
 		_cancel_btn.position = Vector2(bounds.end.x - _cancel_btn.size.x - 14.0, bounds.position.y + 12.0)
@@ -1362,6 +1436,22 @@ func _trigger_cancel() -> void:
 	_release()
 	if ctx in ["", "menu"]:
 		return
+	# Cuadro de niveles ritual (8/9): no tiene botones, asi que el clic derecho no le llega y el
+	# jugador quedaba encerrado. Se cancela en el motor y se le devuelve lo ya ofrecido.
+	if ctx == "cancel":
+		var scene: Node = Game._screen
+		if is_instance_valid(scene) and scene.get("_duel") != null:
+			var d = scene._duel
+			var dt := int(d.dialog_open.get("type", 0)) if not d.dialog_open.is_empty() else 0
+			if dt in [8, 9] and d.has_method("abort_ritual_selection") and d.abort_ritual_selection():
+				_update_cancel_button()
+				return
+			# Ventana de respuesta ("Chain another card?" Si -> elegir carta): el clic derecho sin
+			# carta bajo el cursor solo vuelve a la misma pregunta Si/No, asi que Cancelar contesta
+			# No y la cadena se resuelve (lo mismo que ya hacia el boton No del cuadro).
+			if d.has_method("decline_response") and d.decline_response():
+				_update_cancel_button()
+				return
 	var bounds := get_viewport().get_visible_rect()
 	_dispatch_click.call_deferred(MOUSE_BUTTON_RIGHT, bounds.position + Vector2(4, 4))
 

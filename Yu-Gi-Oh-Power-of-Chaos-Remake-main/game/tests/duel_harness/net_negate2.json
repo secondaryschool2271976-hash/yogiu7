@@ -1,0 +1,1 @@
+{"scenarios": [{"name": "bead owner_only", "kind": "net_negate", "who": "owner", "expect_pass": true}, {"name": "bead other_only", "kind": "net_negate", "who": "other", "expect_pass": true}]}

@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "Blue-Eyes 3-material Polymerization: three Blue-Eyes in hand into 379",
+   "hand": [
+    [
+     1003,
+     2000,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     379
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 80,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 379,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:2000": true
+   }
+  },
+  {
+   "name": "CONTROL two picks only: with two materials the three-material fusion must not happen",
+   "hand": [
+    [
+     1003,
+     2000,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     379
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 379,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:2000": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

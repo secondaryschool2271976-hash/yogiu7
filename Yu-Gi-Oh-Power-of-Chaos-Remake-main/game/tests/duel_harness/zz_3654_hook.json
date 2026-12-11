@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "3654 hook: with an opponent monster the requirement reads 1",
+   "hand": [
+    [
+     3654
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_menu"
+   },
+   "expect": {
+    "p0.tribreq.3654": 1
+   }
+  },
+  {
+   "name": "3654 hook control: with the opponent's field empty the hook says -1 (no custom requirement; the Level decides 2)",
+   "hand": [
+    [
+     3654
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_menu"
+   },
+   "expect": {
+    "p0.tribreq.3654": -1
+   }
+  }
+ ]
+}

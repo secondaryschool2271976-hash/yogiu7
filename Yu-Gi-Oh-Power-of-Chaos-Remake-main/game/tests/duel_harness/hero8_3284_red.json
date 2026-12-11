@@ -1,0 +1,162 @@
+{
+ "_note": "RED ARM for 3284 Generation Next, one of the eight HERO/Neos spells with no handler on 7ca0ecf9. Text: 'If your LP are lower than your opponent's: Add to your hand, or Special Summon, 1 \"Elemental HERO\" monster, \"Kuriboh\" monster, or \"Neo-Spacian\" monster from your Deck or GY, with ATK less than or equal to the difference in LPs, also for the rest of this turn, you cannot activate cards, or the effects of cards, with the same name as that card. You can only activate 1 \"Generation Next\" per turn.' The card names two arms (add to hand, or Special Summon), so each arm gets its own cell with its own declared answer: a choice cell needs the answered pair, not one arm standing for both. The two gates are measured separately: the LP comparison, and ATK <= the LP difference (Avian 2555 is 1000 ATK, so a 100-point difference must refuse the card).",
+ "scenarios": [
+  {
+   "name": "3284 Generation Next OFFERED: my LP 4000 against their 8000, and Avian (1000 ATK) is inside the 4000 difference",
+   "hand": [
+    [
+     3284
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "lp": [
+    4000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 3284,
+    "loc": "hand",
+    "kind": "activate",
+    "answers": [
+     0
+    ]
+   },
+   "expect_can": true
+  },
+  {
+   "name": "3284 Generation Next EFFECT, hand arm: the player answers No to the Summon, so Avian is added to my hand",
+   "hand": [
+    [
+     3284
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "lp": [
+    4000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "answers": [
+     0
+    ],
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3284,
+      "loc": "hand",
+      "resolve": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3284 Generation Next EFFECT, Summon arm: the player answers Yes, so Avian is Special Summoned and not added to my hand",
+   "hand": [
+    [
+     3284
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "lp": [
+    4000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "answers": [
+     1
+    ],
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3284,
+      "loc": "hand",
+      "resolve": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.hand.has:2555": false
+   }
+  },
+  {
+   "name": "3284 NEGATIVE: my LP are NOT lower than the opponent's, so the card must not be offered",
+   "hand": [
+    [
+     3284
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 3284,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3284 NEGATIVE: the LP difference is 100, below Avian's 1000 ATK, so the card must not be offered",
+   "hand": [
+    [
+     3284
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "lp": [
+    7900,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 3284,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

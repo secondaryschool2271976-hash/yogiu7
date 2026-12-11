@@ -1,0 +1,273 @@
+{
+ "scenarios": [
+  {
+   "name": "NC-CTRL instrument proof: Avian + Burstinatrix fuse into Flame Wingman 2559, whose recipe the engine knows - this cell is what makes the four reds below attributable to the cards and not to the fixture",
+   "note": "Same hand, same picks, same act as NC-2; only the Extra Deck target differs. GREEN here means the instrument drives Polymerization.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559
+   }
+  },
+  {
+   "name": "NC-2 Favorite HERO Flame Wingman 3280 (2 same-Type different-Attribute monsters): the generic route does NOT produce it",
+   "note": "No per-card code, and extra_card_effects.gd's EXTRA_FUSION_RECIPES and EXTRA_FUSION_N do not name 3280, so there is no recipe to find.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3280
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3280
+   }
+  },
+  {
+   "name": "NC-1 Contrast HERO Chaos 3278 (2 Masked HERO monsters, both on the field): the generic route does NOT produce it",
+   "note": "The materials are themselves Fusion monsters, so they can only be on the field. No recipe entry for 3278 exists.",
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3685,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3686,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3278
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3278
+   }
+  },
+  {
+   "name": "NC-3 Favorite HERO Shining Flare Wingman 3281 (1 Fusion Monster + 1 face-up monster on the field): the generic route does NOT produce it",
+   "note": "No recipe entry for 3281 exists.",
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3281
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3281
+   }
+  },
+  {
+   "name": "NC-4 Rainbow Neos 3310 (Neos + 1 Ultimate Crystal monster): the generic route does NOT produce it, and the Ultimate Crystal material does not exist in the base card database or the custom pool",
+   "note": "Even with a correct recipe there is no material to use: neither /common/db/cards.json (1114 entries) nor extra_cards.json (840) has an Ultimate Crystal or Rainbow Dragon card.",
+   "hand": [
+    [
+     1003,
+     2561,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3310
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3310
+   }
+  }
+ ]
+}

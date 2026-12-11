@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "3235 ALREADY-WORKING A (destroyed but nothing revived): the opponent's Graveyard is EMPTY, so the clause destroys 2559 and has nothing to revive - the board must show 2559 in their GY and no monster on their field.",
+   "hand": [
+    [
+     2570,
+     3175
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3235
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2570,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2570,
+     3175
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3235,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p1.grave.has:2559": true
+   }
+  },
+  {
+   "name": "3235 ALREADY-WORKING B (revived on the wrong side / reviving what cannot be revived): the opponent's Graveyard holds only Mudballman 3146, which prints 'Must be Fusion Summoned and cannot be Special Summoned by other ways'. The clause destroys 2559, and the revive must be refused, leaving 3146 in their GY and their field empty.",
+   "hand": [
+    [
+     2570,
+     3175
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3235
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     3146
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2570,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2570,
+     3175
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3235,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p1.grave.has:2559": true,
+    "p1.grave.has:3146": true,
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

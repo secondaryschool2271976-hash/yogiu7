@@ -1,0 +1,23 @@
+{
+ "scenarios": [
+  {"name":"D1 direct body 1330 with list_picks[0]",
+   "field":[[{"card":37,"zone":0,"c":0}],[{"card":1330,"zone":0,"c":0}]],
+   "list_picks":[0],
+   "act":{"kind":"direct_flip_body","p":1,"z":0,"id":1330,"how":"flipped"},
+   "expect":{"p0.atkpos.0":false}},
+  {"name":"D2 direct body 1330 with no pick declared",
+   "field":[[{"card":37,"zone":0,"c":0}],[{"card":1330,"zone":0,"c":0}]],
+   "act":{"kind":"direct_flip_body","p":1,"z":0,"id":1330,"how":"flipped"},
+   "expect":{"p0.atkpos.0":false}},
+  {"name":"D3 direct body 1337, target 539 face-down",
+   "field":[[{"card":539,"zone":0,"c":11}],[{"card":1337,"zone":0,"c":0}]],
+   "list_picks":[0],
+   "act":{"kind":"direct_flip_body","p":1,"z":0,"id":1337,"how":"flipped"},
+   "expect":{"p0.field.0":0}},
+  {"name":"D4 direct body 2826, target 37 face-up",
+   "field":[[{"card":37,"zone":0,"c":0}],[{"card":2826,"zone":0,"c":0}]],
+   "list_picks":[0],
+   "act":{"kind":"direct_flip_body","p":1,"z":0,"id":2826,"how":"flipped"},
+   "expect":{"p0.field.0":0}}
+ ]
+}

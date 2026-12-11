@@ -1,0 +1,64 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3157 CLAIM (direct): Knospe 3157 may attack directly while another Elemental HERO is face-up beside it",
+   "note": "Board: p0 zone 0 = 3157, zone 1 = 2555. The direct_check act runs the continuous pass and asks CustomEffectsMonsters2.can_direct_attack, the engine's own predicate, then the cell asserts the reader p0.direct.0. Controls in this file: the same act with a non-HERO partner reads false, and the attack-target pair below covers the targeting clause. STATIC CLAIM: the predicate's answer is read, not changed by the act, so the cell declares allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "direct_check",
+    "p": 0,
+    "card": 3157,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.direct.0": true
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3157 CONTROL (direct): with a non-HERO partner Knospe cannot attack directly, so the true above is the partner clause",
+   "note": "One card changed: 2555 -> 2554 (not in ELEMENTAL_HERO_IDS). Same act. STATIC CLAIM: the predicate's answer is read, not changed by the act, so the cell declares allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "direct_check",
+    "p": 0,
+    "card": 3157,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.direct.0": false
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

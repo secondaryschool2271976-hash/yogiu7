@@ -1,0 +1,12 @@
+{
+ "scenarios": [
+  {"name":"2800 flip summon: Dice Jar, both roll a die, lower result takes damage",
+   "field":[[{"card":37,"zone":0,"c":0}],[{"card":2800,"zone":0,"c":11}]],
+   "act":{"p":1,"z":0,"kind":"native_flip_summon","frames":200},
+   "expect":{"p0.lp":5500,"p1.lp":8000}},
+  {"name":"2960 flip summon: Des Koala, 400 damage per card in the opponent's hand",
+   "field":[[{"card":37,"zone":0,"c":0}],[{"card":2960,"zone":0,"c":11}]],
+   "act":{"p":1,"z":0,"kind":"native_flip_summon","frames":200},
+   "expect":{"p0.lp":5600}}
+ ]
+}

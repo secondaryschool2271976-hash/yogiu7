@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "CORE other custom Trap 2644 Skill Drain: Set, no Activate on set turn, Activate after turn start, native activate flips it face-up",
+   "hand": [
+    [
+     2644
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2644,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2644
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2644
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "dlg_ans": 1,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

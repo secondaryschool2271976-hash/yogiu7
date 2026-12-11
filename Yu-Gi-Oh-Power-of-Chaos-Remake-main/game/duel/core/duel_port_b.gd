@@ -132,6 +132,35 @@ func f53aca0() -> int:
 	return 0
 
 
+## Tope de la lista de efectos activos. La lista vive en 0xa15e80 y tiene 16 entradas de 0x14 bytes
+## (0xa15e80-0xa15fbf). El contador u16 de 0xa15fc0 esta pegado detras de la decimosexta y es justo donde
+## lo lee el lector de la cadena: f403010 lee u16(entries + 0x140) y, al resolver, lee el ultimo eslabon en
+## entries - 0x12 + count * 0x14 (duel_port_f.gd:1355-1367). Una decimoseptima entrada se escribiria en
+## 0xa15fc0: encima del contador y, por el u16 empaquetado de +2, encima del contador de la lista de
+## pendientes en 0xa15fc2. Se rechaza en el sitio de escritura. Agrandar la lista no es la salida: moveria
+## el contador, y con el la direccion que calcula el lector de la propia maquina, asi que el desbordamiento
+## cambiaria de sitio y el lector quedaria roto. Un tope deja el mapa de memoria que la maquina espera.
+const CHAIN_LINK_CAP := 16
+## La lista de pendientes vive en 0xa15c00 con 32 entradas de 0x14 bytes (0xa15c00-0xa15e7f) y contador
+## u16 en 0xa15fc2. Su entrada 33 se escribiria en 0xa15e80, que es el primer eslabon de la lista activa:
+## una lista pisando a la otra, en silencio. Mismo tope, mismo aviso.
+const CHAIN_PENDING_CAP := 32
+
+## Devuelve true cuando el eslabon NO cabe y ya se ha avisado. Un descarte silencioso seria el mismo
+## defecto que el desbordamiento silencioso: el aviso es la mitad de la correccion.
+func chain_link_refused(list: int) -> bool:
+	var cap := CHAIN_PENDING_CAP if list == 0 else CHAIN_LINK_CAP
+	var counter := 0xa15fc2 if list == 0 else 0xa15fc0
+	var base := 0xa15c00 if list == 0 else 0xa15e80
+	var n := m.u16(counter)
+	if n < cap:
+		return false
+	var what := "the pending list (0xa15c00-0xa15e7f), whose next entry would land on active chain link 1 at 0xa15e80" if list == 0 else "the active chain list (0xa15e80-0xa15fbf), whose next entry would land on the chain counter at 0xa15fc0 and the pending counter at 0xa15fc2"
+	push_warning("chain link refused: %s already holds %d entries and link %d would be written at 0x%x" % [what, n, n + 1, base + n * 0x14])
+	print("CHAIN LINK REFUSED: the list is full (%d of %d); link %d was not written, so the counter at 0x%x and the neighbouring structure keep their values" % [n, cap, n + 1, counter])
+	return true
+
+
 ## FUN_0053b960: anade una entrada de 0x14 bytes a la lista `list` (0 -> 0xa15c00 con
 ## contador u16 en 0xa15fc2; otra -> 0xa15e80 con contador en 0xa15fc0). Los 16 bits bajos
 ## de `code` van a +0; los altos se reempaquetan en el u16 +2 (bit 0 jugador, bits 4-9
@@ -157,6 +186,19 @@ func f53b960(list: int, code: int, extra: int) -> int:
 	var sc_cid: int = cards.id_of(sc_idx) & 0xffff
 	if sc_cid > 0 and CustomDuelOps.activation_locked(self, sc_pl) and not CustomDuelOps.is_divine_beast(self, sc_idx):
 		return 0  # Soul Crossing: el jugador ya activo su carta/efecto de este turno
+	var packed := ((((((code >> 16) & 0x1f) | ((code >> 25) << 6)) << 3) \
+			| ((code >> 21) & 7)) << 1) | ((code >> 31) & 1)
+	# Una carta que ya es un eslabon de esta cadena no puede volver a activarse dentro de ella. f551d40
+	# (duel_port_h.gd:137-143) responde eso para las dos listas, la pendiente y la activa. Solo se aplica a
+	# zonas del campo (z <= 10): una activacion desde el cementerio o la mano empaqueta otra ubicacion en los
+	# mismos bits, y un numero de zona que coincida por casualidad no debe negarla.
+	var sc_z: int = (packed >> 4) & 0x3f
+	if sc_z <= 10 and f551d40(sc_pl, sc_z):
+		return 0
+	# El tope va despues del guard de "ya es un eslabon" y antes de calcular la direccion: el eslabon 17 de la
+	# lista activa no cabe y se rechaza en vez de escribir encima del contador (ver CHAIN_LINK_CAP).
+	if chain_link_refused(list):
+		return 0
 	var e: int
 	if list == 0:
 		e = 0xa15c00 + m.u16(0xa15fc2) * 0x14
@@ -165,26 +207,34 @@ func f53b960(list: int, code: int, extra: int) -> int:
 	m.set_u8(e + 4, m.u8(e + 4) & 0xe0)
 	m.set_u16(e, code)
 	m.set_u16(e + 6, extra)
-	var packed := ((((((code >> 16) & 0x1f) | ((code >> 25) << 6)) << 3) \
-			| ((code >> 21) & 7)) << 1) | ((code >> 31) & 1)
 	m.set_u16(e + 2, packed)
 	m.set_u16(e + 8, extra >> 16)
 	if list == 0:
+		CustomDuelOps.note_native_chain_card(self, int(m.u16(0xa15fc2)), sc_cid)
 		m.set_u16(0xa15fc2, m.u16(0xa15fc2) + 1)
 	else:
+		CustomDuelOps.note_native_chain_card(self, int(m.u16(0xa15fc0)), sc_cid)
 		m.set_u16(0xa15fc0, m.u16(0xa15fc0) + 1)
 		CustomCardEffects.on_chain_link_added(self)
 	CustomDuelOps.note_activation(self, sc_pl, sc_cid)
 	var w := m.u16(e + 2)
+	if sc_cid == 3224 and OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 chain_link_added cid=%d pl=%d slot_word=0x%x list=%d" % [sc_cid, sc_pl, w, list])
 	if (w & 0x3f0) > 0xa0:
+		if sc_cid == 3224 and OS.get_environment("DIAG3224") != "":
+			print("DIAG3224 chain_link REFUSED at the 0x3f0 guard: w=0x%x" % w)
 		return w & 0x3f0
 	var at := 0xa119ec + (w & 1) * PS + ((w >> 4) & 0x3f) * 0x94
 	m.set_u8(at, m.u8(at) | 1)
+	if sc_cid == 3224 and OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 chain_link slot at=0x%x (the activation was ACCEPTED into the chain)" % at)
 	return at
 
 
 ## FUN_0053baa0
 func f53baa0(code: int, extra: int) -> int:
+	if OS.get_environment("DIAGCHAIN") != "":
+		print("DIAGCHAIN f53baa0 APPEND-to-pending-list code=0x%x pending_before=%d" % [code & 0xffffffff, m.u16(0xa15fc2)])
 	f53b960(0, code, extra)
 	return 0
 
@@ -227,6 +277,8 @@ func f540a70() -> int:
 ## FUN_00540d80: guarda la respuesta del dialogo (u16 en 0xa16178) y lleva el cursor a la
 ## posicion guardada en 0xa161a4/a8/ac.
 func f540d80(answer: int) -> int:
+	if OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 dlg_answer_set answer=%d" % answer)
 	m.set_u16(0xa16178, answer)
 	f53f7e0(m.u32(0xa161a4), m.u32(0xa161a8), m.u32(0xa161ac))
 	return 0
@@ -268,7 +320,10 @@ func f540db0() -> int:
 	if _dialog_constructor_closed:
 		pass # El constructor ya entregó la respuesta; la ranura queda inactiva.
 	elif auto_answer != -1:
-		f540d80(scripted_answer())
+		# La respuesta automatica tampoco puede saltarse el pago de un ritual.
+		if not ritual_prompt_unpaid():
+			scripted_windows += 1
+			f540d80(scripted_answer())
 	else:
 		# Todas las ventanas ocupan DAT_005af76c+0x11ec y bloquean el bucle hasta que la escena
 		# contesta con answer_dialog() (FUN_0042fda0 -> FUN_00540d80). Tipos: 0 mensaje con OK
@@ -286,6 +341,8 @@ func f540db0() -> int:
 		dialog_open = {"type": t, "msg": _dialog_msg, "subs": dialog_subs_for_scene(),
 				"buttons": list_n if list_n > 0 else {0: 0, 1: 2, 2: 2, 3: 3, 6: 2, 7: 2}.get(t, 0),
 				"default": arg if t == 3 and list_n == 0 else -1}
+		if _dialog_tribs > 0 and _dialog_msg == 2:
+			dialog_open["tribs"] = _dialog_tribs
 		if list_n > 0:
 			dialog_open["list_base"] = 501 if kind == 4 else 531
 		match t:
@@ -298,6 +355,11 @@ func f540db0() -> int:
 				dialog_open["count"] = m.u8(0xa16101)
 			9:
 				dialog_open["level"] = arg
+		# La pregunta de respuesta opcional (569c30/56a460) avisa con la voz del personaje: la
+		# marca viaja con la ventana para que la escena no tenga que adivinar por el texto.
+		if response_prompt_pending:
+			if t == 1: dialog_open["response_prompt"] = true
+			response_prompt_pending = false
 		present("dialog_open", dialog_open.duplicate())
 	m.set_u8(0xa0fb08, 0)
 	return 1
@@ -315,6 +377,7 @@ func f5417e0(msg: int) -> int:
 	m.set_u32(0xa0fb04, 0)
 	_dialog_msg = msg
 	_dialog_subs = []
+	_dialog_tribs = 0
 	present("dialog_text", {"msg": msg})
 	m.set_u8(0xa0fb08, 1)
 	return 0
@@ -424,6 +487,8 @@ func f543260(p: int, z: int) -> int:
 	p &= 1
 	var zone := 0xa1195c + p * PS + z * 0x94
 	if (m.u32(zone) & 0xfff) != 0:
+		return 0
+	if CustomOjama.zone_locked(self, p, z): # Ojama King / Ojama Knight
 		return 0
 	if ((1 << (z & 0x1f)) & 0xff & m.u8(0xa11956 + p * PS) & 0x1f) != 0:
 		return 0
@@ -584,6 +649,9 @@ func f543780(p: int, z: int) -> int:
 ## FUN_005437c0: devuelve la carta de la zona a la mano de su propietario (las de fusion a
 ## su mazo de fusion), borra los vinculos a ella y vacia la zona.
 func f5437c0(p: int, z: int) -> int:
+	# "Unaffected by Spell effects": a native Spell must not return it to the hand either.
+	if CustomDuelOps.native_spell_immune(self, p, z):
+		return 0
 	var zone := 0xa1195c + (p & 1) * PS + z * 0x94
 	if f542280(m.u16(zone) & 0xfff) == 0:
 		f544c50((m.u32(zone) >> 12) & 1, zone)

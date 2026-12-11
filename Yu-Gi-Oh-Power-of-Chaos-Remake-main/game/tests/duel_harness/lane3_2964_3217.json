@@ -1,0 +1,130 @@
+{
+ "scenarios": [
+  {
+   "name": "2964 Demotion: the equipped monster is downgraded by 2 Levels (Gaia, Level 7 -> 5)",
+   "hand": [
+    [
+     2964
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2964,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.level.0": 5
+   },
+   "note": "Printed text: downgrade the monster equipped with this card by 2 Levels. 37 Gaia The Fierce Knight is Level 7, so 5 is the expected Level."
+  },
+  {
+   "name": "CONTROL 2964 absent: Gaia stays at Level 7 (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.level.0": 5
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control: same board, no Demotion, the same Level claim."
+  },
+  {
+   "name": "3217 Favorite Hero: equipped to a Level 5+ HERO with a card in my Field Zone, it gains ATK equal to its original DEF (Neos 2500 + 2000)",
+   "hand": [
+    [
+     3217
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3078,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3217,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 4500
+   },
+   "note": "Printed text: equip only to a Level 5 or higher HERO monster; if you control a card in your Field Zone, the equipped monster gains ATK equal to its original DEF. 2561 Neos is Level 7, 2500 ATK, 2000 DEF, and 3078 sits face-up in the Field Zone (no c flag)."
+  },
+  {
+   "name": "CONTROL 3217 absent: Neos stays at 2500 with the same Field Zone card (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3078,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 4500
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control: same board and Field Zone card, no Favorite Hero, the same ATK claim."
+  }
+ ]
+}

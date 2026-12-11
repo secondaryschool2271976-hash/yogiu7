@@ -1,0 +1,206 @@
+{
+ "scenarios": [
+  {
+   "name": "3687 DHR-D1 continuous ATK: a real Polymerization Fusion Summon leaves 3622 Malicious (800) and 3683 Plasma (1900) in the GY and a face-up 3613 Drilldark (1600) on the field, so Dreadnought Master's ATK becomes 800+1900+1600 = 4300, and the face-up non-Destiny-HERO 2555 Avian (1000) is NOT counted",
+   "note": "This card's ATK becomes the total original ATK of other Destiny HERO monsters in your field and GY. Printed ATK is 0, so the read is a SET and the number is the claim: counting every field monster would read 5300, and the clause being absent would read 0. The (c) search prompt that the same summon opens is answered NO here, so this cell measures the ATK clause only.",
+   "hand": [
+    [
+     1003,
+     3622,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3613,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.atk.0": 4300
+   }
+  },
+  {
+   "name": "3687 DHR-D2 declared reading, a face-down Destiny HERO is not counted: the same Fusion Summon with 3643 Dunker (1200) face-down in defense (c=11) on the field reads 2700, the two GY materials only",
+   "note": "Declared reading, not a measurement of the printed text: the field arm counts face-up monsters, which is what every other monsters-you-control sum in this file does (3152 Heat, 3260 Absolute Zero, 2907 Tiger) and what a continuous hook reads. Measured on the way here: the same monster staged face-up defense (c=1) DOES count and the cell reads 3900, which is the correct answer for a face-up monster and is what makes c=11 the face-down case.",
+   "hand": [
+    [
+     1003,
+     3622,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3643,
+      "zone": 1,
+      "c": 11
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.atk.0": 2700
+   }
+  },
+  {
+   "name": "3687 DHR-D3 the GY arm filters by archetype: the same Fusion Summon with a non-Destiny-HERO 2555 Avian staged in the GY still reads 2700, so the GY half is not a sum of every card in the grave",
+   "hand": [
+    [
+     1003,
+     3622,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.atk.0": 2700
+   },
+   "note": "No search prompt opens in this cell: the Deck is the filler deck with no legal card for the (c) clause, so the only prompt the summon raises is the (c) one and it never opens. That is why this cell declares no answers."
+  }
+ ]
+}

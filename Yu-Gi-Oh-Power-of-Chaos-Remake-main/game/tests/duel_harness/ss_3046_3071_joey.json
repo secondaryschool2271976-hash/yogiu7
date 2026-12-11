@@ -1,5 +1,5 @@
 {"scenarios":[
-{"name":"joey 3046 flame lord menu","hand":[[3046],[]],"act":{"p":0,"ep":1,"card":3046,"loc":"hand","kind":"joey_menu"}},
-{"name":"joey 3071 shinato menu","hand":[[3071],[]],"act":{"p":0,"ep":1,"card":3071,"loc":"hand","kind":"joey_menu"}},
-{"name":"joey 3046 normal k0","hand":[[3046],[]],"act":{"p":0,"ep":1,"card":3046,"loc":"hand","kind":"joey_hand_action","kind_code":0}}
+{"record_only": true, "record_reason": "prints the Joey hand-menu mask for 3046; no query exists for a menu mask, so the shape its name states is recorded and never asserted", "name":"joey 3046 flame lord menu","hand":[[3046],[]],"act":{"p":0,"ep":1,"card":3046,"loc":"hand","kind":"joey_menu"}},
+{"record_only": true, "record_reason": "prints the Joey hand-menu mask for 3071; no query exists for a menu mask, so the shape its name states is recorded and never asserted", "name":"joey 3071 shinato menu","hand":[[3071],[]],"act":{"p":0,"ep":1,"card":3071,"loc":"hand","kind":"joey_menu"}},
+{"record_only": true, "record_reason": "drives the Joey card-action handler for 3046 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name":"joey 3046 normal k0","hand":[[3046],[]],"act":{"p":0,"ep":1,"card":3046,"loc":"hand","kind":"joey_hand_action","kind_code":0}}
 ]}

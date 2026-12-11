@@ -1,0 +1,238 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 FIELD 329 Forest on 45 (1200/1500) -> 1400/1700 and the field zone holds 329",
+   "hand": [
+    [
+     329
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 45,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 329,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 329,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400,
+    "p0.def.0": 1700,
+    "p0.field.10": 329
+   },
+   "note": "Printed text: Increases the ATK and DEF of all Insect, Beast, Plant, and Beast-Warrior-Type monsters by 200 points."
+  },
+  {
+   "name": "S1 FIELD 330 Wasteland on 27 (800/1200) -> 1000/1400 and the field zone holds 330",
+   "hand": [
+    [
+     330
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 27,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 330,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 330,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1000,
+    "p0.def.0": 1400,
+    "p0.field.10": 330
+   },
+   "note": "Printed text: Increases the ATK and DEF of all Dinosaur, Zombie, and Rock-Type monsters by 200 points."
+  },
+  {
+   "name": "S1 FIELD 331 Mountain on 6 (1400/1200) -> 1600/1400 and the field zone holds 331",
+   "hand": [
+    [
+     331
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 6,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 331,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 331,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1600,
+    "p0.def.0": 1400,
+    "p0.field.10": 331
+   },
+   "note": "Printed text: Increases the ATK and DEF of all Dragon, Winged Beast, and Thunder-Type monsters by 200 points."
+  },
+  {
+   "name": "S1 FIELD 332 Sogen on 32 (2200/1500) -> 2400/1700 and the field zone holds 332",
+   "hand": [
+    [
+     332
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 32,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 332,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 332,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2400,
+    "p0.def.0": 1700,
+    "p0.field.10": 332
+   },
+   "note": "Printed text: Increases the ATK and DEF of all Beast-Warrior and Warrior-Type monsters by 200 points."
+  },
+  {
+   "name": "S1 FIELD 333 Umi on 69 (1200/1400) -> 1400/1600 and the field zone holds 333",
+   "hand": [
+    [
+     333
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 69,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 333,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 333,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400,
+    "p0.def.0": 1600,
+    "p0.field.10": 333
+   },
+   "note": "Printed text: Increases the ATK and DEF of all Fish, Sea Serpent, Thunder, and Aqua-Type monsters by 200 points. Also decreases the AT"
+  },
+  {
+   "name": "S1 FIELD 334 Yami on 5 (1300/1400) -> 1500/1600 and the field zone holds 334",
+   "hand": [
+    [
+     334
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 334,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 334,
+      "frames": 200,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1600,
+    "p0.field.10": 334
+   },
+   "note": "Printed text: Increases the ATK and DEF of all Fiend and Spellcaster-Type monsters by 200 points. Also decreases the ATK and DEF of al"
+  }
+ ]
+}

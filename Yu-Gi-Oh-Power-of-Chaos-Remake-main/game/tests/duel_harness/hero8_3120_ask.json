@@ -1,0 +1,189 @@
+{
+ "note": "3120 Heart of the Underdog, third fixture. CORRECTION: the earlier fixture used 47, which is Sangan, an EFFECT monster (cards.json monster_kind effect, kind_bits 1; the engine's prop_of>>18&3 is 1), not a Normal Monster. This one uses 37 Gaia the Fierce Knight (monster_kind normal, kind_bits 0). deck_top is APPENDED after the cards the harness deals, so two draws (n=2) take filler then the named card; p0.hand.has:37 is asserted in every arm. The printed trigger is the Draw Phase draw (f54f470 -> CustomCardEffects.on_draw). A fourth cell draws Sangan with 3120 face-up and expects no ask and hand 8. Once-per-turn: the Yes arm asserts p0.canhopt.3120 is false afterwards (mark taken), the No arm asserts it is still true (no mark), and a hopt_seed cell asserts no ask when the store already holds 3120. The harness runs all n draws before a prompt it opened is answered, so a cell cannot make a second Normal Monster arrive AFTER the Yes arm resolved inside one act.",
+ "scenarios": [
+  {
+   "name": "3120 CONTROL no Heart of the Underdog: two native draws, 37 (Gaia the Fierce Knight, a Normal Monster) among them, hand 6 -> 8",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     37,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 0
+   },
+   "expect": {
+    "p0.hand.count": 8,
+    "p0.hand.has:37": true
+   }
+  },
+  {
+   "name": "3120 POSITIVE answers=[true]: 37 drawn in the Draw Phase, reveal it and draw 1 more -> 9",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3120,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     37,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 0
+   },
+   "expect": {
+    "p0.hand.count": 9,
+    "p0.hand.has:37": true,
+    "p0.canhopt.3120": false
+   },
+   "answers": [
+    true
+   ]
+  },
+  {
+   "name": "3120 NEGATIVE answers=[false]: same draws, the reveal is declined -> 8, no extra card",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3120,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     37,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 0
+   },
+   "expect": {
+    "p0.hand.count": 8,
+    "p0.hand.has:37": true,
+    "p0.canhopt.3120": true
+   },
+   "answers": [
+    false
+   ]
+  },
+  {
+   "name": "3120 NEGATIVE no ask on an Effect Monster: 47 Sangan drawn in the Draw Phase, no prompt, hand 6 -> 8",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3120,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     47,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 0
+   },
+   "expect": {
+    "p0.hand.count": 8,
+    "p0.hand.has:47": true
+   }
+  },
+  {
+   "name": "3120 ONCE PER TURN: the once-per-turn store already holds 3120 (hopt_seed), a Normal Monster (37) is drawn in the Draw Phase, no ask and no extra draw -> 8",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3120,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     37,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "draw_standby",
+    "n": 2,
+    "set_phase": 0
+   },
+   "expect": {
+    "p0.hand.count": 8,
+    "p0.hand.has:37": true,
+    "p0.canhopt.3120": false
+   },
+   "hopt_seed": [
+    [
+     0,
+     3120
+    ]
+   ]
+  }
+ ]
+}

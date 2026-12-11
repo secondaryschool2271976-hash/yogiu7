@@ -1,0 +1,496 @@
+{
+ "cases": [
+  {
+   "name": "2870 Pyramid Turtle: destroyed by battle, Yes, Deck list, pick Zombie Tiger (auto-pick was Vampire Lord)",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2678,
+     2941
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "destroyed",
+    "p": 0,
+    "card": 2870,
+    "by_battle": true
+   },
+   "script": [
+    "yes",
+    "pick:2941"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_field": [
+     2941
+    ],
+    "not_p0_field": [
+     2678
+    ]
+   },
+   "grave": [
+    [
+     2870
+    ],
+    []
+   ]
+  },
+  {
+   "name": "2870 Pyramid Turtle: Yes, Deck list, pick Vampire Lord (the old auto-pick card: chosen on purpose, must still work)",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2678,
+     2941
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "destroyed",
+    "p": 0,
+    "card": 2870,
+    "by_battle": true
+   },
+   "script": [
+    "yes",
+    "pick:2678"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_field": [
+     2678
+    ],
+    "not_p0_field": [
+     2941
+    ]
+   },
+   "grave": [
+    [
+     2870
+    ],
+    []
+   ]
+  },
+  {
+   "name": "2870 Pyramid Turtle: No -> nothing summoned, deck untouched",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2678,
+     2941
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "destroyed",
+    "p": 0,
+    "card": 2870,
+    "by_battle": true
+   },
+   "script": [
+    "no"
+   ],
+   "expect": {
+    "not_p0_field": [
+     2678,
+     2941
+    ]
+   },
+   "grave": [
+    [
+     2870
+    ],
+    []
+   ]
+  },
+  {
+   "name": "2702 Marauding Captain: Normal Summon, Yes, hand name list, pick Cyber Dragon Zwei (auto-pick was Drei)",
+   "field": [
+    [
+     {
+      "card": 2702,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2533,
+     2537
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "summon",
+    "p": 0,
+    "z": 0,
+    "card": 2702,
+    "kind": "normal"
+   },
+   "script": [
+    "yes",
+    "opt:Zwei"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_field": [
+     2537
+    ],
+    "not_p0_field": [
+     2533
+    ]
+   }
+  },
+  {
+   "name": "2534 Cyber Dragon Herz: sent to GY, Yes, Deck list, pick Zwei (auto-pick was Cyber Dragon)",
+   "deck_top": [
+    [
+     2531,
+     2537
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "gy",
+    "p": 0,
+    "card": 2534,
+    "from": 0
+   },
+   "script": [
+    "yes",
+    "pick:2537"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_hand": [
+     2537
+    ],
+    "not_p0_hand": [
+     2531
+    ]
+   }
+  },
+  {
+   "name": "2535 Cyber Dragon Nachster: summon, GY list first, then Yes/No, pick Toon Cyber Dragon (auto-pick was Cyber Dragon)",
+   "field": [
+    [
+     {
+      "card": 2535,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2531,
+     2668
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "summon",
+    "p": 0,
+    "z": 0,
+    "card": 2535,
+    "kind": "special"
+   },
+   "script": [
+    "pick:2668",
+    "yes"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_field": [
+     2668
+    ],
+    "not_p0_field": [
+     2531
+    ]
+   }
+  },
+  {
+   "name": "3141 Red-Eyes Baby Dragon: destroyed by battle, Yes, Deck list, pick Red-Eyes Wyvern (auto-pick was Alternative)",
+   "field": [
+    [
+     {
+      "card": 3141,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3133,
+     3142
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "destroyed",
+    "p": 0,
+    "card": 3141,
+    "by_battle": true
+   },
+   "script": [
+    "yes",
+    "pick:3142"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_field": [
+     3142
+    ],
+    "not_p0_field": [
+     3133
+    ]
+   },
+   "grave": [
+    [
+     3141
+    ],
+    []
+   ]
+  },
+  {
+   "name": "2917 Hidden Spellbook: two GY picks in sequence (Red-Eyes Insight, True Name) go to Deck, Metamorphosis stays in GY",
+   "grave": [
+    [
+     2607,
+     2659,
+     3132
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2917,
+    "loc": 5,
+    "z": 0
+   },
+   "script": [
+    "pick:3132",
+    "pick:2659"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_gy": [
+     2607
+    ],
+    "not_p0_gy": [
+     3132,
+     2659
+    ]
+   }
+  },
+  {
+   "name": "3067 Ray of Hope: two GY picks in sequence (Core, Zwei) go to Deck, Drei stays in GY",
+   "grave": [
+    [
+     2532,
+     2533,
+     2537
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 3067,
+    "loc": 5,
+    "z": 0
+   },
+   "script": [
+    "pick:2532",
+    "pick:2537"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_gy": [
+     2533
+    ],
+    "not_p0_gy": [
+     2532,
+     2537
+    ]
+   }
+  },
+  {
+   "name": "2617 Mobius: Tribute Summon, Yes, two sequential target dialogs (opp S/T zone 6 then zone 5)",
+   "field": [
+    [
+     {
+      "card": 2617,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2522,
+      "zone": 6,
+      "c": 1
+     },
+     {
+      "card": 2704,
+      "zone": 7,
+      "c": 1
+     }
+    ]
+   ],
+   "trigger": {
+    "fn": "summon",
+    "p": 0,
+    "z": 0,
+    "card": 2617,
+    "kind": "tribute"
+   },
+   "script": [
+    "yes",
+    "optidx:1",
+    "optidx:0"
+   ],
+   "min_prompts": 3,
+   "expect": {},
+   "count": {
+    "p1_field": 1
+   }
+  },
+  {
+   "name": "2607 Metamorphosis: Fusion list (Extra Deck), tribute Cyber Dragon Lv5, pick Elemental HERO Mariner Lv5 (auto-pick was Fiend Skull/Dark Balter)",
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2757,
+     2772,
+     3147
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2607,
+    "loc": 11,
+    "z": 0
+   },
+   "script": [
+    "pick:3147"
+   ],
+   "min_prompts": 1,
+   "expect": {
+    "p0_field": [
+     3147
+    ],
+    "not_p0_field": [
+     2757,
+     2772,
+     2531
+    ]
+   }
+  },
+  {
+   "name": "2856 Pharaoh's Treasure: drawn-trigger resolve, GY list, pick Cyber Dragon Zwei (auto-pick was Cyber Dragon)",
+   "grave": [
+    [
+     2531,
+     2537
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2856,
+    "loc": 5,
+    "z": 0,
+    "ctx": {
+     "drawn_treasure": true
+    }
+   },
+   "script": [
+    "pick:2537"
+   ],
+   "min_prompts": 1,
+   "expect": {
+    "p0_hand": [
+     2537
+    ],
+    "not_p0_hand": [
+     2531
+    ]
+   }
+  },
+  {
+   "name": "2704 Double Snare: two face-up targets, dialog list",
+   "field": [
+    [],
+    [
+     {
+      "card": 2648,
+      "zone": 5
+     },
+     {
+      "card": 2780,
+      "zone": 6
+     }
+    ]
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2704,
+    "loc": 11,
+    "z": 0
+   },
+   "script": [
+    "optidx:1"
+   ],
+   "min_prompts": 1,
+   "expect": {},
+   "count": {
+    "p1_field": 1
+   }
+  }
+ ]
+}

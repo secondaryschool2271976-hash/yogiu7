@@ -28,6 +28,46 @@ var rules_game := "yugi"
 var native_version := 100
 ## Solo Card Effect Test (Core normal): ambos lados son humanos en este dispositivo.
 var hot_seat := false
+## La accion en curso (0xa13413 bit 1) llego del rival por red: la contesta el, no la CPU.
+var remote_action := false
+## Quien contesta una decision dirigida al jugador `p` (ver chooser_for).
+const CHOOSER_LOCAL := 0
+const CHOOSER_HOT_SEAT := 1
+const CHOOSER_REMOTE := 2
+const CHOOSER_CPU := 3
+
+
+## 0 = p0 humano local; 1 = segundo humano local (hot seat); 2 = rival por red;
+## 3 = atajo de la CPU del original (sin ventana). `hot_seat` manda sobre la red: en este
+## dispositivo el segundo jugador es humano aunque la partida venga de la red.
+func chooser_for(p: int) -> int:
+	if (p & 1) == 0:
+		return CHOOSER_LOCAL
+	if hot_seat:
+		return CHOOSER_HOT_SEAT
+	if (m.u16(0xa16180) & 0x100) != 0:
+		return CHOOSER_REMOTE
+	return CHOOSER_CPU
+
+
+## true si la decision la contesta un humano en esta maquina (p0, o p1 en hot seat).
+func human_answers(p: int) -> bool:
+	var c := chooser_for(p)
+	if c == CHOOSER_LOCAL or c == CHOOSER_HOT_SEAT:
+		return true
+	# La accion llego del rival por red (bit 0 de 0xa13413): la contesta el, no la CPU.
+	# El helper abre su ventana y el final de f53e370 devuelve la respuesta con 0xf0a2.
+	return remote_action and (p & 1) == 1
+
+
+## Deja constancia de una decision que deberia contestar el rival por red y para la que
+## todavia no hay transporte: el atajo de la CPU sigue decidiendo, pero el evento lo delata.
+func _note_remote_decision(where: String, p: int, extra: Dictionary = {}) -> void:
+	if chooser_for(p) != CHOOSER_REMOTE:
+		return
+	var payload := {"where": where, "p": p}
+	payload.merge(extra, true)
+	present("chooser_remote", payload)
 ## Eventos de presentacion (animaciones, sonidos, textos) para la escena del duelo.
 var events: Array[Dictionary] = []
 ## Comandos emitidos en esta partida (lo que el original graba en la repeticion).
@@ -60,6 +100,54 @@ func input_right_held() -> bool:
 
 
 var auto_answer := -1
+
+## Materiales ya consumidos por el cuadro de niveles ritual (tipo 8/9). Cada entrada es
+## {"p", "id", "lv"}: se apunta en el momento del clic porque f56b290 manda la carta al
+## cementerio en el acto y sin esta lista no hay nada que devolver al cancelar.
+var ritual_picks: Array = []
+
+## Monstruo ritual elegido por el jugador cuando la carta no nombra uno (3053). 0 = sin eleccion.
+var ritual_choice_id := 0
+var ritual_choice_pending := false
+
+## True si la pregunta abierta es un ritual (8/9) que todavia no ha consumido lo que pide.
+func ritual_prompt_unpaid() -> bool:
+	if dialog_open.is_empty():
+		return false
+	var dt := int(dialog_open.get("type", 0))
+	if dt == 9:
+		return m.u8(0xa15fe1) != 0
+	if dt == 8:
+		return m.u8(0xa16101) != 0
+	return false
+
+## Cancela la seleccion de materiales de un ritual: devuelve al cementerio lo ya consumido,
+## restaura las estrellas que faltaban y cierra el cuadro. Devuelve false si la pregunta
+## abierta no es de tipo 8/9.
+func abort_ritual_selection() -> bool:
+	if dialog_open.is_empty():
+		return false
+	if int(dialog_open.get("type", 0)) not in [8, 9]:
+		return false
+	for pick in ritual_picks:
+		var pid: int = int(pick.get("id", 0))
+		var pp: int = int(pick.get("p", 0)) & 1
+		if pid != 0:
+			for gi in range(CustomDuelOps.pile_count(self, pp, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+				var gi_idx: int = CustomDuelOps.pile_idx(self, pp, CustomDuelOps.LOC_GRAVE, gi)
+				if CustomDuelOps.raw_id(self, gi_idx) == pid:
+					# Undoing a cancelled ritual selection: the port puts back what it took. That is not a card effect
+					# moving a card out of the Graveyard, so Necrovalley (2846) does not apply to it.
+					CustomDuelOps.move_pile_card(self, pp, CustomDuelOps.LOC_GRAVE, gi, pp, CustomDuelOps.LOC_HAND, false, false, true)
+					break
+		m.set_u8(0xa15fe1, mini(0x3f, m.u8(0xa15fe1) + int(pick.get("lv", 0))))
+	ritual_picks.clear()
+	dialog_open = {}
+	m.set_u8(0xa0fb08, 0)
+	m.set_u32(0xa0fb04, 0)
+	m.set_u8(0xa15fe0, 0)
+	return true
+
 ## Scene9 de Yugi: f3 consulta el ratón y f7 espera su máscara, sin respuestas automáticas.
 var tutorial_interactive := false
 var tutorial_pick_mask := 0
@@ -125,9 +213,18 @@ var cursor_action := 0
 ## Cuadro de dialogo abierto que espera respuesta (tipo, mensaje, argumento). Mientras existe,
 ## el bucle del duelo no avanza, como cuando la ventana del original esta activa.
 var dialog_open := {}
+## Instrumento: ventanas que el puerto contesto solo (auto_answer) en vez de abrirlas. El harness lo lee
+## por celda; una ventana contestada asi nunca llega a duel.dialog_open y ninguna celda la puede medir.
+var scripted_windows := 0
+## La proxima ventana es la pregunta de respuesta opcional: la ventana de prioridad 569c30, la
+## respuesta a la cadena del rival en red 56a460 o la de Joey 5986a0. La escena reproduce la voz
+## del personaje al crearse esa ventana y la marca se borra al construirla.
+var response_prompt_pending := false
 ## DAT_005aa1b4: ayuda pedida en este fotograma (FUN_004437a0) o -1.
 var help_index := -1
 var _dialog_msg := 0
+## Tributes a Tribute Summon question names when the card needs more than the stock text says (3 for the Egyptian Gods, 5 for Exodia); 0 = stock text.
+var _dialog_tribs := 0
 ## Ventana de la lista de seleccion (FUN_0042e820) que creo FUN_00407580 en la misma ranura
 ## que los cuadros (DAT_005af76c+0x11ec). Mientras existe, FUN_00540db0 devuelve 1 y el bucle
 ## del duelo no avanza. {"p", "loc", "mode"}: modo in_ECX[0xd] (0 solo ver, se cierra con el
@@ -185,6 +282,13 @@ func set_frame_input(pressed: int, held: int, hover: Dictionary, phase_hover: in
 ## FUN_0042fda0 sobre la ventana de la lista: FUN_00540d80(valor) y, por la vtable +0x28
 ## (0x42d8a0), FUN_00540d80(0). La ventana sigue ocupando la ranura (el motor sigue parado)
 ## durante la animacion de cierre, hasta list_gone().
+## Opt-in, off by default (a test rig sets it through `list_close_capture`): keep the choice the engine itself
+## accepted on the last list close, read from 0xa16178 between the answer call and the closing call that zeroes
+## it. No behaviour change: the two f540d80 calls are exactly the ones that ran before, and only the recorded
+## value is new.
+var capture_list_close: bool = false
+var list_close_choice: int = -1
+
 func list_close(value: int) -> void:
 	if list_open.is_empty() or list_open.get("closing", false):
 		return
@@ -192,6 +296,16 @@ func list_close(value: int) -> void:
 	if list_open.has("custom_pick"):
 		list_open["custom_answer"] = value
 	call("f540d80", value)
+	if capture_list_close and self is Duel:
+		list_close_choice = int((self as Duel).m.u32(0xa16178))
+	if self is Duel:
+		# Native lists (no custom_pick) have no handler print of their own: the effect reads the choice back
+		# from engine memory (duel_cmds.gd:677, FUN_00540d80 -> 0xa16178). Read BETWEEN the two calls - the
+		# second one (0x42d8a0, the close) zeroes the field, so a read after both always shows 0 and would
+		# report a phantom defect on every native pick.
+		CustomDuelOps.pick_trace_append("close value=%d custom=%s mode=%d loc=%s engine_choice=%d" % [value, str(list_open.has("custom_pick")), int(list_open.get("mode", 0)), str(list_open.get("loc", "-")), int((self as Duel).m.u32(0xa16178))])
+	else:
+		CustomDuelOps.pick_trace_append("close value=%d custom=%s mode=%d loc=%s" % [value, str(list_open.has("custom_pick")), int(list_open.get("mode", 0)), str(list_open.get("loc", "-"))])
 	call("f540d80", 0)
 
 
@@ -209,6 +323,12 @@ func list_gone() -> void:
 ## La escena contesta el cuadro de dialogo abierto (FUN_0042fda0 -> FUN_00540d80).
 func answer_dialog(value: int) -> void:
 	if dialog_open.is_empty():
+		return
+	# El cuadro de niveles del ritual (9) y el de descartes (8) no tienen botones: la unica
+	# salida legitima es haber consumido las estrellas (a15fe1) o los descartes (a16101).
+	# Sin esta puerta, responder el cuadro por la via directa invocaba el ritual sin pagar
+	# nada: medido, answer_dialog(0) con a15fe1=8 invocaba el monstruo con el cementerio vacio.
+	if ritual_prompt_unpaid():
 		return
 	if dialog_open.has("custom_yes"):
 		# Pregunta Si/No de un efecto opcional personalizado: no pasa por el motor original.
@@ -245,6 +365,24 @@ func dialog_close(value: int) -> void:
 func dialog_gone() -> void:
 	dialog_open = {}
 	_drain_optional_prompts()
+
+
+## Cierra la ventana de cadena ("X is activated. Chain another card?" Si -> elegir carta) como si
+## el jugador hubiera contestado No a la pregunta que la abrio: el motor resuelve la cadena sin
+## respuesta. La ventana es la decision de respuesta f53bd50 y su paso vive en 0xa16090: 1 pregunta,
+## 2 contestada, 10 elegir carta. Se deja el paso en 2 con la respuesta 0, que es exactamente lo que
+## deja el boton No (f540d80(0) + paso contestada), para que el motor siga su propio camino.
+## Sin esto, Cancelar manda un clic derecho sin carta bajo el cursor, que solo vuelve a la misma
+## pregunta (paso 10 -> 1) y la carta nunca se resuelve.
+## Devuelve false si no hay ninguna ventana de cadena eligiendo carta.
+func decline_response() -> bool:
+	if not dialog_open.is_empty() or not list_open.is_empty():
+		return false
+	if m.u8(0xa16090) != 10:
+		return false
+	call("f540d80", 0)
+	m.set_u8(0xa16090, 2)
+	return true
 
 
 ## Abre la siguiente pregunta opcional en cola cuando ya no queda cuadro ni lista abiertos:

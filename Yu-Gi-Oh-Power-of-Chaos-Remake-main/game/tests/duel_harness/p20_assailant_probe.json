@@ -1,0 +1,215 @@
+{
+ "scenarios": [
+  {
+   "name": "2822 Assailant DECLARED BY INPUT (p_attack) with Necrovalley at LOC 10: the picker opens on Gaia, Gaia changes position", "lang": "e",
+   "note": "Gravekeeper's Assailant (2822). Its handler is custom_effects_monsters_2.gd:1323 in on_attack_declare, gated on is_necrovalley_active, then choose_zone_then and a position change - so the field spell is a precondition, not decoration. Necrovalley is card 2846 and a field spell is zone 10 (LOC 10), which is where it now sits; the original fixture put 2846 in zone 5, a monster zone, where it never landed, so the gate could never be satisfied and every cell measured a picker that could never open. LEFT: p_attack, the attack declared by touching 2822 (no write to 0xa13408/0f/10/04). RIGHT: the original ai_battle act as the negative control. The fixture answers the picker, so these prove what the client does with an answer; the PROMPT OPTIONS line is what proves the card asks. The claim here is the pick: the picker opens on the two face-up monsters and the picked one changes position. ",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "prompt_pick": "Gaia The Fierce Knight",
+   "expect_prompt_options": [
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 40
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": true
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 2822 Assailant: the same board through ai_battle's scored pick path, no touch on 2822 - same outcome", "lang": "e",
+   "note": "Gravekeeper's Assailant (2822). Its handler is custom_effects_monsters_2.gd:1323 in on_attack_declare, gated on is_necrovalley_active, then choose_zone_then and a position change - so the field spell is a precondition, not decoration. Necrovalley is card 2846 and a field spell is zone 10 (LOC 10), which is where it now sits; the original fixture put 2846 in zone 5, a monster zone, where it never landed, so the gate could never be satisfied and every cell measured a picker that could never open. LEFT: p_attack, the attack declared by touching 2822 (no write to 0xa13408/0f/10/04). RIGHT: the original ai_battle act as the negative control. The fixture answers the picker, so these prove what the client does with an answer; the PROMPT OPTIONS line is what proves the card asks. The claim here is the pick: the picker opens on the two face-up monsters and the picked one changes position. ",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "prompt_pick": "Gaia The Fierce Knight",
+   "expect_prompt_options": [
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2822,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": true
+   }
+  },
+  {
+   "name": "FALSE CONTROL 2822: the input-declared cell with Gaia's position claimed unchanged (must fail)", "lang": "e",
+   "note": "Gravekeeper's Assailant (2822). Its handler is custom_effects_monsters_2.gd:1323 in on_attack_declare, gated on is_necrovalley_active, then choose_zone_then and a position change - so the field spell is a precondition, not decoration. Necrovalley is card 2846 and a field spell is zone 10 (LOC 10), which is where it now sits; the original fixture put 2846 in zone 5, a monster zone, where it never landed, so the gate could never be satisfied and every cell measured a picker that could never open. LEFT: p_attack, the attack declared by touching 2822 (no write to 0xa13408/0f/10/04). RIGHT: the original ai_battle act as the negative control. The fixture answers the picker, so these prove what the client does with an answer; the PROMPT OPTIONS line is what proves the card asks.",
+   "expect_fail": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "prompt_pick": "Gaia The Fierce Knight",
+   "expect_prompt_options": [
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 40
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": true
+   }
+  }
+ ]
+}

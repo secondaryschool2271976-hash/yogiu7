@@ -323,6 +323,11 @@ func f5533d0(e: int, other: int, hand: int) -> int:
 	var reason := m.u16(e + 2) >> 10
 	var a := 0xa1195c + (m.u8(e + 6) & 1) * 0xd54 + m.u8(e + 7) * 0x94
 	if reason > 30 and reason < 34 and (m.u32(a) & 0xfff):
+		# 1028 "your opponent summons": e+6 low bit is the summoning side, e+2 low bit
+		# the responding card's controller. A summon by the controller itself is not a
+		# legal response for this row; the printed text restricts it to the opponent.
+		if (m.u8(e + 6) & 1) == (m.u16(e + 2) & 1):
+			return 0
 		return 1
 	return int(_h_chain_card_valid(other) and ctype(m.u16(other)) >= 21 and s16(effect_card_id(m.u16(other))) != 0x603)
 
@@ -757,8 +762,12 @@ func f555d00(e: int) -> int:
 func f555e20(e: int) -> int:
 	var p := m.u8(e + 8)
 	var z := m.u8(e + 9)
-	f54e340(m.u8(e + 6), m.u8(e + 7), 0)
-	f54e340(p, z, 0)
+	# The two stored targets of one descriptor. This is the removal a revival link uses when its card leaves the
+	# field, and the printed text of the cards that reach it says DESTROY - but the intent is not named in this
+	# patch: naming it here would move that board, and this patch moves nothing. It keeps the historical range rule
+	# and the next patch's default is what changes it.
+	f54e340(m.u8(e + 6), m.u8(e + 7), 0, DuelMem.REMOVE_KEEP_RANGE)
+	f54e340(p, z, 0, DuelMem.REMOVE_KEEP_RANGE)
 	return 0
 
 ## FUN_00555e60: retira objetivo visible y añade su carta como equipo.
@@ -773,7 +782,15 @@ func f555e60(e: int) -> int:
 
 ## FUN_00555ee0: daño de 500 por objetivo contrario válido.
 func f555ee0(e: int) -> int:
-	var p := 1 - (m.u8(e + 2) & 1)
+	var ctrl := m.u8(e + 2) & 1
+	var p := 1 - ctrl
+	# 265 Princesa de Tsurugi: cuenta las Magias/Trampas del RIVAL y le hace el daño a ese rival ("for
+	# each Spell and Trap Card on your opponent's side of the field"). Asi lo dice el texto de la carta
+	# en los seis idiomas del pack, la fila arabe y la cara arabe, y asi lo dice la carta oficial en
+	# todas sus impresiones: la errata cambia la redaccion (Magic->Spell, "your opponent has"->"on your
+	# opponent's side") y nunca el lado. d69d4913 leyo la cuenta del controlador y dejo la carta
+	# invertida: puso verde p20_flip_c moviendo la contradiccion a zzdr_p20_flip_c. Revertido aqui, con
+	# las dos celdas devueltas a la regla oficial.
 	var count := f543480(p, 0, 0, 1)
 	if not (m.u8(e + 4) & 4) and count > 0:
 		f54ef90(p, count * 500)
@@ -787,12 +804,20 @@ func f551a40(e: int, other: int, hand: int) -> int:
 		return 0
 	if other:
 		var speed := f551990(idx)
+		var cspeed := CustomDuelOps.chain_response_speed(self, idx)
+		if cspeed > 0:
+			speed = cspeed
 		if speed < f551990(m.u16(other)) or speed == 1:
 			return 0
 	var p := m.u8(e + 2) & 1
 	var raw_id := cards.id_of(idx) & 0xffff
 	if CustomDuelOps.activation_locked(self, p) and not CustomDuelOps.is_divine_beast(self, idx):
 		return 0  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
+	# A Ritual Spell whose named monster is not available is refused HERE, at the offer. The ritual state machine
+	# checks the same thing at resolution (duel_port_l.gd f56b5f0 state 0x80 -> f56ac80) but by then the Spell has
+	# already been activated and spent - measured on 720 and 669, both offered with nothing to summon.
+	if CustomCardEffects.ritual_offer_refused(self, p, idx):
+		return 0
 	if row < 0 and CustomCardEffects.handles(raw_id):
 		var z_raw: int = (m.u16(e + 2) >> 4) & 0x3f
 		var loc: int = CustomDuelOps.LOC_HAND if hand != 0 or z_raw == 11 else (CustomDuelOps.LOC_FIELD_MONSTER if z_raw < 5 else (CustomDuelOps.LOC_FIELD_ST if z_raw < 10 else (CustomDuelOps.LOC_FIELD_SPELL if z_raw == 10 else CustomDuelOps.LOC_GRAVE)))
@@ -845,6 +870,23 @@ func f551dc0(other: int, p: int, z: int) -> int:
 		return f551a40(e, other, 0)
 	return 0
 
+## Valida respuesta desde un monstruo boca arriba en zona 0-4.
+func f551e40(other: int, p: int, z: int) -> int:
+	var a := 0xa1195c + (p & 1) * 0xd54 + z * 0x94
+	var idx := m.u16(a) & 0xfff
+	if idx == 0 or (m.u8(a + 6) & 2) == 0:
+		return 0
+	var raw_id := cards.id_of(idx) & 0xffff
+	if not CustomCardEffects.handles(raw_id):
+		return 0
+	var e := m.local(20)
+	m.copy(e, other, 20)
+	var v := m.u16(e + 2)
+	v = (v & 0xfc0e) | (p & 1) | ((z << 4) & 0x3f0)
+	m.set_u16(e + 2, v)
+	m.set_u16(e, idx)
+	return f551a40(e, other, 0)
+
 ## FUN_00551f50: valida magia rápida de mano propia durante su turno.
 func f551f50(other: int, p: int, i: int) -> int:
 	var idx := m.u16(0xa11fb8 + (p & 1) * 0xd54 + i * 4) & 0xfff
@@ -859,8 +901,14 @@ func f551f50(other: int, p: int, i: int) -> int:
 
 ## FUN_00552090: busca respuesta legal en campo, mano o monstruo 5f5.
 func f552090(other: int, p: int) -> int:
+	var _sd: int = m.u32(0xa15be0)
+	if CustomDuelOps.summon_window_closed_for_god(self, (m.u16(other + 2) >> 10) & 0x3f, _sd & 1, (_sd >> 1) & 31):
+		return 0
 	for z in range(5, 10):
 		if f551dc0(other, p, z):
+			return 1
+	for z in range(5):
+		if f551e40(other, p, z):
 			return 1
 	if p == (m.u8(0xa133f2) & 1):
 		for i in range(m.u8(0xa11946 + (p & 1) * 0xd54)):
@@ -971,6 +1019,11 @@ func f552e00(e: int) -> int:
 	var p := m.u8(e + 2) & 1
 	if p == 0:
 		f4437a0(14)  # FUN_004437a0: ayuda del original.
+	# The Seal of Orichalcos (3915), clause 5: "You cannot Special Summon monsters from your Extra Deck." This is the engine's
+	# own "is there a Fusion Monster this player can summon" test (FUN_00552e00): Polymerization, Fusion Gate and the contact-fusion
+	# offer all ask it before anything is paid or taken, so a refusal here touches no pile.
+	if CustomDuelOps.extra_deck_locked(self, p):
+		return 0
 	if f56e660(p) == 0:
 		return 0
 	var tmp := m.local(8)
@@ -1250,7 +1303,7 @@ func f555730(e: int) -> int:
 		0x7e:
 			var entry := f4073b0()
 			var idx := m.u16(entry) & 0xfff
-			if f54dc60(p, effect_card_id(idx)) != 0:
+			if f54dc60(p, f401a70(idx)) != 0:
 				f54ef30(p, idx)
 				issue((m.u16(e + 2) << 15) | 0x1f, f401a70(idx), m.u8(0xa11946 + p * 0xd54), 0)
 		0x7f:

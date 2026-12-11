@@ -1,0 +1,40 @@
+{
+ "description": "Hane-Hane face down for p0, Red-Eyes for p1, player's turn",
+ "first": 1,
+ "seed": 1234,
+ "hands": [
+  [],
+  []
+ ],
+ "field": [
+  [
+   {
+    "card": "Hane-Hane",
+    "zone": 0,
+    "c": 11
+   }
+  ],
+  [
+   {
+    "card": "Red-Eyes B. Dragon",
+    "zone": 0,
+    "c": 0
+   }
+  ]
+ ],
+ "grave": [
+  [],
+  []
+ ],
+ "lp": [],
+ "fusion": [
+  [],
+  []
+ ],
+ "decks": [
+  null,
+  null
+ ],
+ "start_turn": 3,
+ "start_phase": 2
+}

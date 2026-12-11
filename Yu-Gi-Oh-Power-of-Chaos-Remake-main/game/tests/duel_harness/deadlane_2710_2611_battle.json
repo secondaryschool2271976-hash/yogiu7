@@ -1,0 +1,96 @@
+{
+ "scenarios": [
+  {
+   "name": "2710 Lesser Fiend: the monster it destroys by battle is banished, not sent to the GY. Printed: 'Banish any monster destroyed by battle with this card.'",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2710,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.banish.has:2555": true,
+    "p1.grave.has:2555": false
+   }
+  },
+  {
+   "name": "2611 Millennium Scorpion: gains 300 ATK each time it destroys a monster by battle. Printed: 'Each time this card destroys 1 monster on your opponent's side of the field by battle and sends it to the Graveyard, this card gains 300 ATK.'",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2611,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300,
+    "p1.grave.has:2555": true
+   },
+   "note": "Corrected 2026-12-10 from two measurements. Base ATK of 2611 read on the pack is 2000 (a no-act cell asserting p0.atk.0 == 2000 held, NO DELTA), and after one battle destroy the same reader answers 2300, which is exactly the 300 the engine adds at custom_effects_monsters_1.gd:2529-2531. The cell had declared 2700, a base-2400 number no reading of the printed text supports. The attack step also declared `dlg_ans: 1`, which the attack path never consumes (the run printed AUTO-ANSWERED PROMPT); it is dropped rather than left as a declaration that cannot apply."
+  }
+ ]
+}

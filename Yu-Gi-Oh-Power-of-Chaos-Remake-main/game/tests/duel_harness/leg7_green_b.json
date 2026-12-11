@@ -1,0 +1,261 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7h_3507_spellcaster_pick", "lang": "e",
+   "hand": [
+    [
+     2654,
+     2523,
+     2524,
+     2541
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3507
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2550,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Breaker",
+   "expect": {
+    "p0.fusion.has:3507": false,
+    "p0.field.5": 3507,
+    "p0.equip_link.5": 3507,
+    "p0.equip_link_tgt.5": 0,
+    "p0.grave.has:2524": true,
+    "p0.grave.has:2523": false,
+    "p0.hand.has:2523": true,
+    "p0.hand.has:2541": true
+   },
+   "expect_prompt_options": [
+    "Brain Controller",
+    "Breaker the Magical Warrior"
+   ]
+  },
+  {
+   "name": "leg7h_3508_warrior_pick", "lang": "e",
+   "hand": [
+    [
+     2654,
+     2541,
+     2550,
+     2523
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Don Zaloog",
+   "expect": {
+    "p0.fusion.has:3508": false,
+    "p0.field.5": 3508,
+    "p0.equip_link_tgt.5": 0,
+    "p0.grave.has:2550": true,
+    "p0.grave.has:2541": false,
+    "p0.hand.has:2541": true,
+    "p0.hand.has:2523": true
+   },
+   "expect_prompt_options": [
+    "D.D. Warrior Lady",
+    "Don Zaloog"
+   ]
+  },
+  {
+   "name": "leg7h_3510_warrior_pick", "lang": "e",
+   "hand": [
+    [
+     2654,
+     2541,
+     2550,
+     2523
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3510
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Don Zaloog",
+   "expect": {
+    "p0.fusion.has:3510": false,
+    "p0.field.5": 3510,
+    "p0.equip_link_tgt.5": 0,
+    "p0.grave.has:2550": true,
+    "p0.grave.has:2541": false,
+    "p0.hand.has:2541": true,
+    "p0.hand.has:2523": true
+   },
+   "expect_prompt_options": [
+    "D.D. Warrior Lady",
+    "Don Zaloog"
+   ]
+  },
+  {
+   "name": "leg7h_3508_hand_or_field_choose_field",
+   "hand": [
+    [
+     2654,
+     2541
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2550,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "answers": [
+    0,
+    1
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3508": false,
+    "p0.field.5": 3508,
+    "p0.grave.has:2550": true,
+    "p0.hand.has:2541": true,
+    "p0.grave.has:2541": false
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "leg7h_3508_hand_or_field_choose_hand",
+   "hand": [
+    [
+     2654,
+     2541
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2550,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "answers": [
+    1
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3508": false,
+    "p0.field.5": 3508,
+    "p0.grave.has:2541": true,
+    "p0.grave.has:2550": false,
+    "p0.field.0": 2550
+   },
+   "list_picks": [
+    0,
+    0
+   ]
+  }
+ ]
+}

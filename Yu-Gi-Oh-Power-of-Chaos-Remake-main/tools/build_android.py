@@ -7,6 +7,7 @@ and the result is only a build check, never a release.
 """
 from __future__ import annotations
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,13 @@ import sys
 from build_windows import GODOT_VERSION, install_engine
 from prepare_android_public import prepare_android
 from prepare_public import ROOT
+
+# Windows CI stdout is cp1252. A version label the player chose can carry characters it cannot
+# encode, and a diagnostic print must never be able to fail a build (runs 472 and 474 both died
+# inside a print). Force UTF-8 on both streams before anything is written.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def java_home() -> Path:
@@ -66,10 +74,31 @@ def build(cache: Path, out: Path, keystore: Path | None, custom_key: bool = Fals
     work.mkdir()
     java, sdk = java_home(), android_sdk()
     env = dict(os.environ, JAVA_HOME=str(java), PATH=str(java / "bin") + os.pathsep + os.environ["PATH"])
+    # The label comes from the counter in this checkout, not from GITHUB_RUN_NUMBER: the run
+    # number is shared by every workflow in the repository. It is decoded here because the
+    # source snapshot handed to build_apk.py is the sanitized one, which does not carry
+    # game/tools/ (the publication allowlist keeps it private).
+    scheme_path = ROOT / "game/tools/version_scheme.py"
+    if not scheme_path.is_file():
+        raise RuntimeError(f"missing {scheme_path}: the build has no version to stamp")
+    scheme_spec = importlib.util.spec_from_file_location("version_scheme", scheme_path)
+    scheme = importlib.util.module_from_spec(scheme_spec)
+    scheme_spec.loader.exec_module(scheme)
+    env["BUILD_VERSION_NAME"] = scheme.version_name(scheme.read_counter())
+    # A diagnostic line must never be able to fail a build. On a Windows runner stdout is
+    # cp1252, and the version label can carry characters it cannot encode (run 472 died here).
+    print("Version from counter: " + env["BUILD_VERSION_NAME"].encode("ascii", "backslashreplace").decode("ascii"),
+          flush=True)
     enforce_upstream_cert = not custom_key
     resolved_keystore = keystore.resolve()
     engine = install_engine(cache, android=True)
     godot = portable_editor(engine, cache, work, java, sdk, resolved_keystore)
+    # Gate: a res:// file the shipping code reads but the publication allowlist drops never
+    # reaches a phone, and an APK that builds without it looks like a good build.
+    gate = subprocess.run([sys.executable, str(ROOT / "tools/ship_check.py"), "--root", str(ROOT)],
+                          check=False)
+    if gate.returncode != 0:
+        raise RuntimeError("Ship check failed: a referenced res:// file is not in the publication allowlist")
     source = out / "source"
     prepare_android(ROOT, source)
     apk = out / "PowerOfChaos-Android.apk"

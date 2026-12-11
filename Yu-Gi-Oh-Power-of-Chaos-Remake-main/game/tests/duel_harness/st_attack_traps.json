@@ -1,0 +1,182 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE Enchanted Javelin 1098 (no target): LP 8800 = +2400 (the attacker's ATK) then 1600 battle damage, 3136 destroyed",
+   "hand": [
+    [
+     1098
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1098,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1098
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1098
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "expect": {
+       "p0.lp": 8800,
+       "p0.field.0": 0
+      }
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "PROBE Magic Cylinder 1214 (no target): attack negated, 2400 to P1, 3136 survives",
+   "hand": [
+    [
+     1214
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1214,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1214
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1214
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "expect": {
+       "p1.lp": 5600,
+       "p0.lp": 8000,
+       "p0.field.0": 3136
+      }
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "PROBE Mask of Weakness 1415 (targets the attacker): 81 drops 2400 -> 1700 (-700), 900 damage",
+   "hand": [
+    [
+     1415
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1415,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1415
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1415
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "expect": {
+       "p1.atk.0": 1700,
+       "p0.lp": 7100
+      }
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}

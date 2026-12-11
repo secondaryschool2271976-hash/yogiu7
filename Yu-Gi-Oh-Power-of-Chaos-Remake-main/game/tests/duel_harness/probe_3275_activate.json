@@ -1,0 +1,3 @@
+{"scenarios":[
+ {"name":"3275 Bubble Blaster activated from the hand onto 2556 Bubbleman: does the ATK move","lang":"e","hand":[[3275],[]],"field":[[{"card":2556,"zone":0,"c":0}],[]],"act":{"p":0,"card":3275,"loc":"hand","kind":"activate","dlg_ans":1},"expect":{"p0.atk.0":1600}}
+]}

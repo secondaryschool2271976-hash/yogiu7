@@ -1,0 +1,63 @@
+{
+ "scenarios": [
+  {
+   "name": "FLIP 427 Magician of Faith returns a spell from ITS OWNER's GY to the hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2901": true
+   }
+  },
+  {
+   "name": "CONTROL 427 own GY: expecting the spell NOT returned (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2901": false
+   },
+   "role": "control"
+  }
+ ]
+}

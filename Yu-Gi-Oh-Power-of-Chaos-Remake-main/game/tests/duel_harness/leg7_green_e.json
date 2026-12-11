@@ -1,0 +1,143 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7t_3513_equip_second_row_yours",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2541,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3513,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3513,
+    "loc": "field",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {},
+    "drive": 60,
+    "dlg_ans": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 3400,
+    "p1.atk.0": 3000,
+    "p0.atk.1": 1500,
+    "p0.zflag.0.max_attacks": 2,
+    "p1.zflag.0.max_attacks": false,
+    "p0.equip_link.5": 3513
+   },
+   "prompt_pick": "(yours)",
+   "expect_prompt_options": [
+    "Blue-Eyes White Dragon (opponent's)  ATK 3000",
+    "Blue-Eyes White Dragon (yours)  ATK 3000"
+   ],
+   "allow_open_prompt": true,
+   "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted"
+  },
+  {
+   "name": "leg7t_3513_equip_first_row_opponents",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2541,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3513,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3513,
+    "loc": "field",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {},
+    "drive": 60,
+    "dlg_ans": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 3400,
+    "p0.atk.0": 3000,
+    "p1.zflag.0.max_attacks": 2,
+    "p0.zflag.0.max_attacks": false,
+    "p0.equip_link.5": 3513
+   },
+   "prompt_pick": "(opponent's)",
+   "allow_open_prompt": true,
+   "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted"
+  },
+  {
+   "name": "leg7t_3513_refused_no_dragon",
+   "field": [
+    [
+     {
+      "card": 2541,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3513,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3513,
+    "loc": "field",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.atk.1": 1500,
+    "p0.equip_link.5": 0
+   },
+   "note": "PAIR: the witness is cell 0, leg7t_3513_equip_second_row_yours - the same card activated with a Dragon on the field, where the equip link IS made (p0.equip_link.5 3513) and the ATK it grants moves. This arm is the refusal: no Dragon, so no link and no ATK. p0.equip_link.5 is the key the pair moves in opposite directions, and a card that equipped nothing but silently granted the ATK would fail there, not here. CORRECTED AND EXTENDED 2026-12-10 after measuring this arm: it is a WITNESS, not a pair. Cell 0 differs from this cell in the BOARD (it has a legal target) as well as in the answer, and a pair must differ in exactly one variable. THE KIND: a state that cannot move - a refusal produces no change by definition, so nothing here can carry a delta. Before the act 3513 is Set in S/T zone 5 (field dump: field={ 1: \"2541@1500\", 5: \"3513(fd)\" }), p0.equip_link.5 is 0 and p0.atk.1 is 1500; after the act all three are identical, so the cell reads UNMEASURED and documents a limit rather than testing the card. The key is not frozen: cell 0 shows it moving 0 -> 3513, GREEN, 8 asserted. Also recorded here: p0.hand.has:3513 measured FALSE - 3513 is Set in the S/T zone, never in the hand, so it cannot be the separator."
+  }
+ ]
+}

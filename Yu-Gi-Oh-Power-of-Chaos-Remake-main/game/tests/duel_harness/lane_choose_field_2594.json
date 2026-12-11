@@ -1,0 +1,131 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "field": [
+    [
+     {
+      "card": 2594,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2529,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2594,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "2594 Uria quick effect: two face-down Spell/Traps on the opponent's side, the player picks one and THAT one is destroyed",
+   "prompt_pick": "Bottomless",
+   "prompt_picks": [
+    "Bottomless"
+   ],
+   "expect": {
+    "p1.field.5": 2521,
+    "p1.field.6": 0
+   },
+   "note": "UNMEASURED: Uria cannot be Normal Summoned and the harness setup placement is undone by the enforce pass, so the act never runs yet. Label shape is the one that measured on 2529 and 2516; the exact substrings must be read from the first successful run's PROMPT options line. No answers:[0] anywhere - a Yes/No dialog reads 1 as Yes and anything else as No."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "field": [
+    [
+     {
+      "card": 2594,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2529,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2594,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "2594 Uria quick effect: same board, the player picks the other one and that one is destroyed",
+   "prompt_pick": "Compulsory",
+   "prompt_picks": [
+    "Compulsory"
+   ],
+   "expect": {
+    "p1.field.5": 0,
+    "p1.field.6": 2529
+   },
+   "note": "Pair cell for the one above; same unmeasured status."
+  },
+  {
+   "lang": "e",
+   "needs_prompt": true,
+   "field": [
+    [
+     {
+      "card": 2594,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2529,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2594,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "CONTROL 2594: the first-target pick claiming the second-target board must fail",
+   "prompt_pick": "Compulsory",
+   "prompt_picks": [
+    "Compulsory"
+   ],
+   "expect": {
+    "p1.field.5": 2521,
+    "p1.field.6": 0
+   },
+   "expect_fail": true,
+   "note": "Must-fail control for the pair; same unmeasured status."
+  }
+ ]
+}

@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "name": "3296 Neos Wiseman: Special Summon from the hand by sending a face-up Elemental HERO Neos and a face-up Yubel you control to the GY",
+   "hand": [
+    [
+     3296
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3230,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3296,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3296,
+    "p0.grave.has:2561": true,
+    "p0.grave.has:3230": true,
+    "p0.hand.has:3296": false
+   }
+  },
+  {
+   "name": "3296 Neos Wiseman ALREADY-WORKING: Neos alone, no Yubel on the field -> cannot Special Summon",
+   "hand": [
+    [
+     3296
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3296,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2561": false
+   }
+  },
+  {
+   "name": "3296 Neos Wiseman: cannot be destroyed by card effects (native destroy on its own zone leaves it on the field)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 3296,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 3296
+   }
+  },
+  {
+   "name": "3296 Neos Wiseman ALREADY-WORKING: the same native destroy removes a monster with no protection (Elemental HERO Neos)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 2561,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

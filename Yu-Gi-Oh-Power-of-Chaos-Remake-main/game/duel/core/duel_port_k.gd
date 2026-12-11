@@ -297,6 +297,14 @@ func f562ec0(e: int) -> int:
 		return 0
 	if stage > 3:
 		return 0
+	# Dark Sanctuary: Special Summon the Spirit Message as a Normal Monster instead of placing it.
+	if CustomDuelOps.sanct_replace_placement(self, p, stage, z, free, func() -> void: spirit_place(p, z, stage, free)):
+		return 0
+	return spirit_place(p, z, stage, free)
+
+## Original placement of the next Spirit Message (the body of FUN_00562ec0 after the stage check), also the
+## path taken when the owner declines Dark Sanctuary's replacement.
+func spirit_place(p: int, z: int, stage: int, free: int) -> int:
 	var id := 0x605 + stage
 	var flag := 0x8000 if p else 0
 	for i in range(m.u8(0xa11947 + p * 0xd54)):
@@ -511,36 +519,14 @@ func f564250(e: int, _unused: int) -> int:
 		100:
 			return _k_fusion_consume(e)
 		0x7e:
-			m.set_u16(0xa16104, m.u16(f4073b0()) & 0xfff)
-			if f563e50(p, m.u16(0xa16104), 0xa1610e) == 0:
+			if not _k_fusion_setup(p):
 				return 0
-			var id := effect_card_id(m.u16(0xa16104))
-			var fus_raw: int = cards.id_of(m.u16(0xa16104) & 0xfff) & 0xffff if cards != null else 0
-			var extra_mats: Array[int] = ExtraCardEffects.fusion_materials(fus_raw)
-			var three := [0x17b, 0x1b9, 0x234]
-			var two := [0x1d2, 0xde, 0xe, 0x1d, 0x24, 0x2a, 0x44, 0x55, 0x5b, 0x72, 0x84, 0xa7, 0xbc, 0xd6, 0xd8, 0xe5, 0x10f, 0x125, 0x171, 0x180, 0x184, 0x198, 0x1aa, 0x1b4, 0x1c9, 0x1d0, 0x251, 0x1d6, 0x1d8, 0x1e1, 0x1e6, 0x1ee, 0x1fb, 0x1fc, 0x208, 0x212, 0x214, 0x220, 0x233, 0x23b, 0x4d9, 0x264, 0x268, 0x269, 0x27e, 0x2c2, 0x2c8, 0x32c, 0x5f6, 0x536, 0x57c, 0x5a5, 0x7de, 0x814]
-			var v := m.u32(0xa16104)
-			if id in three or extra_mats.size() == 3:
-				v |= 0x30000
-			elif id in two or extra_mats.size() == 2:
-				v = (v & 0xfffeffff) | 0x20000
-			v &= 0xff0fffff
-			v ^= ((v * 4) ^ v) & 0xc0000
-			m.set_u32(0xa16104, v)
 			if p:
 				return 100
 			var n := m.u8(0xa16106) & 3
 			if n == 2 or n == 3:
 				f5417e0(0x5c if n == 2 else 0x5d)
-			for i in range(n):
-				var loc := m.u16(0xa1610e + i * 2)
-				var idx := 0
-				if loc & 0x8000:
-					idx = m.u16(0xa11fb8 + p * 0xd54 + (loc & 0xff) * 4) & 0xfff
-				if loc & 0x4000:
-					idx = m.u16(_k_zone(p, loc & 0xff)) & 0xfff
-				m.set_u16(0xa16108 + i * 2, idx)
-			_k_fusion_set_cursor(((m.u32(0xa16104) >> 18) & 3) - 1)
+			_k_fusion_load_materials(p)
 			return 0x7d
 		0x7f:
 			f407580(p, -1, effect_card_id(m.u16(e)), 0)
@@ -559,6 +545,74 @@ func f564250(e: int, _unused: int) -> int:
 		0x7d:
 			return _k_fusion_pick(e)
 	return 0
+
+## Estado 0x7e: fija la fusion candidata (entrada 0xa11622 de la lista 0xa11624) y calcula sus materiales
+## (ubicaciones en 0xa1610e, numero en 0xa16106). Devuelve false si esa fusion ya no es posible.
+func _k_fusion_setup(p: int) -> bool:
+	m.set_u16(0xa16104, m.u16(f4073b0()) & 0xfff)
+	if f563e50(p, m.u16(0xa16104), 0xa1610e) == 0:
+		return false
+	var id := effect_card_id(m.u16(0xa16104))
+	var fus_raw: int = cards.id_of(m.u16(0xa16104) & 0xfff) & 0xffff if cards != null else 0
+	var extra_mats: Array[int] = ExtraCardEffects.fusion_materials(fus_raw)
+	var three := [0x17b, 0x1b9, 0x234]
+	var two := [0x1d2, 0xde, 0xe, 0x1d, 0x24, 0x2a, 0x44, 0x55, 0x5b, 0x72, 0x84, 0xa7, 0xbc, 0xd6, 0xd8, 0xe5, 0x10f, 0x125, 0x171, 0x180, 0x184, 0x198, 0x1aa, 0x1b4, 0x1c9, 0x1d0, 0x251, 0x1d6, 0x1d8, 0x1e1, 0x1e6, 0x1ee, 0x1fb, 0x1fc, 0x208, 0x212, 0x214, 0x220, 0x233, 0x23b, 0x4d9, 0x264, 0x268, 0x269, 0x27e, 0x2c2, 0x2c8, 0x32c, 0x5f6, 0x536, 0x57c, 0x5a5, 0x7de, 0x814]
+	var v := m.u32(0xa16104)
+	if id in three or extra_mats.size() == 3:
+		v |= 0x30000
+	elif id in two or extra_mats.size() == 2:
+		v = (v & 0xfffeffff) | 0x20000
+	v &= 0xff0fffff
+	v ^= ((v * 4) ^ v) & 0xc0000
+	m.set_u32(0xa16104, v)
+	return true
+
+
+## Copia a 0xa16108 las cartas (indices) de las ubicaciones de 0xa1610e y deja el cursor en el ultimo material.
+func _k_fusion_load_materials(p: int) -> void:
+	var n := m.u8(0xa16106) & 3
+	for i in range(n):
+		var loc := m.u16(0xa1610e + i * 2)
+		var idx := 0
+		if loc & 0x8000:
+			idx = m.u16(0xa11fb8 + p * 0xd54 + (loc & 0xff) * 4) & 0xfff
+		if loc & 0x4000:
+			idx = m.u16(_k_zone(p, loc & 0xff)) & 0xfff
+		m.set_u16(0xa16108 + i * 2, idx)
+	_k_fusion_set_cursor(((m.u32(0xa16104) >> 18) & 3) - 1)
+
+
+## Polymerization con varias fusiones posibles: la lista 0xa11624 (contador 0xa11924) trae todas las
+## fusiones que el jugador puede invocar, y el original solo usaba la primera. Si el jugador toca, antes de
+## haber elegido ningun material, una carta que no es material de la candidata actual pero si de otra
+## fusion posible, la candidata pasa a ser esa fusion. Si ninguna encaja, deja todo como estaba.
+func _k_fusion_retarget(p: int, idx: int, on_field: bool) -> bool:
+	var n := m.u8(0xa16106) & 3
+	if n < 2:
+		return false
+	for i in range(n):
+		if m.u16(0xa16108 + i * 2) == 0:
+			return false  # ya se eligio algun material: la fusion queda fija
+	var count := m.u16(0xa11924)
+	if count < 2:
+		return false
+	var cur := m.u16(0xa11622)
+	var saved := PackedByteArray()
+	for a in range(0xa16104, 0xa16114):
+		saved.append(m.u8(a))
+	for k in range(count):
+		if k == cur:
+			continue
+		m.set_u16(0xa11622, k)
+		if _k_fusion_setup(p):
+			_k_fusion_load_materials(p)
+			if f5640f0(idx) != 0 or _k_fusion_swap_material(p, idx, on_field):
+				return true
+		for j in saved.size():
+			m.set_u8(0xa16104 + j, saved[j])
+		m.set_u16(0xa11622, cur)
+	return false
+
 
 func _k_fusion_set_cursor(value: int) -> void:
 	var v := m.u32(0xa16104)
@@ -590,12 +644,17 @@ func _k_fusion_consume(e: int) -> int:
 		issue(_k_opcode(e, 0x5a), 11, i, 0)
 		f56e0b0(p)
 		m.set_u32(0xa0fb0c + cursor * 4, m.u32(0xa11fb8 + p * 0xd54 + i * 4) & 0xfff)
-		f54d930(p, i, f5419b0(p, 11, i), 0, 1, 1)
+		if s16(effect_card_id(m.u16(e))) == 0x60b:
+			# Fusion Gate text: the Fusion Materials are removed from play, from the hand too (not the Graveyard).
+			CustomDuelOps.banish_from_pile(self, p, 11, i)
+		else:
+			f54d930(p, i, f5419b0(p, 11, i), 0, 1, 1)
 	elif loc & 0x4000:
 		issue(_k_opcode(e, 0x5a), 0, i, 0)
 		m.set_u32(0xa0fb0c + cursor * 4, m.u32(_k_zone(p, i)) & 0xfff)
 		if s16(effect_card_id(m.u16(e))) == 0x60b:
-			f54e340(p, i, 1)
+			# Fusion Gate 1547 (0x60b): the Fusion Materials are removed from play, so this removal banishes.
+			f54e340(p, i, 1, DuelMem.REMOVE_BANISH)
 		else:
 			f54ec80(p, i)
 	return 100
@@ -618,6 +677,8 @@ func _k_fusion_pick(e: int) -> int:
 	var valid := f5640f0(idx) != 0
 	if not valid and ready != 0:
 		valid = _k_fusion_swap_material(p, idx, location == 0)
+	if not valid and ready != 0 and idx != 0 and _k_fusion_retarget(p, idx, location == 0):
+		valid = true
 	var substitute := f563b40(effect_card_id(idx)) != 0
 	var v := m.u32(0xa16104)
 	if substitute:
@@ -644,8 +705,10 @@ func _k_fusion_pick(e: int) -> int:
 			_k_fusion_set_cursor(m.u8(0xa16106) & 3)
 			return 100
 		_k_fusion_set_cursor(((v >> 18) & 3) - 1)
-	elif ready != 0:
-		# Toque no valido: se vuelve a mostrar el mensaje de seleccion en vez de ignorarlo en silencio.
+	elif ready != 0 and f579890() != 0:
+		# Toque no valido (clic o decidir sobre una carta que no es material): se vuelve a mostrar el
+		# mensaje de seleccion en vez de ignorarlo en silencio. Solo con clic: el simple paso del
+		# cursor sobre una carta valida no debe reabrir el cuadro cada fotograma.
 		var nn := m.u8(0xa16106) & 3
 		f5417e0(0x5c if nn == 2 else 0x5d)
 	return 0x7d

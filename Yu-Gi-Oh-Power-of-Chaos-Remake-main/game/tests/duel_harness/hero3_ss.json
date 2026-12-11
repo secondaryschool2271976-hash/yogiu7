@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "Neo Space Connector 3293: Normal Summon -> Special Summon 1 Neo-Spacian or Neos from hand or Deck in Defense",
+   "note": "Driven on act kind summon_trigger, the act that delivers the summon; the retired summon_hook route never did (rig-notes/2026-12-07-false-greens.md, instrument defect 3). The hand holds 3242 Air Hummingbird and the Deck 3241 Aqua Dolphin, and the fixture picks the Deck one, so a game-side take would have summoned the hand card by default.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3241
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "prompt_pick": "Neo-Spacian Aqua Dolphin"
+   },
+   "prompt_picks": [
+    "Deck"
+   ],
+   "pile_picks": [
+    0
+   ],
+   "expect": {
+    "p0.field.1": 3241,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": true
+   },
+   "prompt_pick": ""
+  }
+ ]
+}

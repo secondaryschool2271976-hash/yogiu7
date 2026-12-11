@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Ojama Match SUMMON: the search takes ROW 1 (Ojama Black) and row 0 (Armed Dragon LV3), both summonable, so the Normal Summon picker opens with two rows and ROW 1 (LV3) is the one summoned - the player's pick, not the default",
+   "note": "Second half of the same card, and the half the older cell could not measure: with Armed Dragon LV5 in hand the Normal Summon picker never opens because LV5 needs a Tribute, so the only legal summon is the other monster and the engine takes it. Here the two monsters added are Ojama Black (3178, Level 4) and Armed Dragon LV3 (2510, Level 3), both legal Normal Summons, so the picker opens - LIVE_CHOICE prints ['Ojama Black (hand)', 'Armed Dragon LV3 (hand)'] - and answers [1,1] takes row 1 of it. Row 1 is not the default: with a single answer the engine takes row 0 and Black is summoned. Ojama search row order from the calibration: ['Ojama Yellow (Deck)', 'Ojama Black (Deck)'].",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     3177,
+     3178,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {},
+    "answers": [
+     1,
+     1
+    ]
+   },
+   "list_picks": [
+    1,
+    0
+   ],
+   "expect": {
+    "p0.grave.has:2999": true,
+    "p0.hand.has:2999": false,
+    "p0.hand.has:3178": true,
+    "p0.hand.has:3177": false,
+    "p0.deck.has:3177": true,
+    "p0.hand.has:2511": false,
+    "p0.field.0": 2510
+   }
+  }
+ ]
+}

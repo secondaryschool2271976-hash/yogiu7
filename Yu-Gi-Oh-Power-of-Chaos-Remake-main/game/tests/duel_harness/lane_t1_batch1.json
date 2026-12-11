@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "LANE1 680 House of Adhesive Tape: opponent summons 483 Ameba (DEF 350 <= 500) -> destroyed",
+   "hand": [[483], []],
+   "field": [[], [{"card": 680, "zone": 5, "c": 1}]],
+   "act": {"p": 0, "card": 483, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 200},
+   "expect": {"p0.field.0": 0, "p0.grave.has:483": true}
+  },
+  {
+   "name": "LANE1 681 Eatgaboon: opponent summons 483 Ameba (ATK 300 <= 500) -> destroyed",
+   "hand": [[483], []],
+   "field": [[], [{"card": 681, "zone": 5, "c": 1}]],
+   "act": {"p": 0, "card": 483, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 200},
+   "expect": {"p0.field.0": 0, "p0.grave.has:483": true}
+  },
+  {
+   "name": "LANE1 1425 Torrential Tribute: summon 77 -> every monster on the field destroyed",
+   "hand": [[77], []],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 1425, "zone": 5, "c": 1}, {"card": 81, "zone": 0, "c": 0}]],
+   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 240},
+   "expect": {"p0.field.0": 0, "p1.field.0": 0, "p0.grave.has:77": true, "p1.grave.has:81": true}
+  },
+  {
+   "name": "LANE1 969 Chain Destruction: summon 77, the copy still in hand is destroyed, the summoned one stays",
+   "hand": [[77, 77], []],
+   "field": [[], [{"card": 969, "zone": 5, "c": 1}]],
+   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 240},
+   "expect": {"p0.field.0": 77, "p0.grave.has:77": true}
+  },
+  {
+   "name": "LANE1 1028 Solemn Judgment: opponent summons 77 -> summon negated, half LP paid by the trap's owner",
+   "hand": [[77], []],
+   "field": [[], [{"card": 1028, "zone": 5, "c": 1}]],
+   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 240},
+   "expect": {"p0.field.0": 0, "p0.grave.has:77": true, "p1.lp": 4000}
+  },
+  {
+   "name": "LANE1 1031 Horn of Heaven: opponent tributes 81 to negate the summon of 77",
+   "hand": [[77], []],
+   "field": [[], [{"card": 1031, "zone": 5, "c": 1}, {"card": 81, "zone": 0, "c": 0}]],
+   "act": {"p": 0, "card": 77, "loc": "hand", "kind": "core_hand_action", "expect_mask_has": [1], "action": 0, "dlg_answer": 1, "post_frames": 240},
+   "expect": {"p0.field.0": 0, "p0.grave.has:77": true, "p1.field.0": 0, "p1.grave.has:81": true}
+  },
+  {
+   "name": "LANE1 960 Negate Attack: CPU 81 attacks 3136 -> attack negated, nothing destroyed, no LP change",
+   "hand": [[960], [2521]],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 960, "steps": [
+     {"op": "set", "card": 960},
+     {"op": "expect_fd", "z": 5, "card": 960},
+     {"op": "attack", "p": 1, "cpu": true, "frames": 600, "dlg_ans": 1, "list_ans": 0,
+      "expect": {"p0.lp": 8000, "p0.field.0": 3136, "p1.field.0": 81}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1214 Magic Cylinder: CPU 81 attacks -> attack negated, 2400 damage to p1, 3136 survives",
+   "hand": [[1214], [2521]],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 1214, "steps": [
+     {"op": "set", "card": 1214},
+     {"op": "expect_fd", "z": 5, "card": 1214},
+     {"op": "attack", "p": 1, "cpu": true, "frames": 600, "dlg_ans": 1, "list_ans": 0,
+      "expect": {"p1.lp": 5600, "p0.lp": 8000, "p0.field.0": 3136}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1098 Enchanted Javelin: CPU 81 attacks -> +2400 LP then 1600 battle damage (8800), 3136 destroyed",
+   "hand": [[1098], [2521]],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 1098, "steps": [
+     {"op": "set", "card": 1098},
+     {"op": "expect_fd", "z": 5, "card": 1098},
+     {"op": "attack", "p": 1, "cpu": true, "frames": 600, "dlg_ans": 1, "list_ans": 0,
+      "expect": {"p0.lp": 8800, "p0.field.0": 0}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1055 Waboku: CPU 81 attacks 3136 -> all damage 0, both monsters survive",
+   "hand": [[1055], [2521]],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 1055, "steps": [
+     {"op": "set", "card": 1055},
+     {"op": "expect_fd", "z": 5, "card": 1055},
+     {"op": "attack", "p": 1, "cpu": true, "frames": 600, "dlg_ans": 1, "list_ans": 0,
+      "expect": {"p0.lp": 8000, "p0.field.0": 3136, "p1.field.0": 81}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1099 Mirror Wall: CPU 81 attacks -> attacker halved to 1200, 400 damage (7600)",
+   "hand": [[1099], [2521]],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 1099, "steps": [
+     {"op": "set", "card": 1099},
+     {"op": "expect_fd", "z": 5, "card": 1099},
+     {"op": "attack", "p": 1, "cpu": true, "frames": 600, "dlg_ans": 1, "list_ans": 0,
+      "expect": {"p0.lp": 7600, "p0.field.0": 0}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 685 Widespread Ruin: CPU 81 attacks -> the attack-position attacker is destroyed, no LP change",
+   "hand": [[685], [2521]],
+   "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 685, "steps": [
+     {"op": "set", "card": 685},
+     {"op": "expect_fd", "z": 5, "card": 685},
+     {"op": "attack", "p": 1, "cpu": true, "frames": 600, "dlg_ans": 1, "list_ans": 0,
+      "expect": {"p1.field.0": 0, "p0.lp": 8000}}
+   ]},
+   "expect": {}
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "scenarios": [
+  {
+   "name": "core dark factory 3143: the opponent's GY is not a target pool - one own Normal Monster plus two of theirs cannot activate",
+   "note": "_factory_targets reads only the activator's own GY, so one own eligible card is still only one. No state expect here: the harness stops after the can check on the non-activation path, so such a key would never run.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557
+    ],
+    [
+     2558,
+     2555
+    ]
+   ],
+   "choice_steps": 12,
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "core dark factory 3143: own two are the pool even when the opponent's GY has more",
+   "note": "Both lists come from the activator's own GY, so the first list is two rows, not four, and the opponent's GY must be untouched after resolution.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2558
+    ],
+    [
+     2555,
+     2561
+    ]
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2557": true,
+    "p0.hand.has:2558": true,
+    "p0.grave.count": 1,
+    "p1.grave.count": 2,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "CONTROL dark factory 3143: the opponent's GY is never drawn from",
+   "note": "expect_fail: if the card had taken one of the opponent's monsters, p1.grave.count would drop to 1 and this would pass.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2558
+    ],
+    [
+     2555,
+     2561
+    ]
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.grave.count": 1
+   },
+   "expect_fail": true
+  }
+ ]
+}

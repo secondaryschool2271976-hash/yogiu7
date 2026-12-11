@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {
+   "name": "2725 Reinforcement of the Army: a Warrior Fusion in the deck (3508) must not be the Warrior added, the legal 40 must be",
+   "hand": [
+    [
+     2725
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     40,
+     3508
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2725,
+    "loc": "hand"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:40": true,
+    "p0.hand.has:3508": false
+   }
+  }
+ ]
+}

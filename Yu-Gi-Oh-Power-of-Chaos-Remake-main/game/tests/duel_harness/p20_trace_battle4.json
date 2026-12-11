@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "TRACE 500 battle flip trigger1 + dlg + pick attacker zone0",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 500,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 80,
+    "every": 10,
+    "raw": true,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "natural": true,
+     "click_at": 3,
+     "len": 6
+    }
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

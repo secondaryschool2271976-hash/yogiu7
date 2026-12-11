@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1520H Gilasaurus in hot seat: p0 special-summons, p1 is ASKED whether to summon from their own GY, and accepts",
+   "note": "PROOF CELL FOR THE FOUR-STATE GATE, NOT RUN YET. The act wiring (answers order, frames) is a guess and must be fixed on the first run; the claim is the event, not the numbers. What it must show: with hot_seat on, f53e180's p1 decision produces a dialog addressed to p1 where today there is none, and p1's GY monster still reaches the field when p1 answers yes. Card text (45894482): 'You may treat the Normal Summon of this card as a Special Summon. If you select Special Summon, your opponent may select a Monster Card from his/her Graveyard and Special Summon the monster to the field.'",
+   "hot_seat": true,
+   "hand": [[1520], []],
+   "field": [[], []],
+   "grave": [[], [81]],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 1520,
+    "loc": "hand",
+    "action": 10,
+    "frames": 120,
+    "answers": [1],
+    "dump_events": true
+   },
+   "expect": {
+    "p0.field.0": 1520,
+    "p1.field.0": 81,
+    "p1.grave.count": 0
+   }
+  },
+  {
+   "name": "oc1520C ALREADY-WORKING same action, hot_seat off: CPU accepts, same final board, and NO dialog addressed to p1",
+   "note": "Control for the gate: the board must be identical to A, so the only difference the gate makes is the window. Read the difference from dump_events (a dialog with p1 in A, none in C), not from the board.",
+   "hot_seat": false,
+   "hand": [[1520], []],
+   "field": [[], []],
+   "grave": [[], [81]],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 1520,
+    "loc": "hand",
+    "action": 10,
+    "frames": 120,
+    "answers": [],
+    "dump_events": true
+   },
+   "expect": {
+    "p0.field.0": 1520,
+    "p1.field.0": 81,
+    "p1.grave.count": 0
+   }
+  }
+ ]
+}

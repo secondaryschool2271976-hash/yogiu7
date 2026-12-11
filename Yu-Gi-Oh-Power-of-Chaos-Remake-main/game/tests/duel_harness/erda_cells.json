@@ -1,0 +1,282 @@
+{
+ "scenarios": [
+  {
+   "name": "ERA-A (green): Valkyrie Erda is Special Summoned by Valkyrie Sigrun's effect, so the opponent's face-up monster loses 1000 ATK (2400 -> 1400) and the gate flag is set.",
+   "note": "Clause 2 of the print, the -1000 on the opponent's face-up monsters, gated on 'this card that was Special Summoned by the effect of a Valkyrie card'. The chain is a real one: Monster Reborn revives Sigrun (3904) from the GY, Sigrun's own trigger Special Summons Erda (3908, Level 8) from the hand, and the drain is read on the opponent's monster. Three claims: Erda is on the field, the gate flag erda_valk_src is 1 on that zone, and the opponent's 81 reads 2400 - 1000. The flag claim is what separates 'the drain is on' from 'the drain happens to read 0'.",
+   "hand": [
+    [
+     1008,
+     3908
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3904
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3904,
+    "p0.field.1": 3908,
+    "p0.zflag.1.erda_valk_src": 1,
+    "p1.atk.0": 1400
+   }
+  },
+  {
+   "name": "ERA-A-CONTROL (green): the same Erda on the same board revived by Monster Reborn instead of by a Valkyrie card -> no drain, the opponent's monster stays at 2400.",
+   "note": "Gate control: it removes the summon SOURCE, not the card. Erda is on the field in both cells, so a green here plus a green in ERA-A says the 1000 comes from the way Erda arrived. Declared allow_static_expect because the claim IS that the number does not move (2400 stays 2400), which is what a gate control for a debuff has to say.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3908
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3908,
+    "p1.atk.0": 2400
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "ERA-B (green): with a qualified Erda on the field, a card destroyed on the opponent's side is banished instead of reaching their GY, and a card destroyed on Erda's own side still reaches its owner's GY.",
+   "note": "The replacement clause, both arms in one run. The first destroy is the opponent's monster (81) through the destroy route: it must end in p1's banish pile and NOT in p1's GY. The second destroy is Sigrun on Erda's own side: it must reach p0's GY and NOT p0's banish pile, which is the guard that says the redirect is gated on whose GY the card was going to and is not a blanket banish of every destroyed card.",
+   "hand": [
+    [
+     1008,
+     3908
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3904
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "frames": 60,
+      "expect": {
+       "p1.banish.has:81": true,
+       "p1.grave.has:81": false
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 60,
+      "expect": {
+       "p0.grave.has:3904": true,
+       "p0.banish.has:3904": false
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3908
+   }
+  },
+  {
+   "name": "ERA-PROBE (green): inside the chained summon the hook-time read answers the OUTER resolving card (Monster Reborn 1008), not Sigrun, which is why Erda's gate flag is written by the Valkyrie card's own summon route.",
+   "note": "The measurement behind the design of Erda's gate. Same chain as ERA-A with the summon-source watch installed, so the read is taken at the placement primitive from inside the resolution. It asserts what that read answers, so a later change to summon_source that made the hook name the inner card would show up here instead of silently changing what the gate means.",
+   "hand": [
+    [
+     1008,
+     3908
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3904
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "watch_summon_source"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "expect_summon_source",
+      "expect": {
+       "state": "id",
+       "cid": 1008
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3908
+   }
+  }
+ ]
+}

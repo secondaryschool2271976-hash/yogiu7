@@ -1,0 +1,208 @@
+{
+ "scenarios": [
+  {
+   "name": "3686 Vapor: a Spell effect cannot destroy it",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3686,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "spell",
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.0": 3686
+   }
+  },
+  {
+   "name": "3686 ALREADY-WORKING: the same Spell effect destroys 2555 in the same zone",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "spell",
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3685 Divine Wind: battle cannot destroy it",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3685,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "spell",
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.0": 3685
+   }
+  },
+  {
+   "name": "3685 ALREADY-WORKING: the same battle destroy removes 2555",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "spell",
+    "by_battle": true
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3685 Divine Wind: it destroyed the defender by battle, so it draws 1 (hand 7, deck 34)",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3685,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "battle_end",
+    "def_destroyed": true
+   },
+   "expect": {
+    "p0.hand.count": 7,
+    "p0.deck.count": 34
+   }
+  },
+  {
+   "name": "3685 ALREADY-WORKING: the same attack destroyed nothing, so no draw (hand 6, deck 35)",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3685,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "battle_end",
+    "def_destroyed": false
+   },
+   "expect": {
+    "p0.hand.count": 6,
+    "p0.deck.count": 35
+   }
+  }
+ ]
+}

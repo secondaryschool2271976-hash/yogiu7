@@ -1,0 +1,210 @@
+{
+ "scenarios": [
+  {
+   "name": "FLIP custom 2842 Poison Mummy: 500 damage to the opponent",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2842,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.lp": 7500
+   }
+  },
+  {
+   "name": "CONTROL 2842: expecting no damage (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2842,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "FLIP classic 500 Man-Eater Bug destroys a monster",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL 500: expecting the monster to survive (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.0": 37
+   }
+  },
+  {
+   "name": "FLIP custom 2933 Old Vindictive Magician destroys a monster",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2933,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL 2933: expecting the monster to survive (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2933,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.0": 37
+   }
+  },
+  {
+   "name": "FLIP classic 427 Magician of Faith returns a spell from the GY to the hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2901": true
+   }
+  }
+ ]
+}

@@ -5,6 +5,35 @@
 
 ---
 
+## Lane measurement rules (mandatory, 2026-12-08)
+
+A measurement is only worth the tree it ran on, and this repo runs 45 worktrees over one object store. Four rules:
+
+1. **Measure only in a worktree you created yourself, at an explicit sha, detached** - `git worktree add --detach /tmp/<name> <sha>`. Never measure in a worktree that has a branch name checked out: the branch moves under you, and a lane that measures a stale checkout while calling it `build-100` reports a tree it never measured.
+2. **State the sha and the harness md5 in every report.** The harness gate is a file md5 plus its line count, printed in the run trailer - not a git sha. A green without them cannot be compared with anything.
+3. **`/tmp/data` is read-only shared state.** Nobody repacks it. A repack changes every other lane's measurement at once, and silently.
+4. **One cell run at a time on this box.** Declare a long run before starting it: the harness refuses to start when another Godot is alive (`GODOT-GUARD before run: no other Godot process alive`), and two runs at once can block or disturb each other. Background runs are only for files too long for one call, and only when no other lane is running.
+
+A stale checkout with a live branch name is the one way a lane can honestly report the wrong tree. If you find one, report it; do not move another lane's worktree, because it may hold staged work.
+
+### Known stale worktrees (2026-12-08 - do not move them)
+
+- `/tmp/b98` has branch `build-100` checked out at `f80102ab` while `origin/build-100` is `0f0051c6`. It holds staged work (modified README, two deleted files, modified `extra_cards.json` and `arabic_cards.zip`), so it belongs to a lane mid-task. Its owner must move it; nobody else should reset it.
+- `/home/sandbox/r` is clean, on `main` at `7b590da9` against `origin/main` `1e424d73`, untouched since 2026-12-06 22:04. It is the primary worktree: leave it, and read from origin instead.
+
+A lane that measures either of these and then reports a branch name is reporting a tree it never measured.
+
+
+## Online duel problems: reproduce them yourself first
+
+When an online problem is reported, read [docs/online-duel-testing.md](docs/online-duel-testing.md) and reproduce it with the
+headless harness (baseline versus patched) before asking the user to test. The file lists the data pack steps, Godot
+version, commands, scenario kinds, the one-job-at-a-time RAM limit, and what is proven and not proven.
+
+**Standing rule for card fixes (from the project owner):** every card fix must be actually tested after it is made, not only
+parse-checked. Test it in these 5 modes, in this order: **1. Joey, 2. Yugi, 3. Kaiba, 4. Online, 5. the Test screen**.
+In the report, say for each mode whether it was run, how (harness scenario, full client, or not possible here), and the result.
+
 ## Game data (for testing)
 
 - [Download YU_GI_OH_DATA.pck](https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file)
@@ -51,6 +80,7 @@
 | **2** | **Project Ignis (`BabelCDB`)** | `https://github.com/ProjectIgnis/BabelCDB` | قواعد بيانات `SQLite` (`.cdb`) لنصوص التأثيرات وأسماء البطاقات وأرقامها الرسمية المقترنة بسكريبتات `CardScripts`. |
 | **3** | **YGOJSON (`iconmaster5326/YGOJSON`)** | `https://github.com/iconmaster5326/YGOJSON` | قاعدة بيانات JSON المجمعة (فرع `aggregate`) التي استُخدمت لبناء بيانات الـ 630 بطاقة الإضافية في `game/assets/cards/extra_cards.json`. |
 | **4** | **YGOPRODeck JSON API v7** | `https://db.ygoprodeck.com/api/v7/cardinfo.php` | ملف JSON شامل لبيانات وصور البطاقات. **ملاحظة مهمة:** يجب دائماً حفظ الصور محلياً داخل المشروع وعدم سحبها مباشرة من الرابط أثناء اللعب لتجنب حظر الـ IP. |
+| **5** | **Spine2D-Master-Duel (`zeak6464/Spine2D-Master-Duel`)** *(مركون حاليا)* | `https://github.com/zeak6464/Spine2D-Master-Duel` | عارض ويب (HTML + Spine Player 4 + خادم `server.py`) لانيميشن بطاقات Yu-Gi-Oh! Master Duel المستخرجة: مجلد `spines/` فيه 1604 مجلد (حوالي 1.66 جيجا)، **247 منها فقط** فيها ريج Spine كامل (`P<id>JS.json` + atlas + png) والباقي صور PNG مفردة. **يحتوي على إكسوديا:** المجلد `C4027` هو Exodia the Forbidden One، بريج من 24 عظمة (رأس ويدان وأربع عظام سلسلة وعين) و23 طبقة وأنيميشن واحد مدته 5.47 ثانية (اسم البطاقة من جدول Master Duel ids طرف ثالث وليس من المستودع؛ عدد المجلدات والريجات مقيس من شجرة المستودع). **لا يحتوي** على كود شبكة ولا توقيت دويل ولا تأثيرات بطاقات. **بدون ترخيص**؛ الأصول ملك Konami من Master Duel (خطر ترخيص)، وأسلوبها الفني مختلف عن شكل PoC. **الحالة:** مركون الى ما بعد الانتهاء من تحسين زمن الاستجابة اونلاين، والمستخدم يريد بعدها بطاقات متحركة منه. لا تنسخ منه شيئا للمشروع قبل قرار المستخدم. |
 
 ---
 
@@ -61,3 +91,7 @@
   - `1`: LIGHT (ضوء) | `2`: DARK (ظلام) | `3`: WATER (ماء) | `4`: FIRE (نار) | `5`: EARTH (أرض) | `6`: WIND (رياح) | `7`: DIVINE (إلهي)
 - **الفصائل (`CustomDuelOps.monster_race`):**
   - `1`: Dragon | `2`: Zombie | `3`: Fiend | `4`: Pyro | `5`: Sea Serpent | `6`: Rock | `7`: Machine | `8`: Fish | `9`: Dinosaur | `10`: Insect | `11`: Beast | `12`: Beast-Warrior | `13`: Plant | `14`: Aqua | `15`: Warrior | `16`: Winged Beast | `17`: Fairy | `18`: Spellcaster | `19`: Thunder | `20`: Reptile | `24` (`0x18`): Divine-Beast
+
+## Ready-made ladder decks and their validator (2026-12-10)
+
+`game/tools/build_new_ladder_decks.py` composes the 96 ready-made ladder decks in `game/assets/decks/new_ladder.json`, and `tests/new_ladder_validate.tscn` checks them in the client. The validator reports fails=26 against the merged pack: 24 are ORIG for original ladder deck files that are not in the pack, and 2 are PICK failures that also fail on the base registry. Neither is evidence of a broken pack.

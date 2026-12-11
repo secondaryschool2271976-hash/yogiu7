@@ -12,7 +12,15 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import zipfile
+
+# Windows CI stdout is cp1252. A version label the player chose can carry characters it cannot
+# encode, and a diagnostic print must never be able to fail a build (runs 472 and 474 both died
+# inside a print). Force UTF-8 on both streams before anything is written.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 ROOT = Path(__file__).resolve().parents[2]
 # Certificate of every public APK since the first release; installed apps only accept updates
@@ -21,7 +29,18 @@ PUBLIC_SIGNING_CERTIFICATE = "3ecec96acce26569c77445296b10dd182413957d794f9c8423
 
 
 def release_version(root=ROOT):
-    """PC release tag that this APK belongs to (application/config/version)."""
+    """Release tag this APK belongs to: the CI stamp when it exists, else application/config/version.
+
+    The CI writes game/build_version.txt (0.48.<run>-custom-android) before the export, and the
+    export preset ships it so the app can show its own version. Reading that file here keeps
+    build_info.json on the same string as the on-screen label; project.godot is only the
+    fallback for a local build with no stamp, and it is frozen at 0.1.0-Abdo.135.
+    """
+    stamp = root / "game/build_version.txt"
+    if stamp.is_file():
+        stamped = stamp.read_text(encoding="utf8").strip()
+        if stamped:
+            return "v" + stamped
     text = (root / "game/project.godot").read_text(encoding="utf8")
     return "v" + re.search(r'config/version="([^"]+)"', text).group(1)
 
@@ -39,7 +58,62 @@ def android_package_name(root=ROOT):
     return match.group(1) if match else "com.powerofchaos.arabic.edition"
 
 
-TAG = release_version()
+def ci_version_name():
+    """The CI's own version string, or "" outside CI (GitHub Actions sets GITHUB_RUN_NUMBER).
+
+    The string is decoded from game/tools/build_counter.txt by tools/build_android.py, which
+    runs in the unsanitized checkout and passes it down as BUILD_VERSION_NAME: this file is
+    copied into the sanitized source snapshot, which does not carry game/tools/. It is never
+    taken from the run number, because GITHUB_RUN_NUMBER is shared by every workflow in the
+    repository and once labelled a release with another workflow's run.
+    """
+    run = os.environ.get("GITHUB_RUN_NUMBER", "").strip()
+    if not run.isdigit():
+        return ""
+    # Empty when the caller did not pass it; main() refuses to build in that case. Raising here
+    # would break every importer of this module, and prepare_android_public.py imports it.
+    return os.environ.get("BUILD_VERSION_NAME", "").strip()
+
+
+CI_VERSION = ci_version_name()
+def verify_version_stamp(apk, ci_version=None, tag=None):
+    """Refuse an APK whose own version stamp is missing or disagrees with its metadata.
+
+    A build whose label lies must not replace the one already published, so this raises
+    instead of warning: the caller turns that into a failed job and the publish step never
+    runs. Outside CI (no GITHUB_RUN_NUMBER) it only warns, because a local build has no
+    stamp and is never published.
+    """
+    ci_version = CI_VERSION if ci_version is None else ci_version
+    tag = TAG if tag is None else tag
+    with zipfile.ZipFile(apk) as archive:
+        stamps = [n for n in archive.namelist() if n.endswith("build_version.txt")]
+        if not ci_version:
+            if not stamps:
+                print("WARNING: no GITHUB_RUN_NUMBER and no stamp in the APK - this build carries no version", flush=True)
+            return
+        if not stamps:
+            raise RuntimeError("APK has no build_version.txt - refusing to ship a build whose label would lie")
+        stamped = archive.read(stamps[0]).decode("utf8").strip()
+        if stamped != ci_version:
+            raise RuntimeError(f"APK build_version.txt {stamped!r} != {ci_version!r} - refusing to ship")
+        shipped = json.loads(archive.read("assets/build_info.json").decode("utf8"))
+        if shipped.get("version") != tag:
+            raise RuntimeError(f"APK build_info.json version {shipped.get('version')!r} != {tag!r} - refusing to ship")
+    print(f"Version gate: {stamps[0]}={stamped!r} build_info.json version={shipped.get('version')!r}", flush=True)
+
+
+TAG = "v" + CI_VERSION if CI_VERSION else release_version()
+
+
+def apk_file_name(tag=None):
+    """PowerOfChaos-v<x.y.z>.apk from the same string the label shows (same rule as version_scheme.apk_name).
+
+    The public release asset keeps its fixed name PowerOfChaos-Android.apk: the update feed and the
+    download links point at it.
+    """
+    match = re.match(r"v?(\d+(?:\.\d+)+)", tag or TAG)
+    return f"PowerOfChaos-v{match.group(1)}.apk" if match else f"PowerOfChaos-tablet-v{CODE}.apk"
 CODE = android_version_code()
 PACKAGE = android_package_name()
 # Optimized data, previous APKs and build evidence are unversioned; until main has its own
@@ -51,6 +125,40 @@ STAGE = OUT / f"v{CODE}-project"
 DATA = OUT / "spanish-data"
 
 
+# ERROR lines that are expected and harmless, matched on the message and never on a path: the
+# diagnostics name temp directories that change every build. An entry applies only when every
+# fragment of it appears in the line, and every line it lets through is printed as ALLOWED, so a
+# suppression is never silent and a new unexpected ERROR still stops the build.
+BENIGN_ERRORS = {
+    "missing audio table: this run boots without game data on purpose": (
+        "ERROR: audio: ",
+        "is missing; the native audio table stays empty",
+    ),
+}
+
+
+def allowed_error(line):
+    """Name of the BENIGN_ERRORS entry this log line matches, or None."""
+    for name, fragments in BENIGN_ERRORS.items():
+        if all(fragment in line for fragment in fragments):
+            return name
+    return None
+
+
+def log_problems(text):
+    """ERROR / SCRIPT ERROR lines in a run log, minus the ones BENIGN_ERRORS lets through."""
+    problems = []
+    for line in text.splitlines():
+        if "SCRIPT ERROR" not in line and "ERROR:" not in line:
+            continue
+        name = allowed_error(line)
+        if name:
+            print(f"ALLOWED: {line.strip()} - known benign, {name}", flush=True)
+        else:
+            problems.append(line)
+    return problems
+
+
 def run(command, log, cwd=None, bootstrap=False):
     result = subprocess.run(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
@@ -58,10 +166,30 @@ def run(command, log, cwd=None, bootstrap=False):
     except UnicodeDecodeError:
         text = result.stdout.decode("cp1252")
     (OUT / log).write_text(text, encoding="utf8")
-    if result.returncode or (not bootstrap and ("SCRIPT ERROR" in text or "ERROR:" in text)):
-        raise RuntimeError(f"{log}: {text[-5000:]}")
+    problems = [] if bootstrap else log_problems(text)
+    if result.returncode or problems:
+        detail = "".join(f"{line}\n" for line in problems[-20:])
+        raise RuntimeError(f"{log}: {detail}{text[-5000:]}")
     print("PASS", log, flush=True)
     return text
+
+
+def check_pool_indices():
+    """Card rows the duel engine cannot see are worse than a missing card: they ship as a filler
+    Trap while the collection screen still lists them. game/tests/check_pool_indices.py asserts the
+    pool against CardTables.MAX_INDEX and index uniqueness.
+
+    Duplicate internal_ids are fatal too, with no exception passed: build-100's pool has none, so a
+    duplicate is a real defect and has to stop the build rather than print and pass. A check that
+    ships with its own carve-out is how the carve-out becomes permanent.
+    """
+    script = ROOT / "game/tests/check_pool_indices.py"
+    result = subprocess.run([sys.executable, str(script)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    text = result.stdout.decode("utf8", "replace").strip()
+    print(text, flush=True)
+    if result.returncode:
+        raise RuntimeError("card pool indices are invalid, the engine would drop rows:\n" + text)
 
 
 def android_project(text):
@@ -116,6 +244,10 @@ def signing_key_digest(keystore):
 
 def main():
     global STAGE
+    if os.environ.get("GITHUB_RUN_NUMBER", "").strip().isdigit() and not CI_VERSION:
+        raise RuntimeError(
+            "BUILD_VERSION_NAME is empty: tools/build_android.py must pass the version decoded "
+            "from game/tools/build_counter.txt, so a CI build cannot ship an unlabelled APK")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=shutil.which("godot_console") or "godot_console")
     parser.add_argument("--sdk", type=Path, default=Path(os.environ.get("ANDROID_HOME") or Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk"))
@@ -126,7 +258,7 @@ def main():
     parser.add_argument("--previous-apk", type=Path, default=OUT / f"PowerOfChaos-tablet-v{CODE - 1}.apk")
     parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--work", type=Path, help="directorio nuevo para proyecto y evidencias")
-    parser.add_argument("--output", type=Path, default=OUT / f"PowerOfChaos-tablet-v{CODE}.apk")
+    parser.add_argument("--output", type=Path, default=OUT / apk_file_name())
     parser.add_argument("--first-build", action="store_true", help="primera instalación con tu propia firma, sin APK previo")
     parser.add_argument("--release", action="store_true", help="APK público: exige el certificado publicado, sin APK previo")
     parser.add_argument("--engine-only", action="store_true", help="public APK without original game content")
@@ -169,6 +301,7 @@ def main():
         assert args.previous_apk.is_file(), "Missing previous APK for certificate comparison"
     if not args.engine_only:
         assert (data / "inventory.json").is_file(), "Missing optimized data"
+        check_pool_indices()
     if STAGE.exists():
         raise RuntimeError(f"Inspect the previous build before replacing {STAGE}")
     OUT.mkdir(parents=True, exist_ok=True)
@@ -183,6 +316,12 @@ def main():
                                verify_signing_key(tools, args.previous_apk, args.debug_keystore))
     shutil.copytree(ROOT / "game", STAGE, ignore=shutil.ignore_patterns(
         ".godot", "tests", "temp", "artifacts", "unused", "*.uid", "share_smoke.gd"))
+    if CI_VERSION:
+        # core/build_info.gd reads this for the on-screen label, and the export preset ships
+        # it. Written here rather than by the workflow so it cannot drift from TAG above.
+        (STAGE / "build_version.txt").write_text(CI_VERSION, encoding="utf8", newline="\n")
+        print("Version stamp " + str(STAGE / "build_version.txt") + " = "
+              + CI_VERSION.encode("ascii", "backslashreplace").decode("ascii"), flush=True)
     validation = OUT / f"v{CODE}-validation"
     validation.mkdir(exist_ok=True)
     # El empaquetado solo necesita Paths, sin arrancar los autoloads del juego.
@@ -248,6 +387,7 @@ def main():
     run([str(tools / "aapt.exe"), "dump", "badging", str(apk)], f"v{CODE}-package.log", cwd=OUT)
     with zipfile.ZipFile(apk) as archive:
         assert archive.testzip() is None
+        verify_version_stamp(apk)
         if args.engine_only:
             assert not any("bundled_data.pck" in n or n.startswith("assets/data/") for n in archive.namelist())
         else:

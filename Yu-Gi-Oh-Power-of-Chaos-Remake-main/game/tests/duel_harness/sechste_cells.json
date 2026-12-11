@@ -1,0 +1,178 @@
+{
+ "scenarios": [
+  {
+   "name": "SEC-A (green): Valkyrie Sechste is Special Summoned by Monster Reborn and its trigger Special Summons Valkyrie Brunhilde from the Deck.",
+   "note": "Clause 1: on a Special Summon, optionally Special Summon 1 Valkyrie monster from the Deck except Sechste itself. deck_top puts Brunhilde (3906) on top so the search has exactly one legal answer and the pick is not a guess. The control arm is the same board with the player answering NO.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3903
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3906
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3903,
+    "p0.field.1": 3906
+   }
+  },
+  {
+   "name": "SEC-A-CONTROL (green): the same summon and the same Deck, but the player answers NO -> no Valkyrie is Special Summoned from the Deck, so SEC-A is the choice and not the summon.",
+   "note": "NO arm on the same board, the shape the Zweite lane recorded: an empty-Deck control would never open the prompt and would read RED for its own reason.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3903
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3906
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "answers": [
+       1,
+       1,
+       0
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3903,
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "SEC-B (green): Valkyrie Sechste Main Phase ignition sends the top 2 cards of the opponent Deck to the GY.",
+   "note": "Clause 2: During your Main Phase, send the top 2 cards of the opponent deck to the GY, once per turn (slot 1). Driven through the same field-ignition shape as 3705 Infernal Gainer (kind activate, loc field, settle), because card_action action 1 is the flip/menu entry and left this effect unresolved when it was tried first. p1 starts with a full deck and no GY, so the count is the whole claim. The activation opens the engine Yes/No dialog (Activate the effect of ...?), and Duel.answer_dialog reads 1 as Yes and anything else as No, so the cell declares answers [1]; without it the engine answered No and the cell measured a decline.",
+   "field": [
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3903,
+    "loc": "field",
+    "z": 0,
+    "settle": true,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.grave.count": 2
+   }
+  },
+  {
+   "name": "SEC-B-CONTROL (green): the same activation with the once-per-turn slot already spent (hopt_seed) -> nothing is milled, so the 2 cards in SEC-B are the effect and not the activation.",
+   "note": "Control for SEC-B: identical board and act, with hopt_seed writing the same store mark_hopt writes for slot 1, so the once-per-turn gate must refuse the activation. The claim is the refusal itself, asserted with expect_can:false; the old form asserted p1.grave.count 0, which is true before the act and therefore unwitnessable - the harness said so in its own verdict line. This asserts the gate, not the mill; SEC-B's count is what proves the mill. [probe 2026-12-10: answers [1] removed - a refused activation opens no window, so the declaration was an answer against nothing and R-DU refused the cell for it.]",
+   "field": [
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "hopt_seed": [
+    [
+     0,
+     3903,
+     1
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3903,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect_can": false
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "file": "hero3641_celestial.json",
+ "scenarios": [
+  {
+   "name": "3641 Destiny HERO - Celestial: declaring an attack destroys a face-up opponent Spell and burns 500",
+   "note": "CLAUSE 1. \"When this card declares an attack: You can target 1 face-up Spell your opponent controls; destroy it, and if you do, inflict 500 damage to your opponent.\" Board: my 3641 (1600 ATK) and, on the other side, Cyber Dragon Herz 2534 (100/100) as the defender plus a face-up Monster Reborn 1008 in the opponent's Spell and Trap zone as the target. The attack is declared by input (p_attack), the window is answered, and the LP arithmetic names both halves: 8000 - 1500 battle (1600 against a 100-ATK defender) - 500 from the clause = 6000, with the Spell in the GY. Before the change the same run ends at 6500 with the Spell still on the field. DISPLAY MODE: xvfb (X11).",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2534,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1008,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1008": true,
+    "p1.lp": 6000,
+    "p0.field.0": 3641
+   }
+  },
+  {
+   "name": "3641 Celestial ALREADY-WORKING: with no face-up opponent Spell there is no burn",
+   "note": "CONTROL for the burn. The identical board and the identical attack, with the opponent's Spell and Trap zone empty: the only LP movement must be the 1500 of battle, so 8000 - 1500 = 6500. This is what makes the claim cell's 6000 mean \"the clause burned 500\" rather than \"the defender's LP was already lower\". DISPLAY MODE: xvfb (X11).",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2534,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6500,
+    "p0.field.0": 3641
+   }
+  }
+ ]
+}

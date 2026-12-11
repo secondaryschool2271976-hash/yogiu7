@@ -1,0 +1,35 @@
+{
+ "scenarios": [
+  {
+   "name": "2626 Reactor Slime TAP in Main Phase 1: the zone tap runs the engine's card-action entry and makes 2 Slime Tokens",
+   "note": "Board: 2626 alone in p0 zone 0, phase declared as M1 (2). The act is zone_tap: hover + held 0x201 clicks on the zone, so the engine's own click path (f5713b0 -> f53a1a0 -> f571530 -> f53a400 action 3) runs. Claims the two Slime Tokens by id and zone.",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": true,
+    "frames": 6,
+    "settle": 24
+   },
+   "expect": {
+    "p0.field.0": 2626,
+    "p0.field.1": 1923,
+    "p0.field.2": 1923
+   }
+  }
+ ]
+}

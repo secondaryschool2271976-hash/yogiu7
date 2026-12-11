@@ -1,5 +1,5 @@
 {"scenarios":[
-{"name":"core fenrir banish 2 water own gy","hand":[[3085],[]],"grave":[[614,445],[4,8]],"act":{"p":0,"card":3085,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0,"p0.field.0":3085}},
-{"name":"core chaos sorcerer banish own gy","hand":[[2528],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2528,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0}},
-{"name":"core evening twilight equal 2and2 own gy","hand":[[2516],[]],"grave":[[1,40,5,4],[8,21,2,3]],"act":{"p":0,"card":2516,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p1.banish.count":0,"p1.grave.count":4}}
+{"name":"core fenrir banish 2 water own gy","hand":[[3085],[]],"grave":[[614,445],[4,8]],"act":{"p":0,"card":3085,"loc":"hand","kind":"core_hand_action", "expect_mask_has": [1024],"action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0,"p0.field.0":3085}},
+{"name":"core chaos sorcerer banish own gy","hand":[[2528],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2528,"loc":"hand","kind":"core_hand_action", "expect_mask_has": [1024],"action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0}},
+{"name":"core evening twilight equal 2and2 own gy","hand":[[2516],[]],"grave":[[1,40,5,4],[8,21,2,3]],"act":{"p":0,"card":2516,"loc":"hand","kind":"core_hand_action", "expect_mask_has": [1024],"action":10},"expect":{"p1.banish.count":0,"p1.grave.count":4}}
 ]}

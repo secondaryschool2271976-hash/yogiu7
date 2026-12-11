@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "name": "HI1 3289 can pay its cost with four Elemental HEROes and Summon Bladedge 3149, a HERO the narrow list did not know",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3289,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3149
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3289,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "list_picks": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.count": 4,
+    "p0.field.4": 3149,
+    "p0.atk.4": 5200
+   }
+  },
+  {
+   "name": "HI2 3273 Solid Soldier reaches Elemental HERO Stratos 3159, a level-4 HERO the narrow list did not know",
+   "note": "One candidate, so the declare dialog takes the only option and no declare_picks are consumed.",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3159
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3273,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3159,
+    "p0.hand.has:3159": false
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "HI3 3271 Liquid Soldier reaches Elemental HERO Stratos 3159 in the GY",
+   "note": "One candidate in a list window, so list_picks [0] takes it.",
+   "field": [
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3271,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3159,
+    "p0.grave.has:3159": false
+   },
+   "expect_guards": 0
+  }
+ ]
+}

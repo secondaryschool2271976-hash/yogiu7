@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "AURA 2697 A Legendary Ocean is a Field Spell: its +200 ATK/DEF for WATER must not reach Guardian Kay'est 2993, which is WATER and unaffected by Spell effects.",
+   "field": [
+    [
+     {
+      "card": 2993,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2697,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 2993,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 1000,
+    "p0.def.0": 1800
+   },
+   "note": "RED before the aura guard: 2993 read 1200 / 2000. If it reads 1000 / 1800 BEFORE the fix too, the fixture did not make the Field Spell active and this cell is inert: the control cell below is the fixture check, it must read 2600 / 1200 before and after. c=0 on the field-spell zone is load-bearing: for zones 5-10 f403760 passes f5423a0(..., 1 if c==0 else 0) and f5423a0 writes that bit to zone+6 bit 1, which is what is_face_up reads - so c=1 places a FACE-DOWN Field Spell whose aura never applies and this cell would pass while measuring nothing."
+  },
+  {
+   "name": "AURA ALREADY-WORKING: the same Field Spell on a WATER monster with no immunity (2617 Mobius the Frost Monarch) must still apply, 2400 / 1000 -> 2600 / 1200.",
+   "field": [
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2697,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 2617,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 2600,
+    "p0.def.0": 1200
+   },
+   "note": "GREEN before and after the aura guard. It exists to prove the Field Spell is active in this fixture, so the immune cell above cannot pass by the bonus simply not existing. c=0 = face-up on the field-spell zone (see the note above)."
+  },
+  {
+   "name": "AURA 3091 Yellow Luster Shield is a Continuous Spell giving +300 DEF per copy: it must not reach Horus LV6 2592, whose DEF stays 1600.",
+   "hand": [
+    [
+     2592,
+     3091
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 3091
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 2592,
+    "loc": "field"
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2592,
+     "zone": 0
+    }
+   ],
+   "expect": {
+    "p0.def.0": 1600
+   },
+   "note": "RED before the aura guard: 1600 + 300 = 1900. DIALECT: this cell declared the monster and the Continuous Spell through jfield/jst_up only, so a Core run loaded an empty board and p0.def.0 read 0 - a placement failure, not an aura result. `field` now carries 2592 (zone 0) and the face-up 3091 (zone 5, c=0 = face-up for an S/T zone); jfield/jst_up stay for the Joey arm.",
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3091,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ]
+  }
+ ]
+}

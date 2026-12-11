@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "3063 Watchbear: Pandemonium survives an opponent's card effect",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3063,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ctx_probe",
+    "card": 3078,
+    "loc": "field",
+    "tp": 0,
+    "tz": 10,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.10": 3078
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: without the Watchbear the same effect destroys Pandemonium",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ctx_probe",
+    "card": 3078,
+    "loc": "field",
+    "tp": 0,
+    "tz": 10,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.10": 0
+   }
+  }
+ ]
+}

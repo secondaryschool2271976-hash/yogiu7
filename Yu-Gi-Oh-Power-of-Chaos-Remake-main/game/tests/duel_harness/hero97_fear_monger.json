@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "3633 Destiny HERO - Fear Monger: in the GY and destroyed by battle since your last Standby Phase -> Special Summons a Destiny HERO from the GY, not itself",
+   "note": "The Standby tick runs through CustomCardEffects.on_phase_tick phase 1. The card asks a yes/no question (\"Activate the effect of Destiny HERO - Fear Monger?\") and the pump step DECLARES the answer [1] = yes, then list_picks [0] for the GY list: the only legal target is 3622, because the predicate excludes Fear Monger itself. The card itself stays in the GY (it summons another monster, not itself). DISPLAY MODE: xvfb (X11), harness 5d0f5845. Every window this cell opens is ANSWERED from the answer declared in the scenario/step, not auto-resolved; headless cannot measure it because an optional prompt is never queued there and the automatic option runs instead.",
+   "grave": [
+    [
+     3633,
+     3622
+    ],
+    []
+   ],
+   "bd_gy": [
+    [
+     3633
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3633,
+    "loc": "grave",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "phase",
+      "phase": 1
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3622,
+    "p0.grave.has:3622": false,
+    "p0.grave.has:3633": true
+   }
+  },
+  {
+   "name": "3633 Destiny HERO - Fear Monger ALREADY-WORKING: in the GY but not destroyed by battle -> nothing moves",
+   "note": "CONTROL: the same GY, but 3633 is not recorded as destroyed by battle, so the effect is not offered at all: no question, no window, no answer to declare. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "grave": [
+    [
+     3633,
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3633,
+    "loc": "grave",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "phase",
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3622": true
+   }
+  }
+ ]
+}

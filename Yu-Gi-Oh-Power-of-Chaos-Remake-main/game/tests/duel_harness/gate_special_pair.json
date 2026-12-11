@@ -1,0 +1,6 @@
+{"scenarios":[
+ {"name":"GATE canspecial TRUE arm: 3908 special summon from hand into zone 0","hand":[[3908],[]],"act":{"p":0,"kind":"hold"},
+  "expect":{"p0.canspecial.3908":true},"note":"proof for the canspecial reader: asserts the special-summon gate for a card in hand. One of this arm and its mirror must be red."},
+ {"name":"GATE canspecial FALSE arm (control): the same board, the opposite claim","hand":[[3908],[]],"act":{"p":0,"kind":"hold"},
+  "expect":{"p0.canspecial.3908":false},"note":"control for the canspecial reader: same board, opposite claim."}
+]}

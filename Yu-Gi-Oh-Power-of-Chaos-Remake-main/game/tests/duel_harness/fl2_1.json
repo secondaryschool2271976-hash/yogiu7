@@ -1,0 +1,273 @@
+{
+ "scenarios": [
+  {
+   "name": "1307 flip summon (ui route): SS 1 Bubonic Vermin from the Deck face-down",
+   "field": [
+    [],
+    [
+     {
+      "card": 1307,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.field.1": 1307
+   },
+   "deck_top": [
+    [],
+    [
+     588
+    ]
+   ]
+  },
+  {
+   "name": "1307 attacked while face-down: SS 1 Bubonic Vermin from the Deck face-down",
+   "field": [
+    [
+     {
+      "card": 1307,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 1307,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.1": 1307
+   },
+   "deck_top": [
+    [
+     588
+    ],
+    []
+   ]
+  },
+  {
+   "name": "1330 flip summon (ui route): change the battle position of 1 face-up monster",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1330,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.atkpos.0": false
+   }
+  },
+  {
+   "name": "1330 attacked while face-down: change the battle position of 1 face-up monster",
+   "field": [
+    [
+     {
+      "card": 1330,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 1330,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.atkpos.1": false
+   }
+  },
+  {
+   "name": "1337 flip summon (ui route): flip 1 face-down opp monster face-up, destroy it if it is an Effect Monster",
+   "field": [
+    [
+     {
+      "card": 539,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1337,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "1337 attacked while face-down: flip 1 face-down opp monster face-up, destroy it if it is an Effect Monster",
+   "field": [
+    [
+     {
+      "card": 1337,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 539,
+      "zone": 1,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 1337,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "1338 flip summon (ui route): destroy all face-up Level 4 monsters on the opponent's side",
+   "field": [
+    [
+     {
+      "card": 135,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1338,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "1338 attacked while face-down: destroy all face-up Level 4 monsters on the opponent's side",
+   "field": [
+    [
+     {
+      "card": 1338,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 135,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 1338,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

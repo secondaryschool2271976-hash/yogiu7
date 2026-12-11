@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "MC2-A Mask Change II 3698: one card is discarded, Avian (WIND, Level 3) is sent to the GY, and Masked HERO Divine Wind (WIND, Level 8) is Special Summoned from the Extra Deck",
+   "note": "Divine Wind is Level 8 against Avian's Level 3, so the higher-Level half of the clause is exercised by the card itself; Vapor is WATER and would be the wrong Attribute here. The discarded card is Burstinatrix, a real card, because a filler id in an expect is refused by preflight.",
+   "hand": [
+    [
+     3698,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3685
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3698,
+      "frames": 260,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3685,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:3698": true,
+    "p0.grave.has:2557": true,
+    "p0.hand.has:2557": false
+   }
+  },
+  {
+   "name": "MC2-B ALREADY-WORKING Mask Change II 3698: Bubbleman (WATER, Level 4) with only a WIND Masked HERO in the Extra Deck - the card's own gate says it cannot be activated",
+   "note": "Same hand and Extra Deck as MC2-A; only the monster's Attribute differs. Measured on the way to this cell: forcing the activation anyway with hand_activate does NOT respect the custom gate - the engine activates it, the discard is spent and nothing is summoned - so the refusal is asserted with expect_can, which is what asks the custom layer.",
+   "hand": [
+    [
+     3698,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3685
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3698,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2556,
+    "p0.hand.has:3698": true,
+    "p0.grave.has:2556": false
+   }
+  }
+ ]
+}

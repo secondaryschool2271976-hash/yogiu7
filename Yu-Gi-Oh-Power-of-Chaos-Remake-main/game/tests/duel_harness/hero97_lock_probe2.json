@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE: does the CUSTOM summon path consult ss_lock_refuses? 3406 face-up, 3256 clause 2 tries to summon it from the GY",
+   "note": "Instrument probe, not a card cell. With 3406 face-up ss_lock_refuses is true for any cid unless the effect source is 3406. Clause 2 summons through special_summon_from_pile, which is the path that calls ss_lock_refuses at custom_duel_ops.gd:3026. If 3256 stays in the GY, the custom path binds; if it lands, it does not.",
+   "field": [
+    [
+     {
+      "card": 3406,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3256
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:3256": true,
+    "p0.field.2": 0
+   }
+  }
+ ]
+}

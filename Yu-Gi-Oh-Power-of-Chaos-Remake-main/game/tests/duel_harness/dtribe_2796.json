@@ -1,0 +1,368 @@
+{
+ "_note": "D. Tribe 2796 (printed: all monsters on YOUR side of the field are treated as Dragon-Type until the End Phase). Races: 37 = Warrior 15, 2601 (in the GY) = 22. Flag set for p0 on turn 1 by set_pflags. Query pilerace is a new test-only harness query. Opponent's monster is a different card (40) from p0's (37): monster_race takes the card index, so two copies of one card on both sides cannot be told apart. KNOWN NARROW LIMITATION (decision, parent): monster_race takes a card index, so the same card id on both fields while D. Tribe is up cannot be told apart, and the opponent's copy reads Dragon too. Fixing it needs a signature change across 83 call sites; deferred until a player report. Expiry cell: the flag stores the turn number, and the next_turn step (engine turn-start command, Yugi) (n=2, because the harness counter starts at 0 and reads as turn 1) moves it to turn 2 right after the activation. It measures the turn-number comparison after a real turn start; the End Phase tick itself is not measured.",
+ "scenarios": [
+  {
+   "name": "DT own monster is Dragon with the flag up (green before and after the fix)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "all_monsters_dragon_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.race.0": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "DT RED: the OPPONENT's monster is NOT Dragon with the flag up",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "all_monsters_dragon_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p1.race.0": 15
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "DT RED: a GY card is NOT Dragon with the flag up",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "all_monsters_dragon_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.pilerace.grave.0": 22
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "DT CONTROL: no flag, own monster keeps its printed race",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "set_pflags": [
+    {},
+    {}
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.race.0": 15,
+       "p1.race.0": 15,
+       "p0.pilerace.grave.0": 22
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "DT expiry: the turn after activation (turn 2) own monster is back to its printed race",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "all_monsters_dragon_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.race.0": 1
+      }
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.race.0": 15
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "DT expiry CONTROL (expect_fail): at turn 2 own monster still reads Dragon would be the bug",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "all_monsters_dragon_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.race.0": 1
+      }
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.race.0": 1
+      }
+     }
+    ]
+   },
+   "expect_fail": true
+  }
+ ]
+}

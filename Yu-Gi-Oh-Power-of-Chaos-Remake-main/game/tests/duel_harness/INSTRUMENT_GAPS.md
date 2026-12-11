@@ -1,0 +1,577 @@
+# The instrument gap list
+
+What every measurement instrument in this rig ACTUALLY reads, what it is being used to CLAIM, and the gap between the
+two. Kept by the instrument lane. Read it before you trust a verdict, and add an entry when you find a reader that
+answers a question one step away from the one a cell is asking.
+
+Every entry names the tree it was read at. A line without a tree is a line about a tree that no longer exists.
+
+**Read at** `release/1.4.1` tip `0183873c933ca2ad1daff41e665e03ea8504f982`, 2026-12-11 14:14 EET.
+`duel_harness.gd` 18,315 lines md5 `32948d83bd254a39dcabe9cf5a8cbdec` | `README.md` 3,030 lines md5
+`2796ca7bf87e576fd41b6baa9b170a83` | `custom_duel_ops.gd` 7,962 lines md5 `5bdd62aae5cafcef2a00e534f53a92f4` |
+`ui_walk.gd` 477 lines md5 `c253361f1995e5db4b9a6a3cc9d859a4` | `ui_driver.gd` 702 lines md5
+`fa1e3b092f557200e99842ecf031ab42` | `net_client.gd` 2,308 lines md5 `47ad132ea009f0721e49364cfddc731e` |
+`net_duel_probe.gd` 136 lines md5 `f886dcf66c8b2c9c74ae6eabaa18bab9` | `scene_rig.gd` 210 lines md5
+`7dc3ddcd4f84cd6ba0a551da2ce33020` | `build_missing_frame_packs.sh` 532 lines md5
+`e74790940ef4a2a371404eb512f9aea2`.
+
+## How to prove a fix whose subject is what a line SAYS
+
+A run is the mutant arm. When a fix changes what a log line reports and nothing about what the run decides, a mutant
+patch is the wrong instrument: run the same fixture on the same tip twice, once before the change and once after, and
+quote both lines side by side. The before-run IS the must-fail arm - it prints the empty field the fix exists for - and
+it costs the same 25 seconds the fixture costs anyway. A green cannot validate this class of fix, because the fix must
+not move a single verdict: the evidence is the two lines and an unmoved refusal count beside them.
+Measured on the accusation line, 2026-12-11: zz_anki_3248_direct printed `msg 223 literal ''` before, and
+`msg 223 literal='This monster can attack to your opponent's LP directly. Would you like to do so?'
+(reader=pack:dlg_<lang>.json[223])` after, with R-AA:2 and the asserted counts identical on both sides. The same fixture
+also proves the negative: the CHOICE line a previous commit had fixed never printed in that run at all, which is how a
+landed fix was found to have missed its own subject.
+
+---
+
+## 1. The reader table `_query()` - duel_harness.gd:13265-13704, 76 keys
+
+READS: live engine memory and duel state at the instant the expect is evaluated, which is after the act finished.
+CLAIMED: "the deck top / the hand / the zone / the counter looks like X at the moment the card resolved."
+GAP: every key is a snapshot taken after the fact and nothing timestamps a read against the event it describes, so
+"what was on top of the deck when this effect resolved" is not expressible. That is why a lane reached for the next
+turn's draw as a proxy and produced a confident wrong verdict. A better accessor cannot fix it; an event-time capture
+can. This is the root of the worst measurement error of 2026-12-10.
+
+## 2. Deck and pile readers - custom_duel_ops.gd:1000, :1401, :1422, :1429, :1435; harness :13568, :13569, :13575
+
+READS: a per-player count byte, a u32 at a computed pile address, the low 12 bits as a card INDEX, then
+`cards.id_of(idx) & 0xffff` as an ID.
+CLAIMED: "the top of the deck is card N", "there is no card there".
+GAP: 0 is both "nothing in this slot" and a real card id - Blue-Eyes is internal_id 0 (row 816; 2000 is a second
+Blue-Eyes row at 817), and `deckat` also answered 0 past the end of the deck. Presence segments (`p0.decktop.present`,
+`p0.deckat.<i>.present`, `p0.top.present`, `p0.field.<zone>.present`) now answer occupancy from `pile_count` /
+`zone_idx` and cannot be confused by any id. 1,028 fixture expects still assert 0 on an id reader; the trailer's
+`ambiguous_zero=N` counts how many id reads answered 0 in a run, which is the size of the sweep that has not happened.
+Also: only the id comes back, never the index, so two copies of a card in different slots are indistinguishable.
+
+## 3. The box readers - four objects, two files
+
+READS: (a) `ui_walk.gd:132` `dlg()` reads `duel.dialog_open`, the engine dict, which is EMPTY while a drawn box is on
+screen (Polymerization, measured 2026-12-10); (b) `ui_walk.gd:402` `box_text_full()` reads the drawn node
+`_dialog_box._text` plus its Label children and returns text, lines, labels, present - the only reader that answers
+what a player sees; (c) `duel_harness.gd:11612` `_dlg_pack_text(msg)` reads the pack's `common/db/dlg_<lang>.json` at
+index msg - the sentence for a message id, not proof that id is the window on screen; (d) `duel_harness.gd:11668`
+`_window_sig()` reads identity only (dlg msg+type, list loc+mode).
+CLAIMED: "the box said X", "the window under test stayed open", "the cell answered window N".
+GAP: the four are not interchangeable and a log line used to print "literal='...'" without saying which object it came
+from. `_dlg_text(duel, msg)` / `_dlg_say()` and the `reader` field on `box_text_full()` now name the reader
+(2026-12-11). A first-line read is still possible through `box_rects()`, which returns one entry per Label: use
+`box_text_full().text` or `.lines`.
+
+## 4. The frame-time probe - DOES NOT EXIST
+
+READS: nothing. No `frame_time`, `frame_ms` or `ftime` key in the harness. The only FPS reads in the game are
+`scene_rig.gd:45` (one startup sample) and `replay_viewer.gd:1302` (the replay viewer's own overlay, not reachable from
+a cell). `tests/ui_driver/fps_overlay_*.json` count Labels named "fps": a presence check with no time in it.
+CLAIMED: 592ms vs 320ms per card, and 20.60 / 19.91 / 20.42ms averages, given to the user on 2026-12-10.
+GAP: withdrawn. A search of all 323 remote branches (every object path across every ref) finds zero paths containing
+"frametime": the probe a previous lane reported committing never reached the remote. README:3006 describes the sample
+it expects (1200 frames, warm 90) as if a file implements it. Do not write a new probe to re-derive the old numbers: a
+new probe measures a different build.
+
+## 5. The render arm - ui_driver.gd:321-323 (`shot`), harness `--probe_shot`
+
+READS: the viewport's pixels at that frame, saved as a png.
+CLAIMED: "the layout fits", "the badge is on the card", "the text is readable".
+GAP: it produces an artifact, not a verdict. A step that counts a shot as evidence is green on "a png exists". A visual
+claim needs a named reader (who looked, at which file, and what they saw) or a numeric assertion on the same step.
+
+## 6. The online two-client rig - run_online_pair.sh, net_client.gd, net_duel_probe.gd, online_regression.sh
+
+READS: each client's own sim, printed into its own log; the `done:` line prints that client's view of field, hand and
+GY for both players.
+CLAIMED: "both clients agree", "the response resolved over the relay".
+GAP: agreement is a human comparing two logs; nothing in the rig compares them, and the host-driven path is documented
+as stalling about half the time (README:752). A cell reading one log proves that client's sim.
+
+## 7. The verdict machinery - assertions/guards/failures, expect_fail, mutant, role:"control", red_witness
+
+READS: the cell's declared expects against the reader values, plus counters.
+CLAIMED: "GREEN means the claim held."
+GAP: green is a statement about the expect list, not about the thing under test. An `expect_fail` control lands in
+judged_passed and the trailer prints `control=off controls=0`, so a census cannot tell a control from a card that
+passed (README:2222-2232). `role: "control"` is the fix and it is opt-in per cell. A static claim needs
+`allow_static_expect` AND `static_expect_mutant` naming a twin that declared `expect_fail` AND `mutant` and whose own
+checks failed (:3023-3029, :3130).
+
+## 8. The act-kind registry - `_check_act_kind_known`, :611-641
+
+READS: the harness's own source, regexed for two literal dispatch patterns (`act_kind == "x"` and
+`str(act.get("kind","w")) == "x"`).
+CLAIMED: "this act kind is handled."
+GAP: coverage is by pattern, not by execution. No false guard exists today: all 114 names in `ACT_KINDS` match the two
+patterns and no branch exists outside `ACT_KINDS`. But the file already dispatches a third way (`!=` at :5189, a local
+var at :1458 compared at :1494/:1525) and the registry cannot see those, so a kind dispatched only that way would be
+charged UNKNOWN ACT KIND, and a kind whose branch is dead would still read as handled.
+
+## 9. The preflight vocabulary - `_pf_load_vocabulary`, :1059+
+
+READS: the same two regexes plus `ACT_KINDS` and `LOC`, and it decides which kinds reach the prelude by comparing a
+dispatch site's byte offset against the literal marker `var cid: int = _id(act["card"])`.
+CLAIMED: "this cell's card checks were preflighted."
+GAP: the marker is a string; edit that line and the preflight silently narrows to the generic activate path, printing a
+note instead of failing. Its expect-reader vocabulary is `LOC` only, so a typo'd reader name cannot be caught there.
+
+## 10. The census and corpus greps - CORPUS_AUDIT_RANKED.tsv, CARD_AUDIT_CLASS_A.md, the sweep docs
+
+READS: source text for card ids and names.
+CLAIMED: coverage, "this card's effect is implemented".
+GAP: a source hit is a mention, not a clause site; the README names four false-positive classes at :2748. A census
+number is a count of mentions.
+
+## 11. The README and the data pack are part of the instrument
+
+GAP: README:182 still tells lanes the reader table is "line 11897 to 12277 ... harness md5
+9aab984aa6af7084890b59eb0cc6c96d, 16,358 lines". Today `_query` is 13265-13704 in 18,315 lines, md5
+`32948d83bd254a39dcabe9cf5a8cbdec`. README:757 said card id 0 "is treated as no card by scenarios; use 2000 for
+Blue-Eyes" - 2000 does land on Blue-Eyes, so that advice named the wrong problem (see entry 2); corrected 2026-12-11.
+Pack counts are dated facts: `extra_cards.json` in this tree holds 891 rows; `cards.json` lives inside
+`bundled_data.pck` and was not counted here.
+
+## 12. The run precondition: THERE IS NO PACK IN THE REPOSITORY
+
+READS: the harness takes `--data=DIR`, a directory holding `yugi/`, `kaiba/`, `joey/` and `common/`.
+CLAIMED: a cell's verdict is reproducible by anyone who checks out the tree.
+GAP: `git ls-files | grep -i pck` is empty, and it must be: `duel_mem.gd:11` says `common/duel/yugi_image.bin` is
+Konami's and does not go in the repository, and `core/android_content_pack.gd:66-74` validates a USER-IMPORTED pack that
+has to carry `data/common/duel/yugi_image.bin`, `data/inventory.json` and `data/common/db/cards.json`. So the pack is a
+user import by design and no release will ever carry it - the 313MB `/tmp/dataext/data` tree the ship lane runs on was
+extracted from one, and an untracked `game/bundled_data.pck` of the same size exists only in that worktree.
+THE STEP IS WRITTEN DOWN, IN THE LAUNCHER: `scenes/launcher/content_setup.gd:54-55` (same constant at
+`scenes/launcher/android_content_setup.gd:19`) is the stable address a player uses -
+`https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file` - and the comment above it says why it is a page
+and not a URL: the `download*.mediafire.com` link behind it is signed and expires, so the launcher opens it in the
+browser instead of fetching it itself. Fetching the page and following the link is the route a player takes, not a
+workaround: 307,552,788 bytes, seconds, and it contains the three files the importer requires.
+So a clean checkout CAN run this harness, in five minutes, by that route. What it cannot do is run it without the
+import, and the harness says so loudly on every run line (`== PACK card_id.bin md5=... path=...`, and `md5=MISSING` when
+it is absent). Corrected 2026-12-11: an earlier cut of this entry called the step unwritten, which was true of the
+documentation and false of the launcher.
+
+## 13. The act boundary is not the window boundary
+
+READS: `_note_prompt` (:12051) records every window that opens, of any kind and any type; `_resolve_accusations`
+(:12119) pays a window only with a credit whose signature matches exactly, and refuses the cell (R-AA) otherwise.
+CLAIMED: "the choice this cell measures is a player's."
+GAP: a window that opens AFTER the act's frames is treated exactly like one inside the act. If nothing declared was
+credited to it, the cell is REFUSED for a window it never had the means to answer inside the act. A scenario-level
+`dlg_ans` reaches such a window through the end-of-cell pump (credit site :13151); an act-level one does not. Measured
+shape: 3927 Amethyst Cat and the reference fixture zz_anki_3248_direct refuse for this reason - not yet run by this
+lane, so the guard/fixture question is open, not settled.
+
+## 14. The `hand_activate` step - it writes the activation input, it does not dispatch the action
+
+READS: the seq (and st_native) `hand_activate` step writes the engine's hand-activation input directly and then drives
+frames: the phase byte at `0xa133f2`, the mask from `f570450`, action 3 into `0xa13408`, loc 11 into `0xa1340f`, the hand
+index into `0xa13410`, the card index into `0xa13404`, then it pumps whatever window opens
+(`duel_harness.gd:11273-11301`; the step's own log line is `SEQ hand_activate card=<id> p=<n> mask=0x<hex>
+activate_bit=<bool> | <state>`).
+CLAIMED: "this card activates from the hand", i.e. a player-path activation.
+GAP: it bypasses action dispatch. The engine's own handler for card action `0x80` carries a gate the harness never
+consults - `duel_port_k.gd:535`: `0x80: if f552e00(e) == 0: return 0` - so a cell built on `hand_activate` tests the
+handler, not the game. `f552e00` is defined twice in the tree (`duel_decl.gd:1758`, `duel_port_h.gd:1016`), which is its
+own reason to be careful about which one a claim is about.
+Two consequences, both of which make a green say something narrower than its name:
+- A CELL CAN SHOW AN ILLEGAL ACTION SUCCEEDING. 1003 Polymerization with a pair the engine would refuse activates and is
+  sent to the GY on the harness path, because the gate that would have refused it is never asked.
+- A CELL CAN SHOW A LEGAL ACTION SUCCEEDING WHILE THE GATE IS BROKEN IN THE OTHER DIRECTION. The same run shows
+  `f552e00` returning 0 on a legal board, so the gate itself may be wrong; a green here cannot see that, and neither can
+  a red.
+Found by the HERO lane, 2026-12-11. Not run by this lane. The fix is not a harness change: a cell that claims a player
+path has to reach the dispatch path (`core_hand_action` with `action` 0) rather than the input write.
+
+## 15. A mandatory pick cannot be answered, and the harness REOPENS it instead of taking a default
+
+READS: a custom text list closes through `_close_list_like_window` (`duel_harness.gd:15922-15927`), which selects a ROW
+only when the open window's mode is 1 - `if stp.has("list_pick") and int(duel.list_open.get("mode", 0)) == 1:
+duel.f4073a0(int(stp["list_pick"]))` - and otherwise passes `list_ans` to `duel.list_close()` and nothing else.
+CLAIMED: "this cell answered the pick, so the card's cost was paid and the effect resolved."
+GAP: a custom text list is not mode 1, so a row can never be selected on it. Card 2737's cost builds one row per
+multiple of 100 and calls `ask_pick`; closing it with no declared row does not take row 0, it REOPENS, and it reopened
+484 times in one run. Declaring `list_ans` 19 alone produced 488 failure events. So every card whose cost is a
+mandatory pick is unmeasurable through this path, and the shape of the failure is that the card looks like it did
+nothing - which is the same face a genuinely broken card shows.
+Measured by the field spell lane on a real pack, 2026-12-11. Not run by this lane. The reader is the finding: the mode
+check is the reason a declaration cannot land, and until it is understood a red on such a card names the instrument.
+
+## 16. The 2710 exemplar cell cannot produce a verdict on any tree, and cells copied from it inherit that
+
+READS: a cell's own declarations, at cell end, through `_resolve_accusations` (`duel_harness.gd:12119`) and the R-AA
+refusal it sets.
+CLAIMED: "this cell measured card 2710" (and, for anything copied from it, "this cell measured <its card>").
+GAP: the exemplar is refused R-AA at `43118d23` both with and without patch `7bd5bf65`, and refused again on
+`tmp-1.4.8-test` at `596a7511`. The cause is the exemplar's own declaration, not card 2710, so the refusal is stable
+across trees and does not move when the card's code moves. An unknown number of corpus cells that were copied from it
+are therefore unmeasurable for a reason that has nothing to do with the cards they name, and the count is not known -
+the corpus lane has been asked for it.
+Measured by the field spell lane, 2026-12-11. Not run by this lane. The entry stays until the count exists, because
+"some number of cells are unmeasurable" is not a number, and this file does not hold claims it cannot date or size.
+
+## 17. The board is not frozen between setup and the act: the engine gets up to 4000 frames to act first
+
+READS: the setup applies the fixture (`duel.apply_scenario(...)`, `duel_harness.gd:4041`) and then immediately idles -
+`_idle(duel, 4000)` at `:4045`, `_idle` at `:11897`, `run_until_idle` at `duel/core/duel.gd:352`, which calls `frame()`
+in a loop, and `frame()` (`duel.gd:361`) calls `_place_scenario_field()` (`:372`) and then the engine's command loop. So
+the fixture hands the engine up to 4000 frames with the AI free to act.
+CLAIMED: "the board the fixture declares is the board the act measures."
+GAP: it is not. The AI acts inside that window, so the board can drift before the act starts - a pre-Set legal trap on
+the CPU's side is a card the CPU may choose to use, and a cell that pre-Sets one is measuring the CPU's play rather than
+its own act. The harness's own "FIELD ENTRY LOST AT SETUP" guard already names its own drift when it fires.
+CONSEQUENCE: any fixture that pre-Sets a legal trap, or anything else the CPU will choose to use, on the CPU's side is
+exposed. Measured by the field spell lane on a real pack (harness md5 `3ea270823e658477acb04f7c03ef5d33`, whose line
+numbers are ~4 lines off this tree's - re-read, do not trust the number): 3107 Blasting the Ruins face-down in p1 zone 5
+LANDS with 25, 28 or 29 cards in p1's grave, and RESOLVES DURING SETUP at 30 and 31 - `p0.lp` drops to 5000 and 3107 is
+in p1's grave before the act runs. The same card face-down in p0's zone 5 lands at every count, so the actor is the CPU.
+A frame trace on a throwaway build put the 3000 damage at setup frame 162, engine on turn 1 phase 0.
+Not fixed, and not this lane's to fix: the fix is a frozen setup, which needs a decision about what the engine is allowed
+to do between placement and act. The corpus lane has been asked for the blast radius - how many fixtures pre-Set
+something legal on the CPU's side. That count is what turns this from a mechanism into a number, and until it exists the
+entry stays unsized on purpose.
+
+## 18. `boost` does not move battle damage - a key the harness accepts that the damage formula never reads
+
+READS: the scenario key `boost` (`duel_harness.gd:18378-18384`) applies a stat modifier through
+`CustomDuelOps.add_stat_mod(...)` and sets a `boost_test` flag on the zone, then prints `BOOST side=... p=... z=...
+atk=...`. The engine's own battle-damage routine is `f54cf50` (`duel/core/duel_port_g.gd:425`), which reads the engine's
+memory and issues engine ops and has no call into that custom store.
+CLAIMED: "this attacker hits for X+3000, so this card's damage clause resolves the way its text says."
+GAP: the boost lands in the custom layer and the damage formula reads the engine's own ATK, so the applied damage is the
+printed ATK. Measured twice on the same board by the card additions lane: 373 Gate Guardian (printed 3750, DARK)
+attacking 795 Garnecia (2400) with `boost` +3000 declared dealt 1350 BOTH TIMES - the printed 3750 - with `side: "b"` and
+with `side: "a"`. A cell built on this key asserts a number the engine never produces.
+CONSEQUENCE: 2580 Five-Headed Dragon needs an attacker over 5000 ATK, the pool's highest is 4500, and the one seed that
+could manufacture one does not move damage - so the card is unmeasurable by this route. The instrument change is to make
+`boost` land where the damage formula reads ATK, not to add a card.
+A FALSE FROM THIS KEY IS A STATEMENT ABOUT THE INSTRUMENT AND NEVER ABOUT THE PRODUCT. Not fixed.
+
+## 19. The activation route only drives cards with a custom arm, and there is no coin hook
+
+READS: the product's custom menu entry is gated at `duel/core/duel_port_m.gd:1101-1104`:
+`if CustomCardEffects.handles(raw_id) and CustomCardEffects.can_activate(...): return 1` and `return 0` otherwise. So the
+route the harness drives exists only for cards with a custom handler.
+CLAIMED: "this card cannot activate here", read as a fact about the card.
+GAP: a card whose effect is the engine's own has no custom arm, so the gate answers 0 for it and the harness cannot reach
+it at all. Measured by the card additions lane: 15 Time Wizard across phases 1, 3 and 4 and four seeds reads
+`can_activate` false everywhere, which says nothing about the product and everything about the instrument. 1243 Ancient
+Lamp and 1529 are the same class. This is the mirror of entry 14: there a cell proves the handler and not that a player
+can reach it; here a card with no handler cannot be reached at all.
+SECOND HALF - NO COIN HOOK: the harness has no RNG hook, so a card whose effect branches on a coin flip cannot be
+measured by one run. It needs the branch injected, or N runs recorded as a distribution. A single branch recorded as the
+card's rule is not a measurement, and that lane was right to refuse it.
+A FALSE FROM THESE KEYS IS A STATEMENT ABOUT THE INSTRUMENT AND NEVER ABOUT THE PRODUCT. Not fixed.
+
+## 20. Two acts in sequence: the step loop can express them and cannot answer the first one's window
+
+READS: `p16_steps` (`duel_harness.gd:9373` on tip d755b68b, harness md5 87a63c179e35991ba8970a0c626e140 / 18,824
+lines) and its step dispatch: `activate` at :9397, `attack` at :9876 (added 2026-12-09 as "the same declaration the
+st_native attack op makes, reachable from p16_steps"), and an unknown-op refusal at :9951. There is NO `next_turn` step
+inside `p16_steps`; `next_turn` lives in another act's step list at :10748.
+CLAIMED: "this card's clause, whose condition is an earlier event in the same turn, resolves."
+GAP: THE OPS ARE NOT MISSING - THE ANSWER IS. `p16_steps` can express attack-then-activate, and it cannot answer the
+window the attack opens inside the step loop. Measured by the card lane in two runs: the attack step ran and stopped on a
+prompt left open at scenario end (type 1, msg 230, two buttons, default -1); with `answers` [1,1] one answer was consumed
+at CELL END and the second went unused, and `p1.lp` was unchanged. So this is the same after-the-act pump seam as entry
+13: the step loop drives frames and does not pump the windows those frames open, and a declared answer only reaches the
+window at the end of the cell, by which time the step that needed it has already been judged.
+TWO FACES, ONE SEAM. The step loop is not the only place a window opens inside an act and is answerable only after it:
+- THE ATTACK CONFIRM, an ENGINE window opened by an attack step: p16_steps, msg 230, two buttons, default -1, answered
+  only at cell end (measured above).
+- THE ZONE PICK, a CARD-EFFECT window opened by a card body during its own act: 3928's Eagle body calls
+  `CustomDuelOps.choose_zone_then` (`duel/core/custom_duel_ops.gd:5358`), the pick opens a window (msg -1, title
+  "Crystal Beast to the top of the Deck"), and the harness books it AUTO-ANSWERED - the declared answer never reaches it
+  inside the act, and the cell refuses R-AA. Measured by the card lane, 2026-12-11.
+CONSEQUENCE: any clause conditioned on "something happened earlier this turn" needs two acts where the first act's
+window is answered inside the step loop, and A CARD WHOSE CLAUSE REQUIRES A PICK DURING ITS OWN RESOLUTION CANNOT BE
+PROVEN BY THIS RIG. That is a class of card, not one card: 3930 Emerald Tortoise is the attack-confirm instance and 3928
+is the zone-pick instance. The card lane reverted 3930 rather than ship a cell for a route that does not answer, which
+was right. Not built, not fixed.
+IF THIS IS THE SAME PUMP as the after-the-act pump the corpus lane is already carrying for the pile case, then ONE fix
+covers both faces - which is the reason not to build a second mechanism for either.
+CORRECTION 2026-12-11: the first cut of this entry cited :10682 and :10863 as `p16_steps` ops. Both are inside
+`can_attack_probe`, which starts at :10405. The substance stood and the example did not; the numbers above are re-read on
+tip d755b68b and the entry now names the function before the line.
+
+## 21. A refusal gives its charges back on purpose - read `refused_dropped`, not `failure_events`
+
+READS: at verdict time `_sc_done(...)` (`duel_harness.gd:13679`) is called with `failures > f0` and increments
+`_sc_failed`; the refusal block (`:3407`) then computes
+`_refused_dropped = (failures - fail_before) + (guard_failures - guard_before)` and resets `failures = fail_before`, and
+the `== CELL` line prints the given-back count as `refused_dropped+N` (`:3497`).
+CLAIMED (by a reader counting verdicts): "failure_events=0 means nothing failed in this run."
+GAP: IT DOES NOT. A cell that is refused for one reason gives back every charge it had already earned, including a real
+mismatch. Measured by the corpus lane on a HERO 35 probe: a charged `can_activate` mismatch inside a cell that is then
+refused reads FAILED with `failed_scenarios=1` but `failure_events=0`, and the only evidence is `refused_dropped=N` on
+the cell line beside the `!!` lines above it.
+THIS IS A READING RULE, NOT A DEFECT: the give-back is deliberate, so a refusal does not charge a card for the
+instrument's own failure. The consequence for every lane is that greens and reds counted off `failure_events` alone can
+miss a real mismatch in any cell refused for an unrelated reason - read `refused_dropped` and the `!!` lines.
+
+## 22. `lane_base_gate.py` has no verdict for a new file, and three different faults print one string
+
+READS: `game/tools/lane_base_gate.py`, given `--base` and `--paths`.
+CLAIMED: "this result was measured on a tree the build contains."
+GAP: A FILE THAT IS ABSENT AT THE BASE IS NOT A DIFFERENCE. Measured on 2026-12-11 against base
+`0183873c933ca2ad1daff41e665e03ea8504f982`: `--paths Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/
+INSTRUMENT_GAPS.md` (a file this lane added today, so legitimately absent at the base) prints
+`DIFFERS (absent -> absent)` and the verdict `MEASURED ON A TREE THE BUILD DOES NOT CONTAIN`. A new file wants its own
+verdict - added, gate clean, and a note that the base cannot be compared.
+WORSE, THE PATH TRAP PRINTS THE SAME STRING: the same run with the GAME-relative path `tests/duel_harness/
+duel_harness.gd` - a file that exists at both ends - also prints `DIFFERS (absent -> absent)`. So a lane cannot tell "my
+path is wrong" from "this file is new": the two faults are indistinguishable in the output, and the gate's own advice
+("re-measure on the tip, or name the other tree") is wrong for both.
+AND A THIRD MEANING COLLAPSES IN TOO: with no `--tip`, the gate compares against its own default tip
+(`origin/tmp-1.4.8-test` at `596a7511` in this run) and prints `GATE NOT-ANCESTOR` with the same verdict, which is a true
+statement about a different question - whether the base is on the release line at all. Three faults, one verdict string,
+and only one of them is about the file.
+Related, already documented and worth restating here: repo-relative paths are required (game-relative gives a false
+DIFFERS), and passing the tip as its own base prints ANCESTOR / all IDENTICAL / MEASURED ON THE RELEASE TREE, which is
+true and says less than it looks.
+This one is a defect, not a reading rule.
+
+## 23. A refusal exits nonzero while failing nothing - rc is not a verdict
+
+READS: the run's exit code, the `== FILE END` line and the `== EXIT` lines.
+CLAIMED: "exit 1 means a claim failed."
+GAP: A REFUSAL EXITS NONZERO AND FAILS NOTHING. Reproduced by this lane on tip
+`b0e7e07c7acf55a5cc4472dab8bb8eda91ddc87c` (harness md5 `73cccd745704a29b4121c4f949c14402` / 18,980 lines, pack
+card_id.bin `00129527721aa4f71e1d8e5e519029f9`), running `bf_3088_3062_summon.json` under xvfb: `rc=1`,
+`FILE END ... declared=2 executed=2 failed_scenarios=1 unmeasured=0 ... refused_by_rule=R-UA:1`, and
+`EXIT NONZERO FROM REFUSED CELLS: refused=1, judged claims failed=0`. The 3062 cell is refused because it declares 1
+answer and 0 picks and opened NO window at all (`windows=0`), so the declaration was never read by anything - R-UA, with
+R-DU on the declaration.
+CONSEQUENCE: a nonzero exit with `failed_scenarios=1` and a refusal in `refused_by_rule` means "a cell was refused", not
+"a claim failed". Anyone summarising rc as pass/fail reports a refusal as a defect. It is the mirror of entry 21: there a
+real charge is released and disappears from `failure_events`; here the release surfaces as a nonzero exit that looks like
+a failure.
+ALSO MEASURED, same file, same tip: IN HEADLESS the same fixture refuses BOTH cells for a different reason - "declares 2
+cell(s) that need a player answer and this run has no display (DisplayServer=headless)" - and exits 2. So the exit code
+AND the reason both depend on the display mode, and a lane comparing its rc with another lane's is comparing two
+different questions.
+THE REPORTING RULE THIS MAKES, and it is not only about this fixture: "the file is red" is an incomplete statement. A
+lane that reports a verdict without saying which display mode it ran in has not said which question it asked, and two
+lanes comparing numbers from different modes are comparing different fixtures. Say the mode on the same line as the
+verdict, beside the sha and the md5 - `xvfb` or `--headless` - the same way the pack and the harness identity go there.
+
+## 24. A green that carries `pump_at_end+1` is measuring its aftermath at least partly
+
+READS: the `pump_at_end` count on the `== CELL` line (`duel_harness.gd:3497`) and the `auto_answer` key.
+CLAIMED: "this cell measured the card's effect."
+GAP: an optional ("you can") clause leaves its window open at scenario end and the cell reads RED with the window named;
+`auto_answer: -1` plus `answers: [1]` is the shape that answers it, and the pump then reports the answer as consumed at
+cell end rather than inside the act - which prints as `pump_at_end+1` on an otherwise green cell. So a green carrying
+`pump_at_end+1` answered at least one window after the act finished: the claim about what the card did inside its own
+resolution is partly a claim about the harness's end-of-cell pump. A lane quoting that green without the `+1` is quoting
+more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
+counter is printed.
+
+## 25. "The cell is flaky" was an unrecorded code change - bisect your own edits first
+
+READS: the `== CELL` verdict, run to run, on what looks like one unchanged file.
+CLAIMED: "this cell varies between runs, so a single run is not a verdict."
+GAP: THE VARIANCE WAS REAL AND THE CELL WAS NOT THE CAUSE. Measured 2026-12-11 on 3618 C2b: 14 consecutive runs
+printed `expected p0.field.any:3618 == true, got false` and `2 of 2 declared answers were never used`, while an
+earlier run of the same scenario printed the summon assertion PASSING. It read as flakiness across two versions of
+this entry, and both versions were wrong.
+WHAT IT ACTUALLY WAS: an edit to the card-side file that had not been recorded as part of the experiment. With that
+edit in place - one extra term in the target predicate, `_idx != 0` - 14 runs out of 14 failed to summon. With the
+file as the tip has it, 4 runs out of 4 summoned and only the target assertion failed. Same scenario, same harness,
+same board. The only variable was the code under test.
+THREE VERSIONS OF THIS ENTRY, all written in one evening, and the history is the point: version one claimed a
+print placed before the window stopped the window from opening (withdrawn - three later runs with no print behaved
+the same). Version two claimed the outcome varies between runs of an unchanged file (withdrawn - the file was not
+unchanged). Version three is this one: there was no variance at all, there was an unrecorded change, and the change
+was the author's own fix. A reader who sees only version three learns the rule; a reader who sees all three learns
+why the rule exists.
+
+AND THE SHARPER LINE, kept as its own paragraph because it is the one worth remembering: a fix with no red behind
+it did not merely stay unproven - it silently disabled the feature it was written to protect. Fourteen runs of a
+clause that had stopped firing, and the only reason anyone knows is that a lane went looking for a coin toss and
+found its own hand.
+
+THE RULE THIS MAKES, and it is the reason the entry survives in this form: an unexplained variance between runs is
+almost always an unrecorded change. Bisect your own edits before you call a cell flaky, and before you write the
+word "nondeterministic" in a note. A lane that had bisected its own file would have found this in one run instead
+of fourteen.
+KEPT FROM THE EARLIER VERSIONS, because it stands on its own reasoning and not on the measurement that was wrong:
+an instrument that reads a live window should write to state and be printed AFTER the act rather than printed
+inside the resolution it is watching. That is good practice regardless of whether a print is what loses a window.
+STILL UNEXPLAINED, AND A DIFFERENT VARIABLE: this residual is not the variance this entry withdraws and is not explained by it - it survives the bisect, it is a separate variable on the same board, and it neither revives the withdrawn claim nor is undone by the finding. It is left open on purpose. On the same board and step shape, changing only the second pump answer from `[1,0]` to `[1,1]`
+produced the summon in three runs and no dialog in three others. No mechanism is known.
+
+## 26. The harness knows "nobody declared an answer" from "the wrong window was answered", and the report a lane reads does not
+
+READS: `== REFUSED [R-AA] <cell> :: declared answers=0, consumed dlg=1 list=0 :: the dlg window was answered by the
+ENGINE` and `refused_dropped+N` on the `== CELL` line.
+CLAIMED: "this cell's R-AA refusal means nobody declared an answer for the window under test."
+GAP: two different defects print the same refusal. A cell that declared nothing and a cell whose declared answer landed
+on ANOTHER window both end on that string; only the log line `!! ANSWER SPENT ON ANOTHER WINDOW` separates them, and a log
+line is not a verdict. At md5 361faf50, 19,023 lines, the `== CELL` line (`:3497`) carried `refused_dropped` and no
+wrong-window count, the census line (`:3638`) had no field for it, and `_wrong_window_charged` (`:286`) was incremented at
+`:12666` and printed nowhere. Measured with `zz_anki_3248_direct.json` on that md5: the CLAIM cell prints both the `!!`
+line and the R-AA refusal and reads `refused_dropped+1`; its own CONTROL cell in the same file is refused R-AA with the
+identical string, prints no `!!` line, and reads `refused_dropped+0`. That is the whole of the visible difference, and
+`refused_dropped` moves for any other refused cell too, so it is not a discriminator.
+ALSO MEASURED IN THE SAME READING: one counter carried two defects. `_wrong_window_charged` was incremented at both
+`:12666` (answer spent on another window) and `:12706` (`!! CREDITED BUT STILL OPEN`, where the credit named a window that
+was still open at cell end), and those two have different repairs - move the declaration, versus answer the re-ask. A
+single number could not tell a lane which one it had.
+THE RULE: an instrument that knows a distinction and does not print it is indistinguishable from one that does not know
+it. Before repairing an R-AA refusal, grep the run for `ANSWER SPENT ON ANOTHER WINDOW`: if that line is there, the
+declaration exists and is aimed at the wrong window, and adding another answer fixes nothing.
+STATE OF THE FIX, IN THE TREE as of 68f53958: `wrong_window+N` and `credit_still_open+N` on the `== CELL` line,
+`wrong_window=N` and `credit_still_open=N` on the census, the two charges counted apart. Proven with a mutant arm rather
+than by reading the code: with the credit increment forced in the wrong-window block, the same fixture printed
+`wrong_window+1 credit_still_open+1` on the claim cell and `wrong_window=1 credit_still_open=1` in the census while the
+control cell stayed `+0` - so both fields are wired to the counters, not to a constant. Re-run on the landed tree
+without the mutant, `zz_anki_3248_direct.json` prints `wrong_window+1 credit_still_open+0` on the claim cell and
+`wrong_window=1 credit_still_open=0` in the census, which is the same wiring measured on the tree itself.
+
+## 27. Setup enters a phase before the act, so an effect whose window is the FIRST entry into that phase is unmeasurable - and the instrument refuses it rather than passing it
+
+READS: the board at the first step of the act, and the `== CELL` verdict.
+CLAIMED: "this cell measured what card 731 does when its trigger fires."
+GAP: `apply_scenario` is followed by `_idle(duel, 4000)` (duel_harness.gd:4122, and a second at :4294 after the pile
+work), and those are the engine's own frames: it enters and leaves the Standby phase inside them. So an effect whose
+window is THE FIRST ENTRY INTO A PHASE DURING SETUP has already resolved before the act begins. Measured by the FLIP
+lane, 2026-12-11, on 731: the field read `{}` with the card already in the graveyard at the first step.
+THE LINE NUMBERS WERE CORRECTED AT LANDING, and the correction came from a check that FAILED rather than from a re-read:
+the lane cited :4111 and :4283 from a tree where an insertion above both had already moved them; at this tip they are
+:4122 and :4294, both verified here, and `field-entry-lost-at-setup-s` is the string `_guard_raise(...)` prints (:4346).
+THE CONDITION IS NARROW AND IT IS WRITTEN IN THE HARNESS: the scenario setup runs ONE Standby pass before the act, so a
+standby cell's expected value is (base + setup pass) + one pass per `standby_tick`. An effect that COUNTS passes is
+therefore measurable - the lane measured 82's per-Standby growth (1800 -> 2000) by counting, with a control, on the same
+board family - and only an effect that depends on the FIRST entry is not. One confirmed member: 731. The same lane's
+2898, 3059, 3065, 265, 2967, 170, 3069, 82's flip half and 540's seven routes all run through acts that never depend on
+the first entry.
+IT IS DETECTABLE, NOT SILENT: the guard `field-entry-lost-at-setup-s` refuses the cell by name, so this gap cannot
+produce a pass - it produces a refusal with a reason. That is why the honest end state is "unmeasurable without a
+hold-at-act flag, detectable, and rare" rather than an open row.
+FEASIBILITY, answered: a bounded-idle key is one line at each call site, `sc.get("setup_idle_frames", 4000)`, and it
+does NOT fix the class - it turns one missing capability into a per-cell frame number no author can derive, because the
+distance between a readable board and the first phase entry is a property of the engine's frame schedule on that board,
+not of the card. A cell that guesses it may be measuring a moment it does not name. The class-level fix needs the engine
+to expose a stop at a phase boundary, which this harness has no route to today.
+IF THE LIST GROWS, THE SEARCH IS: "act kind whose effect runs on a phase the setup pass enters". Nobody has run it. The
+list is one deep by inspection, not by exhaustion, and it should be read that way.
+THIS ENTRY GOT SMALLER WHEN IT WAS CHECKED, and that is worth recording rather than tidying away: its first cut called
+the gap a class of unmeasurable cards, the check found one confirmed member, and a gap entry that shrinks under
+inspection is the kind that makes the rest of this file credible.
+
+## A STATIC EXPECTATION IS WITNESSED BY A MUTANT THE HARNESS CHECKS, AND AN ABSENCE BY A STRING IT NEVER LOOKS UP
+
+READS: `allow_static_expect`, `static_expect_mutant`, and the per-cell witness record `_cell_mutant_red` /
+`_cell_mutant_keys`; and, one branch over, `absence` and `red_witness`.
+CLAIMED: "an arm whose expectation equals the unmodified value is a measurement, because a mutation on the same board
+turns it red."
+GAP: not in the mechanism - it is already the right shape and it already refuses in the right bucket. The gap is in how
+far it reaches, and in one witness it never checks.
+
+WHAT IS ENFORCED, measured at 7673eb1d. The rule lives at duel_harness.gd:3136-3203 and fires only when all of these
+hold: the cell has at least one cell-level `expect` (`_ex_n > 0`), EVERY one of them already held its value before the
+act (`_no_delta_keys.size() == _ex_n`), NO step-level expect moved (`_step_moved == 0`), nothing failed, and the cell is
+not already unmeasured. Then `allow_static_expect` (a bool, or a list that must cover every no-delta key) is required,
+and `static_expect_mutant` must name a twin that (a) exists, (b) ran EARLIER in the same file, (c) went red, and (d)
+went red on at least one key this arm asserts (:3158-3174). All three failures - no twin named, twin never ran, twin
+passed - land in UNMEASURED with the `== STATIC EXPECT UNWITNESSED` line, never green and never red (:3175-3182). The
+(d) check is the parent ruling of 2026-12-11 and it is the one that makes the rule mean something: a twin that died on
+an attack step while all three asserted keys still held went red for a reason unrelated to the claim.
+
+BOUNDARY 1, AND IT IS THE ONE THAT SILENTLY MANUFACTURES COVERAGE: the rule is attached to the NO-DELTA guard, not to
+the word "static". A cell with one moving step-level expect is outside it entirely - it prints `.. STEP DELTA: N
+step-level expect(s) moved during the act`, and the same line declares the cell-level keys that coincide with the
+opening board "backed by that measurement" (:3147). That is an inference, not a witness: a step that moved says nothing
+about a DIFFERENT key that did not move. So the route to a green with no mutant at all is to give a static arm one
+step-level expect that moves, and the harness prints a sentence that reads like a justification for it.
+
+BOUNDARY 2, THE UNCHECKED WITNESS - CLOSED by `harness-witness-resolved.patch` (md5 981dd9c5). As it stood at
+7673eb1d, the absence branch took a witness as a STRING and never resolved it: `red_witness` was read once (:3188),
+stored (:3193) and printed in the verdict (:3488), and compared to no cell, run or file. So the price of the ABSENCE
+bucket was a non-empty string. The patch resolves it against the cells that already ran in this file - exact name, then
+the cell sharing the witness's leading label, since 6 of the corpus's 12 absence cells write a sentence rather than a
+name - and an unresolvable name is UNMEASURED with the name in the output. IT FOUND ONE IMMEDIATELY: `bf_3209_gy.json`
+names `3209 C2 RED-BEFORE` and that file contains `3209 C2 CONTROL` and no such cell, so a bucket was being granted on a
+witness that does not exist. Measured after the patch on `bf_3618_gy.json`: 3/3 cells, rc=0, and the ABSENCE line names
+the cell it resolved to. RESIDUAL, and it is written into the printed line so a reader cannot miss it: the patch proves
+the witness EXISTS and RAN, not that it went red, because there is no per-cell verdict record to consult. A record of
+which cells went red is the next patch; until then that line is not a redness check.
+
+BOUNDARY 3, THE WITNESS RECORD GATED ON THE KEY RATHER THAN ON A MUTATION THAT APPLIED - CLOSED by the same patch.
+Measured at 7673eb1d with a two-cell fixture written for the purpose (`witness_proof.json`): W1 declares
+`expect_fail: true` with `"mutant": true`, W2 is a static arm naming W1. W1 printed `!! MUTANT DECLARED BUT NOT AN
+OBJECT ... nothing was mutated` and then read GREEN, control-ok, failure_events+0; W2 read UNMEASURED with "twin 'W1'
+went RED, but not on any key this cell asserts: it failed only non-expect checks". So the shape was not merely a
+misattributed reason: A CELL THAT MUTATED NOTHING WAS CERTIFIED AS A PASSING CONTROL while being recorded internally as
+a witness that went red, and the second hid the first. Cause: `_apply_mutant` raised a plain failure, `expect_fail`
+absorbs failures, and `_cell_mutant_red[name] = got_check > 0` ran on `sc.has("mutant")`, which is true for a boolean.
+The patch makes a mutation that cannot apply a GUARD (`mutant-declared-but-not-an-object`, `mutant-with-no-writes`,
+`mutant-changed-nothing`), which no expect_fail can absorb, and gates the witness record on a write having actually
+applied. Same two cells after: W1 reads BROKEN CONTROL with `!! WITNESS NOT RECORDED`, W2 reads UNMEASURED with "no
+mutation control that went RED before it in this file". The gate is "a mutation happened", not "the value has the right
+type", because `"mutant": {}` passes a type check and mutates nothing.
+
+BOUNDARY 1 IS THE ONE THAT IS STILL OPEN, and it is the route that silently manufactures coverage. The rule is attached
+to the NO-DELTA guard, not to the word "static": a cell with one moving step-level expect is outside it entirely, prints
+`.. STEP DELTA`, and the same line declares the cell-level keys which coincide with the opening board "backed by that
+measurement" (:3147). A step that moved says nothing about a DIFFERENT key that did not move. OPINION, offered as an
+opinion and not as a decision: do not try to settle which keys a step delta may back. Require the arm to NAME the step
+expect that backs each cell-level key it claims, the way it names its mutant - a delta you can point at, rather than a
+delta that exists somewhere in the cell. If naming is too much, the cheap version is that a step delta backs only a key
+in the same pile family, and every other no-delta key stays UNMEASURED.
+
+ONE CORRECTION TO THE REPORT THAT PRODUCED THIS ENTRY, recorded because the file's value is that it says what the
+instrument does and not what a lane expected: a control cell whose act names a card that is not on the board does not
+stop quietly at setup. It prints `!! card N is declared at loc 'field' but sits in no zone of P0 and no act.z names
+one: the act would run against zone -1 and its red would blame the card`, raises the guard `card-d-is-declared-at-loc`
+and fails the cell (:6527-6533). That is a RED with a name, which is the right shape; it costs a run, not a
+measurement.
+
+WHAT THIS ENTRY WOULD LOOK LIKE CLOSED: (1) the `typeof` clause above, so a witness record can only come from an
+applied mutation; (2) `red_witness` resolved like `static_expect_mutant`; (3) the STEP DELTA line stops claiming the
+no-delta keys are "backed by" a step that measured something else, and either requires a mutant for them or says
+plainly that they are not witnessed. None of the three is a new capability - each is a check the harness already knows
+how to make, applied to the branch next door.
+
+ALL LINE NUMBERS ABOVE WERE READ AT TREE 7673eb1d, HARNESS MD5 6eaacef5, 19,040 LINES, with INSTRUMENT_GAPS.md at 465
+lines before this entry. An entry that cites line numbers has an expiry date; this one names the tree it was read at so
+the next reader re-measures rather than trusts.
+
+## `--check-only --script` IS NOT A PARSE GATE: it exits 1 for a good file, a broken file and a missing file alike
+
+READS: the exit code and the message of `godot --headless --path game --check-only --script res://<file>`.
+CLAIMED: "this script compiles" / "this script has a parse error".
+GAP: the exit code carries no information at all, and the message carries two unrelated things in the same shape.
+
+MEASURED 2026-12-11 on Godot 4.7.2, tree 7673eb1d, in `game/`, five invocations:
+
+- `res://scenes/launcher/launcher.gd` -> rc=1, `SCRIPT ERROR: Compile Error: Identifier not found: Online`.
+- `res://scenes/launcher/online_hub.gd` -> rc=1, `Compile Error: Identifier not found: Assets`.
+- `res://autoload/online_service.gd` -> rc=1, `Compile Error: Identifier not found: SaveData`.
+- a deliberately broken copy of online_hub.gd (`func __probe_broken(:`) -> rc=1, `Parse Error: Expected parameter name.`
+- a path that does not exist -> rc=1, nothing beyond the engine banner.
+
+So rc=1 every way, including for files that boot cleanly. All three of the real files boot in the project - measured
+the same night, `godot --headless --path game --quit-after 90` returned rc=0 with zero `SCRIPT ERROR` and zero `Parse
+Error` lines. In `--check-only` the autoloads are not registered, so every file that touches one reports a compile
+error that is not there; the identifier named is simply the FIRST unresolved autoload in file order, which is why the
+three files name three different ones and why "the message says Online" is not a property of the gate.
+
+WHAT IS READABLE, and it is only the message: `Parse Error: ...` is a real syntax fault and names it (`Expected
+parameter name.`), while `Compile Error: Identifier not found: <name>` in this project is the autoload gap. A CI step
+must therefore not gate on the exit code - it is 1 either way - and must not grep for `Compile Error` either.
+
+THE GATE IS A PROJECT BOOT: `godot --headless --path game --quit-after 90`, require rc=0 and no `SCRIPT ERROR` or
+`Parse Error` line in the log. It registers the autoloads, so it answers the question this flag cannot.
+
+WHY THIS IS A GAP ENTRY AND NOT A NOTE: a check that always reports a failure is worse than a check that reports
+nothing. A lane that learns to ignore it will ignore a real parse error with it, and a lane that trusts it will chase an
+identifier that is declared in the project and fine - both cost the same night this file exists to save.
+
+ALL OF THE ABOVE WAS MEASURED AT TREE 7673eb1d, with Godot 4.7.2.stable.official.ed1daf0bf. Re-measure on a new engine
+version: the autoload behaviour of this mode is the engine's, not this project's.

@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "exercises the Special Summon primitives and prints each outcome; a probe of the primitives, not a claim about 40, so it is recorded",
+   "name": "SS primitives A (hand/grave/banish/deck/face-down)",
+   "hand": [
+    [
+     40,
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [
+     64
+    ],
+    []
+   ],
+   "banish": [
+    [
+     556
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1002
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 40,
+    "loc": "hand",
+    "kind": "ss_prims",
+    "phase": 2,
+    "cases": [
+     {
+      "do": "pile",
+      "card": 40,
+      "loc": "hand"
+     },
+     {
+      "do": "pile",
+      "card": 64,
+      "loc": "grave"
+     },
+     {
+      "do": "pile",
+      "card": 556,
+      "loc": "banish"
+     },
+     {
+      "do": "pile",
+      "card": 1002,
+      "loc": "deck"
+     },
+     {
+      "do": "pile",
+      "card": 81,
+      "loc": "hand",
+      "up": false,
+      "def": true
+     }
+    ]
+   }
+  },
+  {
+   "record_only": true,
+   "record_reason": "exercises the Special Summon primitives and prints each outcome; a probe of the primitives, not a claim about 40, so it is recorded",
+   "name": "SS primitives B (extra deck, by_id, token, S/T, trap monster)",
+   "hand": [
+    [
+     40
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2694
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2586,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 40,
+    "loc": "hand",
+    "kind": "ss_prims",
+    "phase": 2,
+    "cases": [
+     {
+      "do": "pile",
+      "card": 2694,
+      "loc": "fusion"
+     },
+     {
+      "do": "by_id",
+      "card": 2500
+     },
+     {
+      "do": "token",
+      "type": 0
+     },
+     {
+      "do": "st",
+      "z": 5
+     },
+     {
+      "do": "trap_monster",
+      "z": 6
+     }
+    ]
+   },
+   "allow_st_zone_monster": true
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 2766 Soul Demolition: activator picks the Spy", "lang": "e",
+   "hand": [
+    [
+     2766,
+     2708
+    ],
+    [
+     2000,
+     2820
+    ]
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2766
+    }
+   ],
+   "jgy": [
+    {
+     "p": 1,
+     "card": 2000
+    },
+    {
+     "p": 1,
+     "card": 2820
+    }
+   ],
+   "prompt_pick": "Gravekeeper's Spy",
+   "act": {
+    "p": 0,
+    "card": 2766,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2708
+    }
+   ],
+   "expect": {
+    "p0.grave.has:2820": false,
+    "p0.grave.has:2000": true,
+    "p0.banish.has:2820": true
+   }
+  },
+  {
+   "name": "CONTROL 2766", "lang": "e",
+   "hand": [
+    [
+     2766,
+     2708
+    ],
+    [
+     2000,
+     2820
+    ]
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2766
+    }
+   ],
+   "jgy": [
+    {
+     "p": 1,
+     "card": 2000
+    },
+    {
+     "p": 1,
+     "card": 2820
+    }
+   ],
+   "prompt_pick": "Gravekeeper's Spy",
+   "act": {
+    "p": 0,
+    "card": 2766,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2708
+    }
+   ],
+   "expect": {
+    "p0.grave.has:2000": false,
+    "p0.banish.has:2000": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

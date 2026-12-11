@@ -1,0 +1,8 @@
+{"scenarios":[
+{"name":"joey destroy a declared monster into the gy","hand":[[81],[]],"jplace":[{"p":0,"card":2521,"zone":0}],
+ "act":{"p":0,"card":81,"loc":"hand","kind":"joey_native_destroy","z":0,"cause":335},
+ "expect":{"p0.field.0":0,"p0.grave.has:2521":true,"p0.grave.count":1}},
+{"name":"control: the same destroy aimed at an empty zone must not reach the gy","hand":[[81],[]],"jplace":[{"p":0,"card":2521,"zone":0}],
+ "act":{"p":0,"card":81,"loc":"hand","kind":"joey_native_destroy","z":1,"cause":335},
+ "expect":{"p0.field.0":0,"p0.grave.has:2521":true,"p0.grave.count":1},"expect_fail":true}
+]}

@@ -1,0 +1,248 @@
+{
+ "scenarios": [
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): row 1 of the hand named -> 81 goes to the GY and leaves the hand",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2689,
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false,
+    "p1.field.6": 0,
+    "p1.field.5": 1045
+   },
+   "note": "KNOWN AND LABELLED: the confirmation window after the discard is answered by the ENGINE, not by this fixture - declared answers are not routed for this act kind (measured on 2688: answers [1] came back as an unused PUMP GAP), so what this cell proves is that the effect spends the card and destroys the target, not that a player clicked yes. The destroy target has one candidate, so the engine's answer and the player's answer are the same card."
+  },
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): same board and same row named again -> must match",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false
+   },
+   "note": "KNOWN AND LABELLED: the confirmation window after the discard is answered by the ENGINE, not by this fixture - declared answers are not routed for this act kind (measured on 2688: answers [1] came back as an unused PUMP GAP), so what this cell proves is that the effect spends the card and destroys the target, not that a player clicked yes. The destroy target has one candidate, so the engine's answer and the player's answer are the same card."
+  },
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): CONTROL one fact flipped (row 1 named, the cell claims 81 stayed in hand): must go red",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": false,
+    "p0.hand.has:81": true
+   },
+   "expect_fail": true,
+   "note": "KNOWN AND LABELLED: the confirmation window after the discard is answered by the ENGINE, not by this fixture - declared answers are not routed for this act kind (measured on 2688: answers [1] came back as an unused PUMP GAP), so what this cell proves is that the effect spends the card and destroys the target, not that a player clicked yes. The destroy target has one candidate, so the engine's answer and the player's answer are the same card."
+  },
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): row 2 of the hand named instead -> 81 is NOT discarded, it stays in the hand",
+   "phase": 2,
+   "hand": [
+    [
+     81,
+     3141
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3141": true,
+    "p0.grave.has:81": false,
+    "p0.hand.has:81": true,
+    "p0.hand.has:3141": false
+   },
+   "note": "Two cards the fixture DECLARES are in the hand, 81 and 3141 Red-Eyes Baby Dragon, so the pick can be named and the card it spends can be asserted where it lands. The rows were measured on harness 8db49fa9 before this expect was written, not inferred: hand [81,3141,2521,2522,2521,2522] with the picker opened on 2689 gives row 0 -> 81, row 1 -> 3141, row 2 -> the first filler, and each pick puts THAT card in the grave. So picking row 1 must spend 3141 and leave 81 in the hand: p0.grave.has:3141 flips false->true and is the delta this cell could not state before, when the spent card was an undeclared filler and PF20 refused any claim about it. KNOWN AND LABELLED: the confirmation window after the discard is answered by the ENGINE, not by this fixture - declared answers are not routed for this act kind (measured on 2688: answers [1] came back as an unused PUMP GAP), so what this cell proves is that the effect spends the card and destroys the target, not that a player clicked yes. The destroy target has one candidate, so the engine's answer and the player's answer are the same card."
+  },
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): CONTROL row 2 named, the cell claims 81 was the discard: must go red",
+   "phase": 2,
+   "hand": [
+    [
+     81,
+     3141
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false
+   },
+   "expect_fail": true,
+   "note": "Same board as the row-1 cell above, one fact flipped: it claims 81 was the discard, and 81 is the card that stays. This control is SUPPOSED to fail; role=control keeps it out of the file's exit code. This control is SUPPOSED to fail: its claim is that 81 was the discard, and 81 is the card that stays. It carries no role key on purpose - on harness 8db49fa9 a role:control cell whose claim fails through the expect pass prints CONTROL OK and then reads CONTROL BROKEN, because the control path excludes those failures and the verdict block wants a red that is still counted. Its red is the designed outcome either way. KNOWN AND LABELLED: the confirmation window after the discard is answered by the ENGINE, not by this fixture - declared answers are not routed for this act kind (measured on 2688: answers [1] came back as an unused PUMP GAP), so what this cell proves is that the effect spends the card and destroys the target, not that a player clicked yes. The destroy target has one candidate, so the engine's answer and the player's answer are the same card."
+  }
+ ]
+}

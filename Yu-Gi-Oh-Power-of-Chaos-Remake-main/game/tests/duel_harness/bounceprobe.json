@@ -1,0 +1,11 @@
+{
+ "scenarios": [
+  {
+   "name": "bounce_zone can return a Field Spell to the hand",
+   "hand": [[], []],
+   "field": [[{"card": 3078, "zone": 10, "c": 0}], []],
+   "act": {"kind": "bounce", "card": 3078, "loc": "field", "z": 10},
+   "expect": {"p0.field.10": 0, "p0.hand.has:3078": true}
+  }
+ ]
+}

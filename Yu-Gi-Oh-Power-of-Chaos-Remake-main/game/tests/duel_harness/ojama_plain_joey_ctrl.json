@@ -1,0 +1,88 @@
+{
+ "scenarios": [
+  {
+   "name": "CTRL original 5 attacks original 81 (same fixture as Ojama battle)",
+   "hand": [
+    [
+     5
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 5,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": true,
+    "turn_hi": 2,
+    "force_ans": 1,
+    "ui_target": true
+   },
+   "expect": {
+    "p1.lp": 6900,
+    "p1.grave.has:5": true,
+    "p0.field.0": 81
+   }
+  },
+  {
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); Joey battle drive (attacker 81) that prints LP and GY; no expect declared, so the outcome its name states is recorded and never asserted", "name": "CTRL original 81 attacks original 5",
+   "hand": [
+    [
+     81
+    ],
+    [
+     5
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 5,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": true,
+    "turn_hi": 2,
+    "force_ans": 1,
+    "ui_target": true
+   },
+   "expect": {}
+  }
+ ]
+}

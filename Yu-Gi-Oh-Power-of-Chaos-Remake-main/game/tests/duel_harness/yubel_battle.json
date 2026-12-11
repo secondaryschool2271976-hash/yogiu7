@@ -1,0 +1,150 @@
+{
+ "scenarios": [
+  {
+   "name": "3230 Yubel ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller, 800 reflected to the attacker's controller",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3230,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:3230": true,
+    "p0.lp": 8000,
+    "p1.lp": 7200,
+    "p1.atk.0": 800
+   }
+  },
+  {
+   "name": "3232 Spirit of Yubel ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage to its controller",
+   "field": [
+    [
+     {
+      "card": 3232,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3232,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:3232": true,
+    "p0.lp": 8000,
+    "p1.atk.0": 800
+   },
+   "note": "STATIC CLAIM (allow_static_expect): the clause's whole claim is that nothing happens, so no key in this cell moves during the act. COUNTERFACTUAL, in this file: the 3232 WITNESS cell below runs the SAME battle on the same board with a plain 0-ATK monster in zone 0 and the act moves p0.lp to 7200 and clears the zone - so an unchanged board here is a measured outcome, not an unattacked one.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "3234 Yubel - The Ultimate Nightmare ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage, 800 reflected and the attacker destroyed",
+   "field": [
+    [
+     {
+      "card": 3234,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3234,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:3234": true,
+    "p0.lp": 8000,
+    "p1.lp": 7200,
+    "p1.field.any:2556": false,
+    "p0.atk.0": 0
+   }
+  },
+  {
+   "name": "3232 WITNESS (paired cell): the same battle with a plain 0-ATK monster, Ojama Green 2999, in p0's zone 0 - the attack lands, the monster is destroyed and p0 takes the 800",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2999,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.lp": 7200,
+    "p0.field.any:2999": false,
+    "p1.atk.0": 800
+   },
+   "note": "Fixed board, stated: p1 Bubbleman 2556 (800 ATK) attacks p0's zone 0, the only difference from the 3232 cell above is which monster stands there. Without this pair the 3232 cell asserts only values that would read the same on a board where the attack never happened; here the same act moves p0.lp and clears the zone, so the pair discriminates."
+  }
+ ]
+}

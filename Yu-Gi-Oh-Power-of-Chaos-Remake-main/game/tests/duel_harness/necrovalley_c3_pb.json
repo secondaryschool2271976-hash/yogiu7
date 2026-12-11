@@ -1,0 +1,116 @@
+{
+ "_note": "Necrovalley C3, second mover: native Premature Burial (1160, a different effect id 0x488 than Monster Reborn 0x3f0). RED/CONTROL pair as necrovalley_c3.json.",
+ "scenarios": [
+  {
+   "name": "NV C3 RED: Premature Burial 1160 with Necrovalley face-up must not revive 2601 from the GY",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1160
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1160,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1160,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "expect": {
+       "p0.field.1": 0,
+       "p0.grave.has:2601": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "NV C3 ALREADY-WORKING: same board without Necrovalley, 2601 is revived",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1160
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1160,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1160,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "expect": {
+       "p0.field.1": 2601,
+       "p0.grave.has:2601": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "U1 [xvfb] 2911 Union Rider steals opp Union 2690 -> 2690 into P0's zone 5, opp zone empty",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2911,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2690,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2911,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2911,
+    "p1.field.0": 0,
+    "p0.field.5": 2690
+   }
+  },
+  {
+   "name": "U2 [xvfb] same again -> must match U1",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2911,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2690,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2911,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2911,
+    "p1.field.0": 0,
+    "p0.field.5": 2690
+   }
+  },
+  {
+   "name": "U3 [xvfb] CONTROL one fact flipped (opp monster is not a Union, 37): cannot activate, must go red",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2911,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2911,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2911,
+    "p1.field.0": 0,
+    "p0.field.5": 2690
+   },
+   "expect_can": false,
+   "expect_fail": true
+  },
+  {
+   "name": "U4 [xvfb] non-Union board asserted the right way: no activation, 37 stays",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2911,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2911,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2911,
+    "p1.field.0": 37,
+    "p0.field.5": 0
+   },
+   "expect_can": false
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 3015 Trio: token destroyed by a native effect costs its controller 300",
+   "hand": [
+    [
+     3015
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 3015,
+     "zone": 5
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 1924,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335,
+    "pre_resolve": {
+     "p": 0,
+     "card": 3015,
+     "loc": "st",
+     "z": 5,
+     "expect_can": true,
+     "expect": {
+      "p0.field.0": 1924,
+      "p0.field.1": 1924,
+      "p0.field.2": 1924,
+      "p0.lp": 8000,
+      "p0.zflag.0.ojama_token": true,
+      "p0.zflag.2.ojama_token": true
+     }
+    }
+   },
+   "expect": {
+    "p0.lp": 7700,
+    "p0.field.0": 0,
+    "p0.field.1": 1924
+   }
+  },
+  {
+   "name": "JOEY 3015 Trio control: a plain monster destroyed the same way costs nothing (no token flag)",
+   "hand": [
+    [
+     3015
+    ],
+    [
+     81
+    ]
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 3015,
+     "zone": 5
+    }
+   ],
+   "jfield": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335,
+    "pre_resolve": {
+     "p": 0,
+     "card": 3015,
+     "loc": "st",
+     "z": 5,
+     "expect_can": true
+    }
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

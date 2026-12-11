@@ -1,0 +1,111 @@
+{
+ "_note": "2576 clause 2: opponent's Dark Hole (335) activated through the native hand_activate path - Uria survives with Fallen Paradise, dies without it.",
+ "scenarios": [
+  {
+   "name": "2576 B: opponent Dark Hole with Fallen Paradise - Uria survives, Gaia and Blue-Eyes die",
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ],
+    "card": 335
+   },
+   "expect": {
+    "p0.field.0": 2677,
+    "p0.field.1": 0,
+    "p1.field.0": 0,
+    "p0.field.10": 2576
+   }
+  },
+  {
+   "name": "2576 B mutation: opponent Dark Hole WITHOUT Fallen Paradise - Uria dies",
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ],
+    "card": 335
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

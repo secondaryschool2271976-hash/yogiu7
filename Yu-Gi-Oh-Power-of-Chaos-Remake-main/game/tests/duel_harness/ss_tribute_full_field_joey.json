@@ -1,0 +1,235 @@
+{
+ "scenarios": [
+  {
+   "name": "joey full 2648",
+   "hand": [
+    [
+     2648
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 34,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 34,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2648,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10
+   },
+   "expect": {
+    "p1.hand.has:2648": false,
+    "p1.field.0": 2648,
+    "p1.grave.has:34": true
+   }
+  },
+  {
+   "name": "joey 2648 not full",
+   "hand": [
+    [
+     2648
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 34,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 34,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2648,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10
+   },
+   "expect": {
+    "p1.hand.has:2648": false,
+    "p1.grave.has:34": true
+   }
+  },
+  {
+   "name": "joey full 2635",
+   "hand": [
+    [
+     2635
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 34,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2635,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10
+   },
+   "expect": {
+    "p0.hand.has:2635": false,
+    "p0.grave.has:34": true
+   }
+  },
+  {
+   "name": "joey full 2505",
+   "hand": [
+    [
+     2505
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2500,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 2501,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 2502,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2505,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "dlg_answer": 0
+   },
+   "expect": {
+    "p0.hand.has:2505": false,
+    "p0.grave.has:2500": true
+   }
+  },
+  {
+   "name": "joey full 2627",
+   "hand": [
+    [
+     2627
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2627,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10
+   },
+   "expect": {
+    "p1.hand.has:2627": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3150 CLAIM: Wildedge 3150 carries max_attacks=5 on its zone - the every-opponent-monster clause is live",
+   "note": "Board: p0 zone 0 = 3150. The act runs the continuous pass (CustomDuelOps.on_continuous_enforce) and reads the zone flag it writes. Control in this file: the same act on 2555, whose zone flag stays unset. This measures the flag the attack loop reads (CustomEffectsMonsters2.max_attacks returns 5 for 3150), not a battle. STATIC CLAIM: the value is read, not changed by the act (the continuous pass that stamps it already ran in the setup), so the cell declares allow_static_expect; the control cell in this file is what shows the reader can answer the other way.",
+   "field": [
+    [
+     {
+      "card": 3150,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "card": 3150,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.zflag.0.max_attacks": 5
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3150 CONTROL: the same act on Avian 2555 leaves max_attacks unset, so the 5 above is the card",
+   "note": "One card changed: 3150 -> 2555. Same act, same board shape. STATIC CLAIM: the value is read, not changed by the act (the continuous pass that stamps it already ran in the setup), so the cell declares allow_static_expect; the control cell in this file is what shows the reader can answer the other way.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "card": 2555,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.zflag.0.max_attacks": false
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

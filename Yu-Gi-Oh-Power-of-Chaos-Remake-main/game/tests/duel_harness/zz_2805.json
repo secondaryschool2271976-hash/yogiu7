@@ -1,0 +1,555 @@
+{
+ "scenarios": [
+  {
+   "name": "2805 clause 1: Flip Summon takes control of 1 of the opponent's 2 monsters (2000, ATK 3000, auto-pick highest)",
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 1,
+    "jdlg": 1,
+    "pick_ids": [
+     2000
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2000,
+    "p1.field.1": 0,
+    "p1.field.0": 37,
+    "p0.field.0": 2805
+   }
+  },
+  {
+   "name": "CONTROL 2805 clause 1: same Flip Summon, the taken monster must stay with its owner (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 1,
+    "jdlg": 1,
+    "pick_ids": [
+     2000
+    ]
+   },
+   "expect": {
+    "p1.field.1": 2000
+   }
+  },
+  {
+   "name": "2805 clause 1 (attacked route): the engine flip primitive on my Set 2805 also takes control of 1 monster",
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 1,
+    "jdlg": 1,
+    "pick_ids": [
+     2000
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2000,
+    "p1.field.1": 0,
+    "p1.field.0": 37,
+    "p0.up.0": true
+   }
+  },
+  {
+   "name": "CONTROL 2805 clause 1 (attacked route): the taken monster must stay with its owner (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 1,
+    "jdlg": 1,
+    "pick_ids": [
+     2000
+    ]
+   },
+   "expect": {
+    "p1.field.1": 2000
+   }
+  },
+  {
+   "name": "2805 clause 2: the controlled monster may attack directly while the opponent still controls a monster",
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 1,
+    "jdlg": 1,
+    "pick_ids": [
+     2000
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2000,
+    "p1.field.0": 37,
+    "p0.direct.1": true
+   }
+  },
+  {
+   "name": "CONTROL 2805 clause 2: same flip, the controlled monster must NOT be able to attack directly (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 1,
+    "jdlg": 1,
+    "pick_ids": [
+     2000
+    ]
+   },
+   "expect": {
+    "p0.direct.1": false
+   }
+  },
+  {
+   "name": "clause 2 gate control: with direct_atk_turn present on the zone the engine's own predicate says yes",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "zflag": [
+     {
+      "p": 0,
+      "z": 1,
+      "key": "direct_atk_turn",
+      "value": 1
+     }
+    ],
+    "steps": [
+     {
+      "op": "enforce",
+      "expect": {
+       "p0.direct.1": true,
+       "p1.field.0": 37
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2805 clause 1 'until the end of the turn': the controlled monster returns to its owner at the End Phase",
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "answers": [
+     1
+    ],
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "p": 0,
+      "z": 0,
+      "card": 2805,
+      "how": "flipped"
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ],
+      "expect": {
+       "p0.field.1": 2000,
+       "p1.field.1": 0
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 5,
+      "expect": {
+       "p1.field.1": 2000,
+       "p0.field.1": 0,
+       "p1.field.0": 37,
+       "p0.direct.1": false,
+       "p0.flag.1.direct_atk_turn": false
+      }
+     }
+    ]
+   },
+   "pick_ids": [
+    2000
+   ]
+  },
+  {
+   "name": "CONTROL 2805 'until the end of the turn': the controlled monster must still be on my side after the End Phase (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "answers": [
+     1
+    ],
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "p": 0,
+      "z": 0,
+      "card": 2805,
+      "how": "flipped"
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 5,
+      "expect": {
+       "p0.field.1": 2000
+      }
+     }
+    ]
+   },
+   "pick_ids": [
+    2000
+   ]
+  },
+  {
+   "name": "erase probe: a direct_atk_turn written on the destination zone before the control change is gone after it",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "zflag": [
+     {
+      "p": 0,
+      "z": 1,
+      "key": "direct_atk_turn",
+      "value": 1
+     }
+    ],
+    "steps": [
+     {
+      "op": "change_control",
+      "p": 1,
+      "z": 0,
+      "to": 0,
+      "temp": true,
+      "forced_z": 1,
+      "expect": {
+       "p0.field.1": 2000,
+       "p0.direct.1": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "mechanism control: zone state written on the source zone travels to the destination on a control change",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "marker",
+      "value": 7
+     }
+    ],
+    "steps": [
+     {
+      "op": "change_control",
+      "p": 1,
+      "z": 0,
+      "to": 0,
+      "temp": true,
+      "forced_z": 1,
+      "expect": {
+       "p0.field.1": 2000,
+       "p0.flag.1.marker": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "shape probe on 2805's own board: a direct_atk_turn written on the SOURCE zone arrives with the monster at the destination",
+   "field": [
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "answers": [
+     1
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 1,
+      "key": "direct_atk_turn",
+      "value": 1
+     }
+    ],
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "p": 0,
+      "z": 0,
+      "card": 2805,
+      "how": "flipped"
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ],
+      "expect": {
+       "p0.field.1": 2000,
+       "p1.field.1": 0,
+       "p0.flag.1.direct_atk_turn": 1,
+       "p0.direct.1": true
+      }
+     }
+    ]
+   },
+   "pick_ids": [
+    2000
+   ]
+  }
+ ]
+}

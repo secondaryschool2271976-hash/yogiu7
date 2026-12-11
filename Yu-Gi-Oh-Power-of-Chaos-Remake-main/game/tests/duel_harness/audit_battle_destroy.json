@@ -1,0 +1,103 @@
+{
+ "scenarios": [
+  {
+   "name": "Bagworm 1255 destroyed in battle: destroyer loses 500/500",
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1255,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1,
+    "kind": "battle_destroy",
+    "dp": 1,
+    "dz": 0,
+    "ap": 0,
+    "az": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 300,
+    "p0.def.0": 1500
+   }
+  },
+  {
+   "name": "Slate Warrior 1254 destroyed in battle: destroyer loses 500/500",
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1254,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1,
+    "kind": "battle_destroy",
+    "dp": 1,
+    "dz": 0,
+    "ap": 0,
+    "az": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 300,
+    "p0.def.0": 1500
+   }
+  },
+  {
+   "name": "Rigras Leever 1256 destroyed in battle: destroyer loses 500/500 (printed text)",
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1256,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1,
+    "kind": "battle_destroy",
+    "dp": 1,
+    "dz": 0,
+    "ap": 0,
+    "az": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 300,
+    "p0.def.0": 1500
+   }
+  }
+ ]
+}

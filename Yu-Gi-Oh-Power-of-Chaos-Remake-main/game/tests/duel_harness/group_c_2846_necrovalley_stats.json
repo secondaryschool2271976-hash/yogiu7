@@ -1,0 +1,14 @@
+{"scenarios":[
+ {"name":"C-2846 Necrovalley: a Gravekeeper's monster gains 500 ATK and 500 DEF while Necrovalley is face-up",
+  "field":[[{"card":2820,"zone":0,"c":0},{"card":2846,"zone":10}],[]],
+  "act":{"p":0,"kind":"hold","frames":3},
+  "expect":{"p0.atk.0":1700,"p0.def.0":2500}},
+ {"name":"ALREADY-WORKING C-2846: the same Gravekeeper's monster with no Necrovalley keeps 1200/2000",
+  "field":[[{"card":2820,"zone":0,"c":0}],[]],
+  "act":{"p":0,"kind":"hold","frames":3},
+  "expect":{"p0.atk.0":1200,"p0.def.0":2000}},
+ {"name":"ALREADY-WORKING C-2846: a non-Gravekeeper with Necrovalley face-up keeps 1000/1000 (the boost is Gravekeeper-gated)",
+  "field":[[{"card":2555,"zone":0,"c":0},{"card":2846,"zone":10}],[]],
+  "act":{"p":0,"kind":"hold","frames":3},
+  "expect":{"p0.atk.0":1000,"p0.def.0":1000}}
+]}

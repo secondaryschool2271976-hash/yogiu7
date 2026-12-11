@@ -1,0 +1,94 @@
+{
+ "scenarios": [
+  {
+   "name": "ZD J1 own 81 + Dreadroot (Joey)",
+   "jplace": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 2662,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 81,
+    "loc": "field",
+    "kind": "field_stats",
+    "z": 1
+   },
+   "expect": {
+    "p0.atk.1": 1200
+   }
+  },
+  {
+   "name": "ZD J2 opp 81 vs Dreadroot (Joey)",
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2662,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "field_stats",
+    "z": 0
+   },
+   "expect": {
+    "p1.atk.0": 1200
+   }
+  },
+  {
+   "name": "ZD J3 Dreadroot alone (Joey)",
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2662,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2662,
+    "loc": "field",
+    "kind": "field_stats",
+    "z": 0
+   },
+   "expect": {
+    "p0.atk.0": 4000
+   }
+  },
+  {
+   "name": "ZD J4 81 alone control (Joey)",
+   "jplace": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 81,
+    "loc": "field",
+    "kind": "field_stats",
+    "z": 1
+   },
+   "expect": {
+    "p0.atk.1": 2400
+   }
+  }
+ ]
+}

@@ -1,0 +1,117 @@
+{
+ "scenarios": [
+  {
+   "name": "HADES-2744 CLAIM: Ha Des (Fiend) plus a Fiend attacker destroy 2506 Amulet Dragon in battle and its on-destroyed Special Summon is negated (p1 field stays empty)",
+   "note": "Printed text (internal_id 2744): 'Cannot be Special Summoned from the GY. Negate the effects of monsters destroyed by battle with Fiend monsters you control.' Victim: 2506 Amulet Dragon (2900/2500) set in Defence Position at p1 zone 0, so a 2600 attacker destroys it and no battle damage is dealt. Its on-destroyed effect Special Summons 1 Spellcaster from the GY (custom_effects_monsters_1.gd:2469 branch 'Amulet Dragon: SS 1 Spellcaster from GY'), so 2612 Millennium Seeker (Spellcaster) sits in p1's Graveyard as the card that would come back. Attacker: 3654 Evil HERO Malicious Edge (2600 ATK, Fiend). Code: custom_card_effects.gd:1325 returns before CustomEffectsMonsters1/2.on_destroyed when by_battle and CustomDuelOps.ha_des_negates(duel, owner_p, cid) (custom_duel_ops.gd:6340: a face-up 2744 plus any face-up Fiend on the other side). answers [1] is the Yes for the optional prompt the effect would open if it were not negated, so an empty p1 field is the negate and not a declined prompt. Control in this file: the identical board and the identical attacker with Ha Des removed -> the Spellcaster comes back. Not measured here: the cannot-be-Special-Summoned-from-the-GY clause.",
+   "field": [
+    [
+     {
+      "card": 2744,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3654,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2506,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2612
+    ]
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 1,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2506": true
+   }
+  },
+  {
+   "name": "HADES-2744 CONTROL: the same attacker destroys the same Amulet Dragon with no Ha Des on the field and the Spellcaster comes back",
+   "note": "One card removed from the claim cell: 2744 Ha Des. The attacker is the same 3654 Evil HERO Malicious Edge (2600 ATK, Fiend), the victim is the same 2506 Amulet Dragon in Defence Position, 2612 Millennium Seeker is still in p1's Graveyard, same act, same answers [1]. With no Ha Des face-up the negate gate cannot fire, so Amulet Dragon's on-destroyed effect Special Summons 2612 and p1.field.0 reads 2612. This is the red control for the claim: if this cell ever stops producing 2612, the claim's empty field proves nothing. A Warrior attacker would NOT be a control: ha_des_negates only asks for a face-up Fiend on the destroying side, and Ha Des itself is a Fiend, so the negate would still fire (the code does not check that the destroying monster is the Fiend the printed text names - unmeasured here).",
+   "field": [
+    [
+     {
+      "card": 3654,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2506,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2612
+    ]
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2612,
+    "p1.grave.has:2506": true
+   }
+  }
+ ]
+}

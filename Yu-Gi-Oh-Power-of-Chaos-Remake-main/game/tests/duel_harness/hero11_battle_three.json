@@ -1,0 +1,157 @@
+{
+ "scenarios": [
+  {
+   "name": "3184 Darkbright CLAIM: attacking a Defense Position monster inflicts PIERCING battle damage - Exiled Force (DEF 1000) is destroyed and its controller takes 1000 (p1.lp 8000 -> 7000)",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "3184 Elemental HERO Darkbright, atk 2000, attacks 2572 Exiled Force in face-up Defense Position (DEF 1000). Normal rules for an attack on a Defense Position monster deal NO damage to its controller whatever the ATK, so p1.lp 7000 is the piercing clause alone. Site: the piercing path the 3615 cell proved on a p0 seat. Two next_turn steps: turn 0 has no Battle Phase, so the attack is declared on p0's second turn (heat3615's shape). allow_open_prompt is required because the attack op passes the engine's 'to Battle Phase?' window (msg 0xe5) and duel_harness.gd:10167-10169 credits no declared key on that branch.",
+   "field": [
+    [
+     {
+      "card": 3184,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2572,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p0.lp": 8000,
+    "p1.field.0": 0,
+    "p1.grave.has:2572": true,
+    "p0.grave.has:3184": false
+   }
+  },
+  {
+   "name": "3654 Malicious Edge CLAIM: attacking a Defense Position monster inflicts PIERCING battle damage - Don Turtle (DEF 1200) is destroyed and its controller takes 1400 (p1.lp 8000 -> 6600)",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "3654 Evil HERO Malicious Edge, atk 2600, attacks 3088 Don Turtle in face-up Defense Position (DEF 1200). 2600-1200=1400 to p1, and with no piercing an attack on a Defense Position monster deals nothing. The one-Tribute summon clause is NOT measured here (the monster is placed, not summoned). Two next_turn steps: turn 0 has no Battle Phase, so the attack is declared on p0's second turn (heat3615's shape). allow_open_prompt is required because the attack op passes the engine's 'to Battle Phase?' window (msg 0xe5) and duel_harness.gd:10167-10169 credits no declared key on that branch.",
+   "field": [
+    [
+     {
+      "card": 3654,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6600,
+    "p0.lp": 8000,
+    "p1.field.0": 0,
+    "p1.grave.has:3088": true,
+    "p0.grave.has:3654": false
+   }
+  },
+  {
+   "name": "3202 Inferno CLAIM: it gains 1000 ATK during the Damage Step only when battling a WATER monster - 2300 beats Mobius the Frost Monarch's 2400 and p1 takes 900 (p1.lp 8000 -> 7100)",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "3202 Elemental HERO Inferno, atk 2300, attacks 2617 Mobius the Frost Monarch, WATER, atk 2400, Attack Position. 2300 loses to 2400 on the printed numbers, so the 1000 is the only way this battle is won: 3300-2400=900 to p1 and the defender is destroyed. The paired control is the same attacker against a NON-WATER 2400, where it loses. Two next_turn steps: turn 0 has no Battle Phase, so the attack is declared on p0's second turn (heat3615's shape). allow_open_prompt is required because the attack op passes the engine's 'to Battle Phase?' window (msg 0xe5) and duel_harness.gd:10167-10169 credits no declared key on that branch.",
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7100,
+    "p0.lp": 8000,
+    "p1.field.0": 0,
+    "p1.grave.has:2617": true,
+    "p0.grave.has:3202": false
+   }
+  }
+ ]
+}

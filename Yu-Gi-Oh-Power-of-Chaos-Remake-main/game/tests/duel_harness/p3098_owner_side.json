@@ -1,0 +1,211 @@
+{
+ "scenarios": [
+  {
+   "name": "3098 flip summon on the LOCAL side (p0): the picker is a declare dialog and list_picks row 0 destroys the first set Trap",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 3098,
+    "z": 0,
+    "action": 1,
+    "frames": 50,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.dlgseen": 1,
+    "p0.dlgtext.has:Choose the target": 1,
+    "p0.dlgmsg.0": -1,
+    "p0.listcount": 0,
+    "p1.field.5": 0,
+    "p1.field.6": 2971
+   },
+   "note": "Flip summon through card_action action 1 is the route the card menu uses. The picker is a declare dialog (custom_yes/custom_no, msg -1), so listcount reads 0 and the row is expressed with act.list_picks."
+  },
+  {
+   "name": "3098 flip summon on the LOCAL side: list_picks row 1 destroys the SECOND set Trap - the outcome the real UI shows on a row-2 tap",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 3098,
+    "z": 0,
+    "action": 1,
+    "frames": 50,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.dlgseen": 1,
+    "p0.dlgtext.has:Choose the target": 1,
+    "p0.dlgmsg.0": -1,
+    "p0.listcount": 0,
+    "p1.field.5": 2971,
+    "p1.field.6": 0
+   },
+   "note": "Same board and act, one value different. This is the harness reproducing the .113 row-2 tap: z6 destroyed, z5 left."
+  },
+  {
+   "name": "3098 flip summon owned by the CPU side (p1), hot_seat off: no picker at all, the engine takes the first candidate",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 1,
+    "card": 3098,
+    "z": 0,
+    "action": 1,
+    "frames": 50
+   },
+   "expect": {
+    "p0.dlgseen": 0,
+    "p0.dlgtext.has:Choose the target": 0,
+    "p0.field.5": 0,
+    "p0.field.6": 2971
+   },
+   "note": "duel/core/custom_duel_ops.gd _ask_optional_ui: local_side_ok = (p&1)==0 or hot_seat. With hot_seat off a p1-owned effect resolves without a window on every act kind; this is engine design, not a harness shortcut."
+  },
+  {
+   "name": "CONTROL: the row-0 cell claims the row-1 board (must fail)",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 3098,
+    "z": 0,
+    "action": 1,
+    "frames": 50,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.5": 2971,
+    "p1.field.6": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

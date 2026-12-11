@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "joey 3654 Malicious Edge, NORMAL SUMMON (set=0): opponent has a monster, the text allows 1 Tribute",
+   "hand": [
+    [],
+    [
+     3654
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": true,
+    "set": 0,
+    "face": 1
+   },
+   "expect": {
+    "p1.field.0": 3654,
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

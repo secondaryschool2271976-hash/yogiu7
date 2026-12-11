@@ -1,0 +1,381 @@
+{
+ "_note": "four-card probe: does the Damage-Step boost survive battle end",
+ "scenarios": [
+  {
+   "name": "W 3034 Mirage Knight 2800 vs 1850: window 4650, after 2800",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3034,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 4650
+   }
+  },
+  {
+   "name": "AFTER 3034 Mirage Knight 2800 vs 1850: window 4650, after 2800",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3034,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0
+     },
+     {
+      "op": "battleend",
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2800
+   }
+  },
+  {
+   "name": "W 2771 Injection Fairy Lily 400: window 3400, after 400",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2771,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 3400
+   }
+  },
+  {
+   "name": "AFTER 2771 Injection Fairy Lily 400: window 3400, after 400",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2771,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0
+     },
+     {
+      "op": "battleend",
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 400
+   }
+  },
+  {
+   "name": "W 2660 Unstoppable Exodia 0 + LP 8000: window 7000 (gain = current LP 7000), after 0",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 7000
+   }
+  },
+  {
+   "name": "AFTER 2660 Unstoppable Exodia 0 + LP 8000: window 7000 (gain = current LP 7000), after 0",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0
+     },
+     {
+      "op": "battleend",
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 0
+   }
+  },
+  {
+   "name": "W 2983 Cat's Ear Tribe as defender: attacker 1850 becomes 200 in the window, 1850 after",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2983,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 200
+   }
+  },
+  {
+   "name": "AFTER 2983 Cat's Ear Tribe as defender: attacker 1850 becomes 200 in the window, 1850 after",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2983,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0
+     },
+     {
+      "op": "battleend",
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1850
+   }
+  },
+  {
+   "name": "S 3034 on field, no attack declared: ATK is the printed base 2800",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3034,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "hold"
+   }
+  },
+  {
+   "name": "S 2660 on field, no attack declared: ATK is 0, the LP gain is not continuous",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "expect": {
+    "p0.atk.0": 0
+   },
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "hold"
+   }
+  }
+ ]
+}

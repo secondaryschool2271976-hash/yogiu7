@@ -1,0 +1,122 @@
+{
+ "scenarios": [
+  {
+   "name": "265 Princess of Tsurugi flip: 2 S/T on controller side -> 1000 damage to opponent",
+   "field": [
+    [],
+    [
+     {
+      "card": 265,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.lp": 7000
+   }
+  },
+  {
+   "name": "1048 The Stern Mystic flip: face-down cards turned up then returned to hand",
+   "field": [
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1048,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.hand.has:33": true
+   }
+  },
+  {
+   "name": "1521 Tornado Bird flip: opponent S/T returns to hand",
+   "field": [
+    [
+     {
+      "card": 2631,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1521,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.hand.has:2631": true
+   }
+  },
+  {
+   "name": "1254 Slate Warrior flip: +500 ATK/DEF",
+   "field": [
+    [],
+    [
+     {
+      "card": 1254,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p1.atk.0": 2400
+   }
+  }
+ ]
+}

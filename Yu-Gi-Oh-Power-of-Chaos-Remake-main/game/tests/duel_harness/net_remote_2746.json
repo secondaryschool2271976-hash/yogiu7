@@ -1,0 +1,63 @@
+{
+ "scenarios": [
+  {
+   "name": "NET 2746 Troop Dragon, owner is the REMOTE player and the battle destroy resolves here: this machine special summons it (replicated)",
+   "field": [
+    [],
+    [
+     {
+      "card": 2746,
+      "zone": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2746
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2746,
+    "zone": 0,
+    "mod": 1,
+    "sink": true
+   },
+   "expect": {
+    "p1.field.1": 2746
+   }
+  },
+  {
+   "name": "CONTROL: expecting no summon (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 2746,
+      "zone": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2746
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2746,
+    "zone": 0,
+    "mod": 1,
+    "sink": true
+   },
+   "expect": {
+    "p1.field.1": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+{
+ "_note": "Step (c): indest_st_effect (Shield of the Millennium Dynasty 2634) must stop only Spell/Trap effects, not a native MONSTER effect (Man-Eater Bug 500 flip). D: native Dark Hole must still be blocked. Yugi offline. Trailer controls=0 does not count scenario-level expect_fail.",
+ "scenarios": [
+  {
+   "name": "A 500 Man-Eater Bug flip (native MONSTER effect) vs Shield 2634 indest_st_effect: Shield destroyed (over-block if it survives)",
+   "field": [
+    [
+     {
+      "card": 2634,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "B mutation ALREADY-WORKING: Man-Eater Bug flip vs plain monster 37: destroyed",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "C CONTROL (expect_fail): Man-Eater Bug vs Shield expecting Shield survives",
+   "field": [
+    [
+     {
+      "card": 2634,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2634
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "DH335 native Spell vs Shield 2634 (indest_st_effect): Shield survives (correct block must stay)",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2634,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 335,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "expect": {
+       "p1.field.0": 0,
+       "p0.field.0": 2634
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

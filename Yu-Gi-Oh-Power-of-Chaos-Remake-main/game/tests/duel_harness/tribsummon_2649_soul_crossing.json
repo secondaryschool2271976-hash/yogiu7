@@ -1,0 +1,136 @@
+{
+ "scenarios": [
+  {
+   "name": "2649 Soul Crossing: three Tributes addressed BY CARD - own 2555, then the opponent's 81 and 2000 - Ra 2501 arrives by Tribute Summon, 2559 is never touched",
+   "lang": "e",
+   "pick_ids": [
+    2555,
+    81,
+    2000
+   ],
+   "pick_ids_route": "list",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2559,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2649,
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2649,
+      "frames": 240,
+      "dbg": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.field.any:2559": true,
+    "p0.grave.has:2555": true,
+    "p1.grave.has:81": true,
+    "p1.grave.has:2000": true,
+    "p1.field.any:81": false,
+    "p1.field.any:2000": false,
+    "p0.field.2": 2501,
+    "p0.zflag.2.tribute_summoned": true
+   },
+   "note": "THE CLAIM, re-cut. The picks are declared as CARD IDS (pick_ids + pick_ids_route list), not as labels: the window is CustomDuelOps.pick_zones_then (custom_effects_spells.gd:2947 on 8928801a), a ZONE chooser whose option labels are built from the zone contents ('<name> (yours|opponent's)  ATK <n>'), so the pick itself is a zone and the harness resolves each id to the option row that names that card (duel_harness.gd _pick_id_row_in_labels). WHAT THIS STILL IS: label-bound. The resolver matches the engine's display_name against the option text, so two monsters with the same printed name are not addressable, and a card whose name the harness table lacks would guard. Board: 2555 Avian (own z0) is the one Tribute from my side, 81 Red-Eyes and 2000 Blue-Eyes are the opponent's; 2559 Flame Wingman stays. The three tributed cards are each named in the asserts, so a run that tributes something else cannot pass on a count. 2501 is asserted zone-agnostically (p0.field.any) because the placement zone is the engine's, and the tribute_summoned flag is asserted on the zone the summon actually used in the printed native state of this run. ADDED: p0.field.2 2501 and p0.zflag.2.tribute_summoned, both on zone 2 - the zone the summon used in the printed native state of the first run of this file (field={1:'2559@2100', 2:'2501@10900'}). The flag is what on_summon_or_flip(..., 'tribute') writes (custom_card_effects.gd:748-749) and the primitive calls it; without that call the card arrives and nothing notices, so this is the assertion that catches a placement without a dispatch. If the engine's placement moves, these two go red together and say so."
+  },
+  {
+   "name": "CONTROL same board, the same three Tributes by id but 2559 in the FIRST own zone - the cell above is about WHICH cards, not about zone order",
+   "lang": "e",
+   "pick_ids": [
+    2555,
+    81,
+    2000
+   ],
+   "pick_ids_route": "list",
+   "field": [
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2649,
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2649,
+      "frames": 240,
+      "dbg": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.field.any:2559": true,
+    "p0.grave.has:2555": true,
+    "p1.grave.has:81": true,
+    "p1.grave.has:2000": true,
+    "p0.field.2": 2501,
+    "p0.zflag.2.tribute_summoned": true
+   },
+   "note": "The pair: same three ids asked for, the own monsters SWAPPED between zones. 2555 must still be the own monster tributed and 2559 must still survive, so green here means the answer decided the card and not the zone order. What this does NOT prove: it is the same label-bound resolver, so it inherits the ambiguity the note above names. ADDED: p0.field.2 2501 and p0.zflag.2.tribute_summoned, both on zone 2 - the zone the summon used in the printed native state of the first run of this file (field={1:'2559@2100', 2:'2501@10900'}). The flag is what on_summon_or_flip(..., 'tribute') writes (custom_card_effects.gd:748-749) and the primitive calls it; without that call the card arrives and nothing notices, so this is the assertion that catches a placement without a dispatch. If the engine's placement moves, these two go red together and say so."
+  }
+ ]
+}

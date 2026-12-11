@@ -1,0 +1,250 @@
+{
+ "scenarios": [
+  {
+   "name": "GATE WITNESS (paired cell): Avian 2555 (Level 3) attacks plain Bubbleman 2556 and the attack DOES resolve",
+   "note": "Fixed board, stated: p0 zone 0 Avian 2555, p1 zone 0 Bubbleman 2556. Every refusal cell in this file is this same act on the same board with one card changed, so the difference between them is the card.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2556": true,
+    "p1.lp": 7800,
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "3215 Grandmerge (Level 6) cannot attack Bubbleman (Level 4): the declared attack is refused, the board does not change",
+   "note": "STATIC CLAIM (allow_static_expect): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). Before the port fix this cell was RED - Grandmerge in the GY and p0.lp 7200 - because duel_port_m.gd discarded the hook's return and advanced the dispatch.",
+   "field": [
+    [
+     {
+      "card": 3215,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3215,
+    "p1.field.0": 2556,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "3157 Knospe with another face-up Elemental HERO on its side cannot be targeted for an attack: the attack is refused",
+   "note": "STATIC CLAIM (allow_static_expect): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). Knospe's guard is _knospe_active, which needs another face-up Elemental HERO on the defender's side, so p1 zone 1 holds Avian 2555.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 3157,
+    "p0.field.0": 2555,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "2669 Toon Dark Magician Girl cannot attack a non-Toon while the opponent controls a face-up Toon: the attack is refused",
+   "note": "STATIC CLAIM (allow_static_expect): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). The opponent's Toon here is a second copy of 2669 face-up in p1 zone 1, and the target is plain Bubbleman in p1 zone 0.",
+   "field": [
+    [
+     {
+      "card": 2669,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2669,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2669,
+    "p1.field.0": 2556,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "2616 Mirror Force Dragon: the attack is declared, Mirror Force Dragon wipes the attacker's cards and the attack itself does not resolve (no battle damage)",
+   "note": "The destroy is the card's own clause and it moves the board, so this cell needs no declaration: p0's field is cleared by the clause while p0.lp stays 8000. Before the port fix the same cell measured the wipe AND 2800 battle damage to p0, because the refusal was discarded and the attack resolved after the wipe.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2616,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2555": false,
+    "p0.lp": 8000,
+    "p1.field.0": 2616
+   }
+  }
+ ]
+}

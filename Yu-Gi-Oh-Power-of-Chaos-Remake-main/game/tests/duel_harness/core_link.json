@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "core_link as_received",
+   "kind": "core_link",
+   "expect_can": true
+  },
+  {
+   "name": "core_link double_flip_control",
+   "kind": "core_link",
+   "fix_target_flip": true,
+   "expect_can": false
+  },
+  {
+   "name": "core_link dramatic_rescue as_received",
+   "kind": "core_link",
+   "card": 2971,
+   "dragon": 2907,
+   "hand": [
+    [
+     2907
+    ]
+   ],
+   "expect_can": true
+  },
+  {
+   "name": "core_link dramatic_rescue double_flip_control",
+   "kind": "core_link",
+   "card": 2971,
+   "dragon": 2907,
+   "hand": [
+    [
+     2907
+    ]
+   ],
+   "fix_target_flip": true,
+   "expect_can": false
+  }
+ ]
+}

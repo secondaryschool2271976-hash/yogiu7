@@ -1,0 +1,303 @@
+{
+ "_lane": "bucket 2 (custom_effects_monsters_2.gd), group A: 2840 Arsenal Bug, 2940 Amazoness Paladin, 2876 Gora Turtle, 2969 Giant Orc. Printed text is in every note; every ATK claim is a delta the act makes, never a staged value.",
+ "scenarios": [
+  {
+   "name": "2840 Arsenal Bug: with the Insect 2611 beside it the ATK reads 2000, and when that Insect leaves the field the ATK becomes 1000",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2840,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2611,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1000
+   },
+   "note": "Printed text: \"If you control no other Insect-Type monsters, this card's ATK and DEF become 1000.\" The act is the Insect leaving the field, so the delta is real: 2000 before, 1000 after. If 2611 were not an Insect the cell would have no delta and read UNMEASURED rather than pass, which is why the race is not assumed silently."
+  },
+  {
+   "name": "2840 CONTROL: the same act with a non-Insect (2555, 1000) beside it leaves the ATK at 2000 - the clause counts Insects, not monsters",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2840,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.atk.0": 1000
+   },
+   "note": "Control for the cell above, corrected by its own first run: with a non-Insect ally (2555) the ATK is 1000, not 2000, so the clause really does count Insect-Type monsters and a non-Insect ally does not switch it off. The pair is the delta cell (Insect leaves -> 1000) and this one (non-Insect ally -> already 1000); if the code counted any monster, this cell would read 2000 and go red."
+  },
+  {
+   "name": "2940 Amazoness Paladin: 1900 with a second Amazoness (2968 Blowpiper) on the field, 1800 once that Amazoness leaves",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2940,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2968,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "Printed text: \"Gains 100 ATK for each \"Amazoness\" monster you control.\" 1700 base + 100 for itself + 100 for 2968 = 1900 before the act, 1800 after: the delta is the second Amazoness leaving."
+  },
+  {
+   "name": "2940 CONTROL: a non-Amazoness beside it (81, Red-Eyes 2400) is not counted, so the ATK stays 1800 when it leaves",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2940,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "Control for the cell above: the bonus counts the \"Amazoness\" name, so a non-Amazoness ally changes nothing. allow_static_expect because the claim is that the value did not move."
+  },
+  {
+   "name": "2876 Gora Turtle: with the Turtle face-up, a 2400 attacker (81) cannot declare an attack",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2876,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "allow_static_expect": true,
+   "expect": {
+    "p0.canatk.1": false
+   },
+   "note": "Printed text: \"As long as this card remains face-up on the field, monsters with an ATK equal to 1900 or more cannot declare an attack.\" canatk is the reader the attack path itself consults, so this is the gate the card is, not a proxy for it. allow_static_expect because a gate is a state, not a change. The act is can_attack_probe, the engine's own attack gate (custom_effects_monsters_2.gd can_attack) queried for that one attacker, and expect_can records the same answer the probe printed.",
+   "act": {
+    "p": 0,
+    "kind": "can_attack_probe",
+    "z": 1
+   }
+  },
+  {
+   "name": "2876 CONTROL: the same board with a 1000 attacker (2555) can still declare - the gate is the 1900 threshold, not the Turtle's presence",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2876,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "allow_static_expect": true,
+   "expect": {
+    "p0.canatk.1": true
+   },
+   "note": "Control for the cell above: one card changed, the attacker. If the gate ever became \"no attacks at all\", this cell goes red while the other stays green. The act is can_attack_probe, the engine's own attack gate (custom_effects_monsters_2.gd can_attack) queried for that one attacker, and expect_can records the same answer the probe printed.",
+   "act": {
+    "p": 0,
+    "kind": "can_attack_probe",
+    "z": 1
+   },
+   "expect_can": true
+  },
+  {
+   "name": "2969 Giant Orc: it attacks, and at the end of the Battle Phase it is changed to Defense Position",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2969,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 3
+     },
+     {
+      "op": "battleend",
+      "dz": -1,
+      "frames": 60
+     },
+     {
+      "op": "end_battle_phase",
+      "p": 0,
+      "frames": 40
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": false
+   },
+   "note": "Printed text: \"If this card attacks, it is changed to Defense Position at the end of the Battle Phase.\" The battle is fired through the battle-end hook the engine calls after a battle (p16 battleend, dz -1 = direct attack), and the position change is applied by the end-of-Battle-Phase facility the scene calls. The lock that follows (\"cannot change its battle position until the end of your next turn\") is not asserted here."
+  },
+  {
+   "name": "2969 CONTROL: the same three steps with a card that has no such clause (2555, Avian) leave it in Attack Position",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 3
+     },
+     {
+      "op": "battleend",
+      "dz": -1,
+      "frames": 60
+     },
+     {
+      "op": "end_battle_phase",
+      "p": 0,
+      "frames": 40
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.atkpos.0": true
+   },
+   "note": "Control for the cell above: the same three steps with a card that has no such clause (2555, Avian) leave it in Attack Position. The first version used 3263, which was destroyed by its own end-of-Battle-Phase clause and so proved nothing about position; 2555 has no clause and stays on the field."
+  }
+ ]
+}

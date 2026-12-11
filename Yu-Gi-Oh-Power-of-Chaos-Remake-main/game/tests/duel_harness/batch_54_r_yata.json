@@ -1,0 +1,117 @@
+{
+ "scenarios": [
+  {
+   "name": "2703 Yata-Garasu: Normal Summoned, returns to the hand in the End Phase",
+   "note": "Text: Cannot be Special Summoned. During the End Phase of the turn this card was Normal Summoned or flipped face-up: Return it to the hand. When this card inflicts battle damage to your opponent: They skip their next Draw Phase. Normal Summoned from the hand through the core card action handler, then the End Phase is entered with the end_phase step. The end_phase step runs the custom End Phase hooks, which is where this tree implements the Spirit return, and not the engine's own EP transition; the claim here is about the handler, stated as such. The hand is asserted with p0.hand.has:2703 and not with a count, because the opening deal pads every hand with five filler Traps and a count would measure the deal.",
+   "hand": [
+    [
+     2703,
+     2555,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "core_summon",
+      "card": 2703,
+      "p": 0,
+      "frames": 200
+     },
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:2703": true
+   }
+  },
+  {
+   "name": "2735 Maharaghi: Normal Summoned, returns to the hand in the End Phase",
+   "note": "Text: Cannot be Special Summoned. During the End Phase of the turn this card was Normal Summoned or flipped face-up: Return it to the hand. If this card is Normal Summoned or flipped face-up, look at the top card of your Deck during your next Draw Phase. Only the return is asserted. Same drive and same handler-tick limit as the 2703 cell. The hand is asserted with p0.hand.has:2735 and not with a count, for the same reason as the 2703 cell: the opening deal pads the hand with filler.",
+   "hand": [
+    [
+     2735,
+     2555,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "core_summon",
+      "card": 2735,
+      "p": 0,
+      "frames": 200
+     },
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:2735": true
+   }
+  },
+  {
+   "name": "CONTROL 2703/2735: same summon and same End Phase, a non-Spirit monster stays on the field",
+   "note": "Named control for the two cells above: the one thing changed is the card, a Spirit replaced by Avian 2555, a plain monster with no return clause. The same core_summon and the same end_phase step run, so a green here means the return above is the Spirit clause and not the End Phase step clearing the field. The hand is not asserted here: the claim is that the monster stays on the field, and the cell declares three different monsters so no second copy of the summoned card can be left in the hand to confuse the reading.",
+   "hand": [
+    [
+     2555,
+     2556,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "core_summon",
+      "card": 2555,
+      "p": 0,
+      "frames": 200
+     },
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555
+   }
+  }
+ ]
+}

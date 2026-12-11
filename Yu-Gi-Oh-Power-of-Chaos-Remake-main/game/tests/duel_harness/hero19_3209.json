@@ -1,0 +1,116 @@
+{
+ "scenarios": [
+  {
+   "name": "3209 Destiny HERO - Dreadnought Servant: face-up Field Spell 2697 on my side, Special Summon 3209 from the hand, then CONFIRM the destroy window (answers [1]) -> 2697 is destroyed and Polymerization 1003 comes from the Deck (route: hand ignition, can_activate + resolve)",
+   "hand": [
+    [
+     3209
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3209,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "answers": [
+     1
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.any:3209": true,
+    "p0.hand.has:3209": false,
+    "p0.hand.has:1003": true,
+    "p0.field.10": 0,
+    "p0.grave.has:2697": true
+   }
+  },
+  {
+   "name": "3209 DECLINED: same board, the player says NO to the destroy window (answers [0]) -> Field Spell 2697 stays and no Polymerization is added (route: hand ignition, optional effect declined)",
+   "hand": [
+    [
+     3209
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3209,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "answers": [
+     0
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.any:3209": true,
+    "p0.field.10": 2697,
+    "p0.hand.has:1003": false
+   }
+  },
+  {
+   "name": "3209 RED-BEFORE (expect_fail): same hand and deck but no Destiny HERO and no Field Spell on my side, so the ignition must not be offered and 3209 must stay in the hand",
+   "hand": [
+    [
+     3209
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3209,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.any:3209": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

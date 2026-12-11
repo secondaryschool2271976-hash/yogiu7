@@ -1,0 +1,52 @@
+{
+"scenarios": [
+{
+"name": "3049 second bullet: the prompts name the card the player is looking at",
+"carddb": true,
+"hand": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 3049,
+"zone": 0,
+"c": 0
+}
+],
+[]
+],
+"deck_only": [
+[],
+[
+3023,
+3023,
+3023,
+3023,
+3023,
+3023,
+3023,
+3023
+]
+],
+"act": {
+"kind": "battle_damage",
+"card": 3049,
+"loc": "field",
+"z": 0,
+"amount": 100,
+"answers": [
+0,
+1,
+0,
+0
+],
+"steps": 5
+},
+"expect_text": [
+"Terrorking Archfiend"
+]
+}
+]
+}

@@ -1,0 +1,135 @@
+{
+ "scenarios": [
+  {
+   "name": "3258 Destiny HERO - Dangerous: discard 1 (2555 Avian), send 1 Destiny HERO (3622 Malicious) from the HAND to the GY, then +200 ATK per Destiny HERO in the GY until the end of the turn (route: can_activate + resolve -> discard_cost -> choose_pile_then -> modify_continuous)",
+   "hand": [
+    [
+     2555,
+     3622
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3258,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3258,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2200,
+    "p0.grave.has:3622": true,
+    "p0.hand.has:2555": false
+   },
+   "deck_only": [
+    [
+     1003
+    ],
+    [
+     1003
+    ]
+   ]
+  },
+  {
+   "name": "3258 RED-BEFORE (expect_can false): the same board with an empty hand, so the discard cost cannot be paid and the effect is not offered, which leaves the printed 2000 ATK",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3258,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3258,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.atk.0": 2000
+   },
+   "deck_only": [
+    [
+     1003
+    ],
+    [
+     1003
+    ]
+   ]
+  },
+  {
+   "name": "3258 fusion route: Polymerization (1003) fuses 3622 Destiny HERO - Malicious (1 Destiny HERO) + 3209 Destiny HERO - Dreadnought Servant (a DARK Effect Monster) into 3258 from the Extra Deck (route: EXTRA_FUSION_RECIPES 3258 + spec_match SPEC_DESTINY_HERO / SPEC_DARK_EFFECT)",
+   "hand": [
+    [
+     1003,
+     3622,
+     3209
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3258
+   }
+  }
+ ]
+}

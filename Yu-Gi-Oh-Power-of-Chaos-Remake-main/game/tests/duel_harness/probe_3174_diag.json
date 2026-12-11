@@ -1,0 +1,64 @@
+{
+ "scenarios": [
+  {
+   "name": "EH-3174C Blazeman 3174 Normal Summoned from hand (summon_hook) with Polymerization 1003 on top of the deck. Correct = 1003 reaches the hand.",
+   "hand": [
+    [
+     3174
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3174
+   }
+  },
+  {
+   "name": "EH-3174D Blazeman 3174 on the field, its Normal-Summon trigger driven, 1003 buried second in the deck. Correct = 1003 still reaches the hand.",
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  }
+ ]
+}

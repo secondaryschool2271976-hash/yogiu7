@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "partB 2683 SS from hand, slot 0, Winged Kuriboh in hand",
+   "hand": [
+    [
+     2683,
+     2681
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "hand",
+    "z": 0,
+    "kind": "special_summon"
+   },
+   "expect": {
+    "p0.field.0": 2683
+   },
+   "probe_piles": true,
+   "needs_prompt": true,
+   "drive": 60
+  },
+  {
+   "name": "partB 2683 SS from hand, slot 0, Winged Kuriboh in GY",
+   "hand": [
+    [
+     2683,
+     2521
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2681
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "hand",
+    "z": 0,
+    "kind": "special_summon"
+   },
+   "expect": {
+    "p0.field.0": 2683
+   },
+   "probe_piles": true,
+   "needs_prompt": true,
+   "drive": 60
+  },
+  {
+   "name": "partB 2683 SS from GY, slot 0, Winged Kuriboh in hand",
+   "hand": [
+    [
+     2681,
+     2521
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2683
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "grave",
+    "z": 0,
+    "kind": "special_summon"
+   },
+   "expect": {
+    "p0.field.0": 2683
+   },
+   "probe_piles": true,
+   "needs_prompt": true,
+   "drive": 60
+  },
+  {
+   "name": "partB 2683 SS from GY, slot 1, Winged Kuriboh before it in the GY",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2681,
+     2683
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "grave",
+    "z": 1,
+    "kind": "special_summon"
+   },
+   "expect": {
+    "p0.field.0": 2683
+   },
+   "probe_piles": true,
+   "needs_prompt": true,
+   "drive": 60
+  }
+ ]
+}

@@ -1,0 +1,273 @@
+{
+ "scenarios": [
+  {
+   "name": "1107 Banisher of the Light :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"ما دامت هذه البطاقة مكشوفة، أي بطاقة تُرسل إلى المقبرة تُزال من اللعب بدلاً من ذلك.\"",
+   "note": "CLAUSE IS A CLASS, NOT ONE SITE. The flag is read at every send-to-GY decision: duel/core/duel_port_e.gd:99-101 (destroy route: issue 0x7b instead of 0x79, and the destroyed card's own id is subtracted with `- is453`, so the Banisher's own body still goes to the GY), duel/core/duel_port_g.gd:435, :553, :785, :902, duel/core/duel_port_f.gd:1556, duel/core/duel_port_h.gd:694, duel/core/duel_port_l.gd:1254, duel/core/custom_duel_ops.gd:2496. THIS CELL PROVES ONLY THE EFFECT-DESTROY ROUTE (duel_port_e.gd:99). The other routes each need their own cell; a green here is not a green for the class. Harness route: st_native `destroy` -> CustomDuelOps.destroy_zone (duel_harness.gd:9638). UNMEASURED: no Godot on the box this was written on.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {"card": 1107, "zone": 0}
+    ],
+    [
+     {"card": 165, "zone": 0}
+    ]
+   ],
+   "act": {"kind": "st_native", "steps": [
+    {
+     "kind": "st_native",
+     "op": "destroy",
+     "p": 1,
+     "z": 0
+    }
+   ]},
+   "expect": {
+    "p1.banish.count": 1,
+    "p1.grave.count": 0
+   }
+  },
+  {
+   "name": "1901 Kuriboh :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"أثناء دور خصمك، عندما يهاجم وحش لخصمك: يمكنك إلقاء هذه البطاقة من يدك؛ لا تتكبد أي ضرر معركة من تلك المعركة.\"",
+   "note": "Sites: duel/core/duel_port_n.gd:324 and :331 (0x76d is in the `special` pre-response question set and shares the 0x39 prompt message 0xe3) and duel/core/duel_port_m.gd:1430. What the mechanism shows is the question box and the answer stored at 0xa15b98; the damage cancellation that reads that answer was not located in this batch, so the clause is half-traced and this cell is the test of that half. HARNESS: st_native `discard` with TRIGGER 1 - trigger 0 is the default and suppresses the engine's discard activation for effect ids 0x215 and 0x1ce, so the hook would not fire and the cell would look inert for a reason that has nothing to do with the card. Attack is st_native `attack` with z/dz, which picks the attacker by ZONE and not by card id, so 3310 is placed in zone 0 and the cell depends on that. Sequence: next_turn to p1, discard Kuriboh with trigger 1, then p1's direct attack. UNMEASURED.",
+   "hand": [
+    [
+     1901
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {"card": 3310, "zone": 0}
+    ]
+   ],
+   "act": {"kind": "st_native", "steps": [
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "discard",
+     "card": 1901,
+     "p": 0,
+     "trigger": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "attack",
+     "p": 1,
+     "z": 0,
+     "dz": 0,
+     "frames": 300
+    }
+   ]},
+   "expect": {
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "726 / 727 / 728 Manga Ryu-Ran / Toon Mermaid / Toon Summoned Skull (one cell) :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"(تُعامل هذه البطاقة دائماً كبطاقة «تون».) لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ ... ويجب أن تدفع 500 نقطة حياة لتعلن الهجوم بها.\"",
+   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_e.gd:794 `match effect_card_id(ix) & 0xffff:` with the arm at :798 `0x2d6, 0x2d7, 0x2d8, 0x2fe:` whose body is `if lp < 500: return 0`. That is the printed 500 LP attack cost as a REFUSAL gate inside the attack-legal check, and it is why the three cards are one cell: one shared arm. 0x2fe is the fourth member of the arm, a Toon outside this list. The arm proves the attack-cost clause only; the Special-Summon-only clause and the destroyed-with-Toon-World clause have no site in this arm and each need their own cell. Harness route: st_native `direct_attack` with p0.lp under 500. UNMEASURED.",
+   "hand": [
+    [
+     726
+    ],
+    []
+   ],
+   "field": [
+    [
+     {"card": 726, "zone": 0}
+    ],
+    []
+   ],
+   "act": {"kind": "st_native", "steps": [
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "direct_attack",
+     "p": 0,
+     "frames": 300
+    }
+   ]},
+   "expect": {
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "735 / 1170 Blast Sphere / Kiseitai (one cell) :: CLAIM (route gap named) :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"إذا هاجم خصمك هذه البطاقة وهي مقلوبة في وضعية الدفاع، فقبل حساب الضرر: جهّز هذه البطاقة بالوحش المهاجم. ... / عندما يهاجم وحش لخصمك هذه البطاقة وهي مقلوبة في وضع الدفاع، تصبح هذه البطاقة بطاقة سحر تجهيز مجهّزة للوحش المهاجم (ولا يُجرى حساب ضرر).\"",
+   "note": "Sites: duel/core/duel_port_f.gd:1332 `if id == 0x2df or id == 0x492:` and duel/core/duel_port_m.gd:1783 the same pair, one shared arm for both cards, which is why they are one cell. ROUTE GAP: the clause needs the opponent's attack declared INTO a face-down defender, and st_native has no attack-with-named-attacker op (see the 1901 note for the op list); the `field` declaration does not set face-down defense either. The act list is the setup only; this cell ships naming the missing instrument and CANNOT pass as written. HARNESS UPDATE: the attack half is now expressible - st_native `attack` with z/dz picks the attacker by ZONE, not by card id - but the clause needs the DEFENDER face-down in defense and no st_native op places a monster face-down (`set` is the S/T zone route). So this cell is still blocked on face-down monster placement, and that is the one thing it waits on.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {"card": 735, "zone": 0}
+    ],
+    [
+     {"card": 3310, "zone": 0}
+    ]
+   ],
+   "expect": {
+    "p0.field.count": 1
+   }
+  },
+  {
+   "name": "1202 Dark Sage :: CLAIM (route gap named) :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"لا يمكن استدعاؤه بشكل عادي/مقلوب. يجب استدعاؤه أولا (من يدك أو مجموعتك) عن طريق التضحية بـ 1 \"ساحر الظلام\" فورا بعد تطبيق تأثير \"عراف الوقت\" ... عند استدعائه بشكل خاص بهذه الطريقة: أضف بطاقة سحر 1 من مجموعتك إلى يدك.\"",
+   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_e.gd:509 `match cid:` carries the arm at :645 `0x4b2:` whose body is `_e_scan(deck_n, deck, 2, is_spell)`: the clause's second half, add 1 Spell from the Deck to the hand. duel_port_e.gd:525 also compares `effect_card_id(...) == 0x4b2` inside a hand+deck search, so the card is named on the id path too. WHAT IS NOT TRACED: the summon condition (Tribute Dark Magician 34 immediately after Time Wizard 15 resolves correctly) has no site in this arm and no harness op, so this cell CANNOT pass as written and ships naming the gap. UNMEASURED.",
+   "hand": [
+    [
+     1202
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "record_only": true,
+   "record_reason": "No act: the cell declares an expect and carried an empty act list, so nothing could check it (NO EXPECTATION REGISTERED / ACT DID NOT ASSERT). The route it names - Dark Sage summoned by tributing Dark Magician right after Time Wizard's effect - has no st_native op, which is the route gap its own name records. Kept as a RECORD so its board still prints and the gap stays visible: not a pass, not a card finding."
+  },
+  {
+   "name": "1124 Kotodama :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"إذا وُجدت وحوش بنفس الاسم على الملعب، يُدمّر الوحش الذي استُعي لاحقاً.\"",
+   "note": "Sites: duel/core/duel_port_l.gd:881 (destroys an equipped monster while 0x464 is active), duel/core/duel_port_l.gd:1220 (destroys every monster equipped by 0x464), and duel/core/duel_port_n.gd:1039 `if id == 0x464 and face:`. The card is therefore present on two routes (equip-destroy and the face-up summon check), which is why this cell drives the summon route and leaves the equip route to its own cell if it is ever wanted. Harness route: st_native `core_summon` (real player-path Normal Summon, duel_harness.gd:9558). UNMEASURED.",
+   "hand": [
+    [
+     165
+    ],
+    []
+   ],
+   "field": [
+    [
+     {"card": 1124, "zone": 0},
+     {"card": 165, "zone": 1}
+    ],
+    [
+     {"card": 165, "zone": 0}
+    ]
+   ],
+   "act": {"kind": "st_native", "steps": [
+    {
+     "kind": "st_native",
+     "op": "core_summon",
+     "p": 0,
+     "card": 165,
+     "action": 0
+    }
+   ]},
+   "expect": {
+    "p0.grave.count": 1
+   }
+  },
+  {
+   "name": "98 Pumpking the King of Ghosts :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"طالما كانت «قلعة الأوهام المظلمة» مكشوفة على الملعب، تكسب هذه البطاقة 100 نقطة هجوم ودفاع. أيضاً، خلال مرحلة الاستعداد ... يُفعَّل هذا التأثير مرة واحدة كل دور، لأربع من مراحل استعدادك.\"",
+   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_c.gd:717 `match effect_card_id(m.u16(out)) & 0xffff:` carries the arm at :720 `0x62:` which computes `l50 += (n + up) * 100` and `l4c += (n + up) * 100`, with n a counter capped at 4 and up the face-up bit. That is the printed 100 ATK/DEF repeating over four Standby Phases. The arm does NOT read Castle of Dark Illusions (82) in the same block, so the printed while-Castle-is-face-up condition and the reset when Castle leaves are not in this arm and need their own cell. THE EXPECT NUMBER IS STILL THIS CELL'S OWN GAP: 1900 = the card DB's printed 1800 ATK + the first 100, and that baseline was not re-read against assets/cards/ here. UNMEASURED.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {"card": 82, "zone": 0},
+     {"card": 98, "zone": 1}
+    ],
+    []
+   ],
+   "act": {"kind": "st_native", "steps": [
+    {
+     "kind": "st_native",
+     "op": "end_phase",
+     "p": 0
+    }
+   ]},
+   "expect": {
+    "p0.atk.1": 1900
+   }
+  },
+  {
+   "name": "113 White Magical Hat :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"عندما يسبب هذا الوحش ضرر معركة لخصمك، يجب على خصمك إلقاء بطاقة واحدة عشوائياً من يده إلى المقبرة.\"",
+   "note": "Site: duel/core/duel_port_m.gd:1363 `elif id == 0x71: f53e8b0(recipient, 1, 1)` inside _m_damage_trigger (duel_port_m.gd:1355), a real card-id branch on 0x71 and not the Special Summon opcode 0x71 (that one is duel_port_a.gd:641 f405d10 via duel_cmds.gd:89). HARNESS: st_native `attack` with z/dz picks the attacker by ZONE, not by card id, so 113 is placed in zone 0 and the cell depends on that placement; p1's monster is in zone 0 of its own field. Expect: one random card leaves p1's hand, so the default five fillers become four. UNMEASURED.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {"card": 113, "zone": 0}
+    ],
+    [
+     {"card": 165, "zone": 0}
+    ]
+   ],
+   "act": {"kind": "st_native", "steps": [
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "attack",
+     "p": 0,
+     "z": 0,
+     "dz": 0,
+     "frames": 300
+    }
+   ]},
+   "expect": {
+    "p1.hand.count": 4
+   }
+  },
+  {
+   "name": "165 Mysterious Puppeteer :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"في كل مرة يُستدعى فيها وحش استدعاءً عادياً أو مقلوباً، تزداد نقاط حياتك بمقدار 500 نقطة.\"",
+   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_l.gd:1185 `func f56dd40(p: int)` is the LP recovery for card 0xa5: it counts copies with `f543a30(p, 0xa5)` (declared `func f543a30(p: int, card_id: int)` at duel/core/duel_prims.gd:687, so the argument is a card id by the callee's own parameter name) and calls `f54f0d0(p, own * 500)`. That is the printed 500 LP per copy. 0xa5 is also the token-creation OPCODE (duel_cmds.gd:141), which is what made this card look site-less in my prose; the opcode and the card id are different sites and this is the card one. The hook that calls f56dd40 on a Normal Summon was not traced in this batch, so the cell drives core_summon and expects 8500 with one copy face-up. UNMEASURED.",
+   "hand": [
+    [
+     165
+    ],
+    []
+   ],
+   "field": [
+    [
+     {"card": 165, "zone": 0}
+    ],
+    []
+   ],
+   "act": {"kind": "st_native", "steps": [
+    {
+     "kind": "st_native",
+     "op": "core_summon",
+     "p": 0,
+     "card": 165,
+     "action": 0
+    }
+   ]},
+   "expect": {
+    "p0.lp": 8500
+   }
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "scenarios": [
+  {
+   "name": "3220 Shining Neos Wingman: cannot be destroyed by card effects - an effect destroy aimed at its own zone leaves it on the field",
+   "field": [
+    [
+     {
+      "card": 3220,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3220,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.field.0": 3220,
+    "p0.grave.has:3220": false
+   },
+   "allow_static_expect": true,
+   "note": "STATIC CLAIM: the clause refuses the destroy, so nothing moves during the act. COUNTERFACTUAL in the next cell: the same act on 3216, which is battle-protected only, does move it - so the refusal is measured against a destroy that lands."
+  },
+  {
+   "name": "3220 COUNTERFACTUAL: the same act on 3216 (cannot be destroyed by BATTLE only) destroys it, so the destroy primitive does land next to the refusal above",
+   "field": [
+    [
+     {
+      "card": 3216,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3216,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3216": true
+   },
+   "note": "The pair proves the primitive used in the cell above really destroys: the only difference between the two cells is the card in the zone."
+  }
+ ]
+}

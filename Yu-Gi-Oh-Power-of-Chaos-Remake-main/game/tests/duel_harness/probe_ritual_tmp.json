@@ -1,0 +1,64 @@
+{
+ "_note": "probe only, asserts nothing",
+ "scenarios": [
+  {
+   "name": "probe A 2904 with no named monster in hand",
+   "hand": [
+    [
+     2904,
+     2900,
+     2900
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2904,
+    "loc": "hand",
+    "z": -1
+   },
+   "record_only": true,
+   "record_reason": "probe: prints the engine board and any prompt window, asserts nothing"
+  },
+  {
+   "name": "probe B 2904 with 2966 and three level-2 materials",
+   "hand": [
+    [
+     2904,
+     2966,
+     2900
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2900,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2904,
+    "loc": "hand",
+    "z": -1
+   },
+   "record_only": true,
+   "record_reason": "probe: prints the engine board and any prompt window, asserts nothing"
+  }
+ ]
+}

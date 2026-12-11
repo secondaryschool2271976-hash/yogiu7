@@ -1,0 +1,229 @@
+{
+ "_note": "Divergence twin for the prompt-identity query keys (dlgmsg, dlgtype, dlghas, dlgtext, listloc, listcount). Same board in A and B (3061 Meanae on the field, 3049 in the Graveyard), different answers, different boards, and the keys name WHICH prompt opened. Run under xvfb, not headless.",
+ "scenarios": [
+  {
+   "name": "which-prompt twin A: answer Yes to the Deck question -> the list that opens is the Deck (loc 13), the GY copy stays",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3049
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3061,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ],
+    "steps": 3
+   },
+   "expect": {
+    "p0.dlgseen": 1,
+    "p0.dlgmsg.0": -1,
+    "p0.dlgtext.has:from your Deck": 1,
+    "p0.dlgtext.has:from your Graveyard": 0,
+    "p0.listcount": 1,
+    "p0.listloc.0": 13,
+    "p0.grave.count": 1,
+    "p0.hand.has:3049": false
+   },
+   "lang": "e"
+  },
+  {
+   "name": "which-prompt twin B: answer No then Yes -> the second question names the Graveyard and the list is the GY (loc 14), the GY copy is added",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3049
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3061,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     0,
+     1
+    ],
+    "list_picks": [
+     0
+    ],
+    "steps": 3
+   },
+   "expect": {
+    "p0.dlgseen": 2,
+    "p0.dlgmsg.0": -1,
+    "p0.dlgtext.has:from your Deck": 1,
+    "p0.dlgtext.has:from your Graveyard": 1,
+    "p0.listcount": 1,
+    "p0.listloc.0": 14,
+    "p0.grave.count": 0,
+    "p0.hand.has:3049": true
+   },
+   "lang": "e"
+  },
+  {
+   "name": "CONTROL twin A claims the GY list (listloc.0 14): must fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3049
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3061,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ],
+    "steps": 3
+   },
+   "expect": {
+    "p0.listloc.0": 14
+   },
+   "expect_fail": true,
+   "lang": "e"
+  },
+  {
+   "name": "CONTROL twin B claims the Deck list (listloc.0 13): must fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3049
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3061,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     0,
+     1
+    ],
+    "list_picks": [
+     0
+    ],
+    "steps": 3
+   },
+   "expect": {
+    "p0.listloc.0": 13
+   },
+   "expect_fail": true,
+   "lang": "e"
+  },
+  {
+   "name": "CONTROL twin A claims a Graveyard question was asked: must fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3049
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3061,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ],
+    "steps": 3
+   },
+   "expect": {
+    "p0.dlgtext.has:from your Graveyard": 1
+   },
+   "expect_fail": true,
+   "lang": "e"
+  }
+ ]
+}

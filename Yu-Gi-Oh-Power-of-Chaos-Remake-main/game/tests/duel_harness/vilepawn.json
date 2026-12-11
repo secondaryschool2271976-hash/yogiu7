@@ -1,0 +1,89 @@
+{
+ "scenarios": [
+  {
+   "name": "3058: Vilepawn shields the other Archfiend, itself attackable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3058,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3048,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "can_attack_target",
+    "ap": 1,
+    "az": 0,
+    "targets": [
+     {
+      "p": 0,
+      "z": 1,
+      "expect": false
+     },
+     {
+      "p": 0,
+      "z": 0,
+      "expect": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "control: without Vilepawn the Archfiend is attackable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3048,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "can_attack_target",
+    "ap": 1,
+    "az": 0,
+    "targets": [
+     {
+      "p": 0,
+      "z": 1,
+      "expect": true
+     }
+    ]
+   }
+  }
+ ]
+}

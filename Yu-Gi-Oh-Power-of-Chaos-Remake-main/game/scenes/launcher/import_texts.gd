@@ -73,7 +73,7 @@ const TEXT := {
 		"s": "No se pudo importar", "e": "Import failed", "g": "Import fehlgeschlagen",
 		"f": "Échec de l’importation", "i": "Importazione non riuscita", "j": "インポートできませんでした"},
 	"process_failed": {
-		"a": "تعذر بدء العملية أو انتهت بالرمز %s.",
+		"a": "تعذر بدء العملية أو انتهت بالرمز \u200e%s\u200e.",
 		"s": "El proceso no se pudo iniciar o terminó con código %s.",
 		"e": "The process could not start or exited with code %s.",
 		"g": "Der Vorgang konnte nicht starten oder endete mit Code %s.",
@@ -126,6 +126,34 @@ const TEXT := {
 		"f": "Cette application a besoin des ressources de tes jeux.\n\nDans le lanceur PC, crée le pack de ressources pour Android et copie le fichier .pck sur cet appareil. Ensuite, sélectionne-le ici.\n\nUne seule importation suffit. Les mises à jour de l’application conservent tes ressources et sauvegardes.",
 		"i": "Questa app ha bisogno delle risorse dei tuoi giochi.\n\nNel launcher per PC, crea il pacchetto di risorse per Android e copia il file .pck su questo dispositivo. Poi selezionalo qui.\n\nBasta importarlo una volta. Gli aggiornamenti dell'app conservano risorse e salvataggi.",
 		"j": "このアプリにはゲームのリソースが必要です。\n\nPC のランチャーで Android 用リソースパックを作成し、.pck ファイルをこの端末にコピーしてから、ここで選んでください。\n\n取り込みは 1 回だけで済みます。アプリを更新してもリソースとセーブデータは保持されます。"},
+	"pack_drag": {
+		"a": "نزّل ملف البيانات: YU_GI_OH_DATA.pck",
+		"s": "Descarga el archivo de datos: YU_GI_OH_DATA.pck",
+		"e": "Download the data file: YU_GI_OH_DATA.pck",
+		"g": "Lade die Datendatei herunter: YU_GI_OH_DATA.pck",
+		"f": "Télécharge le fichier de données : YU_GI_OH_DATA.pck",
+		"i": "Scarica il file dei dati: YU_GI_OH_DATA.pck",
+		"j": "データファイルをダウンロード: YU_GI_OH_DATA.pck"},
+	"pack_btn_tg": {
+		"a": "تحميل من تليجرام", "s": "Descargar de Telegram", "e": "Download from Telegram",
+		"g": "Von Telegram laden", "f": "Télécharger depuis Telegram",
+		"i": "Scarica da Telegram", "j": "Telegram からダウンロード"},
+	"pack_btn_mf": {
+		"a": "تحميل من ميديا فاير", "s": "Descargar de MediaFire", "e": "Download from MediaFire",
+		"g": "Von MediaFire laden", "f": "Télécharger depuis MediaFire",
+		"i": "Scarica da MediaFire", "j": "MediaFire からダウンロード"},
+	"pack_from_device": {"a": "تحميل من جهازك", "s": "Cargar desde tu dispositivo", "e": "Load from your device", "g": "Von deinem Gerät laden", "f": "Charger depuis ton appareil", "i": "Carica dal tuo dispositivo", "j": "端末から読み込む"},
+	"pack_from_drive": {"a": "تحميل من جوجل درايف", "s": "Cargar desde Google Drive", "e": "Load from Google Drive", "g": "Von Google Drive laden", "f": "Charger depuis Google Drive", "i": "Carica da Google Drive", "j": "Google ドライブから読み込む"},
+	"pack_btn_channel": {"a": "قناة تليجرام", "s": "Canal de Telegram", "e": "Telegram channel", "g": "Telegram-Kanal", "f": "Canal Telegram", "i": "Canale Telegram", "j": "Telegram チャンネル"},
+	"pack_btn_how": {"a": "كيفية التشغيل", "s": "Cómo se usa", "e": "How to run it", "g": "So wird es ausgeführt", "f": "Comment l’utiliser", "i": "Come si usa", "j": "使い方"},
+	"pack_how_steps": {
+		"a": "١. نزّل الملف من قناة تيليجرام أو من أي موقع آخر مثل ميديا فاير\n٢. إذا نزّلته من تيليجرام فستجده في مجلد Download ثم مجلد Telegram\n٣. إذا نزّلته من ميديا فاير أو من أي موقع آخر فستجده في مجلد Download فقط\n٤. ارجع إلى هنا واضغط الزر بالأسفل، ثم اختر الملف من المجلد الذي نزل فيه",
+		"s": "1. Descarga el archivo del canal de Telegram o de otro sitio como MediaFire.\n2. Si lo descargas de Telegram lo encontrarás en la carpeta Download y luego en la carpeta Telegram.\n3. Si lo descargas de MediaFire o de otro sitio lo encontrarás sólo en la carpeta Download.\n4. Vuelve aquí, pulsa el botón de abajo y elige el archivo de la carpeta en la que se descargó.",
+		"e": "1. Download the file from the Telegram channel or from another site such as MediaFire.\n2. If you download it from Telegram you will find it in the Download folder, then the Telegram folder.\n3. If you download it from MediaFire or another site you will find it in the Download folder only.\n4. Come back here, press the button below and pick the file from the folder it was downloaded into.",
+		"g": "1. Lade die Datei im Telegram-Kanal oder auf einer anderen Seite wie MediaFire herunter.\n2. Von Telegram geladen findest du sie im Ordner Download und darin im Ordner Telegram.\n3. Von MediaFire oder einer anderen Seite geladen findest du sie nur im Ordner Download.\n4. Komm hierher zurück, drücke die Schaltfläche unten und wähle die Datei aus dem Ordner, in den sie geladen wurde.",
+		"f": "1. Télécharge le fichier depuis le canal Telegram ou depuis un autre site comme MediaFire.\n2. Téléchargé depuis Telegram, tu le trouveras dans le dossier Download puis le dossier Telegram.\n3. Téléchargé depuis MediaFire ou un autre site, tu le trouveras dans le dossier Download seulement.\n4. Reviens ici, appuie sur le bouton du bas et choisis le fichier dans le dossier où il a été téléchargé.",
+		"i": "1. Scarica il file dal canale Telegram o da un altro sito come MediaFire.\n2. Se lo scarichi da Telegram lo trovi nella cartella Download e poi nella cartella Telegram.\n3. Se lo scarichi da MediaFire o da un altro sito lo trovi solo nella cartella Download.\n4. Torna qui, premi il pulsante in basso e scegli il file dalla cartella in cui è stato scaricato.",
+		"j": "1. ファイルは Telegram チャンネルか MediaFire などのサイトからダウンロードします。\n2. Telegram からダウンロードした場合は Download フォルダー、次に Telegram フォルダーにあります。\n3. MediaFire などのサイトからダウンロードした場合は Download フォルダーにだけあります。\n4. ここに戻り、下のボタンを押して、ダウンロードしたフォルダーからファイルを選びます。"},
 	"pack_choose": {"a": "اختيار حزمة الموارد (.pck)", "s": "Seleccionar paquete .pck", "e": "Select .pck resource pack", "g": ".pck-Ressourcenpaket auswählen", "f": "Sélectionner le pack .pck", "i": "Seleziona il pacchetto .pck", "j": ".pck リソースパックを選択"},
 	"pack_filter": {"a": "موارد اللعبة", "s": "Recursos del juego", "e": "Game resources", "g": "Spielressourcen", "f": "Ressources du jeu", "i": "Risorse del gioco", "j": "ゲームリソース"},
 	"pack_cancelled": {
@@ -140,7 +168,7 @@ const TEXT := {
 		"i": "Copia e verifica delle tue risorse…", "j": "リソースをコピーして確認しています…"},
 	"pack_ready": {"a": "الموارد جاهزة.", "s": "Recursos listos.", "e": "Resources ready.", "g": "Ressourcen bereit.", "f": "Ressources prêtes.", "i": "Risorse pronte.", "j": "リソースの準備ができました。"},
 	"pack_engine": {
-		"a": "الحزمة تفتقد بيانات محرك المبارزة للعبة %s. أنشئ ملف .pck جديداً من إصدار الكمبيوتر بعد استيراد اللعبة من ملف ISO أو التثبيت الأصلي.",
+		"a": "الحزمة تفتقد بيانات محرك المبارزة للعبة \u200e%s\u200e. أنشئ ملف .pck جديداً من إصدار الكمبيوتر بعد استيراد اللعبة من ملف ISO أو التثبيت الأصلي.",
 		"s": "El paquete no incluye los datos del motor de duelo de %s. Vuelve a crear el .pck con la versión actual del launcher de PC, importando ese juego desde su ISO o instalación original.",
 		"e": "The pack is missing the %s duel engine data. Create the .pck again with the current PC launcher, importing that game from its original ISO or installation.",
 		"g": "Dem Paket fehlen die Duell-Engine-Daten von %s. Erstelle die .pck erneut mit dem aktuellen PC-Launcher und importiere das Spiel aus seiner originalen ISO oder Installation.",

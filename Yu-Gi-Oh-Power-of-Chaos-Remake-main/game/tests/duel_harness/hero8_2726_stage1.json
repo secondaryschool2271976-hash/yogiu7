@@ -1,0 +1,187 @@
+{
+ "note": "Stage 1 of the 2726 fix: the auto re-roll is deleted, so a face-up Second Coin Toss must change nothing until the ask exists. seed5 and seed6 are the pair where the old code re-tossed tails into heads (p1.lp 8000 -> 7500). The face-DOWN arm is the same board with the same card, only its position differs, so the two arms differ in nothing but whether 2726 is face-up. STAGE 2 FOLLOW-UP: once coin_toss_then offers the re-roll at the Dark Sanctuary site, these face-up arms leave a prompt open unless the cell answers it - measured on ba95efbe with 0020+0021 applied, both arms RED with 'PROMPT LEFT OPEN at scenario end' and the values still 8000/8000. So they now declare answers=[false], which is the same claim (the first toss stands, no LP moves) with the question answered rather than ignored.",
+ "scenarios": [
+  {
+   "name": "BASE seed5 2726 face-DOWN: tails stands, the attack goes through (no Second Coin Toss in play)",
+   "rng_seed": 5,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "seed5 2726 FACE-UP: answered No: the FIRST toss stands - no re-roll, no LP change",
+   "rng_seed": 5,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "answers": [
+    false
+   ],
+   "weak_claim": "the re-roll prompt DOES open on this seed (measured: p0.dlgseen reads 1), but the run prints WINDOW ANSWERED AT CELL END - the answer is consumed by the end-of-cell pump, not by the act, so the act measures this cell's aftermath. Keying dlgseen here would turn a known-false green into a plausible-looking one, which is worse than a red. It needs the decline issued INSIDE the act (the async pick path used for list windows), not a new key"
+  },
+  {
+   "name": "seed6 2726 FACE-UP: same claim, second seed",
+   "rng_seed": 6,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "answers": [
+    false
+   ],
+   "weak_claim": "the re-roll prompt DOES open on this seed (measured: p0.dlgseen reads 1), but the run prints WINDOW ANSWERED AT CELL END - the answer is consumed by the end-of-cell pump, not by the act, so the act measures this cell's aftermath. Keying dlgseen here would turn a known-false green into a plausible-looking one, which is worse than a red. It needs the decline issued INSIDE the act (the async pick path used for list windows), not a new key"
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "scenarios": [
+  {
+   "name": "FU-HOOK diag2: 3267 Gaia (1 Elemental HERO + 1 EARTH) from Avian 2555 plus Clayman 2558, to confirm the validation works when a recipe exists.",
+   "hand": [
+    [
+     2555,
+     2558
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fusion_list"
+   },
+   "note": " 2026-12-11: the expect declared 1 against a `has:` reader that returns a bool, so the cell could never pass (`expected p0.fusion.has:3267 == 1.0, got true`). Corrected to true. The claim this cell actually makes is the FL line it prints (result=1 for a valid recipe, result=0 for an invalid one), not the pile contents, which the fixture set up itself.",
+   "record_only": true,
+   "record_reason": "Prints the engine's own recipe search for every fusion-pile card (FL target=/result=/out=) and asserts nothing. The pile contents are what this fixture sets up, so an expect on them restates the board; the thing this cell produces is a print, and a print is not an expect. Labelled RECORD by parent order 2026-12-11: counted and printed as RECORD, never as a green, because UNMEASURED would imply a measurement was owed and withheld."
+  },
+  {
+   "name": "FU-HOOK diag3: 3266 Electrum from the four materials in hand, to see whether a 4-material fusion validates.",
+   "hand": [
+    [
+     2555,
+     2557,
+     2558,
+     2556
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3266
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fusion_list"
+   },
+   "note": " 2026-12-11: the expect declared 1 against a `has:` reader that returns a bool, so the cell could never pass (`expected p0.fusion.has:3267 == 1.0, got true`). Corrected to true. The claim this cell actually makes is the FL line it prints (result=1 for a valid recipe, result=0 for an invalid one), not the pile contents, which the fixture set up itself.",
+   "record_only": true,
+   "record_reason": "Prints the engine's own recipe search for every fusion-pile card (FL target=/result=/out=) and asserts nothing. The pile contents are what this fixture sets up, so an expect on them restates the board; the thing this cell produces is a print, and a print is not an expect. Labelled RECORD by parent order 2026-12-11: counted and printed as RECORD, never as a green, because UNMEASURED would imply a measurement was owed and withheld."
+  }
+ ]
+}

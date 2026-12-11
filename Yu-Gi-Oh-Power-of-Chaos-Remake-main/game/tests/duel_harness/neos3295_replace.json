@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "3295 Neos Fusion, DESTRUCTION CLAUSE ONLY (the 'shuffled into the Extra Deck by its own effect' half of the same sentence has no route in this tree and is not covered by this cell): a Fusion that lists Elemental HERO Neos as material (2564 Neos Knight) destroyed by a card effect stays, and 3295 is banished from the GY instead",
+   "field": [
+    [
+     {
+      "card": 2564,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3295
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 2564,
+    "p0.banish.has:3295": true
+   }
+  },
+  {
+   "name": "3295 ALREADY-WORKING: the same board with no 3295 in the GY, the Neos Fusion monster is destroyed",
+   "field": [
+    [
+     {
+      "card": 2564,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2564": true
+   }
+  },
+  {
+   "name": "3295 ALREADY-WORKING, wrong card: Elemental HERO Flame Wingman (2559), a Fusion that does NOT list Elemental HERO Neos, is destroyed even with 3295 in the GY, so the cell above is about the material and not about any Fusion",
+   "field": [
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3295
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2559": true,
+    "p0.grave.has:3295": true
+   }
+  }
+ ]
+}

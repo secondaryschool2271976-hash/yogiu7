@@ -1,0 +1,126 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "name": "PROBE 2680 Wedju joey: cancel the hand placement - nothing placed, both monsters stay in hand",
+   "prompt_pick": "",
+   "prompt_cancel": true,
+   "expect_cancel_offered": true,
+   "note": "The acting player is P0 in this dialect: the before/after state prints the declared hand under P0. Keys therefore use p0. Cancel must place nothing and must not consume the once-per-turn marker.",
+   "expect": {
+    "p0.hand.has:2510": true,
+    "p0.hand.has:2509": true,
+    "p0.field.5": 0,
+    "p0.field.6": 0,
+    "p0.field.10": 2680
+   }
+  },
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "name": "PROBE 2680 Wedju joey: confirm places the picked monster in the Spell and Trap zone as a Continuous Spell", "lang": "e",
+   "prompt_pick": "Armed Dragon LV3",
+   "note": "Positive side: the picked monster leaves the hand for ST zone 5 and the field spell itself sits in zone 10.",
+   "expect": {
+    "p0.hand.has:2510": false,
+    "p0.field.5": 2510,
+    "p0.field.10": 2680,
+    "p0.hand.has:2509": true
+   }
+  },
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "name": "CONTROL 2680 cancel: expecting the monster placed (must fail)",
+   "prompt_pick": "",
+   "prompt_cancel": true,
+   "expect": {
+    "p0.hand.has:2510": false
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "name": "CONTROL 2680 confirm: expecting the monster to stay in hand (must fail)", "lang": "e",
+   "prompt_pick": "Armed Dragon LV3",
+   "expect": {
+    "p0.hand.has:2510": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

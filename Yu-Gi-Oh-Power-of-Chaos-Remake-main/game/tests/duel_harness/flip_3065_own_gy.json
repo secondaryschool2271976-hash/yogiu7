@@ -1,0 +1,95 @@
+{
+ "scenarios": [
+  {
+   "name": "3065 Des Feral Imp (p1) FLIP via battle flip -> p1's own GY card shuffled into p1's Deck",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.grave.count": 0
+   }
+  },
+  {
+   "name": "CONTROL 3065: expects GY card to stay (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.grave.count": 1
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3065 the OPPONENT's GY is not touched (text: your GY)",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2901
+    ],
+    [
+     2902
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.grave.count": 1,
+    "p1.grave.count": 0
+   }
+  }
+ ]
+}

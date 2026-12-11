@@ -598,6 +598,12 @@ static func decide(local_md5: String, remote_md5: String, last_local: String, la
 func resolve_conflict(keep: String) -> void:
 	if state != "conflict" or _busy:
 		return
+	# Los dos lados se guardan antes de pisar uno: el dialogo promete que la otra copia sigue
+	# disponible, y con esto la promesa es un archivo y no una frase.
+	var keep_dir := SaveData.path().get_base_dir().path_join("conflicts")
+	if FileAccess.file_exists(SaveData.path()):
+		write_conflict_copy(keep_dir, "local", FileAccess.get_file_as_bytes(SaveData.path()))
+	write_conflict_copy(keep_dir, "remote", _remote_body)
 	_busy = true
 	_set_state("syncing")
 	var error := ""
@@ -637,8 +643,30 @@ static func summary(save: Dictionary, device: String, time: int) -> Dictionary:
 	for key in save.get("collection", {}):
 		cards += int(save.collection[key])
 	var stats: Dictionary = save.get("stats", {}).get("yugi", {})
+	# El dike online viaja dentro de la partida, asi que un conflicto puede perderlo: el resumen
+	# dice cuantas cartas lleva cada lado o el jugador elige a ciegas entre dos partidas.
+	var online: Variant = save.get("online_deck", {})  # SaveData.ONLINE_DECK_KEY
+	var online_main: int = (online.get("main", []) as Array).size() if online is Dictionary else 0
 	return {"device": device, "time": time, "cards": cards, "distinct": save.get("collection", {}).size(),
-		"wins": int(stats.get("wins", 0)), "losses": int(stats.get("losses", 0))}
+		"wins": int(stats.get("wins", 0)), "losses": int(stats.get("losses", 0)), "online_deck": online_main}
+
+
+## Copia de un lado de un conflicto antes de resolverlo: resolverlo pisa uno de los dos, y ese lado
+## puede llevar el dike online que el jugador no vuelve a tener. Devuelve la ruta o "" si no se pudo.
+static func write_conflict_copy(dir: String, side: String, body: PackedByteArray) -> String:
+	if body.is_empty():
+		return ""
+	if not DirAccess.dir_exists_absolute(dir):
+		if DirAccess.make_dir_recursive_absolute(dir) != OK:
+			return ""
+	var stamp := Time.get_datetime_string_from_system(false, true).replace(":", "-")
+	var path := dir.path_join("system-%s-%s.json" % [side, stamp])
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return ""
+	file.store_buffer(body)
+	file.close()
+	return path
 
 
 func _apply_remote(body: PackedByteArray, remote_md5: String) -> String:
@@ -944,6 +972,10 @@ func _find_remote() -> Dictionary:
 	if _sync.get("file_id", "") != "":
 		var response := await _api_request(HTTPClient.METHOD_GET, "%s/drive/v3/files/%s?fields=%s,trashed" % [_api, _sync.file_id, FILE_FIELDS])
 		var meta := _json(response)
+		if response.code == 200 and meta.is_empty():
+			# Un 200 sin metadatos no es "no hay archivo": si se sigue, decide() ve el md5 remoto
+			# vacio, elige "upload" y la copia local pisa la de la nube. Se para la sincronizacion.
+			return {"error": "Drive devolvio una respuesta ilegible; sincronizacion detenida para no sobrescribir la copia de la nube. / Drive returned an unreadable response; sync stopped to avoid overwriting the cloud copy."}
 		if response.code == 200 and not meta.get("trashed", false):
 			save_meta = meta
 		elif response.code not in [404, 200]:
@@ -963,6 +995,8 @@ func _find_remote() -> Dictionary:
 			return found
 		if found.files.is_empty():
 			return {}
+		if not found.files[0] is Dictionary:
+			return {"error": "Drive devolvio una lista de archivos ilegible; sincronizacion detenida. / Drive returned an unreadable file list; sync stopped."}
 		save_meta = found.files[0]
 		_sync["file_id"] = str(save_meta.id)
 		_save_state()
@@ -1157,8 +1191,16 @@ func _request(method: int, url: String, headers: Array, body: PackedByteArray) -
 
 
 func _json(response: Dictionary) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(response.get("body", PackedByteArray()).get_string_from_utf8())
-	return parsed if parsed is Dictionary else {}
+	var text: String = response.get("body", PackedByteArray()).get_string_from_utf8()
+	var parsed: Variant = JSON.parse_string(text)
+	if parsed is Dictionary:
+		return parsed
+	# Un 200 con un cuerpo que no es un objeto (una pagina de error, un proxy, una respuesta
+	# cortada) devuelto como {} se lee mas arriba como "la nube esta vacia" y la partida local
+	# acaba subiendose encima de la remota. Se avisa con el codigo y el principio del cuerpo.
+	if int(response.get("code", 0)) == 200 and not text.strip_edges().is_empty():
+		push_error("cloud_sync: HTTP 200 con un cuerpo que no es un objeto JSON (%d bytes): %s" % [text.length(), text.left(120)])
+	return {}
 
 
 func _error_text(response: Dictionary, data: Dictionary) -> String:

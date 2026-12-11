@@ -1,0 +1,143 @@
+{
+ "scenarios": [
+  {
+   "name": "2712 Airknight Parshath (1900) attacks a face-up DEFENCE monster with 1000 DEF (2555, c:1): piercing damage 900 to the opponent (1900 ATK into 1000 DEF), and it draws. Printed: 'If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. If this card inflicts battle damage to your opponent: Draw 1 card.'",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2712,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7100,
+    "p1.grave.has:2555": true,
+    "p0.hand.count": 7
+   }
+  },
+  {
+   "name": "CONTROL 2712: 37 Gaia (2300, no piercing) attacks the same DEFENCE monster and inflicts no battle damage, so the 7100 claim must fail",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7100
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2723 Spear Dragon (1900) attacks the same face-up DEFENCE monster (2555, 1000 DEF): piercing damage 900. Printed: 'If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent.'",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2723,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7100,
+    "p1.grave.has:2555": true
+   }
+  }
+ ]
+}

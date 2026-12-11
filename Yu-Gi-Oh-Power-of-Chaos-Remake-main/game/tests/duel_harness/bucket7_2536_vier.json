@@ -1,0 +1,96 @@
+{
+ "scenarios": [
+  {
+   "name": "VIER-2536 CLAIM: with Cyber Dragon Vier face-up, each Cyber Dragon gains 500 ATK - Drei 1800 reads 2300 and Vier itself 1100 reads 1600",
+   "note": "Printed text (internal_id 2536): 'This card's name becomes \"Cyber Dragon\" while on the field or in the GY. If you Normal or Special Summon \"Cyber Dragon\", except during the Damage Step: You can Special Summon this card from your hand in Defense Position. You can only use this effect of \"Cyber Dragon Vier\" once per turn. Each \"Cyber Dragon\" you control gains 500 ATK/DEF.' This cell measures the last clause. Code: custom_effects_monsters_1.gd:2990-2993 - for a card whose id is in CYBER_DRAGON_IDS (custom_duel_ops.gd:96) the arm adds 500 per face-up 2536 on that side. Vier's own name becomes Cyber Dragon, so it boosts itself as well: that is asserted, not skipped, because a player sees it. Board: p0 zone 0 = 2536 Vier (1100), zone 1 = 2533 Cyber Dragon Drei (1800). Controls in this file: the same board plus a non-Cyber Dragon (2555 Avian, 1000) that must stay at 1000, and the same Drei with Vier removed, back at 1800.",
+   "field": [
+    [
+     {
+      "card": 2536,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2533,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2533,
+    "z": 1,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.1": 2300,
+    "p0.atk.0": 1600
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "VIER-2536 CONTROL: a non-Cyber Dragon on the same board (2555 Avian, 1000) does not gain the 500",
+   "note": "One card added to the claim cell: 2555 Elemental HERO Avian at p0 zone 2. It is not a Cyber Dragon, so the boost must not reach it: 1000 stays 1000 while Drei still reads 2300. This is the red control for the claim: it shows the +500 is the Cyber Dragon name condition and not a blanket bonus to every monster on the side. Static reading, hence allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 2536,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2533,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2555,
+    "z": 2,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.2": 1000,
+    "p0.atk.1": 2300
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "VIER-2536 CONTROL 2: the same Drei with Vier removed reads its printed 1800",
+   "note": "One card removed from the claim cell: 2536 Vier. Drei alone at p0 zone 1 reads its printed 1800, so the 2300 in the claim cell is the Vier arm and not a stat Drei carries anyway. Static reading, hence allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 2533,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2533,
+    "z": 1,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.1": 1800
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

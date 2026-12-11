@@ -1,0 +1,89 @@
+{
+ "_note": "subset: 2619 C4 and its mutation only, after adding the deck-pick answer.",
+ "scenarios": [
+  {
+   "name": "2619 C4: destroyed by a card effect with Obelisk 1910 in the deck - add 1 BOSS monster to hand",
+   "field": [
+    [
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1910
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 10,
+    "card": 2619,
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0,
+    "loc": "field",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.10": 0,
+    "p0.hand.has:1910": true
+   }
+  },
+  {
+   "name": "2619 C4 mutation: same destroy with no BOSS monster in the deck - nothing to add",
+   "field": [
+    [
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     37
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 10,
+    "card": 2619,
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0,
+    "loc": "field"
+   },
+   "banish": [
+    [
+     1910
+    ],
+    []
+   ],
+   "expect": {
+    "p0.field.10": 0,
+    "p0.banish.has:1910": true,
+    "p0.hand.has:1910": false
+   }
+  }
+ ]
+}

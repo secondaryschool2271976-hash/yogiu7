@@ -1,0 +1,70 @@
+{
+ "scenarios": [
+  {
+   "name": "2503 Sphere Mode face-up ATK pos vs Gaia (2300 ATK) attacker, no other monster: the Sphere is not destroyed by battle (opponent cannot target it for attacks)",
+   "field": [
+    [
+     {
+      "card": 2503,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2503,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 2503,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "live ALREADY-WORKING: plain Celtic Guardian alone vs the same attacker is destroyed (the attack lands in this cell shape)",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2503,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ],
+ "_measured_on": "Measured on lane branch fix-sphere-attack (fix d741fd0a, test 7da6d4df, base 8da65947), and on build line hero2-on-b92 2c262715 at 6:51 PM Dec 5 (executed=2 asserted=3 failed=0). Not b92 338bd201 (b92 lacks the fix). Yugi, offline. Untested: Kaiba, Joey, online. Trailer shows controls=0; the live control scenario runs, the trailer does not count it."
+}

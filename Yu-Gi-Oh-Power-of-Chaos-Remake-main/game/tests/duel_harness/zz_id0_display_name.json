@@ -1,0 +1,26 @@
+{
+ "scenarios": [
+  {
+   "name": "CARD ID 0 IS NOT A CARD: display_name(0) returns a non-empty string, and it does so independently of BLUE_EYES_IDS (measured 2026-12-10: unchanged with 0 removed from the list). The old title claimed a membership this cell never tested",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "display_card": 0,
+    "display_nonempty": true,
+    "draw_if_named": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  }
+ ]
+}

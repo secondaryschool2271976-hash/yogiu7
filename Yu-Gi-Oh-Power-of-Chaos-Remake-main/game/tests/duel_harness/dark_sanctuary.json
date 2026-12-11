@@ -1,0 +1,826 @@
+{
+ "scenarios": [
+  {
+   "name": "ds_place_replaces_with_sanctuary",
+   "hand": [
+    [
+     1541
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.spirit.0": true,
+    "p0.atk.0": 0,
+    "p0.def.0": 0,
+    "p0.race.0": 3,
+    "p0.attr.0": 2,
+    "p0.level.0": 1,
+    "p0.hand.has:1541": false,
+    "p0.field.6": 0
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "ds_place_native_without_sanctuary",
+   "hand": [
+    [
+     1541
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.spirit.0": false,
+    "p0.field.6": 1541,
+    "p0.hand.has:1541": false
+   }
+  },
+  {
+   "name": "ds_place_four_letters_in_order",
+   "hand": [
+    [
+     1541,
+     1542,
+     1543,
+     1544
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 4
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.field.1": 1542,
+    "p0.field.2": 1543,
+    "p0.field.3": 1544
+   },
+   "answers": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "ds_cannot_be_targeted_for_attacks - Dark Sanctuary face-up in the Field Spell zone (zone 10), the card that grants the immunity",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "record_only": true,
+   "record_reason": "superseded at gate level by ds_gate_target_letter_mixed in ds_gate_attack.json: the target click on the letter refuses to commit (battle object parks in state 3) while the same act and board destroy the plain monster on the control, and the engine's own target mask answers on the click path. This cell reads CustomCardEffects.can_attack_target, a helper the engine ports also call, but a helper answer is not the player's gate",
+   "note": "RECORD-ONLY, NOT EVIDENCE. The claim moved to ds_gate_target_letter_mixed + ds_gate_target_plain_mixed (ds_gate_attack.json), measured on the engine's click path."
+  },
+  {
+   "name": "ds_normal_monster_can_be_targeted_control",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "record_only": true,
+   "record_reason": "a 'true' from can_attack_target cannot fail while the reader answers true for every face-up monster without a clause; the claim that a plain monster IS a legal attack target is now made by ds_gate_target_plain_mixed in ds_gate_attack.json, where the mask reads 0xf00000 and the monster is the one destroyed",
+   "note": "RECORD-ONLY, NOT EVIDENCE. The claim moved to ds_gate_target_plain_mixed (ds_gate_attack.json)."
+  },
+  {
+   "name": "ds_does_not_stop_direct_attack - Dark Sanctuary face-up in the Field Spell zone (zone 10), the card that grants the immunity",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "record_only": true,
+   "record_reason": "superseded at gate level by ds_gate_attack_on_letter in ds_gate_attack.json: with the letter as the only monster the engine's target mask reads 0x0 and the attack resolves as a direct attack for the attacker's full ATK (p1.lp 8000 -> 5600) while the Spirit Message survives, which is the card's own behaviour rather than a helper's answer",
+   "note": "RECORD-ONLY, NOT EVIDENCE. The claim moved to ds_gate_attack_on_letter and ds_gate_attack_def_letter (ds_gate_attack.json)."
+  },
+  {
+   "name": "ds_other_monster_still_blocks_direct_control",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p1.direct.0": false
+   },
+   "note": "PAIRED: this cell asserts direct == false with a second monster on the board, and its control is ds_gate_attack_on_letter in ds_gate_attack.json - the same question with no second monster, where the engine's target mask reads 0x0 and a real direct attack lands. Without that pairing this cell is a false from a reader whose true case nobody measured; with it, it can fail."
+  },
+  {
+   "name": "ds_unaffected_by_custom_card_effect - Dark Sanctuary face-up in the Field Spell zone (zone 10), the card that grants the immunity",
+   "hand": [
+    [],
+    [
+     2598,
+     47
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 2598,
+    "loc": "hand",
+    "drive": 400,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "ds_normal_monster_destroyed_control",
+   "hand": [
+    [],
+    [
+     2598,
+     47
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 2598,
+    "loc": "hand",
+    "drive": 400,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "ds_unaffected_by_native_destroy - Dark Sanctuary face-up in the Field Spell zone (zone 10), the card that grants the immunity",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 1541,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.grave.has:1541": false
+   },
+   "allow_static_expect": [
+    "p0.field.0",
+    "p0.grave.has:1541"
+   ],
+   "note": "PAIR: the witness is cell 10, ds_native_destroy_takes_letter_without_sanctuary - the SAME board and the SAME native_destroy with Dark Sanctuary removed, where the letter does reach the Graveyard. This arm is silent by construction (the immunity IS the effect), so it can never carry a delta on its own; p0.grave.has:1541 is the key the pair moves in opposite directions, and an immunity that stopped working fails cell 10, not this one."
+  },
+  {
+   "name": "ds_native_destroy_takes_letter_without_sanctuary - the same board and the same native destroy with NO Dark Sanctuary on the field: the Spirit Message is not immune, so the destroy must take it. This is the arm that shows the immunity cell can fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 1541,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:1541": true
+   },
+   "note": "PAIR: this is the witness for cell 9 (ds_unaffected_by_native_destroy). Same board, same act, Dark Sanctuary removed: the destroy takes the letter, so p0.grave.has:1541 flips true here and stays false there. Without this arm the immunity cell would be green on a card that was never destroyed at all."
+  },
+  {
+   "name": "ds_native_destroy_hits_normal_monster_control",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 47,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "ds_final_counts_monster_letters",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1541,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 1542,
+      "zone": 7,
+      "c": 0
+     },
+     {
+      "card": 1543,
+      "zone": 8,
+      "c": 0
+     },
+     {
+      "card": 1544,
+      "zone": 9,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 6,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 7,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 8,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 9,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.final": 1
+   },
+   "note": "MUTATION (measured CUT 14, yugi): remove the pretm sanct mark -> final=0, cell red. The pretm line prints sanct_mark=true when armed (verified CUT 15 patch)."
+  },
+  {
+   "name": "ds_final_mixed_monster_and_st_letters",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1541,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 1542,
+      "zone": 7,
+      "c": 0
+     },
+     {
+      "card": 1543,
+      "zone": 8,
+      "c": 0
+     },
+     {
+      "card": 1544,
+      "zone": 9,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 6,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 7,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.final": 1
+   }
+  },
+  {
+   "name": "ds_final_missing_letter_control",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1541,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 1542,
+      "zone": 7,
+      "c": 0
+     },
+     {
+      "card": 1543,
+      "zone": 8,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 6,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 7,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.final": 0
+   }
+  },
+  {
+   "name": "ds_coin_heads_negates_and_halves_atk_damage",
+   "rng_seed": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p1.cmds.32821": 1,
+    "p1.cmds.55": 1,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "ds_coin_tails_nothing_happens",
+   "rng_seed": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.cmds.32821": 0,
+    "p1.cmds.55": 0
+   }
+  }
+ ]
+}

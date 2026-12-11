@@ -1,0 +1,205 @@
+{
+ "scenarios": [
+  {
+   "name": "classic 427 Magician of Faith: spell in the flipper's own GY -> to hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2901": true
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 427: expects the spell NOT in hand (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2901": false
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "classic 101 Mask of Darkness: trap in the flipper's own GY -> to hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 101,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2971": true
+   },
+   "grave": [
+    [],
+    [
+     2971
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 101: expects trap NOT in hand (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 101,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.has:2971": false
+   },
+   "grave": [
+    [],
+    [
+     2971
+    ]
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "classic 539 Skelengel: the flipper draws 1 (hand 5 -> 6)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 539,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.count": 6
+   }
+  },
+  {
+   "name": "CONTROL 539: expects no draw (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 539,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.hand.count": 5
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -1,0 +1,178 @@
+{
+ "scenarios": [
+  {
+   "name": "loh_second_refused_no_spell_left_NOT_once_proof",
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3506,
+    "loc": "hand",
+    "z": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3506,
+      "loc": "hand",
+      "can": true
+     },
+     {
+      "op": "pump",
+      "answers": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "op": "activate",
+      "card": 3506,
+      "loc": "hand",
+      "can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6000,
+    "p0.grave.has:3500": true
+   },
+   "hand": [
+    [
+     3506,
+     3506,
+     2655,
+     2656
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3501,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ]
+  },
+  {
+   "name": "opt_ctd_hand_once_gy_independent",
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3504,
+    "loc": "hand",
+    "z": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3504,
+      "loc": "hand",
+      "can": true
+     },
+     {
+      "op": "activate",
+      "card": 3504,
+      "loc": "hand",
+      "can": false
+     },
+     {
+      "op": "activate",
+      "card": 3504,
+      "loc": "grave",
+      "can": true,
+      "resolve": false
+     },
+     {
+      "op": "activate",
+      "card": 3504,
+      "loc": "grave",
+      "can": true
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2656": true
+   },
+   "hand": [
+    [
+     3504,
+     3504
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2656,
+     2656,
+     2521
+    ],
+    []
+   ]
+  },
+  {
+   "name": "opt_hsd_hand_once",
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3505,
+    "loc": "hand",
+    "z": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3505,
+      "loc": "hand",
+      "can": true
+     },
+     {
+      "op": "pump",
+      "answers": [
+       0
+      ]
+     },
+     {
+      "op": "activate",
+      "card": 3505,
+      "loc": "hand",
+      "can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3505,
+    "p0.grave.has:81": true
+   },
+   "hand": [
+    [
+     3505,
+     3505
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81,
+     81
+    ],
+    []
+   ]
+  }
+ ]
+}

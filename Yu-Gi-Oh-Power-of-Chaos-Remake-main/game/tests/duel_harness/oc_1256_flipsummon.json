@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1256 flip summon, hot seat: p0 picks 1520 to discard; 1520 leaves, 3059 stays, p1 loses exactly one",
+   "note": "Rigras Leever 1256 (password 39180960), printed text: 'FLIP: Each player discards 1 card.' The engine's own effect raises the type-8 hand window ('Discard from your hand', msg 0xeb) for p0 and CPU-picks p1's card, so BOTH halves are native. This cell names the card p0 discards (discard_pick 1520) and checks that the card that leaves is the one named, that the card the old custom random discard used to take (3059) stays, and that p0 loses exactly one card.",
+   "hot_seat": true,
+   "hand": [
+    [
+     81,
+     1520,
+     3059
+    ],
+    [
+     1059,
+     1071,
+     1081
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1256,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "discard_pick": [
+    1520,
+    1081
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 0
+   },
+   "expect": {
+    "p0.grave.has:1520": true,
+    "p0.grave.count": 1,
+    "p0.hand.has:3059": true,
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

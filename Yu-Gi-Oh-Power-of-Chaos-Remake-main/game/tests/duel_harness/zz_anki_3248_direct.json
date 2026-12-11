@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "name": "3248 Masked HERO Anki CLAIM: with an opponent's monster on the board it attacks DIRECTLY (engine predicate f571600 legal, direct route bit set) and the battle damage to p1 is HALVED: 2800 ATK deals 1400, so p1.lp is 6600 and the monster it bypassed is still standing.",
+   "note": "Printed text (db.ygoprodeck.com cardinfo.php?id=59642500, verbatim in assets/cards/extra_cards.json internal_id 3248): 'Must be Special Summoned by \"Mask Change\". This card can attack directly, but when it does so using this effect, the battle damage inflicted to your opponent is halved. ...' This cell measures the direct attack and the halving together, because either one alone is satisfied by a card that does not print both. The opponent's monster is Elemental HERO Avian (2555, 1000 ATK) and it is NOT attacked: a direct attack bypasses it, so p1.field.0 must still be 2555 and a cell where it is 0 has measured an ordinary attack. 2800 unhalved would read p1.lp 5200 and 1000 (the monster's ATK) would read 7000, so 6600 is the halved direct reading and no other number prints it. expect_legal asserts the engine's own predicate f571600, which is the gate duel_port_m.gd:180 reads (hardcoded ids + CustomCardEffects.can_direct_attack); expect_route asserts 0xa114c0 bit 0x4, the direct-route bit the battle machine sets. Two next_turn steps first because the harness refuses an attack on turn 0 (no Battle Phase). Code: custom_effects_monsters_1.gd can_direct_attack returns true for 3248; custom_duel_ops.gd battle_damage_final halves to_def when atk_cid == 3248 and def_z < 0.",
+   "field": [
+    [
+     {
+      "card": 3248,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 300,
+      "expect_legal": true,
+      "expect_route": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6600,
+    "p1.field.0": 2555,
+    "p0.field.0": 3248
+   }
+  },
+  {
+   "name": "3248 Masked HERO Anki CONTROL: the same card on the same board attacks Avian NORMALLY (dz 0) and deals its full 1800, so p1.lp is 6200 and the halving in the claim cell belongs to the direct route, not to the card always.",
+   "note": "Only the target changed from the claim cell: dz 0 instead of the player. Anki is still 2800 ATK, p1 still controls Avian 1000 ATK, same two next_turns, same deck. 2800 - 1000 = 1800 lands unhalved; a card that halved every battle would print 7100 here, and a card that halved nothing would print 6600 in the claim cell. Avian is destroyed by the battle, so p1.field.0 is 0 - the cell also shows the attack was a real battle and not a bypass. The p_attack step answers the engine's \"Attack directly?\" window (msg 0xdf) with dlg_ans 0 = NO, because this card's own permission makes that window open: measured on the first cut of this cell, dlg_ans 1 took the direct route and the monster was never attacked (p1.lp 5200, Avian still on the field).",
+   "field": [
+    [
+     {
+      "card": 3248,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6200,
+    "p1.field.0": 0,
+    "p0.field.0": 3248
+   }
+  }
+ ]
+}

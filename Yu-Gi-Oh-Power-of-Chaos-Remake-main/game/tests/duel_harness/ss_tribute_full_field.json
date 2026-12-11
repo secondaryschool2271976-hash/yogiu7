@@ -1,0 +1,580 @@
+{
+"scenarios": [
+{
+"name": "full 2505 holactie",
+"hand": [
+[
+2505
+],
+[]
+],
+"field": [
+[
+{
+"card": 2500,
+"zone": 0
+},
+{
+"card": 2501,
+"zone": 1
+},
+{
+"card": 2502,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2505,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2505
+}
+},
+{
+"name": "full 2508 armed lv10",
+"hand": [
+[
+2508
+],
+[]
+],
+"field": [
+[
+{
+"card": 2512,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2508,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2508
+}
+},
+{
+"name": "full 2518 shining dragon",
+"hand": [
+[
+2518
+],
+[]
+],
+"field": [
+[
+{
+"card": 379,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2518,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2518
+}
+},
+{
+"name": "full 2624 raviel",
+"hand": [
+[
+2624
+],
+[]
+],
+"field": [
+[
+{
+"card": 21,
+"zone": 0
+},
+{
+"card": 21,
+"zone": 1
+},
+{
+"card": 21,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2624,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2624
+}
+},
+{
+"name": "full 2625 phantasm",
+"hand": [
+[
+2625
+],
+[]
+],
+"field": [
+[
+{
+"card": 81,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2625,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2625
+}
+},
+{
+"name": "full 2627 rebd",
+"hand": [
+[
+2627
+],
+[]
+],
+"field": [
+[
+{
+"card": 81,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2627,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2627
+}
+},
+{
+"name": "full 2635 silent magician",
+"hand": [
+[
+2635
+],
+[]
+],
+"field": [
+[
+{
+"card": 34,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2635,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2635
+}
+},
+{
+"name": "full 2639 silent swordsman",
+"hand": [
+[
+2639
+],
+[]
+],
+"field": [
+[
+{
+"card": 40,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2639,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2639
+}
+},
+{
+"name": "full 2648 sorcerer",
+"hand": [
+[
+2648
+],
+[]
+],
+"field": [
+[
+{
+"card": 34,
+"zone": 0
+},
+{
+"card": 34,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2648,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2648
+}
+},
+{
+"name": "full 2657 exodia incarnate",
+"hand": [
+[
+2657
+],
+[]
+],
+"field": [
+[
+{
+"card": 16,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2657,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2657
+}
+},
+{
+"name": "full 2669 toon dmg",
+"hand": [
+[
+2669
+],
+[]
+],
+"field": [
+[
+{
+"card": 81,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+},
+{
+"card": 954,
+"zone": 5
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2669,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 2669
+}
+},
+{
+"name": "full 3133 alt black",
+"hand": [
+[
+3133
+],
+[]
+],
+"field": [
+[
+{
+"card": 81,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3133,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p0.field.0": 3133
+}
+},
+{
+"name": "full 2790 lava golem (opp field full)",
+"hand": [
+[
+2790
+],
+[]
+],
+"field": [
+[],
+[
+{
+"card": 81,
+"zone": 0
+},
+{
+"card": 81,
+"zone": 1
+},
+{
+"card": 81,
+"zone": 2
+},
+{
+"card": 81,
+"zone": 3
+},
+{
+"card": 81,
+"zone": 4
+}
+]
+],
+"act": {
+"p": 0,
+"card": 2790,
+"loc": "hand",
+"kind": "core_hand_action",
+"action": 10
+},
+"expect": {
+"p1.field.0": 2790
+}
+}
+]
+}

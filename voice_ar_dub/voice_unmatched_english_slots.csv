@@ -1,0 +1,21 @@
+﻿character,english_file,english_transcript,where_it_plays
+joey,joey_24,Change of heart.,CPU uses card Change of Heart (id 1027)
+joey,joey_38,Yeah!,"CPU loses life points: 33-38 by damage size (33 smallest, 38 lethal)"
+joey,joey_51,ねえ。,You use a Spell-type card
+joey,joey_60,"Also,",(no call site found in code read)
+kaiba,ka09,This card represents my pride and soul as a duelist. I summon my almighty Blue-Eyes White Dragon!,CPU summons Blue-Eyes (ids 0 / 2000): plays with gofuken shout
+kaiba,ka32,I returned my monster from the graveyard to the field.,CPU activates Monster Reborn (id 1008) (random 31/32)
+kaiba,ka41,Flip some in.,CPU summons a monster with command c=3 (default)
+kaiba,ka60,Also.,(no call site found in code read)
+kaiba,ka69,"It's my turn. Go, Blue-Eyes White Dragon!",(no call site found in code read)
+yugi,yugi_28,chain,"Game command 0x07 (direct, no portrait). Exact in-game trigger not named in code"
+yugi,yugi_49,You're going to special summon?,(no call site found in code read)
+yugi,yugi_61,"Learning arcane magic from her mentor, Dark Magician, she herself has become a formidable spellcaster. I summon Dark Magician Girl!",CPU summons Dark Magician Girl (id 759)
+yugi,yugi_62,"Created from the chaotic union of light and dark energies, I summon Magician of Black Chaos!",CPU summons Magician of Black Chaos (id 721)
+yugi,yugi_63,"I summon the dragon slayer, Buster Blader!",CPU summons Buster Blader (id 808)
+yugi,yugi_64,My magnet warriors unite to form the mighty Valkyrion the Magna Warrior.,CPU summons Valkyrion the Magna Warrior (id 845)
+yugi,yugi_66,I activate Multiply.,CPU flips set card Multiply (id 1232)
+yugi,yugi_68,I activate Magical Hats.,CPU flips set card Magical Hats (id 945)
+yugi,yugi_69,Big mistake. I'm sending your attack right back at you. I activate Magic Cylinder.,CPU flips set card Magic Cylinder (id 1214)
+yugi,yugi_71,I activate Chain Destruction.,CPU flips set card Chain Destruction (id 969)
+yugi,yugi_18,,Your monster destroyed (ATK>=2000 or fusion) | CPU activates a Trap-type card (random 18/19/20)

@@ -1,0 +1,99 @@
+{
+ "scenarios": [
+  {
+   "name": "MAIDEN-2816 CLAIM: with Maiden of the Aqua face-up and no Field Spell, 3122 Levia-Dragon - Daedalus (which requires 'Umi') is still not activatable",
+   "note": "Printed text (internal_id 2816): 'While there is no face-up Field Spell, the field is treated as \"Umi\".' The card that needs Umi is 3122 Levia-Dragon - Daedalus (2600 ATK): custom_effects_monsters_2.gd:1236 (can_activate) and :1981 (resolve) both read Umi as has_faceup_id(p, 333 NATIVE_UMI) or has_faceup_id(p, 2697) and never consult the Maiden. The only place 2816 appears is CustomDuelOps.is_umi_active (custom_duel_ops.gd:6695), which has no call site anywhere in the tree, so the printed clause changes nothing for any card. This cell measures that: the PRE read of can_activate(3122) at p0 zone 0 must be false with the Maiden face-up, and the board must be untouched afterwards. Control in this file: the same board with 333 Umi in p0's Field Spell zone -> can_activate true and Daedalus resolves. The Daedalus half is the instrument, not the claim: a red here is the Maiden's clause not being wired, not a Daedalus defect (the control proves Daedalus works).",
+   "field": [
+    [
+     {
+      "card": 3122,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2816,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pre": {
+    "p": 0,
+    "c": 3122,
+    "loc": "field",
+    "z": 0,
+    "expect_can": false
+   },
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3122,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 3122,
+    "p0.field.1": 2816,
+    "p1.field.0": 2555
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "MAIDEN-2816 CONTROL: the same board with 333 Umi face-up in the Field Spell zone -> Daedalus is activatable and resolves",
+   "note": "One thing added to the claim cell: 333 Umi at p0 zone 10 (the Field Spell zone). Everything else is identical. PRE can_activate(3122) must now be true, and the activation resolves: Daedalus sends the face-up Umi to the GY and destroys every other card, so p0's Field Spell zone empties, 2816 Maiden is destroyed, p1's 2555 is destroyed and only Daedalus remains at p0 zone 0. This is the red control for the claim: it shows the instrument sees Umi when Umi is actually there, so the claim's false is the Maiden's clause and not the reader.",
+   "field": [
+    [
+     {
+      "card": 3122,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2816,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 333,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pre": {
+    "p": 0,
+    "c": 3122,
+    "loc": "field",
+    "z": 0,
+    "expect_can": true
+   },
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3122,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.fspell.count": 0,
+    "p0.field.0": 3122,
+    "p0.field.1": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

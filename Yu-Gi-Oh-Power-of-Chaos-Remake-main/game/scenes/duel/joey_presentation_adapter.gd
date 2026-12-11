@@ -52,6 +52,9 @@ class NativeSessionEngine extends JoeyReplayEngine:
 			owner.file_recorded.append(command)
 		return super.f449d50(buffer)
 
+## Objetos de presentacion que solo dibujan (no deciden nada): en red no detienen el motor.
+const VISUAL_ONLY_KINDS: Array[String] = ["effects", "markers", "field_effect"]
+
 var file_recorded: Array[PackedInt32Array] = []
 var file_recording_enabled := false
 
@@ -107,6 +110,7 @@ static func create_native(data_dir: String) -> JoeyPresentationAdapter:
 	var legacy_image := data_dir.path_join(Duel.IMAGE_FILE)
 	if FileAccess.file_exists(legacy_image):
 		view.m.load_image(FileAccess.get_file_as_bytes(legacy_image))
+	view.loaded_image_path = legacy_image if FileAccess.file_exists(legacy_image) else "joey-native"
 	view.joey_zone_counters.resize(24)
 	view.joey_zone_status.resize(24)
 	return view
@@ -256,7 +260,7 @@ var _scenario: Dictionary = {}
 
 func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 	var warnings := PackedStringArray()
-	for key in ["field", "grave"]:
+	for key in ["field", "grave", "top"]:
 		for row: Variant in scenario.get(key, []):
 			if row is Array and not (row as Array).is_empty():
 				warnings.append("El motor nativo de Joey solo aplica mano y LP del escenario; se ignora %s." % key)
@@ -380,6 +384,10 @@ func _presentation_tick() -> int:
 ## 47c4b0: el número espera32 ticks incluso retenido; después un held no
 ## está ocupado. La cuenta liberada sigue ocupada mientras se anima en la mesa.
 func query_visual_busy(kind: String, p: int = 0, _zone: int = 0) -> bool:
+	# Online: los objetos que solo dibujan no detienen el motor (ver NetResolveGate). Los que
+	# deciden algo (dialog, zone, phase) siguen esperando como siempre.
+	if kind in VISUAL_ONLY_KINDS and game_mode == GAME_NETWORK and NetResolveGate.visual_wait_skipped():
+		return false
 	if kind == "modifier_shift": return Input.is_key_pressed(KEY_SHIFT)
 	if kind == "quick_message": return is_instance_valid(quick_messages) and quick_messages.busy(p)
 	if kind == "lp_held": return _lp_held.has(p)
@@ -571,12 +579,17 @@ const ONLINE_DUMP_FILE := "user://online_events.txt"
 static var online_dump_on := false
 static var online_dump: PackedStringArray = PackedStringArray()
 static var _online_dump_flush_msec := 0
+## The file is rewritten at most this often, and only when an event was added since the last write.
+const ONLINE_DUMP_FLUSH_MSEC := 10000
+static var _online_dump_dirty := false
+static var online_dump_writes := 0
 
 
 static func online_dump_start(is_host: bool) -> void:
 	online_dump_on = true
 	online_dump = PackedStringArray()
 	online_dump.append("online event dump, host=%s" % str(is_host))
+	_online_dump_dirty = true
 
 
 static func online_dump_text() -> String:
@@ -584,12 +597,14 @@ static func online_dump_text() -> String:
 
 
 static func online_dump_flush(force := false) -> void:
-	if not online_dump_on or online_dump.size() == 0:
+	if not online_dump_on or online_dump.size() == 0 or not _online_dump_dirty:
 		return
 	var now := Time.get_ticks_msec()
-	if not force and now - _online_dump_flush_msec < 2000:
+	if not force and now - _online_dump_flush_msec < ONLINE_DUMP_FLUSH_MSEC:
 		return
 	_online_dump_flush_msec = now
+	_online_dump_dirty = false
+	online_dump_writes += 1
 	var file := FileAccess.open(ONLINE_DUMP_FILE, FileAccess.WRITE)
 	if file != null:
 		file.store_string(online_dump_text())
@@ -601,6 +616,7 @@ func _dump_event(kind: String, before: String, data: Dictionary) -> void:
 	online_dump.append(line)
 	while online_dump.size() > ONLINE_DUMP_MAX + 1:
 		online_dump.remove_at(1)
+	_online_dump_dirty = true
 	online_dump_flush()
 
 
@@ -676,6 +692,13 @@ func _collect_native_events() -> void:
 					payload.erase("kind")
 				var mapped_kind: String = "special" if ev_kind == "special_summon" else ev_kind
 				_emit(mapped_kind, payload)
+			"cmd11":
+				# Custom Field Spell (duel_ops refresh_field_terrain): same view update as the native 449740 arm.
+				var custom_terrain := int(event.get("a", 0))
+				if custom_terrain != _field_target:
+					_field_target = custom_terrain
+					m.set_u16(0xa133ec, (m.u16(0xa133ec) & 0xfff0) | (custom_terrain & 15))
+					_emit("cmd11", {"p": 0, "a": custom_terrain})
 			"native_hand_shuffle":
 				var before := {}
 				for i in event.before:
@@ -806,6 +829,11 @@ func _collect_native_events() -> void:
 			"5bf800":
 				_dialog_msg = int(args[0])
 				_dialog_template = _text_templates.get(_dialog_msg, {"msg": _dialog_msg, "subs": []}).duplicate(true)
+				if _dialog_msg == 2:
+					# Stock "requires 2 Tributes" text: Egyptian Gods need 3, Exodia 5.
+					var req_t: int = CustomCardEffects.normal_tribute_requirement(engine.cards.id_of(engine.m.u16(0xa57802) & 0xffff) & 0xffff)
+					if req_t >= 3:
+						_dialog_template["tribs"] = req_t
 				_open_native_dialog()
 			"5bf9a0":
 				if not dialog_open.is_empty(): _open_native_dialog()
@@ -840,6 +868,12 @@ func _collect_native_events() -> void:
 			"403c50": _emit("reaction_flip", {"p": int(args[0]), "card": int(args[1])})
 			"403bc0": _emit("reaction_activation", {"p": int(args[0]), "card": int(args[1])})
 			"403bf0": _emit("reaction_card", {"p": int(args[0]), "card": int(args[1])})
+			"403f00":
+				# Joey 409d00 paso 0 (comando 05, final por Exodia): arranca la animacion de
+				# Exodia (cartas, luz, imagen y barrido blanco) que el motor de Yugi/Kaiba
+				# dibuja con el comando 0x05. Sin este evento la victoria saltaba directa a
+				# "YOU WIN" en Joey.
+				_emit("cmd", {"p": int(args[0]) & 1, "op": 0x05, "args": [0, 0, 0]})
 			"403d10": _emit("cmd", {"p": int(args[0]), "op": 7, "args": [cmd_a(), cmd_b(), cmd_c()]})
 			"47c4f0":
 				var side := _lp_side(int(args[0]))
@@ -942,6 +976,9 @@ func _open_native_dialog() -> void:
 		dialog_open = {}
 		engine.ui_busy = false
 		return
+	# 5986a0 pide el texto (5bf800) y luego el tipo (5bf9a0): la ventana se construye dos veces y
+	# la segunda no debe perder la marca de la pregunta de respuesta.
+	var was_response := bool(dialog_open.get("response_prompt", false))
 	dialog_open = _dialog_template.duplicate(true)
 	dialog_open.merge({"type": kind, "msg": int(_dialog_template.get("msg", _dialog_msg)), "subs": _dialog_template.get("subs", []),
 		"buttons": {0: 0, 1: 2, 2: 2, 3: 3, 6: 2, 7: 2}.get(kind, 0),
@@ -951,6 +988,14 @@ func _open_native_dialog() -> void:
 		dialog_open["card"] = argument & 0xffff
 		dialog_open["defense_face_down"] = argument >> 16 != 0
 	if kind == 9: dialog_open["level"] = argument
+	# Pregunta de respuesta opcional (5986a0): la ventana lleva la marca para que la escena
+	# reproduzca la voz del personaje al crearse, sin adivinar por el texto.
+	# 5986a0 pide primero el texto (5bf800) y despues el tipo (5bf9a0): la primera llamada puede
+	# construir la ventana con el tipo anterior. La marca espera a la ventana Si/No y solo se
+	# descarta si el motor ya no tiene pedido un Si/No.
+	if (was_response or engine.response_prompt_pending) and int(dialog_open.get("type", 0)) == 1:
+		dialog_open["response_prompt"] = true
+		engine.response_prompt_pending = false
 	engine.ui_busy = true
 
 
@@ -983,6 +1028,7 @@ func _next_custom_prompt() -> void:
 
 
 func answer_dialog(value: int) -> void:
+	engine.response_prompt_pending = false
 	if dialog_open.has("custom_yes"):
 		var yes_cb: Callable = dialog_open["custom_yes"]
 		var no_cb: Callable = dialog_open.get("custom_no", Callable())

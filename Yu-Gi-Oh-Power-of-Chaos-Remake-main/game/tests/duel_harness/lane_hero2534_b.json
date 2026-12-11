@@ -1,0 +1,37 @@
+{
+ "_lane": "hero 25-34, lane file B: the two GY/banish-count continuous ATK clauses - 3200 Escuridao (+100 per Elemental HERO in your GY) and 3204 The Shining (+300 per banished Elemental HERO).",
+ "scenarios": [
+  {
+   "name": "3200 Escuridao: a HERO (2555 Avian) sent from the field to the GY raises the ATK from the printed 2500 to 2600 - one HERO in the GY, +100",
+   "hand": [[], []],
+   "field": [[{"card": 3200, "zone": 0, "c": 0}, {"card": 2555, "zone": 1, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "send_gy", "p": 0, "z": 1}]},
+   "expect": {"p0.grave.has:2555": true, "p0.atk.0": 2600},
+   "note": "Delta keys: the GY gains 2555 and the ATK moves 2500 -> 2600. A cell that only read 2600 on a board that already had the HERO in the GY is the UNMEASURED shape NOTES 11.12 records for this card family."
+  },
+  {
+   "name": "3200 CONTROL: a non-HERO monster (2554 Egyptian Boss Slime) sent to the GY the same way leaves the ATK at 2500",
+   "hand": [[], []],
+   "field": [[{"card": 3200, "zone": 0, "c": 0}, {"card": 2554, "zone": 1, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "send_gy", "p": 0, "z": 1}]},
+   "expect": {"p0.grave.has:2554": true, "p0.atk.0": 2500},
+   "note": "Same act, same delta key (the GY gains a card), and the ATK does not move. That is what makes cell 1 about 'Elemental HERO' and not about 'a card entered the GY'."
+  },
+  {
+   "name": "3204 The Shining: an Elemental HERO (2555 Avian) banished off the field raises the ATK from the printed 2600 to 2900 - one banished HERO, +300",
+   "hand": [[], []],
+   "field": [[{"card": 3204, "zone": 0, "c": 0}, {"card": 2555, "zone": 1, "c": 0}], []],
+   "act": {"kind": "field_banish", "p": 0, "z": 1},
+   "expect": {"p0.banish.has:2555": true, "p0.atk.0": 2900},
+   "note": "Delta keys: the banished pile gains 2555 and the ATK moves 2600 -> 2900. This is the clause the audit called unmeasured for 3204; the previous cell for it (hero19_a.json) staged the banished card in the fixture and read a static ATK, which the instrument marks UNMEASURED."
+  },
+  {
+   "name": "3204 CONTROL: a non-HERO (2554) banished off the field the same way leaves the ATK at 2600",
+   "hand": [[], []],
+   "field": [[{"card": 3204, "zone": 0, "c": 0}, {"card": 2554, "zone": 1, "c": 0}], []],
+   "act": {"kind": "field_banish", "p": 0, "z": 1},
+   "expect": {"p0.banish.has:2554": true, "p0.atk.0": 2600},
+   "note": "Delta key: p0.banish.has. The ATK stays at the printed 2600, so cell 3's +300 is the Elemental HERO name and not 'something was banished'."
+  }
+ ]
+}

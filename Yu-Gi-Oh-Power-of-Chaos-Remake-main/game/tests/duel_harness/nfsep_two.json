@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "NFSEP5 Hane-Hane 540 flipped by its OWNER p0 against two enemy monsters: the owner must choose which to return",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 77,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 540,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect_guards": 0,
+   "expect": {
+    "p0.field.0": 540
+   }
+  }
+ ]
+}

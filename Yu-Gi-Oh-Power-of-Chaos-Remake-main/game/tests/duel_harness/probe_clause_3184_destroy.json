@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "3184 clause 3 ALREADY-WORKING (no clause on the destroyed card): Flame Wingman 2559 is destroyed by the same real battle and prints no such clause, so both opponent monsters must still be on the field - this fails if the clause fires for a card that does not have it.",
+   "field": [
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3146,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2559,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 20,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 37,
+    "p1.field.1": 3146
+   }
+  },
+  {
+   "name": "3184 clause 3 ALREADY-WORKING (single legal target): the opponent has one monster only, so the clause has exactly one target and no bystander to protect - this fails if the clause silently needs two candidates before it does anything.",
+   "field": [
+    [
+     {
+      "card": 3184,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3184,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 20,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

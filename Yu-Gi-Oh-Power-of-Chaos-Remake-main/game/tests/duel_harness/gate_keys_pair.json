@@ -1,0 +1,8 @@
+{"scenarios":[
+ {"name":"GATE cannornormal TRUE arm: card 3908 in hand, no tribute required","hand":[[3908],[]],"act":{"p":0,"kind":"hold"},
+  "expect":{"p0.cannormal.3908":true},
+  "note":"new reader proof: asserts the normal-summon gate for a card the fixture puts in hand. If the reader works this arm decides the gate's value; the mirror arm asserts the opposite and must go RED."},
+ {"name":"GATE cannornormal FALSE arm (control): the same board, the opposite claim","hand":[[3908],[]],"act":{"p":0,"kind":"hold"},
+  "expect":{"p0.cannormal.3908":false},
+  "note":"control for the cannornormal reader: same board as the TRUE arm, opposite claim, so exactly one of the two can be green."}
+]}

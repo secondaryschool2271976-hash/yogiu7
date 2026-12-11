@@ -1,0 +1,8 @@
+{
+ "scenarios": [
+  {"name":"3153 Lady Heat EP tick, condition MET: face-up on turn player 0's field beside Elemental HERO Avian, so the EP tick deals 200 per face-up Elemental HERO to the opponent","hand":[[],[]],"field":[[{"card":3153,"zone":0},{"card":2555,"zone":1}],[]],"lp":[8000,8000],"phase":4,"act":{"p":0,"kind":"end_phase_tick","turn_p":0},"expect":{"p1.lp":7600}},
+  {"name":"3153 Lady Heat EP tick, condition NOT MET: Lady Heat sits on the opponent's field, so turn player 0's EP tick deals nothing","hand":[[],[]],"field":[[],[{"card":3153,"zone":0}]],"lp":[8000,8000],"phase":4,"act":{"p":0,"kind":"end_phase_tick","turn_p":0},"expect":{"p1.lp":8000}},
+  {"name":"CONTROL, false about 3153: the same EP tick on a board with Elemental HERO Avian but no Lady Heat, so no damage","hand":[[],[]],"field":[[{"card":2555,"zone":0}],[]],"lp":[8000,8000],"phase":4,"act":{"p":0,"kind":"end_phase_tick","turn_p":0},"expect":{"p1.lp":8000}},
+  {"name":"3153 Lady Heat EP tick with Lady Heat as the ONLY Elemental HERO on the field: the handler counts itself, so the damage scales to 200","hand":[[],[]],"field":[[{"card":3153,"zone":0}],[]],"lp":[8000,8000],"phase":4,"act":{"p":0,"kind":"end_phase_tick","turn_p":0},"expect":{"p1.lp":7800}}
+ ]
+}

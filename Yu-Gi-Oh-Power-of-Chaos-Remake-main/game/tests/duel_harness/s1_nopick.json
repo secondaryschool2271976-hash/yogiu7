@@ -1,0 +1,96 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 NOPICK: set, next_turn n:2, activate z5 WITHOUT any pick key",
+   "note": "Same route as the 32 greens but with no pick_loc/pick_i. If this links (ST_EQ eq0=1) the pick keys are inert and the credit belongs to activating from the zone.",
+   "hand": [
+    [
+     300
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 300,
+    "steps": [
+     {
+      "op": "set",
+      "card": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700,
+    "p0.field.5": 300
+   }
+  },
+  {
+   "name": "S1 WITHPICK: the same route with pick_loc 0 / pick_i 0",
+   "note": "The shape used by the 32 greens.",
+   "hand": [
+    [
+     300
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 300,
+    "steps": [
+     {
+      "op": "set",
+      "card": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700,
+    "p0.field.5": 300
+   }
+  }
+ ]
+}

@@ -1,0 +1,143 @@
+{
+ "scenarios": [
+  {
+   "name": "SPELL COUNTER HOSTS guard 1 of 3 (EXPECTED GREEN): Apprentice Magician places nothing on a face-up Armor Exe",
+   "note": "Printed text, Apprentice Magician (2903): 'If this card is Summoned: Target 1 face-up card on the field that you can place a Spell Counter on; place 1 Spell Counter on that target.' Armor Exe (2895) is the card whose status is in dispute, and this cell is the guard for the reading that it does NOT hold a Spell Counter: its pack text at 7670410c says 'remove 1 Spell Counter on your side of the field', not 'from this card', and the code implements exactly that wording - custom_effects_monsters_2.gd:4747 calls CustomDuelOps.remove_spell_counters(duel, turn_p, 1), which walks every spell counter on that side rather than one on itself. So the summon must place nothing and Armor Exe must still be sitting there with the counter it was given. ARMOR EXE IS PLACED FACE-DOWN AND FLIPPED BY THE FIRST STEP, not placed face-up in the field block, because the setup placement runs the card's own continuous requirement and Armor Exe has none met at that moment: the first run of this cell showed 'FIELD ENTRY LOST AT SETUP ... declared 2895, board now holds 0' with gy=[2895], which is the class documented at duel_harness.gd:3776-3782. The counter step runs BEFORE the flip so the flip cannot destroy it either, and the cell asserts the card is still in zone 0 as well as the counter count, so a dead Armor Exe is a visible red rather than a green that measures an empty zone. If the pack's Armor Exe line is ever found to read 'from this card', this reading flips and so does this cell.",
+   "field": [
+    [
+     {
+      "card": 2895,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2903,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "card": 2903,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "counter",
+      "z": 0,
+      "n": 1,
+      "kind": "spell"
+     },
+     {
+      "op": "position",
+      "p": 0,
+      "z": 0,
+      "mode": 1,
+      "face_up": 1
+     },
+     {
+      "op": "summon",
+      "card": 2903,
+      "z": 1,
+      "how": "normal"
+     }
+    ]
+   },
+   "expect": {
+    "p0.counter.0": 1,
+    "p0.field.0": 2895
+   }
+  },
+  {
+   "name": "SPELL COUNTER HOSTS rig proof 2 of 3 (EXPECTED GREEN): the same summon does place its counter on Magical Marionette",
+   "note": "Same summon, same step, one card changed: Magical Marionette (2899) holds Spell Counters by its own printed text ('place 1 Spell Counter on this card when that Spell Card resolves') and is in the list at custom_effects_monsters_2.gd:3036, so the counter lands and p0.counter.0 reads 1. This arm exists so that guard 1 is attributable to Armor Exe rather than to a summon route that never places anything: if this arm is red, guard 1 says nothing. Armor Exe is not on this board, so nothing here needs the face-down placement guard 1 uses.",
+   "field": [
+    [
+     {
+      "card": 2899,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2903,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "card": 2903,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "card": 2903,
+      "z": 1,
+      "how": "normal"
+     }
+    ]
+   },
+   "expect": {
+    "p0.counter.0": 1
+   }
+  },
+  {
+   "name": "SPELL COUNTER HOSTS pair 3 of 3 (EXPECTED RED today): Pitch-Black Power Stone must not move a counter onto that same Armor Exe",
+   "note": "The disagreement, stated as the defect it is. Pitch-Black Power Stone (2927) in its Standby Phase moves one counter to an eligible face-up card, and its list at custom_effects_traps.gd:1550 contains 2895 while the lists at custom_effects_monsters_2.gd:3016 and :3036 do not. Under the reading guard 1 tests - Armor Exe does not hold a Spell Counter, because its pack text removes one from your side rather than from itself and its code does the same - 2927's list is the wrong one, so with Armor Exe the only other face-up card the Stone must keep all three of its counters. EXPECTED RED at 2 today: the trap moves one onto Armor Exe. After a fix that drops 2895 from the host set this reads 3 and goes green, while guards 1 and 2 stay green, which is what makes this cell the proof rather than the refactor. THE ASSERTION IS ON THE STONE, NOT ON ARMOR EXE, on purpose: Armor Exe's own Standby Phase removal runs after the trap handler and takes one counter from the side, so a count on Armor Exe cannot tell 'the Stone placed one and the upkeep took it' from 'the Stone placed none'. The Stone's own count can. Armor Exe is placed face-down with a counter already on it and flipped by the second step for the same reason as guard 1 - the setup placement destroys it otherwise (duel_harness.gd:3776-3782, measured on the first run as gy=[2895]) - and the counter seeded on it first makes the upkeep's removal land on Armor Exe's key rather than the Stone's. Both orderings of the upkeep against the trap handler give the same reading, 2 before the fix and 3 after.",
+   "field": [
+    [
+     {
+      "card": 2895,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2927,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "card": 2927,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "counter",
+      "z": 0,
+      "n": 1,
+      "kind": "spell"
+     },
+     {
+      "op": "position",
+      "p": 0,
+      "z": 0,
+      "mode": 1,
+      "face_up": 1
+     },
+     {
+      "op": "counter",
+      "z": 5,
+      "n": 3,
+      "kind": "spell"
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.counter.5": 3
+   }
+  }
+ ]
+}

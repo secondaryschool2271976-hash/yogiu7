@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "LANE1 1323 Gravity Bind face-up: p0's own Level 7 Red-Eyes may not attack (attack refused)",
+   "hand": [[1323], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}], [{"card": 3136, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 1323, "steps": [
+     {"op": "hand_activate", "card": 1323, "dlg_ans": 1, "ui_ans": 0, "frames": 240, "expect": {"p0.up.5": true}},
+     {"op": "next_turn", "n": 2},
+     {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 300, "dlg_ans": 1,
+      "expect": {"p1.lp": 8000, "p1.field.0": 3136, "p0.field.0": 81}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 CONTROL for 1323: same board WITHOUT Gravity Bind, the same attack lands (p1 7200, 3136 destroyed)",
+   "hand": [[2521], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}], [{"card": 3136, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+     {"op": "next_turn", "n": 2},
+     {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 300, "dlg_ans": 1,
+      "expect": {"p1.lp": 7200, "p1.field.0": 0}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 348 Spellbinding Circle on p0's Red-Eyes (trap is the CPU's, face-down): the attack is stopped",
+   "hand": [[2521], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}], [{"card": 348, "zone": 5, "c": 1}, {"card": 3136, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+     {"op": "next_turn", "n": 2},
+     {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 300, "dlg_ans": 1,
+      "expect": {"p1.lp": 8000, "p1.field.0": 3136, "p0.field.0": 81}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 CONTROL for 348: same board WITHOUT the circle, the same attack lands (p1 7200, 3136 destroyed)",
+   "hand": [[2521], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}], [{"card": 3136, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+     {"op": "next_turn", "n": 2},
+     {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 300, "dlg_ans": 1,
+      "expect": {"p1.lp": 7200, "p1.field.0": 0}}
+   ]},
+   "expect": {}
+  },
+  {
+   "name": "LANE1 1244 Shadow Spell on p0's Red-Eyes (CPU trap, face-down): ATK 2400-700=1700 shows in the battle damage (7100)",
+   "hand": [[2521], []],
+   "field": [[{"card": 81, "zone": 0, "c": 0}], [{"card": 1244, "zone": 5, "c": 1}, {"card": 3136, "zone": 0, "c": 0}]],
+   "act": {"kind": "st_native", "p": 0, "card": 2521, "steps": [
+     {"op": "next_turn", "n": 2},
+     {"op": "p_attack", "p": 0, "z": 0, "dz": 0, "frames": 300, "dlg_ans": 1,
+      "expect": {"p1.lp": 7100, "p1.field.0": 0}}
+   ]},
+   "expect": {}
+  }
+ ]
+}

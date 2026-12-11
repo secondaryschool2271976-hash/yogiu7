@@ -1,0 +1,104 @@
+{
+ "scenarios": [
+  {
+   "name": "3239 Heroic Challenger - Morning Star: Special Summon from the hand while 2 face-up Warriors are controlled (route: can_special_summon + special_summon, hand SS), pinned by card id",
+   "field": [
+    [
+     {"card": 2555, "zone": 0, "c": 0},
+     {"card": 2556, "zone": 1, "c": 0}
+    ],
+    []
+   ],
+   "hand": [
+    [3239],
+    []
+   ],
+   "deck_top": [
+    [1003],
+    []
+   ],
+   "act": {"p": 0, "card": 3239, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.field.2": 3239,
+    "p0.hand.has:3239": false
+   }
+  },
+  {
+   "name": "3239 RED-BEFORE (expect_fail): the same hand with only ONE face-up Warrior on the field, so can_special_summon is false and Morning Star stays in the hand",
+   "field": [
+    [
+     {"card": 2555, "zone": 0, "c": 0}
+    ],
+    []
+   ],
+   "hand": [
+    [3239],
+    []
+   ],
+   "deck_top": [
+    [1003],
+    []
+   ],
+   "act": {"p": 0, "card": 3239, "loc": "hand", "kind": "special_summon"},
+   "expect_can": false,
+   "expect": {
+    "p0.field.1": 3239
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3239 Heroic Challenger - Morning Star: Normal Summon opens the optional add of 1 \"Heroic\" Spell/Trap (Heroic Envoy 3185) from the Deck to the hand, the pick is the player's (route: on_summon_or_flip + optional_effect + choose_pile_then)",
+   "hand": [
+    [3239],
+    []
+   ],
+   "deck_top": [
+    [3185, 1003],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3239,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1
+   },
+   "list_picks": [0],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3239,
+    "p0.hand.has:3185": true,
+    "p0.deck.has:3185": false
+   }
+  },
+  {
+   "name": "3239 RED-BEFORE (expect_fail): the same Normal Summon with no \"Heroic\" Spell/Trap in the Deck, so nothing is added and Polymerization 1003 stays where it was",
+   "hand": [
+    [3239],
+    []
+   ],
+   "deck_top": [
+    [1003],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3239,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:1003": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -1,0 +1,238 @@
+{
+ "scenarios": [
+  {
+   "name": "NFSEP1 native_flip: Hane-Hane 540 flips and the player names monster 7, which must reach its owner's hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "p": 1,
+    "card": 540,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:7": true,
+    "p1.field.0": 540
+   }
+  },
+  {
+   "name": "NFSEP2 native_flip repeat: same board, same named pick, second run",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "p": 1,
+    "card": 540,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:7": true,
+    "p1.field.0": 540
+   }
+  },
+  {
+   "name": "NFSEP3 native_flip_summon: Hane-Hane 540 flip-summoned, named pick 7, which must reach its owner's hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "p": 1,
+    "card": 540,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "pick_ids": [
+     7
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:7": true,
+    "p1.field.0": 540
+   }
+  },
+  {
+   "name": "NFSEP4 native_flip_summon repeat: same board, same named pick, second run",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "p": 1,
+    "card": 540,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "pick_ids": [
+     7
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:7": true,
+    "p1.field.0": 540
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 540 picks the OTHER row: Hane-Hane goes to its owner's hand and monster 7 stays",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "p": 1,
+    "card": 540,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.hand.has:540": true,
+    "p0.field.0": 7,
+    "p0.hand.has:7": false
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 601 Penguin Soldier: same board, native flip, the same monster 7 must reach its owner's hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 601,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "p": 1,
+    "card": 601,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.hand.has:7": true,
+    "p1.field.0": 601
+   }
+  }
+ ]
+}

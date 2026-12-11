@@ -1,0 +1,120 @@
+{
+ "scenarios": [
+  {
+   "name": "1048 Stern Mystic FLIP (battle): other set monster is revealed then returned face-down (card text: turned face-up and then returned)",
+   "field": [
+    [
+     {
+      "card": 1048,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 500,
+      "zone": 1,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 37,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.up.1": false,
+    "p0.events.flip.1": 2,
+    "p0.events.flip.0": 1
+   }
+  },
+  {
+   "name": "1048 Stern Mystic FLIP (battle) alone: no other set card, so zone 1 sees no flip event",
+   "field": [
+    [
+     {
+      "card": 1048,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 37,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.events.flip.1": 0,
+    "p0.events.flip.0": 1
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: 1048 flips by battle and survives a 600 ATK attacker, so face-up transitions are observable",
+   "field": [
+    [
+     {
+      "card": 1048,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 500,
+      "zone": 1,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 33,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p0.field.0": 1048
+   }
+  }
+ ]
+}

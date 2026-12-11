@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "3688 CLAUSE-1 ON THE ST_NATIVE ROUTE: Polymerization 1003 from the hand fuses Dangerous 3258 (field) + Malicious 3622 (hand) into Dusktopia 3688, the step answers the clause-1 window inside the act (dlg_ans) and the remaining frames resolve Lightning Golem 3666 before the assert",
+   "note": "The st_native step loop answers a plain dialog inside the act through the step's dlg_ans (duel_harness.gd:11134-11135), which is the one in-act route that reaches a plain dialog; fgate2 has no in-act answer route and the seq hand_activate step does not execute at all (its own guard says so). Both materials are clicked: hand row 0 = 3622, then the field monster zone 0 = 3258.",
+   "hand": [
+    [
+     1003,
+     3622,
+     2566,
+     2558
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3258,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3688,
+     3666
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 600,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3688": true,
+    "p0.field.any:3666": true
+   }
+  }
+ ]
+}

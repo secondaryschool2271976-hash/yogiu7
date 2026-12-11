@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "3618 Evil HERO Vicious Claws: a HERO on the field -> summoned in Defense from the hand and the targeted HERO gains 300 ATK",
+   "note": "Clause 1: You can target 1 'HERO' monster on the field; Special Summon this card from your hand in Defense Position, and if you do, that monster gains 300 ATK. Once per turn. Route: can_special_summon for 3618 from the hand with two HERO monsters face-up (3613 1600 ATK on the controller's side, 2555 Avian 1000 ATK on the opponent's), so the target window has more than one candidate and the player has to choose. The window has THREE rows, not two, because the card is a legal target of its own effect: its text says \"target 1 HERO monster on the field\" and by the time the boost resolves 3618 is already on the field and is a HERO. Measured by running this board once per pick: row 0 is 3618 itself (2500 -> 2800), row 1 is 3613 (1600 -> 1900), row 2 is Avian (1000 -> 1300). list_picks [2] takes Avian, and the ATK reads prove the boost landed on that one and on no other (3613 stays 1600). p0.atk.1 == 2500 reads the summoned card's own ATK back, which is what proves the new row's atk field loaded. Clause 2 (GY trigger: Special Summon this card when a monster you control is destroyed, then optionally destroy 1 card if a monster that mentions 'Dark Fusion' is in the GY) is NOT implemented. The act carries settle: true, and that is not optional: the boost is applied when the pick is answered, which is after the act's own after-snapshot, so without settle the field read shows the pre-pick ATK and the cell reads as if the card did nothing. That failure looks exactly like a card that does not work, which is why it is written here.",
+   "field": [
+    [
+     {
+      "card": 3613,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3618
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3618,
+    "loc": "hand",
+    "kind": "special_summon",
+    "list_picks": [
+     2
+    ],
+    "settle": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.1": 3618,
+    "p0.atkpos.1": false,
+    "p0.atk.1": 2500,
+    "p0.atk.0": 1600,
+    "p1.atk.0": 1300
+   }
+  },
+  {
+   "name": "3618 Evil HERO Vicious Claws ALREADY-WORKING: no HERO monster on the field -> refused",
+   "note": "The only monster on the field is Obelisk (2500), which is not a HERO: the target the card needs does not exist, so can_special_summon must refuse and nothing leaves the hand.",
+   "field": [
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3618
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3618,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3618": true,
+    "p0.field.0": 2500
+   }
+  }
+ ]
+}

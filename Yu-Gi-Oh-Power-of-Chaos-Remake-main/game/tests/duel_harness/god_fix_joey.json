@@ -1,0 +1,446 @@
+{
+ "scenarios": [
+  {
+   "name": "god Obelisk 2500 3 tributes vs BTH (control: set key omitted)",
+   "hand": [
+    [],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2500
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Obelisk 2500 3 tributes vs BTH (set=0)",
+   "hand": [
+    [],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2500,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Slifer 2502 3 tributes vs BTH (control: set key omitted)",
+   "hand": [
+    [],
+    [
+     2502
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2502,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2502
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Slifer 2502 3 tributes vs BTH (set=0)",
+   "hand": [
+    [],
+    [
+     2502
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2502,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2502,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Ra 2501 3 tributes vs BTH (control: set key omitted)",
+   "hand": [
+    [],
+    [
+     2501
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2501
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Ra 2501 3 tributes vs BTH (set=0)",
+   "hand": [
+    [],
+    [
+     2501
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2501,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Obelisk 2500 Set-attempt control: set=0 summons instead",
+   "hand": [
+    [],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 81
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
+   "hand": [
+    [],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps 40 frames after the immediate action and prints STEP lines. The element itself is not read."
+     }
+    ],
+    "set": 1,
+    "face": 0,
+    "zflags": true
+   },
+   "expect": {
+    "p1.hand.has:2500": true,
+    "p1.field.0": 81,
+    "p1.grave.count": 0
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  }
+ ]
+}

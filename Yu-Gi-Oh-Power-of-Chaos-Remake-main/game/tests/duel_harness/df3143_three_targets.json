@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "core dark factory 3143: three Normal Monsters in the GY - the pick is two of three, not the first two",
+   "note": "_factory_targets caps at two, so can_activate's size()==2 means at least two. The first list must offer all three eligible cards (row 0 of 3) and the second the remaining two (row 0 of 2). Picking rows 0 then 0 takes 2557 then 2558, leaving 2555 in the GY.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2558,
+     2555
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.has:2557": true,
+    "p0.hand.has:2558": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:2557": false,
+    "p0.grave.has:2558": false,
+    "p0.grave.count": 2
+   }
+  },
+  {
+   "name": "CONTROL dark factory 3143: three in the GY does not leave two behind",
+   "note": "expect_fail: if the handler took only one copy, the GY would hold two normal monsters plus the spell and this would pass.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2558,
+     2555
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.count": 3
+   },
+   "expect_fail": true
+  }
+ ]
+}

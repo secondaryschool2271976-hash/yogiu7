@@ -1,0 +1,157 @@
+{
+ "scenarios": [
+  {
+   "name": "DS1 only Skill Drain 2644 (does NOT negate Trap effects) opp side: Double Snare must NOT be activatable",
+   "hand": [
+    [
+     2704
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2704,
+    "loc": "hand"
+   },
+   "expect": {},
+   "expect_can": false
+  },
+  {
+   "name": "DS2 Royal Decree 1033 (negates Trap effects) opp side: must be activatable",
+   "hand": [
+    [
+     2704
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1033,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2704,
+    "loc": "hand"
+   },
+   "expect": {},
+   "expect_can": true
+  },
+  {
+   "name": "DS3 Royal Decree resolve: decree destroyed",
+   "hand": [
+    [
+     2704
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1033,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2704,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "expect_can": true
+  },
+  {
+   "name": "DS4 Jinzo 751 face-up opp monster: must be activatable (Jinzo negates Trap effects)",
+   "hand": [
+    [
+     2704
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 751,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2704,
+    "loc": "hand"
+   },
+   "expect": {},
+   "expect_can": true
+  },
+  {
+   "name": "DS5 ALREADY-WORKING, nothing on field: not activatable",
+   "hand": [
+    [
+     2704
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2704,
+    "loc": "hand"
+   },
+   "expect": {},
+   "expect_can": false
+  },
+  {
+   "name": "DS6 false control: Skill Drain, expect activatable (must FAIL if DS1 behaves per text)",
+   "hand": [
+    [
+     2704
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2704,
+    "loc": "hand"
+   },
+   "expect_fail": true,
+   "expect": {},
+   "expect_can": true
+  }
+ ]
+}

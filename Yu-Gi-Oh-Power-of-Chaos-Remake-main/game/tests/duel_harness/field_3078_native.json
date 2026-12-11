@@ -1,0 +1,110 @@
+{
+ "_note": "3078 C2 on the native route: does the Pandemonium destroy-search fire when the Archfiend is destroyed by a real opponent's Dark Hole (native effect destruction, f54e250) rather than by CustomDuelOps.destroy_zone? Vilepawn (3058) is put on top of p0's deck so the search has a legal target; without it the hook returns early and the cell would read red for the wrong reason.",
+ "scenarios": [
+  {
+   "name": "3078 C2 native: the opponent's Dark Hole destroys Desrook with Pandemonium up - the destroyed hook still runs and Vilepawn comes to the hand",
+   "field": [
+    [
+     {
+      "card": 3057,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3078,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 200
+     }
+    ],
+    "dlg_ans": 1,
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.hand.has:3058": true
+   },
+   "deck_top": [
+    [
+     3058
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3078 C2 native mutation: the same destroy without Pandemonium - no search",
+   "field": [
+    [
+     {
+      "card": 3057,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 200
+     }
+    ],
+    "dlg_ans": 1,
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.hand.has:3058": false
+   },
+   "deck_top": [
+    [
+     3058
+    ],
+    []
+   ]
+  }
+ ]
+}

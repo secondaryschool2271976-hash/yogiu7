@@ -1,0 +1,165 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     3504
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2656
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3504": true,
+    "p0.hand.has:2656": true
+   },
+   "name": "joey_ctd_hand_send_add_fang"
+  },
+  {
+   "hand": [
+    [
+     3504
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "name": "joey_ctd_hand_no_fang_in_deck_refused"
+  },
+  {
+   "deck_top": [
+    [
+     2631
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "grave",
+    "z": -1,
+    "kind": "activate",
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ],
+    "drive": 120
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:3504": true,
+    "p0.hand.has:2631": true
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "joey_ctd_grave_banish_add_normal_trap",
+   "hand": [
+    [
+     3504,
+     3504
+    ],
+    []
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 3504
+    }
+   ]
+  },
+  {
+   "hand": [
+    [
+     3505
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3505,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3505,
+    "p0.grave.has:81": true
+   },
+   "name": "joey_hsd_hand_send_red_eyes_summon"
+  },
+  {
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3500,
+    "z": 0,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "how": "special",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.banish.has:2655": true
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "joey_kt_summon_trigger_banish_spelltrap",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3500,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     3500,
+     3500
+    ],
+    [
+     2655,
+     2655
+    ]
+   ],
+   "jst_up": [
+    {
+     "p": 1,
+     "card": 2655
+    }
+   ]
+  }
+ ]
+}

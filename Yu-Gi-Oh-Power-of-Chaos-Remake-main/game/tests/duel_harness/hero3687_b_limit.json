@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "B-3687-LIMIT the once-per-turn 'this way' key is already spent (set_pflags dreadnought_way_used on p0), so the printed method must refuse: Dreadmaster 3916 stays on the field untributed and no 3687 is summoned. The red arm removes the pflag check and the summon must then happen, which turns this cell red",
+   "seed_deck40": true,
+   "field": [
+    [
+     {
+      "card": 3916,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "set_pflags": [
+    {
+     "dreadnought_way_used": true
+    },
+    {}
+   ],
+   "act": {
+    "kind": "special_summon",
+    "card": 3687,
+    "loc": "fusion",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "frames": 240
+   },
+   "expect": {
+    "p0.field.0": 3916,
+    "p0.grave.has:3916": false
+   }
+  }
+ ]
+}

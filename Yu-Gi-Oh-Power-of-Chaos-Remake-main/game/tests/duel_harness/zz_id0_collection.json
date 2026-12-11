@@ -1,0 +1,29 @@
+{
+ "scenarios": [
+  {
+   "name": "CARD ID 0 IS NOT A CARD: the online collection payload carries the key \"0\" because the cell hands it in through collection_probe - this does NOT go through BLUE_EYES_IDS (measured 2026-12-10: unchanged with 0 removed from the list)",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "collection_probe": {
+     "0": 3,
+     "2521": 2
+    },
+    "collection_has0_expected": true,
+    "draw_if_present": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  }
+ ]
+}

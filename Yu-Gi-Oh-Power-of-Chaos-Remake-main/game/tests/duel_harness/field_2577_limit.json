@@ -1,0 +1,96 @@
+{
+ "_note": "2577 Fallen Paradise of the Sacred Beasts. Effect 1: send 3 other cards of one type (Monster, Spell or Trap) from hand and/or face-up field to the GY, then you can Special Summon 1 Sacred Beast; up to thrice per turn. Effect 2: draw 2 with a Level-10 Sacred Beast on the field, once per turn. The harness hand holds six cards, so the third send-3 pays with the three face-up Spells in the Spell & Trap zone - that is what makes the third activation a send and not the draw.",
+ "scenarios": [
+  {
+   "name": "2577 L1 thrice limit: three sends (two from hand, one from the field), then the fourth activation draws instead of sending",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2522,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 2522,
+      "zone": 7,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2612,
+     2578,
+     2586,
+     2612,
+     2578,
+     2586
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2624,
+     2589
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2577,
+      "loc": "fspell",
+      "z": 10,
+      "p": 0,
+      "can": true
+     },
+     {
+      "op": "activate",
+      "card": 2577,
+      "loc": "fspell",
+      "z": 10,
+      "p": 0,
+      "can": true
+     },
+     {
+      "op": "activate",
+      "card": 2577,
+      "loc": "fspell",
+      "z": 10,
+      "p": 0,
+      "can": true
+     },
+     {
+      "op": "activate",
+      "card": 2577,
+      "loc": "fspell",
+      "z": 10,
+      "p": 0,
+      "can": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 9,
+    "p0.hand.count": 2,
+    "p0.field.5": 0,
+    "p0.field.6": 0,
+    "p0.field.7": 0
+   }
+  }
+ ]
+}

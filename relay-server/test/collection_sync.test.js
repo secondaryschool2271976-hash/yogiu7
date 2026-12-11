@@ -72,8 +72,10 @@ test("decks: merge per deck by newest update, nothing dropped by a missing deck,
   assert.ok((await decksOf(tok)).items.B);
   await post("/api/me/sync", { collection: {}, decks: { deleted: { B: 500 } } }, tok);
   assert.ok(!(await decksOf(tok)).items.B);
-  // junk is cleaned: bad ids, empty decks, bad names
-  await post("/api/me/sync", { collection: {}, decks: { items: { "": deck([1], 1), X: { main: ["a", 0, 99999] }, Y: deck([5, "z", 10000, 6], 10) } } }, tok);
+  // junk is cleaned: bad ids, empty decks, bad names. X is a deck of nothing but refusals - a non-numeric
+  // id and an id past the ceiling - and must be dropped. Card id 0 is a real card as of this commit, so it is
+  // no longer part of the junk fixture; its own behaviour is covered by test/deck_card_id_zero.test.js.
+  await post("/api/me/sync", { collection: {}, decks: { items: { "": deck([1], 1), X: { main: ["a", 99999] }, Y: deck([5, "z", 10000, 6], 10) } } }, tok);
   d = await decksOf(tok);
   assert.ok(!d.items.X && !d.items[""]);
   assert.deepStrictEqual(d.items.Y.main, [5, 6]);

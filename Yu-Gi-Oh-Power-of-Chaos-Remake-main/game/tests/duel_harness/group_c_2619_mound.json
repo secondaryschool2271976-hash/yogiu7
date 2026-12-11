@@ -1,0 +1,14 @@
+{"scenarios":[
+ {"name":"C-2619 Mound of the Bound Creator: a Level 10 monster cannot be destroyed by a card effect",
+  "field":[[{"card":2508,"zone":0,"c":0},{"card":2619,"zone":10}],[]],
+  "act":{"p":0,"kind":"ctx_probe","tp":0,"tz":0,"by_battle":false},
+  "expect":{"p0.grave.has:2508":false}},
+ {"name":"ALREADY-WORKING C-2619: the same destroy with no Mound on the field takes the Level 10 monster",
+  "field":[[{"card":2508,"zone":0,"c":0}],[]],
+  "act":{"p":0,"kind":"ctx_probe","tp":0,"tz":0,"by_battle":false},
+  "expect":{"p0.grave.has:2508":true}},
+ {"name":"ALREADY-WORKING C-2619: a Level 3 monster on the same board as Mound is still destroyed (the protection is level-gated)",
+  "field":[[{"card":2555,"zone":0,"c":0},{"card":2619,"zone":10}],[]],
+  "act":{"p":0,"kind":"ctx_probe","tp":0,"tz":0,"by_battle":false},
+  "expect":{"p0.grave.has:2555":true}}
+]}

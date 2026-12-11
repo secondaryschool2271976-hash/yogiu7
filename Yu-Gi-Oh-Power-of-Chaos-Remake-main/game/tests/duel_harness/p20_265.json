@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "265 flip with 2 face-UP S/T (c:0) on the opponent side",
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 265,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 7000
+   }
+  },
+  {
+   "name": "265 flip with no S/T (control: expect no damage)",
+   "field": [
+    [],
+    [
+     {
+      "card": 265,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 8000
+   }
+  }
+ ]
+}

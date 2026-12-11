@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "OJ-1 Ojama Country 3254 CLAIM: face-up Country plus a face-up Ojama Yellow (0/1000) swaps original ATK and DEF, so the monster reads 1000 ATK and 0 DEF",
+   "note": "The swap is the passive half of the printed text and it runs through CustomOjama.country_swap_active from eff_atk/eff_def. Read the ATK and the DEF, not just one, because a swap that only moves one stat is the easy way to get this wrong.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3254,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase"
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1000,
+    "p0.def.0": 0
+   }
+  },
+  {
+   "name": "OJ-1 ALREADY-WORKING: the same Ojama Yellow with NO Ojama Country keeps its printed 0 ATK and 1000 DEF",
+   "note": "Same board minus the Field Spell. This is what makes the 1000/0 above the card and not the harness.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase"
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 0,
+    "p0.def.0": 1000
+   }
+  },
+  {
+   "name": "OJ-2 Ojamagic 3255 CLAIM: the sent-to-GY hook for Ojamagic adds Ojama Green 2999, Ojama Yellow 3177 and Ojama Black 3178 from the Deck to the hand",
+   "note": "Fired through the harness card_event sent_gy, which calls the same CustomEffectsMonsters2.on_sent_to_gy the engine calls (the hook the handler is wired into), with from_loc=hand. The three cards are named, so nothing is declared for a pick.",
+   "hand": [
+    [
+     3255
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2999,
+     3177,
+     3178
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_event",
+    "p": 0,
+    "card": 3255,
+    "event": "sent_gy",
+    "from_loc": "hand"
+   },
+   "expect": {
+    "p0.hand.has:2999": true,
+    "p0.hand.has:3177": true,
+    "p0.hand.has:3178": true
+   }
+  },
+  {
+   "name": "OJ-2 ALREADY-WORKING: the same sent-to-GY hook fired for a filler card adds nothing",
+   "note": "Same event, same deck, different card id: nothing reaches the hand, so the three adds above belong to Ojamagic.",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2999,
+     3177,
+     3178
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_event",
+    "p": 0,
+    "card": 2522,
+    "event": "sent_gy",
+    "from_loc": "hand"
+   },
+   "expect": {
+    "p0.hand.has:2999": false,
+    "p0.hand.has:3177": false,
+    "p0.hand.has:3178": false
+   }
+  }
+ ]
+}

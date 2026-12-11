@@ -1,0 +1,28 @@
+{
+ "scenarios": [
+  {
+   "name": "3142 Red-Eyes Wyvern GY pick: the player's declared row 0 is the Red-Eyes monster that is Special Summoned",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [[], []],
+   "grave": [[3142, 81, 2627], []],
+   "field": [[], []],
+   "act": {"kind": "end_phase_tick", "p": 0, "answers": [1, 0], "list_picks": [0]},
+   "answers": [1, 0],
+   "list_picks": [0],
+   "expect": {"p0.field.0": 81, "p0.banish.has:3142": true}
+  },
+  {
+   "name": "3142 Red-Eyes Wyvern GY pick PAIR: same board, declared row 1, so the OTHER Red-Eyes monster is Special Summoned",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [[], []],
+   "grave": [[3142, 81, 2627], []],
+   "field": [[], []],
+   "act": {"kind": "end_phase_tick", "p": 0, "answers": [1, 0], "list_picks": [1]},
+   "answers": [1, 0],
+   "list_picks": [1],
+   "expect": {"p0.field.0": 2627, "p0.banish.has:3142": true}
+  }
+ ]
+}

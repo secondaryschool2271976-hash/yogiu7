@@ -1,0 +1,46 @@
+{
+ "scenarios": [
+  {
+   "name": "RED BEFORE 3201 on the joey engine: the identical board with the touch removed (no cursor, no press)",
+   "hand": [
+    [
+     3201
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3201,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_pbattle",
+    "p": 0,
+    "card": 3201,
+    "loc": "field",
+    "az": 0,
+    "dz": 0,
+    "z": 0,
+    "frames": 40,
+    "no_input": true
+   },
+   "expect": {
+    "p0.lp": 6600,
+    "p1.lp": 8000,
+    "p0.grave.has:3201": true,
+    "p1.field.0": 81
+   },
+   "expect_guards": 1,
+   "note": "RED BEFORE for the acceptance cell: the identical board and the identical expects, with the touch removed (no cursor, no press). It must be RED - lp0 8000, 3201 still on the field, the table stuck at step 1 - or the green means nothing. expect_guards=1 declares the one guard this cell raises on purpose: the act cannot prove a declaration it never made."
+  }
+ ]
+}

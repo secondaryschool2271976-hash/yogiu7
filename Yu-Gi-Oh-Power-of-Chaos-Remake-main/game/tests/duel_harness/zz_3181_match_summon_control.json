@@ -1,0 +1,45 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Ojama Match SUMMON CONTROL: same board and same search picks, but only the Yes/No answer is declared - the engine then answers the Normal Summon picker itself and takes row 0, so Ojama Black is the monster summoned and LV3 stays in hand. This is what row 0 of the picker means, and it is why the row-1 answer above is a choice.",
+   "note": "Control for zz_3181_match_summon_choice. Identical board, identical list_picks [1,0], answers [1] with no second entry, so the summon picker is answered by the engine. If the engine's default and the declared row 1 produced the same monster, the cell above would prove nothing. The harness will mark the prompt AUTO-ANSWERED: that is the point of the control - it is the default this cell is measured against, not a player's choice.",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     3177,
+     3178,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {},
+    "answers": [
+     1
+    ]
+   },
+   "list_picks": [
+    1,
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3178,
+    "p0.hand.has:3178": false,
+    "p0.hand.has:2510": true
+   }
+  }
+ ]
+}

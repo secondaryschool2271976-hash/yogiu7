@@ -1,0 +1,49 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2555,
+    "zone": 0
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "name": "NO DELTA ARM: activate on an empty zone, one static expect p0.lp==8000, nothing declared -> must be UNMEASURED"
+  },
+  {
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2555,
+    "zone": 0
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "name": "STATIC DECLARED ARM: the same cell declaring allow_static_expect -> must stay GREEN",
+   "allow_static_expect": true
+  }
+ ]
+}

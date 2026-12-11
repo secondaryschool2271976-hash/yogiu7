@@ -1,0 +1,181 @@
+{
+ "scenarios": [
+  {
+   "name": "3615 CLAIM: H - Heated Heart boosts Avian 1000 -> 1500, and that attack on a 1200 DEF monster inflicts 300 PIERCING damage (LP 8000 -> 7700) and destroys it",
+   "note": "Avian 2555 atk 1000 vs Don Turtle 3088 def 1200 face-up defense. Two next_turn steps first: the harness refuses an attack on turn 0 (no Battle Phase), so the spell and the attack both happen on p0's second turn. Without piercing, an attack on a Defense Position monster never damages its controller whatever the ATK, so p1.lp -300 is the piercing clause alone.",
+   "hand": [
+    [
+     3615
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "hand_activate",
+      "card": 3615,
+      "frames": 160,
+      "dlg_ans": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p1.lp": 7700,
+    "p0.lp": 8000,
+    "p1.field.0": 0,
+    "p1.grave.has:3088": true,
+    "p0.hand.has:3615": false,
+    "p0.grave.has:3615": true
+   }
+  },
+  {
+   "name": "3615 CONTROL: the same board and the same attack with NO 3615 - no piercing, so p1.lp stays 8000 and the DEF monster survives; the attacker takes the 200",
+   "note": "Avian 1000 into a 1200 DEF wall: normal rules give the ATTACKER's controller 200 damage and destroy nothing. This is the cell that proves the 300 above came from the card and not from attacking a Defense Position monster at all.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1000,
+    "p1.lp": 8000,
+    "p0.lp": 7800,
+    "p1.field.0": 3088,
+    "p1.grave.has:3088": false
+   }
+  },
+  {
+   "name": "3615 EXPIRY: the +500 is gone on the following turn (ATK back to 1000 at the start of the opponent's turn)",
+   "note": "Activation asserts ATK 1500 on the activation step (so a cell where the card never applied cannot pass by reading a base ATK that was never boosted), then the harness's end_phase step (the only step that runs the End Phase hooks - a bare next_turn does not, per the harness's own warning), then the turn flip: ATK must read 1000.",
+   "hand": [
+    [
+     3615
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "hand_activate",
+      "card": 3615,
+      "frames": 160,
+      "dlg_ans": 1,
+      "expect": {
+       "p0.atk.0": 1500
+      }
+     },
+     {
+      "op": "end_phase"
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1000,
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}

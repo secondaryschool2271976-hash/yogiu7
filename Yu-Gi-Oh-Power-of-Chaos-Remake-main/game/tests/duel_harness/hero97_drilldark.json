@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "3613 Destiny HERO - Drilldark: Normal Summoned with a Destiny HERO in hand -> that monster is Special Summoned",
+   "note": "Clause: If this card is Normal or Special Summoned: You can Special Summon 1 'Destiny HERO' monster from your hand with ATK less than or equal to this card's ATK on the field. You can only use this effect once per turn. Route: the summon hook as a p16_steps summon_trigger step with how=normal, with the scenario-level answers and list_picks left to the harness post-act pass, the same shape the Dian cell uses (pump steps consumed the gate answer early and the queued hand window then never opened) fires on Drilldark's zone; Malicious (3622, 800 ATK) is in hand and Drilldark is 1600 on the field. The cell answers the 'you can' gate with Yes and the hand window by tapping the Malicious row (pick_ids: [3622], which refuses a silent row 0). With a single legal Destiny HERO in hand the hand window is answered automatically, so this cell proves the summon and the filter, not the player's pick; a two-candidate version waits for the pump that drains the queued pick. VARIANT 2026-12-07: two Destiny HEROes in hand (Malicious 800, Dreadnought Servant 400), so the hand window must open and the player picks row 0 (Malicious). This is the cell that tells whether a multi-candidate pick behind a gate drains.",
+   "field": [
+    [
+     {
+      "card": 3613,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3622,
+     3209
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3613,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3613,
+      "how": "normal"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3622,
+    "p0.hand.has:3622": false
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "3613 Destiny HERO - Drilldark ALREADY-WORKING: the only monster in hand is not a Destiny HERO -> nothing is summoned",
+   "note": "Same summon with Elemental HERO Avian (2555, 1000 ATK) in hand: right ATK, wrong name. The filter must reject it and the field must stay as it was.",
+   "field": [
+    [
+     {
+      "card": 3613,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3613,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3613,
+      "how": "normal"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

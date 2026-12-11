@@ -1,37 +1,80 @@
 extends Control
 ## Small shared footer for the library and the import screen.
+## The update line comes from UpdateFeed: a small JSON file on a server that can be edited
+## without shipping a new build. There is no second updater.
 var _version := Label.new()
-var _status := Label.new()
+var _status := Button.new()
 var _github := LinkButton.new()
 var _kofi := Button.new()
 var _licenses := LinkButton.new()
-var _row := HBoxContainer.new()
+var _row := Control.new()
 var _dialog := ConfirmationDialog.new()
-var _repo_dialog := ConfirmationDialog.new()
-var _repo_input := LineEdit.new()
-var _repo_error := Label.new()
 var _review := VBoxContainer.new()
-var _scroll := ScrollContainer.new()
-var _notes := RichTextLabel.new()
 var _update_message := Label.new()
-var _change_history := LinkButton.new()
-var _reviewed_release := ""
-const HISTORY_LABELS := {
-	"a": "سجل التغييرات",
-	"s": "Historial de cambios", "e": "Changelog", "g": "Änderungsverlauf",
-	"f": "Historique des modifications", "i": "Cronologia delle modifiche", "j": "変更履歴",
-}
+var _noticed_version := ""
+var _notices_dialog: AcceptDialog = null
+## El boton y la linea comparten aviso: se marca cuando el jugador pidio comprobar.
+var _wanted_dialog := false
+## Las pantallas con la fila de botones de la esquina (selector) suben el pie lo justo para
+## que la linea de licencias no quede debajo del boton de actualizaciones.
+var bottom_offset := 0.0
+## Banda que ocupa el pie desde el borde inferior: la fila de enlaces arriba y el hueco de los
+## botones de la esquina debajo. El launcher apila su pila inferior contra este numero, asi que el
+## alto se declara aqui una vez y la otra pantalla lo lee; no se copia la constante.
+const BAND_HEIGHT := 50.0
+const LINK_GAP := 26.0        # separacion horizontal entre enlaces
+const LINK_ROW_H := 20.0      # alto de una fila de enlaces
+const LINK_ROW_GAP := 4.0     # separacion entre las dos filas, cuando hay dos
+
+
+## Alto de la banda del pie: una fila de enlaces, o dos cuando a lo ancho no caben. Se calcula
+## desde el ancho actual en vez de guardarse, para que la pila que se apila contra esta banda no
+## dependa del orden en que corran los dos _layout (el del pie y el del launcher).
+func band_height(width: float = 0.0) -> float:
+	# El ancho lo pasa quien esta apilando contra esta banda: el launcher lo tiene antes de que
+	# este Control entre en el arbol, y preguntar por el viewport ahi imprime un ERROR del motor
+	# (get_viewport_rect fuera del arbol) que el build de Android rechaza. Fuera del arbol y sin
+	# ancho se reserva la banda alta, que es la decision segura para la pila.
+	var ancho: float = width
+	if ancho <= 0.0 and is_inside_tree():
+		ancho = get_viewport_rect().size.x
+	if ancho <= 0.0:
+		ancho = size.x
+	return BAND_HEIGHT + (LINK_ROW_H + LINK_ROW_GAP if _two_link_rows(ancho) else 0.0)
+
+
+## Los enlaces que se ven ahora mismo, en el orden en que se leen.
+func _link_controls() -> Array[Control]:
+	var out: Array[Control] = []
+	for c: Control in [_version, _github, _licenses]:
+		if c.visible:
+			out.append(c)
+	return out
+
+
+## Si los enlaces no caben en UNA fila con ese ancho de pantalla. Los tres juntos miden unos
+## 640 px: en un telefono de 360 el primero quedaba cortado por la izquierda y "Licencias" fuera
+## por la derecha, o sea que la fila desbordaba en las dos direcciones a la vez.
+func _two_link_rows(screen_w: float) -> bool:
+	var links := _link_controls()
+	if links.size() < 2:
+		return false
+	var total := LINK_GAP * float(links.size() - 1)
+	for c: Control in links:
+		total += c.get_combined_minimum_size().x
+	return total > maxf(screen_w - 24.0, 120.0)
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 
 
 const TELEGRAM_URL := "https://t.me/games2creator"
 const KOFI_URL := "https://ko-fi.com/abdo_310"
+const Notices = preload("res://scenes/launcher/third_party_notices.gd")
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.add_theme_constant_override("separation", 18)
+	_row.add_theme_constant_override("separation", 26)
 	_version.hide()
 	_row.add_child(_version)
 	_row.add_child(_github)
@@ -41,77 +84,39 @@ func _ready() -> void:
 	add_child(_status)
 	add_child(_dialog)
 	DialogTheme.apply(_dialog)
-	_setup_repo_dialog()
 	for control in [_version, _status, _github, _kofi, _licenses]:
 		control.add_theme_font_override("font", Assets.ui_font(700))
 		control.add_theme_font_size_override("font_size", 13)
 		control.add_theme_color_override("font_color", Color(0.76, 0.86, 0.96))
 	_github.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	_style_kofi()
+	_style_status()
 	_github.pressed.connect(_on_github_pressed)
 	_kofi.pressed.connect(_on_kofi_pressed)
 	_licenses.pressed.connect(_open_licenses)
+	_status.pressed.connect(_on_status_pressed)
 	_setup_review()
-	_dialog.confirmed.connect(_confirm)
-	_dialog.canceled.connect(func() -> void:
-		_reviewed_release = ""
-		Updates.cancel())
-	Updates.changed.connect(refresh)
+	_dialog.confirmed.connect(_open_download)
+	_dialog.canceled.connect(refresh)
+	UpdateFeed.changed.connect(refresh)
+	UpdateFeed.changed.connect(_after_check)
 	get_viewport().size_changed.connect(_layout)
 	refresh()
-	Updates.check_once()
+	UpdateFeed.check_once()
 
 
-func _setup_repo_dialog() -> void:
-	add_child(_repo_dialog)
-	DialogTheme.apply(_repo_dialog)
-	_repo_dialog.dialog_hide_on_ok = false
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	var hint_lbl := Label.new()
-	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint_lbl.custom_minimum_size = Vector2(400, 0)
-	hint_lbl.text = _tr(
-		"أدخل رابط مستودعك على GitHub (مثال: https://github.com/username/repo):",
-		"Introduce la URL de tu repositorio de GitHub (ej: https://github.com/usuario/repo):",
-		"Enter your GitHub repository URL (e.g. https://github.com/username/repo):"
-	)
-	box.add_child(hint_lbl)
-	_repo_input.placeholder_text = "https://github.com/username/repo"
-	_repo_input.custom_minimum_size = Vector2(400, 38)
-	_repo_input.add_theme_font_override("font", Assets.ui_font())
-	box.add_child(_repo_input)
-	_repo_error.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
-	_repo_error.hide()
-	box.add_child(_repo_error)
-	_repo_dialog.add_child(box)
-	_repo_dialog.confirmed.connect(_save_repo_dialog)
-
-
-func open_repo_editor() -> void:
-	_repo_dialog.title = _tr("رابط مستودع GitHub", "Repositorio de GitHub", "GitHub Repository")
-	_repo_dialog.get_ok_button().text = _tr("حفظ", "Guardar", "Save")
-	_repo_dialog.get_cancel_button().text = _tr("إلغاء", "Cancelar", "Cancel")
-	_repo_input.text = Updates.repository_url()
-	_repo_error.hide()
-	_repo_dialog.popup_centered(Vector2i(460, 210))
-	_repo_input.grab_focus()
-
-
-func _save_repo_dialog() -> void:
-	var raw := _repo_input.text.strip_edges()
-	if not Updates.set_repository_url(raw):
-		_repo_error.text = _tr(
-			"الرابط غير صالح. استخدم https://github.com/user/repo",
-			"URL no válida. Usa https://github.com/usuario/repo",
-			"Invalid URL. Use https://github.com/user/repo"
-		)
-		_repo_error.show()
-		return
-	_repo_dialog.hide()
-	refresh()
-	if Updates.repository_url() != "":
-		Updates.check()
+func _style_status() -> void:
+	# The update line: a flat button, so it reads as a line of text but can be tapped.
+	_status.flat = true
+	_status.focus_mode = Control.FOCUS_NONE
+	_status.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_status.add_theme_font_size_override("font_size", 14)
+	_status.custom_minimum_size = Vector2(0, 38)
+	_status.clip_text = false
+	_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	_status.add_theme_color_override("font_hover_color", Color.WHITE)
+	_status.add_theme_color_override("font_pressed_color", Color.WHITE)
+	_status.hide()
 
 
 func _style_kofi() -> void:
@@ -151,42 +156,37 @@ func _tr(ar: String, es: String, en: String) -> String:
 	return es if Assets.lang == "s" else en
 
 
-func _releases_url() -> String:
-	var repo := Updates.repository_url()
-	return (repo + "/releases") if repo != "" else TELEGRAM_URL
-
-
+## The line the player reads. Every state has text: an empty string was the old defect.
 func hint() -> String:
-	if Updates.repository_url() == "":
-		return ""
-	match Updates.state:
-		"validating", "checking": return _tr("جارٍ البحث عن تحديثات…", "Buscando actualizaciones…", "Checking for updates…")
-		"available": return _tr("متاح %s · اضغط للتحديث", "Disponible %s · Pulsa actualizar", "%s available · Press update") % Updates.available
-		"current": return ""
-		"downloading": return _tr("جارٍ التنزيل والتحقق…", "Descargando y verificando…", "Downloading and verifying…")
-		"installing": return _tr("جارٍ التحديث…", "Actualizando…", "Installing update…")
-		"ready": return _tr("تم تنزيل التحديث · اضغط للتثبيت", "Actualización descargada · Pulsa actualizar para instalar", "Update downloaded · Press update to install")
-		"opened": return _tr("أكّد التثبيت في أندرويد", "Confirma la instalación en Android", "Confirm installation in Android")
-		"manual": return _tr("تحديث بتوقيع مختلف: راجع التفاصيل", "Actualización con otra firma: consulta el aviso", "Different signing key: see details")
-		"error": return _tr("تعذر التحقق أو إكمال التحديث", "No se pudo comprobar o completar la actualización", "Could not check or complete the update")
+	match UpdateFeed.state:
+		"checking": return _tr("جارٍ التحقق من التحديثات…", "Buscando actualizaciones…", "Checking for updates…")
+		"available": return _tr("يتوفر تحديث جديد · انقر للتحديث", "Hay una actualización nueva · Pulsa para actualizar", "A new update is available · Press to update")
+		"current": return _tr("أنت على أحدث نسخة", "Estás en la última versión", "You are on the latest version")
+		"error": return _tr("تعذر التحقق من التحديث · انقر للمحاولة", "No se pudo comprobar la actualización · Pulsa para reintentar", "Could not check for updates · Press to retry")
 	return ""
 
 
 func refresh() -> void:
-	_version.text = ""
-	_version.hide()
-	_github.text = _tr("📢 قناة التليجرام · t.me/games2creator ↗", "📢 Canal de Telegram · t.me/games2creator ↗", "📢 Telegram Channel · t.me/games2creator ↗")
-	_kofi.text = "ادعم المطور"
+	_version.text = BuildInfo.display()
+	_version.show()
+	_version.tooltip_text = _version.text
+	_github.text = _tr("📢 قناة التليجرام · t.me/games2creator ↖", "📢 Canal de Telegram · t.me/games2creator ↗", "📢 Telegram Channel · t.me/games2creator ↗")
+	_kofi.text = _tr("ادعم المطور", "Apoya al desarrollador", "Support the developer")
 	_licenses.text = _tr("التراخيص", "Licencias", "Licenses")
 	_github.tooltip_text = TELEGRAM_URL
 	_kofi.tooltip_text = KOFI_URL
 	_licenses.tooltip_text = Tips.text("licenses", Assets.lang)
 	_status.text = hint()
 	_status.visible = _status.text != ""
-	_status.tooltip_text = Updates.detail
-	if _reviewed_release != "" and (Updates.state != "available" or Updates.available != _reviewed_release):
-		_reviewed_release = ""
-		_dialog.hide()
+	_status.disabled = UpdateFeed.state == "checking"
+	_status.tooltip_text = UpdateFeed.detail
+	_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT if UpdateFeed.state == "available" else Color(0.76, 0.86, 0.96))
+	# The notice shows once per launch, and only when the feed really reported a newer build.
+	if UpdateFeed.state == "available":
+		var version := UpdateFeed.available_version()
+		if _noticed_version != version:
+			_noticed_version = version
+			_show_notice.call_deferred()
 	_layout.call_deferred()
 
 
@@ -194,136 +194,218 @@ func _layout() -> void:
 	if not is_inside_tree():
 		return
 	var screen := get_viewport_rect().size
-	_row.size = _row.get_combined_minimum_size()
-	_row.position = Vector2((screen.x - _row.size.x) / 2.0, screen.y - 50)
+	var foot := screen.y - bottom_offset
+	# Los enlaces, en una fila o en dos, centrados y sin salirse nunca de la pantalla. El mas ancho
+	# se queda solo arriba y el resto va debajo, asi que ninguna fila pasa del ancho disponible.
+	var links := _link_controls()
+	var rows: Array[Array] = []
+	if _two_link_rows(screen.x) and links.size() >= 2:
+		var widest: Control = links[0]
+		for c: Control in links:
+			if c.get_combined_minimum_size().x > widest.get_combined_minimum_size().x:
+				widest = c
+		var rest: Array[Control] = []
+		for c: Control in links:
+			if c != widest:
+				rest.append(c)
+		rows.append([widest])
+		if not rest.is_empty():
+			rows.append(rest)
+	elif not links.is_empty():
+		rows.append(links)
+	# Las filas se colocan DENTRO de _row (que ya esta en foot - banda): sumarle otra vez la banda
+	# las mandaba al doble de su altura.
+	var row_y := 0.0
+	var rows_h := 0.0
+	for row: Array in rows:
+		var total_w := LINK_GAP * float(row.size() - 1)
+		for c: Control in row:
+			total_w += c.get_combined_minimum_size().x
+		var lx: float = roundf((screen.x - total_w) * 0.5)
+		for c: Control in row:
+			var w: float = c.get_combined_minimum_size().x
+			c.size = Vector2(w, LINK_ROW_H)
+			c.position = Vector2(lx, roundf(row_y))
+			lx += w + LINK_GAP
+		row_y += LINK_ROW_H + LINK_ROW_GAP
+		rows_h += LINK_ROW_H + LINK_ROW_GAP
+	_row.position = Vector2(0.0, foot - band_height())
+	_row.size = Vector2(screen.x, maxf(rows_h - LINK_ROW_GAP, LINK_ROW_H))
 	# Far-left, vertically centered side tab. The rotated shape stays in the edge margin,
 	# so it does not cover the game logos even on narrow phone screens.
-	var kofi_long := clampf(screen.x * 0.25, 112.0, 136.0)
+	# La pestana se mide por su etiqueta: con una longitud fija el texto se cortaba a
+	# media palabra ("Support the de" en ingles) y no cabia en los idiomas largos.
 	var kofi_thin := 30.0
+	var kofi_font := _kofi.get_theme_font("font")
+	var kofi_fs := _kofi.get_theme_font_size("font_size")
+	var kofi_need := 0.0
+	# Si el tema no diera fuente o tamano, se queda la longitud de siempre.
+	if kofi_font != null and kofi_fs > 0:
+		kofi_need = kofi_font.get_string_size(_kofi.text, HORIZONTAL_ALIGNMENT_LEFT, -1, kofi_fs).x + 20.0
+	var kofi_min := clampf(screen.x * 0.25, 112.0, 136.0)
+	var kofi_long := clampf(maxf(kofi_need, kofi_min), kofi_min, maxf(kofi_min, screen.y - 24.0))
 	_kofi.size = Vector2(kofi_long, kofi_thin)
 	_kofi.pivot_offset = _kofi.size * 0.5
 	_kofi.rotation = -PI * 0.5
 	_kofi.position = Vector2(kofi_thin * 0.5, screen.y * 0.5) - _kofi.pivot_offset
-	_status.size = _status.get_minimum_size()
-	_status.position = Vector2((screen.x - _status.size.x) / 2.0, screen.y - 28)
+	_status.size = _status.get_combined_minimum_size()
+	if bottom_offset > 0.0:
+		# Con la fila de botones de la esquina: la linea de estado pasa debajo de los enlaces
+		# y a la izquierda, para no quedar bajo el boton grande ni bajo el de actualizaciones.
+		_status.position = Vector2(140.0, _row.position.y + _row.size.y + 4.0)
+	else:
+		_status.position = Vector2((screen.x - _status.size.x) / 2.0, foot - 84)
 
 
+func _on_status_pressed() -> void:
+	if UpdateFeed.state == "available":
+		_show_notice()
+		return
+	if UpdateFeed.state != "checking":
+		UpdateFeed.check()
+
+
+## The corner medallion and the footer line both land here.
 func open_update() -> void:
-	var rel_url := _releases_url()
-	if rel_url == "":
-		open_repo_editor()
+	if UpdateFeed.state == "available":
+		_show_notice()
 		return
-	if not Updates.supported():
-		OS.shell_open(rel_url)
+	if UpdateFeed.state == "checking":
 		return
-	if Paths.android_platform() and Updates.state in ["ready", "opened"]:
-		Updates.download()
+	# El jugador pidio comprobar: pase lo que pase se le dice el resultado en un aviso,
+	# no solo en la linea del pie.
+	_wanted_dialog = true
+	UpdateFeed.check()
+	_after_check()
+
+
+## Muestra el aviso que corresponde al estado en cuanto la comprobacion termina.
+func _after_check() -> void:
+	if not _wanted_dialog or UpdateFeed.state == "checking":
 		return
-	if Updates.state != "available":
-		Updates.check()
-		return
-	_show_release()
+	_wanted_dialog = false
+	match UpdateFeed.state:
+		"available": _show_notice()
+		"current": _show_current()
+		_: _show_failure()
+
+
+## Aviso cuando la comprobacion confirma que esta es la ultima version publicada.
+func _show_current() -> void:
+	_dialog.title = _tr("أنت على أحدث نسخة", "Estás en la última versión", "You are on the latest version")
+	_dialog.dialog_text = ""
+	_dialog.get_ok_button().text = _tr("حسناً", "Vale", "OK")
+	_dialog.get_cancel_button().hide()
+	_update_message.text = _tr("نسختك الحالية \u200e%s\u200e، وهي الأحدث المنشورة.", "Tu versión actual es %s y es la última publicada.",
+			"Your current version %s is the latest published one.") % UpdateFeed.current_version
+	_dialog.popup_centered(Vector2i(560, 200))
+	_dialog.size = Vector2i(560, 200)
+
+
+## Aviso cuando la comprobacion falla: sin red o con un feed que no responde.
+func _show_failure() -> void:
+	_dialog.title = _tr("تعذر التحقق من التحديث", "No se pudo comprobar la actualización", "Could not check for updates")
+	_dialog.dialog_text = ""
+	_dialog.get_ok_button().text = _tr("حسناً", "Vale", "OK")
+	_dialog.get_cancel_button().hide()
+	_update_message.text = _tr("لم يصل التطبيق إلى خادم التحديثات. اضغط زر التحقق مرة أخرى للمحاولة من جديد.",
+			"La aplicación no pudo llegar al servidor de actualizaciones. Pulsa otra vez el botón de comprobar para reintentar.",
+			"The app could not reach the update server. Press the check button again to retry.")
+	_dialog.popup_centered(Vector2i(560, 200))
+	_dialog.size = Vector2i(560, 200)
+
+
+var _body_scroll: ScrollContainer = null
 
 
 func _setup_review() -> void:
 	_dialog.wrap_controls = false
 	_dialog.dialog_autowrap = true
-	_dialog.dialog_hide_on_ok = false
+	_dialog.dialog_hide_on_ok = true
 	_dialog.add_child(_review)
-	_review.add_theme_constant_override("separation", 14)
-	_review.hide()
-	_review.add_child(_scroll)
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.add_child(_notes)
-	_notes.fit_content = true
-	_notes.scroll_active = false
-	_notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_notes.add_theme_color_override("default_color", DialogTheme.GOLD_LIGHT)
-	_notes.add_theme_constant_override("line_separation", 5)
-	_change_history.uri = _releases_url()
-	_change_history.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_change_history.custom_minimum_size.y = 32
-	_change_history.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
-	_review.add_child(_change_history)
-	_review.add_child(_update_message)
+	_review.add_theme_constant_override("separation", 10)
+	# El cuerpo va dentro de un scroll: las notas pueden ser mas largas que cualquier alto que
+	# quepa en pantalla, y sin scroll el texto se sale por debajo y la fila de botones lo tapa.
+	_body_scroll = ScrollContainer.new()
+	_body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_body_scroll.custom_minimum_size = Vector2(500, 0)
+	_body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_review.add_child(_body_scroll)
+	_body_scroll.add_child(_update_message)
+	_update_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_message.custom_minimum_size = Vector2(492, 0)
 
 
-func _show_release() -> void:
-	_reviewed_release = Updates.available
-	_change_history.uri = _releases_url()
-	_change_history.text = HISTORY_LABELS.get(Assets.lang, HISTORY_LABELS["e"])
-	_dialog.title = _tr("التحديث إلى %s", "Actualizar a %s", "Update to %s") % _reviewed_release
+## Alto del aviso: se medía 220 fijo y el cuerpo arabe envuelve a cinco lineas, asi que la fila de
+## botones se dibujaba encima del texto. Se mide el texto envuelto al ancho real y el alto sale de
+## ahi; el suelo es el de antes y el techo el de la pantalla.
+func _notice_height(width: int, floor_h: int) -> int:
+	var font := _update_message.get_theme_font("font")
+	var fs := _update_message.get_theme_font_size("font_size")
+	var body := 0.0
+	if font != null:
+		var align := HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+		body = font.get_multiline_string_size(_update_message.text, align, float(width - 60), fs).y
+	var h := int(ceil(body)) + 150
+	return clampi(maxi(floor_h, h), floor_h, 560)
+
+
+func _show_notice() -> void:
+	if UpdateFeed.state != "available":
+		return
+	var version := UpdateFeed.available_version()
+	_dialog.title = _tr("يتوفر تحديث جديد", "Hay una actualización nueva", "A new update is available")
 	_dialog.dialog_text = ""
-	_dialog.get_ok_button().text = _tr("تحديث", "Actualizar", "Update")
-	_dialog.get_ok_button().show()
-	_dialog.get_cancel_button().text = _tr("إلغاء", "Cancelar", "Cancel")
-	_update_message.text = _tr("سيطلب منك أندرويد تأكيد التثبيت.", "Android te pedirá confirmar la instalación.", "Android will ask you to confirm installation.") if Paths.android_platform() else (
-		_tr("سيتم إعادة تشغيل اللعبة لتثبيت التحديث.", "El juego se reiniciará al instalar la actualización.", "The game will restart to install the update."))
-	var notes: String = Updates.release_notes
-	_fill_notes(notes if not notes.is_empty() else _tr("لم ينشر GitHub ملاحظات لهذا الإصدار.", "GitHub no publicó notas para esta versión.", "GitHub did not publish notes for this release."))
-	_review.show()
-	_dialog.popup_centered_clamped(Vector2i(680, 460), 0.80)
-	_scroll.scroll_vertical = 0
+	_dialog.get_ok_button().text = _tr("تحديث الآن", "Actualizar ahora", "Update now")
+	_dialog.get_cancel_button().text = _tr("لاحقاً", "Más tarde", "Later")
+	_dialog.get_cancel_button().show()
+	_update_message.text = _tr("سيُفتح رابط تنزيل الإصدار \u200e%s\u200e في المتصفح.", "Se abrirá el enlace de descarga de la versión %s en el navegador.", "The download link for version %s will open in your browser.") % version
+	var notes := UpdateFeed.notes().replace("# ", "").replace("- ", "• ")
+	if notes.is_empty():
+		notes = _tr("الإصدار \u200e%s\u200e جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version
+	_update_message.text = "%s\n\n%s" % [_tr("الإصدار \u200e%s\u200e جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version, notes]
+	var notice_h := _notice_height(560, 220)
+	_dialog.popup_centered(Vector2i(560, notice_h))
+	_dialog.size = Vector2i(560, notice_h)
 
 
-func _fill_notes(notes: String) -> void:
-	_notes.clear()
-	var bold := RegEx.create_from_string("\\*\\*([^*]+)\\*\\*")
-	for line: String in notes.replace("\r\n", "\n").split("\n"):
-		var heading := line.begins_with("#") and line.lstrip("#").begins_with(" ")
-		if heading:
-			line = line.lstrip("#").strip_edges()
-			_notes.push_color(DialogTheme.GOLD)
-			_notes.push_bold()
-		elif line.begins_with("- ") or line.begins_with("* "):
-			line = "• " + line.substr(2)
-		var end := 0
-		for span in bold.search_all(line):
-			_notes.add_text(line.substr(end, span.get_start() - end))
-			_notes.push_bold()
-			_notes.add_text(span.get_string(1))
-			_notes.pop()
-			end = span.get_end()
-		_notes.add_text(line.substr(end) + "\n")
-		if heading:
-			_notes.pop()
-			_notes.pop()
-
-
-func _confirm() -> void:
-	if _reviewed_release.is_empty() or Updates.state != "available" or Updates.available != _reviewed_release:
+func _open_download() -> void:
+	# Solo el aviso de "hay actualizacion" abre el enlace; los otros avisos solo informan.
+	if UpdateFeed.state != "available":
+		refresh()
 		return
-	_reviewed_release = ""
-	Updates.download()
-	if Updates.state != "downloading":
-		_dialog.hide()
-		return
-	_review.hide()
-	_dialog.get_ok_button().hide()
-	_dialog.dialog_text = hint()
-	var previous_size := _dialog.size
-	_dialog.size = Vector2i(490, 132)
-	_dialog.position += (previous_size - _dialog.size) / 2
-	_dialog.get_cancel_button().grab_focus()
-
-
-func _process(_delta: float) -> void:
-	if Updates.state == "downloading":
-		var mb: float = Updates._http.get_downloaded_bytes() / 1048576.0
-		var fraction: float = Updates.progress()
-		_dialog.dialog_text = hint() + (" (%d %%, %.1f MB)" % [roundi(fraction * 100.0), mb] if fraction >= 0.0 else " (%.1f MB)" % mb)
-	elif _dialog.visible and not _dialog.get_ok_button().visible:
-		_dialog.hide()
+	UpdateFeed.open_download()
+	refresh()
 
 
 func _open_licenses() -> void:
-	var directory := "" if Paths.android_platform() else BundledTools.prepare(true)
-	var repo := Updates.repository_url()
-	if directory != "":
-		OS.shell_open(directory)
-	elif repo != "":
-		OS.shell_open(repo + "/blob/main/THIRD_PARTY_NOTICES.md")
-	else:
-		OS.shell_open(TELEGRAM_URL)
+	_show_notices()
+
+
+## Las licencias viajan dentro del paquete y se leen aqui: sin navegador, sin red y sin una
+## direccion del repositorio que pueda cambiar bajo los pies del jugador.
+func _show_notices() -> void:
+	if _notices_dialog == null:
+		_notices_dialog = AcceptDialog.new()
+		_notices_dialog.title = _tr("التراخيص", "Licencias", "Licenses")
+		_notices_dialog.ok_button_text = _tr("حسناً", "Vale", "OK")
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(560, 340)
+		var body := Label.new()
+		body.text = _notices_text()
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_theme_font_size_override("font_size", 13)
+		body.custom_minimum_size = Vector2(534, 0)
+		scroll.add_child(body)
+		_notices_dialog.add_child(scroll)
+		DialogTheme.apply(_notices_dialog)
+		add_child(_notices_dialog)
+	_notices_dialog.popup_centered(Vector2i(600, 430))
+
+
+func _notices_text() -> String:
+	var text: String = Notices.TEXT.strip_edges()
+	if text != "":
+		return text
+	return _tr("تعذر فتح ملف التراخيص.", "No se pudo abrir el archivo de licencias.", "The notices file could not be opened.")

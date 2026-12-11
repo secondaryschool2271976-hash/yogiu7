@@ -1,0 +1,170 @@
+{
+ "scenarios": [
+  {
+   "name": "3703 Knuckle Sword clause 2, one direction: the target takes this card's Level (1) and the Xyz-only attack lock is ON",
+   "note": "Clause: \"If this card is Normal or Special Summoned: You can target 1 other Warrior monster you control with a Level; the Level of that monster or this card becomes the Level of the other, also you cannot declare an attack for the rest of this turn, except with Xyz Monsters.\" 3638 Heroic Challenger - Double Lance is the only other Warrior on the board, so the target pick auto-resolves. p0.level.1 reads 1 (Knuckle Sword is Level 1, so the target took its Level) and p0.canatk.1/p0.canatk.0 read CustomCardEffects.can_attack, the gate the attack flow calls. NOTE the reading of the exception in this tree: there is no Xyz Summon and no Xyz location, so no Xyz Monster can exist and the honest effect of the clause is that nothing may attack this turn. DISPLAY MODE: xvfb (X11); the summon trigger opens a yes/no dialog and the step DECLARES both answers: [1] for the summon prompt and [1] for the direction prompt.",
+   "field": [
+    [
+     {
+      "card": 3703,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3638,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3703,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3703,
+      "how": "normal",
+      "answers": [
+       1,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.level.1": 1,
+    "p0.canatk.1": false,
+    "p0.canatk.0": false
+   }
+  },
+  {
+   "name": "CONTROL 3703: the same summon with the effect DECLINED -> Level untouched and both monsters may still attack",
+   "note": "Same board and same summon, answer [0]. The lock lives inside the optional effect, so declining must leave the turn's attacks alone: 3638 stays Level 4 and both can_attack reads are true. Without this cell a handler that set the lock on the summon itself would pass the positive cell and be wrong.",
+   "field": [
+    [
+     {
+      "card": 3703,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3638,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3703,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3703,
+      "how": "normal",
+      "answers": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.level.1": 4,
+    "p0.canatk.1": true,
+    "p0.canatk.0": true
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 3703 turn scope: the same lock set for another turn does not block this one",
+   "note": "The restriction is 'for the rest of this turn', so can_attack compares the flag against the current turn number instead of asking whether the flag exists. This cell plants the SAME key with the value 0 while the duel is on turn 1 and asks the same gate: the answer must be true. The positive cell plants it at the current turn through the card itself and reads false, so the pair shows the comparison is the turn and not the key's presence. An earlier attempt to do this by advancing the turn with a scenario-level turn_no was wrong: turn_no is a p16_steps key, not a scenario key, so the run stayed on turn 1 and read false - measured, not assumed. DISPLAY MODE: xvfb (X11), no prompt.",
+   "field": [
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "set_pflags": [
+    {
+     "only_xyz_attack_turn": 0
+    },
+    {}
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe",
+    "expect_can": true
+   }
+  },
+  {
+   "name": "3703 Knuckle Sword clause 2, OTHER direction: the card takes the target's Level (4) and the lock is still on",
+   "note": "Same summon and the same target, but the player picks the other direction: the first prompt (target takes this card's Level) is answered NO and the second (this card takes the target's Level) YES. Read off the board: p0.level.0 is 4 - Knuckle Sword took Double Lance's Level - and p0.level.1 stays 4, where the first cell leaves it at 1. Both cells assert can_attack false for both monsters, so the lock follows using the effect and not the direction. DISPLAY MODE: xvfb (X11). Three prompts are DECLARED on the step: [1] the summon effect, [0] the first direction (target takes this card's Level), [1] the second direction.",
+   "field": [
+    [
+     {
+      "card": 3703,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3638,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3703,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3703,
+      "how": "normal",
+      "answers": [
+       1,
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.level.0": 4,
+    "p0.level.1": 4,
+    "p0.canatk.1": false,
+    "p0.canatk.0": false
+   }
+  }
+ ]
+}

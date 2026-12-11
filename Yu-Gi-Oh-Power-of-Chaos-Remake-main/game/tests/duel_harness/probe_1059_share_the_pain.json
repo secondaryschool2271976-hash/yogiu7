@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "name": "BOARD 1059 probe: the setup board the record cell above runs against (this claim exists so the file does not trip NOTHING ASSERTED; the subject of the file is the record cell, not this one)",
+   "hand": [
+    [
+     1059
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "hold"
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p1.field.0": 2561,
+    "p0.hand.has:1059": true
+   },
+   "note": "A board claim, not a card claim: it says the deal produced the board the record cell measures, which is all that is left to assert while 1059 has no implementation."
+  },
+  {
+   "name": "NATIVE ACTIVATE 1059 Share the Pain: Tribute 1 monster you control, and your opponent Tributes 1 of theirs. Two tributes, so two zone picks. No pile claim - see the note.",
+   "hand": [
+    [
+     1059
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 1059,
+    "loc": "hand",
+    "dlg_answer": 1,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 0
+     }
+    ],
+    "frames": 600,
+    "expect_offered": true
+   },
+   "note": "THE CARD: 1059, password 56830749, English name \"Share the Pain\" (game/translations/spanish-card-catalog.json, /cards/1059, cid 4889). Printed text, from the two translations this tree carries: ES \"Sacrifica 1 monstruo que controles. Tu adversario debe elegir 1 monstruo que controle y Sacrificarlo.\"; AR \"ضحّ بوحش واحد من ملعبك، وعلى خصمك أن يضحي بوحش واحد من ملعبه.\" There is no English text for it | RECORDED, NOT JUDGED: the claims this cell used to carry (two tributes, one from each side, both monsters to the GY) were removed when it became record_only, because PF28 refuses a cell that is both judged and record-only. The claim cannot be measured on this tree at all - see record_reason.",
+   "record_only": true,
+   "record_reason": "1059 Share the Pain has no implementation in the engine on this tree: no reference to 1059 or its password 56830749 anywhere under game/duel/. Measured twice at 6053f299, display X11: act kind 'activate' from hand leaves the board untouched (act 4ms, p0.field.0 2555, p1.field.0 2561, no GY entry), and st_native with step op hand_activate leaves it untouched too (305 idle frames, same board). The cell's own claim - two tributes, one from each side - cannot be measured until the card exists. Kept as a record so the gap stays visible; the act kind is a real one ('activate') only because 'native_activate' was never an act kind at all and PF13 refused the cell for it. The single guard this cell carries is the engine refusing the act itself: \"act REFUSED (can_activate=false)\", which is the same finding as the missing implementation seen from the other side. expect_guards=1 declares that one known guard; it is an allowance, not a claim."
+  }
+ ]
+}

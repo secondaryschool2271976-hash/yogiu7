@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "prompt_pick": "Armed Dragon LV3",
+   "deck_top": [
+    [
+     2610
+    ],
+    []
+   ],
+   "expect_can": true,
+   "name": "2680 Wedju joey: a Millennium SPELL in the deck must NOT be placed - only a Millennium monster may", "lang": "e",
+   "note": "Printed text: place 1 Millennium MONSTER from your Deck. MILLENNIUM_IDS also holds spells 2608 and 2610 and 2680 itself, so before the fix the spell came out of the deck into zone 6. After the fix zone 6 stays empty and 2610 stays in the deck. The hand placement and the field spell are unaffected.",
+   "expect": {
+    "p0.field.5": 2510,
+    "p0.field.6": 0,
+    "p0.field.10": 2680,
+    "p0.hand.has:2510": false,
+    "p0.deck.has:2610": true
+   }
+  },
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "prompt_pick": "Armed Dragon LV3",
+   "deck_top": [
+    [
+     2610
+    ],
+    []
+   ],
+   "expect_can": true,
+   "name": "CONTROL 2680 deck holds 2610: the spell is placed from the deck (must fail once the restriction is applied)", "lang": "e",
+   "note": "expect_fail. This control passes only while the monster restriction is NOT applied, so before the fix it reports CONTROL BROKEN and after the fix it reports control-ok. It is the control that proves the fix is actually in force.",
+   "expect": {
+    "p0.field.6": 2610
+   },
+   "expect_fail": true
+  }
+ ]
+}

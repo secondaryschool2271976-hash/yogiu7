@@ -1,0 +1,154 @@
+{
+ "scenarios": [
+  {
+   "name": "A: 81 (2400) attacks 2556 (800) by input - the defender is destroyed; is it in P1's GY?",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6400,
+    "p1.grave.has:2556": true
+   }
+  },
+  {
+   "name": "B: 3213 (2600) attacks 2556 (800) by input - the same defender, a different attacker",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6200,
+    "p1.grave.has:2556": true
+   }
+  },
+  {
+   "name": "C: 3136 (800) attacks 81 (2400) by input - the ATTACKER is destroyed; is it in P0's GY?",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6400,
+    "p0.grave.has:3136": true
+   }
+  }
+ ]
+}

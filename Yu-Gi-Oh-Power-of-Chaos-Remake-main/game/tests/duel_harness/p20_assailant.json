@@ -1,0 +1,216 @@
+{
+ "scenarios": [
+  {
+   "name": "2822 Assailant: the player picks Gaia The Fierce Knight -> only Gaia changes position", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "prompt_pick": "Gaia The Fierce Knight",
+   "expect_prompt_options": [
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2822,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": true,
+    "p1.field.1": 21
+   },
+   "note": "Necrovalley (2846) is placed at zone 10 (LOC 10) - it was in zone 5, a monster zone, where a field spell never lands, so 2822's handler (gated on is_necrovalley_active) could never fire and these cells measured a picker that could never open. The prompt options are the ones the engine actually offers."
+  },
+  {
+   "name": "2822 Assailant: the player picks Summoned Skull -> only Summoned Skull changes position", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "prompt_pick": "Summoned Skull",
+   "expect_prompt_options": [
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2822,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.atkpos.1": false,
+    "p1.atkpos.0": true,
+    "p1.field.0": 37
+   },
+   "note": "Necrovalley (2846) is placed at zone 10 (LOC 10) - it was in zone 5, a monster zone, where a field spell never lands, so 2822's handler (gated on is_necrovalley_active) could never fire and these cells measured a picker that could never open. The prompt options are the ones the engine actually offers."
+  },
+  {
+   "name": "FALSE CONTROL 2822: the Gaia pick with the flipped position NOT expected", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "prompt_pick": "Gaia The Fierce Knight",
+   "expect_prompt_options": [
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2822,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.atkpos.0": true
+   },
+   "expect_fail": true,
+   "note": "Necrovalley (2846) is placed at zone 10 (LOC 10) - it was in zone 5, a monster zone, where a field spell never lands, so 2822's handler (gated on is_necrovalley_active) could never fire and these cells measured a picker that could never open. The prompt options are the ones the engine actually offers."
+  }
+ ]
+}

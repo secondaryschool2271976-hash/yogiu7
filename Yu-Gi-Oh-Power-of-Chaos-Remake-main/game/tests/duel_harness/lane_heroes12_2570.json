@@ -1,0 +1,17 @@
+{"scenarios":[
+ {"name":"2570 Elemental HERO Wildheart is not destroyed by a Trap-sourced effect, while a plain Elemental HERO is (pair across two cells)",
+  "note":"Printed text: 'Unaffected by Trap effects.' The gate is CustomDuelOps.wildheart_trap_immune (custom_duel_ops.gd:6644), which answers only while state.effect_source == 'trap' - so a bare destroy call would measure nothing. Act kind prot sets effect_source from act.src and then calls destroy_zone on (tp,tz), printing 'PROT destroy src=trap ... -> destroyed=false'. The claim is deliberately 'nothing changed', so it is declared allow_static_expect; its meaning is the PAIR with the control cell beside it, which reads destroyed=true on the same act with a non-Wildheart HERO in the zone (the same construction the 2645 no-bonus control uses).",
+  "field":[[{"card":2570,"zone":0,"c":0}],[]],
+  "hand":[[],[]],
+  "act":{"kind":"prot","p":0,"tp":0,"tz":0,"src":"trap"},
+  "allow_static_expect":true,
+  "expect":{"p0.field.0":2570,"p0.grave.has:2570":false}
+ },
+ {"name":"CONTROL 2570: 2555 Avian in the same zone is destroyed by the same Trap-sourced effect",
+  "note":"Same act, same src, a card that does not print the immunity. It must die, or the cell above is measuring the act and not the card.",
+  "field":[[{"card":2555,"zone":0,"c":0}],[]],
+  "hand":[[],[]],
+  "act":{"kind":"prot","p":0,"tp":0,"tz":0,"src":"trap"},
+  "expect":{"p0.grave.has:2555":true,"p0.field.0":0}
+ }
+]}

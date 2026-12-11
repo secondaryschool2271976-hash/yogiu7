@@ -1,0 +1,25 @@
+{
+ "scenarios": [
+  {
+   "name": "3259 Subterror Behemoth Phospheroglacier clause 1: FLIP sends 1 card from the Deck to the GY (route: flip summon, on_summon_or_flip kind=flipped)",
+   "field": [[{"card": 37, "zone": 0, "c": 11}], [{"card": 3259, "zone": 0, "c": 11}]],
+   "deck_top": [[2555], [1003]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p1.up.0": true, "p1.grave.has:1003": true, "p1.grave.count": 1}
+  },
+  {
+   "name": "3259 RED-BEFORE (expect_fail): same flip but the Deck top is 2555, so 1003 must never reach the GY",
+   "field": [[{"card": 37, "zone": 0, "c": 11}], [{"card": 3259, "zone": 0, "c": 11}]],
+   "deck_top": [[2555], [2555]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p1.grave.has:1003": true},
+   "expect_fail": true
+  },
+  {
+   "name": "3259 clause 3: once per turn, change this card to face-down Defense Position (route: field ignition, activate)",
+   "field": [[{"card": 37, "zone": 0, "c": 11}], [{"card": 3259, "zone": 0, "c": 1}]],
+   "act": {"p": 1, "card": 3259, "loc": "field", "kind": "activate", "z": 0, "phase": 2},
+   "expect": {"p1.up.0": false}
+  }
+ ]
+}

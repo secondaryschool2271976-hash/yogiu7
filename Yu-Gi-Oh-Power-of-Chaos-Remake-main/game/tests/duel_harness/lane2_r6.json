@@ -1,0 +1,334 @@
+{
+ "scenarios": [
+  {
+   "name": "2792 Dark Coffin: destroyed while Set: the opponent discards",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2792,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2792,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "destroyed_set"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 1
+   }
+  },
+  {
+   "name": "2792 Dark Coffin: CONTROL: nothing discarded (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2792,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2792,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "destroyed_set"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2798 Trap of Board Eraser: incoming effect damage: flag + opponent discards",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2798,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2798,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "effect_damage_incoming",
+     "recv_p": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.pflag.negate_next_effect_damage": true,
+    "p1.grave.count": 1
+   }
+  },
+  {
+   "name": "2798 Trap of Board Eraser: CONTROL: no flag (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2798,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2798,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "effect_damage_incoming",
+     "recv_p": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.pflag.negate_next_effect_damage": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2802 Raigeki Break: discards a card and destroys the opponent's monster",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2802,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     34
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2802,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:81": true
+   }
+  },
+  {
+   "name": "2802 Raigeki Break: CONTROL: monster survives (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2802,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     34
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2802,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 81
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2824 Rite of Spirit: Special Summons a Gravekeeper from the GY",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2820
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2824,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:2820": true
+   }
+  },
+  {
+   "name": "2824 Rite of Spirit: CONTROL: stays in the GY (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2820
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2824,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:2820": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2827 Reckless Greed: draws 2 and skips 2 Draw Phases",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2827,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2827,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.count": 8,
+    "p0.pflag.skip_draw_phases": 2
+   }
+  },
+  {
+   "name": "2827 Reckless Greed: CONTROL: one card only (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2827,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2827,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.count": 7
+   },
+   "expect_fail": true
+  }
+ ]
+}

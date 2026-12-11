@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "3202 Inferno expiry: after the battle its ATK must be back to 2300 (the 1000 is Damage Step only)",
+   "note": "Same board and act as the outcome cell, but this one reads the ATK after the battle instead of the battle result. Text: gains 1000 ATK during the Damage Step only.",
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3122,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3202,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "turn_p": 1,
+    "bp": true,
+    "frames": 40,
+    "every": 1
+   },
+   "expect": {
+    "p0.atk.0": 2300,
+    "p0.field.0": 3202
+   }
+  }
+ ]
+}

@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3102,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "name": "CAP arm 9: nine links through the engine's own writer, zone 11 hand shape - the 9-link board the player reported freezing on, as far as the writer route reaches it",
+   "record_reason": "DIAGNOSTIC: nine writer calls, so the 9-link board can be read (counter, slots, what f403010 numbers) with and without the cap. Writer route, not play.",
+   "act": {
+    "p": 0,
+    "kind": "chain_writer_probe",
+    "list": 1,
+    "n": 9,
+    "index": 1,
+    "zone": 11,
+    "owner": 0,
+    "seed_flags": 3
+   }
+  },
+  {
+   "record_only": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3102,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "name": "CAP arm 16: sixteen links - the last one that fits, counter 16, all sixteen slots intact",
+   "record_reason": "DIAGNOSTIC: the at-16 case, before and after the cap.",
+   "act": {
+    "p": 0,
+    "kind": "chain_writer_probe",
+    "list": 1,
+    "n": 16,
+    "index": 1,
+    "zone": 11,
+    "owner": 0,
+    "seed_flags": 3
+   }
+  },
+  {
+   "record_only": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3102,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "name": "CAP arm 17: the seventeenth link - corruption before the cap, refusal after it",
+   "record_reason": "DIAGNOSTIC: the 17th call, the one the cap is about.",
+   "act": {
+    "p": 0,
+    "kind": "chain_writer_probe",
+    "list": 1,
+    "n": 17,
+    "index": 1,
+    "zone": 11,
+    "owner": 0,
+    "seed_flags": 3
+   }
+  },
+  {
+   "record_only": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3102,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "name": "CAP arm 33 pending: the 33rd pending entry with active link 1 already written - the second list's overflow",
+   "record_reason": "DIAGNOSTIC: the pending list at 32, its own cap.",
+   "act": {
+    "p": 0,
+    "kind": "chain_writer_probe",
+    "list": 0,
+    "n": 33,
+    "index": 2,
+    "zone": 11,
+    "owner": 0,
+    "seed_active": 1
+   }
+  }
+ ]
+}

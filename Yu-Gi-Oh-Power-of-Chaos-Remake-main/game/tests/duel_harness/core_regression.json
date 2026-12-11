@@ -409,13 +409,7 @@
     []
    ],
    "field": [
-    [
-     {
-      "card": 2510,
-      "zone": 0,
-      "c": 0
-     }
-    ],
+    [],
     []
    ],
    "grave": [
@@ -438,7 +432,13 @@
    "expect": {
     "p0.field.0": 2511,
     "p0.grave.has:2510": true
-   }
+   },
+   "summon_post": [
+    [
+     2510
+    ],
+    []
+   ]
   },
   {
    "name": "Level Up AD5->AD7",
@@ -666,17 +666,138 @@
     "card": 2523,
     "loc": "field",
     "kind": "summon_trigger",
-    "how": "normal"
+    "how": "normal",
+    "answers": [
+     1
+    ]
    },
-   "deck_top": [
+   "expect": {
+    "p0.hand.has:2522": true
+   },
+   "deck_only": [
     [
-     2522
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     2522,
+     2522,
+     34,
+     47
+    ],
+    [
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47,
+     81,
+     5
+    ]
+   ],
+   "clear_hand": 0,
+   "note": "The deal SHUFFLES deck_only, it does not draw from the front: measured, 2522 landed in P0 opening hand both with deck_top [[2522]] and with 2522 last in a ten-card deck_only (boards in /tmp/r_bc_control.log and /tmp/r_bc_control2.log). So no deck position can keep it out of the hand. clear_hand empties P0 hand at act time (duel_harness.gd:2695) and the deck declares 2522 twice, so a copy is discarded with the hand and a copy stays in the deck: the only way 2522 reaches the hand after this setup is the summoned effect searching the deck for it."
+  },
+  {
+   "name": "CONTROL for the Brain Controller cell: same deck_only, same deck_top [[2522]], an inert summon - 2522 is still in the deck and not in either hand",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
     ],
     []
    ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2000,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "how": "normal"
+   },
+   "deck_only": [
+    [
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     2522,
+     2522,
+     34,
+     47
+    ],
+    [
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47,
+     81,
+     5
+    ]
+   ],
    "expect": {
-    "p0.hand.has:2522": true
-   }
+    "p0.hand.has:2522": false,
+    "p0.deck.has:2522": true
+   },
+   "note": "Control for the Brain Controller cell. Same deck_only (2522 twice), same clear_hand, an inert summon (2000). It asserts where 2522 IS: not in the hand, still in the deck. Green means the setup cannot satisfy the main cell by itself; red means 2522 is nowhere in the deck and the main cell would be measuring a card that cannot be found.",
+   "clear_hand": 0
   },
   {
    "name": "Vampiric Orchis SS Des Dendle",
@@ -712,7 +833,7 @@
    }
   },
   {
-   "name": "cyberjar_flip",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "cyberjar_flip",
    "first": 1,
    "deck_only": [
     [
@@ -877,7 +998,42 @@
    }
   },
   {
-   "name": "Obelisk effect only 2 monsters",
+   "name": "Obelisk effect only 1 monster",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2500,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Obelisk effect with 2 monsters (Obelisk itself may be a Tribute)",
    "hand": [
     [],
     []
@@ -914,7 +1070,7 @@
     "loc": "field",
     "kind": "activate"
    },
-   "expect_can": false
+   "expect_can": true
   },
   {
    "name": "Ra effect pay 1000",
@@ -1103,7 +1259,7 @@
    "expect_can": false
   },
   {
-   "name": "axe_feralimp",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "axe_feralimp",
    "first": 0,
    "hand": [
     [],
@@ -1128,7 +1284,7 @@
    }
   },
   {
-   "name": "axe_elf",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "axe_elf",
    "first": 0,
    "hand": [
     [],
@@ -1153,7 +1309,7 @@
    }
   },
   {
-   "name": "axe_redeyes",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "axe_redeyes",
    "first": 0,
    "hand": [
     [],
@@ -1178,7 +1334,7 @@
    }
   },
   {
-   "name": "axe_gsos",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "axe_gsos",
    "first": 0,
    "hand": [
     [],

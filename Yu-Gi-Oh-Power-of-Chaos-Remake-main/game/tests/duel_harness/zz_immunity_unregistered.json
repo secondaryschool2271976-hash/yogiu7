@@ -1,0 +1,236 @@
+{
+ "_note": "Group 5, the three cards that are implemented and print a protection registered nowhere. Each card gets TWO arms, because the tree now has two protection lists: the native arm is Raigeki 336 activated from hand by p1 through the native hand_activate path (real card, f54e250), the custom arm is CustomDuelOps.destroy_zone, the entry every custom effect destroys through (driven here as the path, not as a card, and labelled so). Every native arm carries a plain Gaia 37 beside the card that MUST die, so a green cannot be a Spell that never resolved. The custom arm's control is cell 7: the same act on the same unprotected monster, which must destroy it. Printed clauses: 2657 Legendary Exodia Incarnate 'Unaffected by other cards' effects'; 2664 The Winged Dragon of Ra, Sun Boss of Darkness 'Unaffected by other cards' effects'; 3220 Elemental HERO Shining Neos Wingman 'cannot be destroyed by card effects'. Yugi offline.",
+ "scenarios": [
+  {
+   "name": "NATIVE Raigeki 336 vs 2657 Legendary Exodia Incarnate: survives, Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 2657,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "NATIVE Raigeki 336 vs 2664 Ra, Sun Boss of Darkness: survives, Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2664,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 2664,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "NATIVE Raigeki 336 vs 3220 Shining Neos Wingman: survives, Gaia 37 dies",
+   "hand": [
+    [],
+    [
+     336
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3220,
+      "zone": 0
+     },
+     {
+      "card": 37,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 336,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p0.field.0": 3220,
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "CUSTOM destroy_zone vs 2657 Legendary Exodia Incarnate: survives",
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.field.0": 2657
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "CUSTOM destroy_zone vs 2664 Ra, Sun Boss of Darkness: survives",
+   "field": [
+    [
+     {
+      "card": 2664,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.field.0": 2664
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "CUSTOM destroy_zone vs 3220 Shining Neos Wingman: survives",
+   "field": [
+    [
+     {
+      "card": 3220,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.field.0": 3220
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "CUSTOM CONTROL destroy_zone vs plain Gaia 37: destroyed, so the custom arm can fail",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,119 @@
+{
+ "scenarios": [
+  {
+   "name": "LV4 opp draws x2: counters/ATK on owner (Core)",
+   "hand": [
+    [
+     2636
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 2636,
+    "loc": "field",
+    "z": 0,
+    "kind": "draw_standby",
+    "n": 2
+   },
+   "expect": {
+    "p1.counter.0": 2,
+    "p1.atk.0": 2000
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2636,
+     "zone": 0
+    }
+   ]
+  },
+  {
+   "name": "LV4 owner draws: no counter (control)",
+   "hand": [
+    [
+     2636
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2636,
+    "loc": "field",
+    "z": 0,
+    "kind": "draw_standby",
+    "n": 2
+   },
+   "expect": {
+    "p1.counter.0": 0,
+    "p1.atk.0": 1000
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2636,
+     "zone": 0
+    }
+   ]
+  },
+  {
+   "name": "LV4 5 draws then next-turn standby -> LV8",
+   "hand": [
+    [
+     2636,
+     2637
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 2636,
+    "loc": "field",
+    "z": 0,
+    "kind": "draw_standby",
+    "n": 5,
+    "turn": 3,
+    "standby_p": 1
+   },
+   "expect": {
+    "p1.field.0": 2637,
+    "p1.grave.has:2636": true
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2636,
+     "zone": 0
+    }
+   ]
+  },
+  {
+   "name": "CONTROL (must be red): wrong expectation counters==3 after 2 draws",
+   "hand": [
+    [
+     2636
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 2636,
+    "loc": "field",
+    "z": 0,
+    "kind": "draw_standby",
+    "n": 2
+   },
+   "expect_fail": true,
+   "expect": {
+    "p1.counter.0": 3
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2636,
+     "zone": 0
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+{
+ "scenarios": [
+  {
+   "name": "H1 GY[1504 orig, 2555 Avian, 1003 spell, 1010 spell] tap row0 -> field.0 must be 2555",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1504,
+     2555,
+     1003,
+     1010
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "needs_prompt": true,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "H2 GY[1504, 2555, 1003, 1010, 1008, 335, 2557] tap row1 -> field.0 must be 2557 (position 6)",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1504,
+     2555,
+     1003,
+     1010,
+     1008,
+     335,
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "needs_prompt": true,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2557
+   }
+  },
+  {
+   "name": "H3 CONTROL H2 tap row1 -> field.0 must NOT be 2555 (must go red)",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1504,
+     2555,
+     1003,
+     1010,
+     1008,
+     335,
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "needs_prompt": true,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2555
+   },
+   "expect_fail": true
+  }
+ ]
+}

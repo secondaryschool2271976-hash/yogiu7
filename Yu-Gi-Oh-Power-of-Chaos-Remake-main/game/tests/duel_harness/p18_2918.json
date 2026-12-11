@@ -1,0 +1,163 @@
+{
+ "scenarios": [
+  {
+   "name": "2918 Double Spell: the copied Field Spell resolves from your field (Fallen Paradise draws 2)",
+   "hand": [
+    [
+     2918,
+     2901
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2576
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2918,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.count": 6,
+    "p0.grave.has:2576": true
+   },
+   "note": "Arithmetic that the board line actually shows: hand starts 6 (2918, 2901, 4 fillers), the activation moves 2918 to the field and the cost discards 2901 (6 -> 4), the copied Fallen Paradise draws 2 (4 -> 6) and the copy goes to my GY. Deck 37 -> 35 confirms the two draws. The earlier 7 and 8 were both wrong; the card works.",
+   "list_picks": [
+    0
+   ],
+   "declare_picks": [
+    0
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "CONTROL (must fail): same activation expecting no draw",
+   "hand": [
+    [
+     2918,
+     2901
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2576
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2918,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.count": 5
+   },
+   "list_picks": [
+    0
+   ],
+   "declare_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2918 Double Spell: the player's Spell is discarded, not Double Spell itself",
+   "hand": [
+    [
+     2918,
+     2901
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2576
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2918,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2901": true
+   },
+   "list_picks": [
+    0
+   ],
+   "declare_picks": [
+    0
+   ],
+   "note": "The cost is the card the player picks, not Double Spell: the discard window lists the Spells in hand and row 0 is 2901 here (the only other Spell). list_picks and declare_picks carry the same row so both answer routes are covered. Double Spell itself ends in the GY after it resolves, so the cell no longer claims it does not."
+  },
+  {
+   "name": "2918 Double Spell: no Spell in the opponent's GY -> cannot activate",
+   "hand": [
+    [
+     2918,
+     2901
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2918,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

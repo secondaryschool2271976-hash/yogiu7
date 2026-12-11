@@ -8,12 +8,26 @@ var _event_pos := 0
 var _ui_reported := false
 ## Clics desde el ultimo fotograma del motor (0x200 izquierdo, 0x100 derecho; ver 0x5407f0).
 var _press_bits := 0
+## Probe hook (tests only): --probe-phase=N forces the phase hover; -1 keeps normal behaviour.
+var _probe_phase := -1
 var _chat_panel: CanvasLayer = null
 var _chat_touch_finger := -1
 var _press_last_msec := 0
+## Last phase plate under the pointer and the process frame it was seen on. A touch click arrives
+## a couple of frames after the finger lands, by which time a stale card hover can have hidden the
+## plate; the press is paired with the plate seen in the last PHASE_PRESS_GRACE_FRAMES frames, only
+## while the pointer has not moved since (a pointer that left the plate must not click it).
+var _ph_seen := -1
+var _ph_seen_frame := -100
+var _ph_seen_pos := Vector2.ZERO
+const PHASE_PRESS_GRACE_FRAMES := 3
 const PRESS_BUFFER_MS := 1000
 ## Ventana de la lista de seleccion (duel_list_window.gd) mientras existe.
 var _list_window: Node2D = null
+## El diccionario duel.list_open con el que se construyo _list_window. El motor crea uno
+## nuevo por cada lista que abre (duel/core/duel_port_a.gd:896), asi que la identidad del
+## diccionario dice si la ventana sigue sirviendo a la lista que el motor tiene delante.
+var _list_window_src: Dictionary = {}
 ## Panel de fases (objeto DAT_005af874, 0x4614b0): phase.txt da las posiciones x*1000+y
 ## (207,49+82n) de las hojas pha_s_* (2x2 celdas de 40x90) y las tiras de volteo pha_b_*/pha_r_*
 ## (9 celdas de 40x90) usadas al cambiar de jugador.
@@ -37,6 +51,12 @@ var _replay_options := 0
 var _replay_seed := 0
 ## Duelo LAN (Game.duel_mode 3 con sesion activa).
 var _lan := false
+## Online peer build, kept in the gap between both monster rows.
+var _peer_pill: ColorRect
+var _peer_build: Label
+var _peer_local_stamp := ""
+var _peer_displayed_stamp := ""
+const PEER_STRIP_RECT := Rect2(355, 283, 340, 20)
 ## Card Effect Test Core: este dispositivo controla los dos lados del duelo normal.
 var _hot_seat := false
 ## Cartel de espera del rival en red (Joey 456360).
@@ -63,11 +83,16 @@ var _online_timer_paused := false
 var _online_rx_seen := 0
 var _online_exec_seen := -1
 var _forfeit_handled := false
+## Disconnect window: the rival dropped, count down Lan.PEER_GRACE_MSEC from the last packet, then the forfeit win. No rejoin exists yet.
+var _grace_active := false
+var _grace_label: Label = null
+var _grace_shown := -1
 var _online_timer_panel: Control = null
 var _online_timer_border: ColorRect = null
 var _online_timer_who_label: Label = null
 var _online_timer_label: Label = null
 var _online_timer_bar: ColorRect = null
+var _online_timer_bar_w := 76.0
 var _online_rtt_label: Label = null
 var _resume_snapshot: Dictionary = {}
 var _cached_resume_snapshot: Dictionary = {}
@@ -88,7 +113,79 @@ func _create_duel() -> Duel:
 func _prepare_duel_decks(decks: Array[Dictionary]) -> Array[Dictionary]:
 	return decks
 
+## Offline player deck source. The deck built in the deck editor is SaveData decks[game]; a ready-made
+## preset file may override it. Returns {deck, kind, path, error}; kind is "preset", "active" or "original".
+static func resolve_offline_player_deck(active: Dictionary) -> Dictionary:
+	var size: int = active.get("main", []).size()
+	if size >= 40 and size <= 80:
+		return {"deck": {"main": PackedInt32Array(active.get("main", [])), "side": PackedInt32Array(active.get("side", [])),
+				"fusion": PackedInt32Array(active.get("fusion", []))}, "kind": "active", "path": "", "error": ""}
+	# The editor deck cannot be used: say so instead of silently duelling with the starter deck.
+	return {"deck": {}, "kind": "error", "path": "", "error": "deck_size_%d" % size}
+
+## Deck problems stop the duel before it is built. Show a readable, wrapped dialog over the board and
+## return to the title menu when it is dismissed; the scene is never left frozen with no duel running.
+## n >= 0 is the current editor deck size; n == -1 means the original deck data is missing;
+## n == -2 means both duel decks could not be prepared.
+func _deck_error_dialog(n: int) -> void:
+	set_process(false)
+	var text := ""
+	if n >= 0:
+		text = ("لا يمكن بدء المبارزة: مجموعتك في محرر المجموعات تحتاج من 40 إلى 80 بطاقة (الحالية %d).\nافتح محرر المجموعات، عدّل مجموعتك، ثم حاول مرة أخرى." % n) if Assets.lang == "a" else (("No se puede empezar el duelo: tu mazo del editor necesita entre 40 y 80 cartas (ahora %d).\nAbre el editor de mazos, ajústalo y vuelve a intentarlo." % n) if Assets.lang == "s" else ("The duel can't start: your deck in the Deck Editor needs 40 to 80 cards (currently %d).\nOpen the Deck Editor, fix your deck, then try again." % n))
+	elif n == -1:
+		text = ("لا يمكن بدء المبارزة: مجموعة اللعبة الأصلية لـ %s غير موجودة." % game) if Assets.lang == "a" else (("No se puede empezar el duelo: falta el mazo original de " + game + ".") if Assets.lang == "s" else ("The duel can't start: the original " + game + " deck data is missing."))
+	else:
+		text = "تعذر تجهيز مجموعتي المبارزة." if Assets.lang == "a" else ("No se pudieron preparar los dos mazos del duelo." if Assets.lang == "s" else "Could not prepare both duel decks.")
+	var ok_text := "حسناً" if Assets.lang == "a" else ("Aceptar" if Assets.lang == "s" else "OK")
+	var layer := CanvasLayer.new()
+	layer.layer = 200
+	add_child(layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.72)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	margin.add_child(box)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.custom_minimum_size = Vector2(520, 0)
+	lbl.add_theme_font_size_override("font_size", 17)
+	lbl.add_theme_color_override("font_color", Color(0.93, 0.95, 1.0))
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(lbl)
+	var btn := Button.new()
+	btn.text = ok_text
+	btn.custom_minimum_size = Vector2(180, 44)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(btn)
+	btn.pressed.connect(func() -> void:
+		if is_instance_valid(Audio):
+			Audio.play_sfx("%s/voice/internal/decide.wav" % game)
+		Game.open_title(game))
+
+
 func _ready() -> void:
+	if _visual != null:
+		_visual.phase_gate_fn = Callable(self, "_phase_gate")
+	var probe := Paths.cmdline_value("probe-phase")
+	if probe != "":
+		_probe_phase = probe.to_int()
 	var dialogs: Variant = Assets.dialog_texts()
 	_dialogs = dialogs if dialogs is Array else []
 	var bg := ColorRect.new()
@@ -99,6 +196,13 @@ func _ready() -> void:
 	add_child(bg)
 	add_child(BuildInfo.make_label(true))
 	_setup_detail()
+	# Nivel del duelista en el tablero. Se salta en LAN y en los escenarios de carta: ahi el
+	# nivel del ladder no describe la partida, y las celdas del arnes no deben cambiar.
+	if Game.duel_mode != 3 and Game.card_test_scenario.is_empty():
+		var badge: Node2D = load("res://scenes/duel/duel_level_badge.gd").new()
+		badge.name = "DuelLevelBadge"
+		badge.setup_on_duel(game, Vector2(196, 540))
+		add_child(badge)
 	_setup_field()
 	#481040: fases0xf0 (Kaiba/Yugi0xff), pilas0x100: las cartas tapan
 	#el fondo opaco de las fichas que alcanza los primeros pixeles de las pilas.
@@ -112,6 +216,21 @@ func _ready() -> void:
 	# fases, los cuadros y el panel de detalle. Estas etiquetas solo se usan si faltan datos.
 	_info.visible = false
 	_log.visible = false
+	_peer_local_stamp = BuildInfo.text().strip_edges()
+	_peer_pill = ColorRect.new()
+	_peer_pill.position = PEER_STRIP_RECT.position - Vector2(5, 2)
+	_peer_pill.size = PEER_STRIP_RECT.size + Vector2(10, 4)
+	_peer_pill.visible = false
+	_peer_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_peer_pill)
+	_peer_build = _label(PEER_STRIP_RECT.position, PEER_STRIP_RECT.size, 12)
+	_peer_build.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_peer_build.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_peer_build.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_peer_build.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_peer_build.text_direction = Control.TEXT_DIRECTION_RTL if Assets.lang == "a" else Control.TEXT_DIRECTION_LTR
+	_peer_build.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_peer_build.visible = false
 	_duel = _create_duel()
 	if _duel == null:
 		_log.text = "بيانات محرك المبارزة غير موجودة." if Assets.lang == "a" else ("Faltan los datos del motor de duelo." if Assets.lang == "s" else "Duel engine data is missing.")
@@ -162,36 +281,39 @@ func _ready() -> void:
 		var original: Variant = Assets.read_json("%s/file/%s.json" % [game, name])
 		if not original is Dictionary:
 			push_error("Mazo original no encontrado: %s/file/%s.json" % [game, name])
-			_log.text = ("المجموعة الأصلية لـ %s غير موجودة." % game) if Assets.lang == "a" else (("Falta el mazo original de " + game + ".") if Assets.lang == "s" else ("Missing original deck for " + game + "."))
-			_log.visible = true
+			_deck_error_dialog(-1)
 			return
 		decks.append({"main": PackedInt32Array(original.get("main", [])), "side": PackedInt32Array(original.get("side", [])), "fusion": PackedInt32Array(original.get("fusion", []))})
 	# Mazo de Yugi elegido por 0x437c60 al entrar desde el menu (cpu*.ydc convertido a json).
 	var is_scenario := Paths.cmdline_value("scenario") != "" or not Game.card_test_scenario.is_empty()
 	var rival: Variant = null
 	if Game.rival_deck != "" and not is_scenario:
-		rival = RivalDeckChoice.load_my_deck(Game.rival_deck, game) if RivalDeckChoice.is_my_deck(Game.rival_deck) else Assets.read_json(Game.rival_deck)
+		if NewLadder.is_new_path(Game.rival_deck):
+			rival = NewLadder.deck_dict(Game.rival_deck)
+		else:
+			rival = RivalDeckChoice.load_my_deck(Game.rival_deck, game) if RivalDeckChoice.is_my_deck(Game.rival_deck) else Assets.read_json(Game.rival_deck)
 	if rival is Dictionary:
 		decks[1] = {"main": PackedInt32Array(rival.get("main", [])), "side": PackedInt32Array(rival.get("side", [])),
 				"fusion": PackedInt32Array(rival.get("fusion", []))}
 	var active: Dictionary = SaveData.data.get("decks", {}).get(game, {})
 	var is_lan_mode := Game.duel_mode == 3 and Lan.active()
-	var preset_player_path := LauncherSettings.get_offline_player_deck(game) if (not is_lan_mode and not Game.joey_demo and not is_scenario and is_instance_valid(LauncherSettings)) else ""
-	var preset_player: Variant = Assets.read_json(preset_player_path) if (preset_player_path != "" and Assets.exists(preset_player_path)) else null
-	if preset_player is Dictionary and (preset_player as Dictionary).get("main", []).size() >= 40:
-		var pd: Dictionary = preset_player
-		decks[0] = {"main": PackedInt32Array(pd.get("main", [])), "side": PackedInt32Array(pd.get("side", [])), "fusion": PackedInt32Array(pd.get("fusion", []))}
-		_source = (("مجموعة جاهزة: " + preset_player_path.get_file()) if Assets.lang == "a" else (("Mazo listo: " + preset_player_path.get_file()) if Assets.lang == "s" else ("Preset deck: " + preset_player_path.get_file())))
-	elif active.get("main", []).size() >= 40 and active.get("main", []).size() <= 80:
-		decks[0] = {"main": PackedInt32Array(active.get("main", [])), "side": PackedInt32Array(active.get("side", [])), "fusion": PackedInt32Array(active.get("fusion", []))}
+	# The offline player deck is always the deck built in the deck editor (SaveData decks[game]).
+	var sel := resolve_offline_player_deck(active)
+	if sel["kind"] == "active":
+		decks[0] = sel["deck"]
 		_source = (("مجموعتك النشطة · الخصم: " + (Game.rival_deck.get_file() if rival is Dictionary else "المجموعة الأصلية")) if Assets.lang == "a" else (("Tu mazo activo · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "mazo original")) if Assets.lang == "s" else ("Active deck · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "original deck"))))
-	else:
+	elif is_lan_mode or is_scenario:
+		# LAN duels and card-test scenarios bring their own decks further down: the editor deck never
+		# gates them. Fall back to the original starter deck here, exactly like Abdo.58.
 		_source = "المجموعات الأصلية (لا توجد مجموعة نشطة صالحة)" if Assets.lang == "a" else ("Mazos originales (sin mazo activo válido)" if Assets.lang == "s" else "Original decks (no valid active deck)")
+	else:
+		# Offline: the editor deck is the only player deck, so an out-of-range one cannot start a duel.
+		# Say it in a readable dialog and go back to the menu instead of leaving a frozen board.
+		_deck_error_dialog(active.get("main", []).size())
+		return
 	decks = _prepare_duel_decks(decks)
 	if decks.size() != 2:
-		_log.text = "تعذر تجهيز مجموعتي المبارزة." if Assets.lang == "a" else ("No se pudieron preparar los dos mazos del duelo." if Assets.lang == "s" else "Could not prepare both duel decks.")
-		_log.visible = true
-		set_process(false)
+		_deck_error_dialog(-2)
 		return
 	# Herramienta de desarrollo: --scenario=<nombre> prepara mano y campo (ver DuelScenario).
 	var scenario: DuelScenario = null
@@ -215,6 +337,8 @@ func _ready() -> void:
 		if scenario.seed >= 0:
 			rand_seed = scenario.seed
 		_source = ("السيناريو: " if Assets.lang == "a" else ("Escenario: " if Assets.lang == "s" else "Scenario: ")) + scenario_name
+		_scenario_start_phase = scenario.start_phase
+		_scenario_start_turn = scenario.start_turn
 		if _hot_seat:
 			_source += " · " + ("التحكم بالجانبين" if Assets.lang == "a" else ("Ambos lados" if Assets.lang == "s" else "Both sides"))
 	# Duelo LAN de Joey (D17, modo 3): mazo del rival recibido con 0xf004 y semilla de la
@@ -237,6 +361,12 @@ func _ready() -> void:
 			printerr("Escenario ignorado en el duelo LAN")
 			scenario = null
 		_duel.start_network(decks, first, rand_seed, Lan)
+		_duel.command_popping.connect(_on_command_popping)
+		# Espectadores: solo el anfitrion emite la vista publica, y solo mientras el rele diga que
+		# hay un observador enganchado (ver Lan._send_public_view). El invitado no emite nada: una
+		# sola fuente, para que dos tableros no puedan contradecirse.
+		if Lan.is_host:
+			Lan.set_public_view_source(func() -> Dictionary: return PublicView.snapshot(_duel))
 		_wait_label = DuelWaitLabel.new()
 		_wait_label.setup(game)
 		_online_timer_enabled = true
@@ -272,12 +402,61 @@ func _ready() -> void:
 	Audio.play_music(preload("res://scenes/duel/duel_music.gd").path(game, Game.duel_mode, _shown_lp()))
 	_redraw()
 
+## DEV ONLY: escenario que empieza en una fase concreta (ver DuelScenario.start_phase). -1 = apagado.
+var _scenario_start_phase := -1
+var _scenario_start_turn := -1
+var _scenario_start_done := false
+var _scenario_start_diag := 0
+
 func _process(_delta: float) -> void:
+	# _visual is built by the base screen after this scene's _ready, so the gate is attached here.
+	if _visual != null and not _visual.phase_gate_fn.is_valid():
+		_visual.phase_gate_fn = Callable(self, "_phase_gate")
+	_perf_tick()
 	if _duel == null or _forfeit_handled:
 		return
+	# OJO: escribir la fase NO entra en la fase. El motor entra en la End Phase por un paso propio
+	# ({"op": "end_phase", "p": 0} en st_native, ver reborn_ra.json); un fixture que solo escribe 0xa133f2
+	# parece una prueba de fase y no mide nada (medido en el carril HERO: 3153 Lady Heat quema 8000 -> 7600
+	# con dos HEROs boca arriba, 7800 con uno, y ese quemado SI es una entrada de fase real). Este bloque
+	# pone el ESTADO de arranque de la interfaz y del motor, no ejecuta la entrada: no sirve para probar
+	# clausulas de entrada de fase.
+	# DEV ONLY (escenario "start_phase"/"start_turn"): salta el primer turno del jugador a la fase pedida,
+	# una vez que el motor esta en su Main Phase 1 con el tablero ya colocado. Apagado por defecto y sin
+	# camino en un duelo normal: solo lo arma un JSON de escenario, y lo que un jugador veria si alguna vez
+	# se activara es un duelo que se comporta como si fuera el turno 2 (el contador de turno manda en las
+	# comprobaciones de fase y en las cartas que dependen del turno).
+	if not _scenario_start_done and _scenario_start_phase >= 0 and _scenario_start_diag < 30:
+		_scenario_start_diag += 1
+		print("DEV diag turn_p=%d phase=%d handler=%d st=%d turn=%d ph=0x%x" % [_duel.m.u16(0xa133f2) & 1, (_duel.m.u16(0xa133f2) >> 1) & 7, _duel.m.u8(0xa16180), _duel.m.u8(0xa133f4), _duel.m.u16(0xa133f0), _duel.m.u16(0xa133f2)])
+	if not _scenario_start_done and _scenario_start_phase >= 0 and (_duel.m.u16(0xa133f2) & 1) == 0 \
+			and ((_duel.m.u16(0xa133f2) >> 1) & 7) == 2 and _duel.m.u8(0xa16180) == 5:
+		_scenario_start_done = true
+		if _scenario_start_turn > 0:
+			_duel.m.set_u16(0xa133f0, _scenario_start_turn)
+		_duel.m.set_u16(0xa133f2, (_duel.m.u16(0xa133f2) & ~0xe) | ((_scenario_start_phase & 7) << 1))
+		# La escena guarda su propia copia de la fase (_ph_phase) y es la que decide si el campo acepta
+		# clics; sin esto el motor esta en BP y la interfaz sigue en M1.
+		_ph_phase = _scenario_start_phase & 7
+		print("DEV scenario start: turn=%d phase=%d" % [_duel.m.u16(0xa133f0), (_duel.m.u16(0xa133f2) >> 1) & 7])
 	if _lan:
 		Lan._poll()
+	if _grace_active:
+		_tick_grace()
+		return
 	if _lan and not _finished and _result == null:
+		if Lan.is_online() and bool(_duel.get("engine") != null and _duel.engine.get("surrender_requested")):
+			_duel.engine.set("surrender_requested", false)
+			_finish_online_forfeit_win("surrender", true)
+			return
+		if Lan.peer_surrendered:
+			_finish_online_forfeit_win("surrender")
+			return
+		if Lan.peer_timed_out:
+			# El rival se cerro el turno hasta el umbral y concedio: gano yo, y el cartel dice que se
+			# le acabo el tiempo, no que se rindio.
+			_finish_online_forfeit_win("timeout_peer")
+			return
 		var net_lost := Lan.terminated or (_duel.m.u8(0xa133f2) & 0x10) != 0
 		if net_lost and _duel.winner() == 0:
 			_handle_online_disconnect()
@@ -312,7 +491,17 @@ func _process(_delta: float) -> void:
 	_engine_clock -= steps
 	if _help != null: _help.show_between(_engine_clock)
 	var start_shade: bool = _visual != null and _visual._start_banner_shade
+	var perf_pres := Time.get_ticks_usec()
 	var presenting := _advance_visual(vis_delta)
+	_perf_pres_us += Time.get_ticks_usec() - perf_pres
+	if _lan:
+		if _press_bits != 0 and not NetLatencyTrace.active():
+			NetLatencyTrace.begin("action")
+		if presenting and not _was_presenting:
+			NetLatencyTrace.mark("anim_begin")
+		elif not presenting and _was_presenting:
+			NetLatencyTrace.mark("anim_end")
+		_was_presenting = presenting
 	if game in ["yugi", "kaiba"] and start_shade and not _visual._start_banner_shade:
 		_start_banner_ack = true
 	if _wait_label != null:
@@ -333,6 +522,28 @@ func _process(_delta: float) -> void:
 		_step_online_timer(_delta, presenting)
 		if _forfeit_handled:
 			return
+	if presenting and _net_decouple_enabled() and _lan and _visual != null and _visual.only_effect_events_playing():
+		# EXPERIMENT (default off): do not freeze the engine while only effect/chain/confirm
+		# events animate. Invariants relied on: packets are still consumed in order by the same
+		# engine steps (only their timing moves earlier); no move/summon/flip/battle visual is
+		# playing, so no visual depends on engine state that the extra steps would change;
+		# the presentation queue is untouched, so events still play in order.
+		presenting = false
+	if _lan and _duel is JoeyPresentationAdapter and not _finished:
+		# Entrada de Joey en red, con pestillo. Se abre cuando el motor espera al jugador, no hay
+		# carta viajando y el motor ya ha entregado todos sus eventos a la imagen; y NO se cierra
+		# hasta que el motor acepta un comando. Un movimiento nuevo despues de la apertura no la
+		# vuelve a cerrar: pertenece al mismo comando del que ya se le solto.
+		if not _waiting_for_player():
+			_joey_input_latch = false
+		elif not _card_motion_busy() and _visual_event_pos >= _duel.events.size():
+			_joey_input_latch = true
+		if _joey_input_latch:
+			presenting = false
+		elif _card_motion_busy() or _visual_event_pos < _duel.events.size():
+			# Carta viajando, o eventos del motor aun sin entregar a la cola (la cola se lee un
+			# fotograma antes de que el paso los añada): se mantiene cerrada.
+			presenting = true
 	if presenting:
 		if _lan and not _finished and not (_duel is JoeyPresentationAdapter):
 			if _duel.has_method("f53eda0"):
@@ -341,6 +552,10 @@ func _process(_delta: float) -> void:
 		# reciente se conserva un instante y se entrega al terminar la animacion.
 		if steps > 0 and _press_bits != 0 and Time.get_ticks_msec() - _press_last_msec > PRESS_BUFFER_MS:
 			_press_bits = 0
+		# En red el motor sigue avanzando mientras se reproduce el evento (ver NetResolveGate):
+		# sin esto cada comando de una accion espera su animacion y la confirmacion del rival.
+		if _lan and not _finished:
+			_net_step_through(steps)
 		return
 	if _start_banner_ack:
 		if steps > 0:
@@ -379,7 +594,7 @@ func _process(_delta: float) -> void:
 		# descartes/materiales mientras la ventana sigue ocupando la ranura.
 		if int(_duel.dialog_open.get("type", 0)) in [8, 9]:
 			for _i in range(steps):
-				_duel.frame()
+				_perf_engine_step()
 			_collect_visual_events()
 			_redraw()
 		_show_dialog()
@@ -389,6 +604,15 @@ func _process(_delta: float) -> void:
 		return
 	var hover := _hover_input()
 	var phase_hover := _phase_hover()
+	var frame_now := Engine.get_process_frames()
+	if phase_hover >= 0:
+		_ph_seen = phase_hover
+		_ph_seen_frame = frame_now
+		_ph_seen_pos = _pointer_pos
+	elif (_press_bits & 0x200) != 0 and _ph_seen >= 0 and frame_now - _ph_seen_frame <= PHASE_PRESS_GRACE_FRAMES and _pointer_pos == _ph_seen_pos and game != "joey":
+		phase_hover = _ph_seen
+		hover = {}
+		_ph_seen = -1
 	# Hasta 6 pasos por fotograma tambien sin red: las cuentas atras del motor
 	# (preparacion del ataque, relojes entre comandos) no esperan a la pantalla;
 	# el bucle se corta en cuanto hay evento visual, ventana o turno del jugador.
@@ -407,7 +631,7 @@ func _process(_delta: float) -> void:
 		var confirm_mask := 0x201 if game == "joey" else 0x200
 		var clicked := (_press_bits & confirm_mask) != 0
 		_press_bits = 0
-		if not _duel.frame():
+		if not _perf_engine_step():
 			_finished = true
 		# FUN_004437b0: ayuda emergente con el indice que ha pedido el motor en este fotograma.
 		if _help != null:
@@ -453,6 +677,13 @@ func _process(_delta: float) -> void:
 		return
 	if before != _duel.executed:
 		_redraw()
+	if _lan:
+		# La accion termina cuando el motor vuelve a pedir entrada al jugador local.
+		if NetLatencyTrace.active() and _waiting_for_player() and not _trace_open:
+			_trace_open = true
+			NetLatencyTrace.finish("input_open")
+		elif not _waiting_for_player():
+			_trace_open = false
 	save_resume_state(false)
 
 
@@ -505,6 +736,7 @@ func _start_result() -> void:
 	var winner := _duel.winner()
 	# 0x53d9d0 -> 0x437440: resultado del duelo y, en match, el global.
 	Game.record_duel_result(winner)
+	RankedDuel.begin_result(get_instance_id(), winner)
 	# 0x435410: el cartel pasa a la escena de resultado (que lo encoge si gana; en match,
 	# siempre, junto al tablero).
 	if winner == 1 or Game.duel_mode == 1:
@@ -532,6 +764,94 @@ func _help_pos(h: Dictionary) -> Vector2:
 		var n := _duel.m.u8(DuelMem.pl(p) + 2)
 		return _hand_positions.get(p * 256 + i, DuelGeometry.hand(p, i, n))
 	return DuelGeometry.location(p, loc, i)
+
+
+## Traza de latencia: un comando del motor sale de la cola (entrada del jugador o del rival).
+func _exit_tree() -> void:
+	# El duelo se acaba (resultado, salida o escena cambiada): la ultima instantanea y el emisor
+	# se van con el. Sin esto, una fuente viva sobre un motor liberado es un fallo en el siguiente
+	# duelo de la sesion.
+	Lan.clear_public_view_source()
+
+
+func _on_command_popping() -> void:
+	NetLatencyTrace.mark("cmd")
+	Lan.mark_public_view_dirty()
+
+
+## Ultimo estado de presentacion y de la traza de latencia (solo red).
+var _was_presenting := false
+var _trace_open := false
+
+
+## Cartel de inicio o de resultado en pantalla.
+func _banner_on_screen() -> bool:
+	if _visual == null:
+		return false
+	return _visual._start_banner_shade or str(_visual.active.get("mode", "")) == "banner"
+
+
+## Eventos que la presentacion tiene por delante (activo + cola + capas sueltas).
+func _presentation_backlog() -> int:
+	if _visual == null:
+		return 0
+	return _visual.pending.size() + _visual.overlays.size() + (0 if _visual.active.is_empty() else 1)
+
+
+## Pasos del motor mientras la presentacion reproduce algo, acotados por NetResolveGate.
+## No se entrega entrada: el motor avanza solo lo que ya estaba pedido (comandos y paquetes).
+func _net_step_through(steps: int) -> void:
+	# El cartel de inicio y el de resultado llevan su propio acuse: el motor no se les adelanta.
+	if _start_banner_ack or _banner_on_screen():
+		return
+	var budget := NetResolveGate.step_budget(true, true, not _duel.dialog_open.is_empty(),
+			not _duel.list_open.is_empty(), _waiting_for_player(), _presentation_backlog(), steps)
+	if budget <= 0:
+		return
+	NetLatencyTrace.mark("engine_step")
+	for _i in range(budget):
+		if _finished or _duel == null:
+			return
+		Lan._poll()
+		if not _duel.dialog_open.is_empty() or not _duel.list_open.is_empty():
+			return
+		if _waiting_for_player():
+			return
+		_duel.set_frame_input(0, 0, {}, -1)
+		var alive := _perf_engine_step()
+		_duel.set_frame_input(0, 0, {}, -1)
+		_collect_visual_events()
+		# Una rutina sin portar la trata el bucle normal (mensaje y fin), no este atajo.
+		if not _duel.unported_calls.is_empty():
+			return
+		if not alive:
+			_finished = true
+			return
+		if _presentation_backlog() > NetResolveGate.lookahead_events:
+			return
+
+
+## Pestillo de la entrada de Joey en red: true = entrada abierta para esta espera. Solo lo cierra
+## que el motor deje de esperar al jugador (comando aceptado); el movimiento no lo re-arma.
+var _joey_input_latch := false
+
+const MOTION_MODES: Array[String] = ["move", "flip", "change_position"]
+
+## Lo que la entrada espera en Joey: la carta viajando o girando en la mesa, el equivalente al
+## buzon de Yugi. Objetos con `moving` o contador, sin pilas (card_objects_busy(false)), eventos
+## de movimiento en curso o en cola, y la batalla. Fuera quedan invocar, especiales, efectos,
+## `set` (dibujo de la colocacion: la carta ya esta en la zona) y las pilas.
+func _card_motion_busy() -> bool:
+	if _visual == null:
+		return false
+	if _visual.card_objects_busy(false):
+		return true
+	if String(_visual.active.get("mode", "")) in MOTION_MODES:
+		return true
+	for event: Dictionary in _visual.pending:
+		if String(event.get("mode", event.get("kind", ""))) in MOTION_MODES:
+			return true
+	return int(_visual._battle.get("state", 0)) != 0
 
 
 ## El turno del humano espera su entrada: fase principal o de batalla sin comandos en curso.
@@ -569,6 +889,10 @@ func _hover_input() -> Dictionary:
 ## hoja 0 (pha_s_dr) no transparente (vtable +0x6c). Las fichas se solapan 8 px: gana la
 ## primera con pixel opaco.
 func _phase_hover() -> int:
+	# Probe hook (tests only, --probe-phase=N): headless cannot hit-test the phase sheet, so the
+	# probe forces the hovered cell. Inert unless the flag is passed.
+	if _probe_phase >= 0 and _duel != null and _duel.dialog_open.is_empty() and _duel.list_open.is_empty():
+		return _probe_phase
 	if _phase_busy() or _phase_mask == null or _finished or _result != null:
 		return -1
 	if _duel == null or not _duel.dialog_open.is_empty() or not _duel.list_open.is_empty():
@@ -601,19 +925,38 @@ func _phase_hover() -> int:
 ## Kaiba 0x463100: x relativa a la ficha 0 dentro de la primera celda (ancho / 8) y el pixel
 ## (x, y - y de la ficha k) de ph_b_dr no transparente (vtable +0x6c); gana la primera ficha.
 func _phase_hover_kaiba(pos: Vector2i) -> int:
+	# The plate is DRAWN at PHASE_ORIGIN + (0, PHASE_STEP*k) in a PHASE_CELL-sized cell (:1257), but this test
+	# used the pack's phase.txt coordinates through `_ph_pos` (220/69, step 80, mask cell 29x65). Two copies of
+	# one geometry, and they had drifted: +13 px in x and +20 in y, so the drawn plate's left and top strips
+	# returned -1 for a real pointer (measured 11 Dec: press at (214,292) on the plate -> -1). Test the rect the
+	# plate is actually drawn in and sample the mask scaled into it, so the hit area cannot drift again.
 	var cell_w := _phase_mask.get_width() / 8
-	var x := pos.x - _ph_pos[0][0]
-	if x < 0 or x >= cell_w:
+	var x := pos.x - int(PHASE_ORIGIN.x)
+	if x < 0 or x >= int(PHASE_CELL.x):
 		return -1
+	var mx := x * cell_w / int(PHASE_CELL.x)
 	for k in 6:
-		var y := pos.y - _ph_pos[k][1]
-		if y >= 0 and y < _phase_mask.get_height() and _phase_mask.get_pixel(x, y).a > 0.5:
-			return k
+		var y := pos.y - int(PHASE_ORIGIN.y) - PHASE_STEP * k
+		if y >= 0 and y < int(PHASE_CELL.y):
+			var my := y * _phase_mask.get_height() / int(PHASE_CELL.y)
+			if _phase_mask.get_pixel(mx, my).a > 0.5:
+				return k
 	return -1
 
 
 ## 0x460b80: el panel esta animando (volteo de entrada o fundido de la fase actual).
+## True while the phase plate is still drawing. `_phase_busy()` (the tap guard) releases at _ph_fade 0x80
+## of 0x100, which is half the fade: measured online 2026-12-10, the draw's card move started at phfade 160
+## with the plate still fading. This gate holds a queued card animation until the fade has actually ended.
+func _phase_gate() -> bool:
+	if _probe_phase >= 0:
+		return false
+	return _ph_intro < 0x200 or _ph_fade < 0x100
+
+
 func _phase_busy() -> bool:
+	if _probe_phase >= 0:
+		return false
 	return _ph_intro < 0x200 or _ph_fade < 0x80
 
 
@@ -628,8 +971,18 @@ func _collect_visual_events() -> bool:
 ## Ventana de la lista de seleccion del original (FUN_0042e820) mientras el motor la tiene
 ## abierta (Duel.list_open); se crea al aparecer y se libera sola al cerrarse.
 func _show_list() -> void:
+	# La ventana lee row, row_max, has_scroll y slot_exists UNA sola vez, en setup(). Si el
+	# motor abre otra lista distinta mientras la ventana sigue viva, esos valores son los de
+	# la lista anterior: la fila vieja se queda y la ranura 0 devuelve una entrada que el
+	# jugador no ha visto nunca (medido: fila 6 sobrevive a una lista nueva y la ranura 0
+	# devuelve la entrada 6 de la lista nueva). La ventana se reconstruye desde la fila 0.
 	if _list_window != null and is_instance_valid(_list_window):
-		return
+		if is_same(_list_window_src, _duel.list_open):
+			return
+		_list_window.set_process(false)
+		_list_window.queue_free()
+		_list_window = null
+	_list_window_src = _duel.list_open
 	_list_window = preload("res://scenes/duel/duel_list_window.gd").new()
 	_list_window.setup(self, _duel, game)
 	add_child(_list_window)
@@ -734,11 +1087,18 @@ func _show_declare_picker() -> void:
 		return
 	var holder: Array = _duel.dialog_open["declare_holder"]
 	var picker: CanvasLayer = preload("res://scenes/duel/card_name_picker.gd").new()
+	var is_list: bool = str(_duel.dialog_open.get("declare_mode", "name")) == "list"
 	var done := func(value: int) -> void:
 		_declare_picker = null
+		if is_list and value == -1:
+			# Auto-select: the first candidate, as a Yes with row 0 (a list never declines on this button).
+			holder[0] = 0
+			_answer_dialog(1)
+			return
 		holder[0] = value
+		# -2 is Cancel (list, optional effects only): the No answer, whose callback declines the effect.
 		_answer_dialog(1 if value >= 0 else 0)
-	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])))
+	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])), bool(_duel.dialog_open.get("declare_cancel", false)))
 	_declare_picker = picker
 	add_child(picker)
 
@@ -796,10 +1156,38 @@ func _collect_events() -> void:
 			if not pages.is_empty():
 				_text = "\n".join(pages)
 
+## Use the same full stamp sent to the relay. Matching just the numeric prefix hides
+## differences between builds from the same release. An old peer's missing stamp stays hidden.
+func _draw_peer_build(value: String) -> void:
+	var peer := value.strip_edges()
+	if _peer_build == null or peer == _peer_displayed_stamp:
+		return
+	_peer_displayed_stamp = peer
+	_peer_build.visible = not peer.is_empty()
+	_peer_pill.visible = _peer_build.visible
+	if peer.is_empty():
+		return
+	var different := not _peer_local_stamp.is_empty() and peer != _peer_local_stamp
+	# LTR isolate keeps the digits, punctuation and suffix in order inside Arabic copy.
+	var stamp := "\u2066%s\u2069" % peer
+	if Assets.lang == "a":
+		_peer_build.text = ("نسخة مختلفة: %s" if different else "نسخة الخصم: %s") % stamp
+	elif Assets.lang == "s":
+		_peer_build.text = ("Versión distinta: %s" if different else "Versión del rival: %s") % stamp
+	else:
+		_peer_build.text = ("Different build: %s" if different else "Opponent build: %s") % stamp
+	_peer_build.add_theme_color_override("font_color", Color(1.0, 0.81, 0.30) if different else Color(0.93, 0.93, 0.90))
+	_peer_pill.color = Color(0.19, 0.105, 0.025, 0.96) if different else Color(0.07, 0.08, 0.10, 0.86)
+
+
 func _redraw() -> void:
 	if _duel == null:
 		return
 	super._redraw()
+	if _lan and Lan.is_online():
+		# The relay client exposes an empty string when the ready message had no peer stamp.
+		var peer: Variant = Lan.get("peer_build")
+		_draw_peer_build(peer if peer is String else "")
 	for p in 2:
 		if _duel.m.u8(0xa11947 + p * DuelMem.PLAYER_SIZE) > 0:
 			_register_card(DuelGeometry.DECK[p], CARD_SIZE, p, 13, 0, 0, false)
@@ -942,65 +1330,72 @@ func _setup_online_timer_hud() -> void:
 	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
 		_online_timer_panel.visible = _online_timer_enabled and not _finished and _result == null and not _forfeit_handled
 		return
+	# Top-right corner, immediately left of the version label (BuildInfo top-right label, right-aligned
+	# at x=792, y=6). The box is sized to the "MM:SS" text, so nothing is under or over it.
+	#
+	# Two measurements on 1.3.10-... (2026-12-10, /tmp/hud_before):
+	#   - The old code placed the panel from a re-measured string width of the version label
+	#     (get_string_size at 12 = 160 px) and a 6 px gap, but the label's own plate is 178 px wide
+	#     (the string lays out to 168 plus 5 px of content margin on each side). Panel right edge
+	#     came out at 626 while the plate starts at 614: 12 px of the timer sat under the version
+	#     text. The gap has to be taken from the label's real rect, never from a second measurement.
+	#   - The LP display is not in this corner (native digits end at x=222 for Yugi, 143 for Kaiba),
+	#     so the timer cannot reach it; LP_LEFT_LIMIT keeps that true by construction even if the
+	#     version string were to grow, instead of relying on today's string.
+	var font_size := 11
+	var font: Font = Assets.ui_font(700)
+	var tw := font.get_string_size("00:00", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var pad := 3.0
+	var box_w := ceilf(tw) + pad * 2.0 + 2.0
+	var box_h := 16.0
+	const VERSION_GAP := 6.0
+	## Right edge of the widest LP display (Yugi 4 digits: x=222) plus 18 px of air. The timer panel
+	## never crosses it, so it cannot cover an LP number at any LP value.
+	const LP_LEFT_LIMIT := 240.0
+	var right_edge := 792.0 - VERSION_GAP
+	var ver := get_node_or_null("BuildVersionLabel") as Label
+	if ver != null:
+		var ver_left: float = ver.position.x
+		if ver_left <= 0.0:
+			ver_left = 792.0 - ver.size.x
+		right_edge = minf(right_edge, ver_left - VERSION_GAP)
 	var panel := Control.new()
-	# Compact top-left HUD: clear of the card preview, phase panel, hand and every field zone.
-	panel.position = Vector2(6, 6)
-	panel.size = Vector2(88, 40)
+	panel.position = Vector2(maxf(LP_LEFT_LIMIT, right_edge - box_w), 2)
+	panel.size = Vector2(box_w, box_h)
 	panel.z_as_relative = false
-	panel.z_index = 2000
+	panel.z_index = 4096
 	panel.visible = true
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var border := ColorRect.new()
-	border.position = Vector2.ZERO
-	border.size = Vector2(88, 40)
+	border.size = Vector2(box_w, box_h)
 	border.color = Color(0.85, 0.70, 0.28, 0.96)
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(border)
 	var bg := ColorRect.new()
-	bg.position = Vector2(2, 2)
-	bg.size = Vector2(84, 36)
+	bg.position = Vector2(1, 1)
+	bg.size = Vector2(box_w - 2.0, box_h - 2.0)
 	bg.color = Color(0.04, 0.06, 0.12, 0.94)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
-	var who_lbl := Label.new()
-	who_lbl.position = Vector2(3, 2)
-	who_lbl.size = Vector2(82, 10)
-	who_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	who_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	who_lbl.add_theme_font_override("font", Assets.ui_font(700))
-	who_lbl.add_theme_font_size_override("font_size", 8)
-	who_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(who_lbl)
 	var lbl := Label.new()
-	lbl.position = Vector2(3, 12)
-	lbl.size = Vector2(50, 22)
+	lbl.position = Vector2(1, 0)
+	lbl.size = Vector2(box_w - 2.0, box_h - 3.0)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_override("font", Assets.ui_font(700))
-	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_font_override("font", font)
+	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(lbl)
-	var rtt_lbl := Label.new()
-	rtt_lbl.position = Vector2(52, 14)
-	rtt_lbl.size = Vector2(33, 18)
-	rtt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rtt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rtt_lbl.add_theme_font_override("font", Assets.ui_font(700))
-	rtt_lbl.add_theme_font_size_override("font_size", 8)
-	rtt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rtt_lbl.visible = false
-	panel.add_child(rtt_lbl)
 	var bar := ColorRect.new()
-	bar.position = Vector2(2, 36)
-	bar.size = Vector2(84, 3)
+	bar.position = Vector2(1, box_h - 2.0)
+	bar.size = Vector2(box_w - 2.0, 1)
 	bar.color = Color(0.85, 0.70, 0.28, 0.96)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bar)
 	add_child(panel)
-	_online_rtt_label = rtt_lbl
+	_online_timer_bar_w = box_w - 2.0
 	_online_timer_panel = panel
 	_online_timer_border = border
-	_online_timer_who_label = who_lbl
 	_online_timer_label = lbl
 	_online_timer_bar = bar
 	if _online_turn_owner < 0 and _duel != null:
@@ -1037,7 +1432,7 @@ func _refresh_online_timer_hud() -> void:
 		_online_timer_who_label.text = who
 	_online_timer_label.text = time_str
 	var ratio := clampf(shown / ONLINE_TURN_LIMIT_SEC, 0.0, 1.0)
-	_online_timer_bar.size.x = 84.0 * ratio
+	_online_timer_bar.size.x = _online_timer_bar_w * ratio
 	var accent := Color(0.28, 0.82, 0.98, 0.96) if _online_turn_owner == 0 else Color(0.90, 0.74, 0.28, 0.94)
 	if is_paused_wait:
 		accent = Color(0.54, 0.90, 0.62, 0.96)
@@ -1096,6 +1491,12 @@ func _safe_slot_card(p: int, loc: int, idx: int) -> int:
 	return _duel.m.u16(ptr) & 0xfff
 
 
+## Toggle: create an empty file named net_decouple.flag in the game's user:// folder, or set the
+## environment variable YOGIU7_NET_DECOUPLE=1. Remove it to go back to the default. Default off.
+func _net_decouple_enabled() -> bool:
+	return FileAccess.file_exists("user://net_decouple.flag") or OS.get_environment("YOGIU7_NET_DECOUPLE") == "1"
+
+
 func _step_online_timer(delta: float, presenting: bool) -> void:
 	if _online_timer_panel == null or not is_instance_valid(_online_timer_panel):
 		_setup_online_timer_hud()
@@ -1120,6 +1521,19 @@ func _step_online_timer(delta: float, presenting: bool) -> void:
 	_refresh_online_timer_hud()
 	# El reloj del rival se cuenta tambien aqui: si su turno pasa del limite con su gracia, o si
 	# mi reloj lleva demasiado tiempo pausado esperandole sin que llegue nada, no se le espera mas.
+	if _online_timer.must_concede() and not _forfeit_handled:
+		# Mi reloj llego a cero y mi cierre automatico no consigue cerrar el turno (un cuadro que no
+		# se puede contestar solo). La partida esta perdida por tiempo: se concede AQUI, antes de que
+		# la sesion se caiga, para que el jugador vea el motivo en vez de una desconexion sin cartel.
+		Lan.send_timeout_concede()
+		_finish_online_forfeit_win("timeout", true)
+		return
+	# Una ventana abierta en el turno del rival que el cierre automatico no consigue contestar: es
+	# el unico cuadro sin reloj, y sin esto el duelo lo decidia el rival reclamando a los 130 s.
+	if _online_timer.prompt_expired and not _forfeit_handled:
+		Lan.send_timeout_concede()
+		_finish_online_forfeit_win("timeout", true)
+		return
 	if _online_timer.opponent_stalled:
 		_finish_online_forfeit_win("timeout")
 
@@ -1155,7 +1569,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 					Lan._poll()
 				_duel.set_frame_input(press, 0, hover, -1)
 				press = 0
-				if not _duel.frame():
+				if not _perf_engine_step():
 					_finished = true
 					break
 				_duel.set_frame_input(0, 0, hover, -1)
@@ -1193,7 +1607,10 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 		var mode := int(_duel.list_open.get("mode", 0))
 		var close_val := 0
 		if mode == 1:
-			if _duel.f4073e0() > 0:
+			if _duel.list_open.has("custom_pick"):
+				# Closed without a click: no row is chosen (the pick reads this flag, not row 0).
+				(_duel.list_open["custom_pick"] as Dictionary)["no_click"] = true
+			elif _duel.f4073e0() > 0:
 				_duel.f4073a0(0)
 			close_val = 0
 		elif mode in [2, 3]:
@@ -1267,7 +1684,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 					Lan._poll()
 				_duel.set_frame_input(tpress, 0, thover, -1)
 				tpress = 0
-				if not _duel.frame():
+				if not _perf_engine_step():
 					_finished = true
 					break
 				_duel.set_frame_input(0, 0, thover, -1)
@@ -1299,7 +1716,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 				Lan._poll()
 			_duel.set_frame_input(tpress2, 0, thover2, -1)
 			tpress2 = 0
-			if not _duel.frame():
+			if not _perf_engine_step():
 				_finished = true
 				break
 			_duel.set_frame_input(0, 0, thover2, -1)
@@ -1330,7 +1747,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 			Lan._poll()
 		_duel.set_frame_input(press_bit, 0, {}, ph)
 		press_bit = 0
-		if not _duel.frame():
+		if not _perf_engine_step():
 			_finished = true
 			break
 		_duel.set_frame_input(0, 0, {}, ph)
@@ -1353,8 +1770,17 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 func _handle_online_disconnect() -> void:
 	if _forfeit_handled:
 		return
+	if _online_timer_enabled and not _grace_active and not Lan.peer_forfeited and Lan.grace_eligible():
+		_begin_grace()
+		return
 	if _online_timer_enabled and Lan.peer_forfeited:
 		# El rival se dio la victoria por mi tiempo agotado: para mi es derrota, no "rival desconectado".
+		# Su reclamacion trae su cuenta de cierres automaticos: si esta al umbral el que lleva sin
+		# jugar es el, y lo que parece su reclamacion es su concesion. -1 = cliente anterior, sin
+		# cuenta: se mantiene la derrota de siempre.
+		if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
+			_finish_online_forfeit_win("timeout")
+			return
 		_finish_online_forfeit_win("timeout", true)
 		return
 	if _online_timer_enabled and Lan.peer_left_reason != "" and not Lan.peer_left_reason.begins_with("local_"):
@@ -1367,11 +1793,81 @@ func _handle_online_disconnect() -> void:
 	Game.lan_lost(game)
 
 
+func _begin_grace() -> void:
+	_grace_active = true
+	Lan.grace_until_msec = Lan.grace_start_msec() + Lan.PEER_GRACE_MSEC
+	# The duel, the turn timer, the response timer and the stall clock all stop here (no engine step in _process).
+	if _wait_label != null:
+		_wait_label.waiting = false
+		_wait_label.visible = false
+	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
+		_online_timer_panel.visible = false
+	# _label() already parents the node; adding it again crashed with "already has a parent"
+	# the moment a peer dropped. Reuse the label if it is still alive, otherwise make one.
+	if _grace_label != null and is_instance_valid(_grace_label):
+		_grace_label.queue_free()
+	_grace_label = _label(Vector2(80, 64), Vector2(640, 32), 16)
+	_grace_label.z_index = 95
+	_grace_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_grace_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grace_bg := StyleBoxFlat.new()
+	grace_bg.bg_color = Color(0, 0, 0, 0.82)
+	grace_bg.set_corner_radius_all(4)
+	_grace_label.add_theme_stylebox_override("normal", grace_bg)
+	_grace_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_grace_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	_grace_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_grace_label.add_theme_constant_override("shadow_offset_x", 1)
+	_grace_label.add_theme_constant_override("shadow_offset_y", 1)
+	_grace_shown = -1
+	_tick_grace()
+
+
+func _tick_grace() -> void:
+	var left_ms: int = Lan.grace_until_msec - Time.get_ticks_msec()
+	if left_ms <= 0:
+		var reason: String = Lan.peer_left_reason
+		_grace_active = false
+		Lan.grace_until_msec = 0
+		if _grace_label != null and is_instance_valid(_grace_label):
+			_grace_label.queue_free()
+		_grace_label = null
+		_finish_online_forfeit_win(reason)
+		return
+	var secs := ceili(float(left_ms) / 1000.0)
+	if secs == _grace_shown or _grace_label == null:
+		return
+	_grace_shown = secs
+	# Honest and short: there is no rejoin, so nothing here may promise one. It says what is happening and
+	# what happens next, and the number is the real remaining time, which can be under ten seconds when the
+	# relay was slow to notice - the owner's rule counts those ten from the rival's last living moment.
+	if Assets.lang == "a":
+		_grace_label.text = "الخصم انقطع — لو ما رجعش في %d ث تكسب" % secs
+	elif Assets.lang == "s":
+		_grace_label.text = "Rival desconectado: si no vuelve en %d s, ganas" % secs
+	else:
+		_grace_label.text = "Opponent disconnected: win in %d s if they do not return" % secs
+
+
 func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	if _forfeit_handled or _result != null:
 		return
+	# Instrumento, no comportamiento: el motivo queda escrito en el log para que un run no tenga
+	# que deducir el final del texto del cartel. Un "Opponent timed out" puede venir de mi propia
+	# reclamacion (timeout) o del aviso del rival (timeout_peer) y solo esta linea los separa.
+	print("FORFEIT reason=%s lost=%s auto_ends=%d" % [reason, str(lost), _online_timer.auto_ends if _online_timer != null else -1])
 	if not lost and reason == "timeout":
-		Lan.send_forfeit_claim()
+		if not _online_timer.may_claim():
+			# Este lado lleva cerrandose solo hasta el umbral: en vez de reclamar, CONCEDE. Reclamar
+			# aqui es lo que hacia ganar al que no juega (defecto reportado, telegram 78234011).
+			Lan.send_timeout_concede()
+			lost = true
+		else:
+			# La reclamacion lleva mi cuenta de cierres automaticos: es la unica evidencia de quien
+			# lleva sin jugar, porque los paquetes de cierre automatico son indistinguibles de actividad.
+			Lan.send_forfeit_claim(_online_timer.auto_ends)
+	if lost and reason == "surrender":
+		Lan.send_surrender()
 	_forfeit_handled = true
 	_finished = true
 	_online_auto_ending = false
@@ -1391,14 +1887,19 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	Lan.close()
 	_cached_resume_snapshot.clear()
 	DuelResume.clear()
-	if lost:
+	if reason == "surrender":
+		if lost:
+			_text = "انسحبت من المبارزة — خسرت." if Assets.lang == "a" else ("Te rendiste — perdiste." if Assets.lang == "s" else "You surrendered — you lose.")
+		else:
+			_text = "انسحب الخصم — فزت بالمبارزة!" if Assets.lang == "a" else ("El rival se rindió — ¡ganaste!" if Assets.lang == "s" else "Opponent surrendered — you win!")
+	elif lost:
 		_text = "انتهى وقتك — خسرت المبارزة!" if Assets.lang == "a" else ("Se agotó tu tiempo — perdiste." if Assets.lang == "s" else "You timed out — you lose.")
 	elif Assets.lang == "a":
-		_text = "انتهى وقت الخصم — فزت بالمبارزة!" if reason == "timeout" else "انقطع اتصال الخصم — فزت بالمبارزة!"
+		_text = "انتهى وقت الخصم — فزت بالمبارزة!" if reason in ["timeout", "timeout_peer"] else "انقطع اتصال الخصم — فزت بالمبارزة!"
 	elif Assets.lang == "s":
-		_text = "Se agotó el tiempo del rival — ¡ganaste!" if reason == "timeout" else "El rival se desconectó — ¡ganaste!"
+		_text = "Se agotó el tiempo del rival — ¡ganaste!" if reason in ["timeout", "timeout_peer"] else "El rival se desconectó — ¡ganaste!"
 	else:
-		_text = "Opponent timed out — you win!" if reason == "timeout" else "Opponent disconnected — you win!"
+		_text = "Opponent timed out — you win!" if reason in ["timeout", "timeout_peer"] else "Opponent disconnected — you win!"
 	var banner := _label(Vector2(240, 28), Vector2(540, 32), 16)
 	banner.z_index = 95
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1409,6 +1910,26 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	banner.add_theme_constant_override("shadow_offset_y", 1)
 	banner.text = _text
 	Game.record_duel_result(2 if lost else 1)
+	RankedDuel.settle_forfeit(get_instance_id(), lost)
+	# El aviso de puntos del modo ranked se pinta en una capa por encima de la escena y tapaba el
+	# motivo del final durante sus 5 s. Se coloca el cartel DEBAJO del aviso, y despues de crearlo:
+	# el aviso nace en settle_forfeit, asi que antes de esa llamada todavia no tiene tamaño.
+	if is_instance_valid(Online):
+		var notice_rect: Rect2 = Online.top_notice_rect()
+		if notice_rect.size.y > 0.0:
+			# El aviso se pinta mas alto que el rectangulo que declara, y esa altura cambia entre
+			# partidas: colgar el cartel de su borde inferior lo dejaba medio tapado. Va a la banda
+			# libre de abajo, debajo del cuadro de repeticion, que es sitio fijo y no depende del aviso.
+			banner.position.y = 474.0
+	# El cartel cae sobre el tablero, y el tablero no es un fondo liso: una banda oscura detras lo
+	# mantiene legible sobre el arte y sobre el borde del cuadro de repeticion.
+	var backing := ColorRect.new()
+	backing.position = Vector2(banner.position.x, banner.position.y - 2.0)
+	backing.size = Vector2(banner.size.x, banner.size.y)
+	backing.color = Color(0.0, 0.0, 0.0, 0.78)
+	backing.z_index = 94
+	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backing)
 	if _visual != null:
 		_visual.end_banner = ""
 		_visual._shade_on = true

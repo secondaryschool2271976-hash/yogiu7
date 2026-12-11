@@ -1,0 +1,176 @@
+{
+ "scenarios": [
+  {
+   "name": "2800 flip summon: Dice Jar, both roll a die, lower result takes damage (READ pass)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2800,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p0.lp": 9999,
+    "p1.lp": 9999
+   }
+  },
+  {
+   "name": "2960 flip summon: Des Koala, 400 damage per card in the opponent's hand (READ pass)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2960,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.lp": 9999,
+    "p0.hand.count": 9999
+   }
+  },
+  {
+   "name": "1524 flip summon: UNABLE to build the effect board - only the flip itself is asserted (UNMEASURED for the effect)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1524,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.up.0": true
+   }
+  },
+  {
+   "name": "2818 flip summon: Owl of Luck, Field Spell from Deck to the top of the Deck (no board delta to assert)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2818,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2645
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p1.deck.has:2645": true
+   }
+  },
+  {
+   "name": "2819 flip summon: Cat of Ill Omen, Trap from Deck to the top of the Deck (no board delta to assert)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2819,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p1.deck.has:2521": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,281 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     461
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 461,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "name": "JOEY flip 461 The Immortal of Thunder: its controller gains 3000 LP [Joey expect labels: the flipper's side reads as p0]",
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.lp": 11000,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     461
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 461,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "name": "CONTROL 461: expects no LP gain (must fail)",
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     1435
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 1435,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "name": "JOEY flip 1435 Lady Assailant of Flames: 3 cards from the top of the Deck removed, 800 damage [Joey expect labels: the flipper's side reads as p0]",
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     1435
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 1435,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "name": "CONTROL 1435: expects no damage (must fail)",
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     1504,
+     395
+    ],
+    [
+     1338
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 1504,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 395,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 1338,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "name": "JOEY flip 1338 4-Starred Ladybug: opponent's face-up Level 4 destroyed, Level 5 stays [Joey expect labels: the flipper's side reads as p0]",
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 395
+   }
+  },
+  {
+   "hand": [
+    [
+     1504,
+     395
+    ],
+    [
+     1338
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 1504,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 395,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 1338,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "name": "CONTROL 1338: expects the Level 4 to survive (must fail)",
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.field.0": 1504
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     1504,
+     395
+    ],
+    [
+     1338
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 1504,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 395,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 1338,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "name": "CONTROL 1338: expects the Level 5 destroyed (must fail)",
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.field.1": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

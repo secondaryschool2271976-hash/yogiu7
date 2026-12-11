@@ -40,7 +40,9 @@ func _ready() -> void:
 	var dlg: Variant = Assets.dialog_texts()
 	_dialogs = dlg if dlg is Array else []
 	_text.bbcode_enabled = true
-	_text.size.x = Assets.texture(_dir + _popup.resource(0)).get_width() - 64
+	var bubble_w := Assets.texture_size(_dir + _popup.resource(0)).x
+	if bubble_w > 0:
+		_text.size.x = bubble_w - 64
 	_text.fit_content = true
 	_text.scroll_active = false
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -113,8 +115,9 @@ func _layout_bubble() -> void:
 	if not bubble_visible: return
 	var height := _text.get_content_height()
 	_bubble_index = int(height > int(_popup.value(0))) + int(height > int(_popup.value(1)))
-	var texture := Assets.texture(_dir + _popup.resource(_bubble_index))
-	_top = int(_at.y) - texture.get_height() / 2
+	# Measure only: the bubble itself is drawn in _draw_bubble, which skips itself when the frame is absent.
+	var bubble_size := Assets.texture_size(_dir + _popup.resource(_bubble_index))
+	_top = int(_at.y) - int(bubble_size.y / 2.0)
 	_text.position = Vector2(_at.x + 32, _at.y - int(height / 2))
 	_layout_pending = false
 	queue_redraw()
@@ -163,6 +166,7 @@ func show_between(fraction: float) -> void:
 func _feature(index: int, frame: int, base: Vector2) -> void:
 	if frame == 0: return
 	var tex := Assets.texture(_dir + _portrait.resource(index))
+	if tex == null: return
 	var size := Vector2(tex.get_width(), tex.get_height() / 2)
 	draw_texture_rect_region(tex, Rect2(base + Vector2(_portrait.position(index)), size),
 		Rect2(Vector2(0, (frame - 1) * size.y), size))
@@ -172,27 +176,31 @@ func _draw() -> void:
 	if counter > 16:
 		var pos := Vector2(_portrait.position(0))
 		var tex := Assets.texture(_dir + _portrait.resource(0))
-		var distance := int(pos.x) + tex.get_width() if pos.x + tex.get_width() / 2 < 400 else 800 - int(pos.x)
-		var shift := int((65536 - DuelVisualMath.cos_fx(counter / 2 - 128)) * distance / 65536)
-		pos.x = _blend.at("portrait", pos.x + (-shift if side == 0 else shift))
-		draw_texture(tex, pos)
-		if _blink < 4:
-			_feature(1, [1, 2, 2, 1][_blink], pos)
-			_feature(2, [1, 2, 2, 1][_blink], pos)
-		if talking_enabled and bubble_visible and not text_done(): _feature(3, MOUTH[_ticks & 7], pos)
+		if tex != null:
+			var distance := int(pos.x) + tex.get_width() if pos.x + tex.get_width() / 2 < 400 else 800 - int(pos.x)
+			var shift := int((65536 - DuelVisualMath.cos_fx(counter / 2 - 128)) * distance / 65536)
+			pos.x = _blend.at("portrait", pos.x + (-shift if side == 0 else shift))
+			draw_texture(tex, pos)
+			if _blink < 4:
+				_feature(1, [1, 2, 2, 1][_blink], pos)
+				_feature(2, [1, 2, 2, 1][_blink], pos)
+			if talking_enabled and bubble_visible and not text_done(): _feature(3, MOUTH[_ticks & 7], pos)
 	_draw_bubble()
 
 func _draw_bubble() -> void:
 	if bubble_visible and not _layout_pending:
 		var tex := Assets.texture(_dir + _popup.resource(_bubble_index))
+		if tex == null: return
 		draw_texture(tex, Vector2(_at.x, _top))
 		if _tail >= 0:
 			var tail := Assets.texture(_dir + _popup.resource((_tail & 3) + 3))
-			var x := tex.get_width() - 2 if (_tail & 2) != 0 else 2 - tail.get_width()
-			var y := _top + tex.get_height() / 2 - tail.get_height() / 2 + (32 if (_tail & 1) != 0 else -32)
-			draw_texture(tail, Vector2(_at.x + x, y))
+			if tail != null:
+				var x := tex.get_width() - 2 if (_tail & 2) != 0 else 2 - tail.get_width()
+				var y := _top + tex.get_height() / 2 - tail.get_height() / 2 + (32 if (_tail & 1) != 0 else -32)
+				draw_texture(tail, Vector2(_at.x + x, y))
 		if text_done() and (manual or page + 1 < pages.size()):
 			var arrow := Assets.texture(_dir + _popup.resource(7))
-			var size := Vector2(arrow.get_width(), arrow.get_height() / 6)
-			draw_texture_rect_region(arrow, Rect2(Vector2(_at.x + tex.get_width() - 40, _top + tex.get_height() - 32), size),
-				Rect2(Vector2(0, ARROW[_arrow_tick / 3] * size.y), size))
+			if arrow != null:
+				var size := Vector2(arrow.get_width(), arrow.get_height() / 6)
+				draw_texture_rect_region(arrow, Rect2(Vector2(_at.x + tex.get_width() - 40, _top + tex.get_height() - 32), size),
+					Rect2(Vector2(0, ARROW[_arrow_tick / 3] * size.y), size))

@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "2632 Sengenjin is treated as a Millennium card: the 2633 deck search must offer it",
+   "hand": [
+    [
+     2633,
+     2608
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2632,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 2633,
+      "loc": "hand"
+     },
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 2633,
+      "loc": "st",
+      "z": 5
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2632": true,
+    "p0.hand.has:2510": false
+   },
+   "note": "2632 prints '(This card is always treated as a \"Millennium\" card.)'. The 2633 clause adds 1 Millennium monster from the Deck; MILLENNIUM_IDS (custom_duel_ops.gd:96) contains 2632 on build-135 88b461e6; an earlier version of this note said it did not, which was wrong. The cell is a green guard: if 2632 is dropped from the list the pick can only offer the non-Millennium 2510 and the assertion fails. Same shape as mil2633_deck_search.json."
+  }
+ ]
+}

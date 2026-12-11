@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "name": "3155 E - Emergency Call, exactly ONE Elemental HERO in the Deck: there is nothing to choose, so no window is owed and the card is taken. RED on the tip (a one-row window opens); GREEN after the primitive takes a single candidate.",
+   "hand": [
+    [
+     3155
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3155,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.listcount": 0,
+    "p0.hand.has:2555": true
+   },
+   "note": "card 3155, custom_effects_spells.gd:933, choose_pile_then on LOC_DECK with an id-list filter and no cardinality check of its own. No list_picks declared on purpose: the cell measures that no window opens at all. The visible trace of the take is the existing move present (move_pile_card -> _present 'move' + sync_visuals), the same one the CPU's automatic pick already leaves."
+  },
+  {
+   "name": "3155 control: TWO Elemental HEROes in the Deck - a real choice, so the window must still open and the declared row must be honoured (row 0 = 2556)",
+   "hand": [
+    [
+     3155
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3155,
+    "loc": "hand",
+    "kind": "activate",
+    "block_screen": true,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.listcount": 1,
+    "p0.hand.has:2556": true
+   },
+   "note": "Measured: the deck entries come out in reverse of deck_top, so row 0 is 2556 and row 1 is 2555. This arm must stay green in both states: it is the control that fails if the new cardinality rule swallows a real choice."
+  },
+  {
+   "name": "3155 CPU arm: player 1 activates with two Elemental HEROes in the Deck - the automatic pick takes one and NO window opens in front of the local player",
+   "hand": [
+    [],
+    [
+     3155
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2555,
+     2556
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 1,
+    "card": 3155,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.listcount": 0,
+    "p1.grave.has:3155": true
+   },
+   "note": "CPU arm: the automatic pick takes one and no window opens in front of the human. p1 needed its own Elemental HEROes in the Deck, otherwise can_activate is false and the cell reads a refused board (measured on the first version of this arm)."
+  }
+ ]
+}

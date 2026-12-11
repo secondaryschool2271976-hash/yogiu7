@@ -1,0 +1,861 @@
+extends Node
+## Real duel-scene driver (test only): opens the real normal_duel scene through Game.open_card_effect_test,
+## then taps a hand card with REAL mouse events (warp + InputEventMouseButton), logs the engine dialog and
+## screenshots each stage. Run under xvfb-run (never --headless).
+##  godot --path game --rendering-driver opengl3 res://tests/duel_harness/ui_kitab.tscn -- --data=DIR --game=yugi
+##    --card=2520 --field_o=2907:0:0 --grave_p=2842 --grave_o=2907 --out=/tmp/shots --tag=2520_yugi [--lang=a]
+var scene: Node
+var tag := ""
+var out := "/tmp/shots"
+
+func _arg(name: String, fallback := "") -> String:
+	var prefix := "--%s=" % name
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length())
+	return fallback
+
+func _list(s: String, kind: int) -> Array:
+	var r := []
+	if s == "": return r
+	for part in s.split(","):
+		if kind == 0:
+			r.append(int(part))
+		else:
+			var f := part.split(":")
+			r.append({"card": int(f[0]), "zone": int(f[1]), "c": int(f[2])})
+	return r
+
+func _mode_stamp() -> String:
+	var img_path: String = Paths.data_dir.path_join("common/duel/%s_image.bin" % Game.current_game)
+	var md5 := FileAccess.get_md5(img_path).substr(0, 8) if FileAccess.file_exists(img_path) else "noimg"
+	return "%s-%s" % [Game.current_game, md5]
+
+
+func _shot(name: String) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var img := get_viewport().get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute(out)
+	var p := "%s/%s_%s__%s.png" % [out, tag, name, _mode_stamp()]
+	img.save_png(p)
+	print("SHOT ", p)
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _state() -> String:
+	var d = scene._duel
+	var m = scene._duel.m
+	return "turn_bits=%d phase_a16180=%d a133f2=%x dialog=%s list=%s ui_pending=%s executed=%d wait=%s" % [m.u16(0xa133f2) & 1, m.u8(0xa16180), m.u16(0xa133f2), str(d.dialog_open.get("literal", d.dialog_open.get("type", ""))) if not d.dialog_open.is_empty() else "-", str(not d.list_open.is_empty()), str(d.ui_pending), d.executed, str(scene._waiting_for_player())]
+
+func _jdiag(tag2: String) -> void:
+	var d = scene._duel
+	if not (d is JoeyPresentationAdapter):
+		print("JDIAG ", tag2, " duel is not JoeyPresentationAdapter: ", d)
+		return
+	var e = d.engine
+	print("JDIAG ", tag2, " TURN=", e.m.u8(JoeyMem.TURN), " local_native=", d.local_native_player, " running=", d.is_running(), " queue=", e.m.u16(JoeyMem.QUEUE_COUNT), " a577fd=", e.m.u8(0xa577fd), " a577ff=", e.m.u8(0xa577ff), " adapter_wait=", d.waiting_for_player(), " scene_wait=", scene._waiting_for_player(), " ph_phase=", scene._ph_phase, " ph_fade=", scene._ph_fade, " visual_busy=", (scene._visual != null and scene._visual.busy()), " backlog=", scene._presentation_backlog(), " menu_open=", scene._is_action_menu_open(), " dialog=", d.dialog_open, " list=", not d.list_open.is_empty())
+
+## Punto del lienzo (800x600) -> pixeles de la ventana. El proyecto estira el lienzo al tamaño de la
+## ventana (stretch canvas_items, aspect keep). Input.parse_input_event toma pixeles de ventana: un
+## punto del lienzo usado tal cual cae corto en cualquier ventana que no sea 800x600 y el clic no llega
+## a su objetivo. warp_mouse es lo contrario, espera el punto del lienzo (el motor aplica la
+## transformacion), asi que ese se queda sin convertir.
+func _to_window(pos: Vector2) -> Vector2:
+	return get_viewport().get_final_transform() * pos
+
+func _mouse(pos: Vector2, pressed = null) -> void:
+	var vp := get_viewport()
+	var at := _to_window(pos)
+	print("CLICK canvas=", pos, " window=", at, " button=", ("move" if pressed == null else ("press" if pressed else "release")))
+	if pressed == null:
+		vp.warp_mouse(pos)  # warp_mouse espera el punto del lienzo: aplica la transformacion el mismo
+		var m := InputEventMouseMotion.new()
+		m.position = at
+		m.global_position = at
+		Input.parse_input_event(m)
+	else:
+		var b := InputEventMouseButton.new()
+		b.position = at
+		b.global_position = at
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = pressed
+		b.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		Input.parse_input_event(b)
+
+func _click(pos: Vector2) -> void:
+	_mouse(pos)
+	await _frames(6)
+	_mouse(pos, true)
+	await _frames(3)
+	_mouse(pos, false)
+	await _frames(3)
+
+func _hand_pos(p: int, card: int) -> Vector2:
+	for h: Dictionary in scene._hit_cards:
+		if int(h.get("p", -1)) == p and int(h.get("loc", -1)) == 11 and int(h.get("id", -1)) == card:
+			var r: Rect2 = h["rect"]
+			return r.position + r.size * 0.5 + Vector2(0, -r.size.y * 0.2)
+	return Vector2(-1, -1)
+
+func _hand_pos_index(p: int, card: int, hi: int) -> Vector2:
+	# The hand entry is selected by PILE POSITION, not by card id: that is what a player's finger picks.
+	# The id is checked against the entry so a fixture that disagrees with the deal fails by name.
+	for h: Dictionary in scene._hit_cards:
+		if int(h.get("p", -1)) == p and int(h.get("loc", -1)) == 11 and int(h.get("i", -1)) == hi:
+			if int(h.get("id", -1)) != card:
+				print("!! HAND INDEX %d holds %d, not %d: the fixture and the deal disagree" % [hi, int(h.get("id", -1)), card])
+				return Vector2(-1, -1)
+			var r: Rect2 = h["rect"]
+			return r.position + r.size * 0.5 + Vector2(0, -r.size.y * 0.2)
+	return Vector2(-1, -1)
+
+func _rclick(pos: Vector2) -> void:
+	# Right button = 0x100 in normal_duel._input, which f53a1a0 step 1 reads as "next available action".
+	_mouse(pos)
+	await _frames(6)
+	var rat := _to_window(pos)
+	print("CLICK canvas=", pos, " window=", rat, " button=right_press")
+	var b := InputEventMouseButton.new()
+	b.position = rat
+	b.global_position = rat
+	b.button_index = MOUSE_BUTTON_RIGHT
+	b.pressed = true
+	b.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	Input.parse_input_event(b)
+	await _frames(4)
+	var b2 := InputEventMouseButton.new()
+	b2.position = pos
+	b2.global_position = pos
+	b2.button_index = MOUSE_BUTTON_RIGHT
+	b2.pressed = false
+	Input.parse_input_event(b2)
+	await _frames(6)
+
+func _cur_action() -> int:
+	# Bits 2-5 of 0xa13408 hold the action the cursor is showing (f53a1a0 step 0); 3 = activate, 4 = set.
+	if scene._duel == null:
+		return -1
+	return int((scene._duel.m.u32(0xa13408) >> 2) & 0xf)
+
+func _dlg_text() -> String:
+	var b = scene._dialog_box
+	if b == null or not is_instance_valid(b): return ""
+	return str(b.get("_text")) if b.get("_text") != null else ""
+
+func _dlg_click(answer: int, label: String) -> bool:
+	var b = scene._dialog_box
+	if b == null or not is_instance_valid(b): return false
+	var w := 0
+	while b._t != 0 and w < 600:
+		await get_tree().process_frame; w += 1
+	print("DLG state _t=", b._t, " waited=", w, " feedback=", b._feedback, " root_active=", Game.has_active_root_dialog(), " pos=", b.position, " items=", b._items.size())
+	print("DLG xform canvas=", b.get_global_transform_with_canvas(), " vp_visible=", get_viewport().get_visible_rect(), " win=", get_window().size, " cs=", get_window().content_scale_size, " mode=", get_window().content_scale_mode, " parent=", b.get_parent(), " parent_pos=", (b.get_parent().position if b.get_parent() is Node2D else "n/a"), " scene_pos=", scene.position, " scene_xf=", scene.get_global_transform_with_canvas())
+	for it: Dictionary in b._items:
+		if int(it["answer"]) == answer:
+			var r: Rect2 = it["rect"]
+			var pos: Vector2 = b.position + r.get_center()
+			print("DLG click answer=", answer, " at ", pos, " dialog=", scene._duel.dialog_open)
+			await _shot(label + "_before")
+			if _arg("dlg_direct") == "1":
+				print("DLG direct answer via scene._answer_dialog")
+				scene._answer_dialog(answer)
+			else:
+				if _arg("dlg_win") == "1":
+					pos = pos * (800.0 / 600.0) + Vector2((1280.0 - 800.0 * 800.0 / 600.0) / 2.0, 0)
+					print("DLG window-coords click at ", pos)
+				await _click(pos)
+				print("DLG after click: hover=", b._hover, " pressed=", b._pressed, " feedback=", b._feedback, " valid=", is_instance_valid(b), " dialog_open=", scene._duel.dialog_open)
+			await _frames(30)
+			return true
+	return false
+
+## Hover probe (test only, --hover_probe=1). For each card the scene hit-tests, move the real mouse onto it
+## (warp + InputEventMouseMotion, the path ui_kitab already uses for taps), wait for the scene to process it,
+## then in ONE frame (no await between) record: the scene's own _hover_input(), the engine fields after the
+## scene's set_frame_input(), and the same fields after the hand-written writes duel_harness.gd makes for the
+## same target. Every difference is printed as HOVERDIFF. Also probes a transparent pixel inside a card rect
+## and a point off every card.
+func _hv_snap(eng) -> Dictionary:
+	return {"obj": eng.ui_hover_object, "card": eng.ui_hover_card, "p": eng.m.u32(0xa161a4), "loc": eng.m.u32(0xa161a8), "i": eng.m.u32(0xa161ac), "pressed": eng.m.u32(0xa114a8)}
+
+func _hv_hand_written(eng, p: int, loc: int, i: int) -> void:
+	# the writes duel_harness.gd makes for a zone pick (lines ~4568-4572): raw p/loc/idx, card = zone_idx
+	eng.m.set_u32(0xa161a4, p)
+	eng.m.set_u32(0xa161a8, loc)
+	eng.m.set_u32(0xa161ac, i)
+	eng.ui_hover_object = true
+	if loc == 0:
+		eng.ui_hover_card = CustomDuelOps.zone_idx(eng, p, i)
+	elif loc == 5:
+		eng.ui_hover_card = CustomDuelOps.zone_idx(eng, p, 5 + i)
+	elif loc == 11:
+		# flute_probe formula (line 3042): address of the hand entry, not the card index
+		eng.ui_hover_card = 0xa11fb8 + (p & 1) * 0xd54 + i * 4
+	eng.m.set_u32(0xa114a8, 0)
+
+func _hv_cmp(label: String, a: Dictionary, b: Dictionary) -> int:
+	var n := 0
+	for k in a.keys():
+		if a[k] != b[k]:
+			print("HOVERDIFF ", label, " field=", k, " real=", a[k], " hand_written=", b[k])
+			n += 1
+	if n == 0:
+		print("HOVERSAME ", label, " ", a)
+	return n
+
+func _hover_probe() -> void:
+	var eng = scene._duel
+	var diffs := 0
+	var tested := 0
+	print("HOVERPROBE hit_cards=", scene._hit_cards.size(), " game=", Game.current_game, " pointer_glide_active=", PointerGlide.active)
+	var targets: Array = []
+	for h: Dictionary in scene._hit_cards:
+		var loc := int(h.get("loc", -1))
+		if loc == 0 or loc == 5 or loc == 11 or loc == 13:
+			targets.append(h)
+	for h: Dictionary in targets:
+		var r: Rect2 = h["rect"]
+		var mask: Image = h.get("mask")
+		var pos := Vector2(-1, -1)
+		# a pixel the scene's own mask calls opaque, nearest the rect centre
+		var best := 1e9
+		for yy in range(0, int(r.size.y), 2):
+			for xx in range(0, int(r.size.x), 2):
+				if mask == null or mask.get_pixelv(Vector2i(xx, yy)).a > 0:
+					var d := Vector2(xx, yy).distance_to(r.size * 0.5)
+					if d < best:
+						best = d
+						pos = r.position + Vector2(xx, yy)
+		if pos.x < 0:
+			print("HOVERSKIP no opaque pixel ", h.get("loc"), " ", h.get("i"))
+			continue
+		_mouse(pos)
+		await _frames(3)
+		var label := "p%d loc%d i%d id%d" % [int(h["p"]), int(h["loc"]), int(h["i"]), int(h["id"])]
+		var hi: Dictionary = scene._hover_input()
+		var scene_hover: Dictionary = scene._hover_card
+		eng.set_frame_input(0, 0, hi, -1)
+		var real := _hv_snap(eng)
+		var want_card: int = eng.m.u16(eng.f5419b0(int(h["p"]), int(h["loc"]), int(h["i"]))) & 0xfff
+		_hv_hand_written(eng, int(h["p"]), int(h["loc"]), int(h["i"]))
+		if int(h["loc"]) == 13:
+			print("HOVERPILE ", label, " real=", real, " hand_written=NONE (duel_harness.gd writes no loc 13 hover); engine card field would be 0 by _hover_input")
+			tested += 1
+			eng.set_frame_input(0, 0, hi, -1)
+			continue
+		var hw := _hv_snap(eng)
+		print("HOVERREAL ", label, " pos=", pos, " scene_hover_card=", scene_hover.get("p", "-"), "/", scene_hover.get("loc", "-"), "/", scene_hover.get("i", "-"), " hover_input=", hi, " engine_card_via_f5419b0=", want_card)
+		diffs += _hv_cmp(label, real, hw)
+		tested += 1
+		# put the engine back as the scene would have it
+		eng.set_frame_input(0, 0, hi, -1)
+	# empty-zone selection branch: needs a selection mask (as a target prompt sets it), then a cursor over an empty zone
+	eng.ui_target_selection_mask = 1
+	var ez := 0
+	for pp in 2:
+		for zz in 5:
+			if CustomDuelOps.zone_idx(eng, pp, zz) != 0: continue
+			_mouse(DuelGeometry.zone(pp, zz, Game.current_game))
+			await _frames(3)
+			eng.ui_target_selection_mask = 1
+			print("HOVERZONEDBG mask_before_call=", eng.ui_target_selection_mask, " pointer=", scene._pointer_pos, " glide_hover=", PointerGlide.hover(scene._pointer_pos), " hit_zone=", scene._hit_zone(PointerGlide.hover(scene._pointer_pos)), " hover_card=", scene._hover_card)
+			var hz: Dictionary = scene._hover_input()
+			var rz := {"obj": not hz.is_empty(), "card": int(hz.get("card", -1)), "p": int(hz.get("p", -1)), "loc": int(hz.get("loc", -1)), "i": int(hz.get("i", -1))}
+			eng.set_frame_input(0, 0, hz, -1)
+			var rs := _hv_snap(eng)
+			if hz.is_empty():
+				rs["i"] = -1; rs["p"] = -1; rs["loc"] = -1  # engine fields are not written when there is no object: mark, do not report stale values
+			_hv_hand_written(eng, pp, 0, zz)
+			var hs := _hv_snap(eng)
+			diffs += _hv_cmp("EMPTY-ZONE p%d z%d hover_input=%s" % [pp, zz, str(hz)], rs, hs)
+			ez += 1
+			eng.set_frame_input(0, 0, hz, -1)
+	eng.ui_target_selection_mask = 0
+	print("HOVEREMPTY empty_zones_probed=", ez)
+	# transparent corner inside a rect, and off-card
+	var masked := 0
+	var corner_done := false
+	for h: Dictionary in targets:
+		var r2: Rect2 = h["rect"]
+		var mask2: Image = h.get("mask")
+		if mask2 == null: continue
+		masked += 1
+		if corner_done: continue
+		for corner in [Vector2i(0, 0), Vector2i(int(r2.size.x) - 1, 0), Vector2i(0, int(r2.size.y) - 1), Vector2i(int(r2.size.x) - 1, int(r2.size.y) - 1)]:
+			if mask2.get_pixelv(corner).a <= 0:
+				var cp := r2.position + Vector2(corner)
+				_mouse(cp)
+				await _frames(3)
+				var hi2: Dictionary = scene._hover_input()
+				var lbl := "transparent-corner p%d loc%d i%d at %s" % [int(h["p"]), int(h["loc"]), int(h["i"]), str(cp)]
+				print("HOVERCORNER ", lbl, " scene_hover_input=", hi2, " (a hand-written pick on this card would still say hovered)")
+				corner_done = true
+				break
+	print("HOVERMASK targets_with_mask=", masked, " of ", targets.size(), " transparent_corner_probed=", corner_done)
+	_mouse(Vector2(2, 2))
+	await _frames(3)
+	print("HOVEROFF scene_hover_input=", scene._hover_input(), " scene._hover_card=", scene._hover_card)
+	print("HOVERPROBE tested=", tested, " fields_differing=", diffs)
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	await get_tree().process_frame
+	tag = _arg("tag", "t")
+	out = _arg("out", "/tmp/shots")
+	Paths.data_dir = _arg("data")
+	if _arg("lang") != "":
+		Assets.lang = _arg("lang")
+	SaveData.load_or_create()   # a fresh box has no save; choose_rival_deck reads data["collection"] (save_data.gd:104)
+	var card := int(_arg("card"))
+	var deck_p_ids := _list(_arg("deck_p"), 0)
+	var opts := {"game": _arg("game", "yugi"), "hand_p": _list(_arg("hand_p", str(card)), 0), "hand_o": _list(_arg("hand_o"), 0),
+		"field_p": _list(_arg("field_p"), 1), "field_o": _list(_arg("field_o"), 1),
+		"grave_p": _list(_arg("grave_p"), 0), "grave_o": _list(_arg("grave_o"), 0)}
+	if not deck_p_ids.is_empty():
+		# A fixture deck for P0: some cards need specific contents (3237 Hero Mask needs an "Elemental HERO" in the
+		# Deck to be activatable at all). Without this the starter deck decides and the cell measures the deck.
+		opts["deck_p"] = {"main": PackedInt32Array(deck_p_ids), "side": PackedInt32Array([]), "fusion": PackedInt32Array([])}
+	var joey_inj := []   # Joey ignores field/grave in the scenario: put those cards in hand, then place them after the deal (test-only fixture, as the harness does)
+	if opts["game"] == "joey":
+		for p in 2:
+			for e in opts["field_p" if p == 0 else "field_o"]:
+				opts["hand_p" if p == 0 else "hand_o"].append(e["card"]); joey_inj.append({"p": p, "card": e["card"], "c": e["c"], "gy": false})
+			for g in opts["grave_p" if p == 0 else "grave_o"]:
+				opts["hand_p" if p == 0 else "hand_o"].append(g); joey_inj.append({"p": p, "card": g, "c": 0, "gy": true})
+			opts["field_p" if p == 0 else "field_o"] = []
+			opts["grave_p" if p == 0 else "grave_o"] = []
+	if _arg("first") != "" or (opts["game"] == "joey" and _arg("joey_native", "1") == "1"):
+		# same body as Game.open_card_effect_test but with a chosen first player (0 = human, 1 = CPU)
+		var g: String = opts["game"]
+		Game.card_test_scenario = {"description": "ui_kitab", "first": int(_arg("first", "0")), "hands": [opts["hand_p"], opts["hand_o"]],
+			"field": [opts["field_p"], opts["field_o"]], "grave": [opts["grave_p"], opts["grave_o"]], "lp": [], "fusion": [[], []],
+			# --deck_p was reaching the HAND through open_card_effect_test (measured: hand grew by exactly the deck list),
+			# so a deck-search cell measured a starter deck it never chose. In this branch it is the real P0 deck.
+			"decks": [deck_p_ids if not deck_p_ids.is_empty() else null, null], "hot_seat": false}
+		DuelResume.clear()
+		Game.duel_mode = 0; Game.match_duel = 1; Game.match_results = [0, 0, 0]; Game.match_outcome = 0; Game.joey_demo = false
+		Game.rival_deck = Game.choose_rival_deck(g); Game.current_game = g
+		if g == "joey" and _arg("joey_native", "1") == "1":
+			Game.goto(load("res://scenes/duel/joey_native_normal.gd").new())   # the scene real Joey play uses (boot.gd), not normal_duel
+		else:
+			Game.goto(load("res://scenes/duel/normal_duel.gd").new(g, 0))
+	else:
+		Game.open_card_effect_test(opts)
+	await _frames(5)
+	if Game.current_game != str(opts.get("game", "yugi")):
+		printerr("!! MODE MISMATCH: requested %s but Game.current_game=%s; every screenshot from this run would be mislabelled" % [str(opts.get("game", "yugi")), Game.current_game])
+		get_tree().quit(5)
+		return
+	scene = Game._screen
+	var _dt = Assets.dialog_texts()
+	print("LANGCHECK Assets.lang=", Assets.lang, " text_language=", Assets.text_language(), " dlg258=", str(_dt[258]) if _dt is Array and _dt.size() > 258 else "?", " dlg8=", str(_dt[8]) if _dt is Array and _dt.size() > 8 else "?", " dlg101=", str(_dt[101]) if _dt is Array and _dt.size() > 101 else "?", " dlg251=", str(_dt[251]) if _dt is Array and _dt.size() > 251 else "?")
+	print("scene=", scene, " game=", opts["game"])
+	var ok := false
+	var nos := 0
+	for i in 900:
+		await get_tree().process_frame
+		if scene._duel != null and not scene._duel.dialog_open.is_empty() and scene._dialog_box != null and is_instance_valid(scene._dialog_box) and nos < 6:
+			await _frames(40)
+			print("PRE-MAIN DIALOG ", scene._duel.dialog_open, " ", _state())
+			nos += 1
+			print("PRE-MAIN ctx: scene._ph_p=", scene._ph_p, " ph_phase=", scene._ph_phase, " turn_no=", CustomDuelOps.turn_number(scene._duel), " a133f2=", "%x" % scene._duel.m.u16(0xa133f2), " options&1=", scene._duel.options & 1, " a16092=%x a16091=%x a1608a=%x a160ac=%x a160aa=%x" % [scene._duel.m.u16(0xa16092), scene._duel.m.u8(0xa16091), scene._duel.m.u16(0xa1608a), scene._duel.m.u16(0xa160ac), scene._duel.m.u16(0xa160aa)], " a133fc=", scene._duel.m.u8(0xa133fc))
+			await _dlg_click(int(_arg("pre_answer", "0")), "pre_ans%d" % nos)
+			continue
+		if i % 100 == 0: print('wait f', i, _state())
+		if scene._duel != null and scene._duel.dialog_open.is_empty() and (scene._duel.waiting_for_player() if opts['game'] == 'joey' else scene._waiting_for_player()) and scene._presentation_backlog() == 0 and not scene._hit_cards.is_empty() and (opts['game'] == 'joey' or ((scene._duel.m.u16(0xa133f2) >> 1) & 7) == 2):
+			ok = true
+			break
+	print("ready=", ok, " ", _state())
+	# Engine-side mode proof: the image the duel actually loaded, not the requested game.
+	if scene._duel != null and str(opts.get("game", "yugi")) != "joey":
+		var _want_img := "common/duel/kaiba_image.bin" if str(opts["game"]) == "kaiba" else Duel.IMAGE_FILE
+		var _got_img: String = scene._duel.loaded_image_path
+		print("  GAME_LOADED %s image=%s" % [str(opts["game"]), _got_img.get_file()])
+		if not _got_img.ends_with(_want_img.get_file()):
+			printerr("!! MODE MISMATCH: requested %s but the duel loaded %s; every screenshot from this run would be mislabelled" % [str(opts["game"]), _got_img.get_file()])
+			get_tree().quit(5)
+			return
+	if not joey_inj.is_empty():
+		await _frames(10)
+		var eng = scene._duel.engine
+		for j: Dictionary in joey_inj:
+			var jp: int = 1 - int(j["p"])
+			var ji: int = CustomDuelOps.find_pile_index_by_id(eng, jp, 11, int(j["card"]))
+			if ji < 0:
+				print("!! joey fixture card not in hand ", j); continue
+			var jz: int = CustomDuelOps.special_summon_from_pile(eng, jp, 11, ji, jp, true, false)
+			if bool(j["gy"]):
+				scene._duel.run_until_idle(2000)
+				CustomDuelOps.send_zone_to_gy(eng, jp, jz)
+			else:
+				var ja: int = CustomDuelOps.zone_addr(eng, jp, jz)
+				eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 2)
+				if int(j["c"]) >= 10:
+					eng.m.set_u8(ja + 6, eng.m.u8(ja + 6) & ~2)
+		await _frames(150)
+		print("JOEY fixture placed (test-only injection): ", _board())
+	await _frames(int(_arg("settle", "20")))
+	await _shot("0_board")
+	if _arg("mark_open") != "":
+		await _mark_run()
+		return
+	if _arg("hover_probe") == "1":
+		await _hover_probe()
+		get_tree().quit(0)
+		return
+	if opts["game"] == "joey": _jdiag("before_tap")
+	var hi_arg := _arg("hand_i")
+	var pos: Vector2
+	if hi_arg != "":
+		pos = _hand_pos_index(0, card, int(hi_arg))
+	else:
+		pos = _hand_pos(0, card)
+	print("hand pos for ", card, " (hand_i=", (hi_arg if hi_arg != "" else "by id"), ") = ", pos, " hit_cards=", scene._hit_cards.size())
+	if pos.x < 0:
+		print("RESULT no hand card"); get_tree().quit(2); return
+	_mouse(pos)
+	await _frames(15)
+	await _shot("1_hover")
+	print("BOARD before: ", _board())
+	if _arg("activate") == "1":
+		# A hand Spell in Main Phase 1 offers Set first (the 0x59df1c order); a player right-clicks to cycle to
+		# Activate and then left-clicks to commit. Both are real InputEventMouseButton presses on the same rect.
+		var act_now := _cur_action()
+		print("ACT cursor action on hover = ", act_now, " mask a1340a=0x", "%x" % scene._duel.m.u16(0xa1340a))
+		var cycles := 0
+		while act_now != 3 and cycles < 4:
+			await _rclick(pos)
+			cycles += 1
+			var nxt := _cur_action()
+			print("ACT right-click ", cycles, " -> cursor action ", nxt, " mask a1340a=0x", "%x" % scene._duel.m.u16(0xa1340a))
+			act_now = nxt
+		print("ACT cycled=", cycles, " cursor action=", act_now)
+		if act_now != 3 and _arg("summon") != "1":
+			print("RESULT the cursor never reached Activate (action 3) on ", card, " at hand index ", hi_arg, "; nothing was activated")
+			get_tree().quit(7); return
+		if act_now != 3:
+			# --summon=1: a monster in hand never offers the Activate cursor (measured 0->4->0 on 1122), so commit the
+			# click with whatever the cursor shows. The click is still a real InputEventMouseButton on the card's rect.
+			print("ACT summon mode: committing the click with cursor action ", act_now)
+	await _click(pos)
+	if opts["game"] == "joey":
+		_jdiag("after_tap_immediate")
+		await _frames(60)
+		_jdiag("after_tap_60f")
+	await _flow("A")
+	if _arg("second_card") != "":
+		# Two lists in ONE duel: the first one leaves its entries in the engine buffer, and the second (native) list
+		# is shorter. Whether its slots past the count are live is the question; LISTBUF prints the buffer at each tap.
+		var sc2 := int(_arg("second_card"))
+		var p2 := _hand_pos(0, sc2)
+		print("SECOND card ", sc2, " pos=", p2, " board=", _board())
+		if p2.x >= 0:
+			_mouse(p2)
+			await _frames(15)
+			await _click(p2)
+			await _flow("B")
+		print("BOARD after second: ", _board())
+	if _arg("set_then_activate") == "1":
+		print("BOARD after set/tap: ", _board())
+		await _shot("5_after_first_tap")
+		var set_turn: int = CustomDuelOps.turn_number(scene._duel)
+		await _end_turn_cycle()
+		await _frames(30)
+		var cyc_turn: int = CustomDuelOps.turn_number(scene._duel)
+		print("TURN-CYCLE done: turn number now ", cyc_turn, " (set on turn ", set_turn, ")")
+		if cyc_turn <= set_turn:
+			print("RESULT turn cycle did NOT complete (card still on its Set turn), set-then-activate NOT proven")
+			get_tree().quit(5); return
+		if _arg("inject_o") != "":
+			# TEST-ONLY fixture after the turn cycle: put a face-down monster on the opponent side (id:zone) through the
+			# effect ops, because the engine cannot be made to set one by itself. Done before the M1 wait / the click.
+			var ip := _arg("inject_o").split(":")
+			var de = scene._duel
+			var ini: int = CustomDuelOps.special_summon_by_id(de, 1, int(ip[0]), -1, -1, true, false, int(ip[1]))
+			var ia: int = CustomDuelOps.zone_addr(de, 1, ini)
+			de.m.set_u8(ia + 6, de.m.u8(ia + 6) & ~2)
+			de.run_until_idle(500)
+			print("INJECT face-down opp monster zone=", ini, " ", _board())
+			await _frames(40)
+		if _arg("m1_strict") == "1":
+			# M1-strict: do not click the set card until it is really our Main Phase 1 (phase 2), our turn, no dialog,
+			# no list, nothing queued, and the engine waits for us. Fails (exit 4) if that never happens.
+			var m1ok := false
+			for mf in 1500:
+				await get_tree().process_frame
+				var dd = scene._duel
+				if dd.dialog_open.is_empty() and dd.list_open.is_empty() and (dd.m.u16(0xa133f2) & 1) == 0 and ((dd.m.u16(0xa133f2) >> 1) & 7) == 2 and scene._waiting_for_player() and scene._presentation_backlog() == 0:
+					m1ok = true
+					break
+				if not dd.dialog_open.is_empty() and scene._dialog_box != null and is_instance_valid(scene._dialog_box):
+					await _frames(30)
+					print("M1-WAIT dialog ", dd.dialog_open, " -> No ", _state())
+					await _dlg_click(0, "m1wait")
+			print("M1-STRICT reached=", m1ok, " ", _state())
+			if not m1ok:
+				print("RESULT m1 never reached"); get_tree().quit(4); return
+			await _frames(20)
+		var sp := Vector2(-1, -1)
+		for h: Dictionary in scene._hit_cards:
+			if int(h.get('p', -1)) == 0 and int(h.get('loc', -1)) == 5 and int(h.get('id', -1)) == card:
+				var rr: Rect2 = h['rect']; sp = rr.get_center()
+		print('set card pos ', sp, ' ', _board())
+		if sp.x < 0:
+			print('RESULT set card not found on field'); get_tree().quit(3); return
+		_mouse(sp); await _frames(15)
+		await _shot('6_hover_set')
+		await _click(sp)
+		await _flow('B')
+	await _frames(60)
+	await _shot("5_resolved")
+	print("BOARD after: ", _board())
+	print("DIALOG ", scene._duel.dialog_open)
+	get_tree().quit(0)
+
+func _list_tap(w, slot: int, label: String) -> bool:
+	# A real tap on the list window: motion to the slot centre, press, release. The window's own input
+	# (duel_list_window.gd _input -> _list_input -> _press_input -> _pick) decides the pick; nothing here
+	# calls f407540/f4073a0/list_close.
+	if w == null or not is_instance_valid(w):
+		print("LIST TAP ", label, ": no list window node, nothing to tap")
+		return false
+	if slot < 0 or slot >= w.slot_exists.size() or not w.slot_exists[slot]:
+		print("LIST TAP ", label, ": slot ", slot, " does not exist (slot_exists=", w.slot_exists, ")")
+		return false
+	# The window only takes input once its open animation has finished: _input_frame() is skipped while t != 0
+	# (duel_list_window.gd:262), and t falls 0x20 per tick from 0x100. Tapping before that is a tap on nothing.
+	var opened := -1
+	for wi in 240:
+		if not is_instance_valid(w):
+			break
+		if int(w.t) == 0:
+			opened = wi
+			break
+		await get_tree().process_frame
+	print("LIST TAP ", label, " window open after ", opened, " frame(s), t=", (w.t if is_instance_valid(w) else "freed"))
+	if opened < 0:
+		print("LIST TAP ", label, ": the window never finished opening")
+		return false
+	# What the window DRAWS in each slot (the entry at row + i), so a tap's result can be compared with
+	# the card the player saw there rather than with the slot number alone.
+	var drawn := []
+	var dn = scene._duel
+	for di in w.slot_exists.size():
+		# The list's own entry, decoded the way the custom-pick reader decodes it (0xa11624 + k*4, & 0xfff):
+		# f4073f0 returns a slot word, not a card id, so comparing against it named nothing.
+		drawn.append(CustomDuelOps.raw_id(dn, dn.m.u16(0xa11624 + (int(w.row) + di) * 4) & 0xfff))
+	print("LIST DRAWN ", label, " row=", w.row, " row_max=", w.row_max, " slots=", drawn, " hand_before=", _pile_ids(0, 11))
+	var lp: Vector2 = Vector2(w._slot_pos(slot))
+	print("LIST TAP ", label, " slot=", slot, " at ", lp, " mode=", w.mode, " row=", w.row, " limit=", w.selection_limit, " slot_exists=", w.slot_exists)
+	_mouse(lp)
+	await _frames(12)
+	print("LIST TAP ", label, " pointer=", w._mouse(), " hovered=", w.hovered, " t=", w.t, " img=", (w._window_img != null), " over=", w._over_window(w._mouse()), " top_left=", w._top_left(), " size=", w.size, " processing=", w.is_processing())
+	_mouse(lp, true)
+	await _frames(5)
+	_mouse(lp, false)
+	var closed := false
+	for i in 200:
+		await get_tree().process_frame
+		if scene._duel.list_open.is_empty() or not is_instance_valid(w):
+			closed = true
+			break
+	var marks: int = int(w.marks) if is_instance_valid(w) else -1
+	var answer: int = int(w.answer) if is_instance_valid(w) else -1
+	print("LIST TAP ", label, " closed=", closed, " marks=", marks, " answer=", answer, " list_open=", not scene._duel.list_open.is_empty(), " hand_after=", _pile_ids(0, 11))
+	return closed
+
+func _marks_arr() -> Array:
+	# The engine's own mark for every entry: the high byte of the entry's type word (duel_port_a.gd f407570,
+	# FUN_00407570). 0 = unmarked, n = marked in the window's order n. This is what the window wrote.
+	var d = scene._duel
+	var out := []
+	for k in d.f4073e0():
+		out.append(int(d.f407570(k)))
+	return out
+
+
+func _list_marks(w, slots: Array, wheel: int, label: String) -> bool:
+	# A marking list answered with taps: motion to the slot centre, press, release, once per slot. The window's
+	# own _pick records the mark (duel_list_window.gd _pick -> duel.f407540) and counts it in marks. Nothing
+	# here calls f407540, f4073a0 or list_close.
+	if w == null or not is_instance_valid(w):
+		print("MARK ", label, ": no list window node")
+		return false
+	var opened := -1
+	for wi in 240:
+		if not is_instance_valid(w):
+			break
+		if int(w.t) == 0:
+			opened = wi
+			break
+		await get_tree().process_frame
+	var d = scene._duel
+	if opened < 0:
+		print("MARK ", label, ": the window never finished opening")
+		return false
+	print("MARK ", label, " window open after ", opened, " frame(s) mode=", w.mode, " native_selection=", w.native_selection, " limit=", w.selection_limit, " entries=", d.f4073e0(), " has_scroll=", w.has_scroll, " row=", w.row, " row_max=", w.row_max)
+	if wheel > 0:
+		var at: Vector2 = Vector2(w._slot_pos(2))
+		_mouse(at)
+		await _frames(6)
+		var wat := _to_window(at)
+		print("CLICK canvas=", at, " window=", wat, " button=wheel_down x", wheel)
+		for i in wheel:
+			var ev := InputEventMouseButton.new()
+			ev.position = wat
+			ev.global_position = wat
+			ev.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			await _frames(2)
+		print("MARK ", label, " wheel ", wheel, " -> row=", w.row, " row_max=", w.row_max)
+	for s: int in slots:
+		if not is_instance_valid(w):
+			print("MARK ", label, " window already closed before slot ", s)
+			return true
+		if int(w.t) != 0:
+			for wi in 240:
+				if not is_instance_valid(w) or int(w.t) == 0:
+					break
+				await get_tree().process_frame
+		if not is_instance_valid(w):
+			print("MARK ", label, " window already closed before slot ", s)
+			return true
+		var lp: Vector2 = Vector2(w._slot_pos(s))
+		_mouse(lp)
+		await _frames(10)
+		# Read the row AFTER the hover frames: the wheel is applied one event per frame, so the row the print
+		# shows here is the row the window will use for this tap.
+		var entry: int = int(w.row) + s
+		var id_at: int = CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + entry * 4) & 0xfff)
+		print("MARK tap slot=", s, " row=", w.row, " entry=", entry, " card=", id_at, " at ", lp, " marks_before=", w.marks, " marks_arr=", _marks_arr())
+		_mouse(lp, true)
+		await _frames(4)
+		_mouse(lp, false)
+		await _frames(10)
+		print("MARK after slot ", s, " marks=", (int(w.marks) if is_instance_valid(w) else "closed"), " marks_arr=", _marks_arr(), " closing=", (w.closing if is_instance_valid(w) else "freed"), " answer=", (w.answer if is_instance_valid(w) else -1), " list_open=", not d.list_open.is_empty())
+	if is_instance_valid(w) and not bool(w.closing):
+		await _shot(label + "_marks")
+	return true
+
+
+func _mark_run() -> void:
+	var d = scene._duel
+	var sel := int(_arg("mark_open"))
+	# The list is opened by the engine's own list function (duel_port_a.gd f407580 / FUN_00407580), which is what
+	# a card's effect calls. a3 is the selector the effect passes: 0x439 fills the list with the whole deck and
+	# the window opens in mode 2 (marks). No installed card reaches that selector (measured: the card DB here has
+	# no card 0x439), so the list is opened here rather than by a card in hand; the taps are the player's.
+	d.f407580(0, -1, sel, 0)
+	var ids := []
+	for k in d.f4073e0():
+		ids.append(CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + k * 4) & 0xfff))
+	print("MARK open sel=0x", "%x" % sel, " list_open=", d.list_open, " entries=", d.f4073e0())
+	print("MARK deck ", ids)
+	await _frames(8)
+	await _shot("M0_list")
+	await _flow("A")
+	print("MARK end marks_arr=", _marks_arr(), " list_open=", not d.list_open.is_empty(), " ", _state())
+	await _shot("M9_after")
+	get_tree().quit(0)
+
+
+func _flow(stage: String) -> void:
+	var answers := _list(_arg("answers", ""), 0)
+	var tgt := _arg("target", "1:0")   # p:zone of the monster/zone to tap when the engine asks for a target
+	var ai := 0
+	var last := ""
+	var shots := 0
+	var tapped_target := 0
+	var marks_done := false   # the marking sequence runs once; the loop keeps watching after it
+	for f in 360:
+		await get_tree().process_frame
+		var d = scene._duel
+		var cur := _state() + " " + _board()
+		if f % 30 == 0 and cur != last:
+			print("f", f, " ", cur); last = cur
+		if not d.dialog_open.is_empty() and d.dialog_open.has("declare_mode") and scene._declare_picker != null and is_instance_valid(scene._declare_picker):
+			await _frames(30)
+			var pk = scene._declare_picker
+			var rows: Array = []
+			for c in pk.get("_list").get_children():
+				if c is Button: rows.append(c)
+			var labs := []
+			for r in rows: labs.append(r.text)
+			print("PICKER title=", d.dialog_open.get("literal", ""), " mode=", d.dialog_open.get("declare_mode", ""), " rows=", labs)
+			await _shot(stage + "_3_picker%d" % ai)
+			ai += 1
+			if rows.is_empty():
+				pk.call("_finish", -1)
+			else:
+				var pi := clampi(int(_arg("pick_idx", "0")), 0, rows.size() - 1)
+				var rc: Rect2 = rows[pi].get_global_rect()
+				print("PICKER real click row ", pi, " at ", rc.get_center(), " board before: ", _board())
+				await _click(rc.get_center())
+				await _frames(20)
+				if is_instance_valid(pk) and pk.call("is_open"):
+					print("PICKER mouse click did not close it; emitting pressed on row ", pi)
+					rows[pi].emit_signal("pressed")
+			await _frames(60)
+			print("PICKER done board: ", _board())
+			continue
+		if not d.dialog_open.is_empty() and scene._dialog_box != null and is_instance_valid(scene._dialog_box):
+			await _frames(40)
+			var ans := int(answers[ai]) if ai < answers.size() else (0 if (int(d.dialog_open.get('msg', 0)) == 8 or int(d.dialog_open.get('type', 1)) == 0) else 1)  # msg 8 = 'X is activated. Chain another card?' -> No
+			ai += 1
+			var dt: Array = Assets.dialog_texts(); var mi := int(d.dialog_open.get("msg", -1)); print("PROMPT dialog ", d.dialog_open, " text=", str(dt[mi]) if mi >= 0 and mi < dt.size() else "?", " -> answer ", ans)
+			await _dlg_click(ans, stage + "_3_dialog%d" % ai)
+			continue
+		if not d.list_open.is_empty():
+			await _frames(30)
+			print("PROMPT list ", d.list_open.keys(), " custom_pick=", d.list_open.get("custom_pick", {}).keys())
+			await _shot(stage + "_3_list")
+			var keep: Array = d.list_open.get("custom_pick", {}).get("keep", [])
+			var names := []
+			for k in keep.size():
+				names.append(CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + k * 4) & 0xfff))
+			print("LIST entries ", names)
+			if _arg("list_marks") != "" and not marks_done:
+				marks_done = true
+				# A marking list (mode 2/3): one tap per slot, in the order given, printing the window's marks
+				# and the engine's own mark word after each one.
+				var wm = scene.get("_list_window")
+				for wi in 120:
+					if wm != null and is_instance_valid(wm):
+						break
+					await get_tree().process_frame
+					wm = scene.get("_list_window")
+				var marked: bool = await _list_marks(wm, _list(_arg("list_marks"), 0), int(_arg("list_wheel", "0")), stage)
+				if not marked:
+					print("RESULT the marking taps did not run on the window; nothing was marked")
+					get_tree().quit(9); return
+				await _frames(40)
+				continue
+			if _arg("list_tap") == "1":
+				# The engine list as it stands: the declared row count, the five entries a slot can draw, and the
+				# 0xa11624 id buffer behind them. A slot that exists with no entry is stale by construction.
+				var _dn2: int = int(scene._duel.f4073e0())
+				var _e5 := []
+				var _b5 := []
+				for _k in 5:
+					_e5.append(int(scene._duel.f4073f0(_k)))
+					_b5.append(int(scene._duel.m.u16(0xa11624 + _k * 4)))
+				print("LISTBUF n=", _dn2, " entries5=", _e5, " ids5=", _b5, " open=", str(scene._duel.list_open))
+				# Beside the engine-call path, not instead of it: --list_tap=1 sends the tap a player sends.
+				var wnode = scene.get("_list_window")
+				for wi in 90:
+					if wnode != null and is_instance_valid(wnode):
+						break
+					await get_tree().process_frame
+					wnode = scene.get("_list_window")
+				var slot := clampi(int(_arg("list_slot", "0")), 0, 4)
+				var done: bool = await _list_tap(wnode, slot, stage)
+				if done:
+					print("LIST PATH tap (slot ", slot, ", the window's own _pick)")
+					await _frames(40)
+					continue
+				print("LIST PATH tap FAILED: the window did not complete the pick")
+				if _arg("list_fallback", "0") != "1":
+					print("RESULT the list tap did not choose anything and list_fallback is off; the cell stops here rather than answering by engine call")
+					get_tree().quit(8); return
+				print("LIST PATH engine-call (fallback, because list_fallback=1)")
+			for k in mini(keep.size(), int(_arg("picks", "2"))):
+				d.f407540(k, 1)
+			d.list_close(1)
+			d.list_gone()
+			print("LIST PATH engine-call (f407540/list_close)")
+			await _frames(60)
+			continue
+		var sel: bool = d.ui_target_selection_mask != 0 or d.m.u8(0xa15fe5) != 0
+		if sel and tapped_target < 3:
+			await _frames(30)
+			var tp := _arg("target", "1:0").split(":")
+			var zp: Vector2 = DuelGeometry.zone(int(tp[0]), int(tp[1]), scene.game)
+			print("PROMPT target selection mask=", d.ui_target_selection_mask, " a15fe5=", d.m.u8(0xa15fe5), " tap zone ", tp, " at ", zp)
+			await _shot(stage + "_3_target_prompt")
+			await _click(zp)
+			tapped_target += 1
+			await _frames(20)
+			await _shot(stage + "_4_after_target")
+			continue
+		if not d.ui_pending.is_empty():
+			print("UI_PENDING ", d.ui_pending)
+
+func _end_turn_cycle() -> void:
+	scene._probe_phase = -1
+	# real mouse taps on the End Phase chip until the opponent turn starts, then until our next main phase
+	var chip := Vector2(226, 510)
+	if scene.game != "kaiba":
+		chip = Vector2(scene.PHASE_ORIGIN) + Vector2(scene.PHASE_CELL) * 0.5 + Vector2(0, scene.PHASE_STEP * 5)   # End Phase cell (k = 5), from the scene's own constants
+	else:
+		chip = Vector2(scene._ph_pos[5][0] + scene._phase_mask.get_width() / 16.0, scene._ph_pos[5][1] + 20)
+	print("TURN-CYCLE End Phase chip at ", chip)
+	var seen_opp := false
+	var nos := 0
+	for f in 2000:
+		await get_tree().process_frame
+		var d = scene._duel
+		var tb: int = d.m.u16(0xa133f2) & 1
+		if tb == 1: seen_opp = true
+		if not d.dialog_open.is_empty() and int(d.dialog_open.get("type", 0)) in [8, 9]:
+			# board pick (End Phase hand-size discard): tap our first hand card
+			await _frames(20)
+			var hp := Vector2(-1, -1)
+			for h: Dictionary in scene._hit_cards:
+				if int(h.get("p", -1)) == 0 and int(h.get("loc", -1)) == 11:
+					var hr: Rect2 = h["rect"]; hp = hr.get_center() + Vector2(0, -hr.size.y * 0.2); break
+			if hp.x > 0 and f % 30 == 0:
+				print("TURN-CYCLE discard pick (hand-size) dialog ", d.dialog_open, " tap ", hp)
+				await _click(hp)
+			continue
+		if not d.dialog_open.is_empty() and scene._dialog_box != null and is_instance_valid(scene._dialog_box):
+			await _frames(30)
+			nos += 1
+			if _arg("cycle_yes") == "1" and seen_opp and tb == 0 and int(d.dialog_open.get("msg", 0)) in [258, 204, 197]:
+				print("TURN-CYCLE Draw-phase prompt on our 2nd turn -> Yes ", _state())
+				await _dlg_click(1, "turncycle_yes")
+				await _frames(40)
+				return
+			print("TURN-CYCLE dialog ", d.dialog_open, " (turn_bits=", tb, " seen_opp=", seen_opp, " turn_no=", CustomDuelOps.turn_number(d), ") -> No ", _state())
+			if nos > 8 and _arg("cycle_yes") != "1":
+				print("RESULT turn cycle stuck in a repeating prompt"); get_tree().quit(6); return
+			await _dlg_click(0, "turncycle_no%d" % nos)
+			continue
+		if not d.list_open.is_empty():
+			print("TURN-CYCLE list open"); break
+		if f % 200 == 0:
+			print("turn-cycle f", f, _state(), " phase_hover=", scene._phase_hover(), " busy=", scene._phase_busy(), " pointer=", scene._pointer_pos, " hover_card=", scene._hover_card.size(), " press_bits=", scene._press_bits, " ui_phase_hover=", scene._duel.ui_phase_hover)
+		if seen_opp and tb == 0 and scene._waiting_for_player() and ((d.m.u16(0xa133f2) >> 1) & 7) == 2 and scene._presentation_backlog() == 0:
+			print("TURN-CYCLE back on our main phase ", _state()); return
+		if tb == 0 and scene._waiting_for_player() and f % 40 == 0:
+			# The phase sheet cannot be hit-tested from synthetic motion here (scene pointer does not follow the injected
+			# motion), so force the hovered cell with the scene's own test hook (_probe_phase, same as --probe-phase=5) for
+			# the duration of a REAL mouse press/release on the End Phase chip; the hook is cleared right after.
+			scene._probe_phase = 5
+			_mouse(chip); await _frames(8); _mouse(chip, true); await _frames(3); _mouse(chip, false)
+			await _frames(2)
+			scene._probe_phase = -1
+
+func _pile_ids(p: int, loc: int) -> Array:
+	var out := []
+	var d = scene._duel
+	for i in CustomDuelOps.pile_count(d, p, loc):
+		out.append(CustomDuelOps.raw_id(d, CustomDuelOps.pile_idx(d, p, loc, i)))
+	return out
+
+func _board() -> String:
+	var d = scene._duel
+	var parts := []
+	for p in 2:
+		var fz := []
+		for z in 11:
+			if CustomDuelOps.zone_idx(d, p, z) != 0 and CustomDuelOps.zone_id(d, p, z) != 0:
+				fz.append("z%d:%d%s%s" % [z, CustomDuelOps.zone_id(d, p, z), "" if CustomDuelOps.is_face_up(d, p, z) else "(fd)", "" if z >= 5 else (("A" if CustomDuelOps.is_atk_pos(d, p, z) else "D") + "@%d/%d" % [CustomDuelOps.eff_atk(d, p, z), CustomDuelOps.eff_def(d, p, z)])])
+		parts.append("P%d hand=%s field=%s gy=%s ban=%s decktop=%s lp=%d" % [p, str(_pile_ids(p, 11)), str(fz), str(_pile_ids(p, 14)), str(_pile_ids(p, 15)), str(_pile_ids(p, 13).slice(0, 3)), d.m.u16(0xa13404 + 0) if false else 0])
+	return " | ".join(parts)

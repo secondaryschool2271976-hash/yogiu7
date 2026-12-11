@@ -21,6 +21,22 @@ const CARD := Vector2i(50, 72)
 const SLOT_STEP := 0x40
 const SLOTS := 5
 
+## Traza del selector, para reproducir el fallo en el movil. Una linea por eleccion con la
+## identidad y la longitud de la lista, la fila y la carta dibujada bajo el dedo en el fotograma
+## de la pulsacion, la fila capturada en la pulsacion, la carta que recibe el motor y si habia
+## desplazamiento o cierre en marcha. Va al log y a una etiqueta en pantalla unos segundos.
+## Poner a false quita la traza entera; no cambia ninguna decision del selector.
+const PICK_TRACE := true
+const PICK_TRACE_SECONDS := 6.0
+var _trace_layer: CanvasLayer
+var _trace_label: Label
+var _trace_until := 0.0
+var _trace_press_row := -1
+var _trace_press_slot := -1
+var _trace_press_card := 0
+var _trace_press_len := 0
+var _trace_press_state := "none"
+
 var duel: Duel
 ## Escena del duelo (normal_duel.gd): ficha de detalle de la carta senalada (DAT_005af708).
 var scene: Node
@@ -96,6 +112,21 @@ var _right := false
 var _wheel := 0
 var _clock := 0.0
 var _keys := 0
+## Toque frente a arrastre: la pulsacion no elige hasta soltar, y solo si el puntero no se
+## ha movido mas que TAP_SLOP. Un arrastre sobre las cartas desplaza la lista (DRAG_STEP px
+## por fila) en vez de elegir la carta que hubiera debajo.
+const TAP_SLOP := 6
+const DRAG_STEP := 32
+var _press_held := false
+var _press_slot := -1
+var _press_at := Vector2i.ZERO
+## Fila que habia bajo el dedo al apoyarlo (ver _press_input).
+var _press_row := 0
+var _released := false
+var _held := false
+var _drag_scroll := false
+var _drag_from := 0
+var _drag_row0 := 0
 ## Capas de dibujo: la copia aditiva de la carta senalada y, encima, el marco y las marcas.
 var _add_layer := Node2D.new()
 var _top_layer := Node2D.new()
@@ -148,9 +179,15 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String) -> void:
 	if _window_tex != null:
 		size = Vector2i(_window_tex.get_size())
 		_window_img = _window_tex.get_image()
+	# A slot exists only if the list HAS that row. A custom pick compacts the engine buffer and leaves the
+	# pre-filter entries behind its count (custom_duel_ops.gd ask_pile_card), so an unbounded read here draws
+	# cards the list does not contain and makes them tappable. Measured 2026-12-08 on build 128, GY
+	# [1504, 2555, 1003, 2557] with a 2-row filtered list: slots drew [2555, 2557, 1003, 2557] and a real tap
+	# on the 1003 slot consumed 2557 - the player taps the card he sees and a different card comes back.
 	for i in SLOTS:
-		slot_exists.append(duel.f4073f0(i) != 0)
+		slot_exists.append(false)
 		slot_blink.append(0)
+	_refresh_slots()
 	z_index = 50
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -186,11 +223,16 @@ func _input(event: InputEvent) -> void:
 		if mb.pressed:
 			match mb.button_index:
 				MOUSE_BUTTON_LEFT:
+					_held = true
 					if Rect2i(_top_left(), size).has_point(_pointer):
 						_left = true
 				MOUSE_BUTTON_RIGHT: _right = true
 				MOUSE_BUTTON_WHEEL_UP: _wheel += 1
 				MOUSE_BUTTON_WHEEL_DOWN: _wheel -= 1
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			# La suelta se resuelve en el siguiente fotograma: solo entonces se decide el toque.
+			_released = true
+			_held = false
 		# La ventana se queda con los botones: no llegan al tablero ni al motor.
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -218,6 +260,8 @@ func _process(delta: float) -> void:
 	if _clock >= 1.0:
 		_clock = 0.0
 	_blend.fraction = _clock
+	if _trace_label != null and _trace_label.visible and Time.get_ticks_msec() / 1000.0 > _trace_until:
+		_trace_label.visible = false
 	queue_redraw()
 	_add_layer.queue_redraw()
 	_top_layer.queue_redraw()
@@ -234,7 +278,19 @@ func _mouse() -> Vector2i:
 
 
 ## Un fotograma: entrada (0x4378a0 -> +0x14) y actualizacion (+8).
+## Que ranuras existen AHORA. Antes se rellenaba una sola vez al abrir con la entrada i, no con row + i: en una
+## lista con scroll la existencia se quedaba describiendo las cinco primeras filas, asi que una ranura podia
+## dibujarse desde una fila y ser tocable por otra, y una fila dibujada podia no ser tocable porque f4073f0
+## devuelve 0 para entradas vivas (excepcion 0x1e, y en Joey la comprobacion de excluidas). Se recalcula por
+## fotograma desde la fila actual: la ranura que se dibuja y la que se toca son la misma fila.
+func _refresh_slots() -> void:
+	var n := duel.f4073e0()
+	for i in SLOTS:
+		slot_exists[i] = (row + i) < n and duel.f4073f0(row + i) != 0
+
+
 func _frame() -> void:
+	_refresh_slots()
 	_pointer = Vector2i(PointerGlide.step(self, Vector2(_pointer)))
 	if scene != null and "_pointer_pos" in scene:
 		scene._pointer_pos = Vector2(_pointer)
@@ -246,6 +302,7 @@ func _frame() -> void:
 	_left = false
 	_right = false
 	_wheel = 0
+	_released = false
 	_update()
 	_keys = 0
 
@@ -259,6 +316,7 @@ func _input_frame() -> void:
 	var mouse := _mouse()
 	if not dragging:
 		_list_input()
+		_press_input()
 		if not PlatformInput.mobile_controls() and _over_window(mouse) and _left:
 			drag_off = mouse - center
 			dragging = true
@@ -303,39 +361,49 @@ func _list_input() -> void:
 			key_slot = i
 			var index := row + i
 			_preview(index)
+			# Tocar no elige en el acto: se decide al soltar, y solo si el dedo no se ha movido.
+			if _left:
+				_left = false
+				_press_held = true
+				_press_slot = i
+				_press_at = mouse
+				# La fila que el jugador tiene delante al tocar. Si la lista se mueve con el dedo
+				# apoyado (rueda, teclas, barra), soltar no puede elegir la carta de la fila nueva.
+				_press_row = row
+				if PICK_TRACE:
+					_trace_press_row = row
+					_trace_press_slot = i
+					_trace_press_len = duel.f4073e0()
+					var tix := duel.f4073f0(row + i)
+					_trace_press_card = duel.cards.id_of(tix) if tix != 0 else 0
+					_trace_press_state = "row=%d min=%d max=%d scroll=%s drag=%s wheel=%d closing=%s t=%d" % [row, row_min, row_max, str(has_scroll), str(_drag_scroll), _wheel, str(closing), t]
 			if mode == 1:
 				highlight = true
-				if _left or _key(6):
-					slot_blink[i] = 0x100
-					closing = true
-					answer = index
-					duel.f4073a0(index)
-					_left = false
+				if _key(6):
+					_pick(i)
 					return
 			elif mode >= 2 and mode <= 3 and native_selection and duel.f407570(index) != 0:
-				if _left or _key(6):
-					var previous := duel.f407570(index)
-					duel.f407540(index, 0)
-					for k in duel.f4073e0():
-						var order := duel.f407570(k)
-						if order > previous: duel.f407540(k, order - 1)
-					marks -= 1
-					_left = false
+				if _key(6):
+					_pick(i)
 					return
 			elif mode >= 2 and mode <= 3 and duel.f407570(index) == 0:
 				highlight = true
-				if _left or _key(6):
-					slot_blink[i] = 0x100
-					marks += 1
-					duel.f407540(index, marks)
-					if mini(duel.f4073e0(), selection_limit) <= marks:
-						closing = true
-						answer = marks if native_selection else 1
-					_left = false
+				if _key(6):
+					_pick(i)
 					return
 			break
 	if _right or _key(0xc):
 		if mode == 0:
+			_close(0)
+		elif mode == 1:
+			# Cancelar una ventana de cadena (loc == -1). El motor no tiene centinela para "sin entrada":
+			# f407580 pone 0xa11622 a 0 al abrir (duel_port_a.gd:889), asi que 0 es la PRIMERA entrada, no
+			# "ninguna". Se apunta una posicion por detras de la ultima: ahi el byte de tipo es 0, el
+			# consumidor (duel_port_h.gd:1292, duel_port_i.gd:1089) lee tipo 0 y sigue su propio camino sin
+			# entrada (duel_port_i.gd:1086, estado 0x7c -> return 100) sin aplicar nada. El original no tiene este camino
+			# portado: esto es una emulacion que encaja con la forma del consumidor, no una conducta
+			# recuperada del binario.
+			duel.f4073a0(duel.f4073e0())
 			_close(0)
 		elif native_selection:
 			if allow_early_close and marks > 0: _close(marks)
@@ -346,6 +414,69 @@ func _list_input() -> void:
 					marks -= 1
 					break
 		_right = false
+
+
+## Elige la ranura i (o la desmarca). Se llama al soltar un toque sin arrastre y con la tecla
+## de decidir: la pulsacion sola ya no elige.
+func _pick(i: int, from_row: int = -1) -> void:
+	var index := (row if from_row < 0 else from_row) + i
+	if PICK_TRACE:
+		_trace_pick(i, from_row, index)
+	if mode == 1:
+		slot_blink[i] = 0x100
+		closing = true
+		answer = index
+		duel.f4073a0(index)
+	elif mode >= 2 and mode <= 3 and native_selection and duel.f407570(index) != 0:
+		var previous := duel.f407570(index)
+		duel.f407540(index, 0)
+		for k in duel.f4073e0():
+			var order := duel.f407570(k)
+			if order > previous: duel.f407540(k, order - 1)
+		marks -= 1
+	elif mode >= 2 and mode <= 3 and duel.f407570(index) == 0:
+		slot_blink[i] = 0x100
+		marks += 1
+		duel.f407540(index, marks)
+		if mini(duel.f4073e0(), selection_limit) <= marks:
+			closing = true
+			answer = marks if native_selection else 1
+
+
+## Resuelve la pulsacion pendiente: si el puntero se mueve mas que TAP_SLOP deja de ser un
+## toque (y desplaza la lista si tiene barra); si se suelta quieto, elige la carta.
+func _press_input() -> void:
+	var mouse := _mouse()
+	if _drag_scroll:
+		if _released or not _held:
+			_drag_scroll = false
+			return
+		if has_scroll:
+			var steps := (_drag_from - mouse.y) / DRAG_STEP
+			row = clampi(_drag_row0 + steps, row_min, row_max)
+		return
+	if not _press_held:
+		return
+	if Vector2(mouse - _press_at).length() > TAP_SLOP:
+		_press_held = false
+		_press_slot = -1
+		_drag_from = mouse.y
+		_drag_row0 = row
+		_drag_scroll = has_scroll and not _released
+		return
+	if not _released:
+		return
+	_press_held = false
+	var slot := _press_slot
+	_press_slot = -1
+	if slot < 0 or slot >= SLOTS or not slot_exists[slot]:
+		return
+	if not Rect2i(_slot_pos(slot) - CARD / 2, CARD).has_point(mouse):
+		return
+	# La fila de la pulsacion, no la de ahora: con la lista movida bajo el dedo, row ya no es la
+	# fila que el jugador toco (medido: fila 6 al tocar, fila 7 al soltar, y la ranura 2 devolvia
+	# la entrada 9 en vez de la 8 que estaba dibujada bajo el dedo).
+	_pick(slot, _press_row)
 
 
 ## Ficha de detalle de la carta senalada (DAT_005af708).
@@ -711,3 +842,63 @@ func _draw_native_decoration() -> void:
 		var tex := Assets.texture("%s/duel/list/%s" % [game, item.resource])
 		var packed := int(str(item.get("value", 0)))
 		if tex: draw_texture(tex, Vector2(_top_left() + Vector2i(packed / 1000, packed % 1000)), Color(1, 1, 1, alpha))
+
+
+## Identidad de la lista: longitud y las primeras cartas, en el orden que ve el jugador.
+func _trace_ids() -> String:
+	var n := duel.f4073e0()
+	var out := PackedStringArray()
+	for k in mini(n, 12):
+		var ix := duel.f4073f0(k)
+		out.append(str(duel.cards.id_of(ix)) if ix != 0 else "0")
+	return "n=%d ids=[%s]" % [n, ",".join(out)]
+
+
+## Una linea por eleccion. press_* es lo que habia en el fotograma de la pulsacion; index y
+## card_at_index es lo que recibe el motor. Si press_row sale -1 la eleccion no vino de un toque
+## (teclado o mando) y no hay nada que comparar.
+func _trace_pick(i: int, from_row: int, index: int) -> void:
+	var ix := duel.f4073f0(index)
+	var cid := duel.cards.id_of(ix) if ix != 0 else 0
+	var line := "pick mode=%d slot=%d row_now=%d press_row=%d press_slot=%d press_card=%d press_len=%d index=%d card_at_index=%d list=%s press[%s] closing=%s drag=%s idle=%s" % [
+		mode, i, row, _trace_press_row, _trace_press_slot, _trace_press_card, _trace_press_len,
+		index, cid, _trace_ids(), _trace_press_state, str(closing), str(_drag_scroll), str(_cards_idle())]
+	_trace_press_row = -1
+	_trace_press_slot = -1
+	_trace_press_state = "none"
+	_trace_show(line)
+
+
+## El overlay en pantalla es instrumentacion de desarrollo: apagado por defecto para que no
+## aparezca en una build. El print de PICKTRACE sigue saliendo siempre, que es de donde leen los
+## arneses. Se enciende con YGO_PICK_TRACE=1 o con --pick-trace en la linea de comandos.
+func _pick_trace_on_screen() -> bool:
+	if OS.get_environment("YGO_PICK_TRACE") == "1":
+		return true
+	return "--pick-trace" in OS.get_cmdline_args() or "--pick-trace" in OS.get_cmdline_user_args()
+
+
+## Log y etiqueta en pantalla. La etiqueta vive en una capa propia para que se lea aunque la
+## ventana este desplazada o el tablero la tape.
+func _trace_show(line: String) -> void:
+	print("PICKTRACE ", line)
+	if not _pick_trace_on_screen():
+		return
+	if _trace_layer == null or not is_instance_valid(_trace_layer):
+		_trace_layer = CanvasLayer.new()
+		_trace_layer.layer = 128
+		get_tree().root.add_child(_trace_layer)
+		_trace_label = Label.new()
+		_trace_label.position = Vector2(6, 6)
+		_trace_label.custom_minimum_size = Vector2(788, 0)
+		_trace_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_trace_label.add_theme_font_size_override("font_size", 12)
+		_trace_label.add_theme_color_override("font_color", Color(1, 1, 0.2))
+		_trace_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		_trace_label.add_theme_constant_override("outline_size", 5)
+		_trace_layer.add_child(_trace_label)
+	_trace_label.text = line
+	_trace_label.visible = true
+	# Publish the label so the close and handler numbers append under the press line on this same overlay.
+	CustomDuelOps.pick_trace_label = _trace_label
+	_trace_until = Time.get_ticks_msec() / 1000.0 + PICK_TRACE_SECONDS

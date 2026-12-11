@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "HEART-3408 CLAIM: discarding Heart of the Blue-Eyes from the hand adds 1 'Millennium Ankh' from the Deck to the hand",
+   "note": "Printed text (internal_id 3408): '(1) Control of this card cannot switch. (2) You can discard this card; add 1 \"Millennium Ankh\" from your Deck to your hand. You can only use this effect of \"Heart of the Blue-Eyes\" once per turn. (3) If your opponent Normal or Special Summons a monster(s) that is Level 8 or higher, and/or has 3000 or more ATK, while this card is in your GY: You can send that monster(s) to the GY, and if you do, Special Summon this card. You can only use this effect of \"Heart of the Blue-Eyes\" once per Duel, and only during a Duel in which \"Millennium Ankh\" was successfully activated.' Clause (2) only. 2608 Millennium Ankh is on top of p0's deck. Code: custom_effects_horus.gd:87 (can_activate at loc HAND needs the once-per-turn slot 1 and ANKH in the deck) and _heart_discard (:687), which spends the once-per-turn, discards this card and adds the Ankh. Route: the harness's activate path at loc hand. This effect resolves at loc HAND (custom_effects_horus.gd:154), so it needs no chain entry and the generic route measures it correctly - unlike 3407, whose 'when activated' search is gated on a chain entry (see the lane doc). Control in this file: the same action with a deck holding no Ankh -> can_activate false, nothing discarded, nothing added. Not measured here: clauses (1) and (3).",
+   "hand": [
+    [
+     3408
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2608
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3408,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.hand.has:2608": true,
+    "p0.grave.has:3408": true
+   }
+  },
+  {
+   "name": "HEART-3408 CONTROL: with no Millennium Ankh in the deck the discard effect is refused and nothing moves",
+   "note": "One thing changed from the claim cell: p0's deck top is 2555 Elemental HERO Avian instead of 2608, so the deck holds no ANKH (custom_effects_horus.gd:439 ANKH := 2608). PRE can_activate(3408) at loc hand must be false; the card is not discarded (it is still in the hand) and no Ankh reaches the hand. Static readings, hence allow_static_expect. This is the red control for the claim: it shows the claim's discard-and-add needed the Ankh in the deck.",
+   "hand": [
+    [
+     3408
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "pre": {
+    "p": 0,
+    "c": 3408,
+    "loc": "hand",
+    "z": 0,
+    "expect_can": false
+   },
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3408,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.grave.has:3408": false,
+    "p0.hand.has:3408": true
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

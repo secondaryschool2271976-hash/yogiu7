@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "2990 Infernalqueen Archfiend ACCEPT: the +1000 is an optional 500 LP cost, so ATK goes 900 -> 1900 and P0 pays 500 once on top of the 500 upkeep the setup pass already took (7500 -> 6500)",
+   "field": [
+    [
+     {
+      "card": 2990,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "engine_standby",
+    "turn_p": 0,
+    "from_phase": 1,
+    "frames": 60,
+    "dlg_ans": 1,
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.atk.2": 1900,
+    "p0.lp": 6500
+   }
+  },
+  {
+   "name": "2990 Infernalqueen Archfiend DECLINE: refusing the 500 does nothing at all, so ATK stays 900 and P0 pays only the 500 upkeep the setup pass already took (7500 -> 7000)",
+   "field": [
+    [
+     {
+      "card": 2990,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "engine_standby",
+    "turn_p": 0,
+    "from_phase": 1,
+    "frames": 60,
+    "dlg_ans": 0,
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.atk.2": 900,
+    "p0.lp": 7000
+   }
+  }
+ ]
+}

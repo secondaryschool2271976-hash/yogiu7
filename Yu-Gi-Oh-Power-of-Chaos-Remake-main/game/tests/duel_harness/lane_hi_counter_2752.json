@@ -1,0 +1,27 @@
+{
+ "scenarios": [
+  {
+   "name": "2752 Magic Reflector's counter is a 'reflector' counter: p0.counter.5.reflector reads it (1) while the spell-kind reader p0.counter.5 cannot see it (0)",
+   "hand": [[2521], [2521]],
+   "field": [[{"card": 2752, "zone": 5, "c": 0}], []],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {"kind": "p16_steps", "p": 0, "card": 2752, "loc": "field", "steps": [
+     {"op": "counter", "p": 0, "z": 5, "kind": "reflector", "n": 1}
+   ]},
+   "expect": {"p0.counter.5.reflector": 1, "p0.counter.5": 0}
+  },
+  {
+   "name": "CONTROL (must fail): the same board claiming the reflector counter is NOT there - the kind segment is the thing that bites",
+   "expect_fail": true,
+   "hand": [[2521], [2521]],
+   "field": [[{"card": 2752, "zone": 5, "c": 0}], []],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {"kind": "p16_steps", "p": 0, "card": 2752, "loc": "field", "steps": [
+     {"op": "counter", "p": 0, "z": 5, "kind": "reflector", "n": 1}
+   ]},
+   "expect": {"p0.counter.5.reflector": 0}
+  }
+ ]
+}

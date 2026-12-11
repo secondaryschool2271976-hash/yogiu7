@@ -43,8 +43,10 @@ func _init(game: String, script: String, arrow_only := false) -> void:
 		return
 	for i in 4:
 		_textures.append(null if arrow_only and i == 1 else Assets.texture(game + "/deck_c/" + layout.resource(i)))
-	_button = _textures[2].get_height()
-	_knob = 0 if arrow_only else _textures[0].get_height()
+	# Una barra que el paquete no trae deja sus medidas en las de la clase (14/40) y no dibuja:
+	# el constructor no puede tirar por un null porque lo llama cada pantalla que abre la bolsa.
+	_button = _textures[2].get_height() if _textures[2] != null else 14
+	_knob = 0 if arrow_only or _textures[0] == null else _textures[0].get_height()
 
 ## 45f560: 131451177 -> grosor 13, boton 14, caja 51, barra 177.
 func _init_list(dir: String, layout: Layout) -> void:

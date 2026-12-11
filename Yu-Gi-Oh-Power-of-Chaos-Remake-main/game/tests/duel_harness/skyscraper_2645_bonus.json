@@ -1,0 +1,125 @@
+{
+ "scenarios": [
+  {
+   "name": "2645 Skyscraper: Elemental HERO 2555 (1000) attacks a STRONGER monster 81 (2400) with the Field Spell face-up, +1000 inside the damage window",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2645,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2000,
+    "p0.field.10": 2645
+   },
+   "note": "The printed text: an Elemental HERO the player controls that attacks a monster with higher ATK gains 1000 during damage calculation only. 2555 is in ELEMENTAL_HERO_IDS and the defender reads 2400 (read off the run's own before: line, not assumed from the id), so the window value must be 2000. The run prints DC before/after around the act, so the value is the window and not the permanent stat."
+  },
+  {
+   "name": "CONTROL 2645 absent: the same attack without the Field Spell must read 1000 (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2000
+   },
+   "expect_fail": true,
+   "note": "The false-expect control for the Field Spell: the same board minus 2645 declares the bonus. It must go RED, or the cell above is not measuring 2645."
+  },
+  {
+   "name": "2645 Skyscraper: a NON-Hero attacker 81 (2400) against a STRONGER defender 2000 (3000) with 2645 face-up gets NO bonus",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2645,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2400
+   },
+   "note": "The other half of the condition: the bonus is for Elemental HEROs only. 81 is not in ELEMENTAL_HERO_IDS, and its 2400 is LOWER than the defender's 3000, so the 'stronger defender' clause is satisfied and only the id list can refuse the +1000. Measured 2026-12-09: 2400, no bonus. The claim is deliberately 'nothing changed', so it is declared allow_static_expect: its meaning is the pair with the HERO cell above, which reads 3400 on the same shape.",
+   "allow_static_expect": true
+  }
+ ]
+}

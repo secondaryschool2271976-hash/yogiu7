@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1071 PROOF (expect_fail): the st_native default auto_answer answers the type-8 window itself, so the harness never sees it and the second discard never happens",
+   "note": "Proof cell for the trailer counter `scripted_windows`. Delinquent Duo in hot seat with the step declaring NO auto_answer, i.e. the st_native default 0. duel_port_b.gd's dialog constructor then takes its `elif auto_answer != -1:` branch, answers the type-8 window itself with scripted_answer() and never writes duel.dialog_open, so the harness cannot answer it and the second discard never lands. This cell is expect_fail BY DESIGN: it must fail, and its trailer must read scripted_windows=1 with the SCRIPTED_WINDOWS line naming it. The same card with auto_answer -1 (oc_1071_delinquent_duo) is green and reads scripted_windows=0, so the pair shows the counter moving for the right reason.",
+   "hot_seat": true,
+   "hand": [
+    [
+     1071,
+     1520,
+     3059
+    ],
+    [
+     1059,
+     1081,
+     81
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "discard_pick": 1081,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1071,
+      "p": 0,
+      "expect_activate_bit": true,
+      "dlg_ans": 0
+     }
+    ],
+    "frames": 600,
+    "auto_dlg": true
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.grave.has:1081": true,
+    "p1.hand.has:1081": false,
+    "p1.grave.count": 2,
+    "p0.hand.has:1520": true,
+    "p0.hand.has:3059": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

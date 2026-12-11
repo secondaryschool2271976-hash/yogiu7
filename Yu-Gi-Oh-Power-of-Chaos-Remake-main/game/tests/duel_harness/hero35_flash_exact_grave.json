@@ -1,0 +1,493 @@
+{
+ "scenarios": [
+  {
+   "name": "3269 claim: exact attacker in GY pays four and recovers a Normal Spell",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2555,
+     3153,
+     3157,
+     3615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 165,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6700,
+    "p1.lp": 8000,
+    "p0.field.0": 0,
+    "p0.banish.has:3269": true,
+    "p0.hand.has:3615": true,
+    "p0.grave.has:3615": false,
+    "p0.grave.has:2555": false,
+    "p0.banish.has:2555": true,
+    "p0.grave.has:3153": false,
+    "p0.banish.has:3153": true,
+    "p0.grave.has:3157": false,
+    "p0.banish.has:3157": true,
+    "p0.grave.has:3269": false,
+    "p0.dlgtext.has:Flash": 1,
+    "p0.listcount": 2
+   },
+   "auto_answer": -1,
+   "answers": [
+    0,
+    1
+   ],
+   "list_picks": [
+    0,
+    0
+   ],
+   "card": 3269
+  },
+  {
+   "name": "3269 claim: exact defender in GY pays four and recovers a Normal Spell",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2555,
+     3153,
+     3157,
+     3615
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 165,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6700,
+    "p0.lp": 8000,
+    "p1.field.0": 0,
+    "p1.banish.has:3269": true,
+    "p1.hand.has:3615": true,
+    "p1.grave.has:3615": false,
+    "p1.grave.has:2555": false,
+    "p1.banish.has:2555": true,
+    "p1.grave.has:3153": false,
+    "p1.banish.has:3153": true,
+    "p1.grave.has:3157": false,
+    "p1.banish.has:3157": true,
+    "p1.grave.has:3269": false
+   },
+   "auto_answer": -1,
+   "answers": [
+    0
+   ],
+   "card": 3269
+  },
+  {
+   "name": "3269 duplicate claim: older Flash remains ahead of the untouched marker",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3269,
+     1107,
+     2555,
+     3153,
+     3157,
+     3615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 165,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6700,
+    "p1.lp": 8000,
+    "p0.field.0": 0,
+    "p0.banish.has:3269": true,
+    "p0.hand.has:3615": true,
+    "p0.grave.has:3615": false,
+    "p0.grave.0": 3269,
+    "p0.grave.has:2555": false,
+    "p0.banish.has:2555": true,
+    "p0.grave.has:3153": false,
+    "p0.banish.has:3153": true,
+    "p0.grave.has:3157": false,
+    "p0.banish.has:3157": true,
+    "p0.grave.has:3269": true,
+    "p0.dlgtext.has:Flash": 1,
+    "p0.grave.has:1107": true,
+    "p0.grave.count": 2,
+    "p0.listcount": 2,
+    "p0.grave.1": 1107
+   },
+   "auto_answer": -1,
+   "answers": [
+    0,
+    1
+   ],
+   "list_picks": [
+    0,
+    0
+   ],
+   "card": 3269
+  },
+  {
+   "name": "3269 unpaid arm: two names cannot pay and no spell moves",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2555,
+     3153,
+     3615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 165,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6700,
+    "p1.lp": 8000,
+    "p0.field.0": 0,
+    "p0.banish.has:3269": false,
+    "p0.hand.has:3615": false,
+    "p0.grave.has:3615": true,
+    "p0.grave.has:2555": true,
+    "p0.banish.has:2555": false,
+    "p0.grave.has:3153": true,
+    "p0.banish.has:3153": false,
+    "p0.grave.has:3269": true,
+    "p0.dlgtext.has:Flash": 0
+   },
+   "auto_answer": -1,
+   "answers": [
+    0
+   ],
+   "card": 3269
+  },
+  {
+   "name": "3269 RED control: the success claim cannot hold with two names",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2555,
+     3153,
+     3615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 165,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6700,
+    "p1.lp": 8000,
+    "p0.field.0": 0,
+    "p0.banish.has:3269": true,
+    "p0.hand.has:3615": true,
+    "p0.grave.has:3615": false,
+    "p0.grave.has:2555": false,
+    "p0.banish.has:2555": true,
+    "p0.grave.has:3153": false,
+    "p0.banish.has:3153": true,
+    "p0.grave.has:3269": false,
+    "p0.dlgtext.has:Flash": 0
+   },
+   "role": "control",
+   "auto_answer": -1,
+   "answers": [
+    0
+   ],
+   "card": 3269
+  },
+  {
+   "name": "3269 no-GY arm: Banisher of the Light diverts the dying copy, old Flash does not trigger",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1107,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3269,
+     1107,
+     2555,
+     3153,
+     3157,
+     3615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 165,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6700,
+    "p0.field.0": 0,
+    "p0.grave.count": 6,
+    "p0.grave.0": 3269,
+    "p0.grave.1": 1107,
+    "p0.banish.count": 1,
+    "p0.banish.has:3269": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:3153": true,
+    "p0.grave.has:3157": true,
+    "p0.grave.has:3615": true,
+    "p0.hand.has:3615": false,
+    "p0.dlgtext.has:Flash": 0
+   },
+   "auto_answer": -1,
+   "answers": [
+    0
+   ],
+   "card": 3269
+  },
+  {
+   "name": "3269 leave-on-field Banisher is absent: tie destroys both in existing attacker/defender hook order",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 165,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p0.grave.0": 3269,
+    "p1.grave.0": 3088,
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p0.dlgtext.has:Flash": 0
+   },
+   "auto_answer": -1,
+   "answers": [
+    0
+   ],
+   "card": 3269
+  }
+ ]
+}

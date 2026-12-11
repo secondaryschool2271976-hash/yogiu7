@@ -1,0 +1,3 @@
+{"scenarios": [
+{"name": "JRB5 positive control: 2802 set (engine P1), opp (engine P0) monster 47 -> can true, resolve destroys 47", "hand": [[2802, 81], [47]], "jst": [{"p": 0, "card": 2802, "zone": 5}], "jfield": [{"p": 1, "card": 47, "zone": 0}], "act": {"p": 0, "card": 2802, "loc": "st", "kind": "activate", "z": 5, "auto_answer": 1}, "expect_can": true, "expect": {"p0.field.0": 0, "p1.field.5": 0}}
+]}

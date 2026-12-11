@@ -1,0 +1,366 @@
+{
+ "_note": "Crimson Ninja 3098 is a FLIP that destroys 1 Trap 'on the field': its filter names no side and it resolves through choose_zone_then(..., target_opp = true). A CPU owner must not fall back onto its own row when the player's row has no legal target (it resolves with nothing); the human keeps both sides, so his own card is still a legal pick. Only a board with a legal target on BOTH sides opens a picker for the human (OF-C), so only that cell declares one: a declared prompt_pick that the engine never opens is charged as a pump gap, not a pass. The CPU is never asked (human_answers(1) is false), which is why the CPU arms declare nothing.",
+ "scenarios": [
+  {
+   "name": "OF-A CPU arm: P1 Crimson Ninja 3098 flips, P0 has no Trap, P1's own Trap 3297 must survive",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.field.5": 3297,
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "CONTROL OF-A: expects the CPU's own Trap to be destroyed (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "OF-B human arm, same board mirrored: P0 Crimson Ninja 3098 flips, P1 has no Trap, P0's own Trap 3297 is still destroyed",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "CONTROL OF-B: expects the human's own Trap to survive (must fail)",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.5": 3297
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "OF-C human arm with both rows populated: P0's list holds both sides and takes his own Trap (prefer_highest false), P1's stays", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p1.field.5": 3297
+   },
+   "prompt_pick": "Choose the target",
+   "prompt_pick_any": true
+  },
+  {
+   "name": "CONTROL OF-C: expects P1's Trap to go instead (must fail)", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "expect_fail": true,
+   "prompt_pick": "Choose the target",
+   "prompt_pick_any": true
+  },
+  {
+   "name": "OF-E human arm reaching the opponent's side: P0 has no Trap of his own, P1's Trap is destroyed",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "CONTROL OF-E: expects P1's Trap to survive (must fail)",
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.field.5": 3297
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "OF-D CPU arm still hits the player's Trap when there is one (the guard must not disarm the effect)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "CONTROL OF-D: expects the player's Trap to survive (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3297,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.5": 3297
+   },
+   "expect_fail": true
+  }
+ ]
+}

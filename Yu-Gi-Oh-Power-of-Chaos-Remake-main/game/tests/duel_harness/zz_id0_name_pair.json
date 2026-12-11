@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "0 IS BLUE-EYES: a blue-eyes search on the instance whose card id is 0 answers YES (it draws), and an EMPTY zone still answers NO",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "draw_if_match": true,
+    "hand_expected": true,
+    "empty_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   },
+   "note": "The cell that guards the 'blue-eyes' arm of name_matches (custom_duel_ops.gd:1908, `cid in BLUE_EYES_IDS`). RED before the revert on b0d5ea67: hand_matches=false, the probe draws nothing, hand.count 0 vs 1, plus the name-probe-hand-mismatch guard. GREEN after BLUE_EYES_IDS gets 0 back. The empty-zone half keeps the emptiness sentinel (instance index 0) separate from card id 0."
+  },
+  {
+   "name": "CONTROL: the same probe on a card that IS in another archetype (81 Red-Eyes, substr red-eyes) also answers YES, so the probe is not a constant no",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "draw_if_match": true,
+    "hand_expected": true,
+    "empty_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "CONTROL: an id that is NOT a Blue-Eyes (81 Red-Eyes) answers NO to a blue-eyes search after the fix, while the same act's playable half still draws one card - hand 0 -> 1, not 2",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "blue-eyes",
+    "draw_if_match": true,
+    "hand_expected": false,
+    "empty_expected": false,
+    "playable_card": 0,
+    "playable_expected": true,
+    "draw_if_playable": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   },
+   "note": "The other direction: the fix must make the arm say YES for a Blue-Eyes, not YES for everything. The delta comes from the playable half (is_playable_card(0) is true, so one card is drawn, 0 -> 1); a name half that wrongly matched would draw a second card and read 2 against the expected 1, so the cell can fail while its claim is a NO. GREEN on both sides of the revert, which is what a control should be."
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "_note": "2619 activated from the hand: lands in the Field Zone and the Level 10 protection turns on.",
+ "scenarios": [
+  {
+   "name": "2619 A1: activate Mound from the hand - it lands in the Field Zone (zone 10)",
+   "hand": [
+    [
+     2619
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2619,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.10": 2619
+   }
+  },
+  {
+   "name": "2619 A2: activate Mound from the hand with Hamon (Lv10) on the board - Hamon becomes untargetable and indestructible by effects, Gaia (Lv7) does not",
+   "hand": [
+    [
+     2619
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2619,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.10": 2619,
+    "p0.zflag.0.untargetable": true,
+    "p0.zflag.0.indest_effect": true,
+    "p0.zflag.1.untargetable": false,
+    "p0.zflag.1.indest_effect": false
+   }
+  },
+  {
+   "name": "2619 A2 ALREADY-WORKING: same board, Mound NOT activated (card stays out) - Hamon has no protection flags",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.field.10": 0,
+    "p0.zflag.0.untargetable": false,
+    "p0.zflag.0.indest_effect": false
+   }
+  }
+ ]
+}

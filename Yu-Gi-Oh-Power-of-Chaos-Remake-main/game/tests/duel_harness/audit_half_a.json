@@ -1,0 +1,242 @@
+{
+ "scenarios": [
+  {
+   "name": "Numinous Healer 0 copies in GY -> +1000",
+   "hand": [
+    [
+     1140
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 1140,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 9000
+   }
+  },
+  {
+   "name": "Numinous Healer 1 copy in GY -> +1500",
+   "hand": [
+    [
+     1140
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1140
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 1140,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 9500
+   }
+  },
+  {
+   "name": "Boar Soldier alone -> ATK 2000",
+   "field": [
+    [
+     {
+      "card": 1118,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.atk.0": 2000
+   }
+  },
+  {
+   "name": "Boar Soldier vs 1 opponent monster -> ATK 1000",
+   "field": [
+    [
+     {
+      "card": 1118,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p0.atk.0": 1000
+   }
+  },
+  {
+   "name": "Elf's Light on Mystical Elf (LIGHT) -> 1200/1800",
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 306,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 306,
+    "loc": "field",
+    "z": 5,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 1200,
+    "p0.def.0": 1800
+   }
+  },
+  {
+   "name": "Steel Shell on Aqua Madoor (WATER) -> 1600/1800",
+   "field": [
+    [
+     {
+      "card": 212,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 308,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 308,
+    "loc": "field",
+    "z": 5,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 1600,
+    "p0.def.0": 1800
+   }
+  },
+  {
+   "name": "Burning Spear on Flame Manipulator (FIRE) -> 1300/800",
+   "field": [
+    [
+     {
+      "card": 141,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1012,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1012,
+    "loc": "field",
+    "z": 5,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 1300,
+    "p0.def.0": 800
+   }
+  },
+  {
+   "name": "Gust Fan on Tyhone (WIND) -> 1600/1200",
+   "field": [
+    [
+     {
+      "card": 12,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1013,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1013,
+    "loc": "field",
+    "z": 5,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 1600,
+    "p0.def.0": 1200
+   }
+  },
+  {
+   "name": "Power of Kaishin on Aqua Madoor -> 1500/2300",
+   "field": [
+    [
+     {
+      "card": 212,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 327,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 327,
+    "loc": "field",
+    "z": 5,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 2300
+   }
+  }
+ ]
+}

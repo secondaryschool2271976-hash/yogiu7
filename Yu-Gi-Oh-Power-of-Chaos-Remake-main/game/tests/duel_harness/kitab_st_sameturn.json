@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "name": "CORE same-turn: custom Trap 2917 set -> NO Activate on set turn, Activate after turn start",
+   "hand": [
+    [
+     2917
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2793
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2917,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2917
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2917
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "CORE custom Normal Spell 2830 set (opp has fd monster): Activate offered on the set turn (engine arms Normal Spells at Set; rules allow) and after turn start",
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2830
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2830
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

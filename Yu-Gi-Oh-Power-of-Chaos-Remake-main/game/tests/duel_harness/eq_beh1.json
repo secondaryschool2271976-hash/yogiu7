@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "eq_3008_activation_second_attack",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3008,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 3008,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.flag.0.max_attacks": 2
+   }
+  },
+  {
+   "name": "eq_3082_activation_direct_attack",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3082,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 3082,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p0.atk.0": 1300,
+    "p0.flag.0.direct_atk": true
+   }
+  }
+ ]
+}

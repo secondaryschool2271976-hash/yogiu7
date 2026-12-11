@@ -1,0 +1,126 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7_claw_3508_warrior",
+   "hand": [
+    [
+     2654,
+     2541
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3508
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3508": true
+   }
+  },
+  {
+   "name": "leg7_claw_3509_dragon",
+   "hand": [
+    [
+     2654,
+     2000
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3509
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3509": true,
+    "p0.hand.has:2000": true
+   }
+  },
+  {
+   "name": "leg7_claw_3510_warrior",
+   "hand": [
+    [
+     2654,
+     2541
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3510
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2654,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3510": true
+   }
+  },
+  {
+   "name": "leg7_knight_of_destiny_ss",
+   "fusion": [
+    [
+     3512
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3501,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3502,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3512,
+    "loc": "fusion",
+    "kind": "special_summon",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3512": true
+   }
+  }
+ ]
+}

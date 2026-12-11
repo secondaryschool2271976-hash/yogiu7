@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "name": "3654 A: opponent controls a monster, one monster of mine -> Tribute Summon with ONE Tribute",
+   "hand": [
+    [
+     3654
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3657,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     }
+    ],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 3654,
+    "p0.grave.has:3657": true,
+    "p0.hand.has:3654": false
+   }
+  },
+  {
+   "name": "3654 B: opponent's field empty -> the same summon is refused, nothing moves",
+   "hand": [
+    [
+     3654
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3657,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     }
+    ],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 3657,
+    "p0.grave.has:3657": false,
+    "p0.hand.has:3654": true
+   }
+  },
+  {
+   "name": "3654 C: opponent controls a monster but I have nothing to Tribute -> refused",
+   "hand": [
+    [
+     3654
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     }
+    ],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3654": false,
+    "p0.hand.has:3654": true
+   }
+  }
+ ]
+}

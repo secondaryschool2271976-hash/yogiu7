@@ -1,0 +1,184 @@
+{
+ "_note": "720 Dark Magic Ritual must summon 721 Magician of Black Chaos. The row it resolves to points at 719, which card_tables.gd refuses (index_of returns the 0xffff sentinel) and which has no row in the pack's cards.json or the repo's extra_cards.json. The cell asserts the monster the card's own text names, so it is RED while the row disagrees and GREEN only when the row is fixed. Pattern copied from ritual_named_monster.json / bls_collision.json: tributes are taken from the hand by the effect itself. MEASURED CAVEAT: the st_native hand_activate step drives the action past the mask, so these cells prove the OFFER is refused (expect_mask_set false), not that the game prevents a forced activation. Before the fix the same board read mask=0x18 for 720 with no named monster; after it, mask=0x10.",
+ "scenarios": [
+  {
+   "name": "720 Dark Magic Ritual with 721 in hand and 8 Levels of tribute: 721 lands",
+   "hand": [
+    [
+     720,
+     721,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 720,
+    "loc": "hand",
+    "frames": 400,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 720,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 721,
+    "p0.grave.has:720": true,
+    "p0.hand.has:721": false
+   }
+  },
+  {
+   "name": "CONTROL 720 with no named monster in hand: the engine must NOT offer Activate",
+   "hand": [
+    [
+     720,
+     82,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 720,
+    "loc": "hand",
+    "frames": 400,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 720,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "expect_activate_bit": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "PATH CONTROL 669 Black Luster Ritual summons 363 through the same act and step: the route can go green",
+   "hand": [
+    [
+     669,
+     363,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 669,
+    "loc": "hand",
+    "frames": 400,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 669,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 363,
+    "p0.grave.has:669": true
+   }
+  },
+  {
+   "name": "SHARED-ROW CONTROL 2904 (the other Spell on row 13) still summons 2966: the 720 fix must not rewrite the row for the six",
+   "hand": [
+    [
+     2904,
+     2966,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 2904,
+    "loc": "hand",
+    "frames": 400,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2966,
+    "p0.grave.has:2904": true
+   }
+  },
+  {
+   "name": "GENERALITY 669 Black Luster Ritual with no Black Luster Soldier in hand: the Activate bit must not be offered",
+   "hand": [
+    [
+     669,
+     82,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 669,
+    "loc": "hand",
+    "frames": 400,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 669,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "expect_activate_bit": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

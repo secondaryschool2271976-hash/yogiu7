@@ -1,0 +1,169 @@
+{
+ "scenarios": [
+  {
+   "name": "Y1 [xvfb] 2877 seed 7 (heads), declared row 1 -> 37 destroyed, 81 stays",
+   "rng_seed": 7,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2877,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2877,
+    "zone": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "by_battle": true,
+    "opp_effect": false,
+    "answer": 1
+   },
+   "expect": {
+    "p0.field.0": 2877,
+    "p1.field.0": 81,
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "Y2 [xvfb] same seed 7 again -> must match Y1",
+   "rng_seed": 7,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2877,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2877,
+    "zone": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "by_battle": true,
+    "opp_effect": false,
+    "answer": 1
+   },
+   "expect": {
+    "p0.field.0": 2877,
+    "p1.field.0": 81,
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "Y3 [xvfb] CONTROL one fact flipped (seed 7 -> 5, tails): no picker, must go red",
+   "rng_seed": 5,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2877,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2877,
+    "zone": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "by_battle": true,
+    "opp_effect": false,
+    "answer": 0
+   },
+   "expect": {
+    "p0.field.0": 2877,
+    "p1.field.0": 81,
+    "p1.field.1": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "Y4 [xvfb] seed 5 asserted the right way: tails, nothing destroyed",
+   "rng_seed": 5,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2877,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2877,
+    "zone": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "by_battle": true,
+    "opp_effect": false,
+    "answer": 0
+   },
+   "expect": {
+    "p0.field.0": 2877,
+    "p1.field.0": 81,
+    "p1.field.1": 37
+   }
+  }
+ ]
+}

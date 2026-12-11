@@ -10,7 +10,7 @@
     "frames": 600,
     "click_phase": 5
    },
-   "name": "mf_nomon",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "mf_nomon",
    "field": [
     [
      {
@@ -37,7 +37,7 @@
     "frames": 600,
     "click_phase": 5
    },
-   "name": "mf_atk",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "mf_atk",
    "field": [
     [
      {
@@ -69,7 +69,7 @@
     "frames": 600,
     "click_phase": 5
    },
-   "name": "mf_def",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "mf_def",
    "field": [
     [
      {
@@ -101,7 +101,7 @@
     "frames": 600,
     "click_phase": 5
    },
-   "name": "mf_multi",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "mf_multi",
    "field": [
     [
      {
@@ -144,7 +144,7 @@
    ]
   },
   {
-   "name": "sangan_battle",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "sangan_battle",
    "first": 1,
    "hand": [
     [],

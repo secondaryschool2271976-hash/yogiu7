@@ -1,0 +1,47 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "FIELD ENTRY SURVIVAL: a declared field card is still in its zone 60 frames after placement",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 60
+   },
+   "expect": {
+    "p0.field.0": 2508
+   }
+  },
+  {
+   "name": "FIELD ENTRY SURVIVAL: the same card after 600 frames",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 600
+   },
+   "expect": {
+    "p0.field.0": 2508
+   }
+  }
+ ]
+}

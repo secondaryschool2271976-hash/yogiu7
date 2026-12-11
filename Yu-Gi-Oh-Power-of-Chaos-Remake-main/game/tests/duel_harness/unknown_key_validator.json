@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "unknown-key validator: a key no code reads still warns and still charges the run",
+   "note": "Text: 3 Machine monsters with 2100 or more ATK. Must be Fusion Summoned. (1) If this card is Fusion Summoned using only LIGHT monsters: You can pay 4000 LP; add 1 Limiter Removal from your Deck to your hand. You can only use this effect once per turn. Hand: Polymerization 1003 plus the three Machines in the pool with 2100+ ATK, Cyber Dragon 2531 (LIGHT), Toon Cyber Dragon 2668 (LIGHT) and Malefic Cyber End Dragon 2602 (DARK). The Fusion Summon is the claim here; the LIGHT-only clause is false in this hand because 2602 is DARK, so no LP is paid and nothing is added.",
+   "hand": [
+    [
+     1003,
+     2531,
+     2668,
+     2602
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2539
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 80,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2539
+   },
+   "list_close_capture": true,
+   "zzz_no_code_reads_this_key": true
+  }
+ ]
+}

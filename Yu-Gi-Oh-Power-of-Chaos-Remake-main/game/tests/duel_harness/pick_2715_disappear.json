@@ -1,0 +1,24 @@
+{
+ "scenarios": [
+  {
+   "name": "2715 Disappear: the player chooses which card leaves the opponent's GY (Spy, not the highest ATK)", "lang": "e",
+   "field": [[{"card": 2715, "zone": 5, "c": 0}], []],
+   "grave": [[], [2000, 2820]],
+   "prompt_pick": "Gravekeeper",
+   "expect_prompt_options": ["Blue-Eyes", "Gravekeeper"],
+   "act": {"p": 0, "card": 2715, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}},
+   "expect_can": true,
+   "expect": {"p1.grave.has:2820": false, "p1.grave.has:2000": true, "p1.banish.has:2820": true}
+  },
+  {
+   "name": "CONTROL 2715: expects the highest ATK card (Blue-Eyes) banished instead (must fail)", "lang": "e",
+   "field": [[{"card": 2715, "zone": 5, "c": 0}], []],
+   "grave": [[], [2000, 2820]],
+   "prompt_pick": "Gravekeeper",
+   "act": {"p": 0, "card": 2715, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}},
+   "expect_can": true,
+   "expect": {"p1.grave.has:2000": false, "p1.banish.has:2000": true},
+   "expect_fail": true
+  }
+ ]
+}

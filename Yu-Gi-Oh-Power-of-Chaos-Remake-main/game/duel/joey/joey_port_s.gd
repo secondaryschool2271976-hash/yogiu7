@@ -478,7 +478,7 @@ func f5bbfd0(p: int) -> int:
 	if f5699a0(p, 0x5f8) == 0:
 		return 0
 	for id in range(0x605, 0x609):
-		if _s32(f569720(p, id)) < 0:
+		if _s32(f569720(p, id)) < 0 and CustomDuelOps.spirit_monster_zone(self, p, id) < 0:
 			return 0
 	return 1
 

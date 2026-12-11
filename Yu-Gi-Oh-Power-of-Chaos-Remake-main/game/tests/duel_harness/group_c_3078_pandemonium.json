@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "C-3078 Pandemonium: an Archfiend destroyed by an effect (not by battle) lets its owner add a lower-Level Archfiend from the Deck",
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3035
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "card": 3035,
+    "by_battle": false,
+    "opp_effect": true
+   },
+   "expect": {
+    "p0.hand.has:3022": true
+   }
+  },
+  {
+   "name": "ALREADY-WORKING C-3078: the same destroy with no Pandemonium on the field adds nothing",
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3035
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "card": 3035,
+    "by_battle": false,
+    "opp_effect": true
+   },
+   "expect": {
+    "p0.hand.has:3022": false
+   }
+  },
+  {
+   "name": "ALREADY-WORKING C-3078: a non-Archfiend destroyed with Pandemonium on the field adds nothing (the search is Archfiend-gated)",
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "card": 2555,
+    "by_battle": false,
+    "opp_effect": true
+   },
+   "expect": {
+    "p0.hand.has:3022": false
+   }
+  },
+  {
+   "name": "ALREADY-WORKING C-3078: an Archfiend destroyed BY BATTLE with Pandemonium on the field adds nothing (the clause excludes battle)",
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3035
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "card": 3035,
+    "by_battle": true,
+    "opp_effect": false
+   },
+   "expect": {
+    "p0.hand.has:3022": false
+   }
+  }
+ ]
+}

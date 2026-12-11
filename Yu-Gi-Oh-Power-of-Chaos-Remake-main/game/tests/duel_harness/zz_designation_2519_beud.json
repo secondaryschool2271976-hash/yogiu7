@@ -1,0 +1,207 @@
+{
+ "scenarios": [
+  {
+   "name": "2519 BEUD (measured in BP, phase 3). Row order is NOT zone order: row 1 is the picker label 'Face-down monster 2' = P1 zone 1, row 2 is 'Face-down monster 1' = P1 zone 0: row 1 named -> the zone-1 card dies, zone 0 keeps its card",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2519,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2519,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2519,
+    "p1.field.1": 0,
+    "p1.field.0": 37
+   }
+  },
+  {
+   "name": "2519 BEUD (measured in BP, phase 3). Row order is NOT zone order: row 1 is the picker label 'Face-down monster 2' = P1 zone 1, row 2 is 'Face-down monster 1' = P1 zone 0: same board and same row named again -> must match",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2519,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2519,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 37
+   }
+  },
+  {
+   "name": "2519 BEUD (measured in BP, phase 3). Row order is NOT zone order: row 1 is the picker label 'Face-down monster 2' = P1 zone 1, row 2 is 'Face-down monster 1' = P1 zone 0: CONTROL one fact flipped (row 1 named, the cell claims the zone-0 card died): must go red",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2519,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2519,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 81
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2519 BEUD (measured in BP, phase 3). Row order is NOT zone order: row 1 is the picker label 'Face-down monster 2' = P1 zone 1, row 2 is 'Face-down monster 1' = P1 zone 0: row 2 named instead -> the zone-0 card dies, zone 1 keeps its card",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2519,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2519,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 81
+   }
+  },
+  {
+   "name": "2519 BEUD (measured in BP, phase 3). Row order is NOT zone order: row 1 is the picker label 'Face-down monster 2' = P1 zone 1, row 2 is 'Face-down monster 1' = P1 zone 0: CONTROL row 2 named, the cell claims the zone-1 card died: must go red",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2519,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2519,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 37
+   },
+   "expect_fail": true
+  }
+ ]
+}

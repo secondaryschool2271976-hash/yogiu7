@@ -1,0 +1,57 @@
+{
+ "scenarios": [
+  {
+   "name": "kh until bound, own-turn branch: the declaration against the Knight on its owner's own turn writes hermos_copy_until = turn+2 (the engine's value for 'End Phase of your next turn' when the turn player is the Knight's owner)",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3136
+    ],
+    []
+   ],
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "p": 1,
+    "dz": 0,
+    "answers": [
+     1
+    ],
+    "ap": 1,
+    "az": 0,
+    "dp": 0
+   },
+   "expect": {
+    "p0.zflag.0.hermos_copy_cid": 3136,
+    "p0.zflag.0.hermos_copy_until": 3
+   },
+   "list_picks": [
+    0
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "note": "MEASURES: the value custom_legendary.gd on_targeted_for_attack stores in hermos_copy_until on the own-turn branch (turn_player == defender -> t+2). Start turn is 1 with p0 on turn (seen as until=3 in leg_kh_end_to_end's KH_CHAIN line). DOES NOT MEASURE: that the copy 'expires at the End Phase of the next turn'. The harness cannot advance turns, so nothing here observes the expiry; the read bound (turn_number <= until) is measured only by leg_kh_copy_window. A green here is the stored bound and nothing more. The opponent-turn branch (t+1) is not covered: sanct_attack does not read turn_p. Written 2026-12-09, no expect_fail, no prompt_pick."
+  }
+ ]
+}

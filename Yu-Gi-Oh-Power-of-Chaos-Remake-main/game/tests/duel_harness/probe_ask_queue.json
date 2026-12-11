@@ -1,0 +1,179 @@
+{
+ "scenarios": [
+  {
+   "name": "ASK QUEUE discard_cost: Thunder Giant 2568, screen blocked at resolution. The discard is a real question, so the card the player names (hand row 1 = 2566 Sparkman) must be the one that leaves the hand - the automatic fallback discards hand slot 0 (2555 Avian).",
+   "note": "Opponent field holds a single monster (3242, 800 ATK) so the follow-up destroy target has one candidate and asks nothing: the only question in this cell is the discard.",
+   "hand": [
+    [
+     2568,
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2568,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3242,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2568,
+    "loc": "field",
+    "kind": "activate",
+    "list_picks": [
+     1
+    ],
+    "block_screen": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2566": false,
+    "p0.hand.has:2555": true,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "ASK QUEUE choose_zone_then: Book of Moon 2520, screen blocked at resolution. The target is a real question, so the monster the player names (list row 1) must be the one that turns face-down - the automatic fallback takes the first candidate, 2566 Sparkman in zone 0.",
+   "hand": [
+    [
+     2520
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand",
+    "kind": "activate",
+    "list_picks": [
+     1
+    ],
+    "block_screen": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.up.1": false,
+    "p1.up.0": true,
+    "p0.dlgseen": 1,
+    "p0.dlgmsg.0": -1,
+    "p0.dlgtype.0": 1,
+    "p0.dlgtext.has:Choose the target": 1
+   },
+   "note": "harness md5 4eeab60f2d79313178d26666669b08e1 (12877 lines), re-cut 2026-12-08. The old cell expected two answered dialogs because the setup's engine response dialog (type 1 msg 204) stayed up into the act; the harness now clears that setup dialog before the act (log: HARNESS cleared the setup's engine response dialog (type 1 msg 204)), so the act's own custom question is the only dialog and it carries msg -1 because a custom prompt has no engine msg id. The claim is unchanged: the target is a real question and row 1 is what turns face-down."
+  },
+  {
+   "name": "ASK QUEUE close twice then pick (the (d) ruling): Thunder Giant 2568, screen blocked, the player closes the discard list twice with no row selected and only picks on the third window. Closing must not resolve to row 0: the card that leaves the hand is the one named third time round, 2566 Sparkman.",
+   "hand": [
+    [
+     2568,
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2568,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3242,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2568,
+    "loc": "field",
+    "kind": "activate",
+    "block_screen": true,
+    "list_picks": [
+     -1,
+     -1,
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2566": false,
+    "p0.hand.has:2555": true
+   }
+  },
+  {
+   "name": "ASK QUEUE pick_pile_then: Millennium Seeker 2612 picks which monster leaves the opponent's GY. Screen blocked, the player names list row 1, so 2566 must be the card taken and 2555 must stay.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2555,
+     2566
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2612,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2612,
+    "loc": "field",
+    "kind": "activate",
+    "list_picks": [
+     1
+    ],
+    "block_screen": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.has:2566": false,
+    "p1.grave.has:2555": true
+   }
+  }
+ ]
+}

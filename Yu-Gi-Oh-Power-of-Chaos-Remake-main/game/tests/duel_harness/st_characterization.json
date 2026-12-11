@@ -1,0 +1,123 @@
+{
+ "scenarios": [
+  {
+   "name": "st_native 650: main-phase activation flips face-up, no attack event so no effect",
+   "hand": [
+    [
+     650
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 99,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 650,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 650
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "expect": {
+       "p0.up.5": true,
+       "p0.atk.0": 700
+      }
+     }
+    ]
+   },
+   "characterization": true
+  },
+  {
+   "name": "st_native 950: activation without a battle-destroy event, card goes to GY",
+   "hand": [
+    [
+     950
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 99,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 950,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 950
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.grave.has:950": true,
+       "p0.field.0": 99
+      }
+     }
+    ]
+   },
+   "characterization": true
+  },
+  {
+   "name": "st_native forced same-turn activation of set 1306 via handler f53a400 (observed: NOT refused, flips face-up; the UI never offers it, mask 0)",
+   "characterization": true,
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.up.5": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

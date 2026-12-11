@@ -1,0 +1,159 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 656 Megamorph, LP 6000 vs 8000: original ATK doubled 1400 -> 2800",
+   "note": "Printed text: If your Life Points are lower than your opponent's, the original ATK of a monster equipped with this card is doubled. lp [6000,8000].",
+   "hand": [
+    [
+     656
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 656,
+    "steps": [
+     {
+      "op": "set",
+      "card": 656
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2800,
+    "p0.def.0": 1200,
+    "p0.field.5": 656
+   },
+   "lp": [
+    6000,
+    8000
+   ]
+  },
+  {
+   "name": "S1 EQ 656 Megamorph, LP 8000 vs 6000: original ATK halved 1400 -> 700",
+   "note": "Same clause, the other branch: higher LP halves the original ATK. lp [8000,6000].",
+   "hand": [
+    [
+     656
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 656,
+    "steps": [
+     {
+      "op": "set",
+      "card": 656
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 700,
+    "p0.def.0": 1200,
+    "p0.field.5": 656
+   },
+   "lp": [
+    8000,
+    6000
+   ]
+  },
+  {
+   "name": "S1 CONTROL (must fail) 656 Megamorph with LP lower than the opponent reads 1400 only if the doubling did not happen",
+   "note": "Same board and LP as the doubling cell above; the un-boosted number must be REJECTED here, which is what makes that green falsifiable.",
+   "hand": [
+    [
+     656
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 656,
+    "steps": [
+     {
+      "op": "set",
+      "card": 656
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "lp": [
+    6000,
+    8000
+   ],
+   "expect_fail": true
+  }
+ ]
+}

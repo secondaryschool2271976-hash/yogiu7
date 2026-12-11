@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "3513 Tyrant Wing: set natively, activated through the engine's own append, resolved - the Trap leaves the zone and its effect applies",
+   "lang": "e",
+   "hand": [
+    [
+     3513,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3513,
+    "kind": "set_activate_probe",
+    "phase": 2,
+    "resolve": 60,
+    "rz": 5
+   },
+   "note": "Sets 3513 from the hand with the engine's own set (f53a400), then appends the activation with the engine's validated activation append (f53b960) and pumps 60 frames, so the zone is read AFTER the resolution instead of after the append. Measured 2026-12-08 X11: the append is accepted (appended=true at the set turn and the turn after), and after resolution the S/T zone reads id=0 with the Dragon at 3400 - the card leaves the zone and the equip applies. This is what the two leg7 3513 cells cannot show: they activate through the harness's direct-activate path, which leaves the card in the zone afterwards (5: \"3513(fd)\").",
+   "expect": {
+    "p0.field.5": 0,
+    "p0.atk.0": 3400
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 3513: same board, no activation appended - the Trap is still in the zone and the Dragon is still 3000",
+   "lang": "e",
+   "hand": [
+    [
+     3513,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3513,
+    "kind": "set_activate_probe",
+    "phase": 2,
+    "resolve": 0,
+    "rz": 5
+   },
+   "note": "Control for the cell above: identical board and setup, but resolve=0 so no activation is appended and nothing is pumped. If the zone read and the ATK read in the cell above were defaults rather than measurements, this control would read the same; it must read the untouched board instead.",
+   "expect": {
+    "p0.field.5": 3513,
+    "p0.atk.0": 3000
+   }
+  }
+ ]
+}

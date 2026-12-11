@@ -1,0 +1,47 @@
+{
+ "_note": "HERO batch (hero97 plan), removal slice, batch 1. 3666 Evil HERO Lightning Golem 'Once per turn: You can target 1 monster on the field; destroy that target.' and 3675 Treacherous Trap Hole 'If you have no Trap Cards in your Graveyard: Target 2 monsters on the field; destroy those targets.' Each cell has a board where the wrong outcome is possible: on the Lightning Golem board the effect may legally target the controller's own monster, so a resolver that destroys the first legal zone kills the wrong card, and a resolver that destroys everything leaves a second GY card behind; on the Treacherous board both targets must die, so a resolver that stops after one target leaves a monster standing.",
+ "scenarios": [
+  {
+   "name": "3666 Lightning Golem: the opponent's monster is destroyed and the controller's other monster survives",
+   "hand": [[], []],
+   "field": [
+    [{"card": 3666, "zone": 0, "c": 0}, {"card": 3100, "zone": 1, "c": 0}],
+    [{"card": 2561, "zone": 0, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 3666, "loc": "field", "z": 0, "kind": "activate"},
+   "expect": {"p1.field.0": 0, "p0.field.1": 3100, "p0.field.0": 3666, "p0.grave.count": 0, "p1.grave.count": 1}
+  },
+  {
+   "name": "3666 Lightning Golem: with only its own monster on the field the effect is still offered, because the text targets any monster on the field",
+   "hand": [[], []],
+   "field": [
+    [{"card": 3666, "zone": 0, "c": 0}],
+    []
+   ],
+   "act": {"p": 0, "card": 3666, "loc": "field", "z": 0, "kind": "activate"},
+   "expect_can": true
+  },
+  {
+   "name": "3675 Treacherous Trap Hole: two monsters, one on each side, are both destroyed",
+   "hand": [[], []],
+   "grave": [[], []],
+   "field": [
+    [{"card": 3675, "zone": 5, "c": 0}, {"card": 3100, "zone": 0, "c": 0}],
+    [{"card": 2561, "zone": 0, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 3675, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}},
+   "expect": {"p0.field.0": 0, "p1.field.0": 0, "p0.grave.count": 1, "p1.grave.count": 1}
+  },
+  {
+   "name": "3675 Treacherous Trap Hole ALREADY-WORKING: with a Trap already in the controller's GY the effect is not offered",
+   "hand": [[], []],
+   "grave": [[2521], []],
+   "field": [
+    [{"card": 3675, "zone": 5, "c": 0}, {"card": 3100, "zone": 0, "c": 0}],
+    [{"card": 2561, "zone": 0, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 3675, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}},
+   "expect_can": false
+  }
+ ]
+}

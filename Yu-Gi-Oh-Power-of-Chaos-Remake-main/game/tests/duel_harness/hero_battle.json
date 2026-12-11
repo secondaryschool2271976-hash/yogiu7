@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "3213 Nova Master: its attack destroyed the defender by battle, so it draws 1 (hand 7, deck 34)",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "battle_end",
+    "def_destroyed": true
+   },
+   "expect": {
+    "p0.hand.count": 7,
+    "p0.deck.count": 34
+   }
+  },
+  {
+   "name": "3213 ALREADY-WORKING: the same attack destroyed nothing, so no draw (hand 6, deck 35)",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "battle_end",
+    "def_destroyed": false
+   },
+   "expect": {
+    "p0.hand.count": 6,
+    "p0.deck.count": 35
+   }
+  }
+ ]
+}

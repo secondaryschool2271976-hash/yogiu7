@@ -1,0 +1,11 @@
+{"scenarios": [
+ {"name": "CORE 1096 Solomon's Lawbook: activate sets the Standby-skip flag; opp Standby runs; own next Standby is skipped once, flag consumed, next Standby runs",
+  "hand": [[1096], []],
+  "act": {"kind": "st_native", "card": 1096, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+   "steps": [
+    {"op": "hand_activate", "card": 1096, "dlg_ans": 1, "ui_ans": 0, "frames": 200,
+     "expect": {"p0.grave.has:1096": true, "p0.sbskip": true, "p1.sbskip": false}},
+    {"op": "standby_probe", "p": 1, "expect_ret": 0, "expect_flag_after": false},
+    {"op": "standby_probe", "p": 0, "expect_ret": 1, "expect_flag_after": false},
+    {"op": "standby_probe", "p": 0, "expect_ret": 0, "expect_flag_after": false}]}}
+]}

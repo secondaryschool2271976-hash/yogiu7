@@ -99,6 +99,8 @@ func _ready() -> void:
 
 func _draw() -> void:
 	super()
+	if Assets.lang == "a" and not is_replay:
+		_draw_ar_title()
 	if not native_accepts_input(): return
 	if mode in ["import", "export"] and not is_replay:
 		var box := StyleBoxFlat.new()
@@ -107,7 +109,8 @@ func _draw() -> void:
 		box.set_border_width_all(1)
 		box.set_corner_radius_all(4)
 		draw_style_box(box, _browse_rect)
-		var btn_label := "Import .YDC" if mode == "import" else "Export .YDC"
+		var btn_label := "ملف YDC" if Assets.lang == "a" \
+				else ("Import .YDC" if mode == "import" else "Export .YDC")
 		var tw := _font.get_string_size(btn_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		draw_string(_font, Vector2(_browse_rect.get_center().x - tw * 0.5, _browse_rect.position.y + 13),
 				btn_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.96, 0.82))
@@ -116,14 +119,99 @@ func _draw() -> void:
 		var active := i == _row
 		if active:
 			var marker := _select_on if not _name.has_focus() else _select_off
-			var half := marker.get_width() / 2.0
-			var text_width := _font.get_string_size(_files[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			draw_texture_rect_region(marker, Rect2(_list_rect.position.x + 2, y + 1, half, marker.get_height()), Rect2(0,0,half,marker.get_height()))
-			draw_texture_rect_region(marker, Rect2(_list_rect.position.x + _text_offset + text_width + 2, y + 1, half, marker.get_height()), Rect2(half,0,half,marker.get_height()))
+			# Un cursor de seleccion ausente no se dibuja; la fila y su texto si.
+			if marker != null:
+				var half := marker.get_width() / 2.0
+				var text_width := _font.get_string_size(_files[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+				draw_texture_rect_region(marker, Rect2(_list_rect.position.x + 2, y + 1, half, marker.get_height()), Rect2(0,0,half,marker.get_height()))
+				draw_texture_rect_region(marker, Rect2(_list_rect.position.x + _text_offset + text_width + 2, y + 1, half, marker.get_height()), Rect2(half,0,half,marker.get_height()))
 		draw_string(_font, Vector2(_list_rect.position.x + _text_offset, y + 13), _files[i],
 				HORIZONTAL_ALIGNMENT_LEFT, _list_rect.size.x - _text_offset - 4, 12,
 				_text_selected if active else _text)
+	if Assets.lang == "a" and not is_replay:
+		_draw_ar_buttons()
 
+
+
+## Arabic labels over the baked English art of the export/import window: the title band and the
+## two script buttons, plus the port's own .YDC button (a code string, not art). Drawing only:
+## no Control is added and no hit area moves.
+const AR_DLG_LABEL := {"export": "تصدير", "import": "استيراد"}
+const AR_DLG_CANCEL := "إلغاء"
+## Measured bounds of the baked title word, as ratios of each window skin's own size
+## (game/deck_c/export/w_export_e.webp and w_import_e.webp): yugi 386x221 covers the two
+## ornamental glyphs and EXPORT/IMPORT (100,5)-(292,42); kaiba 387x222 the word (145,6)-(260,40);
+## joey 347x284 the word (112,34)-(252,68). The arts differ, so the ratios differ; the fallback
+## is the plain window-ratio band for any skin not measured here.
+## fill/ink are the skin's own plate colour sampled from that same art, so the plaque reads as part
+## of the window instead of a dark box pasted on a bright one. Kaiba's rect is its whole white plate.
+const AR_DLG_TITLE_BANDS := {
+	Vector2i(386, 221): {"rect": Rect2(0.2591, 0.0226, 0.5000, 0.1719),
+			"fill": Color(0.882, 0.600, 0.161), "ink": Color(0.11, 0.08, 0.04)},
+	Vector2i(387, 222): {"rect": Rect2(0.3500, 0.0050, 0.4950, 0.1980),
+			"fill": Color(0.639, 0.761, 0.894), "ink": Color(0.06, 0.10, 0.28)},
+	Vector2i(347, 284): {"rect": Rect2(0.2900, 0.1150, 0.5000, 0.1320),
+			"fill": Color(0.961, 0.941, 0.867), "ink": Color(0.14, 0.12, 0.10)},
+}
+const AR_DLG_TITLE_FALLBACK := {"rect": Rect2(0.393, 0.030, 0.368, 0.135),
+		"fill": Color(0.06, 0.09, 0.16), "ink": Color(1, 0.96, 0.80)}
+
+
+func _ar_label(r: Rect2, label: String, size: int, fill: Color, ink: Color) -> void:
+	draw_rect(r, fill, true)
+	draw_rect(r, Color(ink.r, ink.g, ink.b, 0.45), false, 1.5)
+	if label == "":
+		return
+	var font := Assets.ui_font(700)
+	var ty: float = r.position.y + (r.size.y + font.get_ascent(size) - font.get_descent(size)) / 2.0
+	# Shadow opposite to the ink: light text on a dark plaque, dark text on a light one.
+	var shadow := Color(1, 1, 1, 0.30) if ink.get_luminance() < 0.35 else Color(0, 0, 0, 0.55)
+	draw_string(font, Vector2(r.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, shadow)
+	draw_string(font, Vector2(r.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, size, ink)
+
+
+func _draw_ar_title() -> void:
+	if background == null:
+		return
+	var s := background.get_size()
+	var style: Dictionary = AR_DLG_TITLE_BANDS.get(Vector2i(int(s.x), int(s.y)), AR_DLG_TITLE_FALLBACK)
+	var r: Rect2 = style["rect"]
+	var fill: Color = style["fill"]
+	var ink: Color = style["ink"]
+	var band := Rect2(s.x * r.position.x, s.y * r.position.y, s.x * r.size.x, s.y * r.size.y)
+	# One rule for every game: the plaque is a fixed ratio of the window, and the label sits in
+	# its upper strip, centred on the plaque. The port's own .YDC button is drawn over the band's
+	# lower right, so this keeps the label off the button on every variant.
+	var strip := Rect2(band.position.x, band.position.y, band.size.x, band.size.y * 0.48)
+	_ar_label(band, "", 1, fill, ink)
+	_ar_label(strip, AR_DLG_LABEL.get(mode, ""), clampi(int(strip.size.y * 0.78), 9, 14), fill, ink)
+
+
+func _ar_style() -> Dictionary:
+	if background == null:
+		return AR_DLG_TITLE_FALLBACK
+	var s := background.get_size()
+	return AR_DLG_TITLE_BANDS.get(Vector2i(int(s.x), int(s.y)), AR_DLG_TITLE_FALLBACK)
+
+
+func _draw_ar_buttons() -> void:
+	var style := _ar_style()
+	var fill: Color = style["fill"]
+	var ink: Color = style["ink"]
+	for i in buttons.size():
+		var b: Dictionary = buttons[i]
+		var tex: Texture2D = b["on"] if b["on"] != null else b["push"]
+		var size: Vector2 = tex.get_size() if tex != null else Vector2(
+				background.get_size().x * 0.194, background.get_size().y * 0.09)
+		var r := Rect2(b["pos"], size)
+		var inset := Vector2(r.size.x * 0.10, r.size.y * 0.15)
+		var box := Rect2(r.position + inset, r.size - inset * 2.0)
+		var label: String = AR_DLG_CANCEL if b["id"] == "cancel" else AR_DLG_LABEL.get(mode, "")
+		if label == "":
+			continue
+		_ar_label(box, label, clampi(int(box.size.y * 0.62), 10, 15), fill, ink)
 
 
 func _visible_rows() -> int:

@@ -1,0 +1,248 @@
+{
+ "_lane": "bucket 2 group B, second pass: the two cells whose first version left the choice to the engine (2803 target pick, 2931 Spell clause).",
+ "scenarios": [
+  {
+   "name": "2803 Newdoria: two legal targets, the player's declared row 1 -> only that monster is destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2803,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "by_battle": true
+     }
+    ]
+   },
+   "list_picks": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:2803": true,
+    "p1.field.0": 2555,
+    "p1.field.1": 0,
+    "p1.grave.has:2555": true
+   },
+   "note": "Printed text: \"If this card is destroyed by battle and sent to the GY: Target 1 monster on the field; destroy that target.\" Two 2555s on the opponent's side make the target a real choice: the declared row 1 must take zone 1 and leave zone 0 standing, so the cell proves the pick drove the destroy instead of the engine choosing."
+  },
+  {
+   "name": "2803 Newdoria: the same two targets with declared row 0 -> the other monster dies, so the row decides",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2803,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "by_battle": true
+     }
+    ]
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.grave.has:2803": true,
+    "p1.field.0": 0,
+    "p1.field.1": 2555,
+    "p1.grave.has:2555": true
+   },
+   "note": "Pair cell for the one above: same board, declared row 0 instead of row 1. Zone 0 dies and zone 1 stays, so the two cells together show the declared row picks the target rather than the engine picking one and the row merely agreeing."
+  },
+  {
+   "name": "2931 Pixie Knight: only the Spell 1003 is eligible, the Trap 2521 in the same Graveyard stays",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2931,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1003,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "by_battle": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2931": true,
+    "p0.decktop": 1003,
+    "p0.grave.has:1003": false,
+    "p0.grave.has:2521": true
+   },
+   "note": "Printed text: \"When this card is sent to the Graveyard as a result of battle, your opponent selects 1 Spell Card from your Graveyard, and places that card on the top of your Deck.\" The Graveyard holds one Spell (1003 Polymerization) and one Trap (2521 Bottomless Trap Hole): the Spell goes to the top and the Trap stays, which is the \"Spell Card\" clause and not just \"a card in the Graveyard\". The chooser is the CPU opponent (pick_pile_then with opp as picker), so the pick itself is the engine's, not the player's."
+  },
+  {
+   "name": "2931 CONTROL: no Spell in the Graveyard, so nothing leaves it",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2931,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "by_battle": true
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.grave.has:2931": true,
+    "p0.grave.has:2521": true
+   },
+   "note": "Control for the cell above: the only Graveyard card is a Trap, so the effect has no legal pick and the Trap must not move to the Deck. allow_static_expect is declared because the claim is that the Trap is still in the Graveyard."
+  },
+  {
+   "name": "2942 D.D. Crazy Beast: the monster it destroys by battle is banished, not sent to the Graveyard",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2942,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.banish.has:2555": true,
+       "p1.grave.has:2555": false
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.banish.has:2555": true,
+    "p1.grave.has:2555": false
+   },
+   "note": "Printed text: \"A monster that this card destroys as a result of battle is removed from play.\" A real battle on the st_native drive (the shape bdf_2883_falcos_deck.json uses): two turn advances, the attack with dlg_ans 1, then the claim read on the turn advance after it, because the banish is deferred (banish_destroyed_from_gy, custom_duel_ops.gd:6820) until the destroyed card lands in the Graveyard. The hook-only route cannot show this: the same cell with battleend dz=0 def_destroyed=true read RED `!! expected p1.banish.has:2555 == true, got false` with 2555 still in p1 zone 0, because that op fires the hook without destroying anything. p1.field.0 is asserted as 0 as well: without it the cell read UNMEASURED (NO DELTA), because the two pile reads it started with were already in their final state and the instrument could not see the act make a change."
+  }
+ ]
+}

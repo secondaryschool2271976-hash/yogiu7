@@ -252,11 +252,46 @@ func f5a1f30(p: int) -> int:
 	var other := _jt_other()
 	match m.u8(_JT_STEP):
 		0:
+			# THE ATTACK DECLARATION INTERCEPTION on the Joey port, the same facility as duel_port_m.gd f5736f0
+			# state 0: the defending side may rewrite the target zone or refuse the attack, and while the
+			# decision is out this step HOLDS (the step byte stays 0 and the branch is re-entered). The chosen
+			# zone is written into the pair register 0xa57840 bits 11-13 and the step advances IN THE SAME
+			# PASS, which is what the old register write from inside the hook could not do: the engine wrote
+			# its own dz back on the next pass and the attack never advanced (2713's own row).
+			CustomDuelOps.attack_decision_begin(self, "%d:%d:%d:%d" % [p, _jt_atk(), other, _jt_def()])
 			# Mirror Force Dragon (2616): optional prompt before the attack is declared (offline only, see mfd_attack_gate).
 			if CustomDuelOps.mfd_attack_gate(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def()):
 				return 0
 			f5a0e30()
-			CustomCardEffects.on_attack_declare(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def())
+			var jt_dz_before: int = _jt_def()
+			# Same refusal as duel_port_m.gd: the declaration hooks can refuse the attack (3215, 2669, 3157, 2616)
+			# and this return was discarded, so the Joey step advanced and the attack resolved anyway. NOT MEASURED:
+			# Joey cells are stopped by instruction, so this branch carries no cell of its own.
+			if not CustomCardEffects.on_attack_declare(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def()):
+				return 0
+			if CustomDuelOps.attack_decision_hold(self):
+				return 0
+			var jad_target: int = CustomDuelOps.attack_decision_take(self)
+			if jad_target == -1:
+				# Refused: the attack is negated the way this engine negates its own (0x35 releases the
+				# attacker, 0x37 closes the battle) and the step ends instead of stalling.
+				CustomDuelOps.negate_attack(self, other, p, _jt_atk())
+				return 1
+			if jad_target >= 0 and jad_target != _jt_def():
+				m.set_u32(_JT_B, (m.u32(_JT_B) & ~0x3800) | ((jad_target & 7) << 11))
+			# RE-STAMP THE DECLARATION SNAPSHOT WHENEVER THE TARGET MOVED, including when the HOOK moved it.
+			# f5a0e30 above stamped 0xa57988 with the ident of the target as it was declared, and the advance
+			# check f5a0f00 (:498) replays the whole declaration when the current target's ident does not match
+			# it, so a rewrite that left the snapshot alone could never survive its own consistency check: the
+			# step byte went 0x100 -> 0x101 -> 0x102 -> 0x103 and _jt_replay() zeroed it straight back to 0x100
+			# with dz already rewritten (measured 2026-12-11, hero8_2713_patrician_battle: B=0x19 at f5,
+			# B=0x819 at f6, the cycle repeated at f9). Re-calling recomputes all three fields from the current
+			# registers, and the two counts it derives do not depend on which target was chosen, so this is the
+			# minimal correct action rather than a patch over the symptom. The guard is on the register, not on
+			# this block's own write: on 2713 the redirect comes from patrician_redirect inside on_attack_declare
+			# and attack_decision_take returns -2, so a re-stamp tied to this block never ran at all.
+			if _jt_def() != jt_dz_before:
+				f5a0e30()
 		1:
 			if f5699c0(0x602) != 0:
 				f579790(p, f402460(0x602), (JoeyMem.ident(m.u32(JoeyMem.zone(p, _jt_atk()))) & 0xff) << 8 | 3)
@@ -383,8 +418,12 @@ func f5a2990(p: int) -> int:
 			f578540(m.u8(b) >> 6 & 1 ^ other, dmg_b, a, b)
 			if dmg_a > 0:
 				CustomCardEffects.on_battle_damage(self, other, _jt_def(), m.u8(a) >> 6 & 1 ^ p, dmg_a)
+				CustomDuelOps._guardian_slime_after_damage(self, m.u8(a) >> 6 & 1 ^ p)
+				CustomDuelOps._seeker_after_damage(self, m.u8(a) >> 6 & 1 ^ p, dmg_a)
 			if dmg_b > 0:
-				CustomCardEffects.on_battle_damage(self, p, _jt_atk(), m.u8(b) >> 6 & 1 ^ other, dmg_b)
+				CustomCardEffects.on_battle_damage(self, p, _jt_atk(), m.u8(b) >> 6 & 1 ^ other, dmg_b, (m.u32(_JT_B) & 4) != 0)
+				CustomDuelOps._guardian_slime_after_damage(self, m.u8(b) >> 6 & 1 ^ other)
+				CustomDuelOps._seeker_after_damage(self, m.u8(b) >> 6 & 1 ^ other, dmg_b)
 			f579890()
 		2: f59d090()
 		10: f5bcf40(other, 0x39)
@@ -892,6 +931,11 @@ func f5b8210(announce: int) -> int:
 		if (m.u8(a) & 0x10) != 0 and CustomDuelOps.battle_indestructible(self, attacker, _jt_atk()):
 			m.set_u16(a, m.u16(a) & 0xffef)
 		if (m.u32(_JT_B) & 4) == 0 and (m.u8(b) & 0x10) != 0 and CustomDuelOps.battle_indestructible(self, defender, _jt_def()):
+			m.set_u16(b, m.u16(b) & 0xffef)
+		# Return of the Dragon Lords (3137): a Dragon that would be destroyed by battle stays, the card is banished instead.
+		if (m.u8(a) & 0x10) != 0 and CustomDuelOps.dragon_lords_replace(self, attacker, _jt_atk()):
+			m.set_u16(a, m.u16(a) & 0xffef)
+		if (m.u32(_JT_B) & 4) == 0 and (m.u8(b) & 0x10) != 0 and CustomDuelOps.dragon_lords_replace(self, defender, _jt_def()):
 			m.set_u16(b, m.u16(b) & 0xffef)
 	# Dimension Fusion Destruction (2548): no battle damage to the summoner of the marked monster.
 	if CustomCardEffects.battle_damage_blocked(self, attacker, _jt_atk()):

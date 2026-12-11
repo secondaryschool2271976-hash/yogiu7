@@ -88,6 +88,8 @@ func f544100(p: int, z: int) -> int:
 	var zone := DuelMem.zone(p & 1, z)
 	if (m.u8(DuelMem.pl(p & 1) + 7) & 0x20) != 0:
 		return 0
+	if CustomDuelOps.position_locked(self, p, z):
+		return 0
 	if (m.u32(zone) & 0xfff) == 0 or (m.u16(zone + 6) & 0x600) != 0 or f545620(p, z, 0x15c) != 0 or f545620(p, z, 0x4dc) != 0:
 		return 0
 	var id := effect_card_id(m.u16(zone) & 0xfff)
@@ -105,7 +107,7 @@ func f544210(p: int, z: int) -> int:
 	var id := effect_card_id(index)
 	# Only the 0x781-0x782 tokens are refused as Tributes, as Joey's FUN_0056a0d0 does. Other tokens (e.g. the
 	# Slime Token 0x783 of Jam Breeding Machine) can be Tributed, as the official rules say.
-	if id == 0x781 or id == 0x782:
+	if id == 0x781 or id == 0x782 or id == 0x784: # 0x784 = Ojama Token (extra card 1924)
 		return 0
 	return f543390(p, z)
 
@@ -425,6 +427,7 @@ func f54cf50(source_p: int, p: int, z: int, entry: int) -> int:
 		return 0
 	var id := effect_card_id(m.u16(entry) & 0xfff)
 	var mask := 0x8000 if p != 0 else 0
+
 	if id > 0x77f and id < 2000:
 		m.set_u32(entry, m.u32(entry) | 0x200000)
 		issue(mask | 0x7a, z, 0, 0)
@@ -435,7 +438,10 @@ func f54cf50(source_p: int, p: int, z: int, entry: int) -> int:
 	m.set_u16(0xa1608a, 0x13)
 	m.set_u32(entry, m.u32(entry) | 0x200000)
 	issue(mask | 0x7a, z, 0, 0)
+	var queued := m.u16(DuelMem.QUEUE_COUNT)
 	issue(mask | 0x7d, m.u16(entry), m.u16(entry + 2), 0)
+	if m.u16(DuelMem.QUEUE_COUNT) == queued + 1:
+		CustomDuelOps.bind_core_battle_grave(self, entry, p, z, executed + queued + 1)
 	if ctype(m.u16(entry) & 0xfff) < 0x15:
 		var flag := DuelMem.pl(p & 1) + 0x11
 		m.set_u8(flag, m.u8(flag) | 0x80)
@@ -581,11 +587,17 @@ func f54dbd0(p: int, id: int, out: int) -> int:
 func f54dc60(p: int, id: int) -> int:
 	return int(_g_find_list_command(p, id, 3, 0x7b4, 100, 0) >= 0)
 
+## La comparacion es sobre el ID CRUDO de la entrada, no sobre su id de efecto. effect_alias existe
+## para que una carta agregada corra el codigo de efectos de otra (extra_cards.json): usarlo aqui
+## convertia seis rituales distintos (2904, 3018, 3047, 3053, 3083, 3611, alias 720) en el mismo id,
+## y la busqueda devolvia la primera entrada de la pila con ese alias en vez de la que el jugador
+## eligio (el anuncio volaba la entrada elegida y la mano recibia otra). El original no tiene alias,
+## asi que su comparacion es la del id crudo; el alias sigue resolviendo el despacho de efectos.
 func _g_find_list_command(p: int, id: int, count_offset: int, list_offset: int, op: int, out: int) -> int:
 	var base := DuelMem.pl(p & 1)
 	for i in range(m.u8(base + count_offset)):
 		var entry := base + list_offset + i * 4
-		if effect_card_id(m.u16(entry) & 0xfff) == s16(id):
+		if f401a70(m.u16(entry) & 0xfff) == s16(id):
 			if out != 0:
 				f541cb0(out, entry)
 			issue((0x8000 if p != 0 else 0) | op, m.u16(entry), m.u16(entry + 2), 0)
@@ -593,14 +605,26 @@ func _g_find_list_command(p: int, id: int, count_offset: int, list_offset: int, 
 	return -1
 
 ## FUN_0054e340: excluye una carta del campo, distinguiendo fichas y modos.
-func f54e340(p: int, z: int, mode: int) -> int:
+## `dest` is the caller's intent (DuelMem.REMOVE_*). The op that decides the pile used to be chosen here alone, from
+## the card-id range, so a caller could not say where its card should go. REMOVE_KEEP_RANGE is that historical rule,
+## kept as the default so this parameter changes no behaviour; a caller that knows says REMOVE_BANISH or
+## REMOVE_GRAVE. The range rule in this pack sends every id outside 1920..1999 (that is, every card but 1924 Ojama
+## Token) to the banished pile - see the removal-destination row.
+func f54e340(p: int, z: int, mode: int, dest: int = DuelMem.REMOVE_KEEP_RANGE) -> int:
 	var zone := DuelMem.zone(p & 1, z)
 	var index := m.u16(zone) & 0xfff
 	if index == 0 or (m.u16(zone + 0x90) & 4) != 0:
 		return 0
 	m.set_u16(zone + 0x90, m.u16(zone + 0x90) | 4)
 	var id := effect_card_id(index)
-	var op := (0x7b if mode == 0 else 0x7c) if id < 0x780 or id > 1999 else 0x79
+	var op: int
+	match dest:
+		DuelMem.REMOVE_BANISH:
+			op = 0x7b if mode == 0 else 0x7c
+		DuelMem.REMOVE_GRAVE:
+			op = 0x79
+		_:
+			op = (0x7b if mode == 0 else 0x7c) if id < 0x780 or id > 1999 else 0x79
 	issue((0x8000 if p != 0 else 0) | op, z, 1, 0)
 	if z < 5:
 		f54ca50(p, z, 1)
@@ -693,6 +717,7 @@ func f54e730(p: int, origin: int, target: int) -> int:
 			f54e250(target & 0xff, target_z, 1)
 	else:
 		f56a380(1 - p, 0x19, ((target << 16) | (origin & 0xffff)) & 0xffffffff)
+	CustomDuelOps.note_native_control_equip(self, origin & 1, origin_z, target & 1, target_z)
 	return 0
 
 ## FUN_0054e850: retira el equipo del objetivo anterior y lo asocia al nuevo.
@@ -868,7 +893,7 @@ func f54f140(p: int, count: int, discard_spells: int) -> int:
 ## FUN_0054f470: robo normal sin descarte de magias.
 func f54f470(p: int, count: int) -> int:
 	var res := f54f140(p, count, 0)
-	CustomCardEffects.on_draw(self, p, count)
+	CustomDuelOps.on_draw_replicated(self, p, count)
 	return res
 
 ## FUN_0054f490: retira cartas de la parte superior del mazo.
@@ -946,6 +971,9 @@ func f54f910(source_index: int, p: int, z: int) -> int:
 		return 0
 	if (m.u8(zone + 6) & 2) == 0:
 		return 1
+	# Immortal Phoenix (2504): "Unaffected by other cards' effects": a face-up one is never a valid target/subject of a card effect.
+	if effect_card_id(index) == 2504 and z < 5 and not CustomDuelOps.is_skill_drain_active(self):
+		return 0
 	var valid := true
 	if f545c40(p, z) == 1:
 		valid = f543010(0, 0x2e4) < 1 and f543010(1, 0x2e4) <= 0

@@ -1,0 +1,129 @@
+{
+ "scenarios": [
+  {
+   "name": "rose bud 3274: tribute Knospe, Special Summon Poison Rose from the hand",
+   "hand": [
+    [
+     3274,
+     3272
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3274,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.count": 2,
+    "p0.field.1": 3272,
+    "p0.hand.has:3272": false,
+    "p0.field.0": 0,
+    "p0.grave.has:3274": true
+   },
+   "note": "grave.count is 2 because the harness now sends the resolved Spell to the GY: Knospe + Rose Bud"
+  },
+  {
+   "name": "rose bud 3274: Poison Rose comes from the Deck when the hand has none",
+   "hand": [
+    [
+     3274
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3272
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3274,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.count": 2,
+    "p0.field.1": 3272,
+    "p0.hand.has:3272": false,
+    "p0.grave.has:3274": true
+   },
+   "note": "grave.count is 2 because the harness now sends the resolved Spell to the GY: Knospe + Rose Bud"
+  },
+  {
+   "name": "ALREADY-WORKING rose bud 3274: no Knospe on the field, the Spell cannot activate",
+   "hand": [
+    [
+     3274,
+     3272
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3274,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "ALREADY-WORKING rose bud 3274: Knospe on the field but no Poison Rose in hand or Deck",
+   "hand": [
+    [
+     3274
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3274,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

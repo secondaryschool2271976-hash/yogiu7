@@ -1,0 +1,60 @@
+{
+  "scenarios": [
+    {
+      "name": "3797 ordinary Main Phase hand menu offers activate",
+      "hand": [
+        [
+          3797
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          3916
+        ],
+        []
+      ],
+      "act": {
+        "kind": "core_menu",
+        "p": 0,
+        "card": 3797,
+        "loc": "hand",
+        "expect_mask_has": [
+          8
+        ]
+      },
+      "note": "Core f570450 hand menu, Main Phase 1. Before registration and a placement gate, mask 0x10 offers Set only. Activate is bit 0x8."
+    },
+    {
+      "name": "3797 ordinary hand activation places the Field Spell without summoning Dreadmaster",
+      "hand": [
+        [
+          3797
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          3916
+        ],
+        []
+      ],
+      "act": {
+        "kind": "core_hand_action",
+        "p": 0,
+        "card": 3797,
+        "loc": "hand",
+        "action": 3,
+        "expect_mask_has": [
+          8
+        ]
+      },
+      "expect": {
+        "p0.field.10": 3797,
+        "p0.field.any:3916": false,
+        "p0.deck.has:3916": true
+      },
+      "note": "Core f53a400 action 3 moves the card from the hand to Field Zone 10. A legal Dreadmaster is seeded: ordinary placement leaves it in Deck. The actual custom resolver is tested separately by arm 5 of clocktower_3797_probe.tscn, which fails if the destruction-context guard alone is removed."
+    }
+  ]
+}

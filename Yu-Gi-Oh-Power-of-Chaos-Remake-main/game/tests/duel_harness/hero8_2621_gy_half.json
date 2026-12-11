@@ -1,0 +1,88 @@
+{
+ "scenarios": [
+  {
+   "name": "2621 GY HALF pick 1: Obliterate sent from the S/T zone to the GY with 2530 and 2573 in the GY - the player picks the SECOND candidate and that one card comes to hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2621,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2530,
+     2573
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 5,
+    "custom_destroy": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    1
+   ],
+   "expect": {
+    "p0.hand.has:2573": true,
+    "p0.grave.has:2530": true,
+    "p0.grave.has:2573": false
+   },
+   "note": "The graveyard half of Obliterate!!!. The pick is declared, so a tree that takes the first match without asking is red on the card that came to hand rather than green because it happened to take the same one."
+  },
+  {
+   "name": "2621 GY HALF pick 0: same board and same trigger, the player picks the FIRST candidate instead",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2621,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2530,
+     2573
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 5,
+    "custom_destroy": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2530": true,
+    "p0.grave.has:2573": true,
+    "p0.grave.has:2530": false
+   },
+   "note": "The other half of the pick pair: same board, same trigger, only the declared row differs, so the card in hand is the player's choice and not a scored default."
+  }
+ ]
+}

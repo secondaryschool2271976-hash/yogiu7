@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "3208 Destiny HERO - Doom Overlord clause 2 REFUSAL: with a Destiny HERO in the Deck but neither \"Clock Tower Prison\" nor \"Dark City at Midnight\" in the Deck or the GY, the effect cannot be activated.",
+   "note": "Neither named card is in this cell's Deck or GY, so the activation is refused because the effect has no legal target, and the Destiny HERO that would have been its cost is still in the Deck. Both named cards now exist as dormant rows in extra_cards.json (3797 Clock Tower Prison, 3798 Dark City at Midnight), so the add itself is measured in zz_doom_3208_claim.json, not here.",
+   "field": [
+    [
+     {
+      "card": 3208,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3207,
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3208,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

@@ -37,6 +37,11 @@ func f569940(e: int, text_buffer: int) -> int:
 			_response_text = {"msg": dialog, "subs": [{"card": m.u16(a) & 0xfff}, {"append": 0xcc}]}
 			present("dialog_text", {"msg": dialog, "card_id": f401a70(m.u16(a) & 0xfff), "suffix": 0xcc})
 			return 0
+	# La ventana de respuesta tambien se abre en el turno propio (Draw/End Phase): el titular
+	# 0x102 ("It is your opponent's turn.") solo es cierto en el turno del rival; en el propio
+	# queda solo la pregunta 0xcc.
+	if dialog == 0x102 and (m.u8(0xa133f2) & 1) == 0:
+		dialog = -1
 	# Sin mensaje de contexto el texto empieza directamente por "<BR>" y 0xcc.
 	_response_text = {"msg": dialog, "subs": [{"append": 0xcc}]} if dialog >= 0 else {"msg": 0xcc, "subs": [{"prefix_break": true}]}
 	present("dialog_text", {"msg": dialog, "suffix": 0xcc})
@@ -54,6 +59,7 @@ func f56b290() -> int:
 		if loc == 0 or loc == 0xb:
 			if f56af00(p, loc, index) != 0 and f579890() != 0:
 				var card := m.u16(f5419b0(p, loc, index)) & 0xfff
+				ritual_picks.append({"p": p, "id": effect_card_id(card), "lv": f4457d0(card)})
 				_l_ritual_level(f4457d0(card))
 				if loc == 0:
 					f54ea40(p, index)
@@ -246,6 +252,13 @@ func f570450(p: int, hand: int, index: int) -> int:
 				if f5421c0(index) == 0:
 					if (m.u8(DuelMem.pl(p & 1) + 8) & 0x10) == 0:
 						mask = 0x11
+						# A card whose Tribute requirement is lower for a face-up Summon (Evil HERO Malicious Edge: one
+						# Tribute while the opponent controls a monster) cannot be Set with that many: the clause is for a
+						# Tribute Summon face-up. The gate that got us here answers "enough for the cheapest legal way", so
+						# the Set bit is cleared when the Level's own count is not met.
+						var raw_set := cards.id_of(index) & 0xffff
+						if CustomCardEffects.normal_tribute_requirement_state(self, p, raw_set) >= 0 and ((f401a20(index) >> 25) & 15) >= 7 and f544280(p, 0xffffffff) < 2:
+							mask &= ~0x10
 					else:
 						# Ya invoco este turno: ayuda 2 (help03).
 						f4437a0(2)
@@ -908,7 +921,10 @@ func f56e600(p: int) -> int:
 func f569500(p: int, index: int, kind: int) -> int:
 	if p != 0:
 		return 1
-	if CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+	# Kind 1 is the draw-phase window. A custom-handled card must not open it for the turn player himself, where the
+	# original table refuses (a Quick-Play held by the turn player has no legal draw-phase activation, and the press
+	# plays the animation and returns). Every other kind, and the opponent's draw, keep the custom shortcut.
+	if CustomCardEffects.handles(cards.id_of(index) & 0xffff) and not (kind == 1 and (m.u8(0xa133f2) & 1) == 0):
 		return 1
 	var id := effect_card_id(index)
 	match kind:
@@ -1029,6 +1045,7 @@ func f569c30() -> int:
 			return 0
 		# FUN_00569940 forma el texto de la pregunta (presentacion); FUN_005417e0 + Si/No.
 		f569940(0xa160aa, m.local(256))
+		response_prompt_pending = true
 		present("response_question", {"effect": 0xa160aa, "context": m.u16(0xa160ac) >> 10})
 		dialog_format(int(_response_text["msg"]), _response_text["subs"])
 		f540d60(1, 0)
@@ -1112,13 +1129,31 @@ func f569c30() -> int:
 		m.set_u16(0xa16092, m.u16(0xa16092) & 0xffbf)
 		return 1
 	if state == 200:
+		# Egyptian Gods: printed text "When Normal Summoned, cards and effects cannot be activated". The human
+		# window is closed in f552090; the CPU trap scan below must honour it too (it never calls f552090).
+		var _sd: int = m.u32(0xa15be0)
+		if CustomDuelOps.summon_window_closed_for_god(self, (m.u16(0xa160aa + 2) >> 10) & 0x3f, _sd & 1, (_sd >> 1) & 31):
+			m.set_u8(0xa16091, 0xf0)
+			return 0
 		var p := (m.u8(0xa16092) >> 4) & 1
 		for z in range(5, 10):
 			var index := m.u16(DuelMem.zone(p, z)) & 0xfff
 			if index != 0:
 				var speed := f551990(index)
 				var valid := f5691b0(0xa160aa, p, z)
-				if speed > 1 and valid != 0 and f57f090(0xa160aa) != 0:
+				var _ai := 0
+				if speed > 1 and valid != 0:
+					_ai = f57f090(0xa160aa)
+					# Custom traps have no native effect row, so f57f090 (the CPU's activation decision) has no
+					# answer for them and returns 0 - which this scan read as "do not activate", so a legal custom
+					# trap owned by the CPU was never activated in a response window. valid != 0 is already the
+					# custom layer's own can_activate answer with the window's ctx, so it carries the decision.
+					# f57f090 refuses a trap (ctype 0x15) while bit 0x40 of 0xa133ec is set (raised by Jinzo 751 and
+					# Royal Decree 1033 in f56a9e0); that guard is not applied here for custom ids, so mirror it.
+					if _ai == 0 and CustomCardEffects.handles(cards.id_of(index) & 0xffff) \
+							and not ((m.u8(0xa133ec) & 0x40) != 0 and ctype(index) == 0x15):
+						_ai = 1
+				if speed > 1 and valid != 0 and _ai != 0:
 					m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (z & 0xf))
 					m.set_u8(0xa16091, 201)
 					return 0
@@ -1289,7 +1324,19 @@ func _l_summon_step(delta := 1) -> void:
 ## humano; la mascara nativa fija 0xf0 solo acepta cartas de P0 y dejaba su invocacion
 ## con tributo esperando un clic imposible.
 func _l_tribute_mask() -> int:
-	return 0xf0 << ((m.u8(0xa1340f) & 1) << 4)
+	var p := m.u8(0xa1340f) & 1
+	var own := 0xf0 << (p << 4)
+	if CustomCardEffects.tribute_any_side(self, p, cards.id_of(m.u16(0xa13404)) & 0xffff):
+		# "3 Tributes from either side of the field to Normal Summon to that side of the field": the FIRST
+		# Tribute chooses the side, and the remaining picks are offered only that side's monsters. Before any
+		# pick both sides are open; a card not listed above never gets here and keeps its own zones.
+		# The side the first Tribute came from, recorded in state 4: the packed word 0xa13406 changes shape on the
+		# second pick, so it cannot be decoded here.
+		var side_st: Variant = CustomDuelOps.state(self).get("sphere_side", -1)
+		if int(side_st) >= 0:
+			return 0xf0 << (int(side_st) << 4)
+		return own | (0xf0 << ((1 - p) << 4))
+	return own
 
 
 ## Cursor sobre un monstruo propio que se puede sacrificar y clic (0x56eb4a-0x56eb77).
@@ -1298,8 +1345,22 @@ func _l_tribute_pick() -> bool:
 
 
 ## Cuadro Si/No de los sacrificios (DAT_005ad288 = mensaje 1, DAT_005ad28c = mensaje 2).
-func _l_tribute_question(msg_addr: int, state: int) -> void:
+func _l_tribute_question(msg_addr: int, state: int, p: int) -> void:
+	CustomDuelOps.state(self).erase("sphere_side")
 	f5417e0(m.u32(msg_addr))
+	if msg_addr == 0x5ad28c:
+		var req: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(m.u16(0xa13404)) & 0xffff)
+		# THE GATE IS 3 ON PURPOSE, AND LOWERING IT PRINTS BROKEN ENGLISH. _with_tribute_count
+		# (duel_dialog_text.gd:124-130) replaces the first "2" in the stock sentence and leaves the noun, so the
+		# numeral and the word are only in agreement for n >= 3. At req == 1 the English box would read "requires
+		# 1 Tributes"; at req == 2 the stock sentence already says two and needs no substitution. A one-Tribute
+		# monster does not reach this function at all: it is asked with message 1 (0x5ad288, the branch at :1455),
+		# and message 1 is the pack's singular sentence. Measured 2026-12-10, zz_1trib_prompt.json: one Tribute
+		# opens msg 1 (p0.dlgmsg.0 = 1, p0.dlghas.2 = 0), two Tributes open msg 2. The Arabic path does handle
+		# n == 1 and n == 2 ("تضحية واحدة" / "تضحيتين"), so if this gate ever moves it is the English digit pass
+		# that has to grow the same two branches first.
+		if req >= 3:
+			_dialog_tribs = req  # the stock text says "requires 2 Tributes"; Gods print 3, Exodia 5
 	f540d60(1, 0)
 	m.set_u16(0xa13406, 0)
 	m.set_u8(0xa1340d, state)
@@ -1365,29 +1426,74 @@ func f56e6e0(mode: int, alternate: int) -> int:
 					f57c800(p, hand, f543360(owner), 0, 1)
 					_l_action_end()
 					return 0
-				_l_tribute_question(0x5ad28c, 1)
+				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if id == 0x546 and ((m.u32(0xa13408) >> 2) & 15) in [10, 11]:
 				_l_summon_done(mode, true, f543360(p), 0)
 				return 0
 			# 0x56e92f: el nivel se calcula con el u32 de 0xa13404 en ESI.
-			var custom_tribs: int = CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff)
+			var custom_tribs: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index) & 0xffff)
 			var level := f4457d0(m.u32(0xa13404))
 			if custom_tribs < 0 and mode == 1 and alternate == 0 and CustomCardEffects.necroshade_free(self, p, index):
 				custom_tribs = 0  # Elemental HERO Necroshade: Normal Summon without Tributing (once)
 				CustomCardEffects.necroshade_consume(self, p)
 			if custom_tribs == 0 or (custom_tribs < 0 and level <= 4):
+				var gila := effect_card_id(index) == 0x5f0 and ((m.u32(0xa13408) >> 2) & 15) in [10, 11]
 				_l_summon_done(mode, alternate != 0, f543360(p), 0)
-				if effect_card_id(index) == 0x5f0 and ((m.u32(0xa13408) >> 2) & 15) in [10, 11]:
-					var other := 1 - p
-					if f56ba50(other, 0x447, 0) != 0 and f543330(other) > 0 and f56e660(other) != 0:
-						f53baa0(((((m.u32(0xa1340e) & 0xffffff1c) << 7) | ((m.u32(0xa13410) >> 8) & 0x1f) | 0xe40) << 16) | index, 0)
-						_l_action_end()
+				if gila:
+					var gila_revive := func() -> void:
+						var other := 1 - p
+						if f56ba50(other, 0x447, 0) != 0 and f543330(other) > 0 and f56e660(other) != 0:
+							f53baa0(((((m.u32(0xa1340e) & 0xffffff1c) << 7) | ((m.u32(0xa13410) >> 8) & 0x1f) | 0xe40) << 16) | index, 0)
+							_l_action_end()
+					# 1520 Gilasaurus (c85800949): "You can treat the Normal Summon of this card as a Special Summon.
+					# If you do, your opponent can Special Summon 1 monster from their Graveyard." Action 11 IS that
+					# choice (the menu already offers it), so it revives without a question. The plain Normal Summon
+					# (mode 1) has to be ASKED: the revive used to fire on both, so a player who never chose the
+					# Special Summon still handed the opponent a monster.
+					if mode == 0:
+						gila_revive.call()
+					else:
+						CustomDuelOps.ask_optional(self, p, CustomDuelOps.lang_text(
+								"هل تعامل الاستدعاء العادي كاستدعاء خاص (جيلاسوروس)؟",
+								"¿Tratar la Invocación Normal como Invocación Especial (Gilasaurus)?",
+								"Treat this Normal Summon as a Special Summon (Gilasaurus)?"),
+								gila_revive, func() -> void: pass)
+				return 0
+			# 2865 Moisture Creature: "You can Tribute 3 monsters to Tribute Summon (but not Set) this card. If
+			# Summoned this way: Destroy all Spells and Traps your opponent controls." The option is its OWN question,
+			# asked before the Tribute question starts, and the label is the card's own printed clause in the three
+			# languages the pack carries. A reused Tribute question with a third pick would make "two picked"
+			# indistinguishable from "declined the third", so the flag would be set by inference instead of by a
+			# recorded choice. ask_optional is fire-and-forget: the answer arrives after this resolution returns, so
+			# the callbacks carry the next step the same way Gilasaurus' gila_revive does - each one opens the
+			# ordinary Tribute question itself. Setting the key and returning without that leaves the summon at
+			# state 0 forever, which is exactly what the first run of this cell measured.
+			# `third_offer_asked` keeps a re-entered state 0 from asking a second time.
+			# A summon action starts here. Any record left by an earlier 2865 attempt that never reached its landing is
+			# dropped at this point, so it cannot be consumed by THIS summon: the record is set later in this same
+			# action (at the 0x60 third pick) and cannot be cleared after that, because the state leaves 0 for 0x61.
+			if (cards.id_of(index) & 0xffff) == 2865:
+				CustomDuelOps.state(self).erase("t2865")
+			if (cards.id_of(index) & 0xffff) == 2865 \
+					and not bool(CustomDuelOps.state(self).get("third_offer_asked", false)) \
+					and CustomDuelOps.count_monsters(self, p & 1) >= 3:
+				CustomDuelOps.state(self)["third_offer_asked"] = true
+				CustomDuelOps.ask_optional(self, p, CustomDuelOps.lang_text(
+						"يمكنك التضحية بـ 3 وحوش لاستدعاء هذه البطاقة بالتضحية.",
+						"Puedes Sacrificar 3 monstruos para Invocar esta carta por Sacrificio (pero no Colocarla).",
+						"You can Tribute 3 monsters to Tribute Summon (but not Set) this card."),
+						func() -> void:
+							CustomDuelOps.state(self)["third_tribute_offer"] = true
+							_l_tribute_question(0x5ad28c, 1, p),
+						func() -> void:
+							CustomDuelOps.state(self).erase("third_tribute_offer")
+							_l_tribute_question(0x5ad28c, 1, p))
 				return 0
 			if custom_tribs == 1 or (custom_tribs < 0 and level <= 6):
-				_l_tribute_question(0x5ad288, 10)
+				_l_tribute_question(0x5ad288, 10, p)
 				return 0
-			_l_tribute_question(0x5ad28c, 1)
+			_l_tribute_question(0x5ad28c, 1, p)
 			return 0
 		1, 2, 3:
 			if state == 1:
@@ -1400,16 +1506,20 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			m.set_u8(0xa1340d, state)
 			if cancel:
 				f464d20()
-				_l_tribute_question(0x5ad28c, 1)
+				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if _l_tribute_pick():
-				if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3 and CustomCardEffects.is_god_slime_zone(self, cur_p, cur_i):
+				if CustomCardEffects.normal_tribute_requirement_state(self, cur_p, cards.id_of(index) & 0xffff) == 3 and CustomCardEffects.is_god_slime_zone(self, cur_p, cur_i):
 					# Egyptian God Slime counts as 3 Tributes by itself: finish with this single Tribute (state 12).
 					f465720(cur_p, cur_loc + cur_i)
 					m.set_u16(0xa13406, (((cur_p << 4) & 0xff) | (cur_i & 0xf)) & 0xff)
 					m.set_u8(0xa1340d, 12)
 					return 0
 				m.set_u16(0xa13406, ((cur_p & 0xff) << 8) | (cur_i & 0xff))
+				# "3 Tributes from either side ... to that side of the field": the first Tribute fixes the side the
+				# card is Normal Summoned to. Remembered here because the second pick overwrites the packed word.
+				if CustomCardEffects.tribute_any_side(self, p, cards.id_of(index) & 0xffff):
+					CustomDuelOps.state(self)["sphere_side"] = cur_p & 1
 				f465720(cur_p, cur_loc + cur_i)
 				_l_summon_step()
 			return 0
@@ -1417,7 +1527,7 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			m.set_u8(0xa1340d, 5)
 			if cancel:
 				f464d20()
-				_l_tribute_question(0x5ad28c, 1)
+				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if f57a060(_l_tribute_mask()) == 0:
 				return 0
@@ -1435,9 +1545,22 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			return 0
 		6:
 			var tributes := m.u16(0xa13406)
-			if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3 \
+			# The third Tribute is wanted when the card's own requirement is 3 (the Gods), or when the player answered
+			# yes to 2865's optional three-Tribute Summon. The requirement is a static table lookup
+			# (normal_tribute_requirement: 3 for the Gods, 5 for 2574, -1 otherwise), not a per-summon value, so the
+			# answer cannot be written where the Gods' requirement lives.
+			# The `third_id == 2865` half of `third_opt` is LOAD-BEARING, not defensive. State outlives the summon it
+			# was set for, and not every way out of a Yes passes through the erase below: an exit that is neither this
+			# routing nor the 0x60 cancel leaves the key set. The id gate is what makes that residue harmless, so do
+			# not "simplify" it down to the bare bool - that reopens a free third Tribute for any card that inherits
+			# the key.
+			var third_id := cards.id_of(index) & 0xffff
+			var third_opt := third_id == 2865 and bool(CustomDuelOps.state(self).get("third_tribute_offer", false))
+			if (CustomCardEffects.normal_tribute_requirement_state(self, p, third_id) == 3 or third_opt) \
 					and not CustomCardEffects.is_god_slime_zone(self, (tributes >> 4) & 1, tributes & 7) \
 					and not CustomCardEffects.is_god_slime_zone(self, (tributes >> 12) & 1, (tributes >> 8) & 7):
+				if third_opt:
+					CustomDuelOps.state(self).erase("third_tribute_offer")
 				# Slifer, Obelisk, Ra, Wicked trio...: hace falta un tercer tributo (not when one of the two is God Slime).
 				m.set_u8(0xa1340d, 0x60)
 				return 0
@@ -1447,7 +1570,9 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			if cancel:
 				f464d20()
 				CustomDuelOps.state(self).erase("third_tribute")
-				_l_tribute_question(0x5ad28c, 1)
+				CustomDuelOps.state(self).erase("third_tribute_offer")
+				CustomDuelOps.state(self).erase("t2865")
+				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if not _l_tribute_pick():
 				return 0
@@ -1457,6 +1582,10 @@ func f56e6e0(mode: int, alternate: int) -> int:
 				return 0
 			f465720(cur_p, cur_loc + cur_i)
 			CustomDuelOps.state(self)["third_tribute"] = {"p": cur_p & 1, "z": cur_i & 7, "idx": index & 0xfff}
+			# A second record of the same answer, consumed at on_summon_or_flip. state["third_tribute"] is read and
+			# cleared by the f57aca0 consumer before the landing hook runs (measured: empty at the hook), so the
+			# flag cannot be written from it there.
+			CustomDuelOps.state(self)["t2865"] = true
 			m.set_u8(0xa1340d, 0x61)
 			return 0
 		0x70:
@@ -1480,7 +1609,7 @@ func f56e6e0(mode: int, alternate: int) -> int:
 					return 0
 				m.set_u8(0xa1340d, 11)
 			if cancel:
-				_l_tribute_question(0x5ad288, 10)
+				_l_tribute_question(0x5ad288, 10, p)
 				return 0
 			if _l_tribute_pick():
 				f465720(cur_p, cur_loc + cur_i)
@@ -1615,7 +1744,9 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			else:
 				ok = f545e70(cur_p, cur_i) == int({0x5ec: 4, 0x5ed: 3, 0x5ee: 5, 0x5ef: 6}.get(effect_card_id(index), 0))
 			if ok and f579890() != 0:
-				f54e340(cur_p, cur_i, 0)
+				# Summon material off the field. Whether this material buries or is banished is not named in this
+				# patch, so it keeps the historical range rule explicitly rather than silently.
+				f54e340(cur_p, cur_i, 0, DuelMem.REMOVE_KEEP_RANGE)
 				_l_summon_step()
 			return 0
 		0x34, 0x37, 0x48, 0x3e:
@@ -1719,6 +1850,8 @@ func f56a460() -> int:
 				# ninguna respuesta posible: se contesta "No" al instante en vez de abrir la pregunta y hacerle esperar.
 				f53ed60(0xf055, 0, 0, 0)
 				return 1
+			# La pregunta se abre a este jugador: la voz avisa al crearse la ventana.
+			response_prompt_pending = true
 			if not responding:
 				f569940(0xa160be, m.local(256))
 				dialog_format(int(_response_text["msg"]), _response_text["subs"])

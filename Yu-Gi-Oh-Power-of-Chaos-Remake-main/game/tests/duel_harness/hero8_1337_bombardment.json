@@ -1,0 +1,5 @@
+{"scenarios": [
+{"name": "1337 POSITIVE control: the opponent's face-down Effect Monster is flipped up and destroyed", "field": [[{"card": 1337, "zone": 0, "c": 11}], [{"card": 427, "zone": 0, "c": 11}]], "act": {"p": 0, "z": 0, "kind": "native_flip_summon"}, "expect": {"p0.up.0": true, "p1.field.0": 0, "p1.grave.has:427": true}},
+{"name": "1337 NEGATIVE: only the controller's OWN face-down Effect Monster is out -> the Beetle flips up and touches nothing on its own side", "field": [[{"card": 1337, "zone": 0, "c": 11}, {"card": 427, "zone": 1, "c": 11}], []], "act": {"p": 0, "z": 0, "kind": "native_flip_summon"}, "expect": {"p0.up.0": true, "p0.field.1": 427, "p0.up.1": false, "p0.grave.count": 0}},
+{"name": "1337 NEGATIVE: a face-down on each side -> only the opponent's is flipped and destroyed, the controller's stays face-down", "field": [[{"card": 1337, "zone": 0, "c": 11}, {"card": 427, "zone": 1, "c": 11}], [{"card": 427, "zone": 0, "c": 11}]], "act": {"p": 0, "z": 0, "kind": "native_flip_summon"}, "expect": {"p1.field.0": 0, "p1.grave.has:427": true, "p0.field.1": 427, "p0.up.1": false}}
+]}

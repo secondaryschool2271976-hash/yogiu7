@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "name": "PAIR A CONTROL: the old step op `activate` on a FIELD monster at zone 0 must refuse with its own guard, so the arm below is measuring the op and not the board",
+   "note": "Probe written 2026-12-11 against harness md5 361faf50 / 19,023 lines, tree e81bc061. The board is the one hero_vyon_second.json uses. `activate` is scoped to S/T zones 5..9 by its own guard; if this arm ever passes, the guard moved and the B arm proves nothing.",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect_guards": 1,
+   "expect": {
+    "p0.banish.has:3218": true
+   },
+   "expect_fail": true,
+   "grave": [
+    [
+     3218
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ]
+  },
+  {
+   "name": "PAIR B: the same board and the same ignition through `activate_field`, which is the op under test",
+   "note": "Same board, same player, same zone, one key different from arm A.",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate_field",
+      "z": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3218": true,
+    "p0.hand.has:1003": true
+   },
+   "grave": [
+    [
+     3218
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ]
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "ANSWER-CONSUMPTION RED ARM (activate path): the same no-copy 3502 activation, but the cell declares answers [1]; the card opens no dialog, so the declared answer is never consumed and the cell must read RED on a PUMP GAP",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3502,
+    "loc": "field",
+    "z": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.field.0": 3502,
+    "p0.hand.has:81": true,
+    "p0.grave.has:3502": false
+   },
+   "note": "DESIGNED RED, no expect_fail: expects the instrument's charge '1 of 1 declared answers were never used' (duel_harness.gd ~11227). Proves the activate path reports an unconsumed declared answer instead of ignoring it. The claim itself (field.0 == 3502, no summon) is true; the red is the unconsumed answer only.",
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

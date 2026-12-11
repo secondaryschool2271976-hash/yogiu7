@@ -1,0 +1,130 @@
+{
+ "scenarios": [
+  {
+   "name": "FIEND-2922 CLAIM: alone on p0's field with an empty hand, Ultimate Obedient Fiend (3500 ATK) attacks directly and p1 loses 3500",
+   "note": "Printed text (internal_id 2922): 'This card can only attack if this card is the only card on your side of the field and if you also have no cards in your hand. The effects of Effect Monsters that this card destroys are negated.' clear_hand 0 empties p0's hand (it takes a player index, not a boolean), so both conditions of the attack clause hold and the direct attack is allowed. 3500 ATK direct = p1.lp 4500. Control in this file: the same card with a second card on p0's field reads can_attack false.",
+   "clear_hand": 0,
+   "field": [
+    [
+     {
+      "card": 2922,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p0.field.0": 2922
+   }
+  },
+  {
+   "name": "FIEND-2922 CONTROL: with one more card on p0's field, can_attack(2922) is false",
+   "note": "One thing added to the claim cell: 2555 Avian at p0 zone 1. Hand still empty (clear_hand 0), so the hand half of the printed condition is satisfied and only the 'only card on your side of the field' half fails. canatk reads CustomCardEffects.can_attack (custom_effects_monsters_2.gd:4790: false when total_field_cards(p) > 1 or the hand is not empty). The reading is static (nothing on the board changes), hence allow_static_expect. This is the red control for the claim: it shows the gate is consulted and that the claim's attack only happened because the board was empty.",
+   "clear_hand": 0,
+   "field": [
+    [
+     {
+      "card": 2922,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2922,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.canatk.0": false
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "FIEND-2922 CLAIM 2: Ultimate Obedient Fiend destroys 2506 Amulet Dragon in battle and its on-destroyed Special Summon is negated",
+   "note": "The third printed clause of 2922 ('The effects of Effect Monsters that this card destroys are negated'), measured with the same victim as the Ha Des cell: 2506 Amulet Dragon in Defence Position at p1 zone 0 (DEF 2500, so a 3500 attacker destroys it with no battle damage) and 2612 Millennium Seeker (Spellcaster) in p1's Graveyard as the card its on-destroyed effect would Special Summon. clear_hand 0 and a lone 2922 keep the printed attack condition satisfied. Code: custom_card_effects.gd:1325 gates on CustomDuelOps.obedient_fiend_negates, which reads the battle_side_flags 'fiend' record written at attack declare (custom_duel_ops.gd:6351). answers [1] is the Yes for the optional prompt that would open if the effect were not negated. The red control for this clause is bucket3_2744_hades.json's control cell: the same victim and the same answers with a 2600 Fiend attacker and no negating card -> 2612 comes back.",
+   "clear_hand": 0,
+   "field": [
+    [
+     {
+      "card": 2922,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2506,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2506": true
+   },
+   "grave": [
+    [],
+    [
+     2612
+    ]
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

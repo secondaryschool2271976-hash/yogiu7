@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "3708 C2 RED-BEFORE: taking damage while it is in the GY Special Summons it in Attack Position",
+   "grave": [
+    [
+     3708
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damage",
+      "p": 1,
+      "z": 0,
+      "n": 1200
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3708": true,
+    "p0.up.0": true
+   },
+   "note": "3708 Thousand Blades clause 2: 'When you take damage while this card is in your Graveyard: You can Special Summon this card in Attack Position. You can only use this effect of \"Heroic Challenger - Thousand Blades\" once per turn.' The step announces damage to player 0 (the step's p is the INFLICTING side, so p=1 inflicts and p0 takes). Red before any damage-taken announcement reaches the card: nothing is summoned. The Yes is declared on a pump step, because the damage announcement queues its optional prompt and the pump is the op that answers a window opened between steps."
+  },
+  {
+   "name": "3708 C2 CONTROL: the same damage with 3708 in the hand summons nothing",
+   "hand": [
+    [
+     3708
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damage",
+      "p": 1,
+      "z": 0,
+      "n": 1200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3708": false
+   },
+   "absence": true,
+   "red_witness": "3708 C2 RED-BEFORE in this same file: the same damage with 3708 in the GY is the arm that must summon it.",
+   "note": "Control: the clause reads the GY."
+  }
+ ]
+}

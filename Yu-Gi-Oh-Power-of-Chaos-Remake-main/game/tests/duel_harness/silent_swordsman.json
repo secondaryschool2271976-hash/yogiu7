@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "2641 opponent's Book of Moon: not flipped, stays face up",
+   "hand": [
+    [],
+    [
+     2520
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2520,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 2641,
+    "p0.up.0": true
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: same Book of Moon flips a plain monster",
+   "hand": [
+    [],
+    [
+     2520
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2520,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 5,
+    "p0.up.0": false
+   }
+  }
+ ]
+}

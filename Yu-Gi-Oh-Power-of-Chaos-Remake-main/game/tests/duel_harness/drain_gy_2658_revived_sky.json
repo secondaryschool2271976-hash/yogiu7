@@ -1,0 +1,33 @@
+{
+ "scenarios": [
+  {
+   "name": "2658 The Revived Sky God GY effect through gy_activate: 'You can banish this card from your GY; place 1 Monster Reborn from your Deck or GY on top of your Deck' - the card banishes itself and Monster Reborn 1008 arrives on top of the Deck",
+   "note": "The act is action 3 at loc 14. Monster Reborn is NATIVE_MONSTER_REBORN = 1008 (custom_duel_ops.gd:227), not 2625 - 2625 is Raviel, and my first cut of this cell used it, which is why it printed candidates=[] instead of activating. Monster Reborn starts SECOND in the Deck behind 2556, so p0.decktop moving from 2556 to 1008 is a delta the act causes.",
+   "grave": [
+    [
+     2658
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 2658,
+    "frames": 120
+   },
+   "expect": {
+    "p0.grave.has:2658": false,
+    "p0.banish.has:2658": true,
+    "p0.decktop": 1008
+   },
+   "deck_top": [
+    [
+     2556,
+     1008
+    ],
+    []
+   ]
+  }
+ ]
+}

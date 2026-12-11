@@ -1,0 +1,208 @@
+{
+ "note": "CONTROL DIRECTORY for the no-claim classifier in duel_harness.gd (PRE-FLIGHT NO-CLAIM CLASSES). Not part of the corpus: the census walks top-level *.json only, so nothing here is counted unless a run names this directory. Expected on --preflight=res://tests/duel_harness/noclaim_ctl : st_native=4 other_path=1 nothing=3 total=8, cells=9, rejected=0.",
+ "scenarios": [
+  {
+   "name": "ctl_noclaim_none_plain",
+   "expect_noclaim_class": "nothing",
+   "note": "CONTROL for the no-claim classifier: a cell with no act and no expect of any kind declares nothing, so it is class nothing. If this cell lands anywhere else the classifier is inventing a site."
+  },
+  {
+   "name": "ctl_noclaim_none_st_native_set_only",
+   "expect_noclaim_class": "nothing",
+   "note": "CONTROL, the discriminator against classifying BY KIND: the act is st_native but no step carries an assert site, so the cell asserts nothing and must be class nothing. A classifier that keys on act.kind puts this in st_native and the counts move 3/4/1 -> 2/5/1.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_st_native_expect_fd",
+   "expect_noclaim_class": "st_native",
+   "note": "CONTROL: the expect_fd op IS the check (6745-6759, _asserted on every run, mismatch on a miss). The step sets 2521 face-down in z=5 first, so the claim is true and the cell passes on its merits rather than on a default.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521
+     },
+     {
+      "op": "expect_fd",
+      "card": 2521,
+      "z": 5
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_st_native_mask_has",
+   "expect_noclaim_class": "st_native",
+   "note": "CONTROL: mask_has on a mask step is read at 6675-6680 and _asserted there; _count_declared never sees it. 0x10 is the mask this engine reports for 2521 in that menu (first executed run declared 8 and went red: 'missing bits 0x8 (mask 0x10)').",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "mask",
+      "card": 2521,
+      "mask_has": 16
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_st_native_sweep_probe",
+   "expect_noclaim_class": "st_native",
+   "note": "CONTROL: the sweep_probe op asserts by construction (6474-6504) and can go red with a BAD_ verdict.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "sweep_probe",
+      "card": 2521
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_st_native_expect_mask_set",
+   "expect_noclaim_class": "st_native",
+   "note": "CONTROL: expect_mask_set on a set step is read at 6412.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521,
+      "expect_mask_set": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_other_ai_battle_expect_list",
+   "expect_noclaim_class": "other_path",
+   "note": "CONTROL for the third class: act.expect_list is read by the ai_battle branch at 5503-5516 and _asserted there, and it is not an st_native site, so a cell carrying it must NOT be counted as asserting nothing. The list is empty on purpose: this bare cell opens no choice window (offered body empty in the first executed run), so a non-empty list would be a claim the cell cannot back. It proves the SITE registers an assertion, which is what the class is about, and nothing more.",
+   "act": {
+    "kind": "ai_battle",
+    "expect_list": []
+   }
+  },
+  {
+   "name": "ctl_noclaim_other_net_negate_expect_pass",
+   "expect_noclaim_class": "other_path",
+   "note": "CONTROL: scenario kind net_negate ends in _check_bool(expect_pass), which moves _asserted; _count_declared does not read it.",
+   "kind": "net_negate",
+   "owner": 0,
+   "expect_pass": true
+  },
+  {
+   "name": "ctl_declares_a_claim_not_classified",
+   "note": "CONTROL in the other direction: this cell DOES declare a claim in a form the counters count, so it must not appear in any no-claim class. The run's class total must be 10 against 12 cells in this file; if the total is 12 the classes are not restricted to the no-claim population. The two cells that leave the population are the ones whose claim _count_declared CAN see (act.targets[].expect): a cell counted as declaring never reaches the no-claim classifier, which is itself a fact worth the control.",
+   "expect": {
+    "p1.lp": 8000
+   },
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521,
+      "expect_mask_set": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_none_text_mentions_keys",
+   "expect_noclaim_class": "nothing",
+   "note": "CONTROL against matching on TEXT: this note and this name say expect_mask_set, mask_has and sweep_probe, and the cell declares none of them. The classifier reads keys and ops, not prose, so this is class nothing.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_uncounted_can_attack_target",
+   "expect_noclaim_class": "uncounted_path",
+   "note": "CONTROL: act kind can_attack_target. The claim lives in act.targets[].expect, compared in-branch at 3017-3019 with a bare failures += 1 that never touches _asserted, so _count_declared sees nothing and a pass registers nothing. Class uncounted_path, never nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3048,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "can_attack_target",
+    "ap": 1,
+    "az": 0,
+    "targets": [
+     {
+      "p": 0,
+      "z": 1,
+      "expect": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_uncounted_wmc_cell",
+   "expect_noclaim_class": "uncounted_path",
+   "note": "CONTROL: act kind wmc_cell. Its branch (2986-3009) runs no _check_expect and returns with _sc_ok, so it has no assertion path at all; this cell declares nothing. Still uncounted_path, because the kind cannot assert and the class says so.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2679,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "wmc_cell",
+    "activate_first": true,
+    "card": 2679,
+    "p": 0,
+    "z": 5,
+    "ticks_p0": 0
+   }
+  }
+ ]
+}

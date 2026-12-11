@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "FA-A [M1] 3915 face-up in the Field Zone selects its own field art (code 11) and the texture the game loads is 570x600",
+   "note": "DuelFieldVisual.terrain = (terrain nibble) | (custom_art_code << 4); custom_art_code is the 1-based index into CustomDuelOps.CUSTOM_ART_IDS, where 3915 is the eleventh entry. field_art_size asks DuelFieldVisual.custom_art_texture, the function the duel scene calls, so it proves the jpg loads at its real size rather than that a path exists.",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3915,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.field_art": 11,
+    "p0.field_art_size": "570x600"
+   }
+  },
+  {
+   "name": "FA-A-CONTROL the same board with no Field Spell: art code 0, the default field, and no custom texture",
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold"
+   },
+   "expect": {
+    "p0.field_art": 0,
+    "p0.field_art_size": ""
+   }
+  },
+  {
+   "name": "FA-B Necrovalley face-up selects art code 1, so the reader is general and not tuned to 3915",
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.field_art": 1
+   }
+  },
+  {
+   "name": "FA-C-CONTROL 3915 in the HAND, not in the Field Zone: no art code and no custom texture, so the reader follows the Field Zone and not the card's presence",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3915
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold"
+   },
+   "expect": {
+    "p0.field_art": 0,
+    "p0.field_art_size": ""
+   }
+  }
+ ]
+}

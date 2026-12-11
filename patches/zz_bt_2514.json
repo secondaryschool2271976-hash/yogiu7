@@ -1,0 +1,73 @@
+{
+ "_note": "must-fail control for the 2513/2881 battle read: 2514's row carries no battle-destruction clause in any of its seven descriptions, so a bigger attacker must kill it. 2513 in the same run is the positive leg.",
+ "scenarios": [
+  {
+   "name": "2514 attacked by 379 (4500): the card DIES - must-fail control for the 2513/2881 read",
+   "field": [
+    [
+     {
+      "card": 2514,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2514,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 3500
+   }
+  },
+  {
+   "name": "2513 attacked by 379 (4500): the card SURVIVES (same run, same reader)",
+   "field": [
+    [
+     {
+      "card": 2513,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2513,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 2513,
+    "p0.lp": 3500
+   }
+  }
+ ]
+}

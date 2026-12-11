@@ -1,0 +1,17 @@
+{
+  "scenarios": [
+    {
+      "name": "3137 Return of the Dragon Lords: a Dragon destroyed by a card effect stays and 3137 is banished",
+      "field": [[{"card": 81, "zone": 0, "c": 0}], []],
+      "grave": [[3137], []],
+      "act": {"kind": "native_destroy", "p": 0, "z": 0},
+      "expect": {"p0.field.0": 81, "p0.banish.has:3137": true}
+    },
+    {
+      "name": "3137 ALREADY-WORKING: the same board with no 3137 in the GY, the Dragon is destroyed",
+      "field": [[{"card": 81, "zone": 0, "c": 0}], []],
+      "act": {"kind": "native_destroy", "p": 0, "z": 0},
+      "expect": {"p0.field.0": 0, "p0.grave.has:81": true}
+    }
+  ]
+}

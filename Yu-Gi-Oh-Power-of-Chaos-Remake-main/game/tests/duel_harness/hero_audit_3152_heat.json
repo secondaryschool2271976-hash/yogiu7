@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3152 CLAIM: Heat 3152 reads 2200 ATK with two other Elemental HEROes beside it (printed 1600 + 3 x 200)",
+   "note": "Board: p0 zone 0 = 3152, zone 1 = 2555 Avian, zone 2 = 2557 Burstinatrix. Heat counts itself and the other two: 1600 + 3*200 = 2200. The act prints STATS id/atk/def/attr and the cell asserts the number. Control in this file: the same Heat with two NON-HERO monsters beside it reads 1800 (1600 + 1 x 200). STATIC CLAIM: the value is read, not changed by the act (the continuous pass that stamps it already ran in the setup), so the cell declares allow_static_expect; the control cell in this file is what shows the reader can answer the other way.",
+   "field": [
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3152,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 2200,
+    "p0.field.1": 2555
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3152 CONTROL: the same Heat beside two non-HERO monsters reads 1800, so the extra 400 counts Elemental HEROes",
+   "note": "Board: p0 zone 0 = 3152, zone 1 = 2554 (Egyptian Boss Slime, not in ELEMENTAL_HERO_IDS), zone 2 = 3088 (Don Turtle, not a HERO). Only Heat itself counts: 1600 + 200 = 1800. STATIC CLAIM: the value is read, not changed by the act (the continuous pass that stamps it already ran in the setup), so the cell declares allow_static_expect; the control cell in this file is what shows the reader can answer the other way.",
+   "field": [
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3088,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3152,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

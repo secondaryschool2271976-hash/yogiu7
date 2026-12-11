@@ -1,0 +1,128 @@
+{
+ "scenarios": [
+  {
+   "name": "TWO-ATTACK CONTROL: two `attack` ops in one cell must refuse the second with the main-phase guard, so the arm below is measuring the op and not the board",
+   "note": "Probe 2026-12-11, harness md5 361faf50 / 19,023 lines, tree e81bc061. p0 holds two 2400 attackers, p1 two 500 defenders. `attack` requires main phase (2 or 4); after the first attack the engine sits in the Battle Phase, so the second is refused.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 165,
+      "zone": 0
+     },
+     {
+      "card": 165,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "script_attack_windows": true
+     },
+     {
+      "op": "attack",
+      "z": 1,
+      "dz": 1,
+      "frames": 300,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect_guards": 1,
+   "expect_fail": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0
+   },
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "TWO-ATTACK SEQUENCE: the first through `attack`, the second through `bp_attack`, which expects to be inside the Battle Phase at attacker selection",
+   "note": "Same board, same players, one op different from the control arm.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 165,
+      "zone": 0
+     },
+     {
+      "card": 165,
+      "zone": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "script_attack_windows": true
+     },
+     {
+      "op": "bp_attack",
+      "z": 1,
+      "dz": 1,
+      "frames": 300,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0
+   },
+   "answers": [
+    0
+   ]
+  }
+ ]
+}

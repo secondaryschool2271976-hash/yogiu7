@@ -1,0 +1,8 @@
+{"scenarios": [
+ {"name": "2520 Book of Moon: face-up opp monster goes face-down defense", "hand": [[2520], []], "field": [[], [{"card": 2907, "zone": 0, "c": 0}]], "act": {"p": 0, "card": 2520, "loc": "hand", "kind": "activate"}, "expect_can": true, "expect": {"p1.field.0": 2907, "p1.up.0": false, "p1.atkpos.0": false}},
+ {"name": "2793 Book of Life: revive zombie from own GY and banish opp GY monster", "hand": [[2793], []], "grave": [[2842], [2907]], "act": {"p": 0, "card": 2793, "loc": "hand", "kind": "activate"}, "expect_can": true, "expect": {"p0.field.0": 2842, "p1.banish.has:2907": true, "p1.grave.has:2907": false}},
+ {"name": "2793 Book of Life: NO zombie in own GY -> cannot activate", "hand": [[2793], []], "grave": [[2907], [2678]], "act": {"p": 0, "card": 2793, "loc": "hand", "kind": "activate"}, "expect_can": false},
+ {"name": "2830 Book of Taiyou: face-down monster flips face-up attack", "hand": [[2830], []], "field": [[], [{"card": 2907, "zone": 0, "c": 11}]], "act": {"p": 0, "card": 2830, "loc": "hand", "kind": "activate"}, "expect_can": true, "expect": {"p1.field.0": 2907, "p1.up.0": true, "p1.atkpos.0": true}},
+ {"name": "2917 Hidden Spellbook: shuffle 2 spells from GY into deck (your turn)", "grave": [[2901, 2902, 2903], []], "field": [[{"card": 2917, "zone": 5, "c": 1}], []], "act": {"p": 0, "card": 2917, "loc": "st", "z": 5, "kind": "activate"}, "expect_can": true, "expect": {"p0.grave.count": 1}},
+ {"name": "2984 Spellbook Organization: resolve keeps deck intact (auto keeps order)", "hand": [[2984], []], "act": {"p": 0, "card": 2984, "loc": "hand", "kind": "activate"}, "expect_can": true, "expect": {"p0.deck.count": 35}}
+]}

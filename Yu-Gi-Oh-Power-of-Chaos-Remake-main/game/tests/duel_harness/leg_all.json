@@ -1,0 +1,462 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     3504
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2656
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3504": true,
+    "p0.hand.has:2656": true
+   },
+   "name": "ctd_hand_send_add_fang"
+  },
+  {
+   "hand": [
+    [
+     3504
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "name": "ctd_hand_no_fang_in_deck_refused"
+  },
+  {
+   "grave": [
+    [
+     3504
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2631
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "grave",
+    "z": -1,
+    "kind": "activate",
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:3504": true,
+    "p0.hand.has:2631": true
+   },
+   "list_picks": [
+    0
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "ctd_grave_banish_add_normal_trap"
+  },
+  {
+   "hand": [
+    [
+     3505
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3505,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3505,
+    "p0.grave.has:81": true
+   },
+   "name": "hsd_hand_send_red_eyes_summon"
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 3505,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 0,
+      "z": 9,
+      "dz": 0,
+      "expect": {
+       "p0.atk.1": 3500
+      }
+     }
+    ],
+    "card": 2000,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "hsd_atk_bonus_dragon",
+   "expect": {
+    "p0.atk.1": 3500
+   }
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 0,
+      "z": 9,
+      "dz": 0,
+      "expect": {
+       "p0.atk.1": 3000
+      }
+     }
+    ],
+    "card": 2000,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "hsd_atk_bonus_ctrl_none",
+   "expect": {
+    "p0.atk.1": 3000
+   }
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 3503,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "expect": {
+       "p0.atk.0": 1100
+      }
+     }
+    ],
+    "card": 3503,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "td_direct_with_opp_monster_halved",
+   "expect": {
+    "p0.atk.0": 1100
+   }
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 3503,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "expect": {
+       "p0.atk.0": 2200
+      }
+     }
+    ],
+    "card": 3503,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "td_direct_empty_field_not_halved",
+   "expect": {
+    "p0.atk.0": 2200
+   }
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2655,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3500,
+    "z": 0,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "how": "special",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.banish.has:2655": true
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "kt_summon_trigger_banish_spelltrap"
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2655
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "sanct_attack",
+    "p": 1,
+    "dz": 0,
+    "answers": [
+     1
+    ],
+    "ap": 1,
+    "az": 0,
+    "dp": 0
+   },
+   "expect": {
+    "p0.field.5": 2655
+   },
+   "list_picks": [
+    0
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "kt_attack_declare_targeted_set_spell"
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 3501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2521
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "sanct_attack",
+    "p": 1,
+    "dz": 0,
+    "answers": [
+     1
+    ],
+    "ap": 1,
+    "az": 0,
+    "dp": 0
+   },
+   "expect": {
+    "p0.field.5": 2521
+   },
+   "list_picks": [
+    0
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "kc_attack_declare_targeted_set_trap"
+  },
+  {
+   "hand": [
+    [
+     3500
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3500,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "name": "knight_not_special_summonable_except_loh"
+  },
+  {
+   "name": "oc1071 Delinquent Duo, hot seat: p1 is asked and the type-8 line names a card from p1's hand",
+   "note": "Delinquent Duo 1071 (pay 1000 LP; the opponent discards one card at random and then selects and discards another of their own). The selection is the engine's own type-8 hand window (msg 0xeb, 235). Before the fix the window was gated on f5720d0(p), which is 0 for p1 in a hot-seat duel, so p1 was never asked and both discards came from the CPU picker; and when a p1 window did open, f578b00/f578be0 read player 0's hand count, hand and discard player, so the card left the wrong hand. This cell names the card p1 selects (discard_pick 1081) and asserts that card leaves p1's hand and p0's hand is untouched.",
+   "hot_seat": true,
+   "hand": [
+    [
+     1071,
+     1520,
+     3059
+    ],
+    [
+     1059,
+     1081,
+     81
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "discard_pick": 1081,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1071,
+      "p": 0,
+      "expect_activate_bit": true,
+      "dlg_ans": 0,
+      "auto_answer": -1
+     }
+    ],
+    "frames": 600,
+    "auto_dlg": true
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.grave.has:1081": true,
+    "p1.hand.has:1081": false,
+    "p1.grave.count": 2,
+    "p0.hand.has:1520": true,
+    "p0.hand.has:3059": true
+   }
+  }
+ ]
+}

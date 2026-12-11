@@ -1,0 +1,80 @@
+{
+ "_note": "3185 Heroic Envoy. Text: 'Add 1 \"Heroic\" monster from your Deck to your hand. If your LP are 500 or less: You can banish this card from your GY, then target 1 \"Heroic\" card in your GY; add it to your hand. You can only use each effect of \"Heroic Envoy\" once per turn.' Cell 1 is the Deck search with 3638 Heroic Challenger - Double Lance the only Heroic monster there. Cell 2 is the filter: the Deck holds 3659 Heroic Chance, which is a Heroic SPELL, and 2555 Elemental HERO Avian, so a handler that searched any 'Heroic' card or any monster would be offered and this cell would go red.",
+ "scenarios": [
+  {
+   "name": "3185 Heroic Envoy OFFERED: a Heroic monster (3638) in the Deck",
+   "hand": [
+    [
+     3185
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3185,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "deck_top": [
+    [
+     3638
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3185 Heroic Envoy EFFECT: 3638 leaves the Deck and lands in the hand",
+   "hand": [
+    [
+     3185
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3185,
+      "loc": "hand",
+      "resolve": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3638": true
+   },
+   "deck_top": [
+    [
+     3638
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3185 NEGATIVE: the Deck holds a Heroic SPELL (3659) and a non-Heroic monster (2555), so it is not offered",
+   "hand": [
+    [
+     3185
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3185,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "deck_top": [
+    [
+     3659,
+     2555
+    ],
+    []
+   ]
+  }
+ ]
+}

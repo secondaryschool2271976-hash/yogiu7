@@ -1,0 +1,99 @@
+{
+ "scenarios": [
+  {
+   "name": "3017 Falling Down with NO Archfiend: the Equip is destroyed on placement, so the monster never moves and no link exists",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3017
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3017,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3017,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.field.0": 0,
+       "p1.field.0": 2000,
+       "p0.field.5": 0,
+       "p0.equip_link.5": 0,
+       "p0.equip_link_tgt.5": -1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "3017 control: same board with an Archfiend, the monster does move, so the no-Archfiend claim must fail here",
+   "field": [
+    [
+     {
+      "card": 2990,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3017
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3017,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3017,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.field.0": 0,
+       "p1.field.0": 2000,
+       "p0.field.5": 0,
+       "p0.equip_link.5": 0,
+       "p0.equip_link_tgt.5": -1
+      }
+     }
+    ]
+   },
+   "expect_fail": true
+  }
+ ]
+}

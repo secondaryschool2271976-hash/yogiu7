@@ -1,0 +1,47 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "PICK_IDS red proof: 2754 names the SECOND of two candidate Dragons and takes that one",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2512,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2754,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "pick_ids": [
+    2512
+   ],
+   "moves_to": [
+    [
+     2512,
+     1
+    ]
+   ],
+   "expect": {
+    "p0.field.1": 0,
+    "p1.field.1": 2512
+   }
+  }
+ ]
+}

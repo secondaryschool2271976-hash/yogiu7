@@ -1,0 +1,16 @@
+{
+  "scenarios": [
+    {
+      "name": "PROBE 650 Kunai with Chain: P0 sets trap, CPU (81, 2400) attacks 3136 (800); response window",
+      "hand": [[650], [2521]],
+      "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+      "first": 0,
+      "act": {"kind": "st_native", "p": 0, "card": 650, "steps": [
+        {"op": "set", "card": 650},
+        {"op": "expect_fd", "z": 5, "card": 650},
+        {"op": "attack", "p": 1, "cpu": true, "frames": 800, "dbg": true, "dbg_frames": 800, "dlg_ans": 1, "list_ans": 0}
+      ]},
+      "expect": {}
+    }
+  ]
+}

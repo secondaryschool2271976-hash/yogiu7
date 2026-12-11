@@ -1,0 +1,56 @@
+{
+  "scenarios": [
+    {
+      "name": "SUMSRC-RECORD (green): Monster Reborn 1008 revives 3908, and the reader consulted at the gain point - after the native window has closed - names the native card, because the intent was recorded inside the window and consumed by the placement.",
+      "note": "Item 2 of the engine-gaps todo. Measured 2026-12-09 before the record: the gain happens with native_src erased, so a gain-point read answered 'none' for a summon that did happen. The record is written inside the window (duel_port_f, where the cid exists), consumed by the first monster placement for that player (duel_prims f5422b0), and cleared on the match. Red arm: delete the write inside the window.",
+      "hand": [
+        [
+          1008
+        ],
+        []
+      ],
+      "grave": [
+        [
+          3908
+        ],
+        []
+      ],
+      "field": [
+        [],
+        []
+      ],
+      "act": {
+        "kind": "st_native",
+        "card": 1008,
+        "loc": "hand",
+        "p": 0,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {
+            "op": "watch_summon_source"
+          },
+          {
+            "op": "hand_activate",
+            "card": 1008,
+            "list_ans": 0,
+            "dlg_ans": 1,
+            "ui_ans": 0,
+            "frames": 160
+          },
+          {
+            "op": "expect_summon_source",
+            "expect": {
+              "state": "id",
+              "cid": 1008
+            }
+          }
+        ]
+      },
+      "expect": {
+        "p0.grave.has:3908": false
+      },
+      "allow_static_expect": true
+    }
+  ]
+}

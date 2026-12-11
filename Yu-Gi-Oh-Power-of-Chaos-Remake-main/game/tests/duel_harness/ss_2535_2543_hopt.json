@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "RUN HEADLESS - 2535 Nachster discard HOPT arm 1: an unused effect pays the cost, summons, and closes its own key",
+   "note": "Headless only. With no local player ask_hand_pick answers itself, the cost is paid and the card lands. 2535's two effects are keyed apart: the discard effect is slot 1, the GY revive is slot 0. So after this summon p0.canhopt.2535.1 must be false (this effect used) while p0.canhopt.2535 stays true (the revive still open). Without the fix both of those read true and the card is activated twice in a turn.",
+   "hand": [[2535, 2535, 3035], []],
+   "field": [[], []],
+   "act": {"p": 0, "card": 2535, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 2535, "p0.canhopt.2535.1": false, "p0.canhopt.2535": true}
+  },
+  {
+   "name": "RUN HEADLESS - 2535 Nachster discard HOPT arm 2: with the discard effect already used this turn the summon is refused",
+   "note": "The arm that carries the 2535 defect. hopt_seed writes the same slot-1 entry mark_hopt writes, so this makes the clause REFUSE rather than asserting it afterwards. With the fix reverted on the same tree this reads can_special_summon=true and the card lands: that is the red arm.",
+   "hand": [[2535, 2535, 3035], []],
+   "field": [[], []],
+   "hopt_seed": [[0, 2535, 1]],
+   "act": {"p": 0, "card": 2535, "loc": "hand", "kind": "special_summon"},
+   "expect_can": false,
+   "expect": {"p0.field.0": 0}
+  },
+  {
+   "name": "RUN HEADLESS - 2535 Nachster arm 3: the GY revive being used does not close the discard effect",
+   "note": "The independence control for the slot split. Seeding slot 0 is the revive's key; the discard effect must still be available, so this reads can_special_summon=true and the card lands. If the two effects are ever collapsed back onto one key, this arm goes RED.",
+   "hand": [[2535, 2535, 3035], []],
+   "field": [[], []],
+   "hopt_seed": [[0, 2535]],
+   "act": {"p": 0, "card": 2535, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 2535, "p0.canhopt.2535.1": false}
+  },
+  {
+   "name": "RUN HEADLESS - 2543 DMG Apprentice discard HOPT arm 4: with the discard effect already used this turn the summon is refused",
+   "note": "The arm that carries the 2543 defect. The discard summon is 'once per turn this way' and it is keyed slot 1. On the base tree the gate reads slot 0, so this seed is invisible to it and the card lands: RED. This replaces the old arm 4, which seeded slot 0 and asserted a refusal that came from the shared key rather than from the discard's own once-per-turn.",
+   "hand": [[2543, 3035, 3074], []],
+   "field": [[], []],
+   "hopt_seed": [[0, 2543, 1]],
+   "act": {"p": 0, "card": 2543, "loc": "hand", "kind": "special_summon"},
+   "expect_can": false,
+   "expect": {"p0.field.0": 0}
+  },
+  {
+   "name": "RUN HEADLESS - 2543 arm 5: the add-on-summon effect's key does not close the discard summon",
+   "note": "The old control, re-derived and inverted. Seeding slot 0 is the add effect's key; the discard summon must still be available. On the base tree this arm reads can_special_summon=false and the card stays in hand, because the discard and the add shared one key. That is the shared-key defect measured in the direction that is observable, and it is the reason the old control went green: it was asserting the bug.",
+   "hand": [[2543, 3035, 3074], []],
+   "field": [[], []],
+   "hopt_seed": [[0, 2543]],
+   "act": {"p": 0, "card": 2543, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 2543, "p0.canhopt.2543.1": false}
+  },
+  {
+   "name": "RUN HEADLESS - 2543 arm 6: the discard summon lands and closes slot 1 while the add branch consumes slot 0",
+   "note": "Shape check on the card that already had a gate. Both keys read false afterwards: slot 1 from the discard, slot 0 from the add-on-summon branch at the 2543 branch of on_summon_or_flip. That branch's whole body is 'if can_hopt: mark_hopt' - there is no add - so the discard closing the add cannot be shown as a missing card in hand, because no card ever arrives. It is a stub and it needs its own report.",
+   "hand": [[2543, 3035, 3074], []],
+   "field": [[], []],
+   "act": {"p": 0, "card": 2543, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 2543, "p0.canhopt.2543.1": false, "p0.canhopt.2543": false}
+  }
+ ]
+}

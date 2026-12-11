@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "2518 opponent's trap targets it: negated and the trap destroyed",
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2518,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "2518 targeted by its own controller's spell: not negated",
+   "hand": [
+    [
+     2520
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2518,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 2518
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

@@ -1,0 +1,181 @@
+{
+ "scenarios": [
+  {
+   "name": "CHECK Mirror Force 1056 resolves at attack declaration and the normal trap leaves its zone: 81 destroyed, LP 8000, zone 5 empty",
+   "hand": [
+    [
+     1056
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1056,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1056
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1056
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 400,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:1056": true,
+    "p1.grave.has:81": true,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "FALSE CONTROL: same Mirror Force run, expects the trap to STILL be in zone 5 (must fail)",
+   "hand": [
+    [
+     1056
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1056,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1056
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1056
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 400,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.field.5": 1056
+   }
+  },
+  {
+   "name": "CHECK Enchanted Javelin 1098 at attack declaration: LP 8800 and the normal trap leaves its zone",
+   "hand": [
+    [
+     1098
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1098,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1098
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1098
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8800,
+    "p0.field.5": 0,
+    "p0.grave.has:1098": true
+   }
+  }
+ ]
+}

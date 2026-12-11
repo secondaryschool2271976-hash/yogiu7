@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "3925 Sapphire Pegasus: on Summon the Crystal Beast in hand is placed face-up in the Spell/Trap zone as a Continuous Spell",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [
+     3925,
+     3924
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3925,
+    "loc": "hand",
+    "action": 0
+   },
+   "expect": {
+    "p0.cspell_mask": 1,
+    "p0.hand.has:3924": false
+   },
+   "note": "The first of the seven individual halves. 3925 is Normal Summoned from hand, which fires on_summon_or_flip; 3924 sits in hand and the answer yes places it face-up in the S/T zone. Delta: mask 0 -> 1 and the hand loses 3924."
+  },
+  {
+   "name": "CONTROL: the same summon with the choice declined leaves 3924 in hand and sets no bit",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [
+     3925,
+     3924
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "answers": [
+    0
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3925,
+    "loc": "hand",
+    "action": 0
+   },
+   "expect": {
+    "p0.cspell_mask": 0,
+    "p0.hand.has:3924": true,
+    "p0.hand.has:3925": false
+   },
+   "note": "The card says 'you can', so declining leaves the Crystal Beast in hand. Its delta is independent of the clause: the summon itself moves 3925 out of the hand, which is a change the act makes whatever the answer, so the cell is not asserting the board it set up."
+  }
+ ]
+}

@@ -1,0 +1,127 @@
+{
+ "scenarios": [
+  {
+   "name": "E1 3233 Yubel - The Loving Defender Forever (ATK 0) is attacked by Bubbleman 2556 (800): not destroyed by battle, no battle damage to either controller, and at the end of the Damage Step 800 is inflicted and 2556 is banished.",
+   "field": [
+    [
+     {
+      "card": 3233,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3233,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:3233": true,
+    "p0.lp": 8000,
+    "p1.lp": 7200,
+    "p1.field.any:2556": false,
+    "p1.banish.has:2556": true
+   }
+  },
+  {
+   "name": "E2 ALREADY-WORKING a plain monster (Avian 2555) in the same battle: nothing is banished and the opponent takes no damage, so the banish and the 800 belong to 3233's own clause.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:2555": true,
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p1.banish.has:2556": false
+   }
+  },
+  {
+   "name": "E3 3233 destroyed by a card effect (native_destroy): cannot be destroyed by card effects, so it stays on the field.",
+   "field": [
+    [
+     {
+      "card": 3233,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3233,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.any:3233": true,
+    "p0.grave.has:3233": false
+   },
+   "note": "STATIC CLAIM (allow_static_expect): the clause refuses the destroy, so nothing in this cell moves during the act. COUNTERFACTUAL, in this file: E4 runs the SAME act (native_destroy, same player, same zone, same frames) with a plain Avian 2555 in that zone and the act moves it - the zone empties and p0.grave.has:2555 becomes true. E4 is GREEN on this run, so the pair shows a destroy landing next to a destroy being refused, and the refusal is measured rather than assumed.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "E4 ALREADY-WORKING a plain monster (Avian 2555) destroyed by the same card effect: it goes to the GY, so the survival in E3 is 3233's own protection.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 2555,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.any:2555": false,
+    "p0.grave.has:2555": true
+   }
+  }
+ ]
+}

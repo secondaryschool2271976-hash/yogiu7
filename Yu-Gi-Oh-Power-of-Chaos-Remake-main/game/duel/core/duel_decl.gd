@@ -907,7 +907,7 @@ func f544210(_p: int, _z: int) -> int:
 func f544280(_p: int, _skip: int) -> int:
 	return _unported(0x544280)
 
-func f544300(_entry_addr: int) -> int:
+func f544300(_entry_addr: int, _destruction: Dictionary = {}) -> int:
 	return _unported(0x544300)
 
 func f5443a0(_entry_addr: int) -> int:
@@ -1665,6 +1665,11 @@ func f551d40(_p: int, _z: int) -> int:
 
 func f551dc0(_other: int, _p: int, _z: int) -> int:
 	return _unported(0x551dc0)
+
+## Ventana de respuesta desde un monstruo boca arriba (zonas 0-4). No existe en el original: el motor solo miraba
+## magia/trampa colocada (f551dc0) y la mano (f551f50), asi que ningun monstruo en campo podia responder en cadena.
+func f551e40(_other: int, _p: int, _z: int) -> int:
+	return 0
 
 func f551f50(_other: int, _p: int, _i: int) -> int:
 	return _unported(0x551f50)
@@ -3259,7 +3264,7 @@ func f57ce60(_p: int) -> int:
 func f57ceb0(_exclude: int, _permissive: int) -> int:
 	return _unported(0x57ceb0)
 
-func f57d060(_idx: int) -> int:
+func f57d060(_idx: int, _p: int) -> int:
 	return _unported(0x57d060)
 
 func f57d110(_exclude: int) -> int:
@@ -3340,7 +3345,7 @@ func f57ea80() -> int:
 func f57eb90(_flip: int) -> int:
 	return _unported(0x57eb90)
 
-func f57ebc0(_out_damage: int) -> int:
+func f57ebc0(_out_damage: int, _p: int) -> int:
 	return _unported(0x57ebc0)
 
 func f57eef0() -> int:

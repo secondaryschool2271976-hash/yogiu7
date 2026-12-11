@@ -1,0 +1,16 @@
+{
+ "scenarios": [
+  {
+   "name": "7.2 DIAGNOSTIC, NO ASSERTIONS: 1211 Thousand Knives activated from hand at a face-down 1201 Big Shield Gardna - does the native target window open, and where does 1201 end up",
+   "field": [[{"card": 34, "zone": 0, "c": 0}], [{"card": 1201, "zone": 0, "c": 11}]],
+   "hand": [[1211], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 1211, "frames": 300, "dlg_ans": 1, "ui_ans": 0}]}
+  },
+  {
+   "name": "7.2 DIAGNOSTIC, NO ASSERTIONS, arm two: the same activation with 1201 face-up in defence, where the clause does not apply",
+   "field": [[{"card": 34, "zone": 0, "c": 0}], [{"card": 1201, "zone": 0, "c": 1}]],
+   "hand": [[1211], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 1211, "frames": 300, "dlg_ans": 1, "ui_ans": 0}]}
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "scenarios": [
+  {
+   "name": "PILE_VIEW loc 14 (grave): the native list the engine opens on a pile tap, mode 0 view-only so nothing is picked",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "pile_view",
+    "loc": 14
+   },
+   "expect": {
+    "p0.grave.count": 2,
+    "p0.hand.count": 6,
+    "p0.listopen": 1,
+    "p0.listcount": 2,
+    "p0.listloc": 14,
+    "p0.listrow.0": 2520,
+    "p0.listrow.1": 2521,
+    "p0.listkind": 0
+   },
+   "allow_open_prompt": true,
+   "note": "allow_open_prompt is declared because this is a mode-0 view-only list window: it stays open until the player dismisses it, so an open prompt at the end of the cell is the thing under test, not a stall. The five list keys were added when the live list reader landed: without them this cell could only assert the board it set up, which is why it read UNMEASURED for a window it demonstrably opened."
+  }
+ ]
+}

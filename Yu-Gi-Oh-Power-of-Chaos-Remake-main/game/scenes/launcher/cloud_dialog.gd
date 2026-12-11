@@ -204,7 +204,7 @@ func _refresh() -> void:
 					_copied_code = CloudSync.user_code
 					DisplayServer.clipboard_set(CloudSync.user_code)
 				lines.append_array(
-					["1. افتح %s" % CloudSync.verification_url, "2. أدخل هذا الرمز (تم نسخه):",
+					["1. افتح \u200e%s\u200e" % CloudSync.verification_url, "2. أدخل هذا الرمز (تم نسخه):",
 					"        %s" % CloudSync.user_code, "3. اختر حسابك واسمح بالوصول. ستتحدّث هذه النافذة تلقائياً."] if arabic else (
 					["1. Abre %s" % CloudSync.verification_url, "2. Escribe este código (ya copiado):",
 					"        %s" % CloudSync.user_code, "3. Elige tu cuenta y permite el acceso. Esta ventana se actualizará sola."] if spanish
@@ -219,12 +219,16 @@ func _refresh() -> void:
 				"This save and the cloud save changed separately. Which one to keep? The other stays available as a backup."))
 			lines.append("")
 			lines.append(_describe(CloudSync.conflict.local, _tr("هذا الجهاز", "Este dispositivo", "This device"), spanish, arabic))
+			# Linea en blanco entre los dos bloques: sin ella los dos resumenes se leen como una
+			# sola lista de once filas en vez de dos listas de cinco.
+			lines.append("")
 			lines.append(_describe(CloudSync.conflict.remote, _tr("السحابة", "Nube", "Cloud"), spanish, arabic))
+			lines.append("")
 			_add(_tr("استخدام حفظ السحابة", "Usar la de la nube", "Use cloud save"), "remote")
 			_add(_tr("استخدام حفظ الجهاز", "Usar la de este dispositivo", "Use this device"), "local")
 		_:
 			var acct := CloudSync.account_label if CloudSync.account_label != "" else ("GitHub Gist" if CloudSync.provider == "github" else "Google Drive")
-			var prov_line := _tr("الحساب: %s", "Cuenta: %s", "Account: %s") % acct
+			var prov_line := _tr("الحساب: \u200e%s\u200e", "Cuenta: %s", "Account: %s") % acct
 			match CloudSync.state:
 				"syncing":
 					lines.append(prov_line)
@@ -234,7 +238,7 @@ func _refresh() -> void:
 					lines.append(_tr("خطأ: ", "Error: ", "Error: ") + CloudSync.detail)
 				_:
 					lines.append(prov_line)
-					lines.append(_tr("متصل. آخر مزامنة: %s", "Conectado. Última sincronización: %s", "Connected. Last sync: %s")
+					lines.append(_tr("متصل. آخر مزامنة: \u200e%s\u200e", "Conectado. Última sincronización: %s", "Connected. Last sync: %s")
 							% (_date(CloudSync.last_sync) if CloudSync.last_sync > 0 else _tr("أبداً", "nunca", "never")))
 					lines.append(_tr(
 						"تتم مزامنة البطاقات والمجموعات والمباراة المحفوظة تلقائياً بين الهاتف والكمبيوتر.",
@@ -339,10 +343,23 @@ func _action(action: StringName) -> void:
 
 
 static func _describe(side: Dictionary, label: String, spanish: bool, arabic := false) -> String:
-	var fmt := ("%s (%s, %s): %d بطاقة، %d مميزة، %d فوز، %d خسارة" if arabic else (
-		"%s (%s, %s): %d cartas, %d distintas, %d victorias, %d derrotas" if spanish
-		else "%s (%s, %s): %d cards, %d distinct, %d wins, %d losses"))
-	return fmt % [label, side.device, _date(side.time), side.cards, side.distinct, side.wins, side.losses]
+	# Un campo por linea. En una linea larga el texto arabe reordena los numeros y cada cifra
+	# acaba pegada a la etiqueta equivocada; ademas los dos lados quedaban en orden distinto y
+	# no se podian comparar de un vistazo, que es justo para lo que esta esta ventana.
+	var head := ("\u200e%s\u200e (\u200e%s\u200e, \u200e%s\u200e)" if arabic
+			else "%s (%s, %s)") % [label, side.device, _date(side.time)]
+	var rows: Array = []
+	if arabic:
+		rows = ["\u200eالبطاقات: %d" % side.cards, "\u200eبطاقات مختلفة: %d" % side.distinct,
+			"\u200eالفوز: %d" % side.wins, "\u200eالخسارة: %d" % side.losses,
+			"\u200eديك الأونلاين: %d ورقة" % int(side.get("online_deck", 0))]
+	elif spanish:
+		rows = ["Cartas: %d" % side.cards, "Distintas: %d" % side.distinct, "Victorias: %d" % side.wins,
+			"Derrotas: %d" % side.losses, "Mazo online: %d cartas" % int(side.get("online_deck", 0))]
+	else:
+		rows = ["Cards: %d" % side.cards, "Distinct: %d" % side.distinct, "Wins: %d" % side.wins,
+			"Losses: %d" % side.losses, "Online deck: %d cards" % int(side.get("online_deck", 0))]
+	return "\n".join([head] + rows)
 
 
 static func _date(unix: int) -> String:

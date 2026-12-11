@@ -1,0 +1,11 @@
+{"scenarios": [
+ {"name": "2574 EXODIA PIN CONTROL: five Tributes on my own field - the card IS offered, so the instrument reports an offer when the board can pay",
+  "note": "PIN PAIR, control. Exodia the Legendary Defender (2574) is the only card whose Tribute requirement is 5 (custom_effects_monsters_1.gd:51-52 -> normal_tribute_requirement 5), and Core's offer threshold for req 5 is duel_port_n.gd:1173 (`tributes > (4 if req_ns == 5 ...)`), i.e. five Tributes on the summoner's own side; 2574 is not in TRIBUTE_ANY_SIDE_IDS, so the opponent's field does not count. Mask bit 1 = Normal Summon offered, 0x10 = Set. If this cell is not 0x1 the pin below proves nothing.",
+  "hand": [[2574], []], "field": [[{"card": 81, "zone": 0}, {"card": 81, "zone": 1}, {"card": 81, "zone": 2}, {"card": 81, "zone": 3}, {"card": 81, "zone": 4}], []],
+  "act": {"p": 0, "card": 2574, "loc": "hand", "kind": "core_menu", "expect_mask_has": [1]}},
+
+ {"name": "2574 EXODIA PIN: four Tributes and no fifth - the card is NOT offered",
+  "note": "PIN. Same board as the control with one monster short. This cell pins the CURRENT tree, which is already correct: with four Tributes the offer is absent. That the absent offer is also what keeps exodia_pay (custom_effects_monsters_1.gd:73-76, called from duel_port_l.gd:1408) off this board is a read of the call site, not a second measurement - this cell measures the offer, nothing else. LIMIT OF THIS CELL: it reads the hand menu f570450, whose threshold is the one that refuses. The sibling route core_hand_action calls f53a400 directly and never reads that mask (duel_harness.gd:6537), so a cell that drives the handler with four Tributes would prove nothing about whether the card is OFFERED - it would only measure a path the menu never opens. That is why the ruling on 2574 was to gate the offer and not to build a message-only window, and why this pin sits on the menu.",
+  "hand": [[2574], []], "field": [[{"card": 81, "zone": 0}, {"card": 81, "zone": 1}, {"card": 81, "zone": 2}, {"card": 81, "zone": 3}], []],
+  "act": {"p": 0, "card": 2574, "loc": "hand", "kind": "core_menu", "expect_mask_not": [1]}}
+]}

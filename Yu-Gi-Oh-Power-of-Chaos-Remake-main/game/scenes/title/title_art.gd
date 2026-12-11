@@ -27,7 +27,8 @@ static func build_background(game: String, with_logo := true) -> Node2D:
 			if with_logo:
 				var i := layout.index_of("titlelogo_e.yga")
 				var logo := Assets.texture("kaiba/title/titlelogo_e.yga")
-				_add(root, logo, Vector2(layout.position(i)) - logo.get_size() / 2.0)
+				if logo != null:
+					_add(root, logo, Vector2(layout.position(i)) - logo.get_size() / 2.0)
 		"joey":
 			_add(root, Assets.texture("joey/title/TITLE_1_?.bmp"), Vector2.ZERO)
 			if with_logo:

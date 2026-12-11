@@ -1,0 +1,14 @@
+{
+ "scenarios": [
+  {
+   "name": "Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO monster (TWO candidates, player picks the second)",
+   "note": "RED BEFORE expected: no handler for 3201. The two banished cards are 2555 then 2556; the fixture asks for pile row 1, so the SECOND is summoned and the FIRST must still be banished. A cell that passes with one candidate proves nothing about choosing.",
+   "field": [[{"card":3201,"zone":0,"c":0}],[]],
+   "banish": [[2555, 2556],[]],
+   "hand": [[],[]],
+   "act": {"p":0,"card":3201,"loc":"field","kind":"battle_damage","z":0,"amount":1000,"answers":[1],"list_picks":[1],"steps":3},
+   "expect": {"p0.field.1": 2556, "p0.banish.has:2556": false, "p0.banish.has:2555": true},
+   "expect_guards": 0
+  }
+ ]
+}

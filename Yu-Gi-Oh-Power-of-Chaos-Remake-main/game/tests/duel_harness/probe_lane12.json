@@ -1,0 +1,32 @@
+{"scenarios":[
+ {"name":"PROBE 2560 Infernal Rage fusion from field 2555+2557, then the Favorite add",
+  "field":[[{"card":2555,"zone":0,"c":0},{"card":2557,"zone":1,"c":0}],[]],
+  "fusion":[[2560],[]],
+  "deck_top":[[3217],[]],
+  "act":{"kind":"special_summon","p":0,"card":2560,"loc":"fusion","z":0},
+  "expect_can":true,
+  "expect":{"p0.field.any:2560":true,"p0.hand.has:3217":true}
+ },
+ {"name":"PROBE 3146 Mudballman fusion from field 2556+2558",
+  "field":[[{"card":2556,"zone":0,"c":0},{"card":2558,"zone":1,"c":0}],[]],
+  "fusion":[[3146],[]],
+  "act":{"kind":"special_summon","p":0,"card":3146,"loc":"fusion","z":0},
+  "expect_can":true,
+  "expect":{"p0.field.any:3146":true,"p0.atk.0":1900}
+ },
+ {"name":"PROBE 2564 Neos Knight fusion 2561+3638 warrior",
+  "field":[[{"card":2561,"zone":0,"c":0},{"card":3638,"zone":1,"c":0}],[]],
+  "fusion":[[2564],[]],
+  "act":{"kind":"special_summon","p":0,"card":2564,"loc":"fusion","z":0},
+  "expect_can":true,
+  "expect":{"p0.field.any:2564":true,"p0.atk.0":3350}
+ },
+ {"name":"PROBE 2569 Voltic fusion then nuke trigger",
+  "field":[[{"card":2555,"zone":0,"c":0},{"card":2557,"zone":1,"c":0}],
+           [{"card":81,"zone":0,"c":0},{"card":81,"zone":1,"c":0}]],
+  "fusion":[[2569],[]],
+  "act":{"kind":"special_summon","p":0,"card":2569,"loc":"fusion","z":0},
+  "expect_can":true,
+  "expect":{"p0.field.any:2569":true}
+ }
+]}

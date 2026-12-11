@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "3695 Evil HERO Dead-End Prison: controlling a Fusion that must be Special Summoned with Dark Fusion -> summoned from the hand",
+   "note": "Clause: If you control a Fusion Monster that must be Special Summoned with 'Dark Fusion', you can Special Summon this card (from your hand), once per turn this way. Route: can_special_summon for 3695 from the hand with Evil HERO Lightning Golem (3666) face-up - the pool's own 'must be Special Summoned with Dark Fusion' Fusion. Clause 2 (send 1 HERO from Deck to the GY to become a named-material substitute) is NOT implemented: the substitute bit is native (f563b40/f568580) and no custom hook reaches it.",
+   "field": [
+    [
+     {
+      "card": 3666,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3695
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3695,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3666,
+    "p0.field.1": 3695
+   }
+  },
+  {
+   "name": "3695 Evil HERO Dead-End Prison ALREADY-WORKING: no Dark Fusion Fusion on the field -> refused",
+   "note": "Same hand, but the only monster controlled is Elemental HERO Avian: the condition is not met, so can_special_summon must refuse.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3695
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3695,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false
+  }
+ ]
+}

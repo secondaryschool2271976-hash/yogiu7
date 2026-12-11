@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "3311 Reverse of Neos: a face-up Neos Fusion Monster (2564 Neos Knight) destroyed while 3311 sits in the hand Special Summons 2561 Elemental HERO Neos from the Deck at 2500+1000 = 3500",
+   "note": "The printed condition is a face-up 'Neos' Fusion Monster you control being destroyed, and the handler is custom_effects_spells.gd:3219 on_monster_destroyed, wired from custom_card_effects.gd:1298 in on_destroyed. The board puts 2564 on the field and 2561 on top of the deck; the destruction is driven through the engine's own destroy primitive so the hook is the engine's, not the harness's. 3311 leaves the hand as the cost of its own activation. MEASURED LANDING ZONE: the summon takes zone 1, not the zone 0 the destroyed Neos Knight vacated (the engine's own special_summon picked the free slot; the first run's field print read `field={ 1: \"2561@3500\" }` while zone 0 stayed empty), so the claim is asserted on zone 1 and on the zone-agnostic has: reader.",
+   "hand": [
+    [
+     3311
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2564,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2561
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.field.1": 2561,
+    "p0.atk.1": 3500,
+    "p0.hand.has:3311": false,
+    "p0.grave.has:2564": true
+   }
+  },
+  {
+   "name": "CONTROL 3311: the same board and the same destruction with an empty hand - no Neos arrives, so the summon in the cell above is 3311's and not the destroy primitive's (must fail)",
+   "note": "Different-board control: one variable, the card in hand. Expects the same 2561 on the field, so it must go red.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2564,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2561
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.field.1": 2561
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -1,0 +1,178 @@
+{
+ "scenarios": [
+  {
+   "name": "3221 Storm Neos: once per turn it destroys all Spell and Trap Cards on the field - the Spell 1003 on my side and the Trap 2522 on the opponent's both leave the field for the GY",
+   "field": [
+    [
+     {
+      "card": 3221,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3221,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.5": 0,
+    "p1.field.5": 0,
+    "p0.grave.has:1003": true,
+    "p1.grave.has:2522": true
+   },
+   "note": "The printed ignition. Both sides are read so the cell cannot pass on a one-sided destroy. The activation is asserted with expect_can, because a clause with no handler in the tree is refused before anything resolves - that is the state this cell is here to name."
+  },
+  {
+   "name": "3221 CONTROL: a face-down 3221 offers no ignition, so the same two S/T cards stay on the field",
+   "field": [
+    [
+     {
+      "card": 3221,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3221,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.5": 1003,
+    "p1.field.5": 2522
+   },
+   "allow_static_expect": true,
+   "note": "A face-down monster cannot use an ignition, so the board must not move. This control is only a control: if the card has no handler at all it also reads false, which is why the verdict that matters is the cell above."
+  },
+  {
+   "name": "3227 Honest Neos second effect: discard Elemental HERO Avian 2555 from my hand and Honest Neos gains its 1000 ATK (2500 -> 3500)",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.grave.has:2555": true
+   },
+   "note": "The second printed effect, which no cell in the corpus drove before this one: the discard is the cost, so grave.has:2555 is a value the act moves, and the ATK is read on Honest Neos itself."
+  },
+  {
+   "name": "3227 CONTROL: with no HERO in the hand the second effect has no cost to pay, so the activation is refused",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "allow_static_expect": true,
+   "note": "No HERO in hand, so can_activate must be false and the ATK must stay at the printed 2500."
+  },
+  {
+   "name": "3222 Aqua Neos: the discard cost is paid and 1 random card leaves the opponent's hand - both GYs go from empty to one card",
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521,
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3222,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "list_picks": [
+    1
+   ],
+   "expect": {
+    "p0.grave.count": 1,
+    "p1.grave.count": 1
+   },
+   "note": "Replaces the claim in hero19_riders.json, whose two hand counts are stale (it expects p0.hand.count 1 and p1.hand.count 5 on a board that starts with 6 and 5). Measured there on cd955421: p0 hand 6 -> 5 and gy=[2522], p1 hand 5 -> 4 and gy=[2522] - the clause works and the counts were the defect. This cell asserts the two GYs, both empty before the act, so the discard and the destroy are each a delta and neither depends on how many filler cards the opening deal put in a hand."
+  }
+ ]
+}

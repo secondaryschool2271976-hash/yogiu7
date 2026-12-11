@@ -1,0 +1,272 @@
+{
+ "scenarios": [
+  {
+   "name": "CPU-SAMPLE 2631: CPU-owned face-down trap in the attack-declaration window (p0 attacks 81) ",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2631,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "record_only": "sampling the 39 ctx-gated custom traps in the CPU-owned attack_declaration window: the fact measured is whether the window offers the card (RSP valid) and whether it activates (trap zone emptied / id in gy), read from the run log, not from an expect"
+  },
+  {
+   "name": "CPU-SAMPLE 2832: CPU-owned face-down trap in the attack-declaration window (p0 attacks 81) ",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2832,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "record_only": "sampling the 39 ctx-gated custom traps in the CPU-owned attack_declaration window: the fact measured is whether the window offers the card (RSP valid) and whether it activates (trap zone emptied / id in gy), read from the run log, not from an expect"
+  },
+  {
+   "name": "CPU-SAMPLE 3108: CPU-owned face-down trap in the attack-declaration window (p0 attacks 81) (hand non-empty)",
+   "hand": [
+    [],
+    [
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3108,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "record_only": "sampling the 39 ctx-gated custom traps in the CPU-owned attack_declaration window: the fact measured is whether the window offers the card (RSP valid) and whether it activates (trap zone emptied / id in gy), read from the run log, not from an expect"
+  },
+  {
+   "name": "CPU-SAMPLE 3104: CPU-owned face-down trap in the attack-declaration window (p0 attacks 81) (p0 has a def-position monster)",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3136,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3104,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "record_only": "sampling the 39 ctx-gated custom traps in the CPU-owned attack_declaration window: the fact measured is whether the window offers the card (RSP valid) and whether it activates (trap zone emptied / id in gy), read from the run log, not from an expect"
+  },
+  {
+   "name": "CPU-SAMPLE 3167: CPU-owned face-down trap in the attack-declaration window (p0 attacks 81) (Elemental Recharge: gates on a face-up HERO, NOT on attack_declare - in-class negative)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3167,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "record_only": "sampling the 39 ctx-gated custom traps in the CPU-owned attack_declaration window: the fact measured is whether the window offers the card (RSP valid) and whether it activates (trap zone emptied / id in gy), read from the run log, not from an expect"
+  }
+ ]
+}

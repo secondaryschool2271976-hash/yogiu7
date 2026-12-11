@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "3707 clause 1: reveal it in hand, Special Summon 1 HERO monster from the hand in Defense Position",
+   "note": "3707 Masked HERO Fountain (WATER Level 4 Warrior 1000/1400) sits in the hand next to 2561 Elemental HERO Neos, which is in CustomDuelOps.HERO_IDS - the curated list name_matches resolves for the bare string 'hero'. The clause summons the HERO monster in DEFENSE POSITION, so the cell asserts the zone is occupied by 2561 AND that it is not in Attack Position; a summon in Attack Position would satisfy the first claim alone. Clause 2 (sent to the GY by card effect -> Set 1 'Mask Change') is a named gap: Mask Change is in no table in this tree. The harness fills the rest of the hand with filler cards (2521/2522), so the cell asserts which cards are in the hand by id rather than a hand count.",
+   "hand": [
+    [
+     3707,
+     2561
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3707,
+    "loc": "hand",
+    "settle": true
+   },
+   "expect": {
+    "p0.field.0": 2561,
+    "p0.atkpos.0": false,
+    "p0.hand.has:2561": false,
+    "p0.hand.has:3707": true
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 3707: a non-HERO monster in the hand is not offered, so the activation is refused",
+   "note": "Same card, same hand size, but the other monster is 2815 Molten Behemoth, a Pyro whose printed name carries none of the HERO archetype. If the filter were 'any monster' the activation would go through; the refusal is the measurement.",
+   "hand": [
+    [
+     3707,
+     2815
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3707,
+    "loc": "hand",
+    "settle": true
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3707": true,
+    "p0.hand.has:2815": true
+   }
+  }
+ ]
+}

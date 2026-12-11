@@ -1,0 +1,256 @@
+{
+ "scenarios": [
+  {
+   "name": "PLACE 2576 Fallen Paradise played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2576
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2576,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2576,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 2577 Fallen Paradise of the Sacred Beasts played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2577
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2577,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2577,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 2619 Mound of the Bound Creator played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2619
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2619,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2619,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 2645 Skyscraper played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2645
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2645,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2645,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 2646 Skyscraper 2 - Hero City played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2646
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2646,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2646,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 2680 Wedju Temple played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2680
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2680,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2680,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 2697 A Legendary Ocean played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2697
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2697,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2697,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  }
+ ]
+}

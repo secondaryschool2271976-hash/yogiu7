@@ -1,0 +1,263 @@
+{
+ "_note": "Red-Eyes Darkness Metal Dragon 2628. Printed: 'You can Special Summon this card (from your hand) by banishing 1 face-up Dragon monster you control. You can only Special Summon \"Red-Eyes Darkness Metal Dragon\" once per turn this way. During your Main Phase: You can Special Summon 1 Dragon monster from your hand or GY, except \"Red-Eyes Darkness Metal Dragon\". You can only use this effect of \"Red-Eyes Darkness Metal Dragon\" once per turn.' Yugi, offline. Not measured: the once-per-turn limits, Necrovalley GY case, Joey/Kaiba, online. Trailer note: the expect_fail controls run and print their expected red, but the trailer shows controls=0; it does not count scenario-level expect_fail.",
+ "scenarios": [
+  {
+   "name": "2628 SS from hand: banishes a face-up Dragon you control (81)",
+   "hand": [
+    [
+     2628
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:81": true
+   }
+  },
+  {
+   "name": "2628 SS from hand: no Dragon on my field (Warrior 37) -> not offered",
+   "hand": [
+    [
+     2628
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "2628 SS from hand: only the OPPONENT controls a Dragon -> not offered",
+   "hand": [
+    [
+     2628
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "2628 CONTROL (expect_fail): banish cost paid but expecting the Dragon NOT banished",
+   "hand": [
+    [
+     2628
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:81": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2628 effect: SS a Dragon (81) from hand",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2628,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:81": false
+   }
+  },
+  {
+   "name": "2628 effect: SS a Dragon (81) from the GY",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2628,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": true,
+   "grave": [
+    [
+     81
+    ],
+    []
+   ],
+   "expect": {
+    "p0.grave.has:81": false
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2628 effect: only a non-Dragon in hand (37) -> not offered",
+   "hand": [
+    [
+     37
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2628,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": false
+  },
+  {
+   "name": "2628 effect: the only Dragon in hand is another 2628 -> not offered (except itself)",
+   "hand": [
+    [
+     2628
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2628,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": false
+  },
+  {
+   "name": "2628 CONTROL (expect_fail): Dragon in hand but expecting it stays in hand",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2628,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2628,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:81": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+# Chat cells for the duel_chat_panel queue patch (d57e767)
+#
+# These are harness-side probe functions for tests/duel_harness/net_client.gd. They are measuring
+# code: uncommitted, off unless their flag is passed, and they never touch product defaults.
+#
+# Wiring inside the per-frame scene loop, before the other scenarios:
+#     _chat_throttle(scene, frames)
+#     _chat_queue(scene, frames)
+#     _chat_edge(scene, frames)
+#     _chat_final(scene, frames)
+#
+# Runs (spair_rc.sh <tree> <tag> <guest_frames> <game> none --surrender_at=99999 <flags>):
+#   RED BEFORE   (unpatched tree): --chatthrottle=300
+#       expect: send1=true, send2=false 2 frames later, peer logs NO CHATRECV for probe-two,
+#               send3=true 140 frames later and the peer logs probe-three.
+#   GREEN        (patched tree):   --chatfinal=300
+#       expect: panel forced closed (_open=false, _panel.visible=false), c-1 sent, c-2 queued,
+#               pending back to 0 while still closed, peer receives c-1 then c-2;
+#               then o-1/o-2/o-3 two frames apart and the peer receives them in order.
+#   DISCONNECT   (patched tree):   --chatedge=300
+#       expect: drop-1 sent, drop-2 queued, Lan.state forced CLOSED, then pending=0,
+#               input box = "drop-2", toast visible = "Not sent: Connection lost".
+#
+func _on_chat_probe(sender: String, text: String) -> void:
+	_log("CHATRECV role=%s sender=%s text=%s" % [role, sender, text])
+
+
+func _chat_throttle(scene, f: int) -> void:
+	var at: int = int(_arg("chatthrottle", "0"))
+	if at <= 0:
+		return
+	if not _ct_hooked and f >= at - 30:
+		if not Lan.chat_received.is_connected(_on_chat_probe):
+			Lan.chat_received.connect(_on_chat_probe)
+		_ct_hooked = true
+		_log("CHATTHROTTLE role=%s f=%d hooked state=%d" % [role, f, Lan.state])
+	if f == at:
+		var r1: bool = Lan.send_chat("probe-one")
+		_log("CHATTHROTTLE role=%s f=%d send1=%s" % [role, f, str(r1)])
+		_ct_done = 1
+	elif f == at + 2 and _ct_done == 1:
+		var r2: bool = Lan.send_chat("probe-two")
+		_log("CHATTHROTTLE role=%s f=%d send2=%s (2 frames later, inside the 2000 ms window)" % [role, f, str(r2)])
+		_ct_done = 2
+	elif f == at + 140 and _ct_done == 2:
+		var r3: bool = Lan.send_chat("probe-three")
+		_log("CHATTHROTTLE role=%s f=%d send3=%s (140 frames later, outside the window)" % [role, f, str(r3)])
+		_ct_done = 3
+
+## Chat queue cell: three messages two frames apart, driven through the panel's own _send().
+
+
+func _chat_queue(scene, f: int) -> void:
+	var at: int = int(_arg("chatq", "0"))
+	if at <= 0:
+		return
+	if not _ct_hooked and f >= at - 30:
+		if not Lan.chat_received.is_connected(_on_chat_probe):
+			Lan.chat_received.connect(_on_chat_probe)
+		_ct_hooked = true
+		_log("CHATQ role=%s f=%d hooked state=%d" % [role, f, Lan.state])
+	var cp = scene.get("_chat_panel") if is_instance_valid(scene) else null
+	if cp == null:
+		return
+	for k in 3:
+		if f == at + k * 2:
+			cp.get("_edit").text = "probe-%d" % (k + 1)
+			cp._send()
+			_log("CHATQ role=%s f=%d sent%d pending=%d" % [role, f, k + 1, cp.get("_pending").size()])
+	if f == at + 240:
+		_log("CHATQ role=%s f=%d final pending=%d" % [role, f, cp.get("_pending").size()])
+
+## Chat queue edge cases: panel closed while pending, and disconnect with pending.
+
+
+func _chat_edge(scene, f: int) -> void:
+	var at: int = int(_arg("chatedge", "0"))
+	if at <= 0:
+		return
+	var cp = scene.get("_chat_panel") if is_instance_valid(scene) else null
+	if cp == null:
+		return
+	if f == at:
+		cp.get("_edit").text = "closed-1"; cp._send()
+		_log("CHATEDGE role=%s f=%d send1 pending=%d open=%s" % [role, f, cp.get("_pending").size(), str(cp.get("_open"))])
+	elif f == at + 2:
+		cp.get("_edit").text = "closed-2"; cp._send()
+		_log("CHATEDGE role=%s f=%d send2 pending=%d" % [role, f, cp.get("_pending").size()])
+	elif f == at + 4:
+		cp._toggle()
+		_log("CHATEDGE role=%s f=%d panel_closed open=%s pending=%d" % [role, f, str(cp.get("_open")), cp.get("_pending").size()])
+	elif f == at + 160:
+		_log("CHATEDGE role=%s f=%d after_closed_drain pending=%d visible=%s" % [role, f, cp.get("_pending").size(), str(cp.get("_panel").visible)])
+	elif f == at + 200:
+		cp.get("_edit").text = "drop-1"; cp._send()
+		_log("CHATEDGE role=%s f=%d send3 pending=%d" % [role, f, cp.get("_pending").size()])
+	elif f == at + 202:
+		cp.get("_edit").text = "drop-2"; cp._send()
+		_log("CHATEDGE role=%s f=%d send4 pending=%d" % [role, f, cp.get("_pending").size()])
+	elif f == at + 204:
+		Lan.state = Lan.State.CLOSED
+		_log("CHATEDGE role=%s f=%d state_forced_closed" % [role, f])
+	elif f == at + 210:
+		var toast = cp.get("_toast_label")
+		_log("CHATEDGE role=%s f=%d after_drop pending=%d edit=%s toast_visible=%s toast=%s" % [role, f, cp.get("_pending").size(), str(cp.get("_edit").text), str(cp.get("_toast").visible), str(toast.text) if toast != null else "?"])
+
+## Final chat cell: drain while the panel is closed, then ordered delivery of three messages.
+
+
+func _chat_final(scene, f: int) -> void:
+	var at: int = int(_arg("chatfinal", "0"))
+	if at <= 0:
+		return
+	if not _ct_hooked:
+		if not Lan.chat_received.is_connected(_on_chat_probe):
+			Lan.chat_received.connect(_on_chat_probe)
+		_ct_hooked = true
+		_log("CHATFINAL role=%s f=%d hooked state=%d" % [role, f, Lan.state])
+	var cp = scene.get("_chat_panel") if is_instance_valid(scene) else null
+	if cp == null:
+		return
+	if f == at:
+		cp.set("_open", false)
+		cp.get("_panel").visible = false
+		cp.get("_edit").text = "c-1"; cp._send()
+		_log("CHATFINAL role=%s f=%d closed_send1 pending=%d open=%s visible=%s" % [role, f, cp.get("_pending").size(), str(cp.get("_open")), str(cp.get("_panel").visible)])
+	elif f == at + 2:
+		cp.get("_edit").text = "c-2"; cp._send()
+		_log("CHATFINAL role=%s f=%d closed_send2 pending=%d" % [role, f, cp.get("_pending").size()])
+	elif f == at + 80:
+		_log("CHATFINAL role=%s f=%d closed_drain pending=%d open=%s visible=%s" % [role, f, cp.get("_pending").size(), str(cp.get("_open")), str(cp.get("_panel").visible)])
+		cp.set("_open", true)
+		cp.get("_panel").visible = true
+	elif f == at + 100:
+		cp.get("_edit").text = "o-1"; cp._send()
+		_log("CHATFINAL role=%s f=%d send1 pending=%d" % [role, f, cp.get("_pending").size()])
+	elif f == at + 102:
+		cp.get("_edit").text = "o-2"; cp._send()
+		_log("CHATFINAL role=%s f=%d send2 pending=%d" % [role, f, cp.get("_pending").size()])
+	elif f == at + 104:
+		cp.get("_edit").text = "o-3"; cp._send()
+		_log("CHATFINAL role=%s f=%d send3 pending=%d" % [role, f, cp.get("_pending").size()])
+	elif f == at + 240:
+		_log("CHATFINAL role=%s f=%d final pending=%d" % [role, f, cp.get("_pending").size()])
+
+## Action-window probe: a real InputEventScreenTouch at the hand card's own hit rect, through
+## Game._mobile_pointer, with the three gate values printed at the tap frame.
+
+# Measured on d57e767, 800 committed extra_cards.json rows, driver duel_harness.gd md5
+# 964a976e0bce4d563c979dd0f5d99df7, both clients rc=0 with trailers for the green runs.
+
+# --- how the flag is read (already present in net_client.gd) ---
+# var _ct_done := 0
+# var _ct_hooked := false
+# var _chat_done := false
+# var _touch_release_at := -1
+# and the pointer is installed for these probes:
+#	if fgmob or _arg("chatprobe", "0") != "0" or _arg("actionprobe", "0") != "0":
+#		Game._mobile_pointer = preload("res://core/mobile_pointer.gd").new()
+#		get_tree().root.add_child(Game._mobile_pointer)

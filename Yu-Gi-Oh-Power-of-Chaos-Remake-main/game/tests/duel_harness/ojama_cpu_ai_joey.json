@@ -1,0 +1,81 @@
+{
+ "scenarios": [
+  {
+   "name": "REAL CPU main phase AI, Knight locks zones 0-2 of the CPU: where does it summon Yellow",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     3180
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 3180,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3177,
+    "loc": "hand",
+    "kind": "joey_ai",
+    "ai_idx": 0,
+    "tphase": 2,
+    "direct": true,
+    "frames": 6,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "ojama_lock",
+      "value": 7
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.3": 3177,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p1.field.2": 0
+   }
+  },
+  {
+   "name": "control: same, no lock",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     3180
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 3180,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3177,
+    "loc": "hand",
+    "kind": "joey_ai",
+    "ai_idx": 0,
+    "tphase": 2,
+    "direct": true,
+    "frames": 6,
+    "zflag": []
+   },
+   "expect": {
+    "p1.field.0": 3177,
+    "p1.field.3": 0
+   }
+  }
+ ]
+}

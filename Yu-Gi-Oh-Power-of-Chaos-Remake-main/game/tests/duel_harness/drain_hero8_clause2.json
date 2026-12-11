@@ -1,0 +1,186 @@
+{
+ "scenarios": [
+  {
+   "name": "3187 Shadow Mist clause 1: Monster Reborn revives it, and the Special Summon may add 1 \"Change\" Quick-Play Spell (Mask Change 3697) from the Deck to the hand",
+   "note": "Clause 1 of the printed text. The predicate _is_change_quickplay_idx exists only for Masked HERO Anki 3248 (custom_effects_monsters_1.gd:3287), so it is card-local and 3187 cannot reuse it; no site for 3187 anywhere in duel/. Driven on the same st_native Monster Reborn route hero3212_search uses for a Special Summon trigger.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3187
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3697
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3187,
+    "p0.hand.has:3697": true,
+    "p0.deck.has:3697": false
+   }
+  },
+  {
+   "name": "3187 clause 1 CONTROL: the Deck's only \"Change\" card is Change of Heart 1027, a Normal Spell, so a Quick-Play filter adds nothing",
+   "note": "This control CAN fail: if the add used a plain name match on \"Change\" it would take 1027. The revival still moves the field, so the cell has a delta.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3187
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3187,
+    "p0.hand.has:1027": false,
+    "p0.deck.has:1027": true
+   }
+  },
+  {
+   "name": "3273 clause 2 CONTROL: the same Dark Hole on Avian 2555, a HERO that prints no such clause, destroys it and summons nothing",
+   "note": "Delta control: the field goes from 2555 to empty, so this cell measures the removal that the claim cell needs to have happened.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 335,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3293 Neo Space Connector clause 2: Tribute this card, then target 1 \"Neo-Spacian\" monster in the GY (Aqua Dolphin 3241) and Special Summon it in Defense Position",
+   "note": "Clause 2 of the printed text. 3293 has one dispatch site, the Normal Summon arm at custom_effects_monsters_2.gd:2663, and no can_activate arm, so the ignition is not offered at all - the act is refused and the claim reads red against the refused board. 3293 sits in zone 4 with 0-3 empty so the summon's zone is deterministic: the zone the Tribute frees is still held by the engine's queue at summon time, so a card in zone 0 would have its target land in the next free zone and the cell would be asserting a queue artifact.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3241
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "z": 4,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.0": 3241,
+    "p0.atkpos.0": false,
+    "p0.grave.has:3293": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "2993 Kay'est: special summon legal while its equip is up",
+   "hand": [
+    [
+     2993
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3081,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "card": 2993,
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "probe_piles": true
+  },
+  {
+   "name": "2993 ALREADY-WORKING: without its equip the special summon is refused",
+   "hand": [
+    [
+     2993
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "card": 2993,
+    "loc": "hand"
+   },
+   "expect_can": false,
+   "probe_piles": true
+  },
+  {
+   "name": "3028 Grarl: equip up but a full hand still refuses the special summon",
+   "hand": [
+    [
+     3028
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3016,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "card": 3028,
+    "loc": "hand"
+   },
+   "expect_can": false
+  }
+ ]
+}

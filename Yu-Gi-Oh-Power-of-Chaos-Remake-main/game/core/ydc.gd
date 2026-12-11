@@ -134,6 +134,8 @@ static func _id_for_code(code: int) -> int:
 			if pwd != "" and not _code_map.has(pwd):
 				_code_map[pwd] = int(card.get("internal_id", 0))
 	var found: Variant = _code_map.get(str(code), null)
+	if found == null and str(code).length() < 8:
+		found = _code_map.get(str(code).pad_zeros(8), null)
 	if found != null:
 		return int(found)
 	# Tambien se acepta el id interno escrito tal cual (util para mazos hechos a mano).

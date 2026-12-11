@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "Wroughtweiler 3315: destroyed by battle -> add 1 Elemental HERO card + 1 Polymerization from GY to hand (card and grave on p1, read on p1)",
+   "note": "Read on the p1 board the card is on: 3315 in p1 zone 0, grave p1 [2555, 1003], act p:1 native_destroy then_on_destroyed. RED BEFORE on harness 33ebfc16 with the old p0 keys and no marker: failure_events+3, the three hand/grave claims. GREEN after the re-key on the same harness: failure_events+0, asserted+5. p1 hand reads 7: five opening cards plus the two added. The old hand.count 8 was a p0 number for a board this fixture never builds.",
+   "field": [
+    [],
+    [
+     {
+      "card": 3315,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2555,
+     1003
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "kind": "native_destroy",
+    "z": 0,
+    "empty_only": true,
+    "then_on_destroyed": {
+     "cid": 3315,
+     "by_battle": true
+    }
+   },
+   "expect": {
+    "p1.hand.has:2555": true,
+    "p1.hand.has:1003": true,
+    "p1.grave.has:2555": false,
+    "p1.grave.has:1003": false,
+    "p1.hand.count": 7
+   },
+   "expect_guards": 0
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 CALIB 300 Legendary Sword on Celtic Guardian (Warrior 1400) must read 1700/1500 and sit in the S/T zone",
+   "note": "Printed text: a Warrior-Type monster equipped with this card increases its ATK and DEF by 300. Calibration cell for the whole equip family.",
+   "hand": [[300], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 300, "frames": 200, "dlg_ans": 1}]},
+   "expect": {"p0.atk.0": 1700, "p0.def.0": 1500}
+  },
+  {
+   "name": "S1 CALIB 300 CONTROL (must fail): the same board without the equip reads the printed 1400",
+   "note": "Inversion of the cell above: if this passed, the 1700 above would not be evidence of the equip.",
+   "expect_fail": true,
+   "hand": [[300], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 300, "frames": 200, "dlg_ans": 1}]},
+   "expect": {"p0.atk.0": 1400}
+  },
+  {
+   "name": "S1 CALIB 329 Forest with Silver Fang (Beast 1200) must read 1400",
+   "note": "Printed text: all Insect, Beast, Plant and Beast-Warrior gain 200. Field-zone calibration cell.",
+   "hand": [[329], []],
+   "field": [[{"card": 64, "zone": 0, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 329, "frames": 200, "dlg_ans": 1}]},
+   "expect": {"p0.atk.0": 1400}
+  }
+ ]
+}

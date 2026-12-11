@@ -1,0 +1,48 @@
+{
+ "_note": "2577 Fallen Paradise of the Sacred Beasts, effect 1 (new): send 3 other cards of the same type from hand and/or face-up field to the GY, then Special Summon 1 Sacred Beast from hand, Deck, GY or banishment. The layer has no effect selector, so the send-3 takes precedence over the draw-2 when both are legal; that precedence is what S2 pins.",
+ "scenarios": [
+  {
+   "name": "2577 S1: three monsters in hand, Raviel on top of the deck - the three are sent to the GY and Raviel is Special Summoned",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2624
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.field.0": 2624,
+    "p0.hand.count": 3,
+    "p0.grave.has:2521": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "1048 Stern Mystic native flip: opponent's set monster revealed then returned face-down",
+   "field": [
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1048,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.up.0": false,
+    "p0.events.flip.0": 2
+   }
+  }
+ ]
+}

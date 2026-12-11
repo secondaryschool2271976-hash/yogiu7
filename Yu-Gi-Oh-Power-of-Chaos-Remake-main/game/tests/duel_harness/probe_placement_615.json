@@ -1,0 +1,178 @@
+{
+ "scenarios": [
+  {
+   "name": "7.3 ARM A FIXTURE PLACEMENT: 615 in the field array at c:0 with no summon act for it anywhere, so if placement runs a summon-equivalent the clause applies here",
+   "field": [
+    [
+     {
+      "card": 615,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2521,
+    "loc": "hand",
+    "p": 0,
+    "action": 0,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 615,
+    "p0.field.1": 2521,
+    "p0.atk.0": 550,
+    "p0.def.0": 600
+   }
+  },
+  {
+   "name": "7.3 ARM B REAL NORMAL SUMMON: 615 from hand through core_hand_action action 0, the summon path the clause names",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "card": 615,
+    "loc": "hand",
+    "p": 0,
+    "action": 0,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 615,
+    "p0.atk.0": 550,
+    "p0.def.0": 600
+   }
+  },
+  {
+   "name": "7.3 ARM C SPECIAL SUMMON BY PRIMITIVE, NOT A NORMAL SUMMON: 615 from hand through special_summon_by_id reads the same halved 550/600 as the other two routes, so the halve is not gated on a Normal Summon",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ss_prims",
+    "p": 0,
+    "cases": [
+     {
+      "do": "by_id",
+      "card": 615,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 615,
+    "p0.atk.0": 550,
+    "p0.def.0": 600
+   }
+  },
+  {
+   "name": "7.3 CONTROL D1 vanilla 2000 through ARM A fixture placement: its printed 3000 must not move, or the instrument is what changed the 615 number",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "card": 2521,
+    "loc": "hand",
+    "p": 0,
+    "action": 0,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2000,
+    "p0.field.1": 2521,
+    "p0.atk.0": 3000,
+    "p0.def.0": 2500
+   }
+  },
+  {
+   "name": "7.3 CONTROL D2 vanilla 2555 through ARM B real Normal Summon: its printed 1000 must not move either",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "card": 2555,
+    "loc": "hand",
+    "p": 0,
+    "action": 0,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.atk.0": 1000
+   }
+  },
+  {
+   "name": "7.3 CONTROL D3 vanilla 2555 through ARM C special summon by primitive: 1000 again, so the route is not what moves a stat",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ss_prims",
+    "p": 0,
+    "cases": [
+     {
+      "do": "by_id",
+      "card": 2555,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.atk.0": 1000
+   }
+  }
+ ]
+}

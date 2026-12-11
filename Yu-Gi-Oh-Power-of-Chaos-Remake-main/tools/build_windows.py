@@ -17,15 +17,61 @@ from prepare_public import ROOT, allowed, prepare
 GODOT_VERSION = "4.7.2"
 
 
+# Files that are deliberately not published: the test harness and its fixtures, and the
+# generator scripts that live next to the game. They stay in the private repository and
+# never enter the snapshot, so the audit reports them as expected-private instead of
+# failing on them. Anything else outside the allowlist is still an error.
+PRIVATE_PREFIXES = ("game/tests/", "game/tools/", "tools/tests/")
+
+# Tracked but deliberately not published, classified one path at a time. This is a hygiene
+# guard over "tracked but unclassified", not a leak guard: prepare_public.allowed() decides
+# what enters the snapshot, and every path below is already outside it, so none of these has
+# ever been in a published build. Naming them here stops the audit from confusing "nobody has
+# classified this" with "this is forbidden", which is what blocked the launcher build on
+# 2026-12-08 while the PC artifacts sat on the Dec 6 tree.
+# Do not add anything to this list to unblock a build without answering one question first:
+# does the shipped game read this file at runtime? If it does, it belongs in allowed(), not here.
+DEV_ONLY = (
+    # Internal notes and rig records. No game or launcher code reads docs/.
+    "docs/PRE_CUT_CHECKLIST.md",
+    "docs/rig-notes/2026-12-07-hero-fusion-effects.md",
+    "docs/update-feed-cut.md",
+    # Build-time scripts. They run on a developer machine or a runner, never in the game.
+    "tools/publish_update_feed.py",
+    "tools/scene_load_gate.py",
+    "tools/version_source_check.py",
+    # A note sitting inside an asset directory that does ship. Nothing reads it.
+    "game/assets/cards/README.md",
+    # Read only by tools/publish_update_feed.py, as a --notes-file argument. The launcher and
+    # the game never open it.
+    "update_notes.txt",
+    # Scripted-duel fixtures. game/scenes/duel/duel_scenario.gd does have a reader for
+    # res://scenarios/, and a normal duel never activates it, but note the trap: the bundle
+    # ships no scenarios at all, so a future scenario feature will look like it works in the
+    # editor and be empty in a build.
+    "game/scenarios/route_fgate_two.json",
+    "game/scenarios/route_poly_field.json",
+    "game/scenarios/route_poly_hand.json",
+    "game/scenarios/route_poly_missing.json",
+    # The ui_driver click-transform fixture from 1df4f9d4. Same class as the four above, and the
+    # DEV_ONLY question is answered the same way: nothing reads it - no .gd, .py or .json in the
+    # tree names zz_hh - and the publish policy refuses every path under a scenarios directory,
+    # so this entry cannot put anything into a build.
+    "game/scenarios/zz_hh.json",
+)
+
+
 def audit() -> None:
     raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
-    unexpected = [name for name in raw.decode().split("\0") if name and
-                  name not in {".gitignore", "PUBLICATION_MANIFEST.json"} and
-                  not name.endswith(".import") and not name.endswith(".uid") and
-                  not allowed(Path(name))]
+    names = [name for name in raw.decode().split("\0") if name and
+             name not in {".gitignore", "PUBLICATION_MANIFEST.json"} and
+             not name.endswith(".import") and not name.endswith(".uid")]
+    private = [name for name in names if name.startswith(PRIVATE_PREFIXES) or name in DEV_ONLY]
+    unexpected = [name for name in names if name not in private and not allowed(Path(name))]
     if unexpected:
         raise ValueError("El repositorio contiene archivos fuera de la política pública: " + ", ".join(unexpected[:20]))
-    print("Índice Git: solo fuentes y recursos propios permitidos.")
+    print(f"Índice Git: {len(names) - len(private)} fuentes y recursos propios permitidos; "
+          f"{len(private)} archivos privados (pruebas y generadores) fuera de la publicación.")
 
 
 def fetch(url: str, destination: Path) -> None:
@@ -137,8 +183,15 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
             from pocx.android_toolchain import bundle_source, digest
             android_release = json.loads((android/"ANDROID_RELEASE.json").read_text(encoding="utf-8"))
             android_apk = android/"PowerOfChaos-Android.apk"
-            if android_release.get("version") != release_version or digest(android_apk) != android_release.get("sha256"):
-                raise ValueError("El APK Android no corresponde a esta versión: " + str(android_release.get("version")))
+            # El APK declara su version con el sufijo de canal ("1.4.8-...-android"); este build usa la
+            # version sin sufijo ("v1.4.8"). Comparar las cadenas enteras no puede pasar nunca, en ningun
+            # ref: se compara el nucleo numerico, y la identidad del artefacto la sigue garantizando el
+            # digest del sha256 de la misma linea.
+            android_version = str(android_release.get("version", ""))
+            android_core = "v" + android_version.split("-")[0].lstrip("v")
+            release_core = "v" + release_version.split("-")[0].lstrip("v")
+            if android_core != release_core or digest(android_apk) != android_release.get("sha256"):
+                raise ValueError("El APK Android no corresponde a esta versión: " + android_version)
             android_source = work/"android-source.zip"
             android_release["source_manifest_sha256"] = bundle_source(android/"source", android_source)
             android_info = work/"android-release.json"

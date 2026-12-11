@@ -1,0 +1,96 @@
+{
+  "scenarios": [
+    {
+      "name": "TICK-CONTROL: Liquid Soldier 3271 Normal Summoned through the hand action, no phase advance - the reading the corpus lane got, kept as the control.",
+      "note": "One board, one act, one difference: tick_after. 3271 Liquid Soldier is Normal Summoned by core_hand_action action 0 (the card action handler f53a400), and its 'when this card is Normal Summoned, Special Summon 1 Level 4 or lower HERO from the GY' trigger is queued with CustomDuelOps.after_queue. That queue is drained only by CustomCardEffects.on_phase_tick, so without a tick the window is still closed at the act return and the GY pick cannot happen; with tick_after the act drives the phase advance a player makes next and the window opens inside the boundary. Two candidates in the GY (2555 then 2556) so the pick is a real choice; the fixture asks for the second.",
+      "field": [
+        [],
+        []
+      ],
+      "hand": [
+        [
+          3271
+        ],
+        []
+      ],
+      "grave": [
+        [
+          2555,
+          2556
+        ],
+        []
+      ],
+      "act": {
+        "kind": "core_hand_action",
+        "p": 0,
+        "pile_card": 3271,
+        "action": 0,
+        "tick_after": false,
+        "tick_phase": 5,
+        "answers": [
+          1
+        ],
+        "declare_picks": [
+          1
+        ],
+        "list_picks": [
+          1
+        ],
+        "frames": 120,
+        "ctx": {
+          "pile_i": 0
+        }
+      },
+      "expect": {
+        "p0.field.1": 2556,
+        "p0.hand.has:3271": false
+      }
+    },
+    {
+      "name": "TICK-PROBE: Liquid Soldier 3271 Normal Summoned through the hand action, then a phase advance inside the boundary - does its queued optional trigger open there?",
+      "note": "One board, one act, one difference: tick_after. 3271 Liquid Soldier is Normal Summoned by core_hand_action action 0 (the card action handler f53a400), and its 'when this card is Normal Summoned, Special Summon 1 Level 4 or lower HERO from the GY' trigger is queued with CustomDuelOps.after_queue. That queue is drained only by CustomCardEffects.on_phase_tick, so without a tick the window is still closed at the act return and the GY pick cannot happen; with tick_after the act drives the phase advance a player makes next and the window opens inside the boundary. Two candidates in the GY (2555 then 2556) so the pick is a real choice; the fixture asks for the second.",
+      "field": [
+        [],
+        []
+      ],
+      "hand": [
+        [
+          3271
+        ],
+        []
+      ],
+      "grave": [
+        [
+          2555,
+          2556
+        ],
+        []
+      ],
+      "act": {
+        "kind": "core_hand_action",
+        "p": 0,
+        "pile_card": 3271,
+        "action": 0,
+        "tick_after": true,
+        "tick_phase": 5,
+        "answers": [
+          1
+        ],
+        "declare_picks": [
+          1
+        ],
+        "list_picks": [
+          1
+        ],
+        "frames": 120,
+        "ctx": {
+          "pile_i": 0
+        }
+      },
+      "expect": {
+        "p0.field.1": 2556,
+        "p0.hand.has:3271": false
+      }
+    }
+  ]
+}

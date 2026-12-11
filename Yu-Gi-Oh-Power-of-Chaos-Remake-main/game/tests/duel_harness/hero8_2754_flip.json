@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "2754 Dragon Manipulator FLIP: takes control of the opponent's face-up Dragon (38 Curse of Dragon): it leaves the opponent's field and is on the player's",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2754,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_event",
+    "card": 2754,
+    "loc": "field",
+    "z": 0,
+    "p": 0,
+    "event": "flipped"
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.field.1": 38
+   }
+  }
+ ],
+ "note": "2754 Dragon Manipulator, one honest cell. Text (text_by_id 2754): FLIP: take control of 1 face-up Dragon on the opponent's side until the End Phase. The cell asserts the Dragon is gone from p1.field.0 AND present at p0.field.1; before the flip p0.field.1 is empty, so neither assertion holds if the handler is dead. Deleting the 2754 arm (custom_effects_monsters_1.gd) must make it RED. The return at the End Phase is NOT asserted."
+}

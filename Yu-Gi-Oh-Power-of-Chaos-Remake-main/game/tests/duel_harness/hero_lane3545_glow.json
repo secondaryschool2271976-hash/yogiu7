@@ -1,0 +1,135 @@
+{
+ "scenarios": [
+  {
+   "name": "3210 Glow Neos rider TRAP with a NATIVE Trap 1178: the destroyed Trap leaves Glow Neos in Defence Position and grants no direct attack",
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1178,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3210,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:1178": true,
+    "p0.direct.0": false,
+    "p0.atkpos.0": false
+   },
+   "note": "The Trap branch with a card from the pack's own table (1178 is type 21, a Trap, in card_prop.bin) instead of the extra-pool 2522 and 2726. If this one changes to Defence, the fault is the extra pool; if it also grants the direct attack, the branch test is local to 3210."
+  },
+  {
+   "name": "3210 Glow Neos rider SPELL: the destroyed face-up card is a Spell, so Glow Neos may attack directly this turn",
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3210,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:1003": true,
+    "p0.direct.0": true
+   },
+   "note": "The Spell branch of the same rider, read through the engine's own can_direct_attack predicate."
+  },
+  {
+   "name": "3210 rider CONTROL: the same activation with a MONSTER 2620 across the table destroys it and leaves Glow Neos in Attack Position with no direct attack",
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3210,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2620": true,
+    "p0.atkpos.0": true,
+    "p0.direct.0": false
+   },
+   "allow_static_expect": true,
+   "note": "The Monster branch is the one the corpus already had; it is repeated here so the three branches are read on one board shape and the Trap/Spell claims cannot pass on a rider that always fires."
+  },
+  {
+   "name": "3227 BEFORE the second effect: the same board with no activation reads the printed 2500",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "allow_static_expect": true,
+   "note": "The pair to the second-effect cell in hero_lane3545_ignition.json: without the activation Honest Neos reads 2500, so the 3500 there is the discarded HERO's ATK and not a printed value."
+  }
+ ]
+}

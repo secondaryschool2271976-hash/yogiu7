@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "name": "3704 Destiny HERO - Double Dude attacks twice in one Battle Phase - p1 ends on 6800",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3704,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 30,
+      "len": 6
+     }
+    ],
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 6800
+   },
+   "note": "Double Dude is 1000 ATK and attacks 2558 Elemental HERO Clayman (800 ATK): the first attack destroys it and deals 200, the second goes direct for 1000. 8000-200-1000 = 6800. The count comes from CustomEffectsMonsters1.max_attacks, which is the function the battle flow reads after each attack, so this cell measures the real second attack and not the return value. DISPLAY MODE: xvfb (X11), no prompt expected."
+  },
+  {
+   "name": "ALREADY-WORKING 3704: the same board with 2555 Elemental HERO Avian, also 1000 ATK and one attack - p1 ends on 7800",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 30,
+      "len": 6
+     }
+    ],
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7800
+   },
+   "note": "Same board, same 1000 ATK, only the attacker differs, so the 1000 the positive cell removes is the second attack and nothing else. Avian has no arm in max_attacks, so it attacks once and p1 keeps the 1000 a direct attack would have taken. DISPLAY MODE: xvfb (X11)."
+  }
+ ]
+}

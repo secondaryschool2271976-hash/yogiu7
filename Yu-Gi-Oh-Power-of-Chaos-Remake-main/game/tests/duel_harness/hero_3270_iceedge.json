@@ -1,0 +1,117 @@
+{
+ "scenarios": [
+  {
+   "name": "3270 Ice Edge: a direct attack's battle damage destroys 1 Set card in the opponent's S/T zone (the Set is made by the engine's own Set action, not the placement table)",
+   "note": "2644 starts in p1's hand and is Set with the native hand-menu Set action (op set) in the same turn the attack happens, so the engine's own set-this-turn rule keeps it from being activated and it stays face down. p0's 3270 then declares a direct attack into an empty p1 monster zone; the engine's battle resolution deals the damage and calls the card hook.",
+   "field": [
+    [
+     {
+      "card": 3270,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     2644
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "next_turn",
+      "phase": 2
+     },
+     {
+      "op": "set",
+      "card": 2644,
+      "p": 1,
+      "phase": 2
+     },
+     {
+      "op": "expect_fd",
+      "card": 2644,
+      "z": 5,
+      "p": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "frames": 300,
+      "dlg_ans": 0,
+      "expect": {
+       "p1.grave.has:2644": true
+      }
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "3270 Ice Edge CONTROL: the same battle with a defender in the way (not a direct attack) -> the Set card stays",
+   "note": "129 Weather Control (600 ATK) sits in p1's monster zone, so the battle damage is not from a direct attack. The Set card is made the same way as the measured cell (the engine's own Set action).",
+   "field": [
+    [
+     {
+      "card": 3270,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 129,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     2644
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "next_turn",
+      "phase": 2
+     },
+     {
+      "op": "set",
+      "card": 2644,
+      "p": 1,
+      "phase": 2
+     },
+     {
+      "op": "expect_fd",
+      "card": 2644,
+      "z": 5,
+      "p": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "dlg_ans": 0,
+      "expect": {
+       "p1.field.0": 0,
+       "p1.grave.has:2644": false
+      }
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}

@@ -1,0 +1,165 @@
+{
+ "scenarios": [
+  {
+   "name": "2509 CANCEL in the target list: nothing destroyed, no card chosen",
+   "field": [
+    [
+     {
+      "card": 2509,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "forbid_prompt_options": [
+    "Bottomless",
+    "2521"
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 2511,
+    "p1.field.5": 2521
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "CONTROL: Cancel expecting the first candidate destroyed (must fail)",
+   "field": [
+    [
+     {
+      "card": 2509,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "forbid_prompt_options": [
+    "Bottomless",
+    "2521"
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "prompt_cancel": true,
+   "expect_fail": true
+  },
+  {
+   "name": "2509 picks the opponent's monster in the list: it is destroyed (Cancel only cancels)", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2509,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "prompt_pick": "Armed Dragon",
+   "prompt_pick_any": true,
+   "forbid_prompt_options": [
+    "Bottomless",
+    "2521"
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.5": 2521
+   }
+  },
+  {
+   "name": "2509 list: the owner's OWN face-down trap is not named either (Cancel, nothing happens)",
+   "field": [
+    [
+     {
+      "card": 2509,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "forbid_prompt_options": [
+    "Bottomless"
+   ],
+   "prompt_cancel": true,
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 2511
+   }
+  }
+ ]
+}

@@ -1,0 +1,397 @@
+{
+ "_note": "The four self-destruction rules in on_continuous_enforce, now resolved through the copy binding. Four copier-dies cells and four no-binding controls.",
+ "scenarios": [
+  {
+   "name": "S2602-1 side effect: a Panther copying 2602 dies the way the copied card does (the Field Spell it needs is absent)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2602
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3243": false
+   },
+   "note": "on_continuous_enforce (monsters_1) uses the resolved id for FOUR self-destruction rules as well as for its grants, so a copier of 2602 now dies the way 2602 does: the Field Spell it needs is absent. The binding is written by act.zflag before the act and the pass destroys the copier during the act's frames, so the cell measures a change rather than a static board. This is the side effect of the pass fix, covered because the parent asked for it: faithful means dying here, and a copier that survived would be the unfaithful case."
+  },
+  {
+   "name": "S2602-1C side effect CONTROL: the same board with no binding - the copier survives",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3243": true
+   },
+   "note": "The no-binding control for S2602-1: identical board, no binding, the Panther is still there at the end. This is a PRESENCE claim - nothing moves - so the harness may bucket it UNMEASURED under its static-expect rule. It is reported as such rather than dressed up: its value is the contrast with S2602-1, not a charged assertion."
+  },
+  {
+   "name": "S2706-1 side effect: a Panther copying 2706 dies the way the copied card does (no Gradius link)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2706
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3243": false
+   },
+   "note": "on_continuous_enforce (monsters_1) uses the resolved id for FOUR self-destruction rules as well as for its grants, so a copier of 2706 now dies the way 2706 does: no Gradius link. The binding is written by act.zflag before the act and the pass destroys the copier during the act's frames, so the cell measures a change rather than a static board. This is the side effect of the pass fix, covered because the parent asked for it: faithful means dying here, and a copier that survived would be the unfaithful case."
+  },
+  {
+   "name": "S2706-1C side effect CONTROL: the same board with no binding - the copier survives",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3243": true
+   },
+   "note": "The no-binding control for S2706-1: identical board, no binding, the Panther is still there at the end. This is a PRESENCE claim - nothing moves - so the harness may bucket it UNMEASURED under its static-expect rule. It is reported as such rather than dressed up: its value is the contrast with S2706-1, not a charged assertion."
+  },
+  {
+   "name": "S2761-1 side effect: a Panther copying 2761 dies the way the copied card does (the neighbour 2907 is EARTH, i.e. not LIGHT)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2761
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3243": false
+   },
+   "note": "on_continuous_enforce (monsters_1) uses the resolved id for FOUR self-destruction rules as well as for its grants, so a copier of 2761 now dies the way 2761 does: the neighbour 2907 is EARTH, i.e. not LIGHT. The binding is written by act.zflag before the act and the pass destroys the copier during the act's frames, so the cell measures a change rather than a static board. This is the side effect of the pass fix, covered because the parent asked for it: faithful means dying here, and a copier that survived would be the unfaithful case."
+  },
+  {
+   "name": "S2761-1C side effect CONTROL: the same board with no binding - the copier survives",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3243": true
+   },
+   "note": "The no-binding control for S2761-1: identical board, no binding, the Panther is still there at the end. This is a PRESENCE claim - nothing moves - so the harness may bucket it UNMEASURED under its static-expect rule. It is reported as such rather than dressed up: its value is the contrast with S2761-1, not a charged assertion."
+  },
+  {
+   "name": "S3166-1 side effect: a Panther copying 3166 dies the way the copied card does (Skyscraper 2645 is absent)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 3166
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3243": false
+   },
+   "note": "on_continuous_enforce (monsters_1) uses the resolved id for FOUR self-destruction rules as well as for its grants, so a copier of 3166 now dies the way 3166 does: Skyscraper 2645 is absent. The binding is written by act.zflag before the act and the pass destroys the copier during the act's frames, so the cell measures a change rather than a static board. This is the side effect of the pass fix, covered because the parent asked for it: faithful means dying here, and a copier that survived would be the unfaithful case."
+  },
+  {
+   "name": "S3166-1C side effect CONTROL: the same board with no binding - the copier survives",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3243": true
+   },
+   "note": "The no-binding control for S3166-1: identical board, no binding, the Panther is still there at the end. This is a PRESENCE claim - nothing moves - so the harness may bucket it UNMEASURED under its static-expect rule. It is reported as such rather than dressed up: its value is the contrast with S3166-1, not a charged assertion."
+  }
+ ]
+}

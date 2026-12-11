@@ -1,0 +1,221 @@
+{
+ "scenarios": [
+  {
+   "name": "2939 Pitch-Dark Dragon equipped to Dark Blade: the equipped monster gets +400 ATK and +400 DEF",
+   "note": "Printed: Once per turn, during your Main Phase, if you control this card on the field, you can equip it to your Dark Blade as an Equip Spell Card... While equipped to a monster by this card's effect, increase the ATK/DEF of the equipped monster by 400 points. This cell measures the bonus, not the equip action: the link is staged with the preequip key (CustomDuelOps.link_equip, the same writer the equip action uses) and the act only re-runs the continuous pass. Dark Blade (2910) prints 1800/1500, so the read must be 2200/1900. Static by design: the fixture stages the link before the act, which is what allow_static_expect declares.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2910,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2939,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.atk.0": 2200,
+    "p0.def.0": 1900
+   }
+  },
+  {
+   "name": "CONTROL 2939: the same board without the equip link reads Dark Blade's printed 1800/1500",
+   "note": "Named control: the only change is the missing preequip link, so the +400/+400 must not be there. Static by design.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2910,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2939,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.def.0": 1500
+   }
+  },
+  {
+   "name": "2939 Pitch-Dark Dragon equipped: the equipped Dark Blade inflicts piercing damage",
+   "note": "Printed: When it attacks with an ATK that is higher than the DEF of a Defense Position monster, inflict the difference as Battle Damage to your opponent's Life Points. Real battle cell: Dark Blade (1800 + 400 = 2200) attacks Avian (2555) in face-up Defence Position (DEF 1000), so the opponent takes exactly 1200. The defender's position is the field entry's c byte (1 = face-up Defence); the number proves it, not the board line.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2910,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2939,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "allow_st_zone_monster": true,
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 6800
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6800,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL 2939: the same attack without the equip deals no damage to the opponent",
+   "note": "Named control for the piercing cell: the same attack, same defender, no equip link. Dark Blade is then 1800 against 1000 DEF, so the defender is destroyed and the opponent's Life Points do not move. Nothing changes in LP by design, which is what allow_static_expect declares; the destroyed zone is the part that does change.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2910,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2939,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "allow_st_zone_monster": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 8000
+      }
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

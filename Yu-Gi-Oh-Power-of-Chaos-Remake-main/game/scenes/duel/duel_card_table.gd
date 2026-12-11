@@ -166,11 +166,18 @@ static func _hand_cards(list: Array) -> Array:
 
 ## Saca el objeto de su origen. Mano: el hueco desaparece y las demas se renumeran. Pila: la
 ## pila pierde una carta y su nueva imagen se lee de la memoria (0x413f50 -> 0x541a90).
-func take(duel: Duel, p: int, loc: int, i: int) -> Dictionary:
+func take(duel: Duel, p: int, loc: int, i: int, expect_card: int = -1) -> Dictionary:
 	revision += 1
 	if loc < 11:
 		var z := _field_slot(loc, i)
 		var obj: Dictionary = field[p][z]
+		# La zona puede tener una carta que llego DESPUES de empezar este movimiento: el relevo se
+		# coloca al principio de su propio efecto. Vaciar el hueco por POSICION borraba esa carta y la
+		# dejaba sin imagen mientras duraba este movimiento, asi que un hueco que tiene otra carta no es
+		# de este movimiento: se deja como esta, no se devuelve objeto, y quien llama vuela la carta
+		# que el movimiento pide (ya tiene ese objeto de reserva para un hueco vacio).
+		if expect_card >= 0 and not obj.is_empty() and int(obj.get("card", -1)) != expect_card:
+			return {}
 		field[p][z] = {}
 		detached.erase("%d:%d" % [p, z])
 		return obj
@@ -241,15 +248,20 @@ func fusion_material(p: int, loc: int, i: int) -> Dictionary:
 	return field[p][z] if z >= 0 and z < field[p].size() else {}
 
 
+## El indice que significa "aqui no hay carta" en esta vista. 0 es la fila centinela del paquete
+## (card_id.bin: ids[0] == 0xffff), asi que el valor es correcto; el nombre es lo que faltaba, para que
+## el siguiente lector no tenga que averiguar de que 0 se trata.
+const NO_CARD_INDEX := 0
+
 ## Indice de carta del objeto (-1 sin objeto, 0 objeto sin carta), como lee el motor +0x10.
 func object_index(duel: Duel, p: int, loc: int) -> int:
 	if loc in PILES:
 		var top := int(piles[p][loc]["top"])
-		return duel.cards.index_of(top) if int(piles[p][loc]["count"]) > 0 and top >= 0 else 0
+		return duel.cards.index_of(top) if int(piles[p][loc]["count"]) > 0 and top >= 0 else NO_CARD_INDEX
 	if loc < 0 or loc >= 11: return -1
 	var obj: Dictionary = field[p][loc]
 	if obj.is_empty(): return -1
-	return duel.cards.index_of(int(obj["card"])) if int(obj["card"]) >= 0 else 0
+	return duel.cards.index_of(int(obj["card"])) if int(obj["card"]) >= 0 else NO_CARD_INDEX
 
 
 ## D03: parte inmovil en campo de410030. +14/+18 gobiernan411300;

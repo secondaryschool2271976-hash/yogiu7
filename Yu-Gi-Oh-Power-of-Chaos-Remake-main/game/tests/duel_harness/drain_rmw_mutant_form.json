@@ -1,0 +1,279 @@
+{
+ "scenarios": [
+  {
+   "name": "TWIN (310): the Black Pendant board with the equip's own S/T zone entry (0xa11c40) masked to clear its low 12 bits, so the zone reads empty - the intact board's 1300 must fail",
+   "note": "Read-modify-write mutation: op 'clear', mask 0xfff, on a u32 zone word - the mutation depends on the value already there and the harness prints before -> after. The low 12 bits of a zone word are the card-table index (duel_port_b.gd:415 reads `u32 & 0xfff`), so clearing them empties the slot; 310 Black Pendant's +500 is paid by the equip link (duel_port_b.gd:349 is the same zone arithmetic), so emptying the zone must take Bubbleman 1300 -> 800.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 310,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10558528,
+      4,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "310 Black Pendant linked, nothing mutated: Bubbleman 800 reads 1300, the value the twin above had to lose",
+   "note": "The twin's own intact board, so the 800 in the twin is the mutation's doing and not the board's. Static by construction (a continuous equip bonus is already on the board before any act), witnessed by the twin.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 310,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1300,
+    "p0.field.5": 310
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "TWIN (310): the Black Pendant board with the equip's own S/T zone entry (0xa11c40) masked to clear its low 12 bits, so the zone reads empty - the intact board's 1300 must fail"
+  },
+  {
+   "name": "TWIN (3275): the Bubble Blaster board with the same zone entry (0xa11c40) masked empty - the linked 1600 must fail",
+   "note": "Same board as the 3275 claim below, one mutation: the equip's zone word masked empty. 3275's +800 comes from the same equip path (extra_card_effects.gd:1126 and :1534, target predicate custom_effects_spells.gd:3257), so with the link gone the claim's 1600 must read 800 and this cell must fail.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3275,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10558528,
+      4,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3275 Bubble Blaster linked to Bubbleman 2556 (800): Bubbleman reads 1600, so the printed +800 is paid - the row's 'contributes nothing' was measured on a board where 3275 was never linked",
+   "note": "CORRECTION of the 01:38 reading. probe_3275_bubble_blaster.json puts 3275 in S/T zone 5 with no `preequip`, so no link is created and no equip bonus can be paid - that board reads 800 for the right reason and says nothing about the card. Linked, it reads 1600, and the real activation path agrees: probe_3275_activate.json (hand 3275, activate onto 2556) is GREEN on 1600 (log p214). Static here because the bonus is continuous; the twin above is what makes it a measurement rather than a restatement of the printed number.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3275,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1600,
+    "p0.field.5": 3275
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "TWIN (3275): the Bubble Blaster board with the same zone entry (0xa11c40) masked empty - the linked 1600 must fail"
+  },
+  {
+   "name": "TWIN (BF-A-CONTROL): the same board with the opponent's monster zone entry (0xa126b0) masked empty, so Brunhilde's own continuous +500 has nothing to count - the 2300 must fail",
+   "note": "Second board, so the form is not shaped around the equip case: BF-A-CONTROL's own board (3902 in hand, Brunhilde 3906 p0 zone 0, one monster 81 on p1) with the opponent's monster zone word masked empty. Brunhilde reads 2300 only because her own continuous clause counts that monster, so emptying it must take her to her printed 1800.",
+   "hand": [
+    [
+     3902
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      4,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3902,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3902
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "BF-A-CONTROL with its witness: the same card and board with nothing banished - Brunhilde reads 2300, so the activation adds nothing here and the gain in BF-A comes from the clause",
+   "note": "The shape bifrost_cells.json's BF-A-CONTROL is missing: allow_static_expect with a static_expect_mutant naming a cell earlier in the same file that went red on this board. Copied here rather than edited in that file, which belongs to the lane actively rewriting it; the two lines this cell adds are the whole fix and that lane owns applying them.",
+   "hand": [
+    [
+     3902
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3902,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3902
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "TWIN (BF-A-CONTROL): the same board with the opponent's monster zone entry (0xa126b0) masked empty, so Brunhilde's own continuous +500 has nothing to count - the 2300 must fail"
+  }
+ ]
+}

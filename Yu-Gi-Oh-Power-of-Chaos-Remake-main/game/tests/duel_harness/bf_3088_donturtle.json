@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "3088 Don Turtle Normal Summon: the second Don Turtle in the hand is Special Summoned",
+   "note": "FIRST CELL FOR THIS CARD. Printed text from cards['3088'] ('Don Turtle'): when this card is Normal Summoned or Flip Summoned, you can Special Summon any number of 'Don Turtle' from your hand. monsters_2.gd:3330 fires on normal/tribute/flip_summon when a second copy sits in the hand, and the summon is driven through the engine's own hand action (core_hand_action action 0 = Normal Summon), not a hook call. Asserted: the summoned copy in zone 0 and the second copy Special Summoned beside it, with the hand emptied of 3088. ANSWER SHAPE (measured, first run): the clause is optional ('you can'), so the engine opens a window and the first run left it open / unused. auto_answer -1 with answers [1] answers yes. THE 3062 GUARDIAN ELMA SCENARIO WAS REMOVED FROM THIS FILE ON 2026-12-11: it is REFUSED, not measured - the summon never happens in that fixture, so the grave window never opened (R-DU on the unused pick, R-UA on the declared answer). A shipped file must not carry a scenario that can never be green; the blocker is recorded in PICK_CHOICE_CENSUS.md instead.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3088,
+     3088
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3088,
+    "action": 0,
+    "phase": 2,
+    "post_frames": 60,
+    "ctx": {
+     "pile_i": 0
+    },
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.0": 3088,
+    "p0.field.1": 3088,
+    "p0.hand.has:3088": false
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

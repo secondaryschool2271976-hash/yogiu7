@@ -1,0 +1,259 @@
+{
+ "scenarios": [
+  {
+   "name": "multi_atk_n 3: Elemental HERO Avian attacks 3 times (200 damage through Clayman, then 1000 + 1000 direct) - p1 ends on 5800",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 30,
+      "len": 6
+     }
+    ],
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "multi_atk_n_turn",
+      "value": 1
+     },
+     {
+      "p": 0,
+      "z": 0,
+      "key": "multi_atk_n",
+      "value": 3
+     }
+    ],
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 5800
+   }
+  },
+  {
+   "name": "multi_atk_n ALREADY-WORKING 1: the same board with the flag set to 1 - Avian attacks once, p1 ends on 7800",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 30,
+      "len": 6
+     }
+    ],
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "multi_atk_n_turn",
+      "value": 1
+     },
+     {
+      "p": 0,
+      "z": 0,
+      "key": "multi_atk_n",
+      "value": 1
+     }
+    ],
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7800
+   }
+  },
+  {
+   "name": "multi_atk_n beats a card-id arm: 2540 Cyber Twin Dragon has a hardcoded 2 in max_attacks, flag set to 3 - p1 ends on 400",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2540,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 2,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 30,
+      "len": 6
+     }
+    ],
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "multi_atk_n_turn",
+      "value": 1
+     },
+     {
+      "p": 0,
+      "z": 0,
+      "key": "multi_atk_n",
+      "value": 3
+     }
+    ],
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 400
+   }
+  }
+ ]
+}

@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "BT1 Bottomless: 2400 ATK monster banished (p1 grave 0, banish 1)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0,
+     "summon_atk": 2400
+    }
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.count": 0,
+    "p1.banish.count": 1
+   }
+  },
+  {
+   "name": "BT2 false control: expect grave 1 (must FAIL if banish works)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0,
+     "summon_atk": 2400
+    }
+   },
+   "expect_fail": true,
+   "expect": {
+    "p1.grave.count": 1,
+    "p1.banish.count": 0
+   }
+  },
+  {
+   "name": "BT3 below 1500 ATK (Mushroom Man 7): not affected",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0,
+     "summon_atk": 800
+    }
+   },
+   "expect": {},
+   "expect_can": false
+  }
+ ]
+}

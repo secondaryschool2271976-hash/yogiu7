@@ -1,1 +1,274 @@
-{"scenarios": [{"name": "MRS joey set+activate full stats", "hand": [[2606], []], "jst": [{"p": 0, "card": 2606}], "act": {"p": 0, "card": 2606, "loc": "st", "z": 5, "kind": "activate"}, "expect": {"p1.field.0": 2606, "p1.atk.0": 0, "p1.def.0": 3000, "p1.level.0": 10, "p1.race.0": 14, "p1.attr.0": 3, "p1.up.0": true, "p1.atkpos.0": false, "p1.canatk.0": false}}, {"name": "MRS joey no free monster zone", "hand": [[2606], []], "jst": [{"p": 0, "card": 2606}], "jplace": [{"p": 0, "card": 81, "zone": 0}, {"p": 0, "card": 81, "zone": 1}, {"p": 0, "card": 81, "zone": 2}, {"p": 0, "card": 81, "zone": 3}, {"p": 0, "card": 81, "zone": 4}], "act": {"p": 0, "card": 2606, "loc": "st", "z": 5, "kind": "activate"}, "expect_can": false}, {"name": "MRS joey battle 2400 bounce", "hand": [[2606, 81], []], "jst": [{"p": 0, "card": 2606}], "jplace": [{"p": 1, "card": 81, "zone": 0}], "pretm": [{"p": 0, "st": 5, "atk": 0, "def": 3000, "type": 14, "attr": 3, "lv": 10, "def_pos": true, "cannot_attack": true}], "act": {"p": 1, "card": 81, "loc": "field", "z": 0, "kind": "joey_battle", "az": 0, "dz": 0, "frames": 120, "resp": true}}, {"name": "MRS joey battle 3200 destroyed", "hand": [[2606, 1411], []], "jst": [{"p": 0, "card": 2606}], "jplace": [{"p": 1, "card": 1411, "zone": 0}], "pretm": [{"p": 0, "st": 5, "atk": 0, "def": 3000, "type": 14, "attr": 3, "lv": 10, "def_pos": true, "cannot_attack": true}], "act": {"p": 1, "card": 1411, "loc": "field", "z": 0, "kind": "joey_battle", "az": 0, "dz": 0, "frames": 120, "resp": true}}, {"name": "MRS joey native destroy then summon no leak", "hand": [[2606, 2555], []], "jst": [{"p": 0, "card": 2606}], "pretm": [{"p": 0, "st": 5, "atk": 0, "def": 3000, "type": 14, "attr": 3, "lv": 10, "def_pos": true, "cannot_attack": true}], "act": {"p": 0, "card": 2555, "loc": "hand", "kind": "joey_native_destroy", "z": 0, "cause": 335, "then_summon": 2555}, "expect": {"p1.field.0": 2555, "p1.atk.0": 1000, "p1.canatk.0": true, "p1.grave.has:2606": true}}, {"name": "MRS joey all st zones full cannot set", "hand": [[2606, 2521, 2522, 2521, 2522, 2521], []], "first": 1, "jst": [{"p": 0, "card": 2521}, {"p": 0, "card": 2522}, {"p": 0, "card": 2521}, {"p": 0, "card": 2522}, {"p": 0, "card": 2521}], "act": {"p": 0, "card": 2606, "loc": "hand", "kind": "joey_menu"}}]}
+{
+ "scenarios": [
+  {
+   "name": "MRS joey set+activate full stats",
+   "hand": [
+    [
+     2606
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2606
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2606,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.0": 2606,
+    "p0.atk.0": 0,
+    "p0.def.0": 3000,
+    "p0.level.0": 10,
+    "p0.race.0": 14,
+    "p0.attr.0": 3,
+    "p0.up.0": true,
+    "p0.atkpos.0": false,
+    "p0.canatk.0": false
+   }
+  },
+  {
+   "name": "MRS joey no free monster zone",
+   "hand": [
+    [
+     2606
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2606
+    }
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2606,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "record_only": true,
+   "record_reason": "Joey battle drive (attacker 81) that prints LP and GY; no expect declared, so the outcome its name states is recorded and never asserted",
+   "name": "MRS joey battle 2400 bounce",
+   "hand": [
+    [
+     2606,
+     81
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2606
+    }
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 3000,
+     "type": 14,
+     "attr": 3,
+     "lv": 10,
+     "def_pos": true,
+     "cannot_attack": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "z": 0,
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 120,
+    "resp": true
+   }
+  },
+  {
+   "record_only": true,
+   "record_reason": "Joey battle drive (attacker 1411) that prints LP and GY; no expect declared, so the outcome its name states is recorded and never asserted",
+   "name": "MRS joey battle 3200 destroyed",
+   "hand": [
+    [
+     2606,
+     1411
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2606
+    }
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 1411,
+     "zone": 0
+    }
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 3000,
+     "type": 14,
+     "attr": 3,
+     "lv": 10,
+     "def_pos": true,
+     "cannot_attack": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 1411,
+    "loc": "field",
+    "z": 0,
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 120,
+    "resp": true
+   }
+  },
+  {
+   "name": "MRS joey native destroy then summon no leak",
+   "hand": [
+    [
+     2606,
+     2555
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2606
+    }
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 3000,
+     "type": 14,
+     "attr": 3,
+     "lv": 10,
+     "def_pos": true,
+     "cannot_attack": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335,
+    "then_summon": 2555
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.atk.0": 1000,
+    "p0.canatk.0": true,
+    "p0.grave.has:2606": true
+   }
+  },
+  {
+   "record_only": true,
+   "record_reason": "prints the Joey hand-menu mask for 2606; no query exists for a menu mask, so the shape its name states is recorded and never asserted",
+   "name": "MRS joey all st zones full cannot set",
+   "hand": [
+    [
+     2606,
+     2521,
+     2522,
+     2521,
+     2522,
+     2521
+    ],
+    []
+   ],
+   "first": 1,
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521
+    },
+    {
+     "p": 0,
+     "card": 2522
+    },
+    {
+     "p": 0,
+     "card": 2521
+    },
+    {
+     "p": 0,
+     "card": 2522
+    },
+    {
+     "p": 0,
+     "card": 2521
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2606,
+    "loc": "hand",
+    "kind": "joey_menu"
+   }
+  }
+ ]
+}

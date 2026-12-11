@@ -1,0 +1,216 @@
+{
+ "_note": "2944 Anti-Spell in the RESPONSE WINDOW, measured with the p16_steps 'window' step: it writes a real chain entry at 0xa15e80 and calls the engine's own response search f552090, which walks f551dc0 over zones 5..10 with the entry as 'other'. This is the response window, not the card-menu mask (f570e50 -> f551c40/f551cb0, which pass 0). 2944's gate is ev == chain_negate and is_spell and total_spell_counters(p) >= 2, so the board must carry the two Spell Counters its text requires; a board without them measures the card's COST, not its offer, and the first version of this fixture read that 0 as a defect. Three cells: the offer with both conditions, the counter gate, the zone guard.",
+ "scenarios": [
+  {
+   "name": "W2944 armed + 2 Spell Counters: the response is offered",
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "spell_counters",
+      "p": 0,
+      "zone": 5,
+      "n": 2
+     },
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0,
+      "expect": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "CONTROL W2944 armed + NO counters: the counter gate refuses",
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": false
+     },
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0,
+      "expect": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "CONTROL W2944 UNARMED + 2 counters: the zone guard refuses before the card is read",
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5,
+      "clear": true
+     },
+     {
+      "op": "spell_counters",
+      "p": 0,
+      "zone": 5,
+      "n": 2
+     },
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0,
+      "expect": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "W2944 RESOLVE: with the counters paid, activating it negates the Spell's chain entry",
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5
+     },
+     {
+      "op": "spell_counters",
+      "p": 0,
+      "zone": 5,
+      "n": 2
+     },
+     {
+      "op": "resolve_window",
+      "card": 1027,
+      "owner": 1,
+      "zone": 11,
+      "responder_card": 2944,
+      "responder_zone": 5,
+      "expect_counters_after": 0,
+      "expect": true
+     }
+    ]
+   }
+  }
+ ]
+}

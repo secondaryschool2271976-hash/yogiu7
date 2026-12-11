@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "POLY 3250 NEGATIVE ALREADY-WORKING: Great Tornado needs a WIND material; Clayman 2558 (EARTH) + Burstinatrix 2557 (FIRE) are both HERO and neither is WIND, so this must NOT fuse.",
+   "hand": [
+    [
+     2558,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3250
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2558,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2558,
+     2557
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "POLY 3250 RECIPE GREEN-AFTER: Great Tornado (1 Elemental HERO + 1 WIND) from Avian 2555 + Air Hummingbird 3242 with the new 3250: [9001, 9047] recipe.",
+   "hand": [
+    [
+     2555,
+     3242
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3250
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     3242
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3250
+   }
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "scenarios": [
+  {"name":"T1 1330 flip summon + list_picks[0]",
+   "field":[[{"card":37,"zone":0,"c":0}],[{"card":1330,"zone":0,"c":11}]],
+   "list_picks":[0],
+   "act":{"p":1,"z":0,"kind":"native_flip","position":1,"flip":1,"auto_dlg":true,"frames":200,"ui_ans":0,"jdlg":1},
+   "expect":{"p0.atkpos.0":false}},
+  {"name":"T2 1330 flip summon + act.pick 0",
+   "field":[[{"card":37,"zone":0,"c":0}],[{"card":1330,"zone":0,"c":11}]],
+   "act":{"p":1,"z":0,"kind":"native_flip","position":1,"flip":1,"auto_dlg":true,"frames":200,"ui_ans":0,"jdlg":1,"pick":0},
+   "expect":{"p0.atkpos.0":false}},
+  {"name":"T3 1337 flip summon, target 539 (Effect Monster) + list_picks[0]",
+   "field":[[{"card":539,"zone":0,"c":11}],[{"card":1337,"zone":0,"c":11}]],
+   "list_picks":[0],
+   "act":{"p":1,"z":0,"kind":"native_flip","position":1,"flip":1,"auto_dlg":true,"frames":200,"ui_ans":0,"jdlg":1},
+   "expect":{"p0.field.0":0}},
+  {"name":"T4 1337 flip summon, target 539, no pick declared",
+   "field":[[{"card":539,"zone":0,"c":11}],[{"card":1337,"zone":0,"c":11}]],
+   "act":{"p":1,"z":0,"kind":"native_flip","position":1,"flip":1,"auto_dlg":true,"frames":200,"ui_ans":0,"jdlg":1},
+   "expect":{"p0.field.0":0}}
+ ]
+}

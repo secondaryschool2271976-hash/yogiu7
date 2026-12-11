@@ -53,6 +53,8 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 	var second := m.local(256)
 	match state:
 		0:
+			_god_ns_consumed = false
+			_god_ns_closes = 0
 			m.set_u16(0xa5780a, m.u16(0xa5780a) & 0xff00)
 			m.set_u32(0xa55080, m.u32(0xa55080) & 0xf1ffffff)
 			var id := effect_card_id(index) & 0xffff
@@ -76,11 +78,19 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 				_jh_state(0x70)
 				CustomEffectsMonsters1.exodia_pay(self, p, func(ok: bool) -> void: CustomDuelOps.state(self)["exodia_result"] = 1 if ok else 2)
 				return 0
+			# Egyptian Gods can never be Set (stale menu / replay / AI): no Tributes are paid.
+			if set_card != 0 and kind in [10, 11] and (int(cards.id_of(index & 0xffff)) & 0xffff) in CustomDuelOps.EGYPTIAN_GOD_IDS:
+				return _jh_done()
 			# Custom Special-Summon-only monsters (level 5+): skip the generic tribute flow.
 			var raw_sp: int = int(cards.id_of(index & 0xffff)) & 0xffff
 			if set_card != 0 and kind in [10, 11] and CustomCardEffects.handles(raw_sp) \
 					and CustomCardEffects.can_special_summon(self, p, raw_sp, CustomDuelOps.LOC_HAND, hand):
-				f5adbf0(p, hand, f56a030(p), 0, face)
+				# Full field: the card's own cost Tributes a monster to make room, so f56a030 finds no free zone (-1) and f5adbf0
+				# queued nothing. The summon action (f5ad350 step 0) ignores the destination, so give it a placeholder zone.
+				var ss_dest: int = f56a030(p)
+				if _s32(ss_dest) < 0:
+					ss_dest = 0
+				f5adbf0(p, hand, ss_dest, 0, face)
 				return _jh_done(1)
 			if id == 0x546 and kind in [10, 11]:
 				f5adbf0(p, hand, f56a030(p), 0, face)
@@ -101,18 +111,43 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 						var z := f56a030(p)
 						f5ba860((((p << 15 | (z & 255)) & 0xffffff1f | 0x20) << 16) | m.u16(0xa57802), m.u8(0xa5780e))
 				return _jh_done(1)
+			# Evil HERO Malicious Edge (3654): "If your opponent controls a monster, you can Tribute Summon this card
+			# face-up with 1 Tribute." The count is a fact about the board, so it is asked of the one requirement
+			# question instead of being read off the Level. A face-down Set keeps the printed count: the clause is
+			# for a Tribute Summon face-up, and set_card != 0 is that Set.
+			if set_card == 0 and CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index & 0xffff) & 0xffff) == 1:
+				return _jh_state(10)
 			return _jh_state(10 if level in [5, 6] else 1)
 		1:
+			var any_side: bool = _jh_tribute_any_side(p)
+			CustomDuelOps.state(self).erase("sphere_side")
 			if not _jh_cpu():
 				f5bf800(m.u32(0x5efa34))
 				f5bf9a0(1, 0)
 				return _jh_next()
-			var a := f5aed60(p, 0xffffffff, int(set_card == 0))
-			var b := f5aed60(p, a, int(set_card == 0))
-			if _s32(a) != -1 and _s32(b) != -1:
-				m.set_u32(0xa55080, (((((b & 1) << 1 | (a & 1)) << 9 | ((b >> 8) & 255)) & 0xffffff07 | 0xc0) << 3 | ((a >> 8) & 7)) << 16 | (m.u32(0xa55080) & 0xcfc0ffff))
+			var a: int = _jh_any_side_pick(p, [], int(set_card == 0)) if any_side else f5aed60(p, 0xffffffff, int(set_card == 0))
+			if _s32(a) == -1:
+				return _jh_done()
+			if any_side:
+				CustomDuelOps.state(self)["sphere_side"] = a & 1
+			# Egyptian Gods need 3 Tributes; one face-up Egyptian God Slime (2554) counts as all 3.
+			var req3: bool = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index & 0xffff) & 0xffff) == 3
+			if req3 and CustomCardEffects.is_god_slime_zone(self, a & 1, (a >> 8) & 7):
+				_jh_pick(0, a & 1, (a >> 8) & 7)
 				return _jh_state(15)
-			return _jh_done()
+			var b: int = _jh_any_side_pick(p, [a], int(set_card == 0)) if any_side else f5aed60(p, a, int(set_card == 0))
+			if _s32(b) == -1:
+				return _jh_done()
+			if req3 and not CustomCardEffects.is_god_slime_zone(self, b & 1, (b >> 8) & 7):
+				var c: int = _jh_any_side_pick(p, [a, b], int(set_card == 0)) if any_side else _jh_ai_third_tribute(p, a, b, int(set_card == 0))
+				if c == -1:
+					return _jh_done()
+				_jh_pick(0, a & 1, (a >> 8) & 7)
+				_jh_pick(1, b & 1, (b >> 8) & 7)
+				_jh_pick(2, c & 1, (c >> 8) & 7)
+				return _jh_state(15)
+			m.set_u32(0xa55080, (((((b & 1) << 1 | (a & 1)) << 9 | ((b >> 8) & 255)) & 0xffffff07 | 0xc0) << 3 | ((a >> 8) & 7)) << 16 | (m.u32(0xa55080) & 0xcfc0ffff))
+			return _jh_state(15)
 		2:
 			if m.u16(0xa558b4) == 0:
 				return _jh_done()
@@ -157,6 +192,11 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 			return _jh_done(1)
 		0x70:
 			var exo_res: int = int(CustomDuelOps.state(self).get("exodia_result", 0))
+			if exo_res == 0:
+				# The Tribute commands were queued; the deferred "Tributes paid" callback normally runs from the phase tick, but that tick
+				# is skipped while this card action is active, so the Summon waited forever. Run it here once the queue is empty.
+				CustomDuelOps.run_after_queue(self)
+				exo_res = int(CustomDuelOps.state(self).get("exodia_result", 0))
 			if exo_res == 0:
 				return 0
 			CustomDuelOps.state(self).erase("exodia_result")
@@ -302,13 +342,82 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 	return _jh_done()
 
 
+## f5aed60 with two exclusions: picks the third Tribute of a 3-Tribute Normal Summon (Egyptian Gods) for the CPU.
+func _jh_ai_third_tribute(p: int, ex1: int, ex2: int, non_token: int) -> int:
+	var best := 0xffffffff
+	var ref := 0xffffffff
+	for z in range(5):
+		var idx: int = m.u16(JoeyMem.zone(p, z)) & 0xfff
+		var candidate: int = (z << 8) | (p & 0xff)
+		if idx == 0 or candidate == ex1 or candidate == ex2 or f5aecb0(p, p, z, non_token) == 0:
+			continue
+		var stats: int = _jzd_stats(p, z)
+		var score: int = (m.u32(stats + 8) + m.u32(stats + 4) * 2) & 0xffffffff
+		if (effect_card_id(idx) & 0xffff) in [0x2da, 0x536]:
+			score = 0xfffffffe
+		if score < best:
+			best = score
+			ref = candidate
+	return _s32(ref)
+
+
+## 2503 Sphere Mode, the side a Tribute may come from. Core records the side of the FIRST Tribute in state
+## (duel_port_l.gd:1491) because the packed picks word changes shape on the second pick and cannot be decoded here;
+## Joey inherits that limit the same way and remembers it in the same key.
+func _jh_sphere_side() -> int:
+	return int(CustomDuelOps.state(self).get("sphere_side", -1))
+
+
+func _jh_tribute_any_side(p: int) -> bool:
+	return CustomCardEffects.tribute_any_side(self, p, cards.id_of(m.u16(0xa57802) & 0xffff) & 0xffff)
+
+
+## Mascara de la seleccion de Ofrendas. 0xf000f0 abre las dos mitades del campo (f5aa180 desplaza los bits de zona
+## 16 posiciones para el jugador que no es MODE), y toda carta que no sea la 2503 conserva ese literal exacto. La
+## regla de Sphere Mode toma las tres Ofrendas del lado de la PRIMERA, asi que a partir de ahi la mascara se cierra a
+## ese lado, igual que _l_tribute_mask en Core (duel_port_l.gd:1326-1336).
+func _jh_tribute_mask(p: int) -> int:
+	if not _jh_tribute_any_side(p):
+		return 0xf000f0
+	var side: int = _jh_sphere_side()
+	if side < 0:
+		return 0xf000f0
+	return 0xf0 << (16 if side == ((~m.u8(JoeyMem.MODE)) & 1) else 0)
+
+
+## 2503 Sphere Mode: el filtro de abajo es f56a0d0, que pregunta si p CONTROLA el monstruo, asi que un monstruo
+## controlado por el rival se rechazaba aunque la mascara lo ofreciera. La carta lo toma igual; despues de la primera
+## Ofrenda solo queda abierto el lado del que vino.
+func _jh_any_side_ok(p: int, q: int, z: int) -> bool:
+	if not _jh_tribute_any_side(p):
+		return false
+	var side: int = _jh_sphere_side()
+	if side >= 0 and (q & 1) != side:
+		return false
+	return f56a140(q, q, z) != 0
+
+
+## 2503 Sphere Mode, lado CPU: f5aed60 y _jh_ai_third_tribute solo recorren JoeyMem.zone(p, ...), asi que la CPU no
+## podia pagar una Ofrenda que la carta toma del otro lado. El texto de la carta las toma del rival, asi que ese lado
+## se prueba primero y los monstruos propios quedan de reserva.
+func _jh_any_side_pick(p: int, used: Array, non_token: int) -> int:
+	for q in [1 - p, p]:
+		for z in range(5):
+			var idx: int = m.u16(JoeyMem.zone(q, z)) & 0xfff
+			var cand: int = (z << 8) | (q & 1)
+			if idx == 0 or used.has(cand) or f5aecb0(q, q, z, non_token) == 0:
+				continue
+			return cand
+	return -1
+
+
 func _jh_select_tribute(state: int, p: int, set_card: int) -> int:
 	if state == 11 and m.u16(0xa558b4) == 0:
 		return _jh_done()
 	if _jh_cancel():
 		f486d20()
 		return _jh_state(10 if state == 11 else 1)
-	if f5aa440(0xf000f0) == 0:
+	if f5aa440(_jh_tribute_mask(p)) == 0:
 		return 0
 	var q := m.u32(0xa55044)
 	var z := m.u32(0xa5504c)
@@ -317,7 +426,7 @@ func _jh_select_tribute(state: int, p: int, set_card: int) -> int:
 	if state == 12 and ((q == ((m.u32(0xa55080) >> 28) & 1) and z == ((m.u32(0xa55080) >> 16) & 7)) \
 			or (q == ((m.u32(0xa55080) >> 29) & 1) and z == ((m.u32(0xa55080) >> 19) & 7))):
 		return 0
-	if f56a0d0(p, q, z) == 0 and (set_card == 0 or f56a140(p, q, z) == 0):
+	if f56a0d0(p, q, z) == 0 and (set_card == 0 or f56a140(p, q, z) == 0) and not _jh_any_side_ok(p, q, z):
 		return 0
 	if state != 5 and state != 12 and f56a000(p) == 0 and (q != p or f569e10(q, z) == 0):
 		return 0
@@ -326,7 +435,11 @@ func _jh_select_tribute(state: int, p: int, set_card: int) -> int:
 	f44ef40(1)
 	f486ca0(q, m.u32(0xa55048) + z)
 	_jh_pick(2 if state == 12 else 1 if state == 5 else 0, q, z)
-	var three: bool = CustomCardEffects.normal_tribute_requirement(cards.id_of(m.u16(0xa57802) & 0xffff) & 0xffff) == 3
+	if state == 3 and _jh_tribute_any_side(p):
+		# La primera Ofrenda fija el lado al que se Invoca la carta: se anota aqui porque la segunda pisa la palabra
+		# empaquetada (mismo motivo y misma clave que Core, duel_port_l.gd:1491).
+		CustomDuelOps.state(self)["sphere_side"] = q & 1
+	var three: bool = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(m.u16(0xa57802) & 0xffff) & 0xffff) == 3
 	if three and state in [3, 5] and CustomCardEffects.is_god_slime_zone(self, q, z):
 		return _jh_state(15) # Egyptian God Slime counts as 3 Tributes by itself
 	if state == 5 and three:

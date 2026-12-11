@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "banish_zone CONTROL: the port's own banish primitive must keep banishing when the default changes - this is the arm that catches a range flip",
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "route": "custom"
+   },
+   "expect": {
+    "p0.banish.has:2657": true,
+    "p0.grave.has:2657": false
+   },
+   "note": "route custom is CustomDuelOps.banish_zone, a banish by definition, and after patch 1 it says so explicitly instead of inheriting the range rule. If a later change to f54e340's default, or a flip of the id-range test, starts burying cards here, this cell goes red and the port's banish primitive is broken. Green before patch 1, between the patches, and after patch 2. ARM 0 RETIRED (removal-destination row): the engine-route cell with dest omitted is gone from this file. It measured the primitive's no-intent default - the card-id range rule, which banishes every id but 1924 Ojama Token - and it came back GREEN on it, which is a board nobody declared being credited as measured. An omission is now a loud refusal in the act (FBANISH REFUSED, guard) rather than a silent default, so the cell cannot run and is retired instead of being rewritten to declare a destination it never declared. f54e340's range rule is unchanged by this patch."
+  },
+  {
+   "name": "f54e340 DESTINATION, engine route with dest GRAVE: a caller that asks for the Graveyard gets it",
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "route": "engine",
+    "dest": "grave"
+   },
+   "expect": {
+    "p0.grave.has:2657": true,
+    "p0.banish.has:2657": false
+   },
+   "note": "Same board as arm 0, one field different: dest says the caller meant the Graveyard, so the primitive takes its 0x79 destroy-to-Graveyard op instead of the banished-pile op. This arm is what catches a mis-wired dest field - if 'grave' and 'banish' were swapped in the harness, arm 0 would still pass on the range rule and only this arm would notice."
+  }
+ ]
+}

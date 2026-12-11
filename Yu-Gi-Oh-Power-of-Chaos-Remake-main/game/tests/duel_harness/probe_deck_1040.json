@@ -1,0 +1,105 @@
+{
+ "scenarios": [
+  {
+   "name": "1040 Fusion Sage with deck_top as a FLAT row [1003]: the flat shape must be applied to the acting player and the search must commit",
+   "hand": [
+    [
+     1040
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    1003
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1040,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1040,
+      "frames": 120,
+      "answers": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  },
+  {
+   "name": "CONTROL 1040 Fusion Sage with deck_top as the per-player PAIR [[1003],[]]: the documented shape, unchanged",
+   "hand": [
+    [
+     1040
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1040,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1040,
+      "frames": 120,
+      "answers": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,317 @@
+{
+ "scenarios": [
+  {
+   "name": "3250 Elemental HERO Great Tornado CLAIM: Fusion Summoned through Fusion Gate from Avian 2555 (the Elemental HERO) + Luster Dragon #2 2711 (the WIND monster), the opponent's face-up Bladedge 3149 is halved from 2600 to 1300",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "Clause: 'If this card is Fusion Summoned: Halve the ATK and DEF of all face-up monsters your opponent currently controls.' The fusion summon IS the trigger, so the cell reads the opponent's ATK after the fusion resolves. Materials are 2555 (Elemental HERO, WIND) + 2711 (plain WIND) so the two halves of the recipe are distinct. 3250's own printed ATK is 2800 and is not asserted, because the clause does not touch its own side.",
+   "hand": [
+    [
+     2555,
+     2711
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3250
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2711
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3250,
+    "p1.atk.0": 1300
+   }
+  },
+  {
+   "name": "3250 ARM: the clause says ALL face-up monsters the opponent controls, so with Bladedge 3149 at 2600 in zone 0 and Millennium Golem 2609 at 2000 in zone 1 both are halved",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "The single-monster claim above cannot tell 'all' from 'the first one'. Same route, same materials, one extra face-up monster on the opponent's side: 3149 must read 1300 and 2609 must read 1000. If only zone 0 dropped, the branch halves one monster and the printed 'all' is not implemented.",
+   "hand": [
+    [
+     2555,
+     2711
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3250
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2609,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2711
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3250,
+    "p1.atk.0": 1300,
+    "p1.atk.1": 1000
+   }
+  },
+  {
+   "name": "3250 CONTROL: with Skill Drain 2644 face-up the Fusion Summon still lands but the halving must not happen",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "Control for the clause, and the reason it is built on Skill Drain rather than on a plain special summon: on this rig a fusion monster placed on the field already reads as Fusion Summoned (is_fusion_summon reads zone bit 14, and the placement sets it), so a placed-card control cannot falsify anything - measured 16:31 on this file's first cut, where a how=special trigger on a placed 3250 halved Bladedge anyway and both controls came back CONTROL BROKEN. Skill Drain is the guard the branch itself checks (custom_effects_monsters_2.gd:2276, is_skill_drain_active), so the same real Fusion Gate route runs, the fusion lands, and the halving must be skipped. The cell asserts the claim's outcome (1300) and the fusion (p0.field.0=3250), so the ATK assert must go RED while the fusion assert passes: the red is the clause and not a failed fusion. 2026-12-11 CORRECTION (parent order): this cell's expect held the DRAIN-IGNORED value, contradicting the cell's own name. Measured A/B with the drain the only difference: without it 3250 halves Bladedge 2600 -> 1300; with 2644 face-up at p1 zone 5 nothing is written and Bladedge stays 2600. The gate is the first line of the body, custom_effects_monsters_2.gd:2312 'if not (cid in FUSION_SUMMON_IDS) or CustomDuelOps.is_skill_drain_active(duel): return'; the reader is custom_duel_ops.gd:7123. The expect now states the honoured-drain value and role:control is dropped: as a control it went red when the drain was honoured (which read as 'designed') while the file recorded the wrong behaviour as the thing that would make it pass - a false red nobody would chase. As a positive cell it greens when the drain is honoured and reds if the clause ever writes through the drain.",
+   "hand": [
+    [
+     2555,
+     2711
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3250
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2711
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3250,
+    "p1.atk.0": 2600
+   }
+  },
+  {
+   "name": "3267 Elemental HERO Gaia CLAIM: Fusion Summoned through Fusion Gate from Avian 2555 (Elemental HERO) + Clayman 2558 (EARTH), the opponent's face-up Avian 2555 is halved from 1000 to 500 and Gaia gains the 500",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "Clause: 'If this card is Fusion Summoned: Target 1 face-up monster your opponent controls; until the End Phase, its ATK is halved, and this card gains that amount.' Deterministic pick: first face-up monster, left to right. Gaia's printed ATK is 2200, so the gain must read 2700 on the field. The route is Fusion Gate rather than Polymerization because the Polymerization route answered four dialogs the cell had not declared (AUTO_ANSWER 0 IMPLICIT, measured on hero3267_gaia.json at 16:29) and a green there could be the port's choice; this route asks one thing and it is declared by the taps.",
+   "hand": [
+    [
+     2555,
+     2558
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2558
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3267,
+    "p1.atk.0": 500,
+    "p0.atk.0": 2700
+   }
+  },
+  {
+   "name": "3267 ARM: Gaia targets ONE monster, so with Avian 2555 at 1000 in zone 0 and Millennium Golem 2609 at 2000 in zone 1 only zone 0 is halved and Gaia still gains 500",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "The counterpart to the 3250 'all' arm: same board shape, different clause. 3267 must leave 2609 at 2000 untouched while 2555 drops to 500, which is what separates a single-target halving from Great Tornado's every-monster one. The gain is still 500, so Gaia reads 2700.",
+   "hand": [
+    [
+     2555,
+     2558
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2609,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2558
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3267,
+    "p1.atk.0": 500,
+    "p1.atk.1": 2000,
+    "p0.atk.0": 2700
+   }
+  },
+  {
+   "name": "3267 CONTROL: with Skill Drain 2644 face-up the Fusion Summon still lands but the halving and the ATK gain must not happen",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "note": "Same control shape as the 3250 one and for the same reason: a placed fusion monster already reads as Fusion Summoned here, so the falsifying board has to be Skill Drain, which the branch checks before it does anything (custom_effects_monsters_2.gd:2276). Gaia still arrives (p0.field.0=3267) and Avian must stay at 1000 while Gaia stays at its printed 2200, so both ATK asserts must go RED. 2026-12-11 CORRECTION (parent order), same defect as the 3250 control: the expect held the drain-ignored values (Avian 500, Gaia 2700) while the name says both must not happen. Measured with 2644 face-up at p1 zone 5: the fusion still lands, Avian stays 1000 and Gaia stays at its printed 2200. Expect corrected to those values and role:control dropped, so the cell greens when the drain is honoured and reds on a regression.",
+   "hand": [
+    [
+     2555,
+     2558
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2558
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3267,
+    "p1.atk.0": 1000,
+    "p0.atk.0": 2200
+   }
+  }
+ ]
+}

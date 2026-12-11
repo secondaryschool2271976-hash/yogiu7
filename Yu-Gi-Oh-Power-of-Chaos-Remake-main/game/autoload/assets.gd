@@ -5,8 +5,20 @@ extends Node
 ## - ".bmp"/".yga" se resuelven al ".png" convertido.
 ## - "?" es la letra de idioma; si el recurso no existe en ese idioma se usa el ingles.
 
+const _EnglishBoss := preload("res://translations/english_boss.gd")
 const LANG_FALLBACK := "e"
 const LANGUAGES := {"a": "العربية", "s": "Español", "e": "English", "g": "Deutsch", "f": "Français", "i": "Italiano", "j": "日本語"}
+## Labels for languages whose own name the UI font cannot draw. Japanese is a real locale here (the
+## card database carries jpn names and the content setup has its strings), so it stays in the list and
+## only its label changes: 日本語 renders as three tofu boxes in every menu that prints it.
+const LANGUAGES_LATIN := {"j": "Japanese"}
+
+
+## The name to print for a language: its own, except where the font has no glyphs for it.
+func language_name(code: String) -> String:
+	if LANGUAGES_LATIN.has(code):
+		return str(LANGUAGES_LATIN[code])
+	return str(LANGUAGES.get(code, "English"))
 const TEXT_LANGUAGES := {"a": "ara", "s": "spa", "e": "eng", "g": "ger", "f": "fra", "i": "ita", "j": "jpn"}
 # Rotulos propios del selector; traducciones del port, no recursos del original.
 const PORT_LABELS := {
@@ -21,6 +33,12 @@ const PORT_LABELS := {
 
 static var _ui_fonts := {}
 
+## El japones necesita kana y kanji que DejaVu no tiene: se le cuelga una fuente de respaldo, no se
+## cambia la principal, para que el arabe siga dibujandose exactamente igual. El archivo es un subconjunto
+## de Droid Sans Fallback y lo regenera tools/subset_ja_font.py a partir de las cadenas del propio juego.
+const JA_FALLBACK_PATH := "res://assets/fonts/DroidSansFallback-ja-subset.ttf"
+
+
 static func ui_font(weight := 400) -> Font:
 	var key := 700 if weight >= 600 else 400
 	if not _ui_fonts.has(key):
@@ -28,6 +46,7 @@ static func ui_font(weight := 400) -> Font:
 		if ResourceLoader.exists(path):
 			var loaded: Resource = load(path)
 			if loaded is Font:
+				_attach_ja_fallback(loaded)
 				_ui_fonts[key] = loaded
 				return loaded
 		var font := SystemFont.new()
@@ -36,11 +55,26 @@ static func ui_font(weight := 400) -> Font:
 		_ui_fonts[key] = font
 	return _ui_fonts[key]
 
+## Cadena de respaldo: DejaVu manda y el subconjunto japones solo entra en los caracteres que DejaVu
+## no tiene. Si el archivo no esta, todo sigue como antes en vez de romperse.
+static func _attach_ja_fallback(font: Font) -> void:
+	if not font.fallbacks.is_empty():
+		return
+	if not ResourceLoader.exists(JA_FALLBACK_PATH):
+		return
+	var extra: Resource = load(JA_FALLBACK_PATH)
+	if extra is Font:
+		font.fallbacks = [extra as Font]
+
+
 func port_label(index: int) -> String:
 	return str(PORT_LABELS.get(lang, PORT_LABELS[LANG_FALLBACK])[index])
 
 
 var lang := "a"
+## Voice (dub) language chosen in the launcher: "a", "e", or "" to follow the UI language.
+## It never changes `lang`, so UI and card text keep their own language.
+var dub_override := ""
 var _index := {}        # ruta relativa en minusculas -> ruta absoluta
 var _textures := {}     # ruta absoluta -> Texture2D
 var _layouts := {}      # ruta absoluta -> Layout
@@ -172,17 +206,82 @@ func reindex() -> void:
 		if DirAccess.dir_exists_absolute(Paths.data_dir):
 			_scan(Paths.data_dir, "")
 			_save_index_cache()
+	_index_bundled_voice()
 	_voice_packs.clear()
+	_voice_lang_cache.clear()
 	var voices: Variant = read_json("voice_manifest.json")
 	if voices is Dictionary:
 		_voice_packs = voices.get("games", {})
+	_add_indexed_voice_languages()
+
+
+## Doblaje arabe empaquetado dentro del build (res://assets/voice_ar/<juego>/voice/a/internal/*.dubogg).
+## Se indexa como <juego>/voice/a/internal/<nombre>.ogg y tiene prioridad sobre la carpeta de datos.
+## La extension .dubogg evita el importador de Godot: el archivo viaja tal cual en el pck/APK.
+const BUNDLED_VOICE_ROOT := "res://assets/voice_ar"
+
+
+func _index_bundled_voice() -> void:
+	var root := DirAccess.open(BUNDLED_VOICE_ROOT)
+	if root == null:
+		return
+	for game in root.get_directories():
+		var dir_path := "%s/%s/voice/a/internal" % [BUNDLED_VOICE_ROOT, game]
+		var dir := DirAccess.open(dir_path)
+		if dir == null:
+			continue
+		for file_name in dir.get_files():
+			if file_name.get_extension().to_lower() != "dubogg":
+				continue
+			var rel := "%s/voice/a/internal/%s.ogg" % [game, file_name.get_basename()]
+			_index[rel.to_lower()] = dir_path.path_join(file_name)
+
+
+## Un idioma de voz cuyos archivos estan en el indice (p. ej. voice/a/) cuenta como disponible
+## aunque voice_manifest.json no lo liste: basta copiar los archivos, sin editar el manifiesto.
+func _add_indexed_voice_languages() -> void:
+	var found := {}
+	for key: String in _index:
+		var parts := key.split("/")
+		if parts.size() == 5 and parts[1] == "voice" and parts[3] in ["stream", "internal"]:
+			found[parts[0] + "|" + parts[2]] = true
+	for entry: String in found:
+		var game := entry.get_slice("|", 0)
+		var code := entry.get_slice("|", 1)
+		var pack: Dictionary = _voice_packs.get(game, {})
+		var langs: Array = pack.get("languages", [])
+		if not langs.has(code):
+			langs.append(code)
+		pack["languages"] = langs
+		_voice_packs[game] = pack
+
+
+## Lineas de voz que se pidieron en el idioma activo y sonaron en otro (una vez por archivo).
+## Se escribe en user://voice_missing_<idioma>.log para saber que doblaje falta.
+var voice_fallbacks := {}
+
+
+func _note_voice_fallback(rel: String, used_language: String) -> void:
+	if voice_fallbacks.has(rel):
+		return
+	voice_fallbacks[rel] = used_language
+	var log_path := "user://voice_missing_%s.log" % lang
+	var f := FileAccess.open(log_path, FileAccess.READ_WRITE if FileAccess.file_exists(log_path) else FileAccess.WRITE)
+	if f != null:
+		f.seek_end()
+		f.store_line("%s (played from voice/%s)" % [rel, used_language])
+		f.close()
+
+
+func dub_lang() -> String:
+	return dub_override if dub_override in ["a", "e"] else lang
 
 
 func voice_language(game: String) -> String:
 	var pack: Dictionary = _voice_packs.get(game, {})
 	var available: Array = pack.get("languages", [])
-	if available.has(lang):
-		return lang
+	if available.has(dub_lang()):
+		return dub_lang()
 	return str(pack.get("default", ""))
 
 
@@ -233,7 +332,7 @@ func text_language() -> String:
 func dialog_texts() -> Variant:
 	var texts: Variant = read_json("common/db/dlg_%s.json" % text_language())
 	if texts != null:
-		return texts
+		return _EnglishBoss.localize_dialog_array(texts) if lang == "e" and texts is Array else texts
 	var fallback: Variant = read_json("common/db/dlg_eng.json")
 	if lang == "a" and fallback is Array:
 		return ArabicDialogs.localize_dialog_array(fallback)
@@ -246,12 +345,15 @@ func resolve(rel_path: String) -> String:
 	var parts := rel.split("/")
 	if parts.size() == 4 and parts[1] == "voice" and parts[2] in ["stream", "internal"]:
 		var pack: Dictionary = _voice_packs.get(parts[0], {})
-		var choices: Array = [lang, pack.get("default", ""), "e"]
+		var dub := dub_lang()
+		var choices: Array = [dub, pack.get("default", ""), "e"]
 		choices.append_array(pack.get("languages", []))
 		for language in choices:
 			var localized := "%s/voice/%s/%s/%s" % [parts[0], language, parts[2], parts[3]]
 			var voice := _lookup(localized)
 			if voice != "":
+				if language != dub and dub != "e" and _voice_has_language(parts[0], dub):
+					_note_voice_fallback(rel, str(language))
 				return voice
 	for ext in [".bmp", ".yga"]:
 		if rel.ends_with(ext):
@@ -262,6 +364,27 @@ func resolve(rel_path: String) -> String:
 			found = _lookup(rel.replace("?", LANG_FALLBACK))
 		return found
 	return _lookup(rel)
+
+
+## true si el juego tiene algun archivo de voz en ese idioma (solo entonces importa avisar de huecos).
+func _voice_has_language(game: String, code: String) -> bool:
+	return str(_voice_packs.get(game, {}).get("languages", [])).contains(code) and code != "e" and _voice_has_files(game, code)
+
+
+var _voice_lang_cache := {}
+
+
+func _voice_has_files(game: String, code: String) -> bool:
+	var k := game + "|" + code
+	if not _voice_lang_cache.has(k):
+		var prefix := "%s/voice/%s/" % [game, code]
+		var any := false
+		for key: String in _index:
+			if key.begins_with(prefix):
+				any = true
+				break
+		_voice_lang_cache[k] = any
+	return _voice_lang_cache[k]
 
 
 func _lookup(rel: String) -> String:
@@ -349,6 +472,15 @@ func _card_pack_build_stamp() -> String:
 
 func _find_existing_mirrored_pack(source: String, targets: Array[String]) -> String:
 	var build_stamp := _card_pack_build_stamp()
+	# Tamano del pack empaquetado: un espejo con el sello correcto pero truncado tiene el mismo
+	# sello y menos bytes, y hasta ahora eso pasaba la comprobacion (se comparaba contra el tamano
+	# cacheado, no contra el del zip). Se paga abrir el asset una vez por arranque para que un
+	# espejo a medias se rehaga solo en vez de servir caras que no estan.
+	var source_size := 0
+	var source_probe := FileAccess.open(source, FileAccess.READ)
+	if source_probe != null:
+		source_size = source_probe.get_length()
+		source_probe.close()
 	# Fast path: check cached metadata first so Android never reopens the 16 MB APK asset on repeat launches.
 	for target: String in targets:
 		if not FileAccess.file_exists(target):
@@ -358,10 +490,12 @@ func _find_existing_mirrored_pack(source: String, targets: Array[String]) -> Str
 			var cached_size := int(meta.get_value("pack", "size", 0))
 			var existing := FileAccess.open(target, FileAccess.READ)
 			if existing != null:
-				var ok := cached_size > 0 and existing.get_length() == cached_size
+				var length := existing.get_length()
 				existing.close()
+				var ok := cached_size > 0 and length == cached_size and (source_size <= 0 or length == source_size)
 				if ok:
 					return target
+				print("CARD PACK mirror %s is %d bytes and the bundled pack is %d: re-mirroring" % [target, length, source_size])
 	var input := FileAccess.open(source, FileAccess.READ)
 	if input == null:
 		return ""
@@ -926,7 +1060,25 @@ func original_card_back_texture(mini := false) -> Texture2D:
 	return _textures[path]
 
 
+## Diagnostico: >=0 fuerza el presupuesto por fotograma del cargador diferido
+## (max_per_frame). -1 deja el presupuesto de siempre. Lo usa la sonda
+## res://tests/zz_face_hold.gd para dejar la carga a medias a proposito.
+var card_defer_budget_override := -1
+
+
+## Verdadero cuando la ultima llamada a texture_card_deferred devolvio null solo
+## porque la carga esta pendiente (presupuesto del fotograma gastado). El que llama
+## distingue asi "todavia no" de "no hay arte", y puede seguir dibujando la cara
+## anterior en vez del marco vacio.
+var _card_defer_pending := false
+
+
+func card_defer_pending() -> bool:
+	return _card_defer_pending
+
+
 func texture_card_deferred(rel_path: String, fallback_rel_path: String, max_per_frame := 8, budget_usec := 7000) -> Texture2D:
+	_card_defer_pending = false
 	var custom_back := _override_card_back_texture(rel_path)
 	if custom_back != null:
 		return custom_back
@@ -935,6 +1087,8 @@ func texture_card_deferred(rel_path: String, fallback_rel_path: String, max_per_
 	if OS.has_feature("mobile"):
 		max_per_frame = mini(max_per_frame, 4)
 		budget_usec = mini(budget_usec, 4500)
+	if card_defer_budget_override >= 0:
+		max_per_frame = card_defer_budget_override
 	var pack_info := _card_pack_lookup(rel_path)
 	if _card_pack_mirroring:
 		return texture(fallback_rel_path) if fallback_rel_path != "" else null
@@ -960,6 +1114,8 @@ func texture_card_deferred(rel_path: String, fallback_rel_path: String, max_per_
 		_card_budget_loaded = 0
 		_card_budget_start_usec = Time.get_ticks_usec()
 	if _card_budget_loaded >= max_per_frame or (_card_budget_loaded > 0 and (Time.get_ticks_usec() - _card_budget_start_usec) >= budget_usec):
+		if fallback_rel_path == "":
+			_card_defer_pending = true
 		return texture(fallback_rel_path) if fallback_rel_path != "" else null
 	_card_budget_loaded += 1
 	if not pack_info.is_empty():
@@ -1002,6 +1158,14 @@ func texture(rel_path: String) -> Texture2D:
 			image.fix_alpha_edges()
 		_textures[path] = ImageTexture.create_from_image(image)
 	return _textures[path]
+
+
+## Size of the frame, or Vector2.ZERO when the frame is absent. Measure-only call sites use this
+## instead of texture(...).get_size(): a missing frame then means "skip the element", never a
+## method call on null.
+func texture_size(rel_path: String) -> Vector2:
+	var tex := texture(rel_path)
+	return Vector2.ZERO if tex == null else tex.get_size()
 
 
 func layout(rel_txt_path: String) -> Layout:

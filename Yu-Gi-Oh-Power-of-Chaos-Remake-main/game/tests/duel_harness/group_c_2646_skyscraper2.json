@@ -1,0 +1,63 @@
+{
+ "scenarios": [
+  {
+   "name": "C-2646 Skyscraper 2 - Hero City activated: an Elemental HERO destroyed by battle in the GY is Special Summoned back",
+   "hand": [
+    [
+     2646
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "bd_gy": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2555": false
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "ALREADY-WORKING C-2646: the same GY without the battle-destruction mark - the activation is refused, nothing comes back",
+   "hand": [
+    [
+     2646
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:2555": true
+   }
+  }
+ ]
+}

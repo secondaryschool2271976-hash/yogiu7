@@ -1,0 +1,55 @@
+{
+ "note": "Index ceiling cell, Joey engine. Needs a pack that carries index 3000 (see README.md in this folder). core_hand_action is Core-only by construction (duel_harness.gd:5514 calls f570450, which the Joey engine does not implement), so the Joey half summons through joey_hand_action: f59df40 with kind 10 = Normal Summon, the handler the UI calls after the menu pick.",
+ "scenarios": [
+  {
+   "name": "CEILING 3000 joey normal summon -> board ATK 1800",
+   "note": "Card 3999 sits at index 3000. If the Joey path truncated the card reference the board would hold another index, so p0.field.0 is asserted before the stats.",
+   "hand": [
+    [
+     3999
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3999,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 1,
+    "steps": true
+   },
+   "expect": {
+    "p0.field.0": 3999,
+    "p0.atk.0": 1800,
+    "p0.def.0": 1200,
+    "p0.level.0": 4
+   }
+  },
+  {
+   "name": "CEILING 3000 joey control: the card left the hand and is itself",
+   "note": "Control on the same board: the card left the hand, landed in monster zone 0, and the id read back is the row's own.",
+   "hand": [
+    [
+     3999
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3999,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 1,
+    "steps": true
+   },
+   "expect": {
+    "p0.field.0": 3999,
+    "p0.hand.has:3999": false
+   }
+  }
+ ]
+}

@@ -25,6 +25,8 @@ const SWITCH_FRAMES := [0, 36, 64, 88, 108]
 const MAX_NAME := 20
 ## 5bdb40: pasos de la sincronia en los bits 0-2 de a58260.
 enum Sync { SEND_DECK, WAIT_DECK, SEED, DONE }
+## El tema del dialogo trae la fuente de la app: la de por defecto no tiene glifos arabes.
+const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 
 var game := "joey"
 var auto_online := false
@@ -40,6 +42,8 @@ var _leaving := ""       # +0xd8: escena siguiente
 var _sync := Sync.SEND_DECK
 var _sync_flags := 0     # a58260: 8 mazo recibido, 0x10 semilla recibida
 var _sync_error := false # a577fa & 0x20
+## El dike online no se puede jugar: hay un aviso en pantalla y la sala no sigue (ni manda el dike).
+var _deck_refused := false
 var _local_deck := {}
 var _rival_deck := {}
 var _seed := -1
@@ -232,7 +236,18 @@ func _input(event: InputEvent) -> void:
 		_name.release_focus()
 
 
+## Joey room password gate (OnlineRoomGate): while its prompt is open the state machine waits and drops input.
+var _gate_pending := false
+var _gate_cleared := false
+
+
 func _process(delta: float) -> void:
+	if _gate_pending:
+		_clicked = false
+		_cancel = false
+		_keys.clear()
+		queue_redraw()
+		return
 	if has_online_modal():
 		if not _minimal_online_ui and _name.has_focus():
 			_name.release_focus()
@@ -373,6 +388,18 @@ func _step() -> void:
 				_t = 0
 				_dir = 0
 		5:
+			if _choice == 1 and not _gate_cleared:
+				# Hosting a Joey room asks for the password first. Wrong/empty/cancel: back to Host / Guest.
+				_gate_pending = true
+				OnlineRoomGate.ask(self, game, func(ok: bool, _message: String) -> void:
+					_gate_pending = false
+					if ok:
+						_gate_cleared = true
+					else:
+						_reverse())
+				if not _gate_cleared:
+					return
+			_gate_cleared = false
 			var err := Lan.browse(_name.text, game) if _choice == 0 else Lan.host(_name.text, game)
 			if err == OK:
 				_state = 6 if _choice == 0 else 7
@@ -418,13 +445,24 @@ func _list_step(_mx: int, _my: int) -> void:
 		_sound("cursor")
 	if _row >= 0 and _decide():
 		var target: Dictionary = Lan.sessions[_row]
-		if Lan.join(str(target["address"]), int(target["port"])) == OK:
-			_state = 7
-			_t = 0
-			_sound("decide")
+		# Joining a Joey room asks for the password first. Wrong/empty/cancel: stay on the list, no join.
+		_gate_pending = true
+		OnlineRoomGate.ask(self, game, func(ok: bool, _message: String) -> void:
+			_gate_pending = false
+			if ok:
+				_join_session(target), true)
+
+
+func _join_session(target: Dictionary) -> void:
+	if Lan.join(str(target["address"]), int(target["port"])) == OK:
+		_state = 7
+		_t = 0
+		_sound("decide")
 
 
 func _wait_step() -> void:
+	if _deck_refused:
+		return
 	match _t:
 		0:
 			# 5bdb20: sincronia a cero.
@@ -457,6 +495,17 @@ func _wait_step() -> void:
 		2:
 			# 44bee0(3, 0): modo de duelo LAN; los nombres quedan en Lan (5f3264/5f3274).
 			Game.duel_mode = 3
+			if Lan.is_online():
+				# El dike online se comprueba ANTES de mandarlo: el paquete viaja como indices de la tabla
+				# de cartas (ver _deck_packet), asi que un dike invalido no se puede arreglar despues.
+				# La siembra de una sola vez ocurre aqui tambien: quien nunca abrio el editor entra con una
+				# copia de su dike de la edicion, que es de donde arranca y luego se separa.
+				SaveData.seed_online_deck_from(game)
+				var gate: Dictionary = OnlineDeckGate.check(SaveData.online_deck(), _cards)
+				if not bool(gate.get("ok", false)):
+					_deck_refused = true
+					_refuse_online_deck(gate)
+					return
 			_local_deck = _deck_to_send()
 			_t = 3
 		3:
@@ -537,8 +586,14 @@ func _sync_receive() -> bool:
 	return true
 
 
-## Mazo propio: el activo si es valido (como normal_duel), si no el inicial del juego.
+## Mazo propio del duelo. Online es SIEMPRE el dike online (SaveData.online_deck()), nunca el activo
+## de la edicion; el duelo LAN de siempre usa el activo si es valido (como normal_duel) y si no el
+## inicial del juego.
 func _deck_to_send() -> Dictionary:
+	if Lan.is_online():
+		var online: Dictionary = SaveData.online_deck()
+		return {"main": PackedInt32Array(online.get("main", [])),
+				"fusion": PackedInt32Array(online.get("fusion", []))}
 	var active: Dictionary = SaveData.data.get("decks", {}).get(game, {})
 	if active.get("main", []).size() >= 40 and active.get("main", []).size() <= 80:
 		return {"main": PackedInt32Array(active.get("main", [])), "fusion": PackedInt32Array(active.get("fusion", []))}
@@ -578,6 +633,100 @@ func _deck_from_packet(packet: PackedByteArray) -> Dictionary:
 		if 4 + (n + i) * 2 + 1 < packet.size():
 			fusion.append(_cards.id_of(packet.decode_u16(4 + (n + i) * 2) & 0xfff))
 	return {"main": main, "side": PackedInt32Array(), "fusion": fusion}
+
+
+## Aviso de dike online invalido, con las dos salidas: arreglarlo o volver. La sala se cierra: el rival
+## ve caer la sesion y vuelve al menu, que es mejor que entrar a una partida con otro dike.
+func _refuse_online_deck(gate: Dictionary) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 200
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = DialogTheme.theme()
+	layer.add_child(root)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.72)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = DialogTheme.SURFACE
+	panel_style.border_color = DialogTheme.GOLD
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(10)
+	panel_style.set_content_margin_all(22)
+	panel.add_theme_stylebox_override("panel", panel_style)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	panel.add_child(box)
+	var label := Label.new()
+	label.text = _online_deck_refusal_text(gate)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(500, 0)
+	label.add_theme_font_size_override("font_size", 17)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(label)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var edit := Button.new()
+	edit.text = _online_deck_button_text("edit")
+	edit.custom_minimum_size = Vector2(210, 38)
+	edit.pressed.connect(func() -> void:
+		Lan.close()
+		Game.duel_mode = 0
+		Game.open_online_deck_editor(game))
+	row.add_child(edit)
+	var back := Button.new()
+	back.text = _online_deck_button_text("back")
+	back.custom_minimum_size = Vector2(120, 38)
+	back.pressed.connect(func() -> void:
+		finished.emit(""))
+	row.add_child(back)
+
+
+func _online_deck_refusal_text(gate: Dictionary) -> String:
+	var reason := str(gate.get("reason", ""))
+	var main_count := int(gate.get("main", 0))
+	var ids_raw: Variant = gate.get("ids", [])
+	var list := DeckCode.describe(ids_raw if ids_raw is Array else [])
+	if Assets.lang == "a":
+		match reason:
+			"empty": return "لا يوجد ديك أونلاين بعد. اعمل ديك أونلاين (من 40 إلى 80 ورقة) وبعدين جرّب تاني."
+			"size": return "ديك الأونلاين لازم يكون من 40 إلى 80 ورقة في الديك الأساسي، وعندك %d. افتح ديك الأونلاين وعدّله." % main_count
+			"fusion": return "ديك الأونلاين فيه ديك دمج أكبر من 15 ورقة. افتح ديك الأونلاين وقلّله."
+			"unresolved": return "ديك الأونلاين فيه بطاقات نسختك ما تعرفهاش: %s. شيلها من ديك الأونلاين." % list
+			_: return "ديك الأونلاين مش صالح لبدء مبارزة أونلاين."
+	if Assets.lang == "s":
+		match reason:
+			"empty": return "Todavia no hay mazo online. Arma uno (de 40 a 80 cartas) y vuelve a intentarlo."
+			"size": return "El mazo online necesita entre 40 y 80 cartas en el principal, y tiene %d. Abre el mazo online y ajustalo." % main_count
+			"fusion": return "El mazo online lleva mas de 15 cartas de fusion. Abre el mazo online y reduce la fusion."
+			"unresolved": return "El mazo online tiene cartas que esta version no reconoce: %s. Quitalas del mazo online." % list
+			_: return "El mazo online no sirve para empezar un duelo online."
+	match reason:
+		"empty": return "There is no online deck yet. Build one (40 to 80 cards) and try again."
+		"size": return "Your online deck needs 40 to 80 cards in the main deck, and it has %d. Open the online deck and fix it." % main_count
+		"fusion": return "Your online deck has more than 15 fusion cards. Open the online deck and trim the fusion deck."
+		"unresolved": return "Your online deck names cards this version cannot read: %s. Remove them from the online deck." % list
+		_: return "Your online deck can't start an online duel."
+
+
+func _online_deck_button_text(which: String) -> String:
+	if Assets.lang == "a":
+		return "افتح ديك الأونلاين" if which == "edit" else "رجوع"
+	if Assets.lang == "s":
+		return "Abrir mazo online" if which == "edit" else "Volver"
+	return "Open online deck" if which == "edit" else "Back"
 
 
 func _leave(next: String, sound: String) -> void:

@@ -1,0 +1,153 @@
+{
+ "scenarios": [
+  {
+   "name": "flip 39 Dragon Piper: dragons to attack, non-dragon stays, Capture Jar destroyed",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 39,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.atkpos.1": true,
+    "p0.atkpos.0": true,
+    "p0.atkpos.1": false,
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "CONTROL 39: expects the non-Dragon to flip too (must fail)",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 39,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.atkpos.1": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "CONTROL 39: expects Capture Jar to survive (must fail)",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 39,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.field.5": 328
+   },
+   "expect_fail": true
+  }
+ ]
+}

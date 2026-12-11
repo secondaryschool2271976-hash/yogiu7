@@ -1,0 +1,104 @@
+{
+ "scenarios": [
+  {
+   "name": "3061 Meanae: battle damage, the Deck bullet adds a Dark Scorpion",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3061,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     1
+    ],
+    "steps": 3
+   },
+   "expect": {
+    "p0.hand.has:3061": true
+   }
+  },
+  {
+   "name": "3061 Meanae: decline the Deck bullet, the Graveyard bullet adds the GY copy",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3049
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3061,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     0,
+     1
+    ],
+    "steps": 3
+   },
+   "expect": {
+    "p0.hand.has:3049": true
+   }
+  },
+  {
+   "name": "control: declining the question adds nothing",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3061,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     0
+    ],
+    "steps": 3
+   },
+   "expect": {
+    "p0.hand.has:3061": false
+   }
+  }
+ ]
+}

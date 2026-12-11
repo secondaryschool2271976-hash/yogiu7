@@ -2,6 +2,7 @@ extends Node
 ## Optional, reviewed Spanish card text from community sources. Original data stays intact.
 signal changed
 
+const _EnglishBoss := preload("res://translations/english_boss.gd")
 const CATALOG_PATH := "res://translations/spanish-card-catalog.json"
 const ARABIC_PACK_PATH := "res://translations/arabic-cards.json"
 const SOURCE := "https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=%s&request_locale=%s"
@@ -57,6 +58,9 @@ func _load_spanish_catalog_and_cache() -> void:
 	if catalog is Dictionary and catalog.get("format") == 1 and catalog.get("locale") == "spa" and catalog.get("cards") is Dictionary:
 		_catalog = catalog.cards
 		_bulk_source = str(catalog.get("bulk_source", ""))
+	elif catalog != null:
+		# Present but the wrong shape: say which part failed, because a list-shaped "cards" drops the whole file.
+		push_warning("card_translations: %s ignored - expected format=1 locale=spa cards=<Dictionary>, got format=%s locale=%s cards=%s" % [CATALOG_PATH, str(catalog.get("format", "<missing>")), str(catalog.get("locale", "<missing>")), type_string(typeof(catalog.get("cards", null)))])
 	total = _catalog.size()
 	if FileAccess.file_exists(cache_path()):
 		var pack: Variant = _read_json(cache_path())
@@ -65,6 +69,8 @@ func _load_spanish_catalog_and_cache() -> void:
 				var entry: Variant = pack.cards[id]
 				if entry is Dictionary and _valid_entry(id, entry):
 					_cards[id] = entry.duplicate(true)
+		elif pack != null:
+			push_warning("card_translations: Spanish cache %s ignored - expected format=1 locale=spa cards=<Dictionary>" % cache_path())
 
 
 func _exit_tree() -> void:
@@ -77,6 +83,9 @@ func _read_json(path: String) -> Variant:
 		return null
 	var parser := JSON.new()
 	if parser.parse(FileAccess.get_file_as_string(path)) != OK:
+		# A catalog that exists but does not parse used to be dropped in silence: the game then showed the
+		# card's own wording and nothing said why. Name the file and the parser's line.
+		push_warning("card_translations: %s exists but is not valid JSON (line %d: %s) - ignored" % [path, parser.get_error_line(), parser.get_error_message()])
 		return null
 	return parser.data
 
@@ -153,13 +162,12 @@ func _arabic_cache_path() -> String:
 
 
 func _arabic_cache_key() -> String:
-	var size := 0
+	# Keyed on the pack's CONTENT, not its size: a size key let any edit that happened to keep the byte count
+	# invisible, and the cached copy kept answering with the old text after a restart.
+	var digest := ""
 	if FileAccess.file_exists(ARABIC_PACK_PATH):
-		var f := FileAccess.open(ARABIC_PACK_PATH, FileAccess.READ)
-		if f != null:
-			size = f.get_length()
-			f.close()
-	return "%s|%d" % [str(ProjectSettings.get_setting("application/config/version", "")), size]
+		digest = FileAccess.get_md5(ARABIC_PACK_PATH)
+	return "%s|%s" % [str(ProjectSettings.get_setting("application/config/version", "")), digest]
 
 
 func _load_arabic_pack() -> void:
@@ -181,9 +189,13 @@ func _load_arabic_pack() -> void:
 					return
 	var arabic_pack: Variant = _read_json(ARABIC_PACK_PATH)
 	if not (arabic_pack is Dictionary):
+		if arabic_pack != null:
+			push_warning("card_translations: %s ignored - top level is %s, expected a Dictionary" % [ARABIC_PACK_PATH, type_string(typeof(arabic_pack))])
 		return
 	var raw_cards: Variant = arabic_pack.get("cards", null)
 	if not (raw_cards is Dictionary):
+		# A list-shaped "cards" drops every Arabic row at once. Say so instead of falling back in silence.
+		push_warning("card_translations: %s ignored - cards is %s, expected a Dictionary keyed by internal id" % [ARABIC_PACK_PATH, type_string(typeof(raw_cards))])
 		return
 	_arabic_cards = raw_cards
 	for key_item: Variant in _arabic_cards.keys():
@@ -223,7 +235,11 @@ func _find_arabic_entry(card: Dictionary, id: String) -> Dictionary:
 	if _arabic_cards.has(id) and _arabic_cards[id] is Dictionary:
 		return _arabic_cards[id]
 	var pwd: String = str(card.get("password", "")).strip_edges()
-	if pwd != "":
+	# ffffffff is the card table's "no password" sentinel, shared by 67 cards, so the password map holds only
+	# one entry for that key and every card that missed its own entry read that one card's text (the God cards
+	# showed Ojama Token's description). The sentinel is the absence of a password, so it never resolves by
+	# password; those cards fall through to the English-name map and stay English when nothing names them.
+	if pwd != "" and pwd != "ffffffff":
 		if _arabic_by_password.has(pwd):
 			return _arabic_by_password[pwd]
 		var padded: String = pwd.lpad(8, "0")
@@ -237,14 +253,50 @@ func _find_arabic_entry(card: Dictionary, id: String) -> Dictionary:
 	return {}
 
 
+## Passcode -> Arabic entry, with the pack's key space resolved HERE instead of at the call site.
+## The pack is keyed by INTERNAL_ID (see the warning in _load_arabic_pack), so a search by passcode over
+## _arabic_cards' keys answers a DIFFERENT card or nothing at all. reward_modals.gd searched it that way
+## directly; the map that owns the passcode space is _arabic_by_password, so lookups come through here.
+func by_passcode(passcode: String) -> Dictionary:
+	if _arabic_cards.is_empty():
+		_load_arabic_pack()
+	var p := passcode.strip_edges()
+	if p == "" or p == "ffffffff":
+		return {}
+	if _arabic_by_password.has(p):
+		return _arabic_by_password[p]
+	var padded := p.lpad(8, "0")
+	if _arabic_by_password.has(padded):
+		return _arabic_by_password[padded]
+	return {}
+
+
+## The Arabic entries, for callers that must scan names instead of resolving one key. Read-only by
+## convention: this is the live pack dictionary.
+func entries() -> Dictionary:
+	if _arabic_cards.is_empty():
+		_load_arabic_pack()
+	return _arabic_cards
+
+
 func text(card: Dictionary, field: String, language: String) -> String:
 	if field not in ["names", "descriptions"] or card.is_empty():
 		return ""
 	var id := str(int(card.get("internal_id", -1)))
+	if language == "eng":
+		return _EnglishBoss.card_name(int(id)) if field == "names" else ""
 	if language == "ara":
 		var ar_entry: Dictionary = _find_arabic_entry(card, id)
 		if not ar_entry.is_empty():
 			return str(ar_entry.get("name" if field == "names" else "description", ""))
+		# The row's own Arabic is a real source, and it was the one source never consulted. 186 of the
+		# 891 custom rows in assets/cards/extra_cards.json carry a non-empty names.ara and
+		# descriptions.ara and have no entry in translations/arabic-cards.json, so they fell through to
+		# English with their Arabic sitting in the row itself (measured on tmp-1.4.8-test 8c96dedc).
+		# LAST in the chain, so the pack still wins wherever it has an entry.
+		var own: Variant = card.get(field, {})
+		if own is Dictionary:
+			return str((own as Dictionary).get("ara", "")).strip_edges()
 		return ""
 	if not LauncherSettings.improved_card_texts or language != "spa":
 		return ""

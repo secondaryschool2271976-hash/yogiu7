@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3148 CLAIM: Phoenix Enforcer 3148 survives a battle destruction - the by-battle destroy is refused and the zone still holds it",
+   "note": "Board: p0 zone 0 = 3148 only. The act runs the continuous pass (which stamps indest_battle from CustomDuelOps.phoenix_enforcer_protected) and then calls CustomDuelOps.destroy_zone(p0,z0,by_battle=true), the same destroy route a battle death takes. Reading: field.0 still 3148, grave has no 3148, zflag indest_battle true. Control in this file: the same act on the same board with 2555 Avian, which the same call does destroy. STATIC CLAIM: the protected card does not change, so the cell declares allow_static_expect; the counterfactual is the CONTROL cell in this file, where the same destroy call on Avian 2555 does send it to the Graveyard.",
+   "field": [
+    [
+     {
+      "card": 3148,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "card": 3148,
+    "z": 0,
+    "tp": 0,
+    "tz": 0,
+    "by_battle": true,
+    "loc": "field",
+    "src": "battle"
+   },
+   "expect": {
+    "p0.field.0": 3148,
+    "p0.grave.has:3148": false,
+    "p0.zflag.0.indest_battle": true
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3148 CONTROL: the same by-battle destroy on Avian 2555 does destroy it, so the refusal above is the card and not the act",
+   "note": "One card changed from the claim cell: 3148 -> 2555. Same act, same board shape, same destroy call.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "card": 2555,
+    "z": 0,
+    "tp": 0,
+    "tz": 0,
+    "by_battle": true,
+    "loc": "field",
+    "src": "battle"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2555": true,
+    "p0.zflag.0.indest_battle": false
+   }
+  }
+ ]
+}

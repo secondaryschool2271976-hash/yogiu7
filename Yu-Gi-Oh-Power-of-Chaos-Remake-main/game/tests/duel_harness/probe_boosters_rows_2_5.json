@@ -1,0 +1,294 @@
+{
+ "_note": "CLOSES THE SIX-ROW ATTRIBUTE CLASS, rows 2-5. 491 (row 0) and 627 (row 1) already carry the same mutant form in probe_spotcheck_491_hoshiningen.json and probe_627_witchs_apprentice.json. The six rows at 0x59e3e8, read from yugi_image.bin at file offset addr-0x59a000: row0 491 [LIGHT +500, DARK -400], row1 627 [DARK +500, LIGHT -400], row2 523 [WATER +500, FIRE -400], row3 597 [FIRE +500, WATER -400], row4 526 [EARTH +500, WIND -400], row5 608 [WIND +500, EARTH -400]. Each probe is licensed by its own mutant twin, the same discipline that licensed 627: break the route and the board must revert to the printed base.",
+ "scenarios": [
+  {
+   "name": "MUTANT for 523: row 2 of the 0x59e3e8 table zeroed at 0x59e408, so the same board must read the base",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e408] u16 <- 0, the card-id word of row 2 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891080,
+      2,
+      0
+     ]
+    ],
+    "note": "row 2 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 523,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT for 597: row 3 of the 0x59e3e8 table zeroed at 0x59e418, so the same board must read the base",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e418] u16 <- 0, the card-id word of row 3 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891096,
+      2,
+      0
+     ]
+    ],
+    "note": "row 3 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 597,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1700
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT for 526: row 4 of the 0x59e3e8 table zeroed at 0x59e428, so the same board must read the base",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e428] u16 <- 0, the card-id word of row 4 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891112,
+      2,
+      0
+     ]
+    ],
+    "note": "row 4 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 526,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT for 608: row 5 of the 0x59e3e8 table zeroed at 0x59e438, so the same board must read the base",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e438] u16 <- 0, the card-id word of row 5 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891128,
+      2,
+      0
+     ]
+    ],
+    "note": "row 5 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 608,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1500
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "523 PROBE: Star Boy face-up beside a WATER monster (2556 Elemental HERO Bubbleman, printed 800) - ATK must read 800 + 500",
+   "note": "Six-row attribute table at 0x59e3e8, row 2 holds 523 (id word at 0x59e408). The engine reads the id from the row and adds the row's per-attribute modifier times the number of that card face-up on both sides (duel_port_c.gd:799-806). No source code names 523; the card is named in the table. Licensed by the MUTANT twin below, which zeroes the row's id word and must read the base.",
+   "field": [
+    [
+     {
+      "card": 523,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1300
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for 523: row 2 of the 0x59e3e8 table zeroed at 0x59e408, so the same board must read the base"
+  },
+  {
+   "name": "597 PROBE: Little Chimera face-up beside a FIRE monster (2557 Elemental HERO Burstinatrix, printed 1200) - ATK must read 1200 + 500",
+   "note": "Six-row attribute table at 0x59e3e8, row 3 holds 597 (id word at 0x59e418). The engine reads the id from the row and adds the row's per-attribute modifier times the number of that card face-up on both sides (duel_port_c.gd:799-806). No source code names 597; the card is named in the table. Licensed by the MUTANT twin below, which zeroes the row's id word and must read the base.",
+   "field": [
+    [
+     {
+      "card": 597,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1700
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for 597: row 3 of the 0x59e3e8 table zeroed at 0x59e418, so the same board must read the base"
+  },
+  {
+   "name": "526 PROBE: Milus Radiant face-up beside a EARTH monster (2558 Elemental HERO Clayman, printed 800) - ATK must read 800 + 500",
+   "note": "Six-row attribute table at 0x59e3e8, row 4 holds 526 (id word at 0x59e428). The engine reads the id from the row and adds the row's per-attribute modifier times the number of that card face-up on both sides (duel_port_c.gd:799-806). No source code names 526; the card is named in the table. Licensed by the MUTANT twin below, which zeroes the row's id word and must read the base.",
+   "field": [
+    [
+     {
+      "card": 526,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1300
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for 526: row 4 of the 0x59e3e8 table zeroed at 0x59e428, so the same board must read the base"
+  },
+  {
+   "name": "608 PROBE: Bladefly face-up beside a WIND monster (2555 Elemental HERO Avian, printed 1000) - ATK must read 1000 + 500",
+   "note": "Six-row attribute table at 0x59e3e8, row 5 holds 608 (id word at 0x59e438). The engine reads the id from the row and adds the row's per-attribute modifier times the number of that card face-up on both sides (duel_port_c.gd:799-806). No source code names 608; the card is named in the table. Licensed by the MUTANT twin below, which zeroes the row's id word and must read the base.",
+   "field": [
+    [
+     {
+      "card": 608,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1500
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for 608: row 5 of the 0x59e3e8 table zeroed at 0x59e438, so the same board must read the base"
+  },
+  {
+   "name": "RECORD (base, no claim): 2555 Avian alone reads its printed 1000, with no booster on the board",
+   "note": "Record-only base reading for the four probes above: the claim is made by each probe cell whose mutant twin goes red, and this cell only prints the number - never a pass, never a card finding.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "record_only": true,
+   "record_reason": "base reading with no booster on the board: the claim it supports is made by each probe cell whose mutant twin goes red, and this cell only prints the number"
+  }
+ ]
+}

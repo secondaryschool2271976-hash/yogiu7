@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "2779 Spirit's Invitation: standby: pays 500 LP",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2779,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick"
+   },
+   "expect": {
+    "p0.lp": 7000
+   }
+  },
+  {
+   "name": "2779 Spirit's Invitation: CONTROL: no upkeep paid (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2779,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick"
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2867 Bottomless Shifting Sand: standby with an empty hand: destroys itself",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2867,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick"
+   },
+   "clear_hand": 0,
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "2867 Bottomless Shifting Sand: CONTROL: survives (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2867,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick"
+   },
+   "clear_hand": 0,
+   "expect": {
+    "p0.field.5": 2867
+   },
+   "expect_fail": true
+  }
+ ]
+}

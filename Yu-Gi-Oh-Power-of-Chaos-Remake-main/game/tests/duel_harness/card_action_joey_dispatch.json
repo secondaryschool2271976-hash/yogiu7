@@ -1,0 +1,28 @@
+{
+ "scenarios": [
+  {
+   "name": "card_action on the JOEY engine: a click on a hand card is dispatched to the engine's own hand-action entry f59df40 and the card is Normal Summoned",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "card_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "frames": 5,
+    "answer": 1
+   },
+   "expect": {
+    "p1.field.0": 77
+   }
+  }
+ ]
+}

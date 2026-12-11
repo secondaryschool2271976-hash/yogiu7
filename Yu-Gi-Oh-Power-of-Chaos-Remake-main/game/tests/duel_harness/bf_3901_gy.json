@@ -1,0 +1,56 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "3901 GY RED-BEFORE: banishing it from the GY adds 1 Mischief of the Time Goddess from the Deck",
+   "grave": [
+    [
+     3901
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3910
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3901
+   },
+   "expect": {
+    "p0.banish.has:3901": true,
+    "p0.hand.has:3910": true
+   },
+   "note": "3901 Ride of the Valkyries GY clause: 'You can banish this card from your GY; add 1 \"Mischief of the Time Goddess\" from your Deck to your hand. You can only use this effect of \"Ride of the Valkyries\" once per turn.' Driven through the engine's own Graveyard activation (f53a400 action 3), which filters on GY_ACT_IDS. Red before 3901 is in that list and has a branch: the engine does not offer it."
+  },
+  {
+   "name": "3901 GY CONTROL: the same activation with no Mischief in the Deck offers nothing",
+   "grave": [
+    [
+     3901,
+     3910
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3901
+   },
+   "expect": {
+    "p0.banish.has:3901": false,
+    "p0.hand.has:3910": false
+   },
+   "absence": true,
+   "red_witness": "3901 GY RED-BEFORE in this same file: the same activation with 3910 in the Deck is the arm that must banish and add.",
+   "note": "Control: no copy to add, so the effect must not be offered. 3910 sits in the GY so the fixture declares the card its claim names; it is not in the Deck, which is the condition being tested."
+  }
+ ]
+}

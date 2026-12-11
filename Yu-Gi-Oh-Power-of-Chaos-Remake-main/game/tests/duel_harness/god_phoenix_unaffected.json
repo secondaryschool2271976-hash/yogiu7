@@ -1,0 +1,188 @@
+{
+ "scenarios": [
+  {
+   "name": "2504 Immortal Phoenix vs Dark Hole: unaffected by other cards' effects, stays on the field",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2504,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 335,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2504
+   }
+  },
+  {
+   "name": "2504 Immortal Phoenix vs Raigeki: stays on the field",
+   "hand": [
+    [
+     336
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2504,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 336,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 336,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2504
+   }
+  },
+  {
+   "name": "2504 Immortal Phoenix vs Change of Heart: control does not change",
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2504,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2504,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "live control: Gaia 37 vs Dark Hole is destroyed",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 335,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "live control: Gaia 37 vs Change of Heart changes control",
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 0
+   }
+  }
+ ],
+ "_measured_on": "Measured on lane branch fix-phoenix-unaffected (fix b524986b, test cdf5da01, base 8da65947), and on build line hero2-on-b92 2c262715 at 6:51 PM Dec 5 (executed=5 asserted=7 failed=0). Not b92 338bd201 (b92 lacks the 2504 guard). Yugi, offline. Kaiba was measured on the lane tree only. Trailer shows controls=0; the live controls run, the trailer does not count them."
+}

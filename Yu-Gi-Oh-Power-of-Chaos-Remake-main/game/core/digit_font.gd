@@ -16,7 +16,7 @@ var glyph_width := 0.0
 func _init(digits_tex: Texture2D, symbols_tex: Texture2D = null, chars := "",
 		widths_value: Variant = null, pitch := 0.0) -> void:
 	digits = digits_tex
-	glyph_width = pitch if pitch > 0.0 else detect_pitch(digits_tex)
+	glyph_width = pitch if pitch > 0.0 else (detect_pitch(digits_tex) if digits_tex != null else 0.0)
 	symbols = symbols_tex
 	symbol_chars = chars
 	if widths_value != null:
@@ -51,7 +51,7 @@ static func detect_pitch(tex: Texture2D) -> float:
 
 
 func height() -> float:
-	return digits.get_height()
+	return digits.get_height() if digits != null else 0.0
 
 
 func text_width(text: String) -> float:
@@ -63,6 +63,8 @@ func text_width(text: String) -> float:
 
 ## Dibuja con la esquina superior izquierda en `pos`.
 func draw(canvas: CanvasItem, text: String, pos: Vector2, modulate := Color.WHITE) -> void:
+	if digits == null:
+		return
 	var x := pos.x
 	for ch in text:
 		if ch.is_valid_int():

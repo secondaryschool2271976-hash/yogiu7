@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "net_loh_resolve_owner",
+   "phase": 2,
+   "hand": [
+    [
+     3506,
+     2655,
+     2656
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3501,
+     3502
+    ],
+    []
+   ],
+   "act": {
+    "kind": "net_spell",
+    "p": 0,
+    "card": 3506,
+    "loc": "hand",
+    "z": 0
+   },
+   "expect": {
+    "p0.lp": 6000,
+    "p0.grave.has:3500": true
+   }
+  },
+  {
+   "name": "net_ctd_hand_send_add_fang",
+   "phase": 2,
+   "hand": [
+    [
+     3504
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2656
+    ],
+    []
+   ],
+   "act": {
+    "kind": "net_spell",
+    "via": "chain",
+    "p": 0,
+    "card": 3504,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.grave.has:3504": true,
+    "p0.hand.has:2656": true
+   }
+  },
+  {
+   "name": "net_hsd_hand_summon",
+   "phase": 2,
+   "hand": [
+    [
+     3505
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "act": {
+    "kind": "net_spell",
+    "via": "chain",
+    "p": 0,
+    "card": 3505,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 3505,
+    "p0.grave.has:81": true
+   }
+  }
+ ]
+}

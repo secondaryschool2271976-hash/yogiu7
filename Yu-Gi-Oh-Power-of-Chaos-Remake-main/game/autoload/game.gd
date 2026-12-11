@@ -217,7 +217,12 @@ func _save_pending_changes() -> void:
 			var deck_val: Variant = _screen.get("_deck")
 			var dirty_val: Variant = _screen.get("_dirty")
 			if bool(dirty_val) and deck_val is Dictionary and _screen.has_method("_deck_valid") and bool(_screen.call("_deck_valid", deck_val)):
-				SaveData.set_deck(str(_screen.get("game")), (deck_val as Dictionary).duplicate(true))
+				if bool(_screen.get("_online")):
+					# El editor esta editando el dike online: escribirlo como activo de una edicion seria
+					# pisar el dike offline del jugador con el dike de online.
+					SaveData.set_online_deck((deck_val as Dictionary).duplicate(true))
+				else:
+					SaveData.set_deck(str(_screen.get("game")), (deck_val as Dictionary).duplicate(true))
 				_screen.set("_dirty", false)
 			if _screen.has_method("_save_settings"):
 				_screen.call("_save_settings")
@@ -290,14 +295,18 @@ func _confirm_leave_duel() -> void:
 	_leave_duel_dialog.popup_centered()
 
 
-func has_active_root_dialog() -> bool:
+## `skip_invite` ignores Online's own challenge toast. The toast lives on its own CanvasLayer above every panel, so
+## once it is visible this function answers true for it as well - and the toast's own countdown needs to ask the
+## opposite question ("is a panel or modal holding the screen besides me?"). Default false keeps every existing
+## caller answering exactly as before.
+func has_active_root_dialog(skip_invite := false) -> bool:
 	if _exit_dialog != null and is_instance_valid(_exit_dialog) and _exit_dialog.visible:
 		return true
 	if _leave_duel_dialog != null and is_instance_valid(_leave_duel_dialog) and _leave_duel_dialog.visible:
 		return true
 	if _surrender_match_dialog != null and is_instance_valid(_surrender_match_dialog) and _surrender_match_dialog.visible:
 		return true
-	if is_instance_valid(Online) and Online._global_invite_panel != null and is_instance_valid(Online._global_invite_panel) and Online._global_invite_panel.visible:
+	if not skip_invite and is_instance_valid(Online) and Online._global_invite_panel != null and is_instance_valid(Online._global_invite_panel) and Online._global_invite_panel.visible:
 		return true
 	if is_instance_valid(_screen):
 		if _screen.has_method("has_online_modal") and bool(_screen.call("has_online_modal")):
@@ -457,12 +466,13 @@ func surrender_match() -> void:
 	PointerGlide.cancel()
 	if is_instance_valid(_mobile_pointer):
 		_mobile_pointer.cancel()
-	var surrendered_stats: Dictionary = SaveData.record_result(game_id, 2)
-	if int(surrendered_stats.get("streak_last", 0)) == 1:
-		surrendered_stats["streak"] = 0
-	surrendered_stats["streak_last"] = 2
-	SaveData.data["stats"][game_id] = surrendered_stats
-	SaveData.save()
+	if recording_enabled():
+		var surrendered_stats: Dictionary = SaveData.record_result(game_id, 2)
+		if int(surrendered_stats.get("streak_last", 0)) == 1:
+			surrendered_stats["streak"] = 0
+		surrendered_stats["streak_last"] = 2
+		SaveData.data["stats"][game_id] = surrendered_stats
+		SaveData.save()
 	duel_mode = 0
 	match_duel = 1
 	match_results = [0, 0, 0]
@@ -791,6 +801,30 @@ func open_deck_editor(game: String) -> void:
 		push_error("Game.open_deck_editor: failed to load/instantiate deck_editor.gd")
 
 
+## El editor del dike online: la misma pantalla, atada al unico dike que usan los duelos online
+## (SaveData.online_deck()) en vez del activo de una edicion. `art_game` solo decide el aspecto
+## (arte, musica, topes): los dos juegos online comparten pool y limites, asi que un solo dike vale
+## para los dos.
+##
+## La primera vez que se abre, el dike online se copia del activo de esa edicion si se puede jugar,
+## y la copia se marca como hecha: arranca donde el jugador esta y despues los dos dikes se separan.
+func open_online_deck_editor(art_game := "yugi") -> void:
+	var target := art_game if art_game in GAMES else "yugi"
+	if is_instance_valid(SaveData) and not SaveData.data.is_empty():
+		SaveData.seed_online_deck_from(target)
+	current_game = target
+	var scr: Script = load("res://scenes/deck_editor/deck_editor.gd")
+	if scr != null and scr.can_instantiate():
+		goto(scr.new(target, "online"))
+	else:
+		push_error("Game.open_online_deck_editor: failed to load/instantiate deck_editor.gd")
+
+
+## Salir del editor del dike online vuelve al lanzador, que es donde vive el menu online.
+func close_online_deck_editor() -> void:
+	open_launcher()
+
+
 ## Visor de repeticiones del duelo: `what` = "demo" (Repeticion) o "tutorial".
 func open_duel_replay(game: String, what: String) -> void:
 	current_game = game
@@ -832,9 +866,30 @@ func open_joey_demo() -> void:
 ## (misma maquinaria que --scenario, ver DuelScenario). Vacio = duelo normal.
 var card_test_scenario: Dictionary = {}
 
+## A test duel (card effect test screen, --scenario, rig, harness) never writes the player's record.
+var test_duel := false
+
+
+## Command-line switches that mean a script or a rig is driving the game, not the account owner.
+const DEV_DRIVER_SWITCHES := ["scenario", "ui-replay", "ui-shots", "ui-anchor", "scene", "start",
+		"report", "shot"]
+
+
+## A duel counts only if it is a real duel of the account owner on this device.
+func recording_enabled() -> bool:
+	if test_duel or "--no-record" in OS.get_cmdline_user_args():
+		return false
+	for switch in DEV_DRIVER_SWITCHES:
+		if Paths.cmdline_value(switch) != "":
+			return false
+	return true
+
 
 ## Empieza un duelo de practica con `card_id` en la mano inicial del jugador.
 ## opts: field_p/field_o/grave_p/grave_o = [[{"card": id, "zone": z, "c": c}]], lp_p/lp_o.
+## Set when the requested game id was unknown or not installed and the engine fell back.
+var mode_rejected := false
+
 func open_card_effect_test(opts := {}) -> void:
 	var decks: Array = [null, null]
 	for p in 2:
@@ -844,32 +899,45 @@ func open_card_effect_test(opts := {}) -> void:
 					"fusion": PackedInt32Array(d.get("fusion", []))}
 	card_test_scenario = {
 		"description": "Card effect test",
-		"first": 0,
+		# Test hook: a rig needs the CPU side to move first when the cell is about a CPU action (a summon
+		# that speaks, for example). Gameplay always passes 0.
+		"first": int(opts.get("first", 0)),
 		"hands": [Array(opts.get("hand_p", [])), Array(opts.get("hand_o", []))],
 		"field": [Array(opts.get("field_p", [])), Array(opts.get("field_o", []))],
 		"grave": [Array(opts.get("grave_p", [])), Array(opts.get("grave_o", []))],
+		"top": [Array(opts.get("top_p", [])), Array(opts.get("top_o", []))],
 		"lp": ([int(opts.get("lp_p", 8000)), int(opts.get("lp_o", 8000))] if (opts.has("lp_p") or opts.has("lp_o")) else []),
 		"fusion": [Array(opts.get("fusion_p", [])), Array(opts.get("fusion_o", []))],
 		"decks": decks,
 	}
 	DuelResume.clear()
+	test_duel = true
 	duel_mode = 0
 	match_duel = 1
 	match_results = [0, 0, 0]
 	match_outcome = 0
 	joey_demo = false
 	var opp_game: String = str(opts.get("game", "yugi"))
+	mode_rejected = opp_game not in GAMES or not Paths.has_game(opp_game)
+	if mode_rejected:
+		printerr("!! UNKNOWN/UNAVAILABLE GAME ID '%s' (known: %s); falling back to yugi - this run is NOT %s" % [opp_game, str(GAMES), opp_game])
 	if opp_game not in GAMES or not Paths.has_game(opp_game):
 		opp_game = "yugi"
 	card_test_scenario["hot_seat"] = bool(opts.get("hot_seat", false)) and opp_game in ["yugi", "kaiba"]
+	if opp_game != str(opts.get("game", "yugi")):
+		printerr("!! MODE MISMATCH: card effect test requested game=%s but loaded %s (unknown id or game not installed)" % [str(opts.get("game", "yugi")), opp_game])
+	if bool(opts.get("hot_seat", false)) and not card_test_scenario["hot_seat"]:
+		printerr("!! MODE MISMATCH: hot_seat requested but silently off for %s" % opp_game)
 	rival_deck = choose_rival_deck(opp_game)
 	current_game = opp_game
+	print("== MODE_LOADED game=%s rival_deck=%s hot_seat=%s" % [opp_game, rival_deck, str(card_test_scenario["hot_seat"])])
 	# El escenario de prueba solo lo entiende normal_duel (tambien para Joey).
 	goto(load("res://scenes/duel/normal_duel.gd").new(opp_game, 0))
 
 
 func open_normal_duel(game: String, start_options := -1) -> void:
 	current_game = game
+	test_duel = false
 	if game == "joey":
 		goto(load("res://scenes/duel/joey_native_normal.gd").new(start_options))
 	else:
@@ -1036,12 +1104,47 @@ func after_swap(game: String) -> void:
 ## (DAT_00a11215: 1 gana el jugador, 2 la CPU; DAT_00a11216: duelos seguidos). Sin sufijo
 ## especial, uno de 01..04 al azar. Los azares son el MT de interfaz (0x531140 / 0x401ba0).
 func choose_rival_deck(game: String) -> String:
+	# A deck the player picked in his own setup is played as picked. That pick used to sit below
+	# both ladders, and a ladder group is always unbeaten, so the control could never do anything:
+	# a picker that silently ignores you is worse than no picker. Such a duel does not credit the
+	# ladder, because apply_result only credits the deck of the current group.
+	# A difficulty tier is a sidestep, not a shortcut: it plays that tier preset and leaves the
+	# ladder exactly where it is (apply_result only credits the deck of the current group, so a
+	# tier duel credits nothing). It is asked first because it is an override: picked on the match
+	# screen for this duel, it outranks a deck chosen earlier in the setup screen.
+	if not joey_demo and duel_mode in [0, 1] and is_instance_valid(LauncherSettings):
+		var tier := LauncherSettings.get_offline_tier(game)
+		if tier in ["easy", "normal", "hard", "expert"]:
+			var tiered := RivalDeckChoice.pick_by_difficulty(game, tier, func(): return UiRandom.draw())
+			if tiered != "":
+				return tiered
+	var manual_deck := ""
 	if not joey_demo and is_instance_valid(LauncherSettings):
-		var chosen_deck := LauncherSettings.get_offline_rival_deck(game)
-		if chosen_deck != "" and (RivalDeckChoice.is_my_deck(chosen_deck) or Assets.exists(chosen_deck)):
-			return chosen_deck
+		var chosen := str(LauncherSettings.get_offline_rival_deck(game)).strip_edges()
+		if chosen != "" and not RivalDeckChoice.is_new_deck_random(chosen) \
+				and (RivalDeckChoice.is_my_deck(chosen) or Assets.exists(chosen)):
+			manual_deck = chosen
+	if manual_deck != "":
+		return manual_deck
+	# Nivel por grupos: en Yugi y Kaiba el rival de un duelo offline es el mazo del primer
+	# grupo sin ganar del nivel actual. La estructura del nivel manda sobre la eleccion manual
+	# del lanzador: si no, el jugador gana y el contador no se mueve.
+	if not joey_demo and duel_mode in [0, 1] and NewLadder.is_active(game):
+		var fresh_group := NewLadder.next_group(game)
+		if not fresh_group.is_empty():
+			return str(fresh_group["path"])
+	# Joey offline too: his eight authentic decks are the original ladder's, so the duel must read
+	# them like Yugi's and Kaiba's. (He left ONLINE, not offline; his own level rule still decides
+	# which of the eight he plays.)
+	if not joey_demo and game in ["yugi", "kaiba", "joey"] and duel_mode in [0, 1]:
+		var group := DuelLevel.next_group(game)
+		if not group.is_empty():
+			return str(group["deck"])
+	if not joey_demo and is_instance_valid(LauncherSettings):
+		# Only an old save can still carry a flat tier (easy/normal/hard/expert); the three
+		# progressions are answered by the two ladder branches above.
 		var diff := LauncherSettings.get_offline_difficulty(game)
-		if diff != "auto":
+		if diff in ["easy", "normal", "hard", "expert"]:
 			var picked := RivalDeckChoice.pick_by_difficulty(game, diff, func(): return UiRandom.draw())
 			if picked != "":
 				return picked
@@ -1141,6 +1244,24 @@ func open_card_list(game: String) -> void:
 		goto(scr.new(target_game))
 	else:
 		push_error("Game.open_card_list: failed to load/instantiate card_list.gd")
+
+
+## Pantalla aparte: la misma lista, pero con el arte de todas las cartas y marco en las poseidas.
+func open_card_list_all(game: String) -> void:
+	var target_game := game if game in GAMES and Paths.has_game(game) else ""
+	if target_game == "":
+		for g: String in ["joey", "kaiba", "yugi"]:
+			if Paths.has_game(g):
+				target_game = g
+				break
+	if target_game == "":
+		target_game = game if game in GAMES else "yugi"
+	current_game = target_game
+	var scr: Script = load("res://scenes/card_list/card_list_all.gd")
+	if scr != null and scr.can_instantiate():
+		goto(scr.new(target_game))
+	else:
+		push_error("Game.open_card_list_all: failed to load/instantiate card_list_all.gd")
 
 
 ## Reconoce también las subclases sin cargar todo el duelo al arrancar.

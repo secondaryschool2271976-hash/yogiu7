@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "3703 Heroic Challenger - Knuckle Sword: Special Summoned from the hand while you control a Level 4 Heroic",
+   "note": "'If you control a \"Heroic\" monster, except a Level 1 monster: You can Special Summon this card from your hand.' 3638 Heroic Challenger - Double Lance is the Heroic monster controlled, Level 4, so the condition holds and the summon must be allowed and land in the first free zone. Clause 2 (Level swap, then only Xyz may attack) is NOT implemented and is a named gap in the handler. DISPLAY MODE: xvfb (X11), no prompt expected.",
+   "field": [
+    [
+     {
+      "card": 3638,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3703
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3703,
+    "loc": "hand",
+    "kind": "special_summon",
+    "answers": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3638,
+    "p0.field.1": 3703
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 3703: only a Level 1 Heroic is controlled, so the hand Special Summon is refused",
+   "note": "The except clause is the point of the card: a Level 1 \"Heroic\" monster you control does NOT open the gate, and Knuckle Sword is itself Level 1, so a second copy on the field must not be a legal reason to summon. Same board as the positive cell with the Heroic swapped for a Level 1 copy. expect_can false, and the hand copy must stay in the hand. DISPLAY MODE: xvfb (X11).",
+   "field": [
+    [
+     {
+      "card": 3703,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3703
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3703,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3703,
+    "p0.field.1": 0,
+    "p0.hand.count": 6
+   }
+  }
+ ]
+}

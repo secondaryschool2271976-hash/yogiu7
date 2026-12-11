@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "3211 Magma Neos: +400 ATK for each card on the field - two cards on the field, one destroyed by an effect, so the ATK must fall 3800 -> 3400",
+   "field": [
+    [
+     {
+      "card": 3211,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 1,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.atk.0": 3400,
+    "p0.grave.has:2555": true
+   },
+   "note": "Printed 3000 with two cards on the field reads 3800; the act removes one card from the field, so the printed clause promises 3400. The same act-and-reader shape is GREEN on 3216 in hero_lane3545_atk.json, so a RED here is the clause and not the shape."
+  },
+  {
+   "name": "3211 CONTROL: the same board with 3221 Storm Neos (printed 3000, no per-card clause) in the zone - the same act must leave the ATK at 3000",
+   "field": [
+    [
+     {
+      "card": 3221,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 1,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.atk.0": 3000,
+    "p0.grave.has:2555": true
+   },
+   "allow_static_expect": true,
+   "note": "The shape control for the cell above: same act, same reader, a card whose printed text carries no per-card-on-field ATK clause. The destroy landing is asserted by grave.has:2555, so the cell is not a no-op; the ATK staying at 3000 is the claim."
+  }
+ ]
+}

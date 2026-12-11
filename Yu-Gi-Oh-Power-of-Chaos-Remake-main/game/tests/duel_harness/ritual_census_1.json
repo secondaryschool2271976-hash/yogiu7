@@ -1,0 +1,24 @@
+{
+ "_note": "A census, not a cell: reads the engine's own ritual class word and the native ritual table and prints them. It asserts nothing. No \"expect\" key: an empty one declared a claim the census never checks, which the harness rightly charged as NO EXPECTATION REGISTERED. A census that asserts nothing must not declare an expect at all.",
+ "scenarios": [
+  {
+   "name": "ritual census: the engine's ritual class word and the native ritual table",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "ritual_census",
+    "max": 2046,
+    "probe_spell": 3611
+   },
+   "record_only": true,
+   "record_reason": "a census of the engine's ritual class word and ritual table: it reads and prints, it asserts nothing"
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "2812 PICKID row0: Swarm of Scarabs Flip Summon, p1 has 37 (z0) and 2000 (z1); pick_ids names 37, so 37 dies",
+   "field": [
+    [{"card": 2812, "zone": 0, "c": 11}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon", "frames": 150, "auto_dlg": true, "jdlg": 1, "pick_ids": [37]},
+   "expect": {"p1.field.0": 0, "p1.field.1": 2000, "p0.field.0": 2812, "p0.up.0": true}
+  },
+  {
+   "name": "CONTROL 2812 PICKID: same act naming 37, a cell claiming the OTHER monster (2000, z1) died must fail",
+   "field": [
+    [{"card": 2812, "zone": 0, "c": 11}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "expect_fail": true,
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon", "frames": 150, "auto_dlg": true, "jdlg": 1, "pick_ids": [37]},
+   "expect": {"p1.field.1": 0}
+  },
+  {
+   "name": "2812 PICKID row1: same board, pick_ids names 2000 (z1) instead, so 2000 dies and 37 stays",
+   "field": [
+    [{"card": 2812, "zone": 0, "c": 11}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon", "frames": 150, "auto_dlg": true, "jdlg": 1, "pick_ids": [2000]},
+   "expect": {"p1.field.1": 0, "p1.field.0": 37, "p0.field.0": 2812}
+  },
+  {
+   "name": "CONTROL 2812 PICKID row1: naming 2000, a cell claiming 37 (z0) died must fail",
+   "field": [
+    [{"card": 2812, "zone": 0, "c": 11}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "expect_fail": true,
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon", "frames": 150, "auto_dlg": true, "jdlg": 1, "pick_ids": [2000]},
+   "expect": {"p1.field.0": 0}
+  }
+ ]
+}

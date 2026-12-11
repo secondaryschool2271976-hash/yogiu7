@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "1313 Fairy Meteor Crush preequipped on 40: the same attack deals exactly 800 through the DEF monster (control dealt 0)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1313,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p1.lp": 7200
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p1.grave.has:7": true
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  }
+ ]
+}

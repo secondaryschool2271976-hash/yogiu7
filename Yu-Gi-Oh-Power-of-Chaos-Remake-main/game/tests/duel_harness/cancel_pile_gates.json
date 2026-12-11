@@ -1,0 +1,213 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     335,
+     336,
+     2890
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "deck_only": [
+    [
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ],
+    [
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ]
+   ],
+   "needs_prompt": true,
+   "log_confirm": true,
+   "name": "ss_hand_pick_no_cancel_offered (2932 text has no 'You can' at the cost pick: the one-of menu was the optional decision, so the hand list offers no declining Cancel; closing it pays the first spell, like the old auto pick)",
+   "expect": {
+    "p0.grave.has:335": true,
+    "p0.grave.has:336": false
+   },
+   "prompt_cancel": true,
+   "expect_cancel_offered": false
+  },
+  {
+   "hand": [
+    [
+     335,
+     336,
+     2890
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "deck_only": [
+    [
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ],
+    [
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ]
+   ],
+   "needs_prompt": true,
+   "log_confirm": true,
+   "name": "ss_CONTROL cancel wrongly offered (must fail)",
+   "expect": {
+    "p0.grave.has:335": true,
+    "p0.grave.has:336": false
+   },
+   "prompt_cancel": true,
+   "expect_cancel_offered": true,
+   "expect_fail": true
+  }
+ ]
+}

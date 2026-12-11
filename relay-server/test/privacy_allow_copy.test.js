@@ -39,12 +39,18 @@ test("copy switch: default on, the owner can close it, and a closed collection i
   const owner = (await post("/api/auth/guest", { displayName: "Owner" }))[1];
   const other = (await post("/api/auth/guest", { displayName: "Viewer" }))[1];
   const ownerId = await selfId(owner.token);
-  await post("/api/me/sync", { collection: { 100: 3, 200: 1 }, replace: true, stats: {} }, owner.token);
+  // The deck he plays online, sent as its own slot next to the collection.
+  const onlineDeck = { main: [100, 100, 200], fusion: [], side: [], updated: 1700000000 };
+  await post("/api/me/sync", { collection: { 100: 3, 200: 1 }, replace: true, stats: {}, decks: { online: onlineDeck } }, owner.token);
 
-  // Default: nobody touched the switch, so the collection is readable and the switch reads true.
+  // Default: nobody touched the switch, so the switch reads true and a peer gets the deck he plays.
+  // The collection is no longer served to anyone but the owner: that removal is the point of the
+  // switch, and this assertion is the sentence that says so.
   let view = await otherView(other.token, ownerId);
   assert.strictEqual(view.allowCopy, true);
-  assert.deepStrictEqual(view.collection, { 100: 3, 200: 1 });
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(view, "collection"), false);
+  assert.deepStrictEqual(view.deck.main, [100, 100, 200]);
+  assert.deepStrictEqual(view.deck.fusion, []);
 
   // The owner closes it.
   const [patchStatus, patchBody] = await patch("/api/me/privacy", { allowCopy: false }, owner.token);
@@ -55,16 +61,19 @@ test("copy switch: default on, the owner can close it, and a closed collection i
   view = await otherView(other.token, ownerId);
   assert.strictEqual(view.allowCopy, false);
   assert.strictEqual(Object.prototype.hasOwnProperty.call(view, "collection"), false);
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(view, "deck"), false);
 
   // Control 1: the owner still sees their own collection, closed switch or not.
   const ownView = await otherView(owner.token, ownerId);
   assert.strictEqual(ownView.allowCopy, false);
   assert.deepStrictEqual(ownView.collection, { 100: 3, 200: 1 });
+  assert.deepStrictEqual(ownView.decks.online.main, [100, 100, 200]);
 
   // Control 2: opening it again puts the cards back, so the gate follows the state and not the account.
   await patch("/api/me/privacy", { allowCopy: true }, owner.token);
   view = await otherView(other.token, ownerId);
-  assert.deepStrictEqual(view.collection, { 100: 3, 200: 1 });
+  assert.deepStrictEqual(view.deck.main, [100, 100, 200]);
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(view, "collection"), false);
 });
 
 test("no second read path hands out a closed collection, and the switch needs an owner", async () => {

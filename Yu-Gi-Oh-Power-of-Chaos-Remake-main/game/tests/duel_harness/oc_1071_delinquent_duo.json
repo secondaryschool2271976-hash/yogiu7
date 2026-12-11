@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1071 Delinquent Duo, hot seat: p1 is asked and the type-8 line names a card from p1's hand",
+   "note": "Delinquent Duo 1071 (pay 1000 LP; the opponent discards one card at random and then selects and discards another of their own). The selection is the engine's own type-8 hand window (msg 0xeb, 235). Before the fix the window was gated on f5720d0(p), which is 0 for p1 in a hot-seat duel, so p1 was never asked and both discards came from the CPU picker; and when a p1 window did open, f578b00/f578be0 read player 0's hand count, hand and discard player, so the card left the wrong hand. This cell names the card p1 selects (discard_pick 1081) and asserts that card leaves p1's hand and p0's hand is untouched.",
+   "hot_seat": true,
+   "hand": [
+    [
+     1071,
+     1520,
+     3059
+    ],
+    [
+     1059,
+     1081,
+     81
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "discard_pick": 1081,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1071,
+      "p": 0,
+      "expect_activate_bit": true,
+      "dlg_ans": 0,
+      "auto_answer": -1
+     }
+    ],
+    "frames": 600,
+    "auto_dlg": true
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.grave.has:1081": true,
+    "p1.hand.has:1081": false,
+    "p1.grave.count": 2,
+    "p0.hand.has:1520": true,
+    "p0.hand.has:3059": true
+   }
+  }
+ ]
+}

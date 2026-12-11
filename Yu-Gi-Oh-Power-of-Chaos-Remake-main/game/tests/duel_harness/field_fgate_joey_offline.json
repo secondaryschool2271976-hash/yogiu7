@@ -1,0 +1,86 @@
+{
+ "_note": "1547 Fusion Gate, Joey OFFLINE. Materials 2555 (Avian) and 2557 (Burstinatrix) in the local hand, 2559 (Flame Wingman) in the local FUSION deck, Fusion Gate placed FACE-UP in the field zone (jst_up; scenario p0 = engine p1 in Joey), main phase 1. Cell 1 drives the native resolver f5916e0/f5921c0 directly (act kind joey_gate_drive); cell 2 activates the face-up Gate through the presentation adapter (act kind joey_native_cast), which is how the real game advances the engine. Assert the fused monster on the field and both materials in banishment, not back in hand and not in the GY.",
+ "scenarios": [
+  {
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 1547,
+     "zone": 10
+    }
+   ],
+   "hand": [
+    [
+     2555,
+     2557,
+     1547
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "phase": 2,
+   "name": "1547 Fusion Gate offline JOEY, resolver drive: 2555+2557 -> 2559 on the field, materials banished",
+   "act": {
+    "kind": "joey_gate_drive",
+    "p": 0,
+    "ep": 1,
+    "z": 10,
+    "phase": 2,
+    "iters": 16
+   },
+   "expect": {
+    "p1.field.0": 2559,
+    "p1.banish.has:2555": true,
+    "p1.banish.has:2557": true,
+    "p1.hand.has:2555": false,
+    "p1.grave.has:2555": false
+   }
+  },
+  {
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 1547,
+     "zone": 10
+    }
+   ],
+   "hand": [
+    [
+     2555,
+     2557,
+     1547
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "phase": 2,
+   "name": "1547 Fusion Gate offline JOEY, activation through the adapter: 2555+2557 -> 2559, materials banished",
+   "act": {
+    "kind": "joey_native_cast",
+    "p": 0,
+    "phase": 2,
+    "activate_z": 10,
+    "frames": 320,
+    "jdlg": 1,
+    "native_loop": true
+   },
+   "expect": {
+    "p1.field.0": 2559,
+    "p1.banish.has:2555": true,
+    "p1.banish.has:2557": true,
+    "p1.hand.has:2555": false,
+    "p1.grave.has:2555": false
+   }
+  }
+ ]
+}

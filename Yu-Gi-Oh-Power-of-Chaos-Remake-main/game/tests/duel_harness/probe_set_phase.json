@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "set_phase act, MP2 (4): the register reads back what was asked",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "set_phase",
+    "phase": 4
+   }
+  },
+  {
+   "name": "2626 zone menu in MP2 (phase 4) reached by the set_phase PRECONDITION, not by the act's own phase key",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu_zone",
+    "z": 0,
+    "set_phase": 4,
+    "hover": true,
+    "expect_mask_has": [
+     8
+    ],
+    "expect_f850": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "_note": "3202 Elemental HERO Inferno, printed text: if it battles a WATER monster it gains 1000 ATK during the Damage Step ONLY. Code writes the until-End-Phase layer (add_stat_mod), so the boost outlives the battle. Cell A reads the window (3300); cell B runs the window then the battle-end cleanup and requires the printed 2300 back. Cell C is the same pair with a non-WATER defender (no boost at all); cell D is the must-fail control that asserts the stale 3300 after battle end.",
+ "scenarios": [
+  {
+   "name": "A 3202 Inferno vs a WATER monster: +1000 inside the damage window",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 3300
+   }
+  },
+  {
+   "name": "B 3202 Inferno: after battle end the ATK is the printed 2300, not 3300",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0
+     },
+     {
+      "op": "battleend",
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   }
+  },
+  {
+   "name": "C ALREADY-WORKING 3202 vs a non-WATER monster: no boost in the window and none after battle end",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0
+     },
+     {
+      "op": "battleend",
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   }
+  },
+  {
+   "name": "D CONTROL 3202 must NOT keep the stale 3300 after battle end (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0
+     },
+     {
+      "op": "battleend",
+      "dz": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3300
+   }
+  }
+ ]
+}

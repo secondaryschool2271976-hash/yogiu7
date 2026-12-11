@@ -1,0 +1,13 @@
+{
+ "scenarios": [
+  {
+   "name": "3139 Red-Eyes Black Meteor Dragon GY effect through gy_activate: 'You can banish this card from your GY; add 1 Red-Eyes Fusion from your Deck to your hand' - so the card banishes itself and 3176 leaves the Deck for the hand",
+   "note": "The act is action 3 at loc 14. The GRAVE branch also gates on its own once-per-turn key (hopt 13139), Necrovalley being absent, the card not having been sent to the GY this turn, and the turn player being in Main Phase 1 or 2 - all of which this board satisfies by construction, and the deltas are the banish and the search.",
+   "grave": [[3139], []],
+   "deck_top": [[3176], []],
+   "phase": 2,
+   "act": {"kind": "gy_activate", "p": 0, "card": 3139, "frames": 120},
+   "expect": {"p0.grave.has:3139": false, "p0.banish.has:3139": true, "p0.hand.has:3176": true, "p0.deck.has:3176": false}
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "reader test A: scenario-level expect on a known reader, with the set_phase precondition",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.field.0": 2626
+   },
+   "act": {
+    "kind": "zone_probe",
+    "z": 0,
+    "set_phase": 4
+   }
+  },
+  {
+   "name": "reader test B: scenario-level expect on the phase query p0.phase == 4, with the set_phase precondition",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.phase": 4
+   },
+   "act": {
+    "kind": "zone_probe",
+    "z": 0,
+    "set_phase": 4
+   }
+  }
+ ]
+}

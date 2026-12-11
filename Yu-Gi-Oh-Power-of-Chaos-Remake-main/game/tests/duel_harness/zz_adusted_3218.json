@@ -1,0 +1,270 @@
+{
+ "scenarios": [
+  {
+   "name": "3218 Evil HERO Adusted Gold CLAIM: discarded from the hand, it adds Dark Fusion (3700) from the Deck to the hand and lands in the GY itself.",
+   "note": "Printed text: 'You can discard this card; add 1 \"Dark Fusion\", or 1 card that specifically lists \"Dark Fusion\" in its text, from your Deck to your hand, except \"Evil HERO Adusted Gold\". You can only use this effect of \"Evil HERO Adusted Gold\" once per turn. Cannot attack unless you control a Fusion Monster.' The Deck holds only Dark Fusion, so the add is forced and the cell can tell an add that happened from one that did not. Asserted: Dark Fusion in the hand, out of the Deck, and Adusted Gold itself in the GY (the discard is the cost, so the card must not stay in the hand).",
+   "hand": [
+    [
+     3218
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3700
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3218,
+    "loc": "hand",
+    "p": 0,
+    "frames": 250
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3700": true,
+    "p0.deck.has:3700": false,
+    "p0.grave.has:3218": true
+   }
+  },
+  {
+   "name": "3218 Evil HERO Adusted Gold CLAIM second half: the add is not limited to Dark Fusion itself, so Dark Calling (3699), a card whose text lists Dark Fusion, is a legal target.",
+   "note": "The printed text allows 'or 1 card that specifically lists \"Dark Fusion\" in its text'. The Deck holds only 3699 Dark Calling, which is a card whose own text names Dark Fusion and which is not Dark Fusion. One green on 3700 alone would not prove the second half of the OR is implemented; this cell is that half. Asserted: Dark Calling in the hand, out of the Deck, Adusted Gold in the GY.",
+   "hand": [
+    [
+     3218
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3699
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3218,
+    "loc": "hand",
+    "p": 0,
+    "frames": 250
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3699": true,
+    "p0.deck.has:3699": false,
+    "p0.grave.has:3218": true
+   }
+  },
+  {
+   "name": "3218 Evil HERO Adusted Gold CONTROL: with a Destiny HERO on top of the Deck and no Dark Fusion and no card that lists it, the effect cannot be activated.",
+   "note": "The Deck holds 3207 Destiny HERO - Denier, a monster that is neither Dark Fusion nor a card that lists it, so the legal add set is empty and the activation must be refused. This is the control that separates a real search from one that would take the top card whatever it is; a cell that adds 3207 here would be the failure this control catches.",
+   "hand": [
+    [
+     3218
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3207
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3218,
+    "loc": "hand",
+    "p": 0,
+    "frames": 250
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3218 Evil HERO Adusted Gold ATTACK CLAIM: with a Fusion Monster on its own field it attacks the opponent's Avian normally, so the restriction is not a blanket refusal.",
+   "note": "Printed text: '... Cannot attack unless you control a Fusion Monster.' 3653 Evil HERO Inferno Wing (frame_type fusion) sits in zone 1 beside it and Avian (2555, 1000 ATK) is the only target, so an attack is legal and must happen: Avian leaves the field, 3218 stays, and p1.lp drops by 2100 - 1000 = 1100 to 6900. This cell is the half that stops a lazy 'return false for 3218' from passing: with a blanket refusal Avian would still be standing and the LP would be 8000. Two next_turn steps first because the harness refuses an attack on turn 0.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3653,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.field.0": 3218,
+    "p1.lp": 6900
+   }
+  },
+  {
+   "name": "3218 Evil HERO Adusted Gold ATTACK MUTANT-CONTROL: the same board and the same declaration with expect_refused=false, claiming the attack goes through and Avian dies - it must go RED while the restriction is in, and it is the mutation witness the refused cell's static claim needs",
+   "note": "Not a card claim: a mutation control, declared expect_fail because a control passes on a failure of its OWN checks. It declares the same board and the same p_attack as the ATTACK REFUSED cell but says expect_refused=false and expects Avian gone and p1.lp 6900. With the restriction in the tree the declaration is refused, so its own checks fail and it goes RED - which is what makes it a witness for the refused cell's static claim, and it is the in-file stand-in for the restriction-removed run that is done separately.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "expect_refused": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.lp": 6900
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "3218 Evil HERO Adusted Gold ATTACK REFUSED: with no Fusion Monster on its own field the attack declaration is refused, so Avian is still standing and no battle damage is dealt.",
+   "note": "The printed restriction is 'Cannot attack unless you control a Fusion Monster'. Same board as the ATTACK CLAIM cell with the Fusion removed: 3218 alone in zone 0, Avian (2555, 1000 ATK) the only target. The claim is that NOTHING happens, so the step declares expect_refused on the p_attack: the harness then asserts the declaration never reached a Battle Phase instead of charging it as a guard, and the three board keys assert Avian still on the field, 3218 still on the field and p1.lp still 8000. Red-before, run for real: with the can_attack line for 3218 removed from custom_effects_monsters_1.gd the same file turns this cell RED (the attack goes through, Avian leaves the field and p1.lp reads 6900). The board does not change, so the three keys are declared with allow_static_expect and witnessed by the ATTACK MUTANT-CONTROL above, which goes RED on the same board and the same declaration.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "expect_refused": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2555,
+    "p0.field.0": 3218,
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3218 Evil HERO Adusted Gold ATTACK MUTANT-CONTROL: the same board and the same declaration with expect_refused=false, claiming the attack goes through and Avian dies - it must go RED while the restriction is in, and it is the mutation witness the refused cell's static claim needs"
+  }
+ ]
+}

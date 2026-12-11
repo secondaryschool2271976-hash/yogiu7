@@ -1,0 +1,36 @@
+{"scenarios":[
+ {"name":"SWEEP 3273 Elemental HERO Solid Soldier: a REAL Normal Summon (core_hand_action action 0) fires the summon trigger and Special Summons 2555 Avian from the hand",
+  "note":"Printed text: 'When this card is Normal Summoned: You can target 1 Level 4 or lower HERO monster in your hand; Special Summon it.' The arm is CustomEffectsMonsters2.on_summon_or_flip:2423. This is the PLAYER path, not the hook: act kind core_hand_action action 0 is the engine's own card-action handler f53a400 for a Normal Summon (the shape wrong_card_row.json uses), so the cell answers the question NOTES 11.2 asks - whether a real summon reaches the custom dispatch at all.",
+  "hand":[[3273,2555],[]],
+  "act":{"p":0,"card":3273,"loc":"hand","kind":"core_hand_action","action":0,"answers":[1],"list_picks":[0]},
+  "answers":[1],"list_picks":[0],
+  "expect":{"p0.field.any:3273":true,"p0.field.any:2555":true,"p0.hand.has:2555":false}
+ },
+ {"name":"SWEEP CONTROL 3273: the same real Normal Summon with no other HERO in the hand must not summon anything",
+  "note":"Nothing in the hand matches the predicate (the rig's fillers are Spells), so the clause must not fire. The claim is the positive cell's field.any:2555, so it must go RED.",
+  "hand":[[3273],[]],
+  "act":{"p":0,"card":3273,"loc":"hand","kind":"core_hand_action","action":0,"answers":[1],"list_picks":[0]},
+  "answers":[1],"list_picks":[0],
+  "allow_unconsumed":"control: answers:[1] is a safety net so a stray prompt cannot hang the cell - the claim is that nothing is summoned, so no answer is read",
+  "expect":{"p0.field.any:3273":true,"p0.field.any:2555":true},
+  "expect_fail":true
+ },
+ {"name":"SWEEP 3271 Elemental HERO Liquid Soldier: a REAL Normal Summon fires the trigger and Special Summons 2555 Avian out of the GY",
+  "note":"Printed text: 'When this card is Normal Summoned: You can target 1 Level 4 or lower HERO monster in your GY; Special Summon it.' Arm at CustomEffectsMonsters2.on_summon_or_flip:2430. Same engine summon path as the Solid Soldier cell.",
+  "hand":[[3271],[]],
+  "grave":[[2555],[]],
+  "act":{"p":0,"card":3271,"loc":"hand","kind":"core_hand_action","action":0,"answers":[1],"list_picks":[0]},
+  "answers":[1],"list_picks":[0],
+  "expect":{"p0.field.any:3271":true,"p0.field.any:2555":true,"p0.grave.has:2555":false}
+ },
+ {"name":"SWEEP CONTROL 3271: the same real Normal Summon with a non-HERO in the GY must not summon anything",
+  "note":"81 is a monster but not a HERO, so the GY predicate is empty. The claim is the positive cell's field.any:2555, so it must go RED.",
+  "hand":[[3271],[]],
+  "grave":[[81],[]],
+  "act":{"p":0,"card":3271,"loc":"hand","kind":"core_hand_action","action":0,"answers":[1],"list_picks":[0]},
+  "answers":[1],"list_picks":[0],
+  "allow_unconsumed":"control: answers:[1] is a safety net so a stray prompt cannot hang the cell - the claim is that nothing is summoned, so no answer is read",
+  "expect":{"p0.field.any:3271":true,"p0.field.any:2555":true},
+  "expect_fail":true
+ }
+]}

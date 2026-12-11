@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 1048 Stern Mystic: opponent's face-down monster turns face-up",
+   "hand": [
+    [
+     37
+    ],
+    [
+     1048
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 1048,
+     "down": true
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "frames": 200
+   },
+   "expect": {
+    "p1.up.0": true
+   }
+  },
+  {
+   "name": "CONTROL 1048: expects it to stay face-down (must fail)",
+   "hand": [
+    [
+     37
+    ],
+    [
+     1048
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 1048,
+     "down": true
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "frames": 200
+   },
+   "expect": {
+    "p1.up.0": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

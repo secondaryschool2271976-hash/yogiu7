@@ -1,0 +1,99 @@
+{
+ "scenarios": [
+  {
+   "name": "H3400 KS in hand activates (no condition)",
+   "hand": [
+    [
+     "King's Sarcophagus"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "hand"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "H3400 KS face-up, 1 card in hand, no Horus in Deck -> second effect off",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": false
+  },
+  {
+   "name": "H3400 KS face-up, 1 card in hand, Horus in Deck -> second effect on",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "Hapi, Guidance of Horus"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "st",
+    "z": 5,
+    "declare_picks": [
+     0
+    ],
+    "list_picks": [
+     0
+    ],
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.grave.has:3402": true
+   },
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

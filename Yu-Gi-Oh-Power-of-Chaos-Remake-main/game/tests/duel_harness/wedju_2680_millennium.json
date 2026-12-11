@@ -1,0 +1,113 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "prompt_pick": "Armed Dragon LV3",
+   "name": "2680 Wedju joey: deck holds a Millennium monster 2578 - hand monster to zone 5, deck monster to zone 6", "lang": "e",
+   "deck_top": [
+    [
+     2578
+    ],
+    []
+   ],
+   "expect_can": true,
+   "note": "Printed text: place 1 monster from your hand as a face-up Continuous Spell, THEN place 1 Millennium monster from your Deck as a face-up Continuous Spell. Executed: hand pick Armed Dragon LV3 to ST zone 5, Fiend Reflection of the Millennium 2578 from the deck to ST zone 6, the field spell in zone 10, Armed Dragon LV10 White stays in hand.",
+   "expect": {
+    "p0.field.5": 2510,
+    "p0.field.6": 2578,
+    "p0.field.10": 2680,
+    "p0.hand.has:2509": true,
+    "p0.hand.has:2510": false,
+    "p0.deck.has:2578": false
+   }
+  },
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "prompt_pick": "Armed Dragon LV3",
+   "name": "CONTROL 2680 deck holds 2578: expecting no deck placement (must fail)", "lang": "e",
+   "deck_top": [
+    [
+     2578
+    ],
+    []
+   ],
+   "expect_can": true,
+   "note": "expect_fail: proves the zone-6 assertion can detect a missing deck placement.",
+   "expect": {
+    "p0.field.6": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "prompt_pick": "Armed Dragon LV3",
+   "name": "2680 Wedju joey: deck holds NO Millennium monster - can_activate still true, hand monster placed, nothing from the deck", "lang": "e",
+   "expect_can": true,
+   "note": "The fact the parent asked for: with no MILLENNIUM_IDS card in the deck the effect is still offered, the hand monster is still placed in zone 5, and nothing is placed from the deck. No line, guard or warning reports the second placement doing nothing. Text-versus-code fact, not a ruling.",
+   "expect": {
+    "p0.field.5": 2510,
+    "p0.field.6": 0,
+    "p0.field.10": 2680,
+    "p0.hand.has:2510": false,
+    "p0.hand.has:2509": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,131 @@
+{
+ "scenarios": [
+  {
+   "name": "C-2760 Array of Revealing Light can be activated and resolves its declare step",
+   "hand": [
+    [
+     2760
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2760,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.terrain": 12
+   },
+   "note": "Kept as the file's one claim so a file of records does not trip NOTHING ASSERTED. It is not the file's subject; the four RECORD cells are."
+  },
+  {
+   "name": "RECORD 2760: the attack gate itself - staged attempt, blocked at the summon flag",
+   "hand": [
+    [
+     2760
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2760,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "record_only": true,
+   "record_reason": "Instrument gap, not a card finding. The gate is readable at p0.canatk.Z, but staging it needs two flags in one run: declared_race, written only when the activation's declare step runs (set_zflag_net on the field zone, custom_effects_spells.gd:1449), and summoned_turn on the attacker, written only by a real summon (custom_card_effects.gd:1263). No act covers both, and a fixture-placed monster is never Summoned. Measured 2026-12-07 on 0b20d822: the activation succeeds and p0.canatk.0 reads true because the placed monster has no summoned_turn, so the block is never reached. Recorded rather than claimed; do not read this cell as the card failing."
+  },
+  {
+   "name": "RECORD 2576 Fallen Paradise: the targeting restriction on the Sacred Beasts",
+   "field": [
+    [
+     {
+      "card": 2576,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "record_only": true,
+   "record_reason": "Instrument gap. The clause is: your opponent cannot target the Sacred Beasts in your Monster Zones with card effects. The harness has no act that attempts a target from the opponent's side and reports whether the target was legal; the zone readers report state, not targeting legality. The card's terrain selection is claimed in terrain_sweep.json; this cell records the restriction as reviewed but unmeasured, so the card does not look done."
+  },
+  {
+   "name": "RECORD 2577 Fallen Paradise of the Sacred Beasts: send 3 same-type cards, then Special Summon",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "record_only": true,
+   "record_reason": "Instrument gap. The clause needs a three-card same-type selection out of hand and field followed by a Special Summon pick - a multi-pick chain. No act drives that chain, and building one for this card is work the parent ruled out. Recorded as reviewed but unmeasured; terrain selection is claimed in terrain_sweep.json."
+  },
+  {
+   "name": "RECORD 2680 Wedju Temple: a monster to the S/T zone as Continuous Spell, then a Millennium monster from Deck",
+   "field": [
+    [
+     {
+      "card": 2680,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "record_only": true,
+   "record_reason": "Instrument gap. The clause places a monster from hand into the S/T zone as a face-up Continuous Spell and then places a Millennium monster from the Deck there. The harness drives S/T native sets (st_native) but not a two-card placement chain of this shape. Recorded as reviewed but unmeasured; terrain selection is claimed in terrain_sweep.json."
+  }
+ ],
+ "note": "File note: the 2760 activation claim is in this file so that the file has a claim at all, not because it is the file's subject. The subject is the four recorded clauses above it; read them first."
+}

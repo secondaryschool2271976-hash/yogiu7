@@ -23,7 +23,7 @@ func f57aca0() -> int:
 			for i in range(2):
 				if (desc & (0x2000000 << i)) != 0: issue((((desc >> (28 + i)) & 1) << 15) | 0x57, (desc >> (16 + i * 3)) & 7, 0, 0)
 			if not third.is_empty(): issue((int(third["p"]) << 15) | 0x57, int(third["z"]), 0, 0)
-			_n_note_tributes(p, desc, 2)
+			_n_note_tributes(p, desc, 2, third)
 			for i in range(2):
 				if (desc & (0x2000000 << i)) != 0: f54ea40((desc >> (28 + i)) & 1, (desc >> (16 + i * 3)) & 7)
 			if not third.is_empty(): f54ea40(int(third["p"]), int(third["z"]))
@@ -229,13 +229,16 @@ func f5787a0() -> int:
 func f578bd0() -> int:
 	return m.u8(0xa16101)
 
-## FUN_00578b00: selección humana de descarte con filtros de tipo y banderas.
+## FUN_00578b00: selección humana de descarte con filtros de tipo y banderas. La mano que se lee es la del
+## duenio de la ventana (0xa161b0, escrito por f53f7e0(who, 0xb, 0) al abrirla), no siempre la del jugador 0:
+## con who = 0 la cuenta, el indice y el descarte son los de antes, byte por byte.
 func f578b00(monster: int, mode: int, no_spell: int) -> int:
-	if m.u8(0xa11946) == 0:
+	var who := int(m.u32(0xa161b0)) & 1
+	if m.u8(0xa11946 + who * 0xd54) == 0:
 		return 1
-	if f57a060(1):
+	if f57a060(1 << (who << 4)):
 		var i := m.u32(0xa161ac)
-		var card := m.u32(0xa11fb8 + i * 4)
+		var card := m.u32(0xa11fb8 + who * 0xd54 + i * 4)
 		var valid := true
 		var typ := (f401a20(card & 0xfff) >> 20) & 31
 		if monster != 0 and typ > 20:
@@ -245,13 +248,13 @@ func f578b00(monster: int, mode: int, no_spell: int) -> int:
 		if card & 0x20000:
 			valid = false
 		if not (card & 0x40000) and valid and f579890():
-			f54e680(0, i, mode, 1)
+			f54e680(who, i, mode, 1)
 			return 1
 	return 0
 
 ## FUN_00578be0: descarta varias cartas seleccionadas por el humano.
 func f578be0() -> int:
-	if m.u8(0xa11946) == 0:
+	if m.u8(0xa11946 + (int(m.u32(0xa161b0)) & 1) * 0xd54) == 0:
 		return 1
 	match m.u8(0xa1617d):
 		0:
@@ -472,9 +475,11 @@ func f5794e0() -> int:
 	m.set_u8(0xa13426, state + 1)
 	return 0
 
-## FUN_00579fe0: elige entre cinco valores por RNG o selección humana.
+## FUN_00579fe0: elige entre cinco valores por RNG (CPU) o seleccion humana (p0, o p1 en hot seat).
 func f579fe0() -> int:
-	if m.u16(0xa13412) & 0x400:
+	var chooser := (m.u16(0xa13412) & 0x400) >> 10
+	if not human_answers(chooser):
+		_note_remote_decision("f579fe0", chooser)
 		m.set_u16(0xa13428, m.u16(0xa13416 + (rng.rand() % 5) * 2))
 		return 1
 	if m.u8(0xa13426):
@@ -549,7 +554,7 @@ func f578c40(p: int, count: int, _unused: int, mode: int) -> int:
 			m.set_u8(0xa16100, 0)
 			m.set_u8(0xa16101, count)
 		1:
-			if f5720d0(p):
+			if f5720d0(p) or human_answers(p):
 				# Cursor a la mano y ventana de descarte (tipo 8) con el mensaje 0xeb.
 				f53f7e0(p, 0xb, 0)
 				f5417e0(0xeb)
@@ -670,7 +675,7 @@ func f57a250(p: int, idx: int) -> int:
 ## Maju Garzett / Great Maju Garzett: the official ATK uses the printed ATK of the monsters Tributed for the Summon. It is noted
 ## here, BEFORE they are sent to the Graveyard, from the zone they are really in (a monster taken with Change of Heart / Mind
 ## Control is on the summoner's field but goes to its owner's Graveyard, so the summoner's Graveyard never holds it).
-func _n_note_tributes(summoner: int, desc: int, count: int) -> void:
+func _n_note_tributes(summoner: int, desc: int, count: int, extra: Dictionary = {}) -> void:
 	var atks: Array = []
 	var ids: Array = []
 	for i in range(count):
@@ -679,6 +684,18 @@ func _n_note_tributes(summoner: int, desc: int, count: int) -> void:
 			if tidx != 0:
 				atks.append(CustomDuelOps.base_atk(self, tidx))
 				ids.append(CustomDuelOps.raw_id(self, tidx))
+	# The THIRD Tribute of a 3-Tribute summon does not live in the descriptor: the caller keeps it in
+	# state["third_tribute"] and pays it on its own line, so it has to be noted here or the record holds two of
+	# three. Measured 2026-12-11: a 3-Tribute summon noted [3209, 2903] and dropped 2819, and any card whose
+	# printed rule reads the Tributes (The Winged Dragon of Ra, its printed ATK/DEF) read 800/1500 instead of
+	# 1300/1800. `extra` is that third entry, already resolved to a card index.
+	if not extra.is_empty():
+		# third_tribute carries the TRIBUTE's side and zone in p/z; its `idx` is the card being summoned, not the
+		# monster paid, so the note reads the zone and not idx (measured: reading idx noted Ra itself, 4000/4000).
+		var tz: int = CustomDuelOps.zone_idx(self, int(extra.get("p", 0)), int(extra.get("z", 0)))
+		if tz != 0:
+			atks.append(CustomDuelOps.base_atk(self, tz))
+			ids.append(CustomDuelOps.raw_id(self, tz))
 	CustomDuelOps.state(self).get_or_add("last_tribute_atks", {})[summoner & 1] = atks
 	# Guardian Tryce (3026) revives the monster it was Tribute Summoned with; Joey notes the ids the same way (joey_port_u).
 	CustomDuelOps.state(self).get_or_add("last_tribute_ids", {})[summoner & 1] = ids
@@ -692,7 +709,7 @@ func f57c710() -> int:
 	m.set_u8(0xa15bf2, 0)
 	var bits := m.u16(0xa15bee) & 0xf01d
 	m.set_u16(0xa15bee, bits | 1)
-	if p != 0 and (m.u8(0xa16181) & 1):
+	if p == 0 and (m.u8(0xa16181) & 1):
 		m.set_u16(0xa15bee, bits | 3)
 		f53ea40(0xf05a, 0xa15be0, 0x14)
 		m.set_u32(0xa15a44, m.u32(0xa15a44) & 0xffffefff)
@@ -702,7 +719,9 @@ func f57c710() -> int:
 func f57c7a0() -> int:
 	m.set_u16(0xa15bf0, m.u16(0xa15bf0) & 0x8000)
 	m.set_u16(0xa15bee, (m.u16(0xa15bee) & 0xf01f) | 3)
-	m.set_u32(0xa15be0, m.u32(0xa15be0) & 0xfffffffe)
+	# Invert the owner bit (the packet carries the sender's view). It used to force 0, which is only an inversion
+	# for a descriptor sent with owner 1; a local summoner (owner 0 in its own engine) must arrive as owner 1.
+	m.set_u32(0xa15be0, m.u32(0xa15be0) ^ 1)
 	m.set_u8(0xa15bf2, 0)
 	m.set_u32(0xa15be8, m.u32(0xa15be8) ^ 0x1000)
 	return 0
@@ -815,8 +834,8 @@ func f57cd30(p: int, hand: int, zone: int, pos: int, mode: int) -> int:
 	return 0
 
 ## FUN_0057d060: exige uno o dos tributos según nivel y tipo.
-func f57d060(idx: int) -> int:
-	if CustomCardEffects.normal_tribute_requirement(cards.id_of(idx) & 0xffff) >= 3:
+func f57d060(idx: int, p: int) -> int:
+	if CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(idx) & 0xffff) >= 3:
 		return 0  # La IA no sabe ofrendar tres monstruos (Slifer, Obelisk, Ra...).
 	var prop := f401a20(idx)
 	var typ := (prop >> 20) & 31
@@ -978,6 +997,27 @@ func f57c440() -> int:
 	var flags := m.u16(0xa15bee)
 	if not (flags & 1):
 		return 0
+	# One clear per SUMMON EVENT, not per turn and not per call: this function is re-entered several times
+	# inside one summon (measured: flags 261 then 293, same descriptor 0x4000, one dispatch on each), so a clear
+	# on every entry wipes the key the first dispatch just claimed and the second one fires. Bit 0 of the flags
+	# word is the engine's own "summon pending" bit: the 0 -> 1 transition is the start of a summon, and that is
+	# the only moment the dedupe key is cleared. A card that comes back to the hand and is summoned again is a
+	# new 0 -> 1 transition, so it still fires.
+	var _sof_st: Dictionary = CustomDuelOps.state(self)
+	var _sof_pending: int = flags & 1
+	# A summon EVENT is either the pending bit rising, or the engine writing a different summon descriptor.
+	# The bit alone is not enough: measured on a same-turn second Normal Summon (Double Summon), the flags word
+	# never drops bit 0 between the two summons, so the 0 -> 1 transition never happens and the second summon
+	# found the dedupe key still claimed by the first and paid nothing. The descriptor does move between the two
+	# summons (0x4040 then 0x4140, constant across all ten entries of each), so a descriptor change is the second
+	# signal. Both are read at this one site, which is the only place that clears the key.
+	var _sof_desc: int = m.u32(0xa15be0)
+	var _sof_rose: bool = _sof_pending != 0 and int(_sof_st.get("sof_pending", 0)) == 0
+	var _sof_desc_moved: bool = int(_sof_st.get("sof_desc", -1)) != _sof_desc
+	if _sof_rose or _sof_desc_moved:
+		_sof_st["sof_done"] = ""
+	_sof_st["sof_pending"] = _sof_pending
+	_sof_st["sof_desc"] = _sof_desc
 	var desc := m.u32(0xa15be0)
 	if not (flags & 2) or not (desc & 1):
 		var handler: int = [0, 0x57aca0, 0x57b140, 0x57b6e0, 0x57bb60, 0x57bd40, 0x57c0c0][(flags & 0x1c) >> 2]
@@ -1138,7 +1178,16 @@ func f57a490(p: int, idx: int) -> int:
 			f4437a0(11)  # FUN_004437a0: ayuda del original.
 		return 0
 	var tributes := f544280(p, 0xffffffff)
-	if tributes > (4 if CustomCardEffects.normal_tribute_requirement(raw_id) == 5 else 0 if (CustomCardEffects.normal_tribute_requirement(raw_id) == 3 and CustomCardEffects.has_god_slime(self, p)) else 2 if CustomCardEffects.normal_tribute_requirement(raw_id) == 3 else 0 if level <= 6 else 1):
+	# A card whose printed rule allows either side (2503 Sphere Mode) counts the opponent's monsters too; every
+	# other card counts only the summoning player's, which is what keeps a normal Tribute Summon from reaching
+	# across the field.
+	if CustomCardEffects.tribute_any_side(self, p, raw_id):
+		tributes += f544280(1 - p, 0xffffffff)
+	# The Tribute requirement is a fact about the card AND the board (Evil HERO Malicious Edge asks one Tribute while
+	# the opponent controls a monster), so the "enough Tributes" threshold asks the requirement instead of reading the
+	# Level. A requirement of 1 needs one Tribute, exactly like a Level 5-6 monster.
+	var req_ns: int = CustomCardEffects.normal_tribute_requirement_state(self, p, raw_id)
+	if tributes > (4 if req_ns == 5 else 0 if (req_ns == 3 and CustomCardEffects.has_god_slime(self, p)) else 2 if req_ns == 3 else 0 if (level <= 6 or req_ns == 1) else 1):
 		return 1
 	if p == 0:
 		f4437a0(0)  # FUN_004437a0: ayuda del original.
@@ -1523,6 +1572,13 @@ func f57a7c0(reason: int) -> int:
 			return 1
 		# 5: respuesta del cuadro de 0x407 pedido en 4 (la CPU deja 0).
 		if state == 5 and m.u16(0xa16178) != 0:
+			_n_next_summon()
+			return 0
+		# Dioses Egipcios (2500/2501/2502): su texto impreso cierra la ventana de respuesta a la Invocacion
+		# Normal. f552090 (humano) y el escaneo de trampas de la CPU ya consultan la guarda; estas dos
+		# hermanas (0x407 / 0x404) armaban su propia oferta sin preguntarle, asi que
+		# el dios se podia negar y destruir con la guarda presente en todos los demas caminos.
+		if CustomDuelOps.summon_window_closed_for_god(self, 5, desc & 1, (desc >> 1) & 31):
 			_n_next_summon()
 			return 0
 		var p := v & 0x7f

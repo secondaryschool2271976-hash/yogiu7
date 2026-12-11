@@ -1,0 +1,12 @@
+{"scenarios":[
+{"name":"core sr3013: the activator is not one of its own 2 discards",
+ "hand":[[3013,2984,1003],[]],"grave":[[1547],[]],"choice_steps":12,"list_picks":[0,0,0],
+ "act":{"p":0,"card":3013,"loc":"hand","kind":"activate"},
+ "expect":{"p0.grave.has:2984":true,"p0.grave.has:1003":true,"p0.grave.has:3013":true,"p0.hand.has:1547":true},
+ "note":"p0.grave.has:3013 used to be asserted FALSE here and that was wrong about the game: 3013 is the activator, a Normal Spell, and it goes to the GY when it resolves, so it is in the GY in every correct tree. The line that was meant to say 'the card did not eat itself' is p0.grave.has:2984/1003 - the two discards must survive the second pick. p0.hand.has:1547 says the GY pick returned the card that was already in the grave, not one of the fresh discards."},
+{"name":"CONTROL sr3013: the pre-fix shape - the GY pick returns a card just discarded (1003 to hand) - must NOT hold",
+ "hand":[[3013,2984,1003],[]],"grave":[[1547],[]],"choice_steps":12,"list_picks":[0,0,0],
+ "act":{"p":0,"card":3013,"loc":"hand","kind":"activate"},
+ "expect":{"p0.hand.has:1003":true},"expect_fail":true,
+ "note":"Reverse control. On the reverted tree the grave window offers [[1003,2984]] (the two fresh discards), so row 0 is 1003 and the add-from-GY step pulls 1003 back to hand - the bug's signature. This asserts that signature and declares it must fail, so it is green while the fix holds and the harness reports it CONTROL BROKEN the moment the pre-fix shape comes back. The old control asserted p0.grave.has:3013 == true with expect_fail, which is true in every tree, so it never flipped and could not detect anything."}
+]}

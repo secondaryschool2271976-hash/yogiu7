@@ -1,0 +1,136 @@
+{
+ "scenarios": [
+  {
+   "name": "ALL-MUST-GO 2900 Dark Cat with White Tail (p0 flips via card_action action 1): 'Return 2 Monster Cards on your opponent's side of the field and 1 Monster Card on your side of the field to their owners' hands' - p1 has exactly 2 monsters so both must go, p0 has only the flipped Dark Cat so it must return itself",
+   "field": [
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 2900,
+    "action": 1,
+    "frames": 90,
+    "list_picks": [0]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.field.0": 0,
+    "p1.hand.has:37": true,
+    "p1.hand.has:195": true,
+    "p0.hand.has:2900": true
+   }
+  },
+  {
+   "name": "CONTROL ALL-MUST-GO 2900: same board shape with 37 Summoned Skull (Normal, no FLIP) face-down in p0 z0 and 2900 parked in p0's grave, so the flip does nothing and the SAME six expects must go RED",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 195,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2820,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2900
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 37,
+    "action": 1,
+    "frames": 90
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.field.0": 0,
+    "p1.hand.has:37": true,
+    "p1.hand.has:195": true,
+    "p0.hand.has:2900": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ANSWER-VARIANT 2900: the same board and act with the dialog answered 0 instead of 1 - this board has exactly 2 monsters on p1's side and 1 on p0's (Dark Cat itself), so no legal choice exists and the same six must still hold; if they do not, the resolution is riding on an answer that has nothing to choose between",
+   "field": [
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 2900,
+    "action": 1,
+    "frames": 90,
+    "list_picks": [0]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.field.0": 0,
+    "p1.hand.has:37": true,
+    "p1.hand.has:195": true,
+    "p0.hand.has:2900": true
+   }
+  }
+ ]
+}

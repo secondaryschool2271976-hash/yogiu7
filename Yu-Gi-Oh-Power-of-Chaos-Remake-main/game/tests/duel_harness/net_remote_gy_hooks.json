@@ -1,0 +1,175 @@
+{
+ "scenarios": [
+  {
+   "name": "NET 2588 Guardian Slime sent to GY by the opponent's effect, owner is the REMOTE player: resolver adds the Ra card to the owner's hand",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2507
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2588,
+    "hook": "gy",
+    "sink": true,
+    "from_loc": 11
+   },
+   "expect": {
+    "p1.hand.has:2507": true
+   }
+  },
+  {
+   "name": "CONTROL 2588: expecting no card added (must fail)",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2507
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2588,
+    "hook": "gy",
+    "sink": true,
+    "from_loc": 11
+   },
+   "expect": {
+    "p1.hand.has:2507": false
+   },
+   "role": "control"
+  },
+  {
+   "name": "NET 2504 Immortal Phoenix in the owner's GY, Ra sent from the field (remote owner): resolver Special Summons the Phoenix",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2504
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2501,
+    "hook": "gy",
+    "sink": true,
+    "from_loc": 0
+   },
+   "expect": {
+    "p1.field.0": 2504
+   }
+  },
+  {
+   "name": "CONTROL 2504: expecting no summon (must fail)",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2504
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2501,
+    "hook": "gy",
+    "sink": true,
+    "from_loc": 0
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "role": "control"
+  },
+  {
+   "name": "NET 2534 Cyber Dragon Herz sent to GY, owner REMOTE: resolver asks the owner (one request packet)",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2533
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2534,
+    "hook": "gy",
+    "from_loc": 11,
+    "sink": true
+   },
+   "expect": {
+    "p0.netreq": 1
+   }
+  },
+  {
+   "name": "CONTROL 2534: expecting no request (must fail)",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2533
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2534,
+    "hook": "gy",
+    "from_loc": 11,
+    "sink": true
+   },
+   "expect": {
+    "p0.netreq": 0
+   },
+   "role": "control"
+  }
+ ]
+}

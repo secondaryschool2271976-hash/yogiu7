@@ -1,0 +1,81 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2683
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2681,
+     2681
+    ],
+    []
+   ],
+   "first": 0,
+   "prompt_pick": "cost",
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "hand",
+    "z": 0,
+    "kind": "special_summon"
+   },
+   "expect": {
+    "p0.grave.count": 2,
+    "p0.field.0": 0,
+    "p0.hand.has:2683": true
+   },
+   "name": "MEASURE 2683 Winged Kuriboh LV6 cost pick, hook answers row 999 (not a row of that GY pile): an answer that is not a pick must banish nothing and summon nothing", "lang": "e",
+   "note": "custom_effects_monsters_1.gd 2683 lives in special_summon (342), not resolve_chain_link: the GY cost callback sets wk6.done = true and the handler then returns wk6_tail.call() at line 707, so an out-of-range row is read as 'cost paid' and the card special summons itself. Scenario 2 is the live control: the same setup with the hook answering -1.",
+   "pile_picks": [
+    999
+   ]
+  },
+  {
+   "hand": [
+    [
+     2683
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2681,
+     2681
+    ],
+    []
+   ],
+   "first": 0,
+   "prompt_pick": "cost",
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "hand",
+    "z": 0,
+    "kind": "special_summon"
+   },
+   "expect": {
+    "p0.grave.count": 2,
+    "p0.field.0": 0,
+    "p0.hand.has:2683": true
+   },
+   "name": "CONTROL 2683 same setup, hook answers -1 (a real 'no pick'): nothing banished, nothing summoned", "lang": "e",
+   "prompt_cancel": true
+  }
+ ]
+}

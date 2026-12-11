@@ -1,0 +1,166 @@
+{
+ "scenarios": [
+  {
+   "name": "3254 Ojama Country: while I control a face-up Ojama, the original ATK and DEF of every monster on the field are switched",
+   "hand": [
+    [
+     3254
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3254,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.1": 2000,
+    "p0.def.1": 800,
+    "p0.atk.0": 1000,
+    "p0.def.0": 0
+   },
+   "note": "Printed text: once per turn you can send an Ojama card to the GY to Special Summon an Ojama from the GY; while you control a face-up Ojama monster, switch the original ATK and DEF of all monsters on the field. 3177 Ojama Yellow is 0/1000 and 1 Mystical Elf is 800/2000, so a swap is unmistakable in both directions."
+  },
+  {
+   "name": "CONTROL 3254 absent: the same board keeps Mystical Elf at 800/2000 (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.1": 2000
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "note": "The red control: same board, no Ojama Country, the same swap claim."
+  },
+  {
+   "name": "3078 Pandemonium: my Archfiend is destroyed by a card effect and its owner adds a lower-Level Archfiend from the Deck",
+   "hand": [
+    [
+     3078
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3048,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3078,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3035
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 80
+     }
+    ]
+   },
+   "note": "Printed text: when an Archfiend monster is destroyed and sent to the GY except by battle, its owner can add 1 Archfiend monster from their Deck with a lower Level than the destroyed card. 3048 Skull Archfiend of Lightning is Level 6 and 3035 Archfiend Soldier is Level 4, so the Level condition holds. Pandemonium is declared face-up in the Field Zone (zone 10) and the destroy step is an effect destruction, not battle. Pandemonium is declared with no c flag: with c:1 the run printed it as 3078(fd), face-down, and the trigger could not fire. The effect is optional, so the cell answers Yes to 'Activate the effect of Pandemonium?'. Note from the run: LP stayed 8000 with Pandemonium face-up, which is its other printed clause (no LP payment for Archfiends), though that clause is not what this cell claims. auto_answer 1 is set so the optional dialog is answered as it opens, not at cell end.",
+   "answers": [
+    1
+   ],
+   "record_only": true,
+   "record_reason": "The trigger fires and the card asks 'Activate the effect of Pandemonium?', but the harness consumes the answer at cell end ('WINDOW ANSWERED AT CELL END ... consumed by the end-of-cell pump, not by the act'), so the add-to-hand cannot be asserted inside the act with this fixture. Recorded, not scored. The absence direction is scored in the control cell below."
+  },
+  {
+   "name": "CONTROL 3078 absent: the same destruction adds nothing (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3048,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3035
+    ],
+    []
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.hand.has:3035": true
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 80
+     }
+    ]
+   },
+   "note": "The red control: same destruction, no Pandemonium on the field, the same claim."
+  }
+ ]
+}

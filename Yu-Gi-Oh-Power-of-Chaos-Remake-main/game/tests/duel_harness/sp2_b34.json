@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "1315 Rain of Mercy: both players gain 1000 LP",
+   "hand": [
+    [
+     1315
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1315,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1315,
+      "frames": 150,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 9000,
+    "p1.lp": 9000
+   }
+  },
+  {
+   "name": "2830 Book of Taiyou: a face-down monster (c:11) is flipped to face-up Attack Position",
+   "hand": [
+    [
+     2830
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2830,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2830
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "designate_frames": 120,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.up.0": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "1421 Return of the Doomed: discard monster 40, a GY monster returns to the hand",
+   "hand": [
+    [
+     1421,
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "grave": [
+    [
+     7
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1421,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1421,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:7": true
+   },
+   "answers": [
+    1
+   ],
+   "discard_pick": 0
+  }
+ ]
+}

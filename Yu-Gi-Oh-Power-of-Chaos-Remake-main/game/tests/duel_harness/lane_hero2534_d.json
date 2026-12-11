@@ -1,0 +1,221 @@
+{
+ "_lane": "hero 25-34, lane file D: the two battle/destruction clauses - 3263 Core (ATK doubled until the end of the Damage Step when targeted for an attack; on destruction Special Summon a Level 8 or lower Elemental HERO Fusion from the GY) and 3183 Wake Up Your Elemental HERO (on destruction Special Summon 1 Warrior from hand or Deck).",
+ "scenarios": [
+  {
+   "name": "3263 Core: 81 (2400) attacks Core (2700) and the Damage Step window reads the ATK doubled to 5400",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3263,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 1,
+    "z": 0,
+    "dz": 0,
+    "kind": "attack_declare"
+   },
+   "expect": {
+    "p0.atk.0": 5400
+   },
+   "note": "Delta key: p0.atk.0 moves 2700 -> 5400 at the attack declaration. The hook that doubles is on_attack_declare (monsters_2:2962), which is why this cell uses the attack_declare act and not damage_calc: damage_calc runs on_damage_calc only, and the first version of this cell read 2700 RED for exactly that reason (measured)."
+  },
+  {
+   "name": "3263 RED CONTROL: Core as the ATTACKER is not 'targeted for an attack', so the doubling must not apply - a cell claiming 5400 here must fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3263,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "attack_declare"
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.atk.0": 5400
+   },
+   "note": "The trigger is 'when this card is targeted for an attack'. With Core attacking, a green here would mean the doubling is a battle-wide boost, not a targeting trigger."
+  },
+  {
+   "name": "3263 Core destroyed by a card effect: the optional clause Special Summons the Level 8 HERO Fusion in the GY (3200 Escuridao)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3263,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3200
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3263,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:3263": true,
+    "p0.field.any:3200": true
+   },
+   "note": "Delta keys: Core lands in the GY and 3200 leaves the GY for the field. The summon uses the engine's ignore-conditions flag, which is what 'ignoring its Summoning conditions' asks for."
+  },
+  {
+   "name": "3263 CONTROL: the same destruction with a Level 10 HERO Fusion (3266 Electrum) in the GY summons nothing - the clause is Level 8 or lower",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3263,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3266
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3263,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.grave.has:3263": true,
+    "p0.field.any:3266": false,
+    "p0.grave.has:3266": true
+   },
+   "note": "Delta key: p0.grave.has:3263. The level-10 card stays in the GY, so cell 3's summon is the level filter and not 'any HERO Fusion in the GY'."
+  },
+  {
+   "name": "3183 POST-FIX: a copy placed by the fixture (never Fusion Summoned) is destroyed - the printed condition is \"If this Fusion Summoned card is destroyed\", so nothing is summoned. Until 2026-12-09 this cell asserted the summon (p0.field.any:2566 == true) and passed: it was measuring the defect, not the card.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3183,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2566
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3183,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.grave.has:3183": true,
+    "p0.field.any:2566": false
+   },
+   "note": "Changed 2026-12-09 with the code fix. The before picture is kept as text here and as a live red control in lane_hero2534_f.json, which was run on the unpatched tree."
+  },
+  {
+   "name": "3183 CONTROL: the same destruction with a non-Warrior (2554, race 14) on top of the Deck summons nothing",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3183,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3183,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.grave.has:3183": true,
+    "p0.field.any:2554": false
+   },
+   "note": "Kept as the race control of the predicate, but it no longer discriminates: with the Fusion-Summoned gate in place nothing is summoned either way. The discriminating pair for the gate is in lane_hero2534_f.json."
+  }
+ ]
+}

@@ -1,0 +1,154 @@
+{
+ "scenarios": [
+  {
+   "name": "HOR1 Horus LV6 vs opp Baou: expect immune (atk stays 2300)",
+   "hand": [
+    [],
+    [
+     2521,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": "Wicked-Breaking Flamberge - Baou",
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": "Wicked-Breaking Flamberge - Baou",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "HOR2 false-expect control: expect 2800 (passes only if equip applied)",
+   "hand": [
+    [],
+    [
+     2521,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": "Wicked-Breaking Flamberge - Baou",
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": "Wicked-Breaking Flamberge - Baou",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "SS1 Silent Swordsman LV5 vs opp Baou (atk base unknown, expect base)",
+   "hand": [
+    [],
+    [
+     2521,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": "Wicked-Breaking Flamberge - Baou",
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": "Wicked-Breaking Flamberge - Baou",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 0
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    }
+   ]
+  }
+ ]
+}

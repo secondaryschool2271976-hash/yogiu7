@@ -1,0 +1,57 @@
+{
+ "scenarios": [
+  {
+   "name": "2532 Cyber Dragon Core: the GY banish question is presented and answered, and the effect then resolves (2532 leaves the grave for the banish pile and the Cyber Dragon it summons is on the field). This cell does NOT witness the defer fix: it is green on 975469a1 with no patch as well, because block_screen answers the question directly and no engine prompt is up in this board. The defer witness is busy_3230_defer.json, which is red on that tree. This one is the control that the plain ask path still works with the defer patch in.",
+   "grave": [
+    [
+     2532
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2531
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 2532,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.dlgseen": 1,
+    "p0.dlgmsg.0": -1,
+    "p0.dlgtext.has:Banish this card from your GY": 1,
+    "p0.banish.has:2532": true,
+    "p0.grave.has:2532": false,
+    "p0.field.0": 2531
+   },
+   "note": "harness md5 4eeab60f2d79313178d26666669b08e1 (12877 lines), re-cut 2026-12-08. The md5 da05da3f version declared one answer for a window that block_screen answers itself, so the answer pass reported EFFECT STALLED over a question that had in fact been asked and answered, and it asserted only the prompt text. It now declares one entry per window (answers [1] for the dialog, list_picks [0] for the deck list the effect opens) and asserts the card's own outcome. Measured green on the tip 975469a1 with and without patch 1, so it is a control, not a witness; see the scenario name. Re-cut it again when the md5 above stops matching the trailer."
+  }
+ ]
+}

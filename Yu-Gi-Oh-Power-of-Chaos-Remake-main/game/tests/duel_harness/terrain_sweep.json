@@ -1,0 +1,250 @@
+{
+ "_note": "Field spells share the engine's 15 fixed terrains: this is what the original terrain table gives each one, read live through on_continuous_enforce. Necrovalley maps to yami (6), which is why it shows the Yami background; Mound of the Bound Creator sets no terrain at all (normal, 0).",
+ "scenarios": [
+  {
+   "name": "2576 Fallen Paradise sets terrain 7 (sanctu)",
+   "field": [
+    [
+     {
+      "card": 2576,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2576,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 7
+   }
+  },
+  {
+   "name": "2577 Fallen Paradise of the Sacred Beasts sets terrain 7 (sanctu)",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2577,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 7
+   }
+  },
+  {
+   "name": "2619 Mound of the Bound Creator sets terrain 0 (normal)",
+   "field": [
+    [
+     {
+      "card": 2619,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2619,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 0
+   }
+  },
+  {
+   "name": "2645 Skyscraper sets terrain 3 (yama)",
+   "field": [
+    [
+     {
+      "card": 2645,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2645,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 3
+   },
+   "note": "claims the terrain ENUM the card selects, which is what picks the field's background art; it does not claim the render itself"
+  },
+  {
+   "name": "2646 Skyscraper 2 - Hero City sets terrain 3 (yama)",
+   "field": [
+    [
+     {
+      "card": 2646,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 3
+   }
+  },
+  {
+   "name": "2680 Wedju Temple sets terrain 11 (desert)",
+   "field": [
+    [
+     {
+      "card": 2680,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2680,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 11
+   }
+  },
+  {
+   "name": "2697 A Legendary Ocean sets terrain 5 (umi)",
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2697,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 5
+   },
+   "note": "claims the terrain ENUM the card selects, which is what picks the field's background art; it does not claim the render itself"
+  },
+  {
+   "name": "2760 Array of Revealing Light sets terrain 12 (shine)",
+   "field": [
+    [
+     {
+      "card": 2760,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2760,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 12
+   }
+  },
+  {
+   "name": "2846 Necrovalley sets terrain 6 (yami)",
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 6
+   }
+  },
+  {
+   "name": "3078 Pandemonium sets terrain 13 (dark)",
+   "field": [
+    [
+     {
+      "card": 3078,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3078,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 13
+   }
+  },
+  {
+   "name": "CONTROL Necrovalley: expects a terrain of its own, not Yami (must fail)",
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 7
+   },
+   "expect_fail": true
+  }
+ ]
+}

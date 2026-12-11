@@ -1,0 +1,3 @@
+{"scenarios":[
+ {"name":"2961 Dark Core: the activating spell must not be offered as its own cost, so with one other card in hand exactly one cost candidate exists and no cost window opens","hand_exact":true,"hand":[[2961,1037],[]],"field":[[],[{"card":5,"zone":0,"c":1}]],"phase":2,"act":{"p":0,"card":2961,"loc":"hand","kind":"activate","ctx":{}},"expect_can":true,"expect":{"p0.grave.has:1037":true,"p0.dlgseen":0},"note":"A card cannot pay its own discard cost (D. D. Designator). One face-up monster on the opponent's side makes the activation legal and leaves exactly one legal banish target, so any window that opens here is the cost window naming the spell itself."}
+]}

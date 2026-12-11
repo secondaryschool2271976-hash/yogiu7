@@ -50,6 +50,9 @@ func _frame_draw() -> void:
 
 func _belt(index: int, pos: Vector2) -> void:
 	# 4226c0(90 grados): coordenada superior izquierda del rectangulo girado.
+	# Una cinta que el paquete no trae no se dibuja: sin tamano no hay centro que girar.
+	if index < 0 or index >= _tex.size() or _tex[index] == null:
+		return
 	var size := _tex[index].get_size()
 	_cmds.append(["rot", index, pos + Vector2(NativeJankenRaster.top_left_center(Vector2i(size), 128)), 128, Rect2i()])
 

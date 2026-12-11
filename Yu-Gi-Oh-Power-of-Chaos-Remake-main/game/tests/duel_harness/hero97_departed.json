@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "3627 Destiny HERO - Departed: in the GY at your Standby Phase -> Special Summoned to the opponent's field in Attack Position",
+   "note": "Clause: During your Standby Phase, if this card is in your Graveyard: Special Summon it in face-up Attack Position to your opponent's side of the field. Route: the monsters_2 Standby tick, reached with the m2_phase act and which=standby (the plain standby act only runs the monsters_1 tick, so it would never reach this card). Before the effect code the card is in no IDS list and the tick has no arm for it, so it stays in the GY: this cell is RED before the change. The summon is mandatory, so no answer is declared. The two banish riders the card also prints (destroyed by battle; a card effect would send it from the hand or Deck) are NOT implemented and nothing here claims them. The clause is mandatory (no \"you can\"), so the tick summons without asking and no answer is owed or declared. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "grave": [
+    [
+     3627
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p1.field.0": 3627,
+    "p1.atkpos.0": true,
+    "p0.grave.has:3627": false
+   }
+  },
+  {
+   "name": "3627 Destiny HERO - Departed ALREADY-WORKING: in the GY but the opponent has no free Monster Zone -> nothing moves",
+   "note": "Same Standby with all five opponent Monster Zones occupied: there is no place to put it, so the card must stay in the GY rather than the summon being faked. The clause is mandatory (no \"you can\"), so the tick summons without asking and no answer is owed or declared. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 1
+     },
+     {
+      "card": 2558,
+      "zone": 3,
+      "c": 1
+     },
+     {
+      "card": 2559,
+      "zone": 4,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3627
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.grave.has:3627": true
+   }
+  }
+ ]
+}

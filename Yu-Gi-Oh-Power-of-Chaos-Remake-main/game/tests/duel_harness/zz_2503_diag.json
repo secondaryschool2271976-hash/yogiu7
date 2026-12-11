@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "DIAGNOSTIC 2503: after Sphere Mode's tribute, Ra is still in hand and NOT on the field (the summon was refused)",
+   "seed_deck40": true,
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2503,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2503,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.grave.has:2503": true,
+    "p0.hand.has:2501": true,
+    "p0.field.any:2501": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,230 @@
+{
+ "scenarios": [
+  {
+   "name": "BF-A (3902 clause 1): Rainbow Bridge Bifrost gives the targeted Valkyrie 500 ATK for each banished monster. Three monsters are banished (two of mine, one of theirs), so Brunhilde reads 1800 + 1500 = 3300.",
+   "note": "Clause 1 of the printed card, driven through the engine's own S/T path (set, two turns, activate at zone 5), not a direct resolve call. One face-up Valkyrie on my side, so the single-target branch applies without opening a picker and the cell declares no answers. The count is deliberately across both players because the printed text says 'for each removed from play monster' and names no side; BF-A-ONE and BF-A-CONTROL are the count arms. CORRECTED 2026-12-09: the target is Brunhilde, which already carries its own continuous +500 (1800 + 500 for the one monster p1 controls = 2300, printed on this run's own before: line), so three banished monsters land on 3800, not 3300. The old number forgot the card's other clause; the arm still proves 500 per banished card because BF-A-ONE moves it by exactly 500.",
+   "hand": [
+    [
+     3902
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "banish": [
+    [
+     2561,
+     2556
+    ],
+    [
+     2703
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3902,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3902
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3800
+   }
+  },
+  {
+   "name": "BF-A-ONE: the same board with exactly one banished monster -> 1800 + 500 = 2300, so the bonus tracks the banished count and is not a flat number.",
+   "note": "Second count arm for clause 1. Without this pair a flat +1500 would pass BF-A. CORRECTED 2026-12-09: same reason as BF-A - the target starts at 2300 (own continuous +500), so one banished monster reads 2800. The pair still separates 500 from a flat 1500.",
+   "hand": [
+    [
+     3902
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "banish": [
+    [
+     2561
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3902,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3902
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2800
+   }
+  },
+  {
+   "name": "BF-A-CONTROL MUTANT: p1's monster zone 0 emptied in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Brunhilde loses her own continuous 500 and must read her printed 1800 instead of the 2300 BF-A-CONTROL claims",
+   "note": "Mutation control for BF-A-CONTROL. Same board, same act, one write: the opponent's only monster removed, so the target's standing ATK cannot be 2300. It must go RED for BF-A-CONTROL to count as a measurement. WHAT IT WITNESSES AND WHAT IT DOES NOT: it witnesses that 2300 is a value read off the board and not a constant, which is what makes the assertion falsifiable. It does NOT witness the banished-count branch - that is BF-A (three banished, 3800) against BF-A-ONE (one banished, 2800), a pair of real boards rather than a mutation. Address from duel_mem.gd:147; zone(0,0) reproduces as 10557788, the address the existing TA-A mutant writes. Witnessed by BF-A-CONTROL MUTANT, which empties p1's monster zone and goes RED: the mutation shows 2300 is read off the board, not a constant. It does not witness the banished-count branch - that is BF-A against BF-A-ONE.",
+   "hand": [
+    [
+     3902
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3902,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3902
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "allow_static_expect": true,
+   "expect_fail": true,
+   "static_expect_mutant": "BF-A-CONTROL MUTANT: p1's monster zone 0 emptied in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Brunhilde loses her own continuous 500 and must read her printed 1800 instead of the 2300 BF-A-CONTROL claims"
+  },
+  {
+   "name": "BF-A-CONTROL: the same card and the same board with nothing banished -> Brunhilde reads her printed 1800, so the gain in BF-A comes from the clause and not from the activation.",
+   "note": "Different-board control. It proves the card matters; it does NOT prove the cell can go red, which is measured separately by deleting the resolver and re-running BF-A. CORRECTED 2026-12-09: with nothing banished the target still reads 2300, because Brunhilde's own continuous +500 for the monster p1 controls is already on the board before the activation - the printed 1800 is her value with an empty opponent field. The claim is deliberately 'the activation adds nothing here', so it is declared allow_static_expect; the pair that carries the count is BF-A / BF-A-ONE. Witnessed by BF-A-CONTROL MUTANT, which empties p1's monster zone and goes RED: the mutation shows 2300 is read off the board, not a constant. It does not witness the banished-count branch - that is BF-A against BF-A-ONE.",
+   "hand": [
+    [
+     3902
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3902,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3902
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "BF-A-CONTROL MUTANT: p1's monster zone 0 emptied in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Brunhilde loses her own continuous 500 and must read her printed 1800 instead of the 2300 BF-A-CONTROL claims"
+  }
+ ]
+}

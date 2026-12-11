@@ -1,0 +1,167 @@
+{
+ "_note": "3610 Dark Sanctuary's attack coin toss. The first two cells are the ones already shipped in dark_sanctuary.json (ds_coin_heads_negates_and_halves_atk_damage, ds_coin_tails_nothing_happens), copied here verbatim so this lane's run measures them in this environment; the third is added by this lane as the control (same board and seed with Dark Sanctuary off the field). No code change in this lane touches 3610: its text is \"toss a coin and if the result is heads\" (no call), so the call window is deliberately NOT added.",
+ "scenarios": [
+  {
+   "name": "ds_coin_heads_negates_and_halves_atk_damage",
+   "rng_seed": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p1.cmds.32821": 1,
+    "p1.cmds.55": 1,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "ds_coin_tails_nothing_happens",
+   "rng_seed": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.cmds.32821": 0,
+    "p1.cmds.55": 0
+   },
+   "allow_static_expect": true,
+   "note": "allow_static_expect: the claim is that nothing changes (no negate, no damage), so every key holds before the act by construction. Its meaning is in the pair with the heads cell."
+  },
+  {
+   "name": "CONTROL 3610 absent: same attack, same seed, no negate and no damage (the field spell is the variable)",
+   "rng_seed": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.cmds.32821": 0,
+    "p1.cmds.55": 0
+   },
+   "allow_static_expect": true,
+   "note": "allow_static_expect: the claim is that nothing changes (no negate, no damage), so every key holds before the act by construction. Its meaning is in the pair with the heads cell."
+  }
+ ]
+}

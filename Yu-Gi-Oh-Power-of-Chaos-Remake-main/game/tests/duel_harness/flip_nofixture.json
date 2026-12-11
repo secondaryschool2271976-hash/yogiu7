@@ -1,0 +1,581 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "585 Greenkappa FLIP: the opponent's two face-down Spell/Traps are destroyed",
+   "field": [
+    [
+     {
+      "card": 585,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.field.5": 0,
+    "p1.field.6": 0,
+    "p1.grave.has:2971": true
+   },
+   "note": "RED before the fix on 6def337b (both face-down cards stayed, no prompt, no guard) and the flip did nothing because 585 is base-pack and the ported engine's row for it does nothing. GREEN with the fix, which adds a 585 case to CustomEffectsMonsters1.on_summon_or_flip: choose 2 Spell/Trap cards on the field and destroy them. The cell declares hot_seat and list_picks [0] because the fix asks the player which two cards; one pick and not two because the first pick has two candidates and opens a window while the second is taken on the single-candidate path with no window - declaring [0,0] measured as one unused pick. Text (translations/arabic-cards.json, id 585, Greenkappa): choose 2 Spell or Trap cards on the field and destroy them; a face-down one is revealed first, and if it is a Spell or Trap it is destroyed, otherwise returned.",
+   "hot_seat": true
+  },
+  {
+   "name": "1307 Bubonic Vermin FLIP: the second copy in the deck is special summoned face-down",
+   "field": [
+    [
+     {
+      "card": 1307,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     1307
+    ],
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p0.field.1": 1307,
+    "p0.up.1": false
+   },
+   "note": "GREEN on build-100 at c3ee6246. The engine takes the one copy of 1307 from the bottom of an explicit 39-card deck and special summons it face-down in the next free zone. Works with no custom code; the deck is declared so the copy cannot come from anywhere else."
+  },
+  {
+   "name": "CONTROL 1307: the same board claims nothing was summoned (must fail)",
+   "field": [
+    [
+     {
+      "card": 1307,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     1307
+    ],
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.field.1": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1337 Bombardment Beetle FLIP: the opponent's face-down Effect Monster is destroyed",
+   "field": [
+    [
+     {
+      "card": 1337,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.field.0": 0,
+    "p1.grave.has:427": true
+   },
+   "note": "RED on build-100 at c3ee6246 (harness md5 88f5b6247ac1c472be77aa0f0acb0e64) and GREEN with the fix: 1337 had no case anywhere in the custom layer and no row in the ported engine's effect table, so its flip moved nothing (measured: 427 stayed face-down on the field). The fix adds a 1337 case to CustomEffectsMonsters1.on_summon_or_flip beside 540: it flips one face-down Defense Position monster on the opponent's side face-up and destroys it when it is an Effect Monster. The flip path does not consult handles(), so no NATIVE_OVERRIDES entry is involved. The card's own text, quoted from game/translations/arabic-cards.json (internal id 1337, Bombardment Beetle, password 57409948): '\u0627\u0646\u0642\u0644\u0627\u0628 (FLIP): \u0627\u0643\u0634\u0641 \u0648\u062d\u0634\u0627\u064b \u0648\u0627\u062d\u062f\u0627\u064b \u0645\u0642\u0644\u0648\u0628\u0627\u064b \u0641\u064a \u0648\u0636\u0639 \u0627\u0644\u062f\u0641\u0627\u0639 \u0641\u064a \u0645\u0644\u0639\u0628 \u062e\u0635\u0645\u0643. \u0625\u0630\u0627 \u0643\u0627\u0646 \u0644\u0644\u0648\u062d\u0634 \u0627\u0644\u0645\u0643\u0634\u0648\u0641 \u062a\u0623\u062b\u064a\u0631\u060c \u062f\u0645\u0651\u0631\u0647 (\u0648\u0644\u0627 \u064a\u064f\u0637\u0628\u0651\u0642 \u062a\u0623\u062b\u064a\u0631\u0647)\u060c \u0648\u0625\u0644\u0627 \u0641\u0623\u0639\u062f\u0647 \u0625\u0644\u0649 \u0648\u0636\u0639\u0647 \u0627\u0644\u0645\u0642\u0644\u0648\u0628.' - that is reveal one face-down Defense Position monster on the opponent's field, destroy it if it has an effect (its effect is not applied), otherwise return it to its face-down position. There is no damage clause in it. No control: before the fix nothing changed, so an inverted claim could not fail and would read CONTROL BROKEN, counting the same defect twice. The Normal Monster arm below is this card's discriminator."
+  },
+  {
+   "name": "1337 Bombardment Beetle FLIP: the opponent's face-down Normal Monster is not destroyed",
+   "field": [
+    [
+     {
+      "card": 1337,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.field.0": 37
+   },
+   "note": "GREEN on build-100 at c3ee6246 and still GREEN with the fix. It pins that a Normal Monster (37 Gaia) is not destroyed, which is the arm a wrong implementation destroying everything would fail. OPEN, unchanged by the fix: the card turns the monster face-up and returns it to its original position face-down, so the final board equals a board where nothing happened and this cell cannot prove the turn-over occurred. The between-steps read that would close it is the flip step op on the union branch (0b301215); this worktree is build-100 and does not have it yet. Do not delete this cell: the not-destroyed arm is the discriminator."
+  },
+  {
+   "name": "2800 Dice Jar FLIP: the player who flipped pays for the higher of the two dice",
+   "field": [
+    [
+     {
+      "card": 2800,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 120
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p0.lp": 5500,
+    "p1.lp": 8000
+   },
+   "note": "the jar flips and player 0 goes 8000 -> 5500 while player 1 stays at 8000. 2500 is five times 500, the opponent's higher roll, charged to the player who flipped. Measured record-only first at two fixture seeds (1234 and 7) and both gave 2500, so the dice come from the engine's own roll and not from the fixture seed: if this cell ever goes red, read the number before believing the card."
+  },
+  {
+   "name": "CONTROL 2800: the same board claims the flipping player's LP never moved (must fail)",
+   "field": [
+    [
+     {
+      "card": 2800,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 120
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "610 Hiro's Shadow Scout FLIP: the opponent draws three Spells and all three go to the graveyard",
+   "field": [
+    [
+     {
+      "card": 610,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508
+    ],
+    [
+     2522,
+     2522,
+     2522,
+     2522,
+     2522,
+     2522,
+     2522,
+     2522
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 150
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.grave.count": 3,
+    "p1.hand.count": 5,
+    "p1.deck.count": 0
+   },
+   "note": "the opponent's deck is eight copies of 2522 (a Spell), so the opening deal leaves three in the deck and the flip draws exactly those three: both players reveal them and all three go to the opponent's Graveyard, leaving the hand at its five dealt cards and the deck empty. The read is p1's side, not p0's, because the effect is the opponent's draw. Narrow, and stated as narrow: all three drawn cards are Spells, so this board does not separate 'every Spell among them goes to the Graveyard' from 'all drawn cards go to the Graveyard'. The card's text, quoted from game/translations/arabic-cards.json (internal id 610, Hiro's Shadow Scout, password 81863068): opponent draws 3, both players reveal them, and every Spell among them is sent to the Graveyard. A mixed-draw board would need the deck order pinned, which this fixture cannot do."
+  },
+  {
+   "name": "CONTROL 610: the same board claims the opponent's graveyard stayed empty (must fail)",
+   "field": [
+    [
+     {
+      "card": 610,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508
+    ],
+    [
+     2522,
+     2522,
+     2522,
+     2522,
+     2522,
+     2522,
+     2522,
+     2522
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 150
+   },
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "729 Dark-Eyes Illusionist FLIP: the designated monster cannot attack",
+   "field": [
+    [
+     {
+      "card": 729,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 96,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 150
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.canatk.0": false
+   },
+   "note": "RED before the fix (p1.canatk.0 was true) and GREEN after it. canatk is CustomCardEffects.can_attack, the gate the engine consults for attack legality, and the fix reads 729's own zone flag so the restriction ends when 729 leaves the field. NOT yet the full player-path test: attempting the attack after the flip needs the flip and the attack in one cell, and build-100 has no flip step op, so this cell queries the gate the attack would ask. The control below is the same query on a board where nothing was designated."
+  },
+  {
+   "name": "CONTROL 729: with 729 still face-down the same query must say the monster can attack (must fail)",
+   "field": [
+    [
+     {
+      "card": 729,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 96,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "hold",
+    "frames": 10
+   },
+   "expect": {
+    "p1.canatk.0": false
+   },
+   "expect_fail": true,
+   "note": "same board, no flip, so no designation: the gate must answer true and this inverted claim must fail. It proves the subject's false comes from the designation and not from the board being unable to attack at all."
+  }
+ ]
+}

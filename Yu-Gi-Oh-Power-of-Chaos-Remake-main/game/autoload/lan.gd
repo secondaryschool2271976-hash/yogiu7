@@ -32,7 +32,9 @@ const MAGIC := "POCLAN2"
 ## Version del protocolo de red. SUBIR en cada version que cambie paquetes o reglas de sincronizacion: dos compilaciones con
 ## numeros distintos se rechazan al conectar (mensaje "version_mismatch"). Las compilaciones antiguas no la envian (saludo con
 ## MAGIC): las nuevas las rechazan, y como el saludo nuevo usa HELLO_MAGIC las antiguas tambien rechazan a las nuevas.
-const PROTOCOL_VERSION := 3
+## 5: the summoner now sends its summon descriptor (0xf05a) and the receiver inverts the owner; an older receiver would mis-own it.
+## 6: .80 refuses to play against .79 and earlier (user decision): every build before .80 sent 5, so any peer on 5 is rejected with version_mismatch on both sides.
+const PROTOCOL_VERSION := 6
 const HELLO_MAGIC := "POCLAN3"
 ## Saludo propio del port: nombre y juego de cada lado. En DirectPlay lo daba el mensaje de
 ## creacion de jugador (0xffff0007, nombre en +0x50/+0x60 del objeto de sesion). Va fuera del
@@ -45,12 +47,27 @@ const CLOSE_ACK := 0xfe03
 ## Aviso de quien se da la victoria por tiempo agotado del rival, antes de cerrar: el otro lado lo cuenta como derrota y no
 ## como "rival desconectado" (que daba victoria a los dos).
 const FORFEIT_NOTICE := 0xfe04
+## El rival se rindio: la victoria es nuestra.
+const SURRENDER_NOTICE := 0xfe06
+## El rival concede por tiempo agotado (se cerro su turno hasta el umbral). Se distingue de la
+## rendicion porque el jugador que gana tiene que leer "se le acabo el tiempo", no "se rindio".
+const TIMEOUT_NOTICE := 0xfe07
 ## Chat entre los jugadores del duelo: u16 tipo + UTF-8 del texto, ya saneado y
 ## limitado por el emisor; se vuelve a sanear al recibir. Requiere
 ## PROTOCOL_VERSION 3: una compilacion antigua lo meteria en la cola del motor.
 const CHAT := 0xfe05
 const CHAT_MAX_LEN := 200
 const CHAT_MIN_INTERVAL_MS := 2000
+## Espectadores: la vista publica que el anfitrion manda al rele para que la reparta. Es un tipo
+## reservado del cable de control (0xfe0x), fuera del rango del motor: el rele lo intercepta y
+## nunca lo reenvia al rival. Solo se emite cuando el rele confirma un observador enganchado
+## ("watch_attached"), asi que una compilacion o un rele que no conocen la funcion no ven nunca
+## este paquete. Un tipo desconocido que llegue al rival le termina la partida
+## (duel_port_f.gd:2112), y esa es justo la razon del cerrojo.
+const PUBLIC_VIEW := 0xfe10
+## Latido del emisor: dos bytes que significan "sigo aqui y el tablero no ha cambiado". El relevo lo
+## reparte como la instantanea, solo a los espectadores.
+const PUBLIC_VIEW_BEAT := 0xfe11
 const CLOSE_TIMEOUT_MS := 5000
 const ONLINE_PING_EVERY := 10.0
 const ONLINE_CONNECT_TIMEOUT_MS := 60000
@@ -78,6 +95,9 @@ signal connected
 signal session_lost
 signal room_code_ready(code: String)
 signal chat_received(sender: String, text: String)
+## Cuantos espectadores tiene la sala (lo dice el rele). La escena del duelo lo dibuja en la linea
+## que separa los dos campos y el emisor de vista publica no manda nada mientras sea 0.
+signal watch_count_changed(count: int)
 
 var state := State.IDLE
 var transport := Transport.ENET
@@ -88,11 +108,30 @@ var remote_name := ""
 var online_url := ""
 var room_code := ""
 var online_pool := "competitive"
+## true when this session is a duel between friends: a challenge sent to, or accepted from, a
+## player in my friend list. Friend duels award no ranked points. Matchmaking, a typed room code and
+## a challenge between non-friends all leave it false and do score.
+var friend_duel := false
 var status_error := ""
 var status_detail := ""
 var peer_left_reason := ""
+## Disconnect window (no rejoin exists): the scene sets grace_until_msec when it starts the countdown that precedes the
+## forfeit win; in_grace() is true until then. peer_left_msec / last_peer_packet_msec time the relay's peer_left and the
+## last game packet from the rival. Ten seconds is the owner's rule (voice note, 2026-12-11): a dropped player gets about
+## ten seconds and then the survivor is declared the winner. It is not an instant win and not an open-ended wait.
+const PEER_GRACE_MSEC := 10000
+var grace_until_msec := 0
+var peer_left_msec := 0
+var last_peer_packet_msec := 0
 ## true si el rival aviso de que se dio la victoria por tiempo agotado (FORFEIT_NOTICE).
 var peer_forfeited := false
+## Cierres automaticos que el rival declara en su reclamacion. -1 = la reclamacion no traia cuenta
+## (cliente anterior a este arreglo), que es un caso distinto de una cuenta de 0.
+var peer_auto_ends := -1
+## true si el rival se rindio (SURRENDER_NOTICE).
+var peer_surrendered := false
+## true si el rival concedio por tiempo agotado (TIMEOUT_NOTICE).
+var peer_timed_out := false
 ## Partidas encontradas al buscar: {name, game, address, port, seen}.
 var sessions: Array[Dictionary] = []
 ## Contador de paquetes en curso de Joey (5bd0f0): +1 al enviar, -1 al recibir los tipos de
@@ -112,6 +151,10 @@ var _ws: WebSocketPeer
 var _ws_opened := false
 var _ws_role_sent := false
 var _ws_paired := false
+## Observadores enganchados a esta sala. 0 = nadie mira: no se emite ni un byte de vista publica.
+var observer_count := 0
+## Emisor de la vista publica (duel/core/public_view_feed.gd); null fuera de un duelo.
+var _public_view_feed: PublicViewFeed = null
 var _ws_claim_code := ""
 var _ws_ping_clock := 0.0
 var _ws_ping_sent_msec := 0
@@ -130,6 +173,9 @@ var _ws_retry_not_before := 0
 var _chat_last_send_msec := 0
 var _ws_last_rx_msec := 0
 var _lost_pending := false
+## When the pending loss was first seen by _poll; 0 while none. Bounds the wait for the application to drain _incoming.
+var _lost_seen_msec := 0
+const LOST_DRAIN_MAX_MSEC := 1500
 var _close_requested := false
 var _close_notice_sent := false
 var _remote_close_requested := false
@@ -403,10 +449,23 @@ func _begin_closing() -> void:
 
 
 ## Antes de cerrar por tiempo agotado del rival: el rival no cuenta nuestro cierre como victoria suya.
-func send_forfeit_claim() -> void:
+func send_forfeit_claim(auto_ends: int) -> void:
 	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
 	if has_link and _remote_peer != 0 and state == State.CONNECTED:
-		_send_control(FORFEIT_NOTICE)
+		_send_control(FORFEIT_NOTICE, auto_ends)
+
+
+## Rendicion voluntaria: avisa al rival antes de cerrar para que cuente como victoria suya.
+func send_timeout_concede() -> void:
+	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
+	if has_link and _remote_peer != 0 and state == State.CONNECTED:
+		_send_control(TIMEOUT_NOTICE)
+
+
+func send_surrender() -> void:
+	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
+	if has_link and _remote_peer != 0 and state == State.CONNECTED:
+		_send_control(SURRENDER_NOTICE)
 
 
 func _send_close_notice() -> void:
@@ -415,10 +474,14 @@ func _send_close_notice() -> void:
 		_send_control(CLOSE_NOTICE)
 
 
-func _send_control(kind: int) -> void:
+func _send_control(kind: int, value := -1) -> void:
 	var packet := PackedByteArray()
-	packet.resize(2)
+	packet.resize(4 if value >= 0 else 2)
 	packet.encode_u16(0, kind)
+	if value >= 0:
+		# Carga opcional. Un cliente anterior solo lee los dos primeros bytes, asi que añadirla no
+		# cambia el significado del aviso para el.
+		packet.encode_u16(2, clampi(value, 0, 0xffff))
 	_put_raw_packet(packet)
 
 
@@ -444,7 +507,15 @@ func _send_hello() -> void:
 		_hello_sent = true
 
 
+## TEST-ONLY: with LAN_TRACE=1 in the environment, one line per step of the close path, so a rig run can show
+## which branch a client took. Inert (prints nothing) unless the variable is set; no behaviour change.
+func _trace(what: String) -> void:
+	if OS.has_environment("LAN_TRACE"):
+		print("[lantrace %d] %s state=%d terminated=%s lost_pending=%s peer_left=[%s] close_req=%s remote_close=%s" % [Time.get_ticks_msec(), what, state, str(terminated), str(_lost_pending), peer_left_reason, str(_close_requested), str(_remote_close_requested)])
+
+
 func _finish_close(lost: bool) -> void:
+	_trace("finish_close lost=%s" % str(lost))
 	_close_discovery()
 	if _peer != null:
 		_peer.close()
@@ -511,6 +582,7 @@ func send(packet: PackedByteArray) -> bool:
 	if packet.size() >= 2:
 		_count(packet.decode_u16(0), 1)
 		_log("envia %x (%d bytes)" % [packet.decode_u16(0), packet.size()])
+		NetLatencyTrace.mark("tx:%x" % packet.decode_u16(0))
 	if _remote_peer == 0 or terminated or state == State.CLOSING:
 		return false
 	return _put_raw_packet(packet)
@@ -561,6 +633,69 @@ func send_message(kind: int, payload := PackedByteArray()) -> bool:
 	return send(packet)
 
 
+## --- Espectadores: vista publica -------------------------------------------------------------
+
+## La escena del duelo entrega aqui de donde sale la vista publica (normalmente
+## func() -> Dictionary: return PublicView.snapshot(_duel)). Sin fuente no se emite nada.
+func set_public_view_source(source: Callable) -> void:
+	_public_view_feed = PublicViewFeed.new(source, _send_public_view)
+
+
+## Fin del duelo: una ultima instantanea para que el espectador no se quede con un tablero viejo.
+func clear_public_view_source() -> void:
+	if _public_view_feed != null:
+		flush_public_view()
+	_public_view_feed = null
+
+
+## El estado pudo cambiar (sale un comando de la cola). Solo marca; el envio lo decide el tick.
+func mark_public_view_dirty() -> void:
+	if _public_view_feed != null:
+		_public_view_feed.mark()
+
+
+func flush_public_view() -> void:
+	if _public_view_feed != null:
+		_public_view_feed.flush(Time.get_ticks_msec(), observer_count)
+
+
+func _tick_public_view() -> void:
+	if _public_view_feed == null:
+		return
+	_public_view_feed.tick(Time.get_ticks_msec(), observer_count)
+
+
+## PUBLIC_VIEW va por el cable de control y el rele lo reparte a los observadores, nunca al rival.
+## Se niega a enviar si el rele no ha confirmado un observador o si la sala no esta emparejada.
+## Por que no puede salir una instantanea ahora mismo, o "" si puede. Dos candados independientes: el
+## interruptor del anfitrion ("pueden verme") y el contador que confirma el relevo. Devuelve el motivo
+## para que una prueba pueda distinguirlos: "false" a secas no dice cual de los dos cerro la puerta.
+func public_view_block_reason() -> String:
+	if not LauncherSettings.allow_watch:
+		return "watch_off"
+	if observer_count <= 0:
+		return "no_observers"
+	if not _ws_paired or _ws == null:
+		return "no_relay"
+	if _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return "relay_closed"
+	return ""
+
+
+## PUBLIC_VIEW y PUBLIC_VIEW_BEAT van por el cable de control y el relevo los reparte a los
+## observadores, nunca al rival.
+func _send_public_view(kind: int, payload: String) -> bool:
+	if public_view_block_reason() != "":
+		return false
+	var body := payload.to_utf8_buffer()
+	var packet := PackedByteArray()
+	packet.resize(2 + body.size())
+	packet.encode_u16(0, kind)
+	for i in body.size():
+		packet[2 + i] = body[i]
+	return _put_raw_packet(packet)
+
+
 ## 444140: saca el siguiente paquete recibido; vacio si no hay. Descuenta los paquetes en curso
 ## como 5bd2d0 tras leer (5bd0f0(tipo, 0)).
 func receive() -> PackedByteArray:
@@ -570,6 +705,7 @@ func receive() -> PackedByteArray:
 	var packet: PackedByteArray = _incoming.pop_front()
 	_count(packet.decode_u16(0), 0)
 	_log("recibe %x (%d bytes)" % [packet.decode_u16(0), packet.size()])
+	NetLatencyTrace.mark("rx:%x" % packet.decode_u16(0))
 	return packet
 
 
@@ -612,13 +748,22 @@ func _reset(player_name: String, game_id: String) -> void:
 	online_url = ""
 	room_code = ""
 	online_pool = "competitive"
+	friend_duel = false
 	status_error = ""
 	status_detail = ""
 	peer_left_reason = ""
+	grace_until_msec = 0
+	peer_left_msec = 0
+	last_peer_packet_msec = 0
 	peer_forfeited = false
+	peer_auto_ends = -1
+	peer_surrendered = false
+	peer_timed_out = false
 	_ws_opened = false
 	_ws_role_sent = false
 	_ws_paired = false
+	observer_count = 0
+	_public_view_feed = null
 	_ws_claim_code = ""
 	_ws_ping_clock = 0.0
 	_ws_connect_deadline = 0
@@ -707,11 +852,19 @@ func _process(delta: float) -> void:
 
 func _handle_game_packet(packet: PackedByteArray) -> void:
 	var kind: int = packet.decode_u16(0)
+	last_peer_packet_msec = Time.get_ticks_msec()
 	if kind == HELLO:
 		_on_hello(packet)
 		return
 	if kind == FORFEIT_NOTICE:
 		peer_forfeited = true
+		peer_auto_ends = packet.decode_u16(2) if packet.size() >= 4 else -1
+		return
+	if kind == SURRENDER_NOTICE:
+		peer_surrendered = true
+		return
+	if kind == TIMEOUT_NOTICE:
+		peer_timed_out = true
 		return
 	if kind == CLOSE_NOTICE:
 		_remote_close_requested = true
@@ -754,7 +907,9 @@ func _poll() -> void:
 			continue
 		_handle_game_packet(packet)
 	if _lost_pending:
-		if _incoming.is_empty(): _lose()
+		if _incoming.size() > 0 and Time.get_ticks_msec() % 1000 < 20:
+			_trace("stuck: lost_pending incoming=%d" % _incoming.size())
+		if _lost_drain_done(): _lose()
 		return
 	if state == State.CLOSING:
 		if _remote_close_requested and not _close_ack_sent and _incoming.is_empty():
@@ -829,7 +984,11 @@ func _poll_relay() -> void:
 				"type": "host" if is_host else "join",
 				"game": game,
 				"name": local_name,
-				"pool": online_pool
+				"pool": online_pool,
+				# El interruptor "pueden verme" viaja con la conexion: el relevo decide con el si la
+				# sala entra en la lista y si acepta un espectador, y aqui se vuelve a leer antes de
+				# emitir. Un cliente no puede abrir la sala de un jugador que lo tiene apagado.
+				"allowWatch": LauncherSettings.allow_watch
 			}
 			if is_instance_valid(Online) and Online.token != "":
 				req["token"] = Online.token
@@ -845,6 +1004,7 @@ func _poll_relay() -> void:
 			_on_relay_control(packet.get_string_from_utf8())
 		elif _ws_paired and packet.size() >= 2:
 			_handle_game_packet(packet)
+	_tick_public_view()
 	if _ws == null:
 		return
 	if state == State.CONNECTED and _ws_paired and not _close_requested and not _remote_close_requested and not _lost_pending:
@@ -867,7 +1027,9 @@ func _poll_relay() -> void:
 			_finish_close(not (_close_requested or _remote_close_requested))
 			return
 	if _lost_pending:
-		if _incoming.is_empty():
+		if _incoming.size() > 0 and Time.get_ticks_msec() % 1000 < 20:
+			_trace("stuck: lost_pending incoming=%d" % _incoming.size())
+		if _lost_drain_done():
 			_lose()
 		return
 	if state == State.CLOSING:
@@ -905,18 +1067,45 @@ func _on_relay_control(text: String) -> void:
 				online_pool = r_pool
 			_ws_paired = true
 			_remote_peer = 1
-			_log("rival online emparejado (%s)" % str(msg.get("opponent", "")))
+			# Who the opponent is, kept where the match log reads it. The room's ready message carries
+			# the name and, from the relay that sends it, the id; without the id record_online_match
+			# refuses the row (online_service.gd:951), which is why a hosted duel used to leave no
+			# history at all. A relay that predates the field sends no id and the row is simply lost.
+			var opp_name: String = str(msg.get("opponent", ""))
+			var opp_id: String = str(msg.get("opponentId", ""))
+			if is_instance_valid(Online):
+				if opp_name != "":
+					Online.opponent_name = opp_name
+				if opp_id != "":
+					Online.opponent_id = opp_id
+			_log("rival online emparejado (%s #%s)" % [opp_name, opp_id])
 			_send_hello()
 		"peer_left":
 			peer_left_reason = str(msg.get("reason", "peer_left"))
 			if peer_left_reason == "":
 				peer_left_reason = "peer_left"
+			peer_left_msec = Time.get_ticks_msec()
 			_log("rival online desconectado (%s)" % peer_left_reason)
 			_lost_pending = true
+		"watch_attached":
+			# El rele dice cuantos observadores tiene la sala. Es lo unico que abre el grifo de la
+			# vista publica: sin este mensaje no sale ni un byte.
+			var watchers_before: int = observer_count
+			observer_count = maxi(0, int(msg.get("count", 0)))
+			if watchers_before <= 0 and observer_count > 0:
+				# El primer espectador entra a mitad de partida: tiene que recibir el tablero de ahora,
+				# no el siguiente cambio. Sin esto el visor se queda en blanco hasta que alguien juega,
+				# y con el latido encendido se ve "en vivo" y vacio, que es peor que no ver nada.
+				mark_public_view_dirty()
+				flush_public_view()
+			_log("observadores: %d" % observer_count)
+			watch_count_changed.emit(observer_count)
 		"error":
 			status_error = str(msg.get("code", "error"))
 			var exp_pool: String = str(msg.get("expectedPool", ""))
 			status_detail = exp_pool if exp_pool != "" else str(msg.get("expectedGame", ""))
+			if status_error == "account_banned":
+				status_detail = str(msg.get("caseId", ""))
 			_log("error online: %s (%s)" % [status_error, status_detail])
 			_finish_close(true)
 		"pong":
@@ -939,14 +1128,17 @@ func _on_peer_connected(id: int) -> void:
 func _on_hello(packet: PackedByteArray) -> void:
 	var parts := packet.slice(2).get_string_from_utf8().split("\n")
 	if parts.size() >= 3 and parts[0] == MAGIC and parts[1] == game:
-		# Compilacion antigua (saludo sin version): no se juega contra ella.
-		_log("rival con version antigua del protocolo (sin numero), actual %d" % PROTOCOL_VERSION)
-		_reject_version("old")
+		# Compilacion antigua (saludo sin version): se acepta y se avisa. El usuario pidio que una
+		# version nueva pueda jugar contra una vieja; el rechazo se cambio por un aviso (ver VERSION-WARN).
+		_log("VERSION-WARN rival con protocolo antiguo (sin numero), actual %d" % PROTOCOL_VERSION)
+		remote_name = parts[2]
+		_hello_received = true
+		state = State.CONNECTED
+		connected.emit()
 		return
 	if parts.size() >= 4 and parts[0] == HELLO_MAGIC and parts[1] == game and parts[3] != str(PROTOCOL_VERSION):
-		_log("version de protocolo distinta: rival %s, propia %d" % [parts[3], PROTOCOL_VERSION])
-		_reject_version(parts[3])
-		return
+		# Aviso, no rechazo: una version nueva debe poder jugar contra una vieja.
+		_log("VERSION-WARN protocolo distinto: rival %s, propia %d" % [parts[3], PROTOCOL_VERSION])
 	if parts.size() < 4 or parts[0] != HELLO_MAGIC or parts[1] != game:
 		# Otro programa u otro juego: no es un rival valido.
 		_log("saludo invalido: %s" % str(parts))
@@ -968,13 +1160,53 @@ func _reject_version(remote_version: String) -> void:
 
 func _on_peer_disconnected(id: int) -> void:
 	_log("desconectado %d (rival %d)" % [id, _remote_peer])
+	_trace("peer_disconnected")
 	if id == _remote_peer:
 		_lost_pending = true
 
 
 ## 0xffff0016 en 443aa0: DAT_005f3230 = 0x80158160 y la sesion deja de valer.
+## True while the 30 s disconnect window runs: the session is already terminated but the duel still counts the rival as
+## coming back, so waits on his answers must not auto-answer.
+func in_grace() -> bool:
+	return grace_until_msec > 0 and Time.get_ticks_msec() < grace_until_msec
+
+
+## Relay reasons that open the window. remote_close (the rival chose to leave), local_* (my own link) and surrender do not.
+func grace_eligible() -> bool:
+	return peer_left_reason in ["disconnected", "error", "timeout"] and not peer_surrendered and not peer_forfeited and not peer_timed_out
+
+
+## Window start: the last moment the rival's link was known alive, not the moment this side was told. The owner's rule
+## is ten seconds for the player who dropped, and a window that starts at the relay's notice spends the relay's own
+## detection delay out of those ten - the dropped player gets less than he was promised. So it starts at his last packet.
+## One exception, because "last packet" is not "last alive": a rival who was thinking when his link died can have been
+## silent for longer than the whole window, and starting there would hand the survivor an instant win. In that case the
+## window starts one length before the notice, which is the earliest start that still gives the dropped player his ten.
+func grace_start_msec() -> int:
+	if last_peer_packet_msec <= 0:
+		return peer_left_msec
+	# If his last packet is older than the whole window, his link died somewhere we cannot see: he may
+	# have been thinking. Start at the notice so he still gets his ten seconds instead of losing at once.
+	if peer_left_msec - last_peer_packet_msec > PEER_GRACE_MSEC:
+		return peer_left_msec
+	return last_peer_packet_msec
+
+
+## True when the session may end: the application drained _incoming, or it has not for LOST_DRAIN_MAX_MSEC. _finish_close keeps
+## _incoming, so receive() still hands out the remaining packets after terminated is set.
+func _lost_drain_done() -> bool:
+	if _incoming.is_empty():
+		return true
+	if _lost_seen_msec == 0:
+		_lost_seen_msec = Time.get_ticks_msec()
+	return Time.get_ticks_msec() - _lost_seen_msec >= LOST_DRAIN_MAX_MSEC
+
+
 func _lose() -> void:
 	_lost_pending = false
+	_lost_seen_msec = 0
+	_trace("lose")
 	if terminated:
 		return
 	_log("sesion terminada")

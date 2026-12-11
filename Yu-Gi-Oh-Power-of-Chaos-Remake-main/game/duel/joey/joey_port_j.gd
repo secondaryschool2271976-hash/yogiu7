@@ -748,8 +748,27 @@ var _net_cmd_queue: Array[PackedInt32Array] = []
 ## Orden entre los comandos 0xf041 y los paquetes personalizados 0xf0c2/0xf0c3 (CustomDuelOps): comandos 0xf041 enviados,
 ## recibidos y terminados por este lado.
 var _net_tx_sent := 0
+## 0xf042 confirmations received. Never exceeds _net_tx_sent (the 0xf042 handler refuses to count a stray one).
+var _net_conf_rx := 0
+var _jj_win := -1
+
+
+## How many 0xf041 commands may be in flight before f5b9ca0 waits for a 0xf042. 1 (the default, env unset) is the
+## original stop-and-wait gate. Read once from YOGIU7_JOEY_WINDOW.
+func _jj_window() -> int:
+	if _jj_win < 0:
+		var raw := OS.get_environment("YOGIU7_JOEY_WINDOW")
+		_jj_win = maxi(1, int(raw)) if raw != "" else 1
+	return _jj_win
+
+
+## 0xf041 commands sent and not yet confirmed by 0xf042.
+func _jj_inflight() -> int:
+	return maxi(0, _net_tx_sent - _net_conf_rx)
 var _net_rx_recv := 0
 var _net_rx_done := 0
+## La confirmacion 0xf042 de este comando ya se mando al aceptarlo (fase 0 de f5b9bf0).
+var _confirmed_on_take := false
 
 
 func _jj_net_queue_idle() -> bool:
@@ -759,6 +778,9 @@ func _jj_net_queue_idle() -> bool:
 		and (m.u16(_JJ_QUEUE_PHASE) >> 8) == 0
 		and (m.u32(_JJ_NET_FLAGS) & 0x80) == 0
 		and _net_cmd_queue.is_empty()
+		# With a window the phase closes at send time: every non-0xf041 sender (0xf0a1/0xf0a2, 0xf0c4, 0xf0c5, hand
+		# actions, custom packet idle release) must still wait until the peer has confirmed all commands before it.
+		and (_jj_window() <= 1 or _jj_inflight() == 0)
 	)
 
 
@@ -767,6 +789,7 @@ func _jj_net_queue_idle() -> bool:
 ## para no perder ni el comando ni su confirmacion 0xf042.
 func f5b93f0(op: int, a: int, b: int, c: int) -> int:
 	_net_rx_recv += 1
+	NetLatencyTrace.mark("rx_cmd=%x q=%d" % [op, _net_cmd_queue.size()])
 	if (m.u32(_JJ_NET_FLAGS) & 0x80) != 0:
 		_net_cmd_queue.append(PackedInt32Array([op, a, b, c]))
 	else:
@@ -800,7 +823,11 @@ func _jj_next_queue_phase() -> void:
 
 
 ## Joey FUN_005b9bf0: ejecuta el comando de red pendiente: fase 0 lo copia como comando en
-## curso, fase 1 lo despacha hasta que termina y fase 2 confirma (0xf042) y baja la bandera.
+## curso y confirma (0xf042), fase 1 lo despacha hasta que termina y cierra la fase.
+## La confirmacion se manda al ACEPTAR el comando, no al terminar su animacion: el emisor deja
+## de esperar a que este lado acabe de dibujar. El orden no cambia: este lado sigue con un solo
+## comando en curso (CMD_STATE 0x4000) y lo que llegue mientras tanto se encola en
+## _net_cmd_queue y se aplica despues, en el mismo orden.
 func f5b9bf0() -> int:
 	var phase := m.u8(_JJ_NET_PHASE)
 	if phase > 2:
@@ -810,12 +837,18 @@ func f5b9bf0() -> int:
 		m.set_u32(JoeyMem.CMD_STATE, (m.u32(JoeyMem.CMD_STATE) & 0xffffc000) | 0x4000)
 		_jj_next_net_phase()
 		phase = 1
+		# Traza: comando aplicado (compuerta abierta), con lo que queda en la cola.
+		NetLatencyTrace.mark("apply=%x q=%d" % [m.u16(_JJ_NET_CMD), _net_cmd_queue.size()])
+		f5bd050(0xf042, 0, 0, 0)
+		_confirmed_on_take = true
 	if phase == 1:
 		f5b9470()
 		if m.u32(JoeyMem.CMD_STATE) & 0x4000:
 			return 1
 		_jj_next_net_phase()
-	f5bd050(0xf042, 0, 0, 0)
+	if not _confirmed_on_take:
+		f5bd050(0xf042, 0, 0, 0)
+	_confirmed_on_take = false
 	_net_rx_done += 1
 	if not _net_cmd_queue.is_empty():
 		CustomDuelOps.net_rep_apply_due(self, _net_rx_done)
@@ -855,6 +888,7 @@ func f5b9ca0() -> int:
 					break
 		m.set_u32(_JJ_NET_FLAGS, m.u32(_JJ_NET_FLAGS) | 0x100)
 		m.set_u32(JoeyMem.CMD_STATE, m.u32(JoeyMem.CMD_STATE) | 0x4000)
+		NetLatencyTrace.mark("pop=%x q=%d" % [m.u16(JoeyMem.CMD), m.u16(JoeyMem.QUEUE_COUNT)])
 		if m.u8(JoeyMem.TURN) & 0x10:
 			f5bd090(0xf041, JoeyMem.CMD, 8)
 			_net_tx_sent += 1
@@ -867,7 +901,10 @@ func f5b9ca0() -> int:
 		if m.u32(JoeyMem.CMD_STATE) & 0x4000:
 			return 1
 		_jj_next_queue_phase()
-	if m.u32(_JJ_NET_FLAGS) & 0x100 == 0:
+	if _jj_window() <= 1:
+		if m.u32(_JJ_NET_FLAGS) & 0x100 == 0:
+			return 1
+	elif _jj_inflight() >= _jj_window():
 		return 1
 	m.set_u16(_JJ_QUEUE_PHASE, m.u16(_JJ_QUEUE_PHASE) & 0xff)
 	if m.u16(JoeyMem.QUEUE_COUNT) != 0:

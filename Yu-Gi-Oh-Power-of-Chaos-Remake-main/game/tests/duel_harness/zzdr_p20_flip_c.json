@@ -1,0 +1,146 @@
+{
+ "scenarios": [
+  {
+   "name": "265 Princess of Tsurugi with 1 S/T on the opponent side -> 500 damage",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 265,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.lp": 7500
+   },
+   "note": "265 counts the OPPONENT Spell/Trap cards (official text, every printing). One set S/T on the opponent side -> 500 damage. auto_dlg/jdlg dropped: this flip opens no dialog on this engine, and the declared answer was raising a guard instead of measuring the rule."
+  },
+  {
+   "name": "CONTROL 265 with 1 S/T on the opponent side: expecting no damage (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 265,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "3059 Iron Blacksmith Kotetsu -> equip spell to hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 3059,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.hand.count": 6
+   }
+  },
+  {
+   "name": "2923 Magical Merchant -> excavate until a spell, add it",
+   "field": [
+    [],
+    [
+     {
+      "card": 2923,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.hand.count": 6
+   }
+  },
+  {
+   "name": "3065 Des Feral Imp with 2 cards in GY -> one shuffled back",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2901,
+     2859
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.grave.count": 1
+   }
+  }
+ ]
+}

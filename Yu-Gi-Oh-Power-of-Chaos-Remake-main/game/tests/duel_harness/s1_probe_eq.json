@@ -1,0 +1,29 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 PROBE 300 Legendary Sword on Celtic Guardian (Warrior 1400/1200) -> 1700/1500",
+   "note": "Native equip route copied from st_650_pair: set from hand, next turn, activate from zone 5 with a cursor pick on zone 0.",
+   "hand": [[300], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], []],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 300, "steps": [
+     {"op": "set", "card": 300},
+     {"op": "next_turn", "n": 2},
+     {"op": "activate", "z": 5, "pick_loc": 0, "pick_i": 0, "frames": 300}
+   ]},
+   "expect": {"p0.atk.0": 1700, "p0.def.0": 1500, "p0.field.5": 300}
+  },
+  {
+   "name": "S1 PROBE 310 Black Pendant on Celtic Guardian -> 1900",
+   "hand": [[310], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], []],
+   "first": 0,
+   "act": {"kind": "st_native", "p": 0, "card": 310, "steps": [
+     {"op": "set", "card": 310},
+     {"op": "next_turn", "n": 2},
+     {"op": "activate", "z": 5, "pick_loc": 0, "pick_i": 0, "frames": 300}
+   ]},
+   "expect": {"p0.atk.0": 1900}
+  }
+ ]
+}

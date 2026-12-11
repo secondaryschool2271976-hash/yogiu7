@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "3704 Destiny HERO - Double Dude: in the GY at your Standby Phase -> two 1000/1000 tokens on your field",
+   "note": "Clause: During your Standby Phase, if this card is in your GY: You can Special Summon 2 'Double Dude Tokens' (Warrior/DARK/Level 4/ATK 1000/DEF 1000). Route: the monsters_2 Standby tick, reached with the m2_phase act and which=standby. Before the change the tick has no arm for 3704, so the board is empty and this cell is RED. The printed lock (cannot Special Summon other monsters that turn) is not implemented and nothing here claims it. The tokens use token slot 0 because the pack has no Double Dude Token row: their Type/Attribute/Level are the slot's, not the printed ones, and this cell does not claim them either.",
+   "grave": [
+    [
+     3704
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.field.0": 1920
+   }
+  },
+  {
+   "name": "3704 CONTROL: not in the GY -> the Standby Phase summons nothing",
+   "note": "Same Standby tick with an empty GY: the clause is conditional on the card being in the GY, so nothing may appear. This control is GREEN before and after the change; if it ever turns green with tokens on the field the arm is firing without its condition.",
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

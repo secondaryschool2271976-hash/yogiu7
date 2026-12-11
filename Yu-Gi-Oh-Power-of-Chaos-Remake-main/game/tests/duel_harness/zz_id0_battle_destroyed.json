@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "0 IS BLUE-EYES: a Blue-Eyes destroyed by battle IS recorded, so was_battle_destroyed answers true for it",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "battle_destroyed_probe": 0,
+    "battle_destroyed_expected": true,
+    "draw_if_recorded": true,
+    "hand_expected": true,
+    "empty_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "CONTROL: the same record for a card that is not id 0 (81 Red-Eyes) is written as before",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "battle_destroyed_probe": 81,
+    "battle_destroyed_expected": true,
+    "draw_if_recorded": true,
+    "hand_expected": true,
+    "empty_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  }
+ ]
+}

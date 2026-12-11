@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "3208 SS LOCK refused arm: with clause 2 resolved, 3708 Thousand Blades cannot Special Summon 3239 Morning Star out of the Deck",
+   "note": "Route that consults the lock: 3708 clause 1 Special Summons 1 Heroic monster from the Deck through special_summon_from_pile, the path that calls ss_lock_refuses (custom_duel_ops.gd:3967). 3208 clause 2 goes first, so ss_lock_kind is dark_hero this turn; 3239 is neither DARK nor a HERO, so the summon must be refused. The deck top carries one filler 2522 in front of the cards the activation needs, because the opening deal draws from the top: without it the deal took 3797 Clock Tower Prison into the hand and the activation answered can=false, which is how the previous attempt failed for the wrong reason. expect_can true on both activations is asserted first, so a refused activation can never again be read as the lock working.",
+   "field": [
+    [
+     {
+      "card": 3208,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3708,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3647
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2522,
+     3207,
+     3797,
+     3239
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3208,
+      "loc": "field",
+      "z": 0,
+      "expect_can": true
+     },
+     {
+      "op": "activate",
+      "card": 3708,
+      "loc": "field",
+      "z": 1,
+      "expect_can": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3239": false,
+    "p0.deck.has:3239": true,
+    "p0.grave.has:3207": true
+   }
+  },
+  {
+   "name": "3208 SS LOCK control: with clause 2 NOT activated, the same 3708 Special Summons 3239 out of the Deck",
+   "note": "Same board, same hand, same deck top, same 3708 activation, and only the 3208 activation removed so no lock is set. If 3239 arrives here and not above, the refusal above is the lock.",
+   "field": [
+    [
+     {
+      "card": 3208,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3708,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3647
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2522,
+     3207,
+     3797,
+     3239
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3708,
+      "loc": "field",
+      "z": 1,
+      "expect_can": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3239": true,
+    "p0.deck.has:3239": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,1445 @@
+{
+ "_note": "MENU32: the 32 custom Traps whose can_activate reads the event/ctx, each SET in zone 5, read through the field-menu mask with a live battle record (opponent's Tribute Summoned attacker). Mask bit 8 = Activate offered. This is a census of the offer, not of the effect.",
+ "scenarios": [
+  {
+   "name": "MENU32 2521",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2529",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2529,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2720",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2720,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2720,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2737",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2747",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2747,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2747,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2780",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2780,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2781",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2781,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2781,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2791",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2791,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2791,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2797",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2797,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2797,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2798",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2798,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2798,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2799",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2799,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2799,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2875",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2875,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2875,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2887",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2887,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2887,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2932",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2944",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2951",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2951,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2951,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2971",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2971,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 2978",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2978,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2978,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3014",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3014,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3014,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3040",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3040,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3040,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3073",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3073,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3073,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3102",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3102,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3102,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3163",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3163,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3164",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3164,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3164,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3169",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3169,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3169,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3172",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3172,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3172,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3173",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3173,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3173,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3283",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3283,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3283,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3286",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3286,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3286,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3288",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3288,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3288,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3291",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3291,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3291,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "MENU32 3313",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3313,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3313,
+    "loc": "st",
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}

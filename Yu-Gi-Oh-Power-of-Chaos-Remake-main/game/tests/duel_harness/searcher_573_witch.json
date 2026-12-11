@@ -1,0 +1,239 @@
+{
+ "note": "573 Witch of the Black Forest: 'When this card is sent from the field to the Graveyard, move 1 monster with a DEF of 1500 or less from your Deck to your hand. Then shuffle your Deck.' Destroyed by a real card effect (Dark Hole 335 activated from p1's hand), not by a harness primitive. WHAT THIS PROVES: whether the search exists at all, whether the declared row is the card that reaches the hand (row 1, never row 0), whether the DEF filter is applied (W3), and that the add belongs to 573 and not to the destroy path (W4). WHAT IT DOES NOT EXERCISE: the shuffle order after the add, the list window's hit areas or scroll arithmetic (rows are absolute), the 'sent from the field' vs 'sent from anywhere' distinction (every send here is from the field), and joey (a single-candidate ask resolves inline there).",
+ "scenarios": [
+  {
+   "name": "573 W1 Dark Hole kills 573 from the field, deck top [746 DEF1200, 3 DEF700], pick row 1 -> hand gains 3, not 746",
+   "note": "Two eligible monsters with different DEF on top of a filler deck (the 40 fillers are Traps 2521/2522, never monsters, so nothing else can be offered). deck_top [3,746] leaves 746 at index 0 and 3 at index 1 - the LIST ENTRIES line in the log is the authority for the row. The declared row is 1, not 0, and the negative assert forbids the row-0 card, so a first-row add fails.",
+   "field": [
+    [
+     {
+      "card": 573,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "deck_top": [
+    [
+     3,
+     746
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ],
+    "list_picks": [
+     1
+    ],
+    "answers": [
+     1
+    ],
+    "dlg_ans": 1
+   },
+   "list_picks": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:573": true,
+    "p0.hand.has:3": true,
+    "p0.hand.has:746": false
+   },
+   "answers": [
+    1
+   ],
+   "dlg_ans": 1
+  },
+  {
+   "name": "573 W2 duplicate copies of 3 at the top, pick row 1 -> exactly one copy reaches the hand",
+   "note": "deck_top [3,3,746] puts two identical copies of 3 (DEF 700) at the top with 746 behind them. A pick that collapses to the first copy still finds a 3, so the negative carries this cell: one copy must be TAKEN (hand.has:3) and one must REMAIN (deck.has:3). If the search added both copies, deck.has:3 goes false. Per-id counts (p0.hand.count:3) are not a supported expect key in this harness - it returns null - so the two has: assertions are the duplicate test.",
+   "field": [
+    [
+     {
+      "card": 573,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "deck_top": [
+    [
+     3,
+     3,
+     746
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ],
+    "list_picks": [
+     1
+    ],
+    "answers": [
+     1
+    ],
+    "dlg_ans": 1
+   },
+   "list_picks": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:573": true,
+    "p0.hand.has:3": true,
+    "p0.deck.has:3": true
+   },
+   "answers": [
+    1
+   ],
+   "dlg_ans": 1
+  },
+  {
+   "name": "573 W3 ALREADY-WORKING: deck top holds only 1409 Gadget Soldier (DEF 2000, over the filter) -> 1409 is never offered",
+   "note": "The DEF filter, measured. 1409 is over 1500 DEF and is the only real deck card; the LIST ENTRIES line shows rows=1 and the entry is NOT 1409 (it is the harness's own copy of 573, because a field entry's id is appended to the deck list - a harness artifact, not a product finding). 1409 must still be in the deck and never in the hand. Row 0 is declared so the window is answered rather than defaulted.",
+   "field": [
+    [
+     {
+      "card": 573,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "deck_top": [
+    [
+     1409
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ],
+    "answers": [
+     1
+    ],
+    "dlg_ans": 1,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:573": true,
+    "p0.hand.has:1409": false,
+    "p0.deck.has:1409": true
+   },
+   "answers": [
+    1
+   ],
+   "dlg_ans": 1,
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "573 W4 ALREADY-WORKING: the same Dark Hole with 1409 Gadget Soldier on p0's field and 3, 746 in the deck -> nothing added",
+   "note": "Proves the add is 573's and not the destroy path's: identical board, identical act, a different monster on the field, and NO declared answers or picks - if this cell prompts at all the trailer reports a pump gap, so a clean green here means the destroy path asked nothing.",
+   "field": [
+    [
+     {
+      "card": 1409,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "deck_top": [
+    [
+     3,
+     746
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:1409": true,
+    "p0.hand.has:3": false,
+    "p0.hand.has:746": false
+   }
+  }
+ ]
+}

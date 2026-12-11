@@ -1,0 +1,26 @@
+{
+ "game": "yugi",
+ "opts": {
+  "first": 1,
+  "field_p": [{"card": 77, "zone": 0, "c": 0}],
+  "field_o": [],
+  "hand_o": [126, 126, 126, 126, 126],
+  "deck_o": {"main": [126, 126, 126, 126, 126, 126, 126, 126, 126, 126]},
+  "deck_p": {"main": [77, 77, 77, 77, 77, 77, 77, 77, 77, 77]}
+ },
+ "steps": [
+  {"wait": 30},
+  {"waitfor": "s._visual.active.get('mode','') == 'voice' or s._visual.active.get('mode','') == 'summon_portrait' or s._visual.active.get('mode','') == 'summon'", "max": 1500},
+  {"eval": "'VOICE_START busy=' + str(s._visual.busy()) + ' active=' + str(s._visual.active).substr(0,260)"},
+  {"expect": "s._visual.busy()"},
+  {"inengine": "special_summon_by_id", "args": ["$e", 0, 77, -1, -1, true, false, 1]},
+  {"wait": 6},
+  {"eval": "'DURING busy=' + str(s._visual.busy()) + ' p0z1=' + str(Ops.raw_id(e, Ops.zone_idx(e,0,1))) + ' active=' + str(s._visual.active).substr(0,120)"},
+  {"expect": "Ops.raw_id(e, Ops.zone_idx(e, 0, 1)) == 0"},
+  {"wait_visual": 900},
+  {"wait": 30},
+  {"eval": "'AFTER busy=' + str(s._visual.busy()) + ' p0z1=' + str(Ops.raw_id(e, Ops.zone_idx(e,0,1)))"},
+  {"expect": "Ops.raw_id(e, Ops.zone_idx(e, 0, 1)) == 77"},
+  {"shot": "voice_pause"}
+ ]
+}

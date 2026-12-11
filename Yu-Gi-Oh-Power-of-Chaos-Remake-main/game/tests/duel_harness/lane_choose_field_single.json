@@ -1,0 +1,16 @@
+{
+ "scenarios": [
+  {
+   "name": "2529 with exactly ONE legal target: choose_zone_then must resolve without opening a window, and the single monster still goes back to the hand",
+   "lang": "e",
+   "hand": [[2521],[2521]],
+   "field": [
+    [ {"card": 2529, "zone": 5, "c": 1} ],
+    [ {"card": 2000, "zone": 0, "c": 1} ]
+   ],
+   "act": {"kind": "card_action", "loc": "st", "p": 0, "card": 2529, "z": 5, "action": 3, "frames": 60},
+   "expect": {"p1.field.0": 0},
+   "note": "The other half of the fix: choose_zone_then opens the list only at two or more candidates. With one legal target the card must resolve with no question, so a PROMPT line here would be a pointless window and a RED on the outcome would be a broken single-candidate path."
+  }
+ ]
+}

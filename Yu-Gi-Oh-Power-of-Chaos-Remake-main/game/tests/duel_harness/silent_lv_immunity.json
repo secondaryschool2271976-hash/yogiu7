@@ -1,0 +1,64 @@
+{
+ "scenarios": [
+  {
+   "name": "S2637 Silent Magician LV8 vs opponent Dark Core: immune, stays on the field",
+   "act": {
+    "p": 0,
+    "card": 2961,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "hand": [
+    [
+     2961,
+     81
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2637,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.field.0": 2637,
+    "p1.banish.has:2637": false
+   }
+  },
+  {
+   "name": "S2637 ALREADY-WORKING: the same Dark Core banishes a monster with no Spell immunity",
+   "act": {
+    "p": 0,
+    "card": 2961,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "hand": [
+    [
+     2961,
+     81
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.field.0": 0,
+    "p1.banish.has:81": true
+   }
+  }
+ ]
+}

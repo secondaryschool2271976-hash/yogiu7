@@ -239,14 +239,29 @@ func f5aab90(p: int, card: int) -> int:
 			and not CustomCardEffects.can_normal_summon(self, p, raw_ns_early, true):
 		return 0
 	var level := f4026c0(card) & 0xffff
+	# The Tribute requirement is a fact about the card AND the board (Evil HERO Malicious Edge asks one Tribute
+	# while the opponent controls a monster), so the "enough Tributes" threshold asks the requirement instead of
+	# reading the Level. A requirement of 1 needs one Tribute, exactly like a Level 5-6 monster.
+	var req_ns: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(card & 0xffff) & 0xffff)
 	if level <= 4:
 		if f56a000(p) == 0:
 			return _ju_error(p, 0xb, result)
 	else:
-		if _s32(f56a200(p, 0xffffffff)) < ((1 if CustomCardEffects.has_god_slime(self, p) else 3) if CustomCardEffects.normal_tribute_requirement(cards.id_of(card & 0xffff) & 0xffff) == 3 else 5 if CustomCardEffects.normal_tribute_requirement(cards.id_of(card & 0xffff) & 0xffff) == 5 else 1 if level <= 6 else 2):
+		var trib_avail := _s32(f56a200(p, 0xffffffff))
+		# The Winged Dragon of Ra - Sphere Mode (2503) asks "3 Tributes from either side of the field", so the board it
+		# needs is not the board p controls: f56a200 counts only the monsters p controls and reads 0 with three
+		# monsters sitting on the other side. Core adds the opponent's count for this card (duel_port_n.gd:1169-1174);
+		# this is the same question asked of Joey's count, and no other card is in TRIBUTE_ANY_SIDE_IDS.
+		if CustomCardEffects.tribute_any_side(self, p, raw_ns_early):
+			trib_avail += _s32(f56a200(1 - p, 0xffffffff))
+		if trib_avail < ((1 if CustomCardEffects.has_god_slime(self, p) else 3) if req_ns == 3 else 5 if req_ns == 5 else 1 if (level <= 6 or req_ns == 1) else 2):
 			return _ju_error(p, 0, result)
 		if f5aab30(p, 0) == 0:
 			return _ju_error(p, 0xb, result)
+	# The card's reduced count is for a Tribute Summon face-up, so it does not buy a face-down Set: with fewer
+	# Tributes than the Level's own count, only the Normal Summon stays on the menu.
+	if req_ns >= 0 and level >= 7 and _s32(f56a200(p, 0xffffffff)) < 2:
+		settable = 0
 	var raw_ns := cards.id_of(card & 0xffff) & 0xffff
 	if CustomCardEffects.handles(raw_ns):
 		if not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
@@ -447,6 +462,13 @@ func f5abd00() -> int:
 		1:
 			if a & 0x4000:
 				f5b9170((a << 15) | 0xe6, f4022e0(m.u16(0xa55084)), 0, ((a >> 26) & 1) + ((a >> 25) & 1))
+				if JoeyFlute.handles(effect_card_id(m.u16(0xa55084)) & 0xffff) and JoeyFlute.can_activate(self, a & 1):
+					var fp: int = a & 1
+					CustomDuelOps.note_activation(self, fp, JoeyFlute.CARD)
+					# Se difiere: este paso aun va a colocar la carta activada en su zona, y resolver
+					# ahora haria que esa colocacion pisara al Dragon invocado.
+					var fz: int = (a >> 1) & 0x1f
+					CustomDuelOps.after_queue(self, func() -> void: JoeyFlute.resolve(self, fp, fz))
 			_ju_pay_tributes()
 			a = m.u32(_JU_ACTION)
 			f5b9170((a << 15) | 0xce, f4022e0(m.u16(0xa55084)), (((a >> 1) & 0x1f) << 8) | ((a >> 6) & 0xff), (((a >> 15) & 1) << 8) | ((a >> 14) & 1))
@@ -484,6 +506,16 @@ func f5abd00() -> int:
 	return 1
 
 
+## Egyptian Gods (printed text): "When Normal Summoned, cards and effects cannot be activated." True while the hand action
+## struct (0xa57802 card, 0xa57804 kind 10 = Normal Summon) describes the Normal Summon of one of them. f5ac310 is the
+## event table that queues "Activate X?" requests for original traps (Solemn Judgment...); it must queue nothing then.
+func _ju_god_ns_active() -> bool:
+	var idx: int = m.u16(0xa57802)
+	if idx == 0 or ((m.u32(0xa57804) >> 3) & 15) != 10:
+		return false
+	return (cards.id_of(idx & 0xfff) & 0xffff) in CustomDuelOps.EGYPTIAN_GOD_IDS
+
+
 func f5ac310(event: int) -> int:
 	var ref := _ju_ref(true)
 	var phase := _ju_step()
@@ -504,7 +536,7 @@ func f5ac310(event: int) -> int:
 			work = m.u32(0xa55090)
 			var p := work & 0x7f
 			var id := m.u16(0x5dd0a4 + (((work & 0xffff) >> 7) & 0xff) * 2)
-			if f56aa50(p, id):
+			if f56aa50(p, id) and not _ju_god_ns_active():
 				var local := m.local(20)
 				m.set_u16(local, f402460(id))
 				var zone := f56a9e0(p, id)
@@ -582,6 +614,11 @@ func f5ac990() -> int:
 	match _ju_step():
 		0:
 			f5b9170((a << 15) | 0xe6, f4022e0(card), 0, 3)
+			# Flauta de convocar al Dragon (966): Joey no tiene rutina nativa para esta carta, asi que
+			# el efecto se resuelve aqui, en el punto donde la magia acaba de activarse.
+			if JoeyFlute.handles(effect_card_id(card) & 0xffff) and JoeyFlute.can_activate(self, a & 1):
+				CustomDuelOps.note_activation(self, a & 1, JoeyFlute.CARD)
+				JoeyFlute.resolve(self, a & 1)
 			if m.u8(_ju_at() + 6) & 1:
 				f5b9170((a << 15) | 0x7f, (a >> 1) & 0x1f, 1, 1)
 				m.set_u16(0xa55092, (m.u16(0xa55092) & 0xff01) | 1)

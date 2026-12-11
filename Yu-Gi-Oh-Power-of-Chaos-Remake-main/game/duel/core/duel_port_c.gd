@@ -50,6 +50,13 @@ func f543cf0(p: int, z: int) -> int:
 ## jugador). Si ya existe (y kind no es 10) incrementa su contador (byte alto de +0x48).
 func f543e20(where: int, link: int, kind: int) -> int:
 	var z := (where >> 8) & 0xff
+	# Riryoku 1181 (and any native Spell that transfers ATK the same way): kind 4 is a raw ATK delta. It is added
+	# after the resolution window has closed, so native_src is already gone here - the guard reads the chain entry
+	# that is still being resolved instead. Refused when this resolution's halving was refused on a monster
+	# unaffected by Spell effects (the amount it carries would be taken from nothing), or when the link would land
+	# on such a monster itself.
+	if kind == 4 and z < 5 and CustomDuelOps.native_spell_stat_gain_blocked(self, where & 1, z, link & 0xffff):
+		return 0
 	var zone := 0xa1195c + (where & 1) * PS + z * 0x94
 	var n := m.u16(zone + 0x88)
 	if (kind & 0xffff) != 10:
@@ -198,6 +205,7 @@ func f544890(p: int, index: int) -> int:
 		i -= 1
 	if i < 0:
 		return 0
+	CustomDuelOps.shift_core_battle_grave(self, p, i, n - 1)
 	var at := 0xa12238 + q + i * 4
 	f541cc0(at, 0xa12238 + q + n * 4)
 	while i < m.u8(0xa11948 + q):
@@ -867,6 +875,28 @@ func f546470(p: int, z: int, out: int) -> int:
 		m.set_u32(out + 4, m.u32(out + 8))
 		m.set_u32(out + 8, t)
 	ExtraCardEffects.apply_post_modifiers_core(self, p, z, out, zone)
+	# Ojama Country (3254) es de 2008 y este modulo emula un motor de 2005: la carta no esta en la tabla de
+	# magias de campo de arriba y nunca lo estara, asi que el intercambio no puede salir de ella. Mientras el
+	# overlay lo declare activo se devuelve el mismo par que CustomDuelOps.orig_stat, que es el que muestran el
+	# panel y board(): el valor con el que se resuelve el dano es el valor que el jugador ve. La guarda previa
+	# lee las seis zonas de magia/trampa directamente porque country_swap_active cuesta ~25us por llamada en
+	# llamadas estaticas y esto corre en cada lectura de ATK/DEF; la guarda solo descarta, el overlay decide.
+	if z < 5:
+		var _country_up := false
+		for pl in 2:
+			var pq := pl * PS
+			for zz in range(5, 11):
+				var a := 0xa1195c + pq + zz * 0x94
+				if (m.u32(a) & 0xfff) != 0 and (m.u8(a + 6) & 2) != 0 \
+						and (effect_card_id(m.u16(a) & 0xfff) & 0xffff) == 3254:
+					_country_up = true
+					break
+			if _country_up:
+				break
+		if _country_up and CustomOjama.country_swap_active(self):
+			var prop: int = CustomDuelOps.prop_of(self, m.u16(out) & 0xfff)
+			m.set_u32(out + 4, (prop & 0x1ff) * 10)
+			m.set_u32(out + 8, ((prop >> 9) & 0x1ff) * 10)
 	return 0
 
 
@@ -1014,7 +1044,8 @@ func f548000() -> int:
 	v = v ^ ((f401ad0(cmd_a() & 0xfff) ^ v) & 0xfff)
 	m.set_u32(tmp, v)
 	if (v & 0xfff) != 0:
-		f544300(tmp)
+		var destruction := CustomDuelOps.take_core_battle_grave(self, executed)
+		f544300(tmp, destruction)
 	finish()
 	return 0
 
@@ -1082,6 +1113,7 @@ func f548280() -> int:
 				return 0
 			next_step()
 		1:
+			var src_flags := m.u8(zone + 6)
 			f541cb0(DuelMem.MOVING_CARD, zone)
 			f541be0(p, z)
 			var entry := m.u16(DuelMem.MOVING_CARD)
@@ -1093,6 +1125,17 @@ func f548280() -> int:
 					animation_location(owner, DuelMem.LOC_HAND, m.u8(DuelMem.pl(owner) + DuelMem.P_HAND_N), f5450e0(owner) << 1)
 				present_card_motion(3, index, animation_location(p, 0, z, m.u8(zone + 6)), to,
 					"field_to_hand", {"p": p, "zone": z, "card": cid})
+				# Name the card in the detail panel only when its identity is already public: it was
+				# face up on the field, or the hand it reaches is the local player's own. A face-down
+				# opponent card going back to the opponent's hand stays unnamed - naming it would show
+				# the viewer a card the game is hiding from him, the opposite of the defect being fixed.
+				# TRIPWIRE: because of that predicate this event stream DIFFERS PER CLIENT by design.
+				# It is presentation only and must never be serialized - no online replay, spectator feed
+				# or reconnect may be rebuilt from duel.events, or the guest would replay a card it was
+				# correctly never shown.
+				var local_p: int = int(get("net_local_player")) if get("net_local_player") != null else 0
+				if (src_flags & 2) != 0 or owner == local_p:
+					present("detail", {"card": cid})
 			else:
 				present("field_remove", {"p": p, "zone": z})
 			next_step()

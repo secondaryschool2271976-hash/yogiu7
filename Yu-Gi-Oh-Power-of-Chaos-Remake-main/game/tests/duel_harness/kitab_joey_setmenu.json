@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "record_only": true, "record_reason": "prints the Joey S/T-zone menu mask for 2520 (activate bit per zone); act.expect_activate is failures-only and never registers a pass, so the mask is recorded and never asserted", "name": "joey set menu: Books vs original spell (face-down own 2907, opp up 2678)",
+   "hand": [
+    [
+     2520,
+     2793,
+     2830,
+     2917,
+     1027,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2520
+    },
+    {
+     "p": 0,
+     "card": 2793
+    },
+    {
+     "p": 0,
+     "card": 2830
+    },
+    {
+     "p": 0,
+     "card": 2917
+    },
+    {
+     "p": 0,
+     "card": 1027
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 2520,
+    "loc": "st",
+    "dbg": true
+   }
+  }
+ ]
+}

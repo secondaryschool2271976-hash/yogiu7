@@ -1,0 +1,421 @@
+{
+ "scenarios": [
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 83,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "flip 83 Reaper of the Cards: a face-down Trap is destroyed",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 83,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "CONTROL 83: expects the Trap to survive (must fail)",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 328
+   },
+   "expect_fail": true
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 347,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 83,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "flip 83 Reaper of the Cards: a face-down Spell is returned face-down, not destroyed",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 347,
+    "p0.up.5": false
+   },
+   "expect_no_dialog": true
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 347,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 83,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "CONTROL 83: expects the Spell destroyed (must fail)",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 0
+   },
+   "expect_fail": true,
+   "expect_no_dialog": true
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 347,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 468,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "flip 468 Armed Ninja: a face-down Spell is destroyed",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 0
+   },
+   "expect_no_dialog": true
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 347,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 468,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "CONTROL 468: expects the Spell to survive (must fail)",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 347
+   },
+   "expect_fail": true,
+   "expect_no_dialog": true
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 468,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "flip 468 Armed Ninja: a face-down Trap is returned face-down, not destroyed",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 328,
+    "p0.up.5": false
+   }
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 468,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "CONTROL 468: expects the Trap destroyed (must fail)",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 223,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "flip 223 Trap Master: a face-down Trap is destroyed",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 223,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "CONTROL 223: expects the Trap to survive (must fail)",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.5": 328
+   },
+   "expect_fail": true
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "flip 540 Hane-Hane: the opponent's monster returns to its owner's hand",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:37": true
+   },
+   "expect_no_dialog": true
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "CONTROL 540: expects the monster to stay (must fail)",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 37
+   },
+   "expect_fail": true,
+   "expect_no_dialog": true
+  }
+ ]
+}

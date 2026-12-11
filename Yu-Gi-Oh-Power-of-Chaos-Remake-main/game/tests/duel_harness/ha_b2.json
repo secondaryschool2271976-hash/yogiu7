@@ -1,0 +1,129 @@
+{
+ "scenarios": [
+  {
+   "name": "HA 3237 Hero Mask: sends 1 Elemental HERO from Deck to GY",
+   "hand": [
+    [
+     3237
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2562,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2558
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3237,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2558": true,
+    "p0.zflag.0.name_as": 2558
+   },
+   "note": "name clause: flag only, no reader in engine",
+   "choice_steps": 12,
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "HA 3277 Bubble Shuffle: Bubbleman tributed, HERO from hand summoned",
+   "hand": [
+    [
+     3277,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3277,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2556": true,
+    "p1.zb.0.6": 3,
+    "p0.field.any:2555": true
+   },
+   "choice_steps": 12,
+   "note": "single candidates: choice path UNPROVEN",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "HA 3186 Double Hero Attack: Flare Neos on field, Flame Wingman in GY -> summoned",
+   "hand": [
+    [
+     3186
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3226,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3186,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2559": false,
+    "p0.field.any:2559": true
+   },
+   "choice_steps": 12,
+   "note": "single GY target: choice path UNPROVEN",
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

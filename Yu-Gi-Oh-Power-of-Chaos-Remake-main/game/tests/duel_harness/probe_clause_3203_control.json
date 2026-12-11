@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "3203 Terra Firma ALREADY-WORKING: the only monster beside it is Wretched Ghost of the Attic 562, which is not an Elemental HERO, so the clause must be illegal, nothing is Tributed and its ATK stays its printed 2500.",
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 562,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3203,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect_can": false,
+   "expect": {
+    "p0.atk.0": 2500,
+    "p0.field.1": 562
+   }
+  },
+  {
+   "name": "3203 Terra Firma ALREADY-WORKING: it is alone on the field, so there is no Elemental HERO to Tribute and the clause must be illegal, ATK staying at its printed 2500.",
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3203,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect_can": false,
+   "expect": {
+    "p0.atk.0": 2500
+   }
+  }
+ ]
+}

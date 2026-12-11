@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "3797 Clock Tower Prison clause 2 CLAIM: 4 clock counters on the Field Spell, p1's Red-Eyes 81 attacks p0's Avian 2555, Avian dies and p0 takes NO battle damage (lp stays 8000)",
+   "lang": "e",
+   "note": "Text: 'While there are 4 or more Clock Counters on this card, you do not take any battle damage.' 81 is 2400 and 2555 is 1000, so the battle would deal 1400 to p0. The claim is p0.field.0 == 0 AND p0.lp == 8000: the first half proves the battle resolved (Avian died), the second proves the damage was blocked. Without the first half a cell that never attacked would also read 8000. Counters are written by the instrument through the p16_steps counter op because nothing in the engine places them for this card.",
+   "hand": [[], []],
+   "field": [
+    [{"card": 3797, "zone": 10, "c": 0}, {"card": 2555, "zone": 0, "c": 0}],
+    [{"card": 81, "zone": 0, "c": 0}]
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3797,
+    "loc": "field",
+    "steps": [
+     {"op": "counter", "p": 0, "z": 10, "kind": "clock", "n": 4},
+     {"op": "turn", "n": 2, "tp": 1},
+     {"op": "phase", "phase": 1},
+     {"op": "attack", "p": 1, "z": 0, "dz": 0, "frames": 300}
+    ]
+   },
+   "expect": {"p0.field.0": 0, "p0.lp": 8000}
+  },
+  {
+   "name": "3797 clause 2 CONTROL: the same board and the same attack with NO counters, Avian dies and p0 takes the 1400 (lp 6600)",
+   "lang": "e",
+   "note": "The control is what makes the claim mean anything: same board, same attacker, same defender, no counters. If this reads 8000 the battle never dealt damage and the claim arm is measuring a board that did not fight. Its lp must land at 6600 BEFORE the claim's 8000 means the clause.",
+   "hand": [[], []],
+   "field": [
+    [{"card": 3797, "zone": 10, "c": 0}, {"card": 2555, "zone": 0, "c": 0}],
+    [{"card": 81, "zone": 0, "c": 0}]
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3797,
+    "loc": "field",
+    "steps": [
+     {"op": "turn", "n": 2, "tp": 1},
+     {"op": "phase", "phase": 1},
+     {"op": "attack", "p": 1, "z": 0, "dz": 0, "frames": 300}
+    ]
+   },
+   "expect": {"p0.field.0": 0, "p0.lp": 6600}
+  }
+ ]
+}

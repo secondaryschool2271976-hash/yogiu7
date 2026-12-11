@@ -19,6 +19,21 @@ const OPPONENT_GRACE_SEC := 10.0
 const RESPONSE_LIMIT_SEC := 25.0
 ## Tope de espera sin progreso antes de dar el turno del rival por colgado.
 const STALL_SEC := TURN_LIMIT_SEC + OPPONENT_GRACE_SEC
+## Tope de espera CON UNA VENTANA ABIERTA EN EL TURNO DEL RIVAL. Es el unico cuadro que se queda
+## sin reloj: en mi turno el reloj de turno acaba en 0 y must_concede() cierra la partida, pero en
+## el turno del rival mi reloj no corre, el cuadro congela stall_elapsed y el unico desenlace lo
+## decidia el rival a los 130 s reclamando un abandono que no puede saber que era un cuadro.
+## Medido: 130 s en el cuadro de descarte con stall_elapsed clavado en 0 y ni un paquete fuera.
+##
+## 100 s, y cada limite tiene su razon:
+##   - MAS que la ventana de respuesta automatica (25): un cuadro se contesta, no se abandona solo.
+##   - MENOS que STALL_SEC (130) y con 30 s de margen: la concesion de este lado sale antes de que
+##     el rival reclame; con el mismo numero decidiria el tiempo de llegada de los paquetes.
+##   - MENOS que el reloj de turno (120): un cuadro nunca compra mas tiempo que un turno entero.
+##   - NO POR DEBAJO DE ~90: descartar cinco cartas o elegir materiales de ritual es una decision
+##     real y cortarla a mitad es perder un duelo que el jugador estaba jugando.
+## Las tres relaciones se afirman en tests/online_turn_timer_test.gd.
+const PROMPT_GRACE_SEC := 100.0
 ## Reintento del cierre automatico cuando el motor no acepta la respuesta.
 const AUTO_RETRY_SEC := 6.0
 const AUTO_RETRY_TURN_SEC := 15.0
@@ -37,6 +52,71 @@ var wait_stuck := 0.0
 var stall_elapsed := 0.0
 var opponent_stalled := false
 
+## Cierres automaticos SEGUIDOS de mi turno sin entrada mia. Al llegar al umbral este lado CONCEDE:
+## un lado que se cierra solo nunca puede reclamar la victoria (defecto reportado por el jugador).
+var auto_ends := 0
+## Cierres automaticos que el rival declara por la red. El que espera solo acepta una derrota si la
+## reclamacion trae esta evidencia; sin ella no hay derrota.
+var opponent_auto_ends := 0
+var local_conceded := false
+## Cierres automaticos que NO consiguieron cerrar el turno (el motor no acepta la respuesta: un
+## cuadro que no se puede contestar solo). Es la unica senal de que el reloj a cero ya es derrota.
+var auto_fail := 0
+## Tiempo con una ventana local abierta en el turno del rival y sin progreso.
+var prompt_elapsed := 0.0
+## Esa ventana lleva mas de PROMPT_GRACE_SEC abierta: este lado pierde por tiempo.
+var prompt_expired := false
+var opponent_conceded := false
+var draw := false
+
+
+## Umbral calculado desde las constantes, nunca escrito a mano en dos sitios: 130/120 da 2.
+static func auto_end_threshold() -> int:
+	return int(ceil(STALL_SEC / TURN_LIMIT_SEC))
+
+
+## La reclamacion del rival llega con su cuenta de cierres automaticos. Al umbral gana el que
+## espera; si los dos estan al umbral son tablas, porque una conexion muerta no se decide por
+## quien llego antes.
+func note_opponent_auto_ends(count: int) -> void:
+	opponent_auto_ends = maxi(opponent_auto_ends, count)
+	opponent_conceded = opponent_auto_ends >= auto_end_threshold()
+	_update_draw()
+
+
+## Reloj a cero y el cierre automatico no consigue cerrar el turno: la partida esta perdida por
+## tiempo. Se concede en vez de dejar que la sesion se caiga, que es lo que dejaba al jugador sin
+## cartel (defecto reportado: "por que pierdo yo"). No se contesta el cuadro por el jugador: se
+## abandona el cuadro y se acaba el duelo.
+func must_concede() -> bool:
+	return auto_fail >= 1
+
+
+## Un lado que lleva cierres automaticos seguidos hasta el umbral no puede reclamar la victoria:
+## es el que lleva sin jugar. Al umbral CONCEDE.
+func may_claim() -> bool:
+	return not local_conceded
+
+
+## La reclamacion del rival, leida con su cuenta de cierres automaticos. Cierto = lo que parece una
+## reclamacion es en realidad su concesion, y la victoria es mia. Por debajo del umbral la reclamacion
+## es legitima (yo llevo STALL_SEC sin mandar nada) y se acepta la derrota como antes.
+## Con los dos al umbral serian tablas; ese cuadro todavia no existe en el resultado (necesita
+## RankedDuel, que es otro carril), asi que hoy manda la derrota de siempre.
+func claim_is_concession(count: int) -> bool:
+	note_opponent_auto_ends(count)
+	return opponent_conceded and not draw
+
+
+func _note_local_auto_end() -> void:
+	auto_ends += 1
+	local_conceded = auto_ends >= auto_end_threshold()
+	_update_draw()
+
+
+func _update_draw() -> void:
+	draw = local_conceded and opponent_conceded
+
 
 func reset_turn(owner: int) -> void:
 	turn_owner = owner
@@ -50,6 +130,8 @@ func reset_turn(owner: int) -> void:
 	wait_stuck = 0.0
 	stall_elapsed = 0.0
 	opponent_stalled = false
+	auto_fail = 0
+	prompt_expired = false
 
 
 ## `progressed`: llego un paquete del rival o el motor avanzo desde el paso anterior. Reinicia
@@ -57,15 +139,31 @@ func reset_turn(owner: int) -> void:
 func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 		presenting: bool, start_shaded: bool, progressed: bool) -> void:
 	if owner != turn_owner:
+		var was_mine := turn_owner == 0
+		var acted := not auto_ending
 		reset_turn(owner)
+		if was_mine and acted:
+			# Cerre mi turno por accion, no por tiempo: pasar el turno reinicia la cuenta.
+			auto_ends = 0
+			local_conceded = false
+			_update_draw()
 	auto_decline = false
 	paused = false
 	if progressed:
 		wait_stuck = 0.0
 		stall_elapsed = 0.0
+		prompt_elapsed = 0.0
 	# Presentacion y cartel inicial congelan los relojes, como antes del cambio.
 	if start_shaded or presenting:
 		return
+	# La ventana abierta en el turno del rival no tiene otro reloj: cuenta la suya. En mi turno la
+	# cubre el reloj de turno con must_concede(), asi que aqui no se cuenta dos veces.
+	if turn_owner == 1 and local_prompt_open:
+		prompt_elapsed += delta
+		if prompt_elapsed >= PROMPT_GRACE_SEC:
+			prompt_expired = true
+	else:
+		prompt_elapsed = 0.0
 	if turn_owner == 1:
 		if local_prompt_open:
 			response_wait += delta
@@ -88,9 +186,12 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 			if not auto_ending:
 				auto_ending = true
 				auto_elapsed = 0.0
+				_note_local_auto_end()
 			elif not net_waiting:
 				auto_elapsed += delta
 				if auto_elapsed >= AUTO_RETRY_SEC:
+					# El cierre automatico no cerro el turno: se reintenta, y se anota.
+					auto_fail += 1
 					# Nunca dejar al jugador sin salida si un subestado raro impide cerrar el turno.
 					auto_ending = false
 					auto_elapsed = 0.0

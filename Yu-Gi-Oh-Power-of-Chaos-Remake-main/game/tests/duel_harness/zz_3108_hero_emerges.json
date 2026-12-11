@@ -1,0 +1,237 @@
+{
+ "scenarios": [
+  {
+   "name": "3108 ALLOWED: hand of monsters and a free zone - activates and the random monster arrives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3108,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     2555,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3108,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0,
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.hand.count": 5
+   },
+   "note": "Cell 1 of 4 for the A Hero Emerges gate. The hand is five copies of one monster (2555, Elemental HERO Avian; 1045 was my first choice and it is a Spell, which the resolve correctly sent to the GY instead of summoning) (deck_only replaces the filler deck and the deal takes it), so the random pick is a monster whichever index it lands on and the outcome is deterministic. ALLOWED: the card activates, the monster is Special Summoned into the first free zone, and the trap goes to the grave. Measured hand after the act: five cards, because the set trap is also dealt into the hand from the deck, so one monster left a hand of four monsters plus that trap."
+  },
+  {
+   "name": "3108 REFUSED (defect today): hand of only Spells - the card must not be activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3108,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3108,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0,
+     "is_trap": true
+    }
+   },
+   "expect_can": false,
+   "note": "Cell 2 of 4, and the cell that proves the fix. Konami OCG database: \"If you have no cards in your hand, or if you have no Monster Cards in your hand, A Hero Emerges cannot be activated.\" The hand is five copies of a Spell, so the old gate (pile_count > 0) let it through and the resolve then sent a Spell to the GY - an activation the rulings forbid. On the unpatched tree this cell is RED (can_activate true); after the gate change it is GREEN."
+  },
+  {
+   "name": "3108 REFUSED: a monster in hand but no free Monster Zone - the full-zone case",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3108,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 2559,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     2555,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3108,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0,
+     "is_trap": true
+    }
+   },
+   "expect_can": false,
+   "note": "Cell 3 of 4. All five Monster Zones are occupied, so no monster in hand can be Special Summoned and the card must not be activatable. This is the full-zone case, and the honest label is that it is INFERRED from two rulings rather than quoted: the OCG database forbids activation when the hand holds no Monster Card, and its Gozen Match answer shows the test is \"a monster that can be Special Summoned right now\". No ruling names a full Monster Zone. The port already refused this case before the fix, so this cell is GREEN on both trees and exists to keep it that way."
+  },
+  {
+   "name": "3108 RESOLUTION: a monster that cannot be Special Summoned goes to the GY, not to the field",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3108,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     2675,
+     2675,
+     2675,
+     2675,
+     2675
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3108,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0,
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2675": true,
+    "p0.field.0": 0
+   },
+   "note": "Cell 4 of 4. The hand is five copies of Tsukuyomi 2675, which prints \"Cannot be Special Summoned\", and the OCG ruling uses exactly this card: \"If the opponent's randomly chosen monster is Tsukuyomi ... that monster is sent to the Graveyard without being Special Summoned.\" The port's resolve used to test only is_monster and a free zone, so it summoned it; the cell was a labelled red for that reason and read `expected p0.field.0 == 0.0, got 2675` on the tree before the fix. It is GREEN now that the resolve asks CustomDuelOps.ss_intrinsic_refuses before it summons and sends the card to the GY when that primitive refuses. Activation is still legal, which is what the ruling presupposes."
+  }
+ ]
+}

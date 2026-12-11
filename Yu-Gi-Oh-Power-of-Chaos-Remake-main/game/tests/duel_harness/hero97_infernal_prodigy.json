@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "3696 Evil HERO Infernal Prodigy: no monsters controlled -> summoned from the hand in Attack Position",
+   "note": "Clause 1: If you control no monsters, you can Special Summon this card (from your hand) in Attack Position. Route: can_special_summon for 3696 from the hand with an empty monster field. The cell reads the ATK back (300, which is what proves the new row's atk field loaded) and atkpos true, because the text names Attack Position. Clause 2 (End Phase: draw 1 if this card was Tributed this turn for a Tribute Summon of a HERO) is NOT implemented and is recorded in the code.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3696
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3696,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3696,
+    "p0.atk.0": 300,
+    "p0.atkpos.0": true
+   }
+  },
+  {
+   "name": "3696 Evil HERO Infernal Prodigy ALREADY-WORKING: a monster controlled -> refused",
+   "note": "Elemental HERO Avian is on the field, so 'you control no monsters' is false and can_special_summon must refuse.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3696
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3696,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3696": true,
+    "p0.field.0": 2555
+   }
+  }
+ ]
+}

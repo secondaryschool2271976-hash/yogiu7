@@ -1,0 +1,447 @@
+{
+ "note": "3247 Hand of Nephthys (Tribute this card + 1 other monster, SS 2630 from hand or Deck). Control has only the card itself, so a single Tribute is all that is available. D3 (No to both hand and Deck questions) was measured and recorded in the report, not kept as a cell: the harness will not hold a record-only cell on this act kind. C1/C2 declare the Tribute pick with declare_picks. The pump line 'LIVE_CHOICE declare picker: row 0' and 'PUMP ANSWERS declare=row0->0' print the pump's own default row BEFORE _answer overwrites it with the declared pick; the real picked row is the later 'DECLARE pick N of M' line in the cell output, and the board (which monster is in the GY) is what the cell asserts. With a declare-picker (C1/C2/D4) the pump pops the FIRST answers entry for the picker itself, so D4 declares three answers: one for the picker, then the two questions.",
+ "scenarios": [
+  {
+   "name": "3247 A: 2 materials on field, Phoenix 2630 in hand: both Tributed, Phoenix arrives from hand",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2630": false,
+    "p0.grave.has:3247": true,
+    "p0.grave.has:37": true,
+    "p0.field.2": 2630,
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.deck.count": 37
+   }
+  },
+  {
+   "name": "3247 B: 2 materials on field, Phoenix 2630 on top of Deck: Phoenix arrives from the Deck, Deck count -1",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3247": true,
+    "p0.grave.has:37": true,
+    "p0.field.2": 2630,
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.deck.count": 36
+   },
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3247 CONTROL: only ONE Tribute available (3247 alone): cannot activate, Phoenix stays in hand, nothing tributed",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:2630": true,
+    "p0.grave.has:3247": false,
+    "p0.field.0": 3247,
+    "p0.field.2": 0,
+    "p0.deck.count": 36
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "3247 C1: THREE monsters, the player's pick is row 0: that monster (2555, zone 2) is Tributed, 37 stays",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "declare_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.grave.has:37": false,
+    "p0.grave.has:3247": true,
+    "p0.field.1": 37
+   }
+  },
+  {
+   "name": "3247 C2: THREE monsters, the player's pick is row 1: the OTHER monster (37, zone 1) is Tributed, 2555 stays (so the pick is the player's, not fixed)",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "declare_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:37": true,
+    "p0.grave.has:2555": false,
+    "p0.grave.has:3247": true,
+    "p0.field.2": 2555
+   }
+  },
+  {
+   "name": "3247 D1: Phoenix in hand AND Deck, answer Yes to 'from your hand?': the hand copy comes, Deck stays 38",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2630": false,
+    "p0.deck.count": 38,
+    "p0.field.2": 2630
+   }
+  },
+  {
+   "name": "3247 D2: Phoenix in hand AND Deck, No to 'from your hand?' then Yes to 'from your Deck?': the Deck copy comes, the hand copy stays, Deck 38 to 37",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "answers": [
+     0,
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2630": true,
+    "p0.deck.count": 37,
+    "p0.field.2": 2630,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3247 D3: Phoenix in hand AND Deck, No to both questions: nothing is paid. Both monsters stay on the field, Phoenix stays in hand, Deck stays 38, GY empty",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "answers": [
+     0,
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2630": true,
+    "p0.deck.count": 38,
+    "p0.grave.has:3247": false,
+    "p0.grave.has:37": false,
+    "p0.field.0": 3247,
+    "p0.field.1": 37
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "3247 D4: THREE monsters, a Tribute pick is made (row 1), Phoenix in hand AND Deck, No to both questions: nothing is paid, Deck stays at its own count of 39, all three monsters stay",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "declare_picks": [
+     1
+    ],
+    "answers": [
+     0,
+     0,
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2630": true,
+    "p0.deck.count": 39,
+    "p0.grave.has:3247": false,
+    "p0.grave.has:37": false,
+    "p0.grave.has:2555": false,
+    "p0.field.0": 3247,
+    "p0.field.1": 37,
+    "p0.field.2": 2555
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "core god Obelisk 3 tributes vs BTH (pick injection)",
+   "hand": [
+    [
+     2500
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     }
+    ],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2500,
+    "p0.up.0": true,
+    "p0.grave.count": 3,
+    "p0.grave.has:81": true,
+    "p1.field.5": 2521,
+    "p1.up.5": false
+   }
+  },
+  {
+   "name": "core ctl Axe Raider vs BTH (window must open)",
+   "hand": [
+    [
+     77
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 200
+   },
+   "expect": {
+    "p0.field.0": 77,
+    "p1.field.5": 2521,
+    "p1.up.5": false
+   }
+  }
+ ]
+}

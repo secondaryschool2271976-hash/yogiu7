@@ -55,8 +55,27 @@ func _init() -> void:
 	add_child(_base)
 	add_child(_field)
 
+## Custom Field Spells with their own background (assets/field_art/fie_custom_<id>.jpg, credits in CREDITS.md next to them).
+## The visual terrain value is the engine nibble (0-15) plus the art code << 4, so a change of art alone restarts the wipe.
+const CUSTOM_ART_IDS := CustomDuelOps.CUSTOM_ART_IDS
+static var _custom_art_cache := {}
+
 static func terrain(duel: Duel) -> int:
-	return duel.m.u16(TERRAIN_ADDR) & 15
+	return (duel.m.u16(TERRAIN_ADDR) & 15) | (CustomDuelOps.custom_art_code(duel) << 4)
+
+static func custom_art_texture(card_id: int) -> Texture2D:
+	if _custom_art_cache.has(card_id):
+		return _custom_art_cache[card_id]
+	var path := "res://assets/field_art/fie_custom_%d.jpg" % card_id
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	if tex == null and FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		if img != null:
+			tex = ImageTexture.create_from_image(img)
+	_custom_art_cache[card_id] = tex
+	return tex
 
 static func resource_name(id: int) -> String:
 	return "fie_%s" % NAMES[id] if id >= 0 and id < NAMES.size() else "fie_normal"
@@ -73,6 +92,12 @@ static var _borrowed := {}
 ## A terrain the mode has no art for (Yugi: 7 of 15, Kaiba: 14 of 15) uses Joey's art for that terrain, fitted to the mode's own
 ## normal board size. If Joey's art is not installed the mode's normal board is shown, as before.
 static func texture_for(game: String, id: int) -> Texture2D:
+	var art_code := id >> 4
+	id &= 15
+	if art_code > 0 and art_code <= CUSTOM_ART_IDS.size():
+		var art := custom_art_texture(int(CUSTOM_ART_IDS[art_code - 1]))
+		if art != null:
+			return art
 	if id >= 0 and id < int(TERRAIN_COUNTS.get(game, 0)):
 		var native_tex := _texture(game, resource_name(id))
 		if native_tex != null:
@@ -97,6 +122,7 @@ static func texture_for(game: String, id: int) -> Texture2D:
 
 
 static func banner_texture_for(game: String, id: int) -> Texture2D:
+	id &= 15
 	if id >= 0 and id < int(TERRAIN_COUNTS.get(game, 0)):
 		var own := _texture(game, resource_name(id) + "_f?")
 		if own != null:
@@ -211,7 +237,7 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 	var result := event.duplicate(true)
 	result["mode"] = "field_change"
 	result["frames"] = CHANGE_FRAMES
-	result["terrain"] = int(event.get("a", terrain(duel))) & 15
+	result["terrain"] = int(event.get("a", terrain(duel))) & 0x1ff
 	if event.get("game", "") == "joey" and result["terrain"] == 0:
 		result["frames"] = 50 # 449120: al392 salta contador640; siguiente update libera.
 	return result

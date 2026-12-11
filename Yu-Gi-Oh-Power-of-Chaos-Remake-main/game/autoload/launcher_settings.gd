@@ -5,7 +5,17 @@ const BG_STYLES := ["new", "classic", "yugi_bg", "kaiba_bg", "joey_bg"]
 const CARD_STYLES := ["arab", "classic"]
 const CARD_BACKS := ["classic", "anime_classic", "ember_burst", "ocg_crimson_portal", "shadow_obsidian", "crimson_abyss", "crimson_dragon", "arcane_gold_violet", "yugi_edition", "kaiba_edition", "joey_edition", "gold_millennium", "dark_violet", "blue_eyes", "crimson_egyptian", "obsidian_cyan", "custom"]
 const FRAME_RATES := [30, 60, 0] # 0: frecuencia del monitor actual.
-const OFFLINE_DIFFICULTIES := ["auto", "easy", "normal", "hard", "expert"]
+## The two progressions the setup screen offers. Both walk levels 1..8 and both rise by play; the
+## only difference is which cards the decks are built from.
+const PROGRESSIONS := ["orig", "new"]
+## Values written by older builds, read once and mapped: the five flat difficulty tiers were the
+## original ladder under another name, and "nlN" was the new ladder with the level baked into the
+## difficulty string (the entry that set level 8 with nothing played).
+const LEGACY_DIFFICULTIES := {"auto": "orig", "easy": "orig", "normal": "orig",
+		"hard": "orig", "expert": "orig",
+		"nl1": "new", "nl2": "new", "nl3": "new", "nl4": "new",
+		"nl5": "new", "nl6": "new", "nl7": "new", "nl8": "new"}
+const PROGRESSION_NEW := "new"
 var aspect := _default_aspect()
 var bg_style := "new"
 var card_style := "arab"
@@ -13,16 +23,47 @@ var card_back := "classic"
 var frame_rate := 0
 var simulation_speed := 1.0
 var fast_play := false
+## Online latency trace (hub online switch). Off by default; see core/net_latency_trace.gd.
+var net_trace := false
+## El cuadro de login de arranque se cerro una vez y no debe volver a abrirse en el siguiente
+## arranque. Vive en el archivo de preferencias (online/startup_prompt_dismissed) porque una
+## variable en memoria se pierde al cerrar la app y el cuadro reaparecia en cada lanzamiento.
+var startup_prompt_dismissed := false
+## Si otros pueden ver mis partidas como espectadores. Activado por defecto: asi lo decidio el dueno
+## del juego, y es lo contrario de copiar la coleccion, que va apagado por defecto. Se manda al relevo
+## al crear o unirse a una sala y se lee otra vez aqui antes de emitir, porque el interruptor tiene que
+## hacer algo en los dos sitios y no solo en la pantalla que lo dibuja.
+var allow_watch := true
+## Whether the player wants to play online: the answer to the launcher's question, kept on disk so it
+## survives a restart and can be changed from the settings tab without one. Green mark and challenges
+## allowed when true; red mark and no challenges when false.
+var online_available := true
 var improved_card_texts := false
+## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
+var music_percent := 100
+var voice_percent := 100
+var sfx_percent := 100
+## Voice (dub) language: "a", "e" or "" (follow the UI language). Only the voice set; not the UI or card text.
+var dub_language := ""
 var fullscreen_mode := Window.MODE_WINDOWED
 var windowed_mode := Window.MODE_MAXIMIZED
+## Difficulty tier for the coming offline duel, independent of the progression: "auto" walks the
+## ladder; easy/normal/hard/expert is a sidestep that plays that tier preset and leaves the level
+## where it is. Kept in its own key so it can never be confused with the progression id.
+const TIERS := ["auto", "easy", "normal", "hard", "expert"]
+var offline_tier := {"yugi": "auto", "kaiba": "auto", "joey": "auto"}
 var offline_difficulty := {"yugi": "auto", "kaiba": "auto", "joey": "auto"}
 var offline_rival_deck := {"yugi": "", "kaiba": "", "joey": ""}
 var offline_player_deck := {"yugi": "", "kaiba": "", "joey": ""}
 var _refresh_clock := 0.0
 
 static func _default_aspect() -> String:
-	# Default display: "stretch" (Arabic label: ممتد). Applies when no choice is saved.
+	# Default display: "balanced" on phones, "stretch" on desktop. A 4:3 canvas stretched to a phone
+	# screen (720x1280) draws every label 2.37x taller than wide, so the phone default is the mode that
+	# fills the screen without distorting it. Applies when no choice is saved; the launcher still offers
+	# the four choices.
+	if OS.has_feature("mobile") or Paths.cmdline_value("platform") == "android":
+		return "balanced"
 	return "stretch"
 
 func _ready() -> void:
@@ -47,16 +88,35 @@ func reload_preferences() -> void:
 	simulation_speed = float(config.get_value("launcher", "simulation_speed", 1.0))
 	if simulation_speed not in [1.0, 2.0]: simulation_speed = 1.0
 	fast_play = bool(config.get_value("launcher", "fast_play", false))
+	net_trace = bool(config.get_value("launcher", "net_trace", false))
+	allow_watch = bool(config.get_value("online", "allow_watch", true))
+	online_available = bool(config.get_value("online", "online_available", true))
+	startup_prompt_dismissed = bool(config.get_value("online", "startup_prompt_dismissed", false))
+	music_percent = clampi(int(config.get_value("launcher", "bg_music_percent", 100)), 0, 100)
+	voice_percent = clampi(int(config.get_value("launcher", "voice_percent", 100)), 0, 100)
+	sfx_percent = clampi(int(config.get_value("launcher", "sfx_percent", 100)), 0, 100)
+	if is_instance_valid(Audio):
+		# Audio owns the live levels (launcher/music_volume, launcher/voice_volume).
+		Audio.load_saved_volumes()
+		music_percent = Audio.music_percent
+		voice_percent = Audio.voice_percent
+		sfx_percent = Audio.sfx_percent
 	improved_card_texts = bool(config.get_value("launcher", "improved_card_texts", false))
+	dub_language = str(config.get_value("launcher", "dub_language", ""))
+	if dub_language not in ["a", "e"]: dub_language = ""
+	Assets.dub_override = dub_language
 	fullscreen_mode = int(config.get_value("launcher", "fullscreen_mode", Window.MODE_WINDOWED)) as Window.Mode
 	if fullscreen_mode not in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
 		fullscreen_mode = Window.MODE_WINDOWED
 	windowed_mode = Window.MODE_WINDOWED if config.get_value("launcher", "windowed_mode", Window.MODE_MAXIMIZED) == Window.MODE_WINDOWED else Window.MODE_MAXIMIZED
 	for g: String in ["yugi", "kaiba", "joey"]:
-		var d := str(config.get_value("offline", g + "_difficulty", "auto"))
-		offline_difficulty[g] = d if d in OFFLINE_DIFFICULTIES else "auto"
+		var d := str(config.get_value("offline", g + "_difficulty", "orig"))
+		offline_difficulty[g] = normalize_progression(d)
+		var t := str(config.get_value("offline", g + "_tier", "auto"))
+		offline_tier[g] = t if t in TIERS else "auto"
 		offline_rival_deck[g] = str(config.get_value("offline", g + "_rival_deck", ""))
-		offline_player_deck[g] = str(config.get_value("offline", g + "_player_deck", ""))
+		# Player deck is always the deck editor deck now: drop any preset saved by older builds.
+		offline_player_deck[g] = ""
 
 func save_preferences() -> void:
 	var config := ConfigFile.new()
@@ -68,14 +128,50 @@ func save_preferences() -> void:
 	config.set_value("launcher", "fps", frame_rate)
 	config.set_value("launcher", "simulation_speed", simulation_speed)
 	config.set_value("launcher", "fast_play", fast_play)
+	config.set_value("launcher", "net_trace", net_trace)
+	config.set_value("online", "allow_watch", allow_watch)
+	config.set_value("online", "online_available", online_available)
+	# La fuente viva de la bandera es Online mientras la app corre; aqui se copia al archivo para
+	# que el siguiente arranque la lea. Sin Online (celdas, herramientas) manda el valor local.
+	if is_instance_valid(Online):
+		startup_prompt_dismissed = Online.startup_prompt_dismissed
+	config.set_value("online", "startup_prompt_dismissed", startup_prompt_dismissed)
+	config.set_value("launcher", "bg_music_percent", music_percent)
+	config.set_value("launcher", "voice_percent", voice_percent)
+	config.set_value("launcher", "sfx_percent", sfx_percent)
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
+	config.set_value("launcher", "dub_language", dub_language)
 	for g: String in ["yugi", "kaiba", "joey"]:
 		config.set_value("offline", g + "_difficulty", str(offline_difficulty.get(g, "auto")))
+		config.set_value("offline", g + "_tier", str(offline_tier.get(g, "auto")))
 		config.set_value("offline", g + "_rival_deck", str(offline_rival_deck.get(g, "")))
 		config.set_value("offline", g + "_player_deck", str(offline_player_deck.get(g, "")))
 	var error := config.save(Paths.settings_path())
 	if error != OK: push_error("No se pudieron guardar los ajustes: " + error_string(error))
+	if is_instance_valid(Audio):
+		Audio.set_music_percent(music_percent)
+		Audio.set_voice_percent(voice_percent)
+		Audio.set_sfx_percent(sfx_percent)
+		Audio.save_volumes()
 	apply_timing()
+
+
+## El interruptor de "pueden verme". Lo lee el anfitrion al emitir y viaja al relevo con cada sala.
+func set_allow_watch(on: bool) -> void:
+	allow_watch = on
+	save_preferences()
+
+
+func set_net_trace(on: bool) -> void:
+	net_trace = on
+	save_preferences()
+	NetLatencyTrace.set_enabled(on)
+
+
+func set_dub_language(code: String) -> void:
+	dub_language = code if code in ["a", "e"] else ""
+	Assets.dub_override = dub_language
+	save_preferences()
 
 
 func set_bg_style(style: String) -> void:
@@ -303,9 +399,33 @@ func save_custom_card_back(src_path: String) -> String:
 		Assets.invalidate_card_back_cache()
 	return ""
 
+## "orig" or "new". Anything an older build saved is mapped on the way in.
+static func normalize_progression(value: String) -> String:
+	if value in PROGRESSIONS:
+		return value
+	return str(LEGACY_DIFFICULTIES.get(value, "orig"))
+
+
+func get_offline_progression(game: String) -> String:
+	return normalize_progression(str(offline_difficulty.get(game, "orig")))
+
+
+## Kept for callers that still ask for the old name: the value is the progression id.
 func get_offline_difficulty(game: String) -> String:
-	var d := str(offline_difficulty.get(game, "auto"))
-	return d if d in OFFLINE_DIFFICULTIES else "auto"
+	return get_offline_progression(game)
+
+## "auto" or one of the four tiers. Never a level: a tier is a sidestep, not a shortcut.
+func get_offline_tier(game: String) -> String:
+	var t := str(offline_tier.get(game, "auto"))
+	return t if t in TIERS else "auto"
+
+
+func set_offline_tier(game: String, tier: String) -> void:
+	if game not in ["yugi", "kaiba", "joey"]:
+		return
+	offline_tier[game] = tier if tier in TIERS else "auto"
+	save_preferences()
+
 
 func get_offline_rival_deck(game: String) -> String:
 	return str(offline_rival_deck.get(game, ""))
@@ -313,10 +433,12 @@ func get_offline_rival_deck(game: String) -> String:
 func get_offline_player_deck(game: String) -> String:
 	return str(offline_player_deck.get(game, ""))
 
+## Picking a progression never sets a level: each progression keeps its own level in its own save
+## key and only play (NewLadder.apply_result / DuelLevel.apply_result) moves it.
 func set_offline_setup(game: String, difficulty: String, rival_path: String, player_path: String) -> void:
 	if game not in ["yugi", "kaiba", "joey"]:
 		return
-	offline_difficulty[game] = difficulty if difficulty in OFFLINE_DIFFICULTIES else "auto"
+	offline_difficulty[game] = normalize_progression(difficulty)
 	offline_rival_deck[game] = rival_path.strip_edges()
 	offline_player_deck[game] = player_path.strip_edges()
 	save_preferences()

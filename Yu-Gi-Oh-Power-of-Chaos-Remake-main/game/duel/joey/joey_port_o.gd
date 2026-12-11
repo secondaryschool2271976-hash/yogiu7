@@ -17,14 +17,28 @@ func f576940(info: int, mask: int) -> int:
 ## (576300/576360), aplica 576b30 a cada una empezando por el jugador del turno y devuelve los
 ## bits de a577f0 que cambiaron. info apunta a {u16 indice de la carta causante, u16 lado}.
 func f576960(info: int, mask: int, kind: int, flags: int) -> int:
+	# How this destruction happened, handed over by CustomDuelOps.destroy_zone through a state key for the length of its call.
+	# A state key and not a parameter because f576960 is declared in the generated joey_decl.gd with a fixed arity, and the
+	# Core half of this same fix (duel_port_e.gd) threads it as a parameter only because that signature is ours to change.
+	var jb_by_battle: bool = bool(CustomDuelOps.state(self).get("destroy_by_battle", false))
 	var old := m.u32(_JO_DESTROYING)
 	var face := (flags >> 1) & 1
 	var hit := f576300(info, mask, face) & 0xffffffff
+	# Native destroy gate (CustomDuelOps.native_effect_destroy_blocked) reads state["native_src"]: the controller of the
+	# destroying effect, as 576200 derives it from info+2 (side = bit14 ^ bit0), and its card type.
+	var jw := m.u16(info + 2)
+	var jn_st: Dictionary = CustomDuelOps.state(self)
+	var jn_prev: Variant = jn_st.get("native_src", null)
+	jn_st["native_src"] = {"p": ((jw >> 14) & 1) ^ (jw & 1), "type": f4025d0(m.u16(info)) & 0xffff}
 	for i in 2:
 		var q := (m.u8(JoeyMem.TURN) & 1) ^ i
 		for z in 11:
 			if hit & (1 << (((q << 4) + z) & 0x1f)):
 				f576360(q, z, face, m.u16(info))
+	if jn_prev == null:
+		jn_st.erase("native_src")
+	else:
+		jn_st["native_src"] = jn_prev
 	if m.u32(_JO_DESTROYING) != 0:
 		f598d70()
 		if f5699c0(0x453) != 0:
@@ -46,9 +60,12 @@ func f576960(info: int, mask: int, kind: int, flags: int) -> int:
 				var raw_id := cards.id_of(m.u16(JoeyMem.zone(q, z)) & 0xfff) & 0xffff
 				var was_set_facedown: bool = z >= 5 and (m.u8(JoeyMem.zone(q, z) + JoeyMem.Z_FLAGS) & 2) == 0
 				if f576b30(q, z, k, (int(side != q) + flags) & 0xffffffff, m.u16(info)) != 0 and (k == 0xe or k == 0xf):
-					CustomCardEffects.on_destroyed(self, q, raw_id, false, side != q)
+					CustomCardEffects.on_destroyed(self, q, raw_id, jb_by_battle, side != q, -1, z)
 					if k == 0xe:
 						CustomCardEffects.on_sent_to_gy(self, q, raw_id, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
+						# Joey parity with f54de00: native sends must also register in sent_gy_this_turn (2988, 3139).
+						CustomDuelOps.state(self)["sent_gy_this_turn"][q].append(raw_id)
+						CustomDuelOps.state(self)["sent_gy_field_this_turn"][q].append(raw_id)
 						if was_set_facedown:
 							CustomCardEffects.on_set_card_destroyed(self, q, raw_id, z)
 		f579890()
@@ -250,6 +267,10 @@ func f577280(at: int, p: int, z: int, flags: int) -> int:
 					continue
 				var id2 := effect_card_id(m.u16(o) & 0xfff) & 0xffff
 				if id2 == 0x5f8 or (id2 > 0x604 and id2 <= 0x608):
+					f576b30(p, zz, 0xe, (keep + 2) & 0xffffffff, f402460(0x5f8) & 0xffff)
+			# Spirit Message monsters placed by Dark Sanctuary fall with the rest of the board.
+			for zz in 5:
+				if zz != z and CustomDuelOps.is_spirit_monster(self, p, zz):
 					f576b30(p, zz, 0xe, (keep + 2) & 0xffffffff, f402460(0x5f8) & 0xffff)
 	elif id == 0x488:
 		linked = face != 0

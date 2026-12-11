@@ -1,0 +1,21 @@
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
+@@ -3514,6 +3514,18 @@
+ 		return true # 3916 Dreadmaster clause 2: this turn, "Destiny HERO" monsters you control cannot be destroyed
+ 	if yubel_battle_protected(duel, p, z):
+ 		return true
++	# Armityle the Chaos Phantasm (2513) "Cannot be destroyed by battle" and Reaper on the Nightmare (2881) "This card
++	# is not destroyed as a result of battle". Both were registered ONLY in destroy_zone's by_battle branch, and the
++	# battle route never reaches destroy_zone: f54cf50 issues 0x7a and f4054b0 moves the card itself. So the one path
++	# that could honour either clause was the one that never runs on a battle. Measured 2026-12-11 on audit-tip
++	# bd963745, harness md5 ac5e70ce: 379 Blue-Eyes Ultimate Dragon (4500 ATK) destroyed 2513 and 2881 in battle before
++	# this read (RED, with p0.lp moved by the same attack, so the attack landed) and both survive it after (GREEN).
++	# 2514 Armityle the Chaos Phantasm - Phantom of Fury is deliberately NOT here: its row's own description (all seven
++	# languages) is the name-becomes line, the once-per-turn control change and the End Phase banish, with no
++	# battle-destruction clause anywhere in it. Attacking it with a bigger monster is the must-fail control cell.
++	var rid: int = raw_id(duel, zone_idx(duel, p, z))
++	if rid == 2513 or rid == 2881:
++		return true
+ 	return phoenix_enforcer_protected(duel, p, z)
+ 
+ 

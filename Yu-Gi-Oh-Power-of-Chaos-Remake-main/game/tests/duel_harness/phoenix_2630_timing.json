@@ -1,0 +1,177 @@
+{
+ "scenarios": [
+  {
+   "name": "2630 Sacred Phoenix: destroyed by card effect on its owner's turn 1 -> one revive_phoenix armed, board untouched",
+   "grave": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1,
+      "tp": 0
+     },
+     {
+      "op": "ondestroyed",
+      "p": 0,
+      "card": 2630,
+      "battle": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.delayed.has:2630": 1,
+    "p0.delayed.action:revive_phoenix": 1,
+    "p0.grave.has:2630": true,
+    "p0.field.0": 0,
+    "p0.field.5": 2780,
+    "p1.field.5": 2780
+   }
+  },
+  {
+   "name": "2630 Sacred Phoenix: NOT back at the opponent's next Standby Phase (turn 2) - printed text says your next Standby Phase",
+   "grave": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1,
+      "tp": 0
+     },
+     {
+      "op": "ondestroyed",
+      "p": 0,
+      "card": 2630,
+      "battle": false
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2630": true,
+    "p0.field.5": 2780,
+    "p1.field.5": 2780
+   }
+  },
+  {
+   "name": "2630 Sacred Phoenix: back at its own next Standby Phase (turn 3), and the revive destroys all Spells and Traps",
+   "grave": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1,
+      "tp": 0
+     },
+     {
+      "op": "ondestroyed",
+      "p": 0,
+      "card": 2630,
+      "battle": false
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2630,
+    "p0.grave.has:2630": false,
+    "p0.field.5": 0,
+    "p1.field.5": 0
+   }
+  }
+ ]
+}

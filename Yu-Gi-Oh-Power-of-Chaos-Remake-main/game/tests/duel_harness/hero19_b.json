@@ -1,0 +1,278 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTACT FUSION CONTROL (expect_fail): 3210 with Aqua Dolphin 3241 instead of Glow Moss, so the summon must be refused and field.0 stays Neos 2561 - this is what a red looks like on this act",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3241,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3210
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3210,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3210": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3212 Spirit of Neos: Main Phase ignition shuffles it into the Deck and Special Summons Elemental HERO Avian 2555 from the Deck",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3212,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.any:2555": true,
+    "p0.deck.has:3212": true
+   },
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "note": "zone 1 is where the engine puts the Special Summoned monster (the spin empties zone 0 first), so the zone is read, not chosen; the clause promises a Deck Special Summon and the deck.has:3212 read is the shuffle-back"
+  },
+  {
+   "name": "3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the Graveyard",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.grave.has:2555": true
+   },
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3215 Grandmerge: the fusion pile offers its own Fusion Summon (0x400) with Avian 2555 + Clayman 2558 on the field",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3215
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 1024
+   }
+  },
+  {
+   "name": "3227 Honest Neos: discard it to give the HERO on my field +2500 ATK (Avian 2555 reads 1000 -> 3500)",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.grave.has:3227": true
+   }
+  },
+  {
+   "name": "3236 Skydive Scorcher: with Nova Master 3213 (2600) on my field it destroys the 4500 ATK Blue-Eyes 2620 and burns for 4500 (no answers: the single Fusion target is picked by the engine)",
+   "hand": [
+    [
+     3236
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3236,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.any:2620": false,
+    "p1.lp": 3500
+   }
+  },
+  {
+   "name": "3236 CONTROL: the opponent monster is Avian 2555 (ATK 1000, below my 2600), so it is not destroyed and no burn",
+   "hand": [
+    [
+     3236
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3236,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.any:2555": true,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "POSITIVE ALREADY-WORKING 3203 Terra Firma: the activate+answers shape in this file produces a real green (Tributes Avian, reads 3500)",
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3203,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.field.any:2555": false
+   }
+  }
+ ]
+}

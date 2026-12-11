@@ -1,0 +1,189 @@
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_n.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_n.gd
+index 3d20c002..f857a3e7 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_n.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_n.gd
+@@ -23,7 +23,7 @@ func f57aca0() -> int:
+ 			for i in range(2):
+ 				if (desc & (0x2000000 << i)) != 0: issue((((desc >> (28 + i)) & 1) << 15) | 0x57, (desc >> (16 + i * 3)) & 7, 0, 0)
+ 			if not third.is_empty(): issue((int(third["p"]) << 15) | 0x57, int(third["z"]), 0, 0)
+-			_n_note_tributes(p, desc, 2)
++			_n_note_tributes(p, desc, 2, third)
+ 			for i in range(2):
+ 				if (desc & (0x2000000 << i)) != 0: f54ea40((desc >> (28 + i)) & 1, (desc >> (16 + i * 3)) & 7)
+ 			if not third.is_empty(): f54ea40(int(third["p"]), int(third["z"]))
+@@ -675,7 +675,7 @@ func f57a250(p: int, idx: int) -> int:
+ ## Maju Garzett / Great Maju Garzett: the official ATK uses the printed ATK of the monsters Tributed for the Summon. It is noted
+ ## here, BEFORE they are sent to the Graveyard, from the zone they are really in (a monster taken with Change of Heart / Mind
+ ## Control is on the summoner's field but goes to its owner's Graveyard, so the summoner's Graveyard never holds it).
+-func _n_note_tributes(summoner: int, desc: int, count: int) -> void:
++func _n_note_tributes(summoner: int, desc: int, count: int, extra: Dictionary = {}) -> void:
+ 	var atks: Array = []
+ 	var ids: Array = []
+ 	for i in range(count):
+@@ -684,6 +684,18 @@ func _n_note_tributes(summoner: int, desc: int, count: int) -> void:
+ 			if tidx != 0:
+ 				atks.append(CustomDuelOps.base_atk(self, tidx))
+ 				ids.append(CustomDuelOps.raw_id(self, tidx))
++	# The THIRD Tribute of a 3-Tribute summon does not live in the descriptor: the caller keeps it in
++	# state["third_tribute"] and pays it on its own line, so it has to be noted here or the record holds two of
++	# three. Measured 2026-12-11: a 3-Tribute summon noted [3209, 2903] and dropped 2819, and any card whose
++	# printed rule reads the Tributes (The Winged Dragon of Ra, its printed ATK/DEF) read 800/1500 instead of
++	# 1300/1800. `extra` is that third entry, already resolved to a card index.
++	if not extra.is_empty():
++		# third_tribute carries the TRIBUTE's side and zone in p/z; its `idx` is the card being summoned, not the
++		# monster paid, so the note reads the zone and not idx (measured: reading idx noted Ra itself, 4000/4000).
++		var tz: int = CustomDuelOps.zone_idx(self, int(extra.get("p", 0)), int(extra.get("z", 0)))
++		if tz != 0:
++			atks.append(CustomDuelOps.base_atk(self, tz))
++			ids.append(CustomDuelOps.raw_id(self, tz))
+ 	CustomDuelOps.state(self).get_or_add("last_tribute_atks", {})[summoner & 1] = atks
+ 	# Guardian Tryce (3026) revives the monster it was Tribute Summoned with; Joey notes the ids the same way (joey_port_u).
+ 	CustomDuelOps.state(self).get_or_add("last_tribute_ids", {})[summoner & 1] = ids
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/extra_card_effects.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/extra_card_effects.gd
+index 0561e91c..92e2bd3a 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/extra_card_effects.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/extra_card_effects.gd
+@@ -753,6 +753,30 @@ static func _ra_ancient_chant(duel, p: int, z: int) -> bool:
+ 
+ 
+ ## Suma de los 3 ultimos monstruos que entraron al Cementerio, que son los ofrendados.
++## Original ATK/DEF of the monsters Tributed for Ra's summon, summed, which is what its printed text says its
++## own ATK/DEF are. last_tribute_ids is written before the Tributes reach the GY (duel_port_n:689,
++## joey_port_u:59) and the ids are preferred because the card row carries BOTH original stats. A path that
++## records only ATK (last_tribute_atks) cannot know DEF: there the ATK sum stands for both, and the comment
++## says so rather than inventing a second number.
++static func _ra_tribute_sum(duel, p: int) -> Array:
++	var st: Dictionary = CustomDuelOps.state(duel)
++	var ids: Array = st.get("last_tribute_ids", {}).get(p & 1, [])
++	var atk: int = 0
++	var def: int = 0
++	if not ids.is_empty():
++		for cid in ids:
++			var idx: int = CustomDuelOps.card_idx(duel, int(cid))
++			if idx == 0:
++				continue
++			atk += CustomDuelOps.base_atk(duel, idx)
++			def += CustomDuelOps.base_def(duel, idx)
++		return [atk, def]
++	var atks: Array = st.get("last_tribute_atks", {}).get(p & 1, [])
++	for v in atks:
++		atk += int(v)
++	return [atk, atk]
++
++
+ static func _ra_tributed_stat(duel, p: int, use_def: bool) -> int:
+ 	var total: int = 0
+ 	var found: int = 0
+@@ -929,14 +953,23 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
+ 	var def_add = 0
+ 	match raw_id:
+ 		2501:
+-			# The Winged Dragon of Ra: inherits power from 3 Tributes (top 3 GY monsters, min 3000).
+-			# Ancient Chant (2507) desde el Cementerio: sin minimo, exactamente lo ofrendado.
++			# The Winged Dragon of Ra: the PRINTED rule (the user's card, 2026-12-11) is "This card original
++			# ATK/DEF equals the combined original ATK/DEF of the monsters Tributed for its Summon." It is read
++			# from what was actually Tributed for THIS summon (last_tribute_ids, noted before the Tributes reach
++			# the GY by duel_port_n:687-689 and joey_port_u:57-59), not from whatever sits in the GY.
++			# WHAT IT REPLACED: max(3000, sum of the top three monsters in the GY), computed from the GY pile's
++			# stored ATK/DEF (_core_top_gy_stat_sum). That rule read the last three cards in the GY whatever they
++			# were, and its 3000 floor gave a Ra summoned with three 400/400/500 monsters 3000/3000 instead of
++			# their 1300/1800. Measured on the same board before this change: zz_ra_stat.json read 3000/3000 RED;
++			# after it, 1300/1800 GREEN.
++			# Ancient Chant (2507) desde el Cementerio keeps its own rule: sin minimo, exactamente lo ofrendado.
+ 			if _ra_ancient_chant(duel, p, z):
+ 				m.set_u32(out + 4, _ra_tributed_stat(duel, p, false))
+ 				m.set_u32(out + 8, _ra_tributed_stat(duel, p, true))
+ 			else:
+-				m.set_u32(out + 4, maxi(3000, _core_top_gy_stat_sum(duel, p, 3, false)))
+-				m.set_u32(out + 8, maxi(3000, _core_top_gy_stat_sum(duel, p, 3, true)))
++				var ra_trib: Array = _ra_tribute_sum(duel, p)
++				m.set_u32(out + 4, int(ra_trib[0]))
++				m.set_u32(out + 8, int(ra_trib[1]))
+ 		2505:
+ 			# Holactie the Creator of Light: printed 5000/5000 and the card text carries no LP clause -
+ 			# its stats are fixed. The LP-scaled stat above belongs to Ra (2501); this arm used to read
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_ra_stat.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_ra_stat.json
+new file mode 100644
+index 00000000..0fe4debc
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_ra_stat.json
+@@ -0,0 +1,78 @@
++{
++ "scenarios": [
++  {
++   "name": "2501 RA ATK/DEF: the printed rule is the combined ORIGINAL ATK/DEF of the monsters Tributed for its Summon (400/700 + 400/800 + 500/300 = 1300/1800), not max(3000, top three in the GY)",
++   "seed_deck40": true,
++   "hand": [
++    [
++     2501
++    ],
++    []
++   ],
++   "field": [
++    [
++     {
++      "card": 3209,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 2903,
++      "zone": 1,
++      "c": 0
++     },
++     {
++      "card": 2819,
++      "zone": 2,
++      "c": 0
++     }
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 2501,
++    "loc": "hand",
++    "kind": "core_hand_action",
++    "action": 0,
++    "phase": 2,
++    "dlg_answer": 1,
++    "picks": [
++     {
++      "p": 0,
++      "loc": 0,
++      "z": 0,
++      "at": 20
++     },
++     {
++      "p": 0,
++      "loc": 0,
++      "z": 1,
++      "at": 20
++     },
++     {
++      "p": 0,
++      "loc": 0,
++      "z": 2,
++      "at": 20
++     }
++    ],
++    "post_frames": 400,
++    "auto_answer": 0
++   },
++   "expect": {
++    "p0.field.any:2501": true,
++    "p0.atk.0": 1300,
++    "p0.def.0": 1800,
++    "p0.grave.has:3209": true,
++    "p0.grave.has:2903": true,
++    "p0.grave.has:2819": true
++   },
++   "note": "The board is chosen so the two rules DIFFER: the tributed monsters' original stats sum to 1300/1800, below the old 3000 floor, so the old code reads 3000/3000 and the printed rule reads 1300/1800. LP is set to 100 so Ra's 'pay LP so that you only have 100 left' clause contributes 0 (it pays LP - 100) and the cell reads the BASE rule alone; with LP 8000 the same board read 10900/10900 = 3000 + 7900.",
++   "lp": [
++    100,
++    8000
++   ]
++  }
++ ]
++}
+\ No newline at end of file

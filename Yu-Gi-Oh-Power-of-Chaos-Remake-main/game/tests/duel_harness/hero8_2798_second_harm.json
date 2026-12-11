@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "2798 SECOND HARM: the flag an unfixed 2798 leaves armed eats the NEXT unrelated effect damage - here Ookazi 2695's 800, with no trap on the board at all",
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "set_pflags": [
+    {},
+    {
+     "negate_next_effect_damage": true
+    }
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.pflag.negate_next_effect_damage": false
+   },
+   "note": "The harm that follows from the armed flag the unfixed tree leaves behind: an unrelated 800 is swallowed with no trap anywhere on the board, and the flag is cleared by it - which is how we know the damage is what spent it. The arming itself is measured in hero8_2798_2875_window.json, where the 2798 WINDOW cell reads the flag true without the fix; this cell takes the armed flag as its input, which is what a stub injection can honestly do - it cannot tell you whether anything arms it. STILL OPEN: a control showing the flag survives when no damage arrives. The first attempt set no_effect_damage_turn through set_pflags with \"value\": \"turn\" and the flag still came back false, so that key did not reach the guard as the turn number; the control needs a shape where the flag is written, a turn passes with no damage, and the flag is read again."
+  },
+  {
+   "name": "2798 SECOND HARM CONTROL: the same armed flag with no damage at all - Ookazi is only SET and a turn passes, so the flag should still be armed",
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "set_pflags": [
+    {},
+    {
+     "negate_next_effect_damage": true
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2695,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2695
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.pflag.negate_next_effect_damage": 1
+   },
+   "note": "Control for the second-harm cell: the same flag, no damage arrives, and a turn passes. The claim is an UNCHANGED value - the flag is armed before the act and still armed after it - so the cell declares allow_static_expect, which the harness asks for by name (NO DELTA otherwise). It reads 1, not true: set_pflags wrote an int here while set_pflag_net writes a bool, and both literals are right for their own writer. What it buys: the flag survives a turn change, so the harm is not confined to the turn the trap resolved in.",
+   "allow_static_expect": true
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "GUARD Bottomless Trap Hole still removes 2592 (trap source must not be blocked by the Spell flag)",
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 0,
+     "summon_z": 0,
+     "summon_atk": 2400
+    }
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.banish.count": 1,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "ALREADY-WORKING same board, Dark Hole from p0 leaves 2592 alone",
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.field.0": 2592,
+       "p0.grave.count": 2
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "_note": "Guard and control for patch 0017 (Spell immunity read off the card in the zone). The GUARD arm uses Bottomless Trap Hole on purpose: a face-up Trap Hole arm was tried first and REFUSED to activate (can_activate=false), so it measured nothing - do not read that refusal as a pass. The CONTROL arm's grave count is 2, not 1: the resolving Dark Hole itself lands in the caster's graveyard."
+}

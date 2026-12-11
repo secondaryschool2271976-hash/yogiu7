@@ -58,7 +58,7 @@ func _t(key: String) -> String:
 			"ip_hint": return "192.168.1.5"
 			"ip_btn": return "اتصال IP"
 			"copy_btn": return "نسخ الكود"
-			"copied": return "تم نسخ كود الغرفة: %s"
+			"copied": return "تم نسخ كود الغرفة: \u200e%s\u200e"
 			"close_btn": return "إغلاق"
 			"cancel_btn": return "إلغاء الانتظار"
 			"err_name": return "اكتب اسم اللاعب أولاً."
@@ -67,14 +67,16 @@ func _t(key: String) -> String:
 			"err_ip": return "اكتب عنوان IP المضيف (مثال: 192.168.1.5)."
 			"connecting": return "جاري الاتصال بالسيرفر... (لو السيرفر في وضع السكون على Render قد يستغرق 30 ثانية أول مرة)"
 			"waiting_guest": return "الغرفة جاهزة! ابعت الكود لصديقك وفي انتظار دخوله..."
-			"joining_room": return "جاري الدخول للغرفة %s..."
-			"joining_ip": return "جاري الاتصال المباشر بـ %s..."
+			"joining_room": return "جاري الدخول للغرفة \u200e%s\u200e..."
+			"joining_ip": return "جاري الاتصال المباشر بـ \u200e%s\u200e..."
 			"matched": return "تم الاتصال بالمنافس! جاري بدء المبارزة..."
 			"err_not_found": return "كود الغرفة غير موجود أو تم إغلاقه."
 			"err_room_full": return "الغرفة ممتلئة بالفعل."
 			"err_game_mismatch": return "اللاعب الآخر يستخدم إصدار لعبة مختلف."
 			"err_timeout": return "انتهت مهلة الاتصال بالسيرفر. حاول مرة أخرى."
 			"err_version": return "إصدار اللعبة عندك أو عند خصمك قديم أو مختلف. حدّث اللعبة لآخر إصدار عند الطرفين حتى تقدروا تلعبوا أونلاين."
+			"err_account_required": return "الدويل الرانكد محتاجة حساب Google أو اسم مستخدم. الـ Guest للتجربة بس. سجّل حساب وتقدمك وكروتك هيفضلوا زي ما هم."
+			"err_account_banned": return "يوجد أنشطة مشبوهة في حسابك. برجاء التواصل إن كنت تريد التواصل حول المشكلة أو تم اتهامك ظلماً. تواصل مع البريد التالي\nsecondaryschool2271976@gmail.com"
 			"err_expired": return "انتهت مدة انتظار الغرفة."
 			"err_connect": return "تعذر الاتصال بالسيرفر. تأكد من الرابط ومن الإنترنت."
 			"err_ip_fail": return "تعذر الاتصال بعنوان الـ IP. تأكد أن المضيف فتح غرفة Wi-Fi على نفس الشبكة."
@@ -110,6 +112,8 @@ func _t(key: String) -> String:
 			"err_game_mismatch": return "El rival está usando otro juego."
 			"err_timeout": return "Tiempo de espera agotado al conectar."
 			"err_version": return "La versión del juego tuya o de tu rival es distinta. Actualicen el juego a la última versión para jugar en línea."
+			"err_account_required": return "El modo competitivo requiere una cuenta de Google o de usuario. Invitado es solo para probar. Tu progreso y tus cartas se conservan al registrarte."
+			"err_account_banned": return "Tu cuenta está suspendida de los duelos en línea. Puedes apelar enviando el número de caso a secondaryschool2271976@gmail.com."
 			"err_expired": return "La sala expiró por inactividad."
 			"err_connect": return "No se pudo conectar al servidor. Revisa la URL e Internet."
 			"err_ip_fail": return "No se pudo conectar a esa IP. Comprueba la red Wi-Fi."
@@ -144,6 +148,8 @@ func _t(key: String) -> String:
 		"err_game_mismatch": return "Host is running a different game."
 		"err_timeout": return "Connection timed out. Please try again."
 		"err_version": return "Your game version and your opponent's do not match. Both players must update to the latest version to play online."
+		"err_account_required": return "Ranked duels need a Google or Username account. Guest is for trials only. Your progress and cards stay when you sign up."
+		"err_account_banned": return "Your account is banned from online duels. You can appeal by sending your case ID to secondaryschool2271976@gmail.com."
 		"err_expired": return "Room expired while waiting."
 		"err_connect": return "Could not reach server. Check the URL and Internet."
 		"err_ip_fail": return "Could not connect to that IP. Ensure host is on the same Wi-Fi."
@@ -443,7 +449,15 @@ func _on_cancel_or_close() -> void:
 
 func _set_status(text: String, color: Color) -> void:
 	_status_label.text = text
+	_status_label.horizontal_alignment = _status_alignment()
 	_status_label.add_theme_color_override("font_color", color)
+
+
+## Arabic reads right to left: right-align the status block. English and Spanish keep the left edge.
+func _status_alignment() -> HorizontalAlignment:
+	if is_instance_valid(Assets) and Assets.lang == "a":
+		return HORIZONTAL_ALIGNMENT_RIGHT
+	return HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _set_busy(busy: bool) -> void:
@@ -480,6 +494,14 @@ func _on_host_online() -> void:
 	if relay_url == "":
 		_set_status(_t("err_url"), Color(1.0, 0.55, 0.45))
 		return
+	OnlineRoomGate.ask(self, _game_id, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_host_online(player_name, relay_url)
+		else:
+			_set_status(message, Color(1.0, 0.55, 0.45)))
+
+
+func _do_host_online(player_name: String, relay_url: String) -> void:
 	_save_prefs(player_name, relay_url)
 	_code_box.hide()
 	var err: int = Lan.host_online(relay_url, player_name, _game_id)
@@ -506,6 +528,14 @@ func _on_join_online() -> void:
 		_set_status(_t("err_code"), Color(1.0, 0.55, 0.45))
 		return
 	_code_input.text = code
+	OnlineRoomGate.ask(self, _game_id, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_join_online(player_name, relay_url, code)
+		else:
+			_set_status(message, Color(1.0, 0.55, 0.45)), true)
+
+
+func _do_join_online(player_name: String, relay_url: String, code: String) -> void:
 	_save_prefs(player_name, relay_url)
 	_code_box.hide()
 	var err: int = Lan.join_online(relay_url, code, player_name, _game_id)
@@ -527,6 +557,15 @@ func _on_join_ip() -> void:
 	if raw_ip == "":
 		_set_status(_t("err_ip"), Color(1.0, 0.55, 0.45))
 		return
+	# Joey: joining by IP asks for the same password as the room code path.
+	OnlineRoomGate.ask(self, _game_id, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_join_ip(player_name, raw_ip)
+		else:
+			_set_status(message, Color(1.0, 0.55, 0.45)), true)
+
+
+func _do_join_ip(player_name: String, raw_ip: String) -> void:
 	var host_addr: String = raw_ip
 	var port: int = Lan.GAME_PORT
 	if raw_ip.contains(":"):
@@ -574,6 +613,11 @@ func _error_message(code: String) -> String:
 		"room_full": return _t("err_room_full")
 		"game_mismatch": return _t("err_game_mismatch")
 		"timeout": return _t("err_timeout")
+		"account_required": return _t("err_account_required")
+		"account_banned":
+			if Lan.status_detail != "":
+				return _t("err_account_banned") + "\n[%s]" % Lan.status_detail
+			return _t("err_account_banned")
 		"expired": return _t("err_expired")
 		_: return _t("err_connect")
 

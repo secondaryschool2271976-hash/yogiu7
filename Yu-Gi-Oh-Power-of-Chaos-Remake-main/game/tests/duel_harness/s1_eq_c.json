@@ -1,0 +1,195 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 EQ 306 Elf's Light on 1 (800/2000) -> 1200/1800",
+   "hand": [
+    [
+     306
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 306,
+    "steps": [
+     {
+      "op": "set",
+      "card": 306
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1200,
+    "p0.def.0": 1800,
+    "p0.field.5": 306
+   },
+   "note": "Printed text: A LIGHT monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points."
+  },
+  {
+   "name": "S1 EQ 307 Beast Fangs on 45 (1200/1500) -> 1500/1800",
+   "hand": [
+    [
+     307
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 45,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 307,
+    "steps": [
+     {
+      "op": "set",
+      "card": 307
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1800,
+    "p0.field.5": 307
+   },
+   "note": "Printed text: A Beast-Type monster equipped with this card increases its ATK and DEF by 300 points."
+  },
+  {
+   "name": "S1 EQ 308 Steel Shell on 59 (1600/800) -> 2000/600",
+   "hand": [
+    [
+     308
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 59,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 308,
+    "steps": [
+     {
+      "op": "set",
+      "card": 308
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2000,
+    "p0.def.0": 600,
+    "p0.field.5": 308
+   },
+   "note": "Printed text: A WATER monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points."
+  },
+  {
+   "name": "S1 CONTROL (must fail) the same 306 cell claiming the un-equipped 800",
+   "hand": [
+    [
+     306
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 306,
+    "steps": [
+     {
+      "op": "set",
+      "card": 306
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 800
+   },
+   "note": "Printed text: A LIGHT monster equipped with this card increases its ATK by 400 points and decreases its DEF by 200 points.",
+   "expect_fail": true
+  }
+ ]
+}

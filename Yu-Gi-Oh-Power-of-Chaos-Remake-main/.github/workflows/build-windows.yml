@@ -16,15 +16,19 @@ concurrency:
 
 jobs:
   build:
+    name: Build Windows Launcher
     runs-on: windows-latest
     timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: Yu-Gi-Oh-Power-of-Chaos-Remake-main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.13'
           cache: pip
-          cache-dependency-path: tools/pyproject.toml
+          cache-dependency-path: Yu-Gi-Oh-Power-of-Chaos-Remake-main/tools/pyproject.toml
       - name: Comprobar fuentes publicables
         run: python tools/build_windows.py --audit
       - name: Instalar herramientas del conversor
@@ -44,14 +48,12 @@ jobs:
         with:
           path: ${{ runner.tool_cache }}/poc-godot-4.7.2
           key: godot-windows-4.7.2-verified-v2
-      # El secreto del cliente OAuth de Google Drive es opcional: GitHub Gist funciona sin secretos
-      # y las claves de Drive también pueden guardarse desde el propio juego en cloud.cfg.
       - name: Anadir el cliente de Google Drive (opcional)
         env:
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
           GOOGLE_OAUTH_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_DESKTOP_CLIENT_SECRET }}
         run: |
-          $path = "game/project.godot"
+          $path = (Resolve-Path "game/project.godot").Path
           $text = [IO.File]::ReadAllText($path)
           if ($env:GOOGLE_OAUTH_CLIENT_SECRET) {
             if (-not [regex]::IsMatch($text, '(?m)^client_secret=""')) { throw "project.godot debe llevar client_secret vacio" }
@@ -64,8 +66,6 @@ jobs:
             $text = [regex]::Replace($text, '(?m)^desktop_client_secret=""', { 'desktop_client_secret="' + $env:GOOGLE_OAUTH_DESKTOP_CLIENT_SECRET + '"' })
           }
           [IO.File]::WriteAllText($path, $text)
-      # Mismo keystore fijo que build-android.yml para que el APK empaquetado con Windows
-      # y el APK directo de Android compartan firma e identidad exactamente.
       - name: Compilar y firmar APK Android
         env:
           ANDROID_SIGNING_KEYSTORE: ${{ secrets.ANDROID_SIGNING_KEYSTORE }}
@@ -78,7 +78,6 @@ jobs:
           $presetText = [regex]::Replace($presetText, '(?m)^version/name="[^"]*"$', "version/name=`"0.48.$($env:GITHUB_RUN_NUMBER)-custom-android`"")
           [IO.File]::WriteAllText($presetPath, $presetText, [Text.UTF8Encoding]::new($false))
           Write-Host "Android package version/code=$verCode"
-          [IO.File]::WriteAllText("game/build_version.txt", "0.48.$($env:GITHUB_RUN_NUMBER)-custom-android", [Text.UTF8Encoding]::new($false))
           $java = if ($env:JAVA_HOME_21_X64) { $env:JAVA_HOME_21_X64 } elseif ($env:JAVA_HOME_17_X64) { $env:JAVA_HOME_17_X64 } else { $env:JAVA_HOME }
           $keytool = Join-Path $java "bin/keytool.exe"
           $key = Join-Path $env:RUNNER_TEMP "signing.keystore"
@@ -162,7 +161,7 @@ jobs:
         if: always()
         run: Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:RUNNER_TEMP "signing.keystore")
       - name: Compilar launcher y conversor local
-        run: python tools/build_windows.py --engine-cache "${{ runner.tool_cache }}/poc-godot-4.7.2" --out dist/windows --android "$env:RUNNER_TEMP/android"
+        run: python tools/build_windows.py --engine-cache "${{ runner.tool_cache }}/poc-godot-4.7.2" --out dist/windows --split-out dist/windows-split --android "$env:RUNNER_TEMP/android"
       - name: Limpiar artifacts antiguos para liberar cuota
         continue-on-error: true
         env:
@@ -194,6 +193,14 @@ jobs:
           Copy-Item "dist/windows/PowerOfChaos-Android.apk" (Join-Path $stage "PowerOfChaos-Android.apk")
           Copy-Item "dist/windows/PowerOfChaos-Android.apk.sha256" (Join-Path $stage "PowerOfChaos-Android.apk.sha256")
           Copy-Item "dist/windows/ANDROID_RELEASE.json" (Join-Path $stage "ANDROID_RELEASE.json")
+          if (Test-Path "dist/windows-split/PowerOfChaos.pck") {
+            Copy-Item "dist/windows-split/PowerOfChaos.pck" (Join-Path $stage "PowerOfChaos.pck")
+            Copy-Item "dist/windows-split/PowerOfChaos.pck.sha256" (Join-Path $stage "PowerOfChaos.pck.sha256")
+          }
+          if (Test-Path "dist/windows-split/PowerOfChaos.exe") {
+            Copy-Item "dist/windows-split/PowerOfChaos.exe" (Join-Path $stage "PowerOfChaos-Runner.exe")
+            Copy-Item "dist/windows-split/PowerOfChaos.exe.sha256" (Join-Path $stage "PowerOfChaos-Runner.exe.sha256")
+          }
 
           $files = @(Get-ChildItem -Path $stage -File | ForEach-Object { $_.FullName })
           if ($files.Count -eq 0) { throw "No release files staged in $stage" }
@@ -228,17 +235,35 @@ jobs:
             gh release edit "$tag" --notes-file "$notesFile" | Out-Null
           }
 
-          $uploaded = $false
-          for ($attempt = 1; $attempt -le 3; $attempt++) {
-            & gh release upload "$tag" @files --clobber
-            if ($LASTEXITCODE -eq 0) {
-              $uploaded = $true
-              break
+          $relId = (& gh api "repos/$($env:GH_REPO)/releases/tags/$tag" --jq '.id')
+          if (-not $relId) { throw "Failed to resolve release id for $tag" }
+          $relId = $relId.Trim()
+          foreach ($f in $files) {
+            $name = Split-Path $f -Leaf
+            $tmpName = "$name.next"
+            # Remove any stale temp upload left by a previously failed run.
+            $existing = & gh api "repos/$($env:GH_REPO)/releases/$relId/assets?per_page=100" | ConvertFrom-Json
+            $stale = $existing | Where-Object { $_.name -eq $tmpName } | Select-Object -First 1
+            if ($stale) { & gh api -X DELETE "repos/$($env:GH_REPO)/releases/assets/$($stale.id)" *> $null }
+            # Upload the replacement under a temporary name first, so the
+            # stable download URL never points at a missing file.
+            $uploaded = $false
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+              & gh api -X POST "https://uploads.github.com/repos/$($env:GH_REPO)/releases/$relId/assets?name=$tmpName" -H "Content-Type: application/octet-stream" --input "$f" *> $null
+              if ($LASTEXITCODE -eq 0) { $uploaded = $true; break }
+              Write-Warning "Upload attempt $attempt for $name failed, retrying in 5s..."
+              Start-Sleep -Seconds 5
             }
-            Write-Warning "Release upload attempt $attempt failed, retrying in 5s..."
-            Start-Sleep -Seconds 5
+            if (-not $uploaded) { throw "Failed to upload $name to release $tag" }
+            # Swap: delete the old asset only after its replacement exists.
+            $assets = & gh api "repos/$($env:GH_REPO)/releases/$relId/assets?per_page=100" | ConvertFrom-Json
+            $oldId = ($assets | Where-Object { $_.name -eq $name } | Select-Object -First 1).id
+            $newId = ($assets | Where-Object { $_.name -eq $tmpName } | Select-Object -First 1).id
+            if (-not $newId) { throw "Uploaded asset $tmpName not found on release $tag" }
+            if ($oldId) { & gh api -X DELETE "repos/$($env:GH_REPO)/releases/assets/$oldId" *> $null }
+            & gh api -X PATCH "repos/$($env:GH_REPO)/releases/assets/$newId" -f "name=$name" *> $null
+            if ($LASTEXITCODE -ne 0) { throw "Failed to rename $tmpName to $name" }
           }
-          if (-not $uploaded) { throw "Failed to upload release assets to $tag" }
           Write-Host "Published $($files.Count) files to GitHub Release: $tag"
       - name: Mostrar diagnóstico de compilación en consola
         if: failure()

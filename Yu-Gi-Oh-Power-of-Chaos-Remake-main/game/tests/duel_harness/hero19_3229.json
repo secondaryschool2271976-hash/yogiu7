@@ -1,0 +1,314 @@
+{
+ "scenarios": [
+  {
+   "name": "3229 Heroic Challenger - Assault Halberd: Special Summon from the hand while the opponent controls a monster and I control none (route: can_special_summon + special_summon, hand SS), pinned by card id",
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3229
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3229,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3229": true,
+    "p0.hand.has:3229": false
+   }
+  },
+  {
+   "name": "3229 RED-BEFORE (expect_fail): the opponent controls NOTHING, so the state condition fails and Assault Halberd stays in the hand",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3229
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3229,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.any:3229": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3229 RED-BEFORE (expect_fail): the opponent controls a monster but so do I, so the condition fails and Assault Halberd stays in the hand",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3229
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3229,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.any:3229": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3229 pierce: Assault Halberd (ATK 1800) attacks Avian 2555 in Defense Position (DEF 1000) and the piercing battle damage is 800 to P1",
+   "field": [
+    [
+     {
+      "card": 3229,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3185,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3229,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 16,
+     "len": 10
+    },
+    "list_ans": 0
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.lp": 7200,
+    "p1.field.any:2555": false,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3229 add: the same battle damage adds 1 Heroic card (Heroic Envoy 3185) from the Deck to my hand",
+   "field": [
+    [
+     {
+      "card": 3229,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3185,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3229,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 16,
+     "len": 10
+    },
+    "list_ans": 0
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:3185": true
+   }
+  },
+  {
+   "name": "3229 RED-BEFORE (expect_fail): the same attack into Blue-Eyes 2000 (DEF 2500) deals no piercing damage and adds nothing",
+   "field": [
+    [
+     {
+      "card": 3229,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3185,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3229,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 16,
+     "len": 10
+    },
+    "list_ans": 0
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.lp": 7200,
+    "p0.hand.has:3185": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

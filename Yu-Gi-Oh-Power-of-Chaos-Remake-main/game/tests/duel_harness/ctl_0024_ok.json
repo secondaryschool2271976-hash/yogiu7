@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "field": [
+    [
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 83,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "first": 1,
+   "name": "CONTROL 0024 GREEN: its own check fails as intended, no guard fires",
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 1,
+    "jdlg": 0,
+    "ui_ans": 0,
+    "answer_now": 0
+   },
+   "expect": {
+    "p0.field.5": 9999
+   },
+   "expect_fail": true
+  }
+ ]
+}

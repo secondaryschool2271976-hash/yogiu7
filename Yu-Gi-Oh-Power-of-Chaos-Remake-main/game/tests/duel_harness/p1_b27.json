@@ -1,0 +1,502 @@
+{
+ "scenarios": [
+  {
+   "name": "A2601_maiden_vs_Harpie_neither_destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2601,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2601,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 61,
+    "p1.field.0": 2601
+   }
+  },
+  {
+   "name": "A2541_ddwl_vs_Harpie_both_banished",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 61,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2541,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2541,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.banish.has:61": true,
+    "p1.banish.has:2541": true
+   }
+  },
+  {
+   "name": "A421_jinzo7_direct_past_monster",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 421,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 421,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.lp": 7500,
+    "p0.field.0": 1
+   }
+  },
+  {
+   "name": "A1341_mad_sword_beast_pierce",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 181,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1341,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 1341,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.lp": 7300
+   }
+  },
+  {
+   "name": "A2981_asw_damage_transferred",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2981,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2981,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "B2881_reaper_direct_hand_6_to_5",
+   "hand": [
+    [
+     81,
+     81,
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2881,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2881,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.hand.count": 5
+   }
+  },
+  {
+   "name": "B3061_meanae_searches_dark_scorpion",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3061,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 80,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p1.hand.has:3032": true
+   },
+   "deck_top": [
+    [],
+    [
+     3032
+    ]
+   ]
+  },
+  {
+   "name": "B3141_reb_ss_red_eyes_from_deck",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3141,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3141,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 80,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 81,
+    "p0.atk.0": 2700
+   },
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ]
+  },
+  {
+   "name": "C2521_bottomless_banish_state",
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "summon",
+     "summon_p": 1,
+     "summon_atk": 2400,
+     "summon_z": 0,
+     "target_p": 1,
+     "target_z": 0
+    }
+   },
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.field.0": 0,
+    "p1.banish.has:81": true,
+    "p1.grave.has:81": false,
+    "p0.field.5": 2521
+   }
+  },
+  {
+   "name": "D3061_meanae_no_scorpion_in_deck",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3061,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3061,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 70,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p1.hand.has:3061": false
+   }
+  },
+  {
+   "name": "D3141_reb_no_red_eyes_in_deck",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3141,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3141,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 70,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3141": true
+   }
+  },
+  {
+   "name": "H2641_lv5_unaffected_by_opponent_spell",
+   "act": {
+    "p": 0,
+    "card": 2961,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "hand": [
+    [
+     2961,
+     81
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2641,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.field.0": 2641,
+    "p1.banish.has:2641": false
+   }
+  }
+ ]
+}

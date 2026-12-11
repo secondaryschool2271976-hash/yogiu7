@@ -1,0 +1,45 @@
+{
+ "scenarios": [
+  {
+   "name": "Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO monster [SWAP: card and banish on p1, act p1, expects still on p0 - must fail]",
+   "note": "RED BEFORE expected: no handler for 3201.",
+   "field": [
+    [],
+    [
+     {
+      "card": 3201,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "banish": [
+    [],
+    [
+     2555
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 3201,
+    "loc": "field",
+    "kind": "battle_damage",
+    "z": 0,
+    "amount": 1000,
+    "answers": [
+     1
+    ],
+    "steps": 3
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.field.1": 2555,
+    "p0.banish.has:2555": false
+   }
+  }
+ ]
+}

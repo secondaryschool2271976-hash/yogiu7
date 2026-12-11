@@ -1,0 +1,306 @@
+{
+ "scenarios": [
+  {
+   "name": "3179 Ojama King: Polymerization with Green+Yellow+Black from hand (real engine path)",
+   "hand": [
+    [
+     1003,
+     2999,
+     3177,
+     3178
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3179
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 80,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3179,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:2999": true,
+    "p0.grave.has:3177": true,
+    "p0.grave.has:3178": true,
+    "p1.zlock.0": true,
+    "p1.zlock.1": true,
+    "p1.zlock.2": true,
+    "p1.zlock.3": false,
+    "p1.zlock.4": false
+   }
+  },
+  {
+   "name": "3180 Ojama Knight: Polymerization with 2 Ojama (Green+Yellow) from hand",
+   "hand": [
+    [
+     1003,
+     2999,
+     3177
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3180
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3180,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:2999": true,
+    "p0.grave.has:3177": true
+   }
+  },
+  {
+   "name": "3179 Ojama King control: only Green+Yellow (no Black) cannot make King",
+   "hand": [
+    [
+     1003,
+     2999,
+     3177,
+     2000
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3179
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3179
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3180 Ojama Knight: Polymerization with King on field + Yellow in hand (King is an Ojama material)",
+   "hand": [
+    [
+     1003,
+     3177
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3180
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3179,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3180,
+    "p0.grave.has:3179": true,
+    "p0.grave.has:3177": true
+   }
+  },
+  {
+   "name": "3180 Ojama Knight: Polymerization with Knight on field + Yellow in hand (Knight is an Ojama material)",
+   "hand": [
+    [
+     1003,
+     3177
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3180
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3180,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3180,
+    "p0.grave.has:3180": true,
+    "p0.grave.has:3177": true
+   }
+  }
+ ]
+}

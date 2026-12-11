@@ -1,0 +1,11 @@
+{"scenarios": [
+{"record_only": true, "record_reason": "exercises the Special Summon primitives and prints each outcome; a probe of the primitives, not a claim about 40, so it is recorded", "name": "SS primitives Joey", "hand": [[40, 81, 2586, 2521], []],
+ "jst": [{"p": 0, "card": 2586}, {"p": 0, "card": 2521}],
+ "act": {"p": 0, "card": 40, "loc": "hand", "kind": "ss_prims", "phase": 2, "cases": [
+  {"do": "pile", "card": 40, "loc": "hand"},
+  {"do": "pile", "card": 81, "loc": "hand", "up": false, "def": true},
+  {"do": "by_id", "card": 2500},
+  {"do": "token", "type": 0},
+  {"do": "st", "z": 5},
+  {"do": "trap_monster", "z": 6}]}}
+]}

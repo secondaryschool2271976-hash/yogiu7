@@ -1,0 +1,13 @@
+{
+  "scenarios": [
+    {
+      "name": "auto_turn attack step: 3136 (800) attacks 81 (2400), does the damage land?",
+      "hand": [[2521], [2521]],
+      "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+      "first": 0,
+      "act": {"kind": "auto_turn", "p": 0, "frames": 900, "dlg_ans": 1, "list_ans": 0,
+              "attack": {"z": 0, "target_p": 1, "target_z": 0}},
+      "expect": {"p0.lp": 6400, "p0.grave.has:3136": true, "p1.field.0": 81, "p0.field.0": 0}
+    }
+  ]
+}

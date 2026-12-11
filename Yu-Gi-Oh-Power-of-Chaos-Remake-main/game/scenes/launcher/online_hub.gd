@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Plataforma Online completa basada en la edicion elegida (Yugi / Kaiba / Joey):
 ## 1) Pantalla inicial de inicio de sesion (Google / Invitado / Cuenta / Offline)
-## 2) Selector de edicion para Modo Online (Yugi the Destiny / Kaiba the Revenge / Joey the Passion)
+## 2) Selector de edicion para Modo Online (Yugi the Destiny / Kaiba the Revenge). Joey no se ofrece online.
 ## 3) Hub online completo para la edicion activa:
 ##    - Duelo Online (Crear sala con codigo, Unirse por codigo, Wi-Fi/IP directo, Editor de mazo)
 ##    - Jugadores (busqueda por ID, perfil, amigos, desafio directo en la edicion activa)
@@ -10,13 +10,30 @@ extends CanvasLayer
 ## 4) Invitaciones directas a duelo en tiempo real respetando la edicion elegida.
 
 signal launch_online_duel(game_id: String)
-signal open_deck_editor_requested(game_id: String)
+## El boton de dike del hub abre el UNICO dike online (SaveData.online_deck()), no el activo de la
+## edicion: un dike, dos puertas. `art_game` solo elige el aspecto del editor.
+signal open_online_deck_editor_requested(art_game: String)
 signal open_classic_lan_requested(game_id: String)
+## El aviso de "dike solo en este dispositivo" abre la sincronizacion de la cuenta.
+signal open_cloud_sync_requested
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
+const NeutralAvatar := preload("res://core/neutral_avatar.gd")
+const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
+## The device profile's parked save: the cards a player had before his first sign-in.
+const AccountSwitcher := preload("res://core/account_switcher.gd")
+const RankedTab := preload("res://scenes/launcher/ranked_tab.gd")
 const CARDS_PER_PAGE := 36
 
+## Online offers Yugi and Kaiba only. Joey is not selectable in online mode (owner's order, .102): not in the
+## edition picker, not in the hub switcher, not a default or a fallback, and an invite that names it is refused
+## instead of opened.
+const ONLINE_GAMES := ["yugi", "kaiba"]
+
 var _backdrop := ColorRect.new()
+## Bottom edge of the launcher's control bar, in this layer's coordinates. The dim starts here so the
+## bar stays live while the login panel is open. The launcher sets it before opening the panel.
+var _backdrop_top := 0.0
 var _login_panel := PanelContainer.new()
 var _picker_panel := PanelContainer.new()
 var _hub_panel := PanelContainer.new()
@@ -25,9 +42,11 @@ var _dm_panel := PanelContainer.new()
 
 var _mode := "" # "", "login", "pick_game", "hub"
 var _after_login_mode := "" # "", "pick_game", "profile", "friends"
-var _selected_game := "joey"
-var _joining_game := "joey"
+var _selected_game := "yugi"
+var _joining_game := "yugi"
 var _hub_tab := "duel" # "duel", "players", "friends", "chat", "profile"
+## Set once the parked device cards have been moved in this session, so the row goes away.
+var _device_cards_adopted := false
 var _login_register_mode := false
 var _busy := false
 var _google_polling := false
@@ -57,10 +76,13 @@ var _picker_status: Label
 
 # Hub header & tabs
 var _hub_me_label: Label
+var _hub_presence_dot: Label
 var _hub_copy_id_btn: Button
 var _game_switch_btns: Dictionary = {}
 var _tab_duel_btn: Button
 var _tab_players_btn: Button
+var _tab_ranked_btn: Button
+var _ranked_tab: RefCounted
 var _tab_friends_btn: Button
 var _tab_chat_btn: Button
 var _tab_profile_btn: Button
@@ -70,7 +92,7 @@ var _hub_content: VBoxContainer
 # Matchmaking state
 var _matchmaking := false
 var _matchmaking_elapsed := 0.0
-var _matchmaking_game := "joey"
+var _matchmaking_game := "yugi"
 var _matchmaking_timer_lbl: Label
 var _matchmaking_btn: Button
 var _matchmaking_cancel_btn: Button
@@ -91,6 +113,10 @@ var _duel_join_input: LineEdit
 var _duel_join_btn: Button
 var _duel_ip_input: LineEdit
 var _duel_ip_btn: Button
+var _duel_classic_lan_btn: Button
+var _duel_lan_host_btn: Button
+var _duel_lan_status: Label
+var _lan_hosting := false
 var _duel_room_status: Label
 
 # Players tab state
@@ -131,7 +157,7 @@ var _profile_container: VBoxContainer
 # Live challenge & invite state
 var _waiting_challenge := false
 var _challenge_target_name := ""
-var _challenge_game := "joey"
+var _challenge_game := "yugi"
 var _challenge_banner: PanelContainer
 var _challenge_label: Label
 var _incoming_invite: Dictionary = {}
@@ -163,10 +189,10 @@ func _game_short(game_id: String) -> String:
 
 
 func _default_installed_game() -> String:
-	for g: String in ["joey", "kaiba", "yugi"]:
+	for g: String in ONLINE_GAMES:
 		if Paths.has_game(g):
 			return g
-	return "joey"
+	return "yugi"
 
 
 func _deck_card_count(game_id: String) -> int:
@@ -177,6 +203,14 @@ func _deck_card_count(game_id: String) -> int:
 			if main_val is Array:
 				return (main_val as Array).size()
 	return 40
+
+
+## El dike online es uno solo para las dos ediciones online, asi que aqui se cuenta ese y no el activo
+## de la edicion que el jugador esta mirando. 0 es una respuesta: significa que no hay dike online.
+func _online_deck_card_count() -> int:
+	if is_instance_valid(SaveData) and not SaveData.data.is_empty():
+		return SaveData.online_deck_main_count()
+	return 0
 
 
 func _t(key: String) -> String:
@@ -206,36 +240,91 @@ func _t(key: String) -> String:
 			"err_net": return "تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى."
 			"err_version": return "إصدار اللعبة عندك أو عند خصمك قديم أو مختلف. حدّث اللعبة لآخر إصدار عند الطرفين حتى تقدروا تلعبوا أونلاين."
 			"err_creds": return "اسم المستخدم أو كلمة المرور غير صحيحة."
-			"err_user": return "اسم المستخدم يجب أن يكون 3-24 حرفاً إنجليزياً أو أرقاماً."
+			# \u2066..\u2069 around the numbers are LRI/PDI: without them an RTL line swaps the two numbers. Do not remove.
+			"err_user": return "اسم المستخدم يجب أن يكون \u20663-24\u2069 حرفاً إنجليزياً أو أرقاماً."
 			"err_pass": return "كلمة المرور يجب أن تكون 6 أحرف على الأقل."
 			"err_taken": return "اسم المستخدم محجوز بالفعل، اختر اسماً آخر."
 			"picker_title": return "الوضع الأونلاين — اختر الإصدار"
-			"picker_sub": return "اختر الجزء الذي تريد اللعب به أونلاين (يوغي، كايبا، أو جوي) للدخول إلى المنصة الكاملة"
+			"picker_sub": return "اختر الجزء الذي تريد اللعب به أونلاين (يوغي أو كايبا) للدخول إلى المنصة الكاملة"
 			"installed_ready": return "جاهز للعب أونلاين"
 			"not_installed": return "غير مثبّت على جهازك"
 			"deck_info": return "مجموعتك: %d ورقة"
+			# \u2066..\u2069 around the range are LRI/PDI: without them an RTL line prints it backwards (80..40). Do not remove.
+			"online_deck_info": return "ديك الأونلاين: %d ورقة \u00b7 \u2066%s\u2069"
+			"online_deck_local_only": return "الديك ده على الجهاز ده بس \u2014 اربط المزامنة عشان يوصلك على أجهزتك التانية."
 			"enter_online": return "دخول الأونلاين"
 			"tab_duel": return "المبارزة الأونلاين"
 			"tab_players": return "اللاعبين"
 			"tab_friends": return "الأصدقاء"
 			"tab_chat": return "الشات العام"
-			"tab_profile": return "ملفي والأوراق"
+			"tab_profile": return "ملفي الشخصي"
+			"tab_activity": return "النشاط العام"
+			"tab_live": return "المباشر"
+			"tab_settings": return "الإعدادات"
+			"mode_quick": return "توفيق سريع"
+			"mode_host": return "إنشاء غرفة"
+			"mode_join": return "انضمام بكود"
+			"mode_practice": return "الممارسة الأولية"
+			"mode_title": return "المبارزة"
+			"live_title": return "مباريات جارية الآن"
+			"live_sub": return "اختار مباراة تتفرج عليها من غير ما تلعب."
+			"live_stub": return "قائمة تجريبية — بانتظار قناة المشاهدة على السيرفر"
+			"tab_live": return "بث مباشر"
+			"chat_empty": return "مفيش نشاط بيتعرض دلوقتي. الشات العام تحت."
+			"friends_empty": return "لسه مفيش أصدقاء ولا طلبات. ابحث بالـ ID فوق وابعت طلب."
+			"players_empty": return "اكتب ID أو اسم اللاعب فوق، أو سيب البحث فاضي وشوف المتصلين."
+			"live_empty": return "مفيش مباريات بتتذاع دلوقتي. أول ما تفتح مباراة للمشاهدة هتلاقيها هنا."
+			"live_watchers": return "%d متفرج"
+			"live_watch": return "مشاهدة"
+			"settings_title": return "الإعدادات"
+			"settings_sub": return "دي أذوناتك انت، والسيرفر بيمنع الفعل نفسه مش الشاشة بس."
+			"set_watch": return "خلّي الناس تتفرج عليّا"
+			"set_watch_desc": return "لما تقفلها، مفيش حد يقدر يشوف مبارياتك."
+			"set_copy": return "خلّي الناس تنسخ مجموعتي"
+			"set_copy_desc": return "لما تفتحها، أي لاعب يقدر ينسخ مجموعة الأوراق بتاعتك عنده."
+			"live_offline": return "مفيش اتصال بالسيرفر دلوقتي، فمفيش قائمة مباريات حيّة."
+			"copy_note": return "نسخ مجموعة أوراقك عند لاعب تاني مش متاح لسه."
+			"set_on": return "مفتوح"
+			"set_off": return "مقفول"
+			"record_title": return "آخر المباريات"
+			"record_wins": return "فوز"
+			"record_losses": return "خسارة"
+			"record_draws": return "تعادل"
+			"record_empty": return "لسه مفيش مباريات مسجّلة."
+			"parked_cards": return "على الجهاز ده %d بطاقة من ملفك القديم — مش ضايعة، تقدر تنقلها لحسابك."
+			"parked_move": return "انقلها لحسابي"
+			"parked_moved": return "تم نقل %d بطاقة"
+			"parked_moved_deck": return "تم نقل %d بطاقة مع ديك الأونلاين"
+			"parked_none": return "مفيش بطاقات على الجهاز"
+			"record_stub": return "نموذج للشكل — محتاج سجل مباريات من السيرفر"
+			"copy_collection": return "انسخ دكه"
+			"copy_deck_name": return "نسخة دك"
+			"copy_deck_saved": return "اتحفظت باسم: %s — افتحها من محرر الدك"
+			"copy_deck_failed": return "مقدرتش أحفظ الدك"
+			"peer_deck_none": return "اللاعب ده لسه معندوش دك أونلاين"
+			"record_latest_n": return "آخر %d من %d"
+			"copy_denied": return "اللاعب ده قافل نسخ المجموعة"
+			"online_deck_title": return "ديك الأونلاين"
+			"activity_title": return "الشات العام"
+			"activity_sub": return "اللي بيحصل في الأونلاين دلوقتي، والشات العام تحت."
+
 			"copy_id": return "نسخ الـ ID"
-			"copied_id": return "تم نسخ الـ ID: %s"
+			"copied_id": return "تم نسخ الـ ID: \u200e%s\u200e"
 			"copy_code": return "نسخ الكود"
-			"copied_code": return "تم نسخ كود الغرفة: %s"
+			"copied_code": return "تم نسخ كود الغرفة: \u200e%s\u200e"
 			"edit_deck": return "تعديل المجموعة"
+			"edit_online_deck": return "ديك الأونلاين"
 			"mm_title": return "توفيق عشوائي أونلاين (مباراة فورية)"
-			"mm_desc": return "ابحث تلقائياً عن خصم عشوائي متصل الآن بنفس الإصدار (%s) وابدآ المبارزة فوراً"
+			"mm_desc": return "ابحث تلقائياً عن خصم عشوائي متصل الآن بنفس الإصدار (\u200e%s\u200e) وابدآ المبارزة فوراً"
 			"mm_start": return "بدء التوفيق العشوائي"
 			"mm_cancel": return "إلغاء البحث"
-			"mm_searching": return "جاري البحث عن خصم في %s... (%d في الانتظار)"
-			"mm_found": return "تم العثور على خصم: %s (#%s)! جاري الدخول للمبارزة..."
+			"mm_searching": return "جاري البحث عن خصم في \u200e%s\u200e... (%d في الانتظار)"
+			"mm_found": return "تم العثور على خصم: \u200e%s\u200e (#\u200e%s\u200e)! جاري الدخول للمبارزة..."
 			"host_title": return "إنشاء غرفة مبارزة أونلاين"
 			"host_desc": return "أنشئ غرفة وأرسل الكود لصديقك ليدخل معك فوراً على الإنترنت"
 			"host_btn": return "إنشاء غرفة"
 			"cancel_room": return "إلغاء الغرفة"
-			"waiting_room": return "في انتظار خصمك... شارك هذا الكود: %s"
+			"waiting_room": return "في انتظار خصمك... شارك هذا الكود: \u200e%s\u200e"
 			"join_title": return "الانضمام بكود غرفة"
 			"join_hint": return "اكتب كود الغرفة (6 أرقام)"
 			"join_btn": return "دخول الغرفة"
@@ -243,11 +332,17 @@ func _t(key: String) -> String:
 			"ip_hint": return "عنوان IP المضيف (مثال: 192.168.1.5)"
 			"ip_btn": return "اتصال IP"
 			"classic_lan_btn": return "شاشة LAN الكلاسيكية"
+			"lan_host_btn": return "استضافة على الشبكة"
+			"lan_host_stop": return "إيقاف الاستضافة"
+			"lan_hosting": return "أنت تستضيف على \u200e%s\u200e — اكتب هذا العنوان عند الخصم"
+			"lan_host_failed": return "تعذر بدء الاستضافة (خطأ \u200e%d\u200e)"
+			"joined_port": return "متصل على المنفذ \u200e%d\u200e"
+			"err_net_ports": return "جربت المنافذ \u200e%d\u200e-\u200e%d\u200e ومفيش رد"
 			"bad_code": return "اكتب كود الغرفة أولاً."
 			"bad_ip": return "اكتب عنوان IP المضيف أولاً."
 			"room_not_found": return "كود الغرفة غير موجود أو انتهت صلاحيته."
 			"room_full": return "الغرفة ممتلئة بالفعل."
-			"room_game_mismatch": return "هذه الغرفة مخصصة لإصدار %s — بدّل الإصدار وحاول مجدداً."
+			"room_game_mismatch": return "هذه الغرفة مخصصة لإصدار \u200e%s\u200e — بدّل الإصدار وحاول مجدداً."
 			"room_expired": return "انتهت مهلة الغرفة أو أغلقها المضيف."
 			"room_timeout": return "انتهى وقت الاتصال بالغرفة، حاول مجدداً."
 			"search_hint": return "ابحث بـ ID اللاعب أو الاسم..."
@@ -257,6 +352,8 @@ func _t(key: String) -> String:
 			"refresh": return "تحديث"
 			"online": return "متصل الآن"
 			"offline": return "أوفلاين"
+			"in_match": return "في مباراة"
+			"err_target_in_match": return "هذا اللاعب في مباراة الآن. جرّب لاحقاً."
 			"view_profile": return "الملف والأوراق"
 			"add_friend": return "+ إضافة صديق"
 			"pending_out": return "تم إرسال الطلب"
@@ -274,7 +371,7 @@ func _t(key: String) -> String:
 			"chat_hint": return "اكتب رسالة للجميع في السيرفر..."
 			"chat_send": return "إرسال"
 			"chat_empty": return "لا توجد رسائل بعد. ابدأ المحادثة الآن!"
-			"dm_title": return "محادثة خاصة مع %s (#%s)"
+			"dm_title": return "محادثة خاصة مع \u200e%s\u200e (#\u200e%s\u200e)"
 			"dm_hint": return "اكتب رسالة خاصة لصديقك..."
 			"dm_empty": return "لا توجد رسائل بينكما بعد."
 			"rate_limited": return "أرسلت رسائل بسرعة كبيرة، انتظر قليلاً."
@@ -297,30 +394,33 @@ func _t(key: String) -> String:
 			"rename_btn": return "تغيير الاسم"
 			"logout_btn": return "تسجيل الخروج"
 			"close": return "إغلاق"
-			"challenge_wait": return "تم إرسال تحدي إلى %s (%s) — في انتظار قبوله... (كود الغرفة: %s)"
+			"challenge_wait": return "تم إرسال تحدي إلى \u200e%s\u200e (\u200e%s\u200e) — في انتظار قبوله... (كود الغرفة: \u200e%s\u200e)"
 			"cancel_challenge": return "إلغاء التحدي"
-			"invite_title": return "⚔️ إشعار تحدي مبارزة أونلاين!"
-			"invite_body": return "%s أرسل لك تحدي مبارزة أونلاين!\n(الحساب: #%s  ·  الإصدار: %s)"
+			"invite_title": return "⚔ إشعار تحدي مبارزة أونلاين!"
+			"invite_body": return "\u200e%s\u200e أرسل لك تحدي مبارزة أونلاين!\n(الحساب: #\u200e%s\u200e  ·  الإصدار: \u200e%s\u200e)"
 			"invite_accept": return "قبول التحدي"
 			"invite_decline": return "رفض"
-			"invite_declined": return "رفض %s التحدي."
-			"invite_offline": return "اللاعب غير متصل حالياً. يمكنك إرسال كود الغرفة (%s) له يدوياً."
+			"invite_declined": return "رفض \u200e%s\u200e التحدي."
+			"invite_offline": return "اللاعب غير متصل حالياً. يمكنك إرسال كود الغرفة (\u200e%s\u200e) له يدوياً."
 			"not_found_id": return "لم يتم العثور على لاعب بهذا الـ ID."
 			"req_sent": return "تم إرسال طلب الصداقة!"
 			"now_friends": return "أصبحتما أصدقاء الآن!"
-			"need_game": return "تحتاج تثبيت ملفات إصدار %s أولاً لبدء هذه المبارزة."
+			"need_game": return "تحتاج تثبيت ملفات إصدار \u200e%s\u200e أولاً لبدء هذه المبارزة."
 			"no_cards_yet": return "لا توجد أوراق في هذا القسم بعد."
 			"pool_title": return "اختر سيرفر اللعب الأونلاين"
-			"pool_competitive": return "🏆 وضع المنافسة (عادي)"
-			"pool_sandbox": return "🧪 وضع اختبار المجموعات"
+			"pool_competitive": return "وضع المنافسة (عادي)"
+			"pool_sandbox": return "وضع اختبار المجموعات"
 			"pool_comp_desc": return "سيرفر المنافسة العادلة: مخصص فقط للاعبين الذين يجمعون البطاقات بالطريقة العادية بدون كود فتح كل البطاقات."
 			"pool_sandbox_desc": return "سيرفر اختبار المجموعات: يضم اللاعبين الذين فتحوا كل البطاقات (ويمكن لأي لاعب الدخول إليه لتجربة المجموعات)."
-			"pool_locked_banner": return "🔒 حسابك استخدم كود «فتح كل البطاقات» — لضمان العدل، تلعب حصرياً في «🧪 وضع اختبار المجموعات» ولا يمكنك دخول وضع المنافسة."
-			"pool_badge_sandbox": return "🧪 اختبار المجموعات"
-			"err_sandbox_only": return "حسابك مفعّل عليه كود فتح كل البطاقات — مسموح لك اللعب فقط في سيرفر «🧪 وضع اختبار المجموعات»."
-			"err_pool_mismatch_comp": return "هذه الغرفة في «🏆 وضع المنافسة» — بدّل السيرفر إلى وضع المنافسة ثم حاول مجدداً."
-			"err_pool_mismatch_sandbox": return "هذه الغرفة في «🧪 وضع اختبار المجموعات» — بدّل السيرفر إلى وضع اختبار المجموعات ثم حاول مجدداً."
-			"err_target_sandbox_only": return "هذا اللاعب فتح كل البطاقات ويلعب فقط في «🧪 وضع اختبار المجموعات» — بدّل إلى وضع اختبار المجموعات لتتحداه."
+			"pool_locked_banner": return "حسابك استخدم كود «فتح كل البطاقات» — لضمان العدل، تلعب حصرياً في « وضع اختبار المجموعات» ولا يمكنك دخول وضع المنافسة."
+			"pool_badge_sandbox": return "اختبار المجموعات"
+			"err_sandbox_only": return "حسابك مفعّل عليه كود فتح كل البطاقات — مسموح لك اللعب فقط في سيرفر « وضع اختبار المجموعات»."
+			"err_account_required": return "الدويل الرانكد محتاجة حساب Google أو اسم مستخدم. الـ Guest للتجربة بس. سجّل حساب وتقدمك وكروتك هيفضلوا زي ما هم."
+			"err_target_account_required": return "اللاعب ده لسه بدون حساب، فمينفعش تدعوه لدوِل رانكد."
+			"err_account_banned": return "يوجد أنشطة مشبوهة في حسابك. برجاء التواصل إن كنت تريد التواصل حول المشكلة أو تم اتهامك ظلماً. تواصل مع البريد التالي\nsecondaryschool2271976@gmail.com"
+			"err_pool_mismatch_comp": return "هذه الغرفة في « وضع المنافسة» — بدّل السيرفر إلى وضع المنافسة ثم حاول مجدداً."
+			"err_pool_mismatch_sandbox": return "هذه الغرفة في « وضع اختبار المجموعات» — بدّل السيرفر إلى وضع اختبار المجموعات ثم حاول مجدداً."
+			"err_target_sandbox_only": return "هذا اللاعب فتح كل البطاقات ويلعب فقط في « وضع اختبار المجموعات» — بدّل إلى وضع اختبار المجموعات لتتحداه."
 		return ""
 	if lang == "s":
 		match key:
@@ -351,21 +451,74 @@ func _t(key: String) -> String:
 			"err_pass": return "Contraseña mínima de 6 caracteres."
 			"err_taken": return "Ese usuario ya existe."
 			"picker_title": return "Modo Online — Elige tu edición"
-			"picker_sub": return "Selecciona Yugi, Kaiba o Joey para abrir la sala online completa"
+			"picker_sub": return "Selecciona Yugi o Kaiba para abrir la sala online completa"
 			"installed_ready": return "Listo para jugar online"
 			"not_installed": return "No instalado"
 			"deck_info": return "Tu mazo: %d cartas"
+			"online_deck_info": return "Mazo online: %d cartas \u00b7 %s"
+			"online_deck_local_only": return "Este mazo solo esta en este dispositivo \u2014 vincula la sincronizacion para tenerlo en tus otros dispositivos."
 			"enter_online": return "Entrar Online"
 			"tab_duel": return "Duelo Online"
 			"tab_players": return "Jugadores"
 			"tab_friends": return "Amigos"
 			"tab_chat": return "Chat Global"
 			"tab_profile": return "Mi Perfil"
+			"tab_activity": return "Actividad"
+			"tab_live": return "En vivo"
+			"tab_settings": return "Ajustes"
+			"mode_quick": return "Emparejar"
+			"mode_host": return "Crear sala"
+			"mode_join": return "Unirse"
+			"mode_practice": return "Practica"
+			"mode_title": return "Duelo"
+			"live_title": return "Partidas en curso"
+			"live_sub": return "Elige una partida para mirar."
+			"live_stub": return "Lista de prueba: falta el canal de espectadores"
+			"tab_live": return "En vivo"
+			"chat_empty": return "No hay actividad que mostrar ahora. El chat publico esta abajo."
+			"friends_empty": return "Todavia no hay amigos ni solicitudes. Busca por ID arriba y manda una."
+			"players_empty": return "Escribe un ID o un nombre arriba, o deja la busqueda vacia para ver quien esta conectado."
+			"live_empty": return "No hay partidas abiertas ahora."
+			"live_watchers": return "%d mirando"
+			"live_watch": return "Mirar"
+			"settings_title": return "Ajustes"
+			"settings_sub": return "Son tus permisos; el servidor impide la accion."
+			"set_watch": return "Dejar que me miren"
+			"set_watch_desc": return "Cerrado: nadie puede ver tus partidas."
+			"set_copy": return "Dejar copiar mi coleccion"
+			"set_copy_desc": return "Abierto: cualquiera puede copiar tus cartas."
+			"live_offline": return "Sin conexion con el servidor: no hay lista de partidas en vivo."
+			"copy_note": return "Copiar tu coleccion en el perfil de otro jugador todavia no esta disponible."
+			"set_on": return "Abierto"
+			"set_off": return "Cerrado"
+			"record_title": return "Ultimas partidas"
+			"record_wins": return "Ganadas"
+			"record_losses": return "Perdidas"
+			"record_draws": return "Empates"
+			"record_empty": return "Todavia sin partidas."
+			"parked_cards": return "En este dispositivo hay %d cartas de tu perfil anterior. No se han perdido: puedes moverlas."
+			"parked_move": return "Moverlas a mi cuenta"
+			"parked_moved": return "%d cartas movidas"
+			"parked_moved_deck": return "%d cartas movidas, con el mazo online"
+			"parked_none": return "No hay cartas en el dispositivo"
+			"record_stub": return "Muestra: falta el historial del servidor"
+			"copy_collection": return "Copiar su mazo"
+			"copy_deck_name": return "Mazo copiado"
+			"copy_deck_saved": return "Guardado como: %s - abrelo en el editor de mazos"
+			"copy_deck_failed": return "No se pudo guardar el mazo"
+			"peer_deck_none": return "Este jugador todavia no tiene mazo online"
+			"record_latest_n": return "Ultimas %d de %d"
+			"copy_denied": return "Este jugador no permite copiar"
+			"online_deck_title": return "Mazo online"
+			"activity_title": return "Actividad"
+			"activity_sub": return "Lo que pasa online, y el chat global abajo."
+
 			"copy_id": return "Copiar ID"
 			"copied_id": return "ID copiado: %s"
 			"copy_code": return "Copiar código"
 			"copied_code": return "Código copiado: %s"
 			"edit_deck": return "Editar Mazo"
+			"edit_online_deck": return "Mazo Online"
 			"mm_title": return "Emparejamiento Aleatorio Online"
 			"mm_desc": return "Busca automáticamente un oponente conectado en %s"
 			"mm_start": return "Buscar Partida"
@@ -384,6 +537,12 @@ func _t(key: String) -> String:
 			"ip_hint": return "IP del anfitrión (ej. 192.168.1.5)"
 			"ip_btn": return "Conectar IP"
 			"classic_lan_btn": return "Pantalla LAN clásica"
+			"lan_host_btn": return "Hospedar en la red"
+			"lan_host_stop": return "Detener el hospedaje"
+			"lan_hosting": return "Estás hospedando en %s — pásale esta dirección al rival"
+			"lan_host_failed": return "No se pudo hospedar (error %d)"
+			"joined_port": return "Conectado en el puerto %d"
+			"err_net_ports": return "Probé los puertos %d-%d y no hubo respuesta"
 			"bad_code": return "Introduce el código de sala primero."
 			"bad_ip": return "Introduce la IP del anfitrión."
 			"room_not_found": return "Sala no encontrada o expirada."
@@ -398,6 +557,8 @@ func _t(key: String) -> String:
 			"refresh": return "Actualizar"
 			"online": return "En línea"
 			"offline": return "Desconectado"
+			"in_match": return "En partida"
+			"err_target_in_match": return "Este jugador esta en una partida ahora. Prueba mas tarde."
 			"view_profile": return "Perfil y cartas"
 			"add_friend": return "+ Amigo"
 			"pending_out": return "Solicitud enviada"
@@ -440,7 +601,7 @@ func _t(key: String) -> String:
 			"close": return "Cerrar"
 			"challenge_wait": return "Desafío enviado a %s (%s) — Esperando respuesta... (Código: %s)"
 			"cancel_challenge": return "Cancelar reto"
-			"invite_title": return "⚔️ ¡Notificación de desafío online!"
+			"invite_title": return "⚔ ¡Notificación de desafío online!"
 			"invite_body": return "¡%s te envió un desafío de duelo!\n(Cuenta: #%s  ·  Edición: %s)"
 			"invite_accept": return "Aceptar desafío"
 			"invite_decline": return "Rechazar"
@@ -452,16 +613,19 @@ func _t(key: String) -> String:
 			"need_game": return "Necesitas los archivos de %s para jugar este duelo."
 			"no_cards_yet": return "No hay cartas en esta categoría."
 			"pool_title": return "Servidor Online"
-			"pool_competitive": return "🏆 Modo Competitivo"
-			"pool_sandbox": return "🧪 Prueba de Mazos"
+			"pool_competitive": return "Modo Competitivo"
+			"pool_sandbox": return "Prueba de Mazos"
 			"pool_comp_desc": return "Servidor justo: solo jugadores con progresión normal (sin código de todas las cartas)."
 			"pool_sandbox_desc": return "Servidor libre: jugadores con todas las cartas desbloqueadas y cualquiera que quiera probar mazos."
-			"pool_locked_banner": return "🔒 Tu cuenta usó el código de Todas las Cartas — juegas exclusivamente en «🧪 Prueba de Mazos» para mantener el modo competitivo justo."
-			"pool_badge_sandbox": return "🧪 Prueba de Mazos"
-			"err_sandbox_only": return "Tu cuenta tiene todas las cartas desbloqueadas: solo puedes jugar en «🧪 Prueba de Mazos»."
-			"err_pool_mismatch_comp": return "Esta sala pertenece al «🏆 Modo Competitivo». Cambia de servidor e inténtalo de nuevo."
-			"err_pool_mismatch_sandbox": return "Esta sala pertenece a «🧪 Prueba de Mazos». Cambia de servidor e inténtalo de nuevo."
-			"err_target_sandbox_only": return "Este jugador solo juega en «🧪 Prueba de Mazos». Cambia a Prueba de Mazos para desafiarlo."
+			"pool_locked_banner": return "Tu cuenta usó el código de Todas las Cartas — juegas exclusivamente en « Prueba de Mazos» para mantener el modo competitivo justo."
+			"pool_badge_sandbox": return "Prueba de Mazos"
+			"err_sandbox_only": return "Tu cuenta tiene todas las cartas desbloqueadas: solo puedes jugar en « Prueba de Mazos»."
+			"err_account_required": return "El modo competitivo requiere una cuenta de Google o de usuario. Invitado es solo para probar. Tu progreso y tus cartas se conservan al registrarte."
+			"err_target_account_required": return "Este jugador aún no tiene cuenta, no puedes invitarlo a un duelo competitivo."
+			"err_account_banned": return "Tu cuenta está suspendida de los duelos en línea. Puedes apelar enviando el número de caso a secondaryschool2271976@gmail.com."
+			"err_pool_mismatch_comp": return "Esta sala pertenece al « Modo Competitivo». Cambia de servidor e inténtalo de nuevo."
+			"err_pool_mismatch_sandbox": return "Esta sala pertenece a « Prueba de Mazos». Cambia de servidor e inténtalo de nuevo."
+			"err_target_sandbox_only": return "Este jugador solo juega en « Prueba de Mazos». Cambia a Prueba de Mazos para desafiarlo."
 		return ""
 	match key:
 		"login_title": return "Sign In · Yu-Gi-Oh! Online"
@@ -491,21 +655,74 @@ func _t(key: String) -> String:
 		"err_pass": return "Password must be at least 6 characters."
 		"err_taken": return "That username is already taken."
 		"picker_title": return "Online Mode — Choose Your Edition"
-		"picker_sub": return "Pick Yugi, Kaiba, or Joey to enter the full online dueling platform"
+		"picker_sub": return "Pick Yugi or Kaiba to enter the full online dueling platform"
 		"installed_ready": return "Ready for Online"
 		"not_installed": return "Not installed"
 		"deck_info": return "Your Deck: %d cards"
+		"online_deck_info": return "Online Deck: %d cards \u00b7 %s"
+		"online_deck_local_only": return "This deck is only on this device \u2014 link sync to have it on your other devices."
 		"enter_online": return "Enter Online"
 		"tab_duel": return "Online Duel"
 		"tab_players": return "Players"
 		"tab_friends": return "Friends"
 		"tab_chat": return "Global Chat"
 		"tab_profile": return "My Profile"
+		"tab_activity": return "Activity"
+		"tab_live": return "Live"
+		"tab_settings": return "Settings"
+		"mode_quick": return "Quick match"
+		"mode_host": return "Create room"
+		"mode_join": return "Join by code"
+		"mode_practice": return "Practice"
+		"mode_title": return "Duel"
+		"live_title": return "Matches running now"
+		"live_sub": return "Pick a match to watch without playing."
+		"live_stub": return "Sample list: waiting for the spectator channel"
+		"tab_live": return "Live"
+		"chat_empty": return "Nothing to show right now. The public chat is below."
+		"friends_empty": return "No friends or requests yet. Search by ID above and send a request."
+		"players_empty": return "Type an ID or name above, or leave the search empty to see who is online."
+		"live_empty": return "No matches open to spectators right now."
+		"live_watchers": return "%d watching"
+		"live_watch": return "Watch"
+		"settings_title": return "Settings"
+		"settings_sub": return "These are your permissions; the server enforces the action."
+		"set_watch": return "Let people watch me"
+		"set_watch_desc": return "Closed: nobody can watch your matches."
+		"set_copy": return "Let people copy my collection"
+		"set_copy_desc": return "Open: any player can copy your cards."
+		"live_offline": return "Not connected to the server, so there is no live match list."
+		"copy_note": return "Copying your collection to another player is not available yet."
+		"set_on": return "On"
+		"set_off": return "Off"
+		"record_title": return "Recent matches"
+		"record_wins": return "Won"
+		"record_losses": return "Lost"
+		"record_draws": return "Drawn"
+		"record_empty": return "No matches recorded yet."
+		"parked_cards": return "This device holds %d cards from your earlier profile. Nothing is lost: you can move them into this account."
+		"parked_move": return "Move them into my account"
+		"parked_moved": return "Moved %d cards"
+		"parked_moved_deck": return "Moved %d cards, with your online deck"
+		"parked_none": return "No cards on this device"
+		"record_stub": return "Sample shape: needs the server match log"
+		"copy_collection": return "Copy their deck"
+		"copy_deck_name": return "Deck copy"
+		"copy_deck_saved": return "Saved as: %s - open it in the deck editor"
+		"copy_deck_failed": return "Could not save the deck"
+		"peer_deck_none": return "This player has no online deck yet"
+		"record_latest_n": return "Latest %d of %d"
+		"copy_denied": return "This player does not allow copying"
+		"online_deck_title": return "Online deck"
+		"activity_title": return "Activity"
+		"activity_sub": return "What is happening online, with global chat below."
+
 		"copy_id": return "Copy ID"
 		"copied_id": return "Copied Player ID: %s"
 		"copy_code": return "Copy Code"
 		"copied_code": return "Copied Room Code: %s"
 		"edit_deck": return "Edit Deck"
+		"edit_online_deck": return "Online Deck"
 		"mm_title": return "Random Online Matchmaking"
 		"mm_desc": return "Automatically pair with a random connected duelist in %s"
 		"mm_start": return "Find Random Match"
@@ -524,6 +741,12 @@ func _t(key: String) -> String:
 		"ip_hint": return "Host IP (e.g. 192.168.1.5)"
 		"ip_btn": return "Connect IP"
 		"classic_lan_btn": return "Classic LAN Screen"
+		"lan_host_btn": return "Host on LAN"
+		"lan_host_stop": return "Stop hosting"
+		"lan_hosting": return "Hosting on %s — give this address to your opponent"
+		"lan_host_failed": return "Could not start hosting (error %d)"
+		"joined_port": return "Connected on port %d"
+		"err_net_ports": return "Tried ports %d-%d, nothing answered"
 		"bad_code": return "Enter a room code first."
 		"bad_ip": return "Enter the host IP address first."
 		"room_not_found": return "Room code not found or expired."
@@ -538,6 +761,8 @@ func _t(key: String) -> String:
 		"refresh": return "Refresh"
 		"online": return "Online"
 		"offline": return "Offline"
+		"in_match": return "In a match"
+		"err_target_in_match": return "This player is in a match right now. Try again later."
 		"view_profile": return "Profile & Cards"
 		"add_friend": return "+ Add Friend"
 		"pending_out": return "Request Sent"
@@ -580,7 +805,7 @@ func _t(key: String) -> String:
 		"close": return "Close"
 		"challenge_wait": return "Challenge sent to %s (%s) — Waiting for response... (Room: %s)"
 		"cancel_challenge": return "Cancel"
-		"invite_title": return "⚔️ Online Duel Challenge!"
+		"invite_title": return "⚔ Online Duel Challenge!"
 		"invite_body": return "%s sent you a duel challenge!\n(Account: #%s  ·  Edition: %s)"
 		"invite_accept": return "Accept Challenge"
 		"invite_decline": return "Decline"
@@ -592,16 +817,19 @@ func _t(key: String) -> String:
 		"need_game": return "%s data files are required to play this duel."
 		"no_cards_yet": return "No cards in this category yet."
 		"pool_title": return "Online Server Mode"
-		"pool_competitive": return "🏆 Competitive Mode"
-		"pool_sandbox": return "🧪 Deck Testing"
+		"pool_competitive": return "Competitive Mode"
+		"pool_sandbox": return "Deck Testing"
 		"pool_comp_desc": return "Fair ladder server: only normal progression accounts (without the Unlock All Cards code)."
 		"pool_sandbox_desc": return "Free testing server: accounts with all cards unlocked (normal players may also join here to test decks)."
-		"pool_locked_banner": return "🔒 Your account redeemed the Unlock All Cards code — to keep Competitive fair, you play exclusively in «🧪 Deck Testing»."
-		"pool_badge_sandbox": return "🧪 Deck Testing"
-		"err_sandbox_only": return "Unlocked-all accounts can only play in the «🧪 Deck Testing» server pool."
-		"err_pool_mismatch_comp": return "This room is in «🏆 Competitive Mode» — switch server pool and try again."
-		"err_pool_mismatch_sandbox": return "This room is in «🧪 Deck Testing» — switch server pool and try again."
-		"err_target_sandbox_only": return "This player is in «🧪 Deck Testing» only — switch to Deck Testing to challenge them."
+		"pool_locked_banner": return "Your account redeemed the Unlock All Cards code — to keep Competitive fair, you play exclusively in « Deck Testing»."
+		"pool_badge_sandbox": return "Deck Testing"
+		"err_sandbox_only": return "Unlocked-all accounts can only play in the « Deck Testing» server pool."
+		"err_account_required": return "Ranked duels need a Google or Username account. Guest is for trials only. Your progress and cards stay when you sign up."
+		"err_target_account_required": return "This player has no account yet, so you cannot invite them to a ranked duel."
+		"err_account_banned": return "Your account is banned from online duels. You can appeal by sending your case ID to secondaryschool2271976@gmail.com."
+		"err_pool_mismatch_comp": return "This room is in « Competitive Mode» — switch server pool and try again."
+		"err_pool_mismatch_sandbox": return "This room is in « Deck Testing» — switch server pool and try again."
+		"err_target_sandbox_only": return "This player is in « Deck Testing» only — switch to Deck Testing to challenge them."
 	return ""
 
 
@@ -644,6 +872,10 @@ func _ready() -> void:
 	_backdrop.color = Color(0.012, 0.015, 0.045, 0.86)
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# The dim starts below the launcher's control bar, never over it: a launcher button under an open
+	# panel cannot be pressed, and the player learns to press an empty spot first. The launcher tells
+	# us where the bar ends; until it does, the bar is zero and the dim covers everything.
+	_backdrop.offset_top = _backdrop_top
 	_backdrop.hide()
 	add_child(_backdrop)
 
@@ -673,6 +905,7 @@ func _ready() -> void:
 	Online.global_chat_received.connect(_on_global_chat_received)
 	Online.dm_received.connect(_on_dm_received)
 	Online.chat_error_received.connect(_on_chat_error_received)
+	Online.watch_list_received.connect(_on_watch_list)
 
 
 func _exit_tree() -> void:
@@ -704,6 +937,8 @@ func _exit_tree() -> void:
 		Online.dm_received.disconnect(_on_dm_received)
 	if Online.chat_error_received.is_connected(_on_chat_error_received):
 		Online.chat_error_received.disconnect(_on_chat_error_received)
+	if Online.watch_list_received.is_connected(_on_watch_list):
+		Online.watch_list_received.disconnect(_on_watch_list)
 
 
 func _fit_panels_to_viewport() -> void:
@@ -714,17 +949,36 @@ func _fit_panels_to_viewport() -> void:
 	_login_panel.custom_minimum_size = Vector2(login_w, 0)
 	var pick_w: float = minf(760.0, vp.x - 24.0)
 	_picker_panel.custom_minimum_size = Vector2(pick_w, 0)
-	var hub_w: float = minf(774.0, vp.x - 20.0)
-	var hub_h: float = minf(564.0, vp.y - 20.0)
-	_hub_panel.custom_minimum_size = Vector2(hub_w, hub_h)
+	_hub_panel.custom_minimum_size = Vector2(0, 0)
+	_layout_tab_rows()
 	if is_instance_valid(_dm_panel):
 		_dm_panel.custom_minimum_size = Vector2(minf(520.0, vp.x - 28.0), minf(440.0, vp.y - 40.0))
 	if is_instance_valid(_invite_panel) and _invite_panel.visible:
 		_center_invite_panel()
 
 
+## Where the dim starts. Called by the launcher with the bottom edge of its control bar.
+func set_backdrop_top(px: float) -> void:
+	_backdrop_top = maxf(0.0, px)
+	if _backdrop != null:
+		_backdrop.offset_top = _backdrop_top
+
+
 func is_open() -> bool:
 	return _mode != "" or _invite_panel.visible or _dm_panel.visible
+
+
+## The launcher's "check for updates" button is pinned at a fixed top band (launcher_android.gd:282,
+## CHECK_TOP = 58) and the launcher's controls see a press before this layer's controls do, so a tap
+## on the top-right tab also pressed that button and opened the version dialog inside the hub. The
+## button belongs to the main screen: while anything of ours is showing, it is hidden and inert.
+func _sync_launcher_update_button() -> void:
+	var host: Node = get_parent()
+	if host == null:
+		return
+	var controls: Variant = host.get("_controls")
+	if controls != null and "hub_open" in controls:
+		controls.hub_open = is_open()
 
 
 func open_login(after_mode := "") -> void:
@@ -740,6 +994,7 @@ func open_login(after_mode := "") -> void:
 	_picker_panel.hide()
 	_hub_panel.hide()
 	_login_panel.show()
+	_sync_launcher_update_button()
 
 
 func open_game_picker() -> void:
@@ -754,18 +1009,21 @@ func open_game_picker() -> void:
 	_hub_panel.hide()
 	_picker_panel.show()
 	_refresh_picker_cards()
+	_sync_launcher_update_button()
 
 
 func open_hub(initial_tab := "duel", game_id := "") -> void:
 	if not Online.is_logged_in():
 		open_login("pick_game" if initial_tab == "duel" else initial_tab)
 		return
-	if game_id != "" and game_id in Game.GAMES:
+	if game_id != "" and game_id in ONLINE_GAMES:
 		_selected_game = game_id
 	elif not Paths.has_game(_selected_game):
 		_selected_game = _default_installed_game()
 	_mode = "hub"
 	_hub_tab = initial_tab
+	# Warm the friend list so a challenge can tell a friend (no ranked points) from a stranger.
+	Online.fetch_friends()
 	_fit_panels_to_viewport()
 	_backdrop.show()
 	_login_panel.hide()
@@ -776,10 +1034,12 @@ func open_hub(initial_tab := "duel", game_id := "") -> void:
 		_open_profile_by_id(Online.player_id)
 	else:
 		_switch_tab(initial_tab)
+	_sync_launcher_update_button()
 
 
 func _on_login_succeeded() -> void:
 	Online.startup_prompt_dismissed = true
+	LauncherSettings.save_preferences()
 	if _after_login_mode == "pick_game":
 		open_game_picker()
 	elif _after_login_mode == "profile":
@@ -813,11 +1073,13 @@ func close_all() -> void:
 	_set_login_busy(false)
 	if _mode == "login":
 		Online.startup_prompt_dismissed = true
+		LauncherSettings.save_preferences()
 	_mode = ""
 	_backdrop.hide()
 	_login_panel.hide()
 	_picker_panel.hide()
 	_hub_panel.hide()
+	_sync_launcher_update_button()
 
 
 # --- 1. Startup Login Panel ---
@@ -1106,7 +1368,7 @@ func _on_google_pressed() -> void:
 		_set_login_busy(false)
 
 
-# --- 2. Edition Picker Screen (Yugi / Kaiba / Joey) ---
+# --- 2. Edition Picker Screen (Yugi / Kaiba) ---
 
 func _build_picker_panel(parent: Control) -> void:
 	_picker_panel.theme = DialogTheme.theme()
@@ -1121,6 +1383,7 @@ func _build_picker_panel(parent: Control) -> void:
 
 	# Top identity & quick links bar
 	var top := HBoxContainer.new()
+	top.name = "HubTop"
 	top.add_theme_constant_override("separation", 8)
 	v.add_child(top)
 
@@ -1175,7 +1438,7 @@ func _build_picker_panel(parent: Control) -> void:
 
 func _refresh_picker_cards() -> void:
 	var dot: String = "● " if Online.presence_connected else "○ "
-	_picker_me_label.text = "%s%s   ·   ID: #%s" % [dot, Online.display_name, Online.player_id]
+	_picker_me_label.text = "%s%s   ·   ID: %s" % [dot, Online.display_name, Online.id_text()]
 	var f_txt: String = _t("tab_friends")
 	var fr_badge: int = Online.incoming_request_count + Online.total_dm_unread()
 	if fr_badge > 0:
@@ -1191,7 +1454,7 @@ func _refresh_picker_cards() -> void:
 		"kaiba": Color(0.24, 0.60, 0.88),
 		"joey": Color(0.86, 0.54, 0.22)
 	}
-	for game_id: String in Game.GAMES:
+	for game_id: String in ONLINE_GAMES:
 		var installed: bool = Paths.has_game(game_id)
 		var accent: Color = accents.get(game_id, DialogTheme.GOLD)
 		var card := PanelContainer.new()
@@ -1247,42 +1510,75 @@ func _refresh_picker_cards() -> void:
 
 # --- 3. Complete Edition Online Hub ---
 
-func _build_hub_panel(parent: Control) -> void:
+func _build_hub_panel(_center: Control) -> void:
+	var host := Control.new()
+	host.name = "HubHost"
+	host.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_backdrop.add_child(host)
+
 	_hub_panel.theme = DialogTheme.theme()
-	_hub_panel.add_theme_stylebox_override("panel", _make_box(DialogTheme.BACKGROUND, DialogTheme.CYAN.lerp(DialogTheme.GOLD, 0.55), 14, 2, 14))
-	_hub_panel.custom_minimum_size = Vector2(760, 548)
+	_hub_panel.add_theme_stylebox_override("panel", _make_box(DialogTheme.BACKGROUND, DialogTheme.CYAN.lerp(DialogTheme.GOLD, 0.55), 0, 0, 12))
+	_hub_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hub_panel.custom_minimum_size = Vector2(0, 0)
+	_layout_tab_rows()
 	_hub_panel.hide()
-	parent.add_child(_hub_panel)
+	host.add_child(_hub_panel)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 8)
+	root_v.add_theme_constant_override("separation", 10)
 	_hub_panel.add_child(root_v)
 
-	# Top bar: player identity + edition switcher + copy ID + close
+	# Top bar: player identity + edition switcher + copy ID + close. Arabic reads right to left,
+	# so the identity sits at the right edge and the close button ends up at the far left.
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 6)
+	top.add_theme_constant_override("separation", 8)
+	top.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	root_v.add_child(top)
 
+	_hub_presence_dot = Label.new()
+	_hub_presence_dot.text = "●"
+	_hub_presence_dot.add_theme_font_size_override("font_size", 20)
+	_hub_presence_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(_hub_presence_dot)
+
+	# The identity line has to be able to SHRINK. A Label reports its own text width as its minimum, so
+	# in a row with the edition pills and the close button it pushed them off the left edge at phone
+	# width and the player lost the first half of his own name (measured at 540 wide in English with a
+	# long name: "Tournamentist 900" rendered as "tist 900"). A plain Control has no text, so its
+	# minimum is nothing: the row gives it what is left and clips what does not fit, and the ellipsis
+	# falls on the pool word rather than on the name.
+	var me_host := Control.new()
+	me_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	me_host.custom_minimum_size = Vector2(0, 24)
+	me_host.clip_contents = true
+	top.add_child(me_host)
 	_hub_me_label = Label.new()
+	_hub_me_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hub_me_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hub_me_label.clip_text = true
 	_hub_me_label.add_theme_font_override("font", Assets.ui_font(700))
-	_hub_me_label.add_theme_font_size_override("font_size", 15)
+	_hub_me_label.add_theme_font_size_override("font_size", 18)
 	_hub_me_label.add_theme_color_override("font_color", DialogTheme.GOLD)
-	top.add_child(_hub_me_label)
+	me_host.add_child(_hub_me_label)
+	_hub_me_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The full line stays reachable when it is cut: the tooltip carries what the row cannot show.
+	_hub_me_label.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	# Edition switcher pills (Yugi | Kaiba | Joey)
-	for g: String in Game.GAMES:
+	# Edition switcher pills (Yugi | Kaiba): Joey is not offered online.
+	for g: String in ONLINE_GAMES:
 		var gbtn := Button.new()
 		gbtn.text = _game_short(g)
-		gbtn.custom_minimum_size = Vector2(64, 32)
+		gbtn.custom_minimum_size = Vector2(70, 44)
+		gbtn.add_theme_font_size_override("font_size", 16)
 		gbtn.pressed.connect(func() -> void: _switch_selected_game(g))
 		top.add_child(gbtn)
 		_game_switch_btns[g] = gbtn
 
 	_hub_copy_id_btn = Button.new()
 	_hub_copy_id_btn.text = _t("copy_id")
-	_hub_copy_id_btn.custom_minimum_size = Vector2(92, 32)
+	_hub_copy_id_btn.custom_minimum_size = Vector2(104, 44)
+	_hub_copy_id_btn.add_theme_font_size_override("font_size", 15)
 	_hub_copy_id_btn.pressed.connect(func() -> void:
 		if Online.player_id != "":
 			DisplayServer.clipboard_set(Online.player_id)
@@ -1291,7 +1587,8 @@ func _build_hub_panel(parent: Control) -> void:
 
 	var close_btn := Button.new()
 	close_btn.text = "✕"
-	close_btn.custom_minimum_size = Vector2(36, 32)
+	close_btn.custom_minimum_size = Vector2(46, 44)
+	close_btn.add_theme_font_size_override("font_size", 18)
 	close_btn.pressed.connect(close_all)
 	top.add_child(close_btn)
 
@@ -1305,7 +1602,7 @@ func _build_hub_panel(parent: Control) -> void:
 	_challenge_banner.add_child(ch_row)
 	_challenge_label = Label.new()
 	_challenge_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_challenge_label.add_theme_font_size_override("font_size", 14)
+	_challenge_label.add_theme_font_size_override("font_size", 15)
 	_challenge_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
 	ch_row.add_child(_challenge_label)
 	var ch_cancel := Button.new()
@@ -1313,45 +1610,14 @@ func _build_hub_panel(parent: Control) -> void:
 	ch_cancel.pressed.connect(_cancel_challenge)
 	ch_row.add_child(ch_cancel)
 
-	# Tabs row (5 tabs: Online Duel | Players | Friends | Global Chat | My Profile)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 5)
-	root_v.add_child(tabs)
-
-	_tab_duel_btn = Button.new()
-	_tab_duel_btn.text = _t("tab_duel")
-	_tab_duel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_duel_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_duel_btn.pressed.connect(func() -> void: _switch_tab("duel"))
-	tabs.add_child(_tab_duel_btn)
-
-	_tab_players_btn = Button.new()
-	_tab_players_btn.text = _t("tab_players")
-	_tab_players_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_players_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_players_btn.pressed.connect(func() -> void: _switch_tab("players"))
-	tabs.add_child(_tab_players_btn)
-
-	_tab_friends_btn = Button.new()
-	_tab_friends_btn.text = _t("tab_friends")
-	_tab_friends_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_friends_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_friends_btn.pressed.connect(func() -> void: _switch_tab("friends"))
-	tabs.add_child(_tab_friends_btn)
-
-	_tab_chat_btn = Button.new()
-	_tab_chat_btn.text = _t("tab_chat")
-	_tab_chat_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_chat_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_chat_btn.pressed.connect(func() -> void: _switch_tab("chat"))
-	tabs.add_child(_tab_chat_btn)
-
-	_tab_profile_btn = Button.new()
-	_tab_profile_btn.text = _t("tab_profile")
-	_tab_profile_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_profile_btn.custom_minimum_size = Vector2(0, 36)
-	_tab_profile_btn.pressed.connect(func() -> void: _open_profile_by_id(Online.player_id))
-	tabs.add_child(_tab_profile_btn)
+	# Seven tabs, one row, full width
+	# The tab block is laid out by _layout_tab_rows(), which reads the canvas shape: a tall canvas
+	# gets two rows of four at font 22, a short one gets a single row at font 13.
+	_tabs_box = VBoxContainer.new()
+	_tabs_box.name = "HubTabs"
+	_tabs_box.add_theme_constant_override("separation", 3)
+	root_v.add_child(_tabs_box)
+	_layout_tab_rows()
 
 	_hub_content = VBoxContainer.new()
 	_hub_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1360,8 +1626,18 @@ func _build_hub_panel(parent: Control) -> void:
 
 	_hub_status_label = Label.new()
 	_hub_status_label.custom_minimum_size = Vector2(0, 22)
-	_hub_status_label.add_theme_font_size_override("font_size", 13)
+	_hub_status_label.add_theme_font_size_override("font_size", 14)
 	root_v.add_child(_hub_status_label)
+
+func _hub_availability_color() -> Color:
+	return Color(0.28, 0.88, 0.42) if Online.play_online_this_session else Color(0.95, 0.24, 0.24)
+
+
+func _update_hub_presence_marker() -> void:
+	if not is_instance_valid(_hub_presence_dot):
+		return
+	_hub_presence_dot.text = "●"
+	_hub_presence_dot.modulate = _hub_availability_color()
 
 
 func _switch_selected_game(game_id: String) -> void:
@@ -1378,15 +1654,18 @@ func _switch_selected_game(game_id: String) -> void:
 
 
 func _refresh_hub_header() -> void:
-	var dot: String = "● " if Online.presence_connected else "○ "
+	_update_hub_presence_marker()
 	var pool_tag: String = "  ·  " + Online.pool_label(Online.effective_pool())
-	_hub_me_label.text = "%s%s  ·  #%s%s" % [dot, Online.display_name, Online.player_id, pool_tag]
+	_hub_me_label.text = "%s  ·  %s%s" % [Online.display_name, Online.id_text(), pool_tag]
+	_hub_me_label.tooltip_text = _hub_me_label.text
 	var f_txt: String = _t("tab_friends")
 	var fr_badge: int = Online.incoming_request_count + Online.total_dm_unread()
 	if fr_badge > 0:
 		f_txt += " (%d)" % fr_badge
-	_tab_friends_btn.text = f_txt
-	for g: String in Game.GAMES:
+	if _tab_btns.has("friends"):
+		var fbtn: Button = _tab_btns["friends"]
+		fbtn.text = f_txt
+	for g: String in ONLINE_GAMES:
 		var btn: Button = _game_switch_btns.get(g)
 		if btn == null:
 			continue
@@ -1400,16 +1679,47 @@ func _refresh_hub_header() -> void:
 			btn.remove_theme_stylebox_override("pressed")
 			btn.remove_theme_stylebox_override("disabled")
 			btn.remove_theme_color_override("font_color")
-	_tab_duel_btn.disabled = _hub_tab == "duel"
-	_tab_players_btn.disabled = _hub_tab == "players"
-	_tab_friends_btn.disabled = _hub_tab == "friends"
-	if is_instance_valid(_tab_chat_btn):
-		_tab_chat_btn.disabled = _hub_tab == "chat"
+	# The selected tab used to be drawn by disabling it, which handed its label the theme's disabled
+	# colour: the active tab came out the dimmest thing on the row (measured 2.74:1 against 12.43:1
+	# for the inactive ones) and read as unavailable. It stays enabled and carries its own box and ink.
+	for t: String in _tab_btns.keys():
+		var tb: Button = _tab_btns[t]
+		var is_on: bool = _hub_tab == t
+		tb.disabled = false
+		var box: StyleBox = _tab_box_on if is_on else _tab_box_off
+		if box != null:
+			for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+				tb.add_theme_stylebox_override(st, box)
+		tb.add_theme_color_override("font_color", TAB_INK_ON if is_on else TAB_INK_OFF)
+		tb.add_theme_color_override("font_hover_color", TAB_INK_ON)
+		tb.add_theme_color_override("font_pressed_color", TAB_INK_ON)
+		tb.add_theme_color_override("font_disabled_color", TAB_INK_OFF)
 
 
 func _set_hub_status(text: String, color := Color(1.0, 0.94, 0.72)) -> void:
 	_hub_status_label.text = text
+	_hub_status_label.horizontal_alignment = _hub_status_alignment()
 	_hub_status_label.add_theme_color_override("font_color", color)
+
+
+## Arabic reads right to left: right-align the status block. English and Spanish keep the left edge.
+## Note: this label has autowrap OFF; its Arabic line fits only because it is short. A longer Arabic
+## sentence here overflows the panel instead of wrapping, so re-check the width if the notice changes.
+func _hub_status_alignment() -> HorizontalAlignment:
+	if is_instance_valid(Assets) and Assets.lang == "a":
+		return HORIZONTAL_ALIGNMENT_RIGHT
+	return HORIZONTAL_ALIGNMENT_LEFT
+
+
+## A single viewport for a tab's flowing content. Tabs that already size their
+## own lists keep their existing layout. The tab strip stays above this viewport.
+func _add_page_scroll() -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = "HubPageScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hub_content.add_child(scroll)
+	return scroll
 
 
 func _clear_hub_content() -> void:
@@ -1418,6 +1728,8 @@ func _clear_hub_content() -> void:
 
 
 func _switch_tab(tab: String) -> void:
+	if tab == "activity":
+		tab = "chat"
 	if tab != "duel" and (_duel_hosting or _duel_joining or _matchmaking):
 		_stop_active_room_wait()
 	_hub_tab = tab
@@ -1428,17 +1740,53 @@ func _switch_tab(tab: String) -> void:
 	elif tab == "players":
 		_build_players_view()
 		_load_players()
+	elif tab == "ranked":
+		_ranked_tab = RankedTab.new()
+		_ranked_tab.build(_hub_content, _set_hub_status, func() -> bool: return _hub_tab == "ranked")
 	elif tab == "friends":
 		_build_friends_view()
 		_load_friends()
 	elif tab == "chat":
-		_build_chat_view()
+		_build_activity_view()
 		_load_global_chat()
 	elif tab == "profile":
 		_build_profile_view()
+	elif tab == "live":
+		_build_live_view()
+	elif tab == "settings":
+		_build_settings_view()
+	_ui_scale(_hub_content, 1.22)
+
+## The id as a screen should print it: an empty id must not become a bare "#", which is what a player
+## with no session sees and which reads as a bug rather than as "not signed in".
+func _id_text(id: String) -> String:
+	var clean: String = id.strip_edges()
+	return "#" + clean if clean != "" else "—"
 
 
-# --- Tab 1: Online Duel Room for Selected Edition ---
+## Tab: بث مباشر. Its own tab, as he asked; the room tools stay in المبارزة and the live list lives here.
+func _build_live_view() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hub_content.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	scroll.add_child(body)
+	_append_live_section(body)
+
+
+## One line that explains an empty space instead of leaving a void, so no tab reads as broken when the
+## honest answer is "there is nothing here yet".
+func _empty_line(key: String) -> Label:
+	var l := Label.new()
+	l.text = _t(key)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", Color(0.74, 0.78, 0.74))
+	return l
+
 
 func _build_duel_view() -> void:
 	var scroll := ScrollContainer.new()
@@ -1480,21 +1828,33 @@ func _build_duel_view() -> void:
 	ed_info.add_child(ed_title)
 
 	var ed_deck := Label.new()
-	ed_deck.text = _t("deck_info") % _deck_card_count(_selected_game)
+	ed_deck.text = _t("online_deck_info") % [_online_deck_card_count(), SaveData.online_deck_range_text()]
 	ed_deck.add_theme_font_size_override("font_size", 13)
 	ed_deck.add_theme_color_override("font_color", Color(0.86, 0.80, 0.68))
 	ed_info.add_child(ed_deck)
 
 	var deck_btn := Button.new()
-	deck_btn.text = _t("edit_deck")
+	deck_btn.text = _t("edit_online_deck")
 	deck_btn.custom_minimum_size = Vector2(140, 38)
 	deck_btn.pressed.connect(func() -> void:
 		if not Paths.has_game(_selected_game):
 			return
 		var g: String = _selected_game
 		close_all()
-		open_deck_editor_requested.emit(g))
+		open_online_deck_editor_requested.emit(g))
 	ed_row.add_child(deck_btn)
+
+	# Sin cuenta vinculada el dike no viaja: decirlo donde esta la cuenta de cartas, no callarlo.
+	if is_instance_valid(CloudSync) and not CloudSync.linked():
+		var ed_sync := Button.new()
+		ed_sync.text = _t("online_deck_local_only")
+		ed_sync.flat = true
+		ed_sync.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+		ed_sync.add_theme_font_size_override("font_size", 11)
+		ed_sync.add_theme_color_override("font_color", Color(0.98, 0.76, 0.36))
+		ed_sync.add_theme_color_override("font_hover_color", Color(1.0, 0.88, 0.55))
+		ed_sync.pressed.connect(func() -> void: open_cloud_sync_requested.emit())
+		body.add_child(ed_sync)
 
 	# Online Server Pool Selector (Competitive vs Deck Testing)
 	var pool_card := PanelContainer.new()
@@ -1577,6 +1937,7 @@ func _build_duel_view() -> void:
 	mm_info.add_child(mm_d)
 
 	_matchmaking_timer_lbl = Label.new()
+	# His build shows 00:00 before a queue starts. Keep that placeholder, do not blank it.
 	_matchmaking_timer_lbl.text = "00:00"
 	_matchmaking_timer_lbl.custom_minimum_size = Vector2(78, 0)
 	_matchmaking_timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1745,15 +2106,89 @@ func _build_duel_view() -> void:
 	_duel_ip_btn.pressed.connect(_on_duel_ip_pressed)
 	wrow.add_child(_duel_ip_btn)
 
-	if _selected_game == "joey":
-		var lan_btn := Button.new()
-		lan_btn.text = _t("classic_lan_btn")
-		lan_btn.pressed.connect(func() -> void:
-			close_all()
-			open_classic_lan_requested.emit("joey"))
-		wrow.add_child(lan_btn)
+	# Classic LAN screen: browse/host on the local network. This panel stays join-only;
+	# the button only hands off to the screen that already knows how to host.
+	_duel_classic_lan_btn = Button.new()
+	_duel_classic_lan_btn.text = _t("classic_lan_btn")
+	_duel_classic_lan_btn.custom_minimum_size = Vector2(0, 34)
+	_duel_classic_lan_btn.pressed.connect(_on_duel_classic_lan_pressed)
+	wv.add_child(_duel_classic_lan_btn)
 
+	# Host from inside the panel: the same Lan.host() the LAN screen calls, so neither side has to
+	# leave the hub. The address line is the point - lan.gd walks the port range, so the guest needs
+	# the exact ip:port the host actually landed on, not just the IP.
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	wv.add_child(hrow)
+
+	_duel_lan_host_btn = Button.new()
+	_duel_lan_host_btn.text = _t("lan_host_btn")
+	_duel_lan_host_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_duel_lan_host_btn.custom_minimum_size = Vector2(0, 34)
+	_duel_lan_host_btn.pressed.connect(_on_duel_lan_host_pressed)
+	hrow.add_child(_duel_lan_host_btn)
+
+	_duel_lan_status = Label.new()
+	_duel_lan_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_duel_lan_status.add_theme_font_size_override("font_size", 13)
+	_duel_lan_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	wv.add_child(_duel_lan_status)
+
+	_build_trace_row(body)
 	_refresh_pool_selector_ui()
+
+
+## Latency trace: off by default. One line says what it records; the button saves the log with
+## the system file picker (same route as the save export) so it can be attached to a message.
+func _trace_text(ar: String, es: String, en: String) -> String:
+	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
+	if lang == "a": return ar
+	return es if lang == "s" else en
+
+
+func _build_trace_row(body: VBoxContainer) -> void:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	body.add_child(box)
+	var cb := CheckBox.new()
+	cb.text = _trace_text("تسجيل زمن الاستجابة (للتشخيص)", "Registrar la latencia (diagnostico)", "Record latency trace (diagnostics)")
+	cb.button_pressed = LauncherSettings.net_trace
+	cb.toggled.connect(func(on: bool) -> void: LauncherSettings.set_net_trace(on))
+	box.add_child(cb)
+	var note := Label.new()
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 12)
+	note.text = _trace_text(
+		"يسجّل توقيت كل حركة أونلاين (اللمس، الأنيميشن، الإرسال والاستقبال) في ملف نصي، بدون أسماء أو دردشة أو بيانات حساب. مغلق افتراضياً.",
+		"Guarda el tiempo de cada accion online (toque, animacion, envio y recepcion) en un archivo de texto, sin nombres, chat ni datos de cuenta. Apagado por defecto.",
+		"Records the timing of each online action (tap, animation, network send and receive) to a text file. No names, chat or account data. Off by default.")
+	box.add_child(note)
+	var btn := Button.new()
+	btn.text = _trace_text("حفظ ملف التتبع", "Guardar archivo de traza", "Save trace file")
+	btn.pressed.connect(_on_save_trace_pressed)
+	box.add_child(btn)
+
+
+func _on_save_trace_pressed() -> void:
+	if not FileAccess.file_exists(NetLatencyTrace.LOG_PATH):
+		_set_hub_status(_trace_text("لا يوجد تتبع بعد: فعّل الخيار والعب دويل أونلاين.", "Aun no hay traza: activa la opcion y juega un duelo online.", "No trace yet: turn it on and play an online duel."), Color(1.0, 0.52, 0.45))
+		return
+	var dlg := FileDialog.new()
+	dlg.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	dlg.access = FileDialog.ACCESS_FILESYSTEM
+	dlg.use_native_dialog = true
+	dlg.current_file = "net_latency.log"
+	dlg.filters = PackedStringArray(["*.log;Latency log;text/plain"])
+	dlg.file_selected.connect(func(path: String) -> void:
+		var err := NetLatencyTrace.export_to(path)
+		if err == OK:
+			_set_hub_status(_trace_text("تم حفظ ملف التتبع.", "Archivo de traza guardado.", "Trace file saved."), Color(0.65, 0.95, 0.65))
+		else:
+			_set_hub_status(_trace_text("تعذر حفظ الملف: ", "No se pudo guardar: ", "Could not save: ") + error_string(err), Color(1.0, 0.52, 0.45))
+		dlg.queue_free())
+	dlg.canceled.connect(func() -> void: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_file_dialog()
 
 
 func _refresh_pool_selector_ui() -> void:
@@ -1794,6 +2229,15 @@ func _on_duel_host_pressed() -> void:
 	if not Paths.has_game(_selected_game):
 		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
 		return
+	# Joey online: opening a room asks for the password first. Wrong/empty/cancel: no room, lobby unchanged.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_duel_host()
+		else:
+			_set_hub_status(message, Color(1.0, 0.52, 0.45)))
+
+
+func _do_duel_host() -> void:
 	_stop_active_room_wait()
 	var pname: String = Online.display_name if Online.display_name != "" else "Duelist"
 	var err: int = Lan.host_online(Online.server_url, pname, _selected_game, Online.effective_pool())
@@ -1833,6 +2277,15 @@ func _on_duel_join_pressed() -> void:
 	if code == "":
 		_set_hub_status(_t("bad_code"), Color(1.0, 0.58, 0.45))
 		return
+	# Joey online: entering a room asks for the password first. Wrong/empty/cancel: no join, code field untouched.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_duel_join(code)
+		else:
+			_set_hub_status(message, Color(1.0, 0.58, 0.45)), true)
+
+
+func _do_duel_join(code: String) -> void:
 	_stop_active_room_wait()
 	var pname: String = Online.display_name if Online.display_name != "" else "Duelist"
 	var err: int = Lan.join_online(Online.server_url, code, pname, _selected_game, Online.effective_pool())
@@ -1845,6 +2298,74 @@ func _on_duel_join_pressed() -> void:
 	_set_hub_status(_t("connecting"))
 
 
+## lan.gd's host walks GAME_PORT..GAME_PORT+PORT_TRIES-1 (:23, :30, :235-241), so a guest who types
+## only the IP must walk the same range or a host that shifted is invisible. Each port gets a short
+## window; the first one that answers wins and its number goes in the status line, so a failure to
+## connect is a fact ("tried 47624-47631") rather than a shrug.
+## Note for whoever reads this next: on the guest side Lan.game_port stays at the default, because
+## join() does not record the port it used. The status line is the record of which port answered.
+const JOIN_PROBE_SECONDS := 0.25
+
+var _probe_answered := false
+
+
+func _probe_join(host_addr: String, first_port: int) -> void:
+	var last_port: int = first_port + Lan.PORT_TRIES - 1
+	for i in Lan.PORT_TRIES:
+		var port: int = first_port + i
+		_probe_answered = false
+		var on_connected := func() -> void: _probe_answered = true
+		Lan.connected.connect(on_connected, CONNECT_ONE_SHOT)
+		if Lan.join(host_addr, port) != OK:
+			continue
+		var waited := 0.0
+		while waited < JOIN_PROBE_SECONDS and not _probe_answered and Lan.players() < 2:
+			await get_tree().create_timer(0.05).timeout
+			waited += 0.05
+		if _probe_answered or Lan.players() >= 2:
+			_duel_joining = true
+			_joining_game = _selected_game
+			_duel_room_status.text = _t("connecting")
+			_set_hub_status(_t("joined_port") % port)
+			return
+		Lan.close()
+	_set_hub_status(_t("err_net_ports") % [first_port, last_port], Color(1.0, 0.52, 0.45))
+
+
+func _lan_local_ipv4() -> String:
+	for address in IP.get_local_addresses():
+		if address.count(".") == 3 and not address.begins_with("127.") and not address.begins_with("169.254."):
+			return address
+	return "127.0.0.1"
+
+
+func _on_duel_lan_host_pressed() -> void:
+	if _lan_hosting:
+		Lan.close()
+		_lan_hosting = false
+		_duel_lan_host_btn.text = _t("lan_host_btn")
+		_duel_lan_status.text = ""
+		return
+	if not Paths.has_game(_selected_game):
+		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
+		return
+	var pname: String = Online.display_name if Online.display_name != "" else "Duelist"
+	var err: int = Lan.host(pname, _selected_game)
+	if err != OK:
+		_duel_lan_status.text = _t("lan_host_failed") % err
+		return
+	_lan_hosting = true
+	_duel_lan_host_btn.text = _t("lan_host_stop")
+	_duel_lan_status.text = _t("lan_hosting") % ("%s:%d" % [_lan_local_ipv4(), Lan.game_port])
+
+
+func _on_duel_classic_lan_pressed() -> void:
+	if not Paths.has_game(_selected_game):
+		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
+		return
+	open_classic_lan_requested.emit(_selected_game)
+
+
 func _on_duel_ip_pressed() -> void:
 	if not Paths.has_game(_selected_game):
 		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
@@ -1853,6 +2374,15 @@ func _on_duel_ip_pressed() -> void:
 	if raw == "":
 		_set_hub_status(_t("bad_ip"), Color(1.0, 0.58, 0.45))
 		return
+	# Joey: joining a room by IP asks for the same password as the room code path.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_duel_ip_join(raw)
+		else:
+			_set_hub_status(message, Color(1.0, 0.58, 0.45)), true)
+
+
+func _do_duel_ip_join(raw: String) -> void:
 	var host_addr: String = raw
 	var port: int = Lan.GAME_PORT
 	if ":" in raw:
@@ -1864,13 +2394,7 @@ func _on_duel_ip_pressed() -> void:
 	_stop_active_room_wait()
 	Lan.local_name = Online.display_name if Online.display_name != "" else "Duelist"
 	Lan.game = _selected_game
-	if Lan.join(host_addr, port) != OK:
-		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
-		return
-	_duel_joining = true
-	_joining_game = _selected_game
-	_duel_room_status.text = _t("connecting")
-	_set_hub_status(_t("connecting"))
+	_probe_join(host_addr, port)
 
 
 # --- Tab 2: Players Directory ---
@@ -1908,6 +2432,7 @@ func _build_players_view() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hub_content.add_child(_empty_line("players_empty"))
 	_hub_content.add_child(scroll)
 
 	_players_list = VBoxContainer.new()
@@ -1949,6 +2474,7 @@ func _make_player_row(p: Dictionary) -> Control:
 	var pid: String = str(p.get("playerId", ""))
 	var pname: String = str(p.get("displayName", "Duelist"))
 	var is_on: bool = bool(p.get("online", false))
+	var in_match: bool = is_on and bool(p.get("inMatch", false))
 	var fstatus: String = str(p.get("friendStatus", "none"))
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
@@ -1957,18 +2483,35 @@ func _make_player_row(p: Dictionary) -> Control:
 
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _make_box(DialogTheme.SURFACE, Color(DialogTheme.CYAN, 0.38), 8, 1, 8))
+	# Two lines: identity and stats on the first, actions on the second. On a phone the
+	# old single line squeezed the stats label until it clipped mid-word.
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	card.add_child(col)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	card.add_child(row)
+	col.add_child(row)
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 8)
+	act_row.alignment = BoxContainer.ALIGNMENT_END
+	col.add_child(act_row)
+
+	# The player's own picture, from the index the relay carries. ProfileAvatar already draws the
+	# eight built-in icons, so a row costs no fetch and never loads an image from a stranger.
+	var avatar := ProfileAvatar.new()
+	avatar.custom_minimum_size = Vector2(30, 30)
+	avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	avatar.preview(int(p.get("avatarIcon", 0)))
+	act_row.add_child(avatar)
 
 	var dot := Label.new()
 	dot.text = "●"
-	dot.add_theme_color_override("font_color", Color(0.32, 0.95, 0.45) if is_on else Color(0.55, 0.52, 0.58))
-	row.add_child(dot)
+	dot.add_theme_color_override("font_color", Color(1.0, 0.62, 0.20) if in_match else (Color(0.32, 0.95, 0.45) if is_on else Color(0.55, 0.52, 0.58)))
+	act_row.add_child(dot)
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
+	act_row.add_child(info)
 
 	var name_lbl := Label.new()
 	name_lbl.text = "%s   (#%s)" % [pname, pid]
@@ -1977,9 +2520,13 @@ func _make_player_row(p: Dictionary) -> Control:
 	info.add_child(name_lbl)
 
 	var meta := Label.new()
+	# The row must never dictate the panel width: without this the longest meta line
+	# widens the whole hub and pushes the last tab off the screen edge.
+	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sandbox_suffix: String = (" · " + _t("pool_badge_sandbox")) if bool(p.get("allCardsUnlocked", false)) else ""
-	meta.text = "%s · %s: %d/%d · %s: %d%s" % [
-		_t("online") if is_on else _t("offline"),
+	meta.text = "%s · %s: %d من %d · %s: %d%s" % [
+		_t("in_match") if in_match else (_t("online") if is_on else _t("offline")),
 		_t("cards_lbl"), ucards, _catalog_total_cards(),
 		_t("wins_lbl"), wins,
 		sandbox_suffix
@@ -1991,50 +2538,58 @@ func _make_player_row(p: Dictionary) -> Control:
 	var prof_btn := Button.new()
 	prof_btn.text = _t("view_profile")
 	prof_btn.pressed.connect(func() -> void: _open_profile_by_id(pid))
-	row.add_child(prof_btn)
+	act_row.add_child(prof_btn)
 
 	if fstatus == "none":
 		var add_btn := Button.new()
 		add_btn.text = _t("add_friend")
 		add_btn.pressed.connect(func() -> void: _send_friend_request_ui(pid))
-		row.add_child(add_btn)
+		act_row.add_child(add_btn)
 	elif fstatus == "incoming":
 		var acc_btn := Button.new()
 		acc_btn.text = _t("accept")
 		acc_btn.pressed.connect(func() -> void: _respond_request_ui(pid, true))
-		row.add_child(acc_btn)
+		act_row.add_child(acc_btn)
 		var rej_btn := Button.new()
 		rej_btn.text = _t("reject")
 		rej_btn.pressed.connect(func() -> void: _respond_request_ui(pid, false))
-		row.add_child(rej_btn)
+		act_row.add_child(rej_btn)
 	elif fstatus == "outgoing":
 		var tag := Label.new()
 		tag.text = _t("pending_out")
 		tag.add_theme_font_size_override("font_size", 12)
 		tag.add_theme_color_override("font_color", DialogTheme.GOLD)
-		row.add_child(tag)
+		act_row.add_child(tag)
 	elif fstatus == "friend":
 		var dm_btn := Button.new()
 		var unread: int = int(Online.dm_unread.get(pid, 0))
 		dm_btn.text = "%s (%d)" % [_t("friend_chat_btn"), unread] if unread > 0 else _t("friend_chat_btn")
 		_style_accent_button(dm_btn, Color(0.16, 0.28, 0.52, 0.96), Color(0.22, 0.36, 0.65, 1.0), DialogTheme.GOLD)
-		dm_btn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on))
-		row.add_child(dm_btn)
+		dm_btn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on, in_match))
+		act_row.add_child(dm_btn)
 		if is_on:
 			var ch_btn := Button.new()
 			ch_btn.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
-			ch_btn.pressed.connect(func() -> void: _start_challenge(pid, pname))
-			row.add_child(ch_btn)
+			if in_match:
+				ch_btn.text = _t("in_match")
+				ch_btn.disabled = true
+			else:
+				ch_btn.pressed.connect(func() -> void: _start_challenge(pid, pname))
+			act_row.add_child(ch_btn)
 		if _hub_tab == "friends":
 			var rm_btn := Button.new()
 			rm_btn.text = _t("remove_friend")
 			rm_btn.pressed.connect(func() -> void: _remove_friend_ui(pid))
-			row.add_child(rm_btn)
+			act_row.add_child(rm_btn)
 	if fstatus != "self" and fstatus != "friend" and is_on:
 		var ch2 := Button.new()
 		ch2.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
-		ch2.pressed.connect(func() -> void: _start_challenge(pid, pname))
-		row.add_child(ch2)
+		if in_match:
+			ch2.text = _t("in_match")
+			ch2.disabled = true
+		else:
+			ch2.pressed.connect(func() -> void: _start_challenge(pid, pname))
+		act_row.add_child(ch2)
 
 	return card
 
@@ -2058,6 +2613,7 @@ func _build_friends_view() -> void:
 	_style_accent_button(s_btn, Color(0.14, 0.34, 0.64, 0.98), Color(0.20, 0.44, 0.80, 1.0), DialogTheme.CYAN)
 	s_btn.pressed.connect(_search_in_friends_tab)
 	bar.add_child(s_btn)
+	_hub_content.add_child(_empty_line("friends_empty"))
 
 	var add_id_btn := Button.new()
 	add_id_btn.text = _t("add_friend")
@@ -2176,6 +2732,8 @@ func _load_friends() -> void:
 	if not inc.is_empty():
 		var h1 := Label.new()
 		h1.text = _t("incoming_title")
+		h1.horizontal_alignment = _hub_status_alignment()
+		h1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h1.add_theme_color_override("font_color", DialogTheme.GOLD)
 		_friends_list.add_child(h1)
 		for item: Variant in inc:
@@ -2184,11 +2742,16 @@ func _load_friends() -> void:
 
 	var h2 := Label.new()
 	h2.text = _t("friends_title")
+	h2.horizontal_alignment = _hub_status_alignment()
+	h2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h2.add_theme_color_override("font_color", DialogTheme.GOLD)
 	_friends_list.add_child(h2)
 	if fr.is_empty():
 		var emp := Label.new()
 		emp.text = _t("no_friends")
+		emp.horizontal_alignment = _hub_status_alignment()
+		emp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		emp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		emp.add_theme_font_size_override("font_size", 13)
 		_friends_list.add_child(emp)
 	else:
@@ -2268,14 +2831,11 @@ func _local_self_profile_snapshot() -> Dictionary:
 					col_out[str(id)] = cnt
 					unique_cards += 1
 					total_cards += cnt
-		var raw_stats: Variant = SaveData.data.get("stats", {})
-		if raw_stats is Dictionary:
-			for g: String in ["yugi", "kaiba", "joey"]:
-				var gs: Variant = (raw_stats as Dictionary).get(g, {})
-				if gs is Dictionary:
-					wins_total += int((gs as Dictionary).get("win", 0))
-					losses_total += int((gs as Dictionary).get("lose", 0))
-					draws_total += int((gs as Dictionary).get("draw", 0))
+		# One shared slot, read once. The old keys "win"/"lose"/"draw" do not exist.
+		var rec: Dictionary = SaveData.shared_record()
+		wins_total = int(rec["wins"])
+		losses_total = int(rec["losses"])
+		draws_total = int(rec["draws"])
 	return {
 		"playerId": Online.player_id,
 		"displayName": Online.display_name if Online.display_name != "" else "Duelist",
@@ -2350,10 +2910,11 @@ func _open_profile_by_id(target_id: String) -> void:
 func _build_profile_view() -> void:
 	if _viewing_profile.is_empty() or str(_viewing_profile.get("playerId", Online.player_id)) == Online.player_id:
 		_viewing_profile = _merge_self_profile_with_local(_viewing_profile)
+	var page := _add_page_scroll()
 	_profile_container = VBoxContainer.new()
-	_profile_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_profile_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_profile_container.add_theme_constant_override("separation", 8)
-	_hub_content.add_child(_profile_container)
+	page.add_child(_profile_container)
 	_render_profile_contents()
 
 
@@ -2388,6 +2949,73 @@ func _classify_collection(col: Dictionary) -> Dictionary:
 	return counts
 
 
+## The deck as a list of entries, one per card in it: a forty-card deck holding three copies of a card
+## is forty entries, not thirty-eight. The list, the type counts and anything that hands the deck to
+## another player all work from this, so a duplicate stays a duplicate the whole way through.
+func _profile_deck_entries() -> Array[int]:
+	if not is_instance_valid(SaveData) or not (SaveData.data is Dictionary):
+		return []
+	return _entries_from_deck(SaveData.online_deck())
+
+
+## A deck as entries, one per card, from the same three-zone shape the editor and the relay use.
+func _entries_from_deck(deck: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	for zone: String in ["main", "fusion"]:
+		var list: Variant = deck.get(zone, [])
+		if not (list is Array):
+			continue
+		for id: Variant in (list as Array):
+			var cid: int = int(id)
+			# Id 0 es una carta (Blue-Eyes): con `cid > 0` el dike online se quedaba sin ella.
+			if cid >= 0:
+				out.append(cid)
+	out.sort()
+	return out
+
+
+## Type counts over the deck's entries, so the six numbers on the screen add up to the deck size the
+## player can count for himself. Counting distinct cards here is what makes them add up to something
+## else, which is how a duplicate goes missing on the way to the screen.
+func _deck_breakdown(entries: Array[int]) -> Dictionary:
+	var counts: Dictionary = {
+		"total": entries.size(),
+		"normal": 0, "effect": 0, "fusion": 0, "ritual": 0, "spell": 0, "trap": 0
+	}
+	for cid: int in entries:
+		var card: Dictionary = CardDB.by_id(cid)
+		if card.is_empty():
+			continue
+		match CardDB.group_of(card):
+			CardDB.Group.NORMAL: counts["normal"] = int(counts["normal"]) + 1
+			CardDB.Group.EFFECT: counts["effect"] = int(counts["effect"]) + 1
+			CardDB.Group.FUSION: counts["fusion"] = int(counts["fusion"]) + 1
+			CardDB.Group.RITUAL: counts["ritual"] = int(counts["ritual"]) + 1
+			CardDB.Group.SPELL: counts["spell"] = int(counts["spell"]) + 1
+			CardDB.Group.TRAP: counts["trap"] = int(counts["trap"]) + 1
+	return counts
+
+
+## The same type filter as the collection's, over a list that keeps its duplicates.
+func _filter_entries(entries: Array[int], flt: String) -> Array[int]:
+	if flt == "all":
+		return entries
+	var out: Array[int] = []
+	for cid: int in entries:
+		var card: Dictionary = CardDB.by_id(cid)
+		if card.is_empty():
+			continue
+		var grp: int = CardDB.group_of(card)
+		if flt == "normal" and grp != CardDB.Group.NORMAL: continue
+		if flt == "effect" and grp != CardDB.Group.EFFECT: continue
+		if flt == "fusion" and grp != CardDB.Group.FUSION: continue
+		if flt == "ritual" and grp != CardDB.Group.RITUAL: continue
+		if flt == "spell" and grp != CardDB.Group.SPELL: continue
+		if flt == "trap" and grp != CardDB.Group.TRAP: continue
+		out.append(cid)
+	return out
+
+
 func _filter_card_ids(col: Dictionary, flt: String) -> Array[int]:
 	var ids: Array[int] = []
 	for k: Variant in col.keys():
@@ -2410,6 +3038,29 @@ func _filter_card_ids(col: Dictionary, flt: String) -> Array[int]:
 	return ids
 
 
+## The cards the profile lists. For the owner it is the online deck, the cards he actually plays, not
+## his collection: the collection keeps its own screen and its own query. For anyone else it is what the
+## relay sends, which is their collection until a peer's deck has a source of its own.
+func _profile_cards(p: Dictionary, is_self: bool) -> Dictionary:
+	if not is_self:
+		var v: Variant = p.get("collection", {})
+		return v if v is Dictionary else {}
+	var out: Dictionary = {}
+	if not is_instance_valid(SaveData) or not (SaveData.data is Dictionary):
+		return out
+	var d: Dictionary = SaveData.online_deck()
+	for zone: String in ["main", "fusion"]:
+		var list: Variant = d.get(zone, [])
+		if not (list is Array):
+			continue
+		for id: Variant in (list as Array):
+			var cid: int = int(id)
+			# Id 0 es una carta (Blue-Eyes): con `cid > 0` el dike online se quedaba sin ella.
+			if cid >= 0:
+				out[cid] = int(out.get(cid, 0)) + 1
+	return out
+
+
 func _render_profile_contents() -> void:
 	if _profile_container == null or not is_instance_valid(_profile_container):
 		return
@@ -2420,16 +3071,51 @@ func _render_profile_contents() -> void:
 	var pname: String = str(p.get("displayName", Online.display_name))
 	var is_self: bool = pid == Online.player_id
 	var is_on: bool = bool(p.get("online", is_self))
+	var in_match: bool = is_on and not is_self and bool(p.get("inMatch", false))
 	var fstatus: String = str(p.get("friendStatus", "self" if is_self else "none"))
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
-	var col_val: Variant = p.get("collection", {})
-	var col: Dictionary = col_val if col_val is Dictionary else {}
+	var col: Dictionary = _profile_cards(p, is_self)
+	var deck_entries: Array[int] = []
+	if is_self:
+		deck_entries = _profile_deck_entries()
+	var peer_deck_val: Variant = p.get("deck", {})
+	var peer_deck: Dictionary = peer_deck_val if peer_deck_val is Dictionary else {}
+	var peer_entries: Array[int] = []
+	if not is_self:
+		peer_entries = _entries_from_deck(peer_deck)
+	var shown_entries: Array[int] = peer_entries
+	if is_self:
+		shown_entries = deck_entries
+	var deck_counts: Dictionary = _deck_breakdown(shown_entries)
+	# The counters are the player's record over every match the save holds, and the list below is a
+	# window onto it: the last five, and it says so in its own header. Counting only the five would
+	# print the record of the last five as if it were the record.
+	var log_rows: Array = Online.match_log() if (is_self and is_instance_valid(Online)) else []
+	if is_self and not log_rows.is_empty():
+		var lw := 0
+		var ll := 0
+		var ld := 0
+		for r_val: Variant in log_rows:
+			if r_val is Dictionary:
+				match int((r_val as Dictionary).get("result", 0)):
+					1: lw += 1
+					2: ll += 1
+					_: ld += 1
+		st = {"wins": lw, "losses": ll, "draws": ld}
+		p = p.duplicate()
+		p["stats"] = st
+	# Una coleccion cerrada no llega: el relevo no manda la lista. Decirlo es mejor que dibujar una
+	# galeria de ceros, que se lee como "este jugador no tiene cartas".
+	# A peer with a deck is not a peer with a closed collection: the deck is what the relay sends him,
+	# so the "nothing to show" line belongs only to the profile that has neither.
+	var col_hidden: bool = not is_self and not p.has("collection") and peer_entries.is_empty()
 	var breakdown: Dictionary = _classify_collection(col)
 
 	var hdr_box := PanelContainer.new()
 	hdr_box.add_theme_stylebox_override("panel", _make_box(DialogTheme.SURFACE, Color(DialogTheme.CYAN, 0.45), 10, 1, 10))
 	_profile_container.add_child(hdr_box)
+	_record_section(_profile_container, p, is_self)
 	var hdr_v := VBoxContainer.new()
 	hdr_v.add_theme_constant_override("separation", 6)
 	hdr_box.add_child(hdr_v)
@@ -2440,11 +3126,14 @@ func _render_profile_contents() -> void:
 
 	var title_lbl := Label.new()
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.text = "%s %s  ·  ID: #%s  ·  %s: %d  ·  %s: %d" % [
-		"●" if is_on else "○", pname, pid,
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.text = "%s %s  ·  ID: %s  ·  %s: %d  ·  %s: %d" % [
+		"●" if is_on else "○", pname, _id_text(pid),
 		_t("wins_lbl"), int(st.get("wins", 0)),
 		_t("losses_lbl"), int(st.get("losses", 0))
 	]
+	if in_match:
+		title_lbl.text += "  ·  " + _t("in_match")
 	title_lbl.add_theme_font_override("font", Assets.ui_font(700))
 	title_lbl.add_theme_font_size_override("font_size", 15)
 	top_r.add_child(title_lbl)
@@ -2487,7 +3176,7 @@ func _render_profile_contents() -> void:
 		elif fstatus == "friend":
 			var dm_pbtn := Button.new()
 			dm_pbtn.text = _t("friend_chat_btn")
-			dm_pbtn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on))
+			dm_pbtn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on, in_match))
 			top_r.add_child(dm_pbtn)
 			var rm := Button.new()
 			rm.text = _t("remove_friend")
@@ -2496,24 +3185,58 @@ func _render_profile_contents() -> void:
 		if is_on:
 			var ch := Button.new()
 			ch.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
-			ch.pressed.connect(func() -> void: _start_challenge(pid, pname))
+			if in_match:
+				ch.text = _t("in_match")
+				ch.disabled = true
+			else:
+				ch.pressed.connect(func() -> void: _start_challenge(pid, pname))
 			top_r.add_child(ch)
 
 	var sum_lbl := Label.new()
-	sum_lbl.text = "%s: %d/%d  |  %s: %d  |  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d" % [
-		_t("unique_cards"), int(breakdown["unique"]), _catalog_total_cards(),
-		_t("total_copies"), int(breakdown["total_copies"]),
-		_t("f_normal"), int(breakdown["normal"]),
-		_t("f_effect"), int(breakdown["effect"]),
-		_t("f_fusion"), int(breakdown["fusion"]),
-		_t("f_ritual"), int(breakdown["ritual"]),
-		_t("f_spell"), int(breakdown["spell"]),
-		_t("f_trap"), int(breakdown["trap"])
+	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The owner's list is his deck, counted as entries: the deck size and the six type counts are the
+	# same population, so the six add up to the size. A collection is counted in unique cards and
+	# copies, and keeps the catalogue total, which a deck has no place for.
+	var head_txt: String = ""
+	var type_src: Dictionary = breakdown
+	if is_self or not peer_entries.is_empty():
+		type_src = deck_counts
+		head_txt = "%s: %d" % [_t("online_deck_title"), int(deck_counts["total"])]
+	else:
+		head_txt = "%s: %d من %d  |  %s: %d" % [
+			_t("unique_cards"), int(breakdown["unique"]), _catalog_total_cards(),
+			_t("total_copies"), int(breakdown["total_copies"])]
+	sum_lbl.text = head_txt + "  |  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d  ·  %s: %d" % [
+		_t("f_normal"), int(type_src["normal"]),
+		_t("f_effect"), int(type_src["effect"]),
+		_t("f_fusion"), int(type_src["fusion"]),
+		_t("f_ritual"), int(type_src["ritual"]),
+		_t("f_spell"), int(type_src["spell"]),
+		_t("f_trap"), int(type_src["trap"])
 	]
+	if col_hidden:
+		# A peer's card area says which of the two it is: he closed it, or he has no online deck yet.
+		sum_lbl.text = _t("copy_denied") if not bool(p.get("allowCopy", false)) else _t("peer_deck_none")
 	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sum_lbl.add_theme_font_size_override("font_size", 12)
 	sum_lbl.add_theme_color_override("font_color", Color(0.95, 0.87, 0.65))
 	hdr_v.add_child(sum_lbl)
+
+	# Copying belongs to the deck, so the button sits with the deck and its count, not down in the
+	# record. No deck means no button: a button that refuses because there is nothing there is the same
+	# lie in a smaller font. With the switch off there is nothing to offer either.
+	if not is_self and bool(p.get("allowCopy", false)) and not peer_entries.is_empty():
+		var copy_row := HBoxContainer.new()
+		copy_row.add_theme_constant_override("separation", 8)
+		hdr_v.add_child(copy_row)
+		var cb := Button.new()
+		cb.text = _t("copy_collection")
+		cb.custom_minimum_size = Vector2(0, 40)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cb.add_theme_font_size_override("font_size", 14)
+		cb.pressed.connect(func() -> void: _copy_peer_deck(pname, peer_deck))
+		copy_row.add_child(cb)
 
 	if is_self:
 		var rn_row := HBoxContainer.new()
@@ -2555,33 +3278,32 @@ func _render_profile_contents() -> void:
 			_render_profile_contents())
 		flt_row.add_child(b)
 
-	_profile_card_ids = _filter_card_ids(col, _profile_filter)
+	if is_self or not peer_entries.is_empty():
+		_profile_card_ids = _filter_entries(shown_entries, _profile_filter)
+	else:
+		_profile_card_ids = _filter_card_ids(col, _profile_filter)
 	var total_pages: int = maxi(1, int(ceil(float(_profile_card_ids.size()) / float(CARDS_PER_PAGE))))
 	_profile_page = clampi(_profile_page, 0, total_pages - 1)
 	var start_idx: int = _profile_page * CARDS_PER_PAGE
 	var end_idx: int = mini(start_idx + CARDS_PER_PAGE, _profile_card_ids.size())
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_profile_container.add_child(scroll)
-
 	if _profile_card_ids.is_empty():
 		var emp := Label.new()
 		emp.text = _t("no_cards_yet")
 		emp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		scroll.add_child(emp)
+		_profile_container.add_child(emp)
 	else:
 		var grid := GridContainer.new()
 		grid.columns = 3
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_theme_constant_override("h_separation", 6)
 		grid.add_theme_constant_override("v_separation", 6)
-		scroll.add_child(grid)
+		_profile_container.add_child(grid)
 		for i in range(start_idx, end_idx):
 			var cid: int = _profile_card_ids[i]
-			var copies: int = int(col.get(str(cid), 1))
-			grid.add_child(_make_card_tile(cid, copies))
+			var is_deck_list: bool = is_self or not peer_entries.is_empty()
+			var copies: int = 1 if is_deck_list else int(col.get(str(cid), 1))
+			grid.add_child(_make_card_tile(cid, copies, not is_deck_list))
 
 	if total_pages > 1:
 		var pager := HBoxContainer.new()
@@ -2607,7 +3329,7 @@ func _render_profile_contents() -> void:
 		pager.add_child(nxt)
 
 
-func _make_card_tile(card_id: int, copies: int) -> Control:
+func _make_card_tile(card_id: int, copies: int, show_copies := true) -> Control:
 	var card: Dictionary = CardDB.by_id(card_id)
 	var cname: String = CardDB.name_of(card_id)
 	var tile := PanelContainer.new()
@@ -2646,6 +3368,7 @@ func _make_card_tile(card_id: int, copies: int) -> Control:
 	v.add_child(nl)
 
 	var sub_txt := "×%d" % copies
+	# A deck is listed one entry per card, so the count would be a column of "×1": it is left off.
 	if not card.is_empty():
 		var cat: String = str(card.get("category", "monster"))
 		if cat == "monster":
@@ -2658,6 +3381,10 @@ func _make_card_tile(card_id: int, copies: int) -> Control:
 		else:
 			sub_txt = "%s · ×%d" % [_t("f_trap"), copies]
 	var sl := Label.new()
+	if not show_copies:
+		sub_txt = sub_txt.replace(" · ×%d" % copies, "")
+		if sub_txt == "×%d" % copies:
+			sub_txt = ""
 	sl.text = sub_txt
 	sl.clip_text = true
 	sl.add_theme_font_size_override("font_size", 11)
@@ -2673,6 +3400,15 @@ func _start_matchmaking() -> void:
 	if not Paths.has_game(_selected_game):
 		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
 		return
+	# Joey online: random matchmaking asks for the password first. Wrong/empty/cancel: not queued.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_start_matchmaking()
+		else:
+			_set_hub_status(message, Color(1.0, 0.52, 0.45)))
+
+
+func _do_start_matchmaking() -> void:
 	_stop_active_room_wait()
 	if not Online.start_matchmaking(_selected_game, Online.effective_pool()):
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
@@ -2697,6 +3433,7 @@ func _cancel_matchmaking() -> void:
 	Online.cancel_matchmaking()
 	if is_instance_valid(_matchmaking_timer_lbl):
 		_matchmaking_timer_lbl.text = "00:00"
+		_matchmaking_timer_lbl.show()
 	if is_instance_valid(_matchmaking_btn):
 		_matchmaking_btn.disabled = false
 	if is_instance_valid(_matchmaking_cancel_btn):
@@ -2724,7 +3461,11 @@ func _on_matchmaking_found(game_id: String, room_code: String, is_host: bool, op
 		_matchmaking_btn.disabled = false
 	if is_instance_valid(_matchmaking_cancel_btn):
 		_matchmaking_cancel_btn.hide()
-	var mg: String = game_id if game_id in Game.GAMES else _selected_game
+	var mg: String = game_id if game_id in ONLINE_GAMES else _selected_game
+	# El aviso sonoro va aqui, en el momento en que el relay dice que hay rival, y antes de pedir
+	# la sala: suena desde el autoload de audio, asi que no depende de que panel este encima ni de
+	# que este panel siga en pantalla. Es el momento en que el jugador puede dejar el movil.
+	Audio.play_match_found(mg)
 	var found_msg: String = _t("mm_found") % [opp_name, opp_id]
 	if is_instance_valid(_matchmaking_status):
 		_matchmaking_status.text = found_msg
@@ -2757,23 +3498,31 @@ func _on_matchmaking_error_received(code: String) -> void:
 		_refresh_hub_header()
 		_refresh_pool_selector_ui()
 		_set_hub_status(_t("err_sandbox_only"), Color(1.0, 0.62, 0.40))
+	elif code == "account_required":
+		_set_hub_status(_t("err_account_required"), Color(1.0, 0.62, 0.40))
+	elif code == "account_banned":
+		_set_hub_status(_ban_text(), Color(1.0, 0.45, 0.40))
 	else:
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
 
 
+## Texto de cuenta suspendida con el numero de caso que mando el relay (si lo hay).
+func _ban_text() -> String:
+	var text: String = _t("err_account_banned")
+	if Online.last_gate_case != "":
+		text += "\n[%s]" % Online.last_gate_case
+	return text
+
+
 # --- Tab 5: Global World Chat & Private Friend DM Modal ---
 
-func _build_chat_view() -> void:
-	_global_chat_scroll = ScrollContainer.new()
-	_global_chat_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_global_chat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_hub_content.add_child(_global_chat_scroll)
-
+func _build_chat_into(body: VBoxContainer) -> void:
 	_global_chat_list = VBoxContainer.new()
 	_global_chat_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_global_chat_list.add_theme_constant_override("separation", 6)
-	_global_chat_scroll.add_child(_global_chat_list)
+	body.add_child(_global_chat_list)
 
+	# Keep the composer available while the activity and messages scroll together.
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
 	_hub_content.add_child(bar)
@@ -3005,7 +3754,7 @@ func _build_dm_panel() -> void:
 	bar.add_child(_dm_send_btn)
 
 
-func _open_dm_modal(pid: String, pname: String, is_on: bool) -> void:
+func _open_dm_modal(pid: String, pname: String, is_on: bool, in_match := false) -> void:
 	_dm_friend_id = pid
 	_dm_friend_name = pname
 	_dm_friend_online = is_on
@@ -3013,8 +3762,13 @@ func _open_dm_modal(pid: String, pname: String, is_on: bool) -> void:
 	Online.mark_dm_read(pid)
 	_refresh_hub_header()
 	_dm_title_lbl.text = "%s %s" % ["●" if is_on else "○", _t("dm_title") % [pname, pid]]
+	if in_match:
+		_dm_title_lbl.text += "  ·  " + _t("in_match")
 	_dm_challenge_btn.visible = is_on
 	_dm_challenge_btn.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
+	_dm_challenge_btn.disabled = in_match
+	if in_match:
+		_dm_challenge_btn.text = _t("in_match")
 	for c in _dm_list.get_children():
 		c.queue_free()
 	var loading := Label.new()
@@ -3145,6 +3899,15 @@ func _start_challenge(target_id: String, target_name: String) -> void:
 	if not Paths.has_game(_selected_game):
 		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
 		return
+	# A challenge opens a room too, so it takes the same Joey password gate.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_start_challenge(target_id, target_name)
+		else:
+			_set_hub_status(message, Color(1.0, 0.52, 0.45)))
+
+
+func _do_start_challenge(target_id: String, target_name: String) -> void:
 	_stop_active_room_wait()
 	var err: int = Online.challenge_player(target_id, _selected_game)
 	if err != OK:
@@ -3184,7 +3947,11 @@ func _center_invite_panel() -> void:
 
 func _on_duel_invite_received(from_id: String, from_name: String, room_code: String, game_id: String, pool := "competitive") -> void:
 	Online.hide_global_invite_toast()
-	var g: String = game_id if game_id in Game.GAMES else "joey"
+	var g: String = game_id if game_id in ONLINE_GAMES else ""
+	if g == "":
+		# Joey (or any other non-online edition) is not offered online: refuse the invite rather than open it.
+		Online.decline_duel_invite(from_id, room_code)
+		return
 	var inv_pool: String = "sandbox" if pool == "sandbox" else "competitive"
 	var clean_name: String = from_name.strip_edges() if from_name.strip_edges() != "" else "Duelist"
 	_incoming_invite = {"from_id": from_id, "from_name": clean_name, "room_code": room_code, "game_id": g, "pool": inv_pool}
@@ -3199,8 +3966,11 @@ func _on_accept_invite() -> void:
 	var inv: Dictionary = _incoming_invite
 	_incoming_invite = {}
 	_invite_panel.hide()
-	var game_id: String = str(inv.get("game_id", "joey"))
+	var game_id: String = str(inv.get("game_id", "yugi"))
 	var inv_pool: String = str(inv.get("pool", "competitive"))
+	if game_id not in ONLINE_GAMES:
+		_set_hub_status(_t("need_game") % _game_name(game_id), Color(1.0, 0.52, 0.45))
+		return
 	if not Paths.has_game(game_id):
 		if _mode == "hub":
 			_set_hub_status(_t("need_game") % _game_name(game_id), Color(1.0, 0.52, 0.45))
@@ -3213,7 +3983,18 @@ func _on_accept_invite() -> void:
 	if not Online.all_cards_unlocked and inv_pool in ["competitive", "sandbox"]:
 		Online.set_online_pool(inv_pool)
 	open_hub("duel", game_id)
-	if Online.accept_duel_invite(code, game_id, inv_pool) != OK:
+	# Accepting an invite enters a room, so Joey asks for the password here. Refused: tell the inviter no.
+	# The challenger's id rides along so a friend's challenge stays a friendly duel (no points).
+	OnlineRoomGate.ask(self, game_id, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_accept_invite(code, game_id, inv_pool, str(inv.get("from_id", "")))
+		else:
+			Online.decline_duel_invite(str(inv.get("from_id", "")), code)
+			_set_hub_status(message, Color(1.0, 0.52, 0.45)), true)
+
+
+func _do_accept_invite(code: String, game_id: String, inv_pool: String, from_id := "") -> void:
+	if Online.accept_duel_invite(code, game_id, inv_pool, from_id) != OK:
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
 		return
 	_duel_joining = true
@@ -3253,10 +4034,18 @@ func _on_invite_error_received(code: String, _target_id: String) -> void:
 		_challenge_banner.hide()
 	_refresh_hub_header()
 	_refresh_pool_selector_ui()
-	if code == "target_sandbox_only":
+	if code == "target_in_match":
+		_set_hub_status(_t("err_target_in_match"), Color(1.0, 0.65, 0.40))
+	elif code == "target_sandbox_only":
 		_set_hub_status(_t("err_target_sandbox_only"), Color(1.0, 0.65, 0.40))
 	elif code == "unlocked_account_sandbox_only":
 		_set_hub_status(_t("err_sandbox_only"), Color(1.0, 0.65, 0.40))
+	elif code == "account_required":
+		_set_hub_status(_t("err_account_required"), Color(1.0, 0.65, 0.40))
+	elif code == "target_account_required":
+		_set_hub_status(_t("err_target_account_required"), Color(1.0, 0.65, 0.40))
+	elif code == "account_banned":
+		_set_hub_status(_ban_text(), Color(1.0, 0.45, 0.40))
 	else:
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
 
@@ -3305,6 +4094,11 @@ func _lan_error_text(code: String) -> String:
 			if Lan.status_detail == "sandbox":
 				return _t("err_pool_mismatch_sandbox")
 			return _t("err_pool_mismatch_comp")
+		"account_required": return _t("err_account_required")
+		"account_banned":
+			if Lan.status_detail != "":
+				return _t("err_account_banned") + "\n[%s]" % Lan.status_detail
+			return _t("err_account_banned")
 		"expired": return _t("room_expired")
 		"version_mismatch": return _t("err_version")
 		"timeout": return _t("room_timeout")
@@ -3339,6 +4133,7 @@ func _process(delta: float) -> void:
 		_matchmaking_elapsed += delta
 		var secs: int = int(_matchmaking_elapsed)
 		if is_instance_valid(_matchmaking_timer_lbl):
+			_matchmaking_timer_lbl.show()
 			_matchmaking_timer_lbl.text = "%02d:%02d" % [secs / 60, secs % 60]
 	if _waiting_challenge:
 		if Lan.room_code != "" and _challenge_banner.visible:
@@ -3374,3 +4169,725 @@ func _input(event: InputEvent) -> void:
 			_close_dm_modal()
 		else:
 			close_all()
+
+# --- Full-screen hub shell: mode strip, seven tabs, live list, settings ---
+
+const HUB_TABS := ["profile", "chat", "friends", "ranked", "players", "duel", "live", "settings"]
+
+var _tab_btns := {}
+## Tab ink: the active label is the brightest thing on the row and the rest stay legible. Measured
+## against the tab fill (0.157, 0.169, 0.247) these are 12.9:1 and 7.2:1, both clear of the 4.5:1 floor.
+const TAB_INK_ON := Color(1.0, 0.97, 0.82)
+const TAB_INK_OFF := Color(0.72, 0.74, 0.70)
+var _tab_box_on: StyleBox = null
+var _tab_box_off: StyleBox = null
+var _tabs_box: VBoxContainer = null
+var _tabs_two_rows := false
+var _live_list: VBoxContainer
+var _live_note: Label
+var _live_asked_at := 0
+var _live_got_reply := false
+## The screen the watch button opens. It is the same viewer that can be launched by hand
+## (`godot --path game res://scenes/duel/spectate_view.tscn -- --url= --code=`), so a live match looks
+## the same whether it was reached from the hub or from a terminal.
+const SPECTATE_VIEW_SCENE := "res://scenes/duel/spectate_view.tscn"
+## The viewer that is on screen right now, if any. One at a time: a second press while a board is open
+## would stack a second socket on the same room.
+var _spectator_view: Control = null
+
+
+func _tab_label(tab: String) -> String:
+	# His names, not build-135's: "النشاط العام" and "الممارسة الأولية" are the words on his
+	# screen today. Seven tabs in one 800 px row leave about 110 px each, so the row runs at
+	# font 13 and keeps the full words instead of shortening them.
+	if Assets.lang == "a":
+		match tab:
+			"profile": return "ملف شخصي"
+			"chat": return "الشات العام"
+			"friends": return "الأصدقاء"
+			"ranked": return "التصنيف"
+			"players": return "اللاعبين"
+			"duel": return "المبارزة"
+			"live": return "بث مباشر"
+			"settings": return "الإعدادات"
+	match tab:
+		"profile": return _t("tab_profile")
+		"chat": return _t("tab_activity")
+		"friends": return _t("tab_friends")
+		"ranked": return RankedTab.tab_label()
+		"players": return _t("tab_players")
+		"duel": return _t("tab_duel")
+		"live": return _t("tab_live")
+		"settings": return _t("tab_settings")
+	return tab
+
+
+func _make_tab_btn(tab: String, font_px := 22) -> Button:
+	var b := Button.new()
+	b.text = _tab_label(tab)
+	b.clip_text = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 46)
+	b.add_theme_font_size_override("font_size", font_px)
+	b.pressed.connect(func() -> void:
+		if _hub_tab != tab:
+			_switch_tab(tab))
+	_tab_btns[tab] = b
+	return b
+
+
+## How many rows of tabs the canvas can afford, and how big the labels can be.
+##
+## Eight Arabic names in one row on the phone's 800 px canvas leave about 95 px each, which caps the
+## label at font 15 (10 px on the glass, measured) and that is not readable. Two rows leave about
+## 190 px each and carry font 22 (15 px on the glass) with the longest name using 62% of its button.
+## A short canvas cannot afford two rows: on the 800x600 desktop canvas the block would take 16% of
+## the height instead of 7%, and the draw scale there is 1.5, so font 13 is already 19.5 px on the
+## glass and needs no help. Hence one row at font 13 when the canvas is not tall, two at font 22
+## when it is, split at 1.2:1. The rows read right to left, so the first tab sits at the right edge.
+func _layout_tab_rows() -> void:
+	if not is_instance_valid(_tabs_box):
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var two_rows: bool = vp.y >= vp.x * 1.2 and HUB_TABS.size() > 4
+	if two_rows == _tabs_two_rows and _tab_btns.size() == HUB_TABS.size():
+		return
+	_tabs_two_rows = two_rows
+	for c: Node in _tabs_box.get_children():
+		_tabs_box.remove_child(c)
+		c.queue_free()
+	_tab_btns.clear()
+	var font: int = 22 if two_rows else 13
+	var per_row: int = int(ceil(float(HUB_TABS.size()) / (2.0 if two_rows else 1.0)))
+	var row: HBoxContainer = null
+	for i in HUB_TABS.size():
+		if row == null or i % per_row == 0:
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 3)
+			row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+			_tabs_box.add_child(row)
+		row.add_child(_make_tab_btn(HUB_TABS[i], font))
+	# One box for the tab block, reused by every state of every tab. The theme's button box eats about
+	# 32 px of inner padding per tab, which at eight tabs on an 800 px canvas is the difference
+	# between a label that fits and one that does not, so the row keeps 4 px of side padding instead.
+	var plain: StyleBox = null
+	for t: String in _tab_btns.keys():
+		var tb0: Button = _tab_btns[t]
+		for st0: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var sb0: StyleBox = tb0.get_theme_stylebox(st0)
+			if sb0 == null:
+				continue
+			var dup0: StyleBox = sb0.duplicate()
+			if dup0 is StyleBoxFlat:
+				var fl0: StyleBoxFlat = dup0
+				fl0.content_margin_left = 4
+				fl0.content_margin_right = 4
+				if st0 == "normal":
+					plain = dup0
+			tb0.add_theme_stylebox_override(st0, dup0)
+	_tab_box_off = plain
+	if _tab_box_off is StyleBoxFlat:
+		var on_box: StyleBoxFlat = (_tab_box_off as StyleBoxFlat).duplicate()
+		on_box.bg_color = Color(0.17, 0.21, 0.31, 1.0)
+		on_box.border_color = DialogTheme.GOLD
+		on_box.set_border_width_all(2)
+		_tab_box_on = on_box
+	if _hub_tab != "":
+		_refresh_hub_header()
+
+
+## One readable font scale for the whole hub: the phone canvas is 800 wide scaled to
+## 540 px, so a 12 px label lands at 8 px on his screen. Everything inside the content
+## box goes up once, here, instead of in forty literals.
+func _ui_scale(node: Node, factor: float) -> void:
+	for c: Node in node.get_children():
+		if c is Control:
+			var ctl := c as Control
+			var fs: int = ctl.get_theme_font_size("font_size")
+			if fs > 0:
+				ctl.add_theme_font_size_override("font_size", int(round(float(fs) * factor)))
+		if c.get_child_count() > 0:
+			_ui_scale(c, factor)
+
+
+func _section_head(title: String, sub: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	var t := Label.new()
+	t.text = title
+	t.add_theme_font_override("font", Assets.ui_font(700))
+	t.add_theme_font_size_override("font_size", 19)
+	t.add_theme_color_override("font_color", DialogTheme.GOLD)
+	v.add_child(t)
+	if sub != "":
+		var s := Label.new()
+		s.text = sub
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s.add_theme_font_size_override("font_size", 13)
+		s.add_theme_color_override("font_color", Color(0.80, 0.82, 0.78))
+		v.add_child(s)
+	return v
+
+
+func _build_activity_view() -> void:
+	_global_chat_scroll = _add_page_scroll()
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	_global_chat_scroll.add_child(body)
+
+	var feed := PanelContainer.new()
+	feed.add_theme_stylebox_override("panel", _make_box(Color(0.055, 0.075, 0.17, 0.96), Color(DialogTheme.CYAN, 0.35), 10, 1, 10))
+	body.add_child(feed)
+	var fv := VBoxContainer.new()
+	fv.add_theme_constant_override("separation", 6)
+	feed.add_child(fv)
+	fv.add_child(_section_head(_t("activity_title"), _t("activity_sub")))
+	fv.add_child(_empty_line("chat_empty"))
+	_build_chat_into(body)
+
+
+func _feed_row(r: Variant) -> Control:
+	var d: Dictionary = r
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.05, 0.06, 0.13, 0.92), Color(0.18, 0.26, 0.40, 0.9), 6, 1, 6))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	var txt := Label.new()
+	txt.text = "%s — %s" % [str(d.get("who", "")), str(d.get("what", ""))]
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt.add_theme_font_size_override("font_size", 14)
+	txt.add_theme_color_override("font_color", Color(0.90, 0.90, 0.84))
+	row.add_child(txt)
+	var when := Label.new()
+	when.text = str(d.get("when", ""))
+	when.add_theme_font_size_override("font_size", 12)
+	when.add_theme_color_override("font_color", Color(0.66, 0.72, 0.76))
+	row.add_child(when)
+	return box
+
+
+# --- Tab: live matches (stub until the spectator relay lands) ------------
+
+
+## Live matches come from the relay: the presence socket answers {"type":"watch_list"} with one entry per
+## match both players allow watching (code, game, pool, host, guest, watchers, startedAt in ms). There is
+## no invented row anywhere in this section - if the socket is down the list says so.
+func _append_live_section(body: VBoxContainer) -> void:
+	body.add_child(_section_head(_t("live_title"), _t("live_sub")))
+	_live_list = VBoxContainer.new()
+	_live_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_live_list.add_theme_constant_override("separation", 8)
+	body.add_child(_live_list)
+	_live_note = Label.new()
+	_live_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_live_note.add_theme_font_size_override("font_size", 13)
+	_live_note.add_theme_color_override("font_color", Color(0.75, 0.78, 0.74))
+	body.add_child(_live_note)
+	_refresh_live_list()
+
+
+func _refresh_live_list() -> void:
+	if not is_instance_valid(_live_list):
+		return
+	_clear_children(_live_list)
+	_live_asked_at = Time.get_ticks_msec()
+	_live_got_reply = false
+	if not Online.request_watch_list():
+		_set_live_note(_t("live_offline"))
+
+
+func _on_watch_list(matches: Array) -> void:
+	if _hub_tab != "live" or not is_instance_valid(_live_list):
+		return
+	_live_got_reply = true
+	_clear_children(_live_list)
+	if matches.is_empty():
+		_set_live_note(_t("live_empty"))
+		return
+	_set_live_note("")
+	for m: Variant in matches:
+		if m is Dictionary:
+			_live_list.add_child(_live_row(m))
+
+
+func _set_live_note(text: String) -> void:
+	if is_instance_valid(_live_note):
+		_live_note.text = text
+
+
+func _clear_children(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
+
+
+func _live_row(m: Variant) -> Control:
+	var d: Dictionary = m
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.09, 0.19, 0.96), Color(DialogTheme.CYAN, 0.35), 8, 1, 8))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 2)
+	row.add_child(v)
+	var names := Label.new()
+	names.text = "%s  ×  %s" % [str(d.get("host", "")), str(d.get("guest", ""))]
+	names.add_theme_font_override("font", Assets.ui_font(600))
+	names.add_theme_font_size_override("font_size", 16)
+	names.add_theme_color_override("font_color", Color(0.95, 0.90, 0.72))
+	v.add_child(names)
+	var meta := Label.new()
+	# The pool is a wire word ("competitive" / "sandbox"). Printing it raw put an English word inside
+	# an otherwise Arabic line; Online.pool_label is the same translation the rest of the hub uses.
+	meta.text = "%s · %s · %s" % [_game_name(str(d.get("game", ""))), Online.pool_label(str(d.get("pool", ""))), _format_match_time(int(d.get("startedAt", 0)) / 1000)]
+	meta.add_theme_font_size_override("font_size", 12)
+	meta.add_theme_color_override("font_color", Color(0.72, 0.78, 0.80))
+	v.add_child(meta)
+	var wl := Label.new()
+	wl.text = _t("live_watchers") % int(d.get("watchers", 0))
+	wl.add_theme_font_size_override("font_size", 13)
+	wl.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
+	row.add_child(wl)
+	var b := Button.new()
+	b.text = _t("live_watch")
+	b.custom_minimum_size = Vector2(112, 40)
+	b.add_theme_font_size_override("font_size", 14)
+	# The code is the relay's own, taken from the row and not rebuilt here: pressing the button
+	# attaches this client to that room as an observer and shows the board.
+	b.pressed.connect(_on_watch_pressed.bind(str(d.get("code", ""))))
+	row.add_child(b)
+	return box
+
+
+## Watching a match is the relay's own spectator path, not a second list: the code comes from the
+## watch_list row, the url is the relay this client already talks to, and the screen that follows is the
+## viewer in scenes/duel/spectate_view.gd. Until now the button was disabled with no handler, so the row
+## promised "watch" and nothing could happen.
+func _on_watch_pressed(code: String) -> void:
+	var clean: String = code.strip_edges()
+	if clean == "":
+		_set_hub_status(_t("live_offline"))
+		return
+	if is_instance_valid(_spectator_view):
+		# One board at a time. A second press would open a second socket on the same room and leave the
+		# first one attached with nobody looking at it.
+		return
+	var url: String = Lan.normalize_relay_url(Online.server_url)
+	if url == "":
+		_set_hub_status(_t("live_offline"))
+		return
+	var view: Control = load(SPECTATE_VIEW_SCENE).instantiate()
+	# Called before the node enters the tree, so _ready() builds the client with the room already set
+	# instead of reading a command line that is not there.
+	view.call("open_match", url, clean, Online.display_name)
+	view.connect("exit_requested", _close_spectator_view)
+	_spectator_view = view
+	add_child(view)
+	# The viewer draws in this layer, so the hub has to get out of the way rather than sit underneath it.
+	_hub_panel.hide()
+	_backdrop.hide()
+
+
+## Back from the board. The hub was hidden, not rebuilt, so it comes back on the tab it was left on. The
+## viewer is freed, which closes its socket: a spectator that keeps its seat after leaving the screen
+## keeps the host's emitter running for nobody.
+func _close_spectator_view() -> void:
+	if is_instance_valid(_spectator_view):
+		_spectator_view.queue_free()
+	_spectator_view = null
+	_backdrop.show()
+	_hub_panel.show()
+	_refresh_live_list()
+
+
+# --- Tab: settings, two permissions -------------------------------------
+
+func _privacy_path() -> String:
+	var dir: String = Paths.storage_dir
+	if dir == "":
+		return "user://online_privacy.cfg"
+	return dir.path_join("online_privacy.cfg")
+
+
+## "allow_watch" is not a hub-private preference: the host enforces it when it emits a room
+## (autoload/lan.gd:673) and sends it to the relay with every room (lan.gd:990), so this switch has to
+## read the value the game actually enforces. It used to read the local file below, which nothing in
+## the tree reads: a player turned watching off and lan.gd kept admitting spectators.
+## "allow_copy" does have a real source on this line - the relay holds it per account and withholds the
+## collection from other players when it is off - so it keeps the local file and the push.
+func _privacy_get(key: String) -> bool:
+	if key == "allow_watch":
+		return LauncherSettings.allow_watch
+	# Copying another player's deck starts OPEN (his ruling, 18:20). The switch stays, so a player
+	# who wants it closed still can. The relay's column default moved with it (db.js), and the
+	# migration that closed every account is reversed there in the same change.
+	var def := true
+	var cf := ConfigFile.new()
+	if cf.load(_privacy_path()) != OK:
+		return def
+	return bool(cf.get_value("privacy", key, def))
+
+
+func _privacy_set(key: String, value: bool) -> void:
+	if key == "allow_watch":
+		LauncherSettings.set_allow_watch(value)
+		_set_hub_status("%s: %s" % [_t("set_watch"), _t("set_on") if value else _t("set_off")])
+		return
+	var cf := ConfigFile.new()
+	cf.load(_privacy_path())
+	cf.set_value("privacy", key, value)
+	var err: int = cf.save(_privacy_path())
+	if err != OK:
+		_set_hub_status("save failed: %d" % err, Color(1.0, 0.6, 0.5))
+		return
+	_set_hub_status("%s: %s" % [_t("set_copy"), _t("set_on") if value else _t("set_off")])
+
+
+## La cuenta manda cuando ya hay sesion: si el interruptor se apago en otro telefono, esta pantalla
+## no puede ensenar "encendido". Se escribe en el archivo local sin empujarlo de vuelta al relevo.
+func _adopt_account_privacy() -> void:
+	if not is_instance_valid(Online) or Online.profile.is_empty():
+		return
+	if not Online.profile.has("allowCopy"):
+		return
+	var allow: bool = bool(Online.profile.get("allowCopy", true))
+	if _privacy_get("allow_copy") != allow:
+		var cf := ConfigFile.new()
+		cf.load(_privacy_path())
+		cf.set_value("privacy", "allow_copy", allow)
+		cf.save(_privacy_path())
+
+
+## El interruptor se empuja al relevo al cambiarlo. Si falla, la casilla no puede quedarse diciendo
+## "apagado" mientras el servidor sigue sirviendo la coleccion.
+func _push_allow_copy(on: bool) -> void:
+	if not is_instance_valid(Online) or not Online.is_logged_in():
+		return
+	var res: Dictionary = await Online.set_allow_copy(on)
+	if not bool(res.get("ok", false)):
+		_set_hub_status("copy switch not saved: %s" % str(res.get("error", "error")), Color(1.0, 0.6, 0.5))
+
+
+func _build_settings_view() -> void:
+	_adopt_account_privacy()
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hub_content.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 10)
+	scroll.add_child(body)
+	body.add_child(_section_head(_t("settings_title"), _t("settings_sub")))
+	body.add_child(_switch_row("allow_watch", _t("set_watch"), _t("set_watch_desc")))
+	body.add_child(_switch_row("allow_copy", _t("set_copy"), _t("set_copy_desc")))
+
+
+func _switch_row(key: String, title: String, desc: String) -> Control:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.09, 0.19, 0.96), Color(DialogTheme.CYAN, 0.35), 8, 1, 10))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 2)
+	row.add_child(v)
+	var t := Label.new()
+	t.text = title
+	t.add_theme_font_override("font", Assets.ui_font(700))
+	t.add_theme_font_size_override("font_size", 16)
+	t.add_theme_color_override("font_color", Color(0.95, 0.90, 0.72))
+	v.add_child(t)
+	var d := Label.new()
+	d.text = desc
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.add_theme_font_size_override("font_size", 12)
+	d.add_theme_color_override("font_color", Color(0.76, 0.80, 0.78))
+	v.add_child(d)
+	# One control, and the word on it is the state. No knob that can be read the other way.
+	var state := Button.new()
+	state.custom_minimum_size = Vector2(104, 46)
+	state.add_theme_font_override("font", Assets.ui_font(700))
+	state.add_theme_font_size_override("font_size", 17)
+	_style_switch_btn(state, _privacy_get(key))
+	state.pressed.connect(func() -> void:
+		var on: bool = not _privacy_get(key)
+		_privacy_set(key, on)
+		if key == "allow_copy":
+			_push_allow_copy(on)
+		_style_switch_btn(state, on))
+	row.add_child(state)
+	return box
+
+
+func _style_switch_btn(btn: Button, on: bool) -> void:
+	var fill: Color = Color(0.42, 0.88, 0.52) if on else Color(0.98, 0.58, 0.30)
+	var ink: Color = Color(0.05, 0.12, 0.07) if on else Color(0.14, 0.07, 0.02)
+	btn.text = _t("set_on") if on else _t("set_off")
+	btn.add_theme_color_override("font_color", ink)
+	btn.add_theme_color_override("font_hover_color", ink)
+	btn.add_theme_color_override("font_pressed_color", ink)
+	btn.add_theme_stylebox_override("normal", _make_box(fill, fill, 9, 0, 8))
+	btn.add_theme_stylebox_override("hover", _make_box(fill.lightened(0.12), fill.lightened(0.12), 9, 0, 8))
+	btn.add_theme_stylebox_override("pressed", _make_box(fill.darkened(0.12), fill.darkened(0.12), 9, 0, 8))
+
+
+# --- Profile: record, online deck, copy gate -----------------------------
+
+## One finished match. The name and the picture both open the opponent's profile. The picture is the
+## opponent's own avatar when it can be fetched, and the neutral silhouette until then: an empty ring
+## is the one thing this row may not show, because it reads as a broken image rather than as "no
+## picture", and a player with no avatar is the common case, not the exception.
+func _match_row(row: Dictionary) -> Control:
+	var opp_id: String = str(row.get("opp", ""))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	var av := Button.new()
+	av.custom_minimum_size = Vector2(44, 44)
+	av.expand_icon = true
+	av.add_theme_stylebox_override("normal", _make_box(Color(0.13, 0.17, 0.28), Color(DialogTheme.CYAN, 0.35), 22, 1, 0))
+	av.add_theme_stylebox_override("hover", _make_box(Color(0.17, 0.22, 0.34), Color(DialogTheme.CYAN, 0.55), 22, 1, 0))
+	av.add_theme_stylebox_override("pressed", _make_box(Color(0.11, 0.14, 0.24), Color(DialogTheme.CYAN, 0.55), 22, 1, 0))
+	# Drawn before any fetch, so the row is never an empty ring: the fetch replaces it only when it
+	# really has a picture, and a failed fetch leaves the silhouette in place.
+	av.icon = NeutralAvatar.texture()
+	av.pressed.connect(func() -> void: _open_profile_by_id(opp_id))
+	line.add_child(av)
+	var name_btn := Button.new()
+	var shown: String = str(row.get("name", ""))
+	name_btn.text = shown if shown != "" else "#" + opp_id
+	name_btn.flat = true
+	name_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_btn.add_theme_font_size_override("font_size", 15)
+	name_btn.pressed.connect(func() -> void: _open_profile_by_id(opp_id))
+	line.add_child(name_btn)
+	var res_lbl := Label.new()
+	var outcome: int = int(row.get("result", 0))
+	res_lbl.text = _t("record_wins") if outcome == 1 else (_t("record_losses") if outcome == 2 else _t("record_draws"))
+	res_lbl.add_theme_font_size_override("font_size", 14)
+	res_lbl.add_theme_color_override("font_color",
+		Color(0.70, 0.95, 0.72) if outcome == 1 else (Color(0.98, 0.72, 0.62) if outcome == 2 else Color(0.88, 0.88, 0.72)))
+	line.add_child(res_lbl)
+	var when := Label.new()
+	when.text = _format_match_time(int(row.get("endedAt", 0)))
+	when.add_theme_font_size_override("font_size", 13)
+	when.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
+	line.add_child(when)
+	var cached: String = str(row.get("avatar", ""))
+	if cached != "":
+		_load_avatar(av, cached)
+	else:
+		_fetch_avatar(av, opp_id)
+	return line
+
+
+## The avatar comes from the opponent's own profile, asked for once per row. A failed fetch is not an
+## error the player sees: the circle stays empty and the row still works.
+func _fetch_avatar(btn: Button, opp_id: String) -> void:
+	var res: Dictionary = await Online.fetch_player_profile(opp_id)
+	if not bool(res.get("ok", false)):
+		return
+	var p_val: Variant = res.get("player", {})
+	if not (p_val is Dictionary):
+		return
+	var url: String = str((p_val as Dictionary).get("avatarUrl", ""))
+	if url == "":
+		return
+	_load_avatar(btn, url)
+
+
+func _load_avatar(btn: Button, url: String) -> void:
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.request_completed.connect(func(_result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		http.queue_free()
+		if code != 200 or body.is_empty() or not is_instance_valid(btn):
+			return
+		var img := Image.new()
+		var ok: bool = img.load_png_from_buffer(body) == OK
+		if not ok:
+			ok = img.load_jpg_from_buffer(body) == OK
+		if not ok:
+			return
+		btn.icon = ImageTexture.create_from_image(img))
+	http.request(url)
+
+
+## The copy lands as a named deck in the copier's own list, named after whose deck it is. The deck they
+## are playing is not touched: making this one their online deck is one tap in the editor, and it is
+## theirs to take, not ours to take for them.
+func _copy_peer_deck(owner_name: String, deck: Dictionary) -> void:
+	var dir: String = Paths.save_dir.path_join("decks")
+	var base: String = "%s %s" % [_t("copy_deck_name"), owner_name]
+	var name: String = base.strip_edges()
+	var n: int = 2
+	while FileAccess.file_exists(dir.path_join(name + ".ydc")):
+		name = "%s %d" % [base.strip_edges(), n]
+		n += 1
+	if not Ydc.save(dir.path_join(name + ".ydc"), deck, SaveData.deck_file_header(true)):
+		_set_hub_status(_t("copy_deck_failed"), Color(1.0, 0.6, 0.5))
+		return
+	var mine: Dictionary = SaveData.data.get_or_add("user_imported_decks", {})
+	mine[name] = true
+	SaveData.save()
+	_set_hub_status(_t("copy_deck_saved") % name, Color(0.65, 0.95, 0.65))
+
+
+func _format_match_time(ts: int) -> String:
+	if ts <= 0:
+		return ""
+	# get_datetime_dict_from_unix_time answers in UTC while the "today" comparison below is local, so
+	# a match played at 07:26 read 05:26. Both sides are local now.
+	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(ts + bias)
+	var now: Dictionary = Time.get_datetime_dict_from_system()
+	var hm: String = "%02d:%02d" % [int(d["hour"]), int(d["minute"])]
+	var same_year: bool = int(d["year"]) == int(now["year"])
+	if same_year and int(d["month"]) == int(now["month"]) and int(d["day"]) == int(now["day"]):
+		return hm
+	var y: Dictionary = Time.get_datetime_dict_from_unix_time(ts - 86400 + bias)
+	if same_year and int(y["month"]) == int(now["month"]) and int(y["day"]) == int(now["day"]):
+		match Assets.lang:
+			"a": return "أمس " + hm
+			"s": return "Ayer " + hm
+		return "Yesterday " + hm
+	return "%02d/%02d %s" % [int(d["day"]), int(d["month"]), hm]
+
+
+## Moves the parked device cards into the signed-in account, then redraws the tab. Same call the
+## launcher's profile panel makes; the count it returns is what the status line reports.
+func _on_move_device_cards() -> void:
+	if not is_instance_valid(Online) or not Online.is_logged_in():
+		return
+	var added: int = AccountSwitcher.merge_device_into_current()
+	if added <= 0:
+		_set_hub_status(_t("parked_none"))
+		return
+	# The deck follows the collection, on the rule the cloud merge already uses for an arriving deck:
+	# only into an EMPTY account deck, never over one, and never merged with one. If the account has a
+	# deck of its own it stays his, and the line says the collection moved and the deck did not.
+	var carried := false
+	if SaveData.online_deck_main_count() == 0:
+		var parked_deck: Dictionary = AccountSwitcher.device_online_deck()
+		var main_val: Variant = parked_deck.get("main", [])
+		if main_val is Array and (main_val as Array).size() > 0:
+			SaveData.set_online_deck(parked_deck)
+			carried = true
+	SaveData.save()
+	_device_cards_adopted = true
+	var moved_copies: int = AccountSwitcher.last_adopt_copies
+	_set_hub_status((_t("parked_moved_deck") if carried else _t("parked_moved")) % moved_copies)
+	Online.sync_collection_now()
+	_switch_tab("profile")
+
+
+func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> void:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.055, 0.075, 0.17, 0.96), Color(DialogTheme.GOLD, 0.45), 10, 1, 10))
+	parent.add_child(box)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	box.add_child(v)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	v.add_child(head)
+	var t := Label.new()
+	# A window onto the record, labelled as one: the counters above count every stored match, so a list
+	# that silently stops at five would read as the whole record.
+	var log_count: int = 0
+	if is_self and is_instance_valid(Online):
+		log_count = Online.match_log().size()
+	t.text = _t("record_title")
+	if log_count > 5:
+		t.text = "%s · %s" % [_t("record_title"), _t("record_latest_n") % [5, log_count]]
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.add_theme_font_override("font", Assets.ui_font(700))
+	t.add_theme_font_size_override("font_size", 17)
+	t.add_theme_color_override("font_color", DialogTheme.GOLD)
+	head.add_child(t)
+	var st_val: Variant = p.get("stats", {})
+	var st: Dictionary = st_val if st_val is Dictionary else {}
+	var chips := Label.new()
+	chips.text = "%s %d  ·  %s %d" % [_t("record_wins"), int(st.get("wins", 0)), _t("record_losses"), int(st.get("losses", 0))]
+	chips.add_theme_font_size_override("font_size", 14)
+	chips.add_theme_color_override("font_color", Color(0.80, 0.95, 0.80))
+	head.add_child(chips)
+
+	if is_self:
+		var deck_row := HBoxContainer.new()
+		deck_row.add_theme_constant_override("separation", 10)
+		v.add_child(deck_row)
+		var dl := Label.new()
+		# The same line the duel tab prints: one string, one population (the main deck), one place to
+		# change. The \u2066..\u2069 around the range live in that string: they are LRI/PDI, and without
+		# them an RTL line prints the range backwards (80..40). Do not remove.
+		dl.text = _t("online_deck_info") % [_online_deck_card_count(), SaveData.online_deck_range_text()]
+		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dl.add_theme_font_size_override("font_size", 15)
+		dl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.84))
+		deck_row.add_child(dl)
+		var eb := Button.new()
+		eb.text = _t("edit_deck")
+		eb.custom_minimum_size = Vector2(160, 42)
+		eb.add_theme_font_size_override("font_size", 14)
+		eb.pressed.connect(func() -> void:
+			var g: String = _selected_game
+			close_all()
+			open_online_deck_editor_requested.emit(g))
+		deck_row.add_child(eb)
+
+	# A first sign-in parks the device save instead of merging it (core/account_switcher.gd), so the
+	# cards a player had before signing in are off this screen. They are not gone, and this row is
+	# where he learns that and moves them across. The move is AccountSwitcher.merge_device_into_current,
+	# the same call the launcher's profile panel uses: one implementation, two doors.
+	# The row is absent when the device holds nothing, so a player with no parked profile never sees it.
+	if is_self and is_instance_valid(Online) and Online.is_logged_in() and not _device_cards_adopted:
+		var parked: int = AccountSwitcher.device_card_count()
+		if parked > 0:
+			var parked_row := HBoxContainer.new()
+			parked_row.add_theme_constant_override("separation", 10)
+			v.add_child(parked_row)
+			var parked_lbl := Label.new()
+			parked_lbl.text = _t("parked_cards") % parked
+			parked_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			parked_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			parked_lbl.add_theme_font_size_override("font_size", 13)
+			parked_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.64))
+			parked_row.add_child(parked_lbl)
+			var move_btn := Button.new()
+			move_btn.text = _t("parked_move")
+			move_btn.custom_minimum_size = Vector2(0, 40)
+			move_btn.focus_mode = Control.FOCUS_NONE
+			move_btn.add_theme_font_override("font", Assets.ui_font(700))
+			move_btn.add_theme_font_size_override("font_size", 13)
+			move_btn.pressed.connect(_on_move_device_cards)
+			parked_row.add_child(move_btn)
+
+	# The log is written by the result screen from the opponent the relay named. No rows means no
+	# matches have been played on this account yet, and the line says exactly that.
+	# The log is the owner's own matches. Another player's profile has no log to show, and showing his
+	# under their name would attribute his matches to them.
+	var rows: Array = Online.match_log() if (is_self and is_instance_valid(Online)) else []
+	# Another player's log never arrives here, so "nothing recorded yet" is only true on the owner's
+	# own profile: on a peer's it printed under a header that read 12 wins, 7 losses.
+	if rows.is_empty() and is_self:
+		var empty := Label.new()
+		empty.text = _t("record_empty")
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.add_theme_font_size_override("font_size", 13)
+		empty.add_theme_color_override("font_color", Color(0.74, 0.78, 0.74))
+		v.add_child(empty)
+	else:
+		for row_val: Variant in rows.slice(0, 5):
+			if row_val is Dictionary:
+				v.add_child(_match_row(row_val as Dictionary))
+

@@ -1,0 +1,133 @@
+{
+ "note": "Known reds: open gaps that a cell measures and nothing implements yet. Each cell here is RED on the landed tree and sits here instead of in a default fixture, so a default run can say zero. A red that everyone learns to skip turns open gaps into background noise and hides the fourth red that is a real regression. An entry leaves by moving back into the fixture it came from, when the code that satisfies it lands. Every entry carries its card id, the gap it measures, the tree it was measured on, and where it goes when it closes.",
+ "scenarios": [
+  {
+   "name": "3273 Solid Soldier clause 2: Dark Hole 335 sends it from the Monster Zone to the GY by a Spell effect, then it may target 1 HERO in the GY and Special Summon it in Defense Position",
+   "note": "Clause 2 of the printed text: sent from the Monster Zone to the GY by a Spell effect. Avian 2555 sits in the GY as the target. No site for 3273 outside its Normal Summon arm (custom_effects_monsters_2.gd:2649).",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 335,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 300
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.atkpos.0": false,
+    "p0.grave.has:3273": true
+   },
+   "known_red": {
+    "card": "3273",
+    "gap": "no implementation site on the landed tree: the cell measures the open gap, it is not a regression",
+    "measured": "RED on release/1.4.1 at 1d593d17",
+    "where_it_leaves": "moves back into drain_hero8_clause2.json when the code that satisfies it lands"
+   }
+  },
+  {
+   "name": "3271 Liquid Soldier clause 2: used as Fusion Material for a HERO monster (2560, 2 \"Elemental HERO\" with different Attributes) and sent to the GY, it draws 2 then discards 1",
+   "note": "Clause 2 of the printed text. 3271 has one dispatch site, the Normal Summon arm at custom_effects_monsters_2.gd:2656, and no Fusion-Material hook. Bubbleman 2556 and Burstinatrix 2557 are the two deck_top cards, so a draw of 2 is visible as the deck no longer holding them, whatever the discard picks.",
+   "hand": [
+    [
+     1003,
+     3271,
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2556,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2560
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 2560,
+    "p0.deck.has:2556": false,
+    "p0.deck.has:2557": false
+   },
+   "known_red": {
+    "card": "3271",
+    "gap": "no implementation site on the landed tree: the cell measures the open gap, it is not a regression",
+    "measured": "RED on release/1.4.1 at 1d593d17",
+    "where_it_leaves": "moves back into drain_hero8_clause2.json when the code that satisfies it lands"
+   }
+  }
+ ]
+}

@@ -1,0 +1,188 @@
+{
+"scenarios": [
+{
+"name": "3015 Ojama Trio: 3 tokens (ATK 0 / DEF 1000, Defense, cannot be Tributed); effect destruction of one costs its controller 300",
+"field": [
+[
+{
+"card": 3015,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"answers": [1],
+"kind": "native_destroy",
+"card": 3015,
+"loc": "st",
+"p": 1,
+"z": 0,
+"custom_destroy": true,
+"pre_resolve": {
+"p": 0,
+"card": 3015,
+"loc": "st",
+"z": 5,
+"expect_can": true,
+"expect": {
+"p1.atkpos.0": false,
+"p1.atkpos.1": false,
+"p1.atkpos.2": false,
+"p1.freezone": 3,
+"p0.freezone": 0,
+"p1.lp": 8000,
+"p1.def.0": 1000,
+"p1.atk.0": 0,
+"p1.level.0": 2,
+"p1.level.2": 2,
+"p1.field.0": 1924,
+"p1.zflag.0.cannot_tribute": true,
+"p1.zflag.1.ojama_token": true,
+"p1.zflag.2.cannot_tribute": true
+}
+}
+},
+"expect": {
+"p1.lp": 7700,
+"p1.freezone": 0
+}
+},
+{
+"name": "3015 Ojama Trio: a Token destroyed by a native effect (f54e250 path) costs 300 exactly once",
+"field": [
+[
+{
+"card": 3015,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"answers": [1],
+"kind": "native_destroy",
+"card": 3015,
+"loc": "st",
+"p": 1,
+"z": 0,
+"custom_destroy": false,
+"pre_resolve": {
+"p": 0,
+"card": 3015,
+"loc": "st",
+"z": 5,
+"expect_can": true,
+"expect": {
+"p1.atkpos.0": false,
+"p1.atkpos.1": false,
+"p1.atkpos.2": false,
+"p1.freezone": 3,
+"p0.freezone": 0,
+"p1.lp": 8000,
+"p1.def.0": 1000,
+"p1.atk.0": 0,
+"p1.level.0": 2,
+"p1.level.2": 2,
+"p1.field.0": 1924,
+"p1.zflag.0.cannot_tribute": true,
+"p1.zflag.1.ojama_token": true,
+"p1.zflag.2.cannot_tribute": true
+}
+}
+},
+"expect": {
+"p1.lp": 7700,
+"p1.freezone": 0
+}
+},
+{
+"name": "3015 Ojama Trio: a Token destroyed in battle (zone already empty when the engine's hook runs) costs 300 exactly once",
+"field": [
+[
+{
+"card": 3015,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"answers": [1],
+"kind": "native_destroy",
+"card": 3015,
+"loc": "st",
+"p": 1,
+"z": 0,
+"custom_destroy": false,
+"pre_resolve": {
+"p": 0,
+"card": 3015,
+"loc": "st",
+"z": 5,
+"expect_can": true,
+"expect": {
+"p1.atkpos.0": false,
+"p1.atkpos.1": false,
+"p1.atkpos.2": false,
+"p1.freezone": 3,
+"p0.freezone": 0,
+"p1.lp": 8000,
+"p1.def.0": 1000,
+"p1.atk.0": 0,
+"p1.level.0": 2,
+"p1.level.2": 2,
+"p1.field.0": 1924,
+"p1.zflag.0.cannot_tribute": true,
+"p1.zflag.1.ojama_token": true,
+"p1.zflag.2.cannot_tribute": true
+}
+},
+"then_on_destroyed": {
+"cid": 1924,
+"by_battle": true
+},
+"empty_only": true
+},
+"expect": {
+"p1.lp": 7700
+}
+},
+{
+"name": "3015 Ojama Trio control: a Token destroyed twice-over is not charged 600 (must fail)",
+"field": [
+[
+{
+"card": 3015,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"answers": [1],
+"kind": "native_destroy",
+"card": 3015,
+"loc": "st",
+"p": 1,
+"z": 0,
+"custom_destroy": true,
+"pre_resolve": {
+"p": 0,
+"card": 3015,
+"loc": "st",
+"z": 5,
+"expect_can": true
+}
+},
+"expect": {
+"p1.lp": 7400
+},
+"expect_fail": true
+}
+]
+}

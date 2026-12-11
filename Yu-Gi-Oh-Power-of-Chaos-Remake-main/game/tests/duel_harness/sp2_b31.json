@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "name": "1419 Mask of the Accursed FACE-UP (c:0) on own 40: auto_turn through real Standby phases -> 500 LP",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1419,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "tp": 0,
+    "turns": 2,
+    "frames": 1800,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p0.lp": 7500
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  },
+  {
+   "name": "1548 Ekibyo Drakmord FACE-UP (c:0) on own 40: auto_turn to a real end of turn -> destroyed, card back to hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1548,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "tp": 0,
+    "turns": 4,
+    "frames": 2400,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p0.grave.has:40": true,
+    "p0.hand.has:1548": true
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  }
+ ]
+}

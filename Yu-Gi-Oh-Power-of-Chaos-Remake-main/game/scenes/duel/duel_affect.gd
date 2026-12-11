@@ -158,12 +158,17 @@ func _composed(icon: int) -> Texture2D:
 	if not Assets.exists(path) or not Assets.exists(loop_path):
 		return null
 	var loop_tex := Assets.texture(loop_path)
+	if loop_tex == null:
+		return null
 	var loop_h := int(loop_tex.get_height())
 	var offset := (_counter / 8) % loop_h
 	var key := "%d/%d" % [icon, offset]
 	if _cache.has(key):
 		return _cache[key]
-	var mask := Assets.texture(path).get_image()
+	var mask_tex := Assets.texture(path)
+	if mask_tex == null:
+		return null
+	var mask := mask_tex.get_image()
 	var loop := loop_tex.get_image()
 	mask.decompress()
 	loop.decompress()

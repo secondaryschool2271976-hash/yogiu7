@@ -1,0 +1,89 @@
+{
+ "scenarios": [
+  {
+   "name": "SUS44REKEY/swap_hero3_ss2_3273_3271.json/Solid Soldier 3273: Normal Summon -> Special Summon 1 L4-or-lower HERO from the hand (TWO candidates, player picks the second) [SWAP: card and both candidates on p1, act p1, expects still on p0 - must fail]",
+   "note": "Seat-swapped arm: this file keeps ONLY the two swap_hero3 arms. The four player-keyed copies that were here (Princess of Tsurugi, Inferno Fire Blast x2, Ojama Trio) asserted p0 where the board puts the fact on p1, and each duplicated an original that is green and correct - removed 2026-12-10 rather than repaired. These two were GREEN before the removal.",
+   "field": [
+    [],
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     2555,
+     2556
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3273,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1
+    ],
+    "declare_picks": [
+     1
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p1.field.1": 2556,
+    "p1.hand.has:2556": false,
+    "p1.hand.has:2555": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "SUS44REKEY/swap_hero3_ss2_3273_3271.json/Liquid Soldier 3271: Normal Summon -> Special Summon 1 L4-or-lower HERO from the GY (TWO candidates, player picks the second) [SWAP: card and both candidates on p1, act p1, expects still on p0 - must fail]",
+   "note": "Seat-swapped arm: this file keeps ONLY the two swap_hero3 arms. The four player-keyed copies that were here (Princess of Tsurugi, Inferno Fire Blast x2, Ojama Trio) asserted p0 where the board puts the fact on p1, and each duplicated an original that is green and correct - removed 2026-12-10 rather than repaired. These two were GREEN before the removal.",
+   "field": [
+    [],
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2555,
+     2556
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3271,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p1.field.1": 2556,
+    "p1.grave.has:2556": false,
+    "p1.grave.has:2555": true
+   },
+   "expect_guards": 0
+  }
+ ]
+}

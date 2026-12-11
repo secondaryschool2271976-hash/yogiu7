@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "3643 Destiny HERO - Dunker: sends a Destiny HERO card from the hand to the GY and burns the opponent for 500",
+   "note": "Clause: You can send 1 Destiny HERO card from your hand to the Graveyard; inflict 500 damage to your opponent. Route: a field ignition, so can_activate is asked for the face-up card in a Monster Zone with a Destiny HERO card in hand (3622 Malicious). Before the effect code 3643 is in no IDS list, so handles() is false and can_activate is never asked: this cell is RED before the change. The card prints no once-per-turn, so none is marked. settle is carried because the send and the burn happen inside the pick's callback, which is after the act's own after-snapshot without it. The only choice in the clause is WHICH Destiny HERO card to send, and the fixture's hand holds exactly one legal card (3622), so the pick is mandatory and single: ask_pick returns without opening a window, and the card sends it. No window exists here to declare an answer for. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 3643,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3643,
+    "loc": "field",
+    "settle": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7500,
+    "p0.grave.has:3622": true,
+    "p0.hand.has:3622": false
+   }
+  },
+  {
+   "name": "3643 Destiny HERO - Dunker ALREADY-WORKING: the only card in hand is not a Destiny HERO -> cannot activate",
+   "note": "Same face-up Dunker with Elemental HERO Avian (2555) in hand: right kind of card, wrong name, so the cost cannot be paid and nothing may move or burn. No window opens: can_activate is false and the act reads the claim against the refused board. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 3643,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3643,
+    "loc": "field"
+   },
+   "expect_can": false,
+   "expect": {
+    "p1.lp": 8000,
+    "p0.grave.has:2555": false,
+    "p0.hand.has:2555": true
+   }
+  }
+ ]
+}

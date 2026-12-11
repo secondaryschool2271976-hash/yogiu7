@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 3177 Ojama Yellow plain monster: attacks a 2400 ATK monster (real battle table), destroyed, 2400 damage",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3177,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3177,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": true,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "expect": {
+    "p0.lp": 5600,
+    "p1.lp": 8000,
+    "p0.grave.has:3177": true,
+    "p1.field.0": 81
+   }
+  },
+  {
+   "name": "JOEY 3178 Ojama Black plain monster: attacks a 2400 ATK monster (real battle table), destroyed, 2400 damage",
+   "hand": [
+    [
+     3178
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3178,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3178,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": true,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "expect": {
+    "p0.lp": 5600,
+    "p1.lp": 8000,
+    "p0.grave.has:3178": true,
+    "p1.field.0": 81
+   }
+  }
+ ]
+}

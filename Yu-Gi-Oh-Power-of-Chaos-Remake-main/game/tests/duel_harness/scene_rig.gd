@@ -1,0 +1,210 @@
+extends Node
+## Interactive real-scene rig. Starts the Test-screen duel (Game.open_card_effect_test) and executes
+## command lines appended to /tmp/rig/cmd. Mouse input is real X11 input through xdotool (xvfb), screenshots
+## are the rendered viewport. Usage: xvfb-run -a godot --path game res://tests/duel_harness/scene_rig.tscn -- --data=DIR --opts=FILE
+const CMD := "/tmp/rig/cmd"
+const OUT := "/tmp/rig/out.log"
+var _seen := 0
+var _frames := 0
+var _shots := 0
+var _mode_bad := false
+
+## Filename stamp so a screenshot can never be quoted without its verified mode: the loaded
+## game id plus the md5 of the image that mode's engine loads from this data pack.
+var _engine_id := ""  # the game the DUEL ENGINE actually loaded (not the id we asked for)
+
+func _mode_stamp() -> String:
+	var id := _engine_id if _engine_id != "" else Game.current_game
+	if id == "joey":
+		return "joey-native"  # joey_image.bin is not what the Joey engine loads; never stamp its md5
+	var img_path: String = Paths.data_dir.path_join("common/duel/%s_image.bin" % id)
+	var md5 := FileAccess.get_md5(img_path).substr(0, 8) if FileAccess.file_exists(img_path) else "noimg"
+	return "%s-%s" % [id, md5]
+
+func _arg(k: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % k):
+			return a.substr(k.length() + 3)
+	return ""
+
+func _say(s: String) -> void:
+	var f := FileAccess.open(OUT, FileAccess.READ_WRITE) if FileAccess.file_exists(OUT) else FileAccess.open(OUT, FileAccess.WRITE)
+	f.seek_end()
+	f.store_line(s)
+	f.close()
+	print("RIG ", s)
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute("/tmp/rig")
+	for p in [CMD, OUT]:
+		var f := FileAccess.open(p, FileAccess.WRITE); f.close()
+	await get_tree().create_timer(1.0).timeout
+	var opts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_arg("opts")))
+	if opts.has("lang"): Assets.set_language(str(opts["lang"]))
+	Game.open_card_effect_test(opts)
+	_say("started fps=%d win=%s" % [Engine.get_frames_per_second(), str(DisplayServer.window_get_size())])
+
+	# open_card_effect_test silently coerces an unknown or uninstalled game to "yugi"; say what we ACTUALLY got.
+	_say("game_loaded current_game=%s (requested %s)" % [Game.current_game, str(opts.get("game", "yugi"))])
+	if Game.mode_rejected:
+		_mode_bad = true
+		_say("!! GAME ID REJECTED by the engine: '%s' unknown or not installed" % str(opts.get("game", "yugi")))
+	# Game.current_game is assigned FROM the request, so comparing it proves nothing. Read the truth the
+	# duel engine reports: the image it actually loaded. Give the duel a few frames to exist.
+	var d = null
+	for _i in 6:
+		await get_tree().process_frame
+		d = _duel()
+		if d != null and "loaded_image_path" in d and str(d.loaded_image_path) != "":
+			break
+	if d != null and "loaded_image_path" in d and str(d.loaded_image_path) != "":
+		var lp: String = str(d.loaded_image_path)
+		_engine_id = lp.get_file().get_basename().replace("_image", "")
+		if _engine_id == "joey-native": _engine_id = "joey"
+		# Joey: the adapter loads yugi_image.bin for its memory view, so the image says nothing about the engine. Key on the
+		# engine identity (rules_game + native_version >= 1300). --break_identity=1 is the mutation: it skips this and
+		# falls back to the image name, so a Joey run must then exit 5.
+		var _ident := "image"
+		if _arg("break_identity") != "1" and "rules_game" in d and str(d.rules_game) == "joey" and int(d.native_version) >= 1300:
+			_engine_id = "joey"
+			_ident = "rules_game=joey native_version=%d" % int(d.native_version)
+		_say("engine_loaded id=%s via=%s path=%s" % [_engine_id, _ident, lp])
+		if _engine_id != str(opts.get("game", "yugi")):
+			_mode_bad = true
+			_say("!! MODE MISMATCH requested=%s engine_loaded=%s: any screenshot from this rig is NOT %s" % [str(opts.get("game", "yugi")), _engine_id, str(opts.get("game", "yugi"))])
+	else:
+		_say("!! NO ENGINE TRUTH: could not read duel.loaded_image_path; mode unverified")
+		_mode_bad = true
+	if _mode_bad:
+		_say("!! quitting 5")
+		get_tree().quit(5)
+		return
+
+func _scr() -> Node:
+	return Game._screen
+
+func _duel():
+	var s := _scr()
+	return s._duel if s != null and "_duel" in s else null
+
+func _pile(d, p: int, loc: int) -> Array:
+	var out := []
+	for i in CustomDuelOps.pile_count(d, p, loc):
+		out.append(CustomDuelOps.raw_id(d, CustomDuelOps.pile_idx(d, p, loc, i)))
+	return out
+
+func _state() -> String:
+	var d = _duel()
+	if d == null: return "no duel"
+	var s := []
+	for p in 2:
+		var field := {}
+		for z in 11:
+			var id := CustomDuelOps.zone_id(d, p, z)
+			if id != 0 and CustomDuelOps.zone_idx(d, p, z) != 0:
+				field[z] = "%d%s%s" % [id, "" if CustomDuelOps.is_face_up(d, p, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(d, p, z)) if z < 5 else ""]
+		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s deck=%d fusion=%s" % [p, CustomDuelOps.get_lp(d, p), _pile(d, p, 11), field, _pile(d, p, 14), _pile(d, p, 15), CustomDuelOps.pile_count(d, p, 13), _pile(d, p, 12)])
+	var dlg: String = str(d.dialog_open).substr(0, 260)
+	return " | ".join(s) + " | phase=%d turn=%d | dlg=%s list=%s ui_pending=%d sel_mask=%d wait=%s" % [CustomDuelOps.phase(d), CustomDuelOps.turn_number(d), dlg, str(d.list_open.keys()), d.ui_pending.size(), d.ui_target_selection_mask, str(_scr()._waiting_for_player())]
+
+func _x(args: Array) -> void:
+	var out := []
+	OS.execute("xdotool", args, out)
+
+func _click(x: int, y: int, right := false) -> void:
+	# real X11 pointer: move, small settle, press, release
+	_x(["mousemove", str(x), str(y)])
+	OS.delay_msec(250)
+	_x(["click", "3" if right else "1"])
+
+func _cards() -> Array:
+	var s := _scr()
+	var out := []
+	if s != null and "_hit_cards" in s:
+		for c in s._hit_cards:
+			var r: Rect2 = c["rect"]
+			out.append("p%d loc%d i%d id%s @%d,%d" % [int(c.get("p", -1)), int(c.get("loc", -1)), int(c.get("i", -1)), str(c.get("id", "?")), int(r.get_center().x), int(r.get_center().y)])
+	return out
+
+func _exec(line: String) -> void:
+	var a := line.strip_edges().split(" ", false)
+	if a.is_empty(): return
+	match a[0]:
+		"state": _say("STATE " + _state())
+		"cards": _say("CARDS " + "; ".join(_cards()))
+		"shot":
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			var p := "/tmp/rig/%s__%s.png" % [a[1], _mode_stamp()]
+			img.save_png(p)
+			_say("SHOT " + p)
+		"click": _click(int(a[1]), int(a[2]))
+		"rclick": _click(int(a[1]), int(a[2]), true)
+		"move": _x(["mousemove", a[1], a[2]])
+		"find":  # find loc: click the card whose p/loc/i match: find P LOC I [right]
+			for c in _scr()._hit_cards:
+				if int(c.get("p", -1)) == int(a[1]) and int(c.get("loc", -1)) == int(a[2]) and int(c.get("i", -1)) == int(a[3]):
+					var r: Rect2 = c["rect"]
+					_click(int(r.get_center().x), int(r.get_center().y), a.size() > 4)
+					_say("CLICKED p%s loc%s i%s" % [a[1], a[2], a[3]])
+					return
+			_say("NOT FOUND %s" % line)
+		"zone":  # click empty zone P Z
+			var pos: Vector2 = DuelGeometry.zone(int(a[1]), int(a[2]), _scr().game)
+			_click(int(pos.x), int(pos.y))
+			_say("ZONECLICK %s" % str(pos))
+		"key": _x(["key", a[1]])
+		"pos":
+			var d = _duel()
+			var o := []
+			for pp in 2:
+				for z in 5:
+					if CustomDuelOps.zone_id(d, pp, z) != 0:
+						o.append("p%d z%d id%d atkpos=%s faceup=%s" % [pp, z, CustomDuelOps.zone_id(d, pp, z), str(CustomDuelOps.is_atk_pos(d, pp, z)), str(CustomDuelOps.is_face_up(d, pp, z))])
+			_say("POS " + "; ".join(o))
+		"mv":  # mv P FROM_LOC I TO_LOC : engine-level move of one pile card (test setup, e.g. hand -> banish)
+			var dd = _duel()
+			var r: int = CustomDuelOps.move_pile_card(dd, int(a[1]), int(a[2]), int(a[3]), int(a[1]), int(a[4]))
+			_say("MV %s -> %d" % [line, r])
+		"issue":  # issue OP A B C : engine command through Duel.issue (test setup; Joey exodia: issue 6 then issue 5 with P in bit 15 of OP)
+			var di = _duel()
+			var ia: Array = [int(a[1]), int(a[2]) if a.size() > 2 else 0, int(a[3]) if a.size() > 3 else 0, int(a[4]) if a.size() > 4 else 0]
+			if di is JoeyPresentationAdapter:
+				di.engine.f5b9170(ia[0], ia[1], ia[2], ia[3])  # the Joey engine's own command entry (Duel.issue would touch the base memory)
+			else:
+				di.issue(ia[0], ia[1], ia[2], ia[3])
+			_say("ISSUE %s" % line)
+		"idmv":  # idmv P ID TO_LOC : move the card with this id from deck/hand to a pile on the ENGINE (Joey: player index is swapped)
+			var d2 = _duel()
+			var eng = d2.engine if d2 is JoeyPresentationAdapter else d2
+			var pe: int = (1 - int(a[1])) if eng != d2 else int(a[1])
+			var src := CustomDuelOps.LOC_DECK
+			var ix: int = CustomDuelOps.find_pile_index_by_id(eng, pe, src, int(a[2]))
+			if ix < 0:
+				src = CustomDuelOps.LOC_HAND
+				ix = CustomDuelOps.find_pile_index_by_id(eng, pe, src, int(a[2]))
+			var rr := -1
+			if ix >= 0: rr = CustomDuelOps.move_pile_card(eng, pe, src, ix, pe, int(a[3]))
+			_say("IDMV %s src=%d ix=%d -> %d" % [line, src, ix, rr])
+		"lockset":  # lockset P Z MASK : set the Ojama zone-lock mask on the King/Knight standing at player P zone Z (test setup)
+			var d3 = _duel()
+			CustomDuelOps.zflags(d3, int(a[1]), int(a[2]))["ojama_lock"] = int(a[3])
+			_say("LOCKSET %s locked=%s" % [line, str([CustomOjama.zone_locked(d3, 1 - int(a[1]), 0), CustomOjama.zone_locked(d3, 1 - int(a[1]), 1), CustomOjama.zone_locked(d3, 1 - int(a[1]), 2)])])
+		"trib":  # trib P Z1 Z2 ... : tribute these monsters in ONE effect resolution (same serial) through CustomDuelOps.tribute_zone (test setup)
+			var d4 = _duel()
+			CustomDuelOps.state(d4)["resolve_serial"] = int(CustomDuelOps.state(d4).get("resolve_serial", 0)) + 1
+			var oks := []
+			for zi in range(2, a.size()):
+				oks.append(CustomDuelOps.tribute_zone(d4, int(a[1]), int(a[zi])))
+			_say("TRIB %s -> %s log=%s brg=%s" % [line, str(oks), str(CustomDuelOps.state(d4)["trib_log"]), str(CustomDuelOps.brg_tribute_trigger(d4, int(a[1])))])
+		"quit": get_tree().quit(5 if _mode_bad else 0)
+		_: _say("unknown " + line)
+
+func _process(_d: float) -> void:
+	_frames += 1
+	if _frames % 5 != 0 or not FileAccess.file_exists(CMD): return
+	var lines := FileAccess.get_file_as_string(CMD).split("\n", false)
+	while _seen < lines.size():
+		var l := lines[_seen]
+		_seen += 1
+		await _exec(l)

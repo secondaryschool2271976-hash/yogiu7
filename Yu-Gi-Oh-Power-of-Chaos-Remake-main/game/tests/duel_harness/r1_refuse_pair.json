@@ -1,0 +1,111 @@
+{
+ "scenarios": [
+  {
+   "name": "R1 must-refuse: W2932 armed, two Spells in hand, opponent Spell in the chain: offered - plus a chainlink step that names 2932 and no zone (field zone 5, op default 0)",
+   "hand": [
+    [
+     1027,
+     1027
+    ],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5
+     },
+     {
+      "op": "chainlink",
+      "card": 2932,
+      "count": 1
+     },
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0,
+      "expect": true
+     }
+    ]
+   },
+   "note": "R1 control: the chainlink step names card 2932, declares no zone, and the field places 2932 in zone 5 while chainlink reads zone default 0. Refused under --refuse-unanswerable with that derivation; without the flag it runs as before."
+  },
+  {
+   "name": "R1 mirror: W2932 armed, two Spells in hand, opponent Spell in the chain: offered",
+   "hand": [
+    [
+     1027,
+     1027
+    ],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5
+     },
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0,
+      "expect": true
+     }
+    ]
+   },
+   "note": "R1 mirror: the neighbouring cell of st_window_2932_1.json with no zone-less step. Must run and stay green with and without --refuse-unanswerable."
+  }
+ ]
+}

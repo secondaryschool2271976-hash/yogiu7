@@ -1,0 +1,221 @@
+{
+ "scenarios": [
+  {
+   "name": "2818 Owl of Luck FLIP: the one Field Spell (1547 Fusion Gate) at the bottom of the deck is placed on top",
+   "field": [
+    [
+     {
+      "card": 2818,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     1547
+    ],
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.decktop": 1547,
+    "p0.up.0": true
+   },
+   "note": "replaces the ai_battle cell of the same name. That cell drove the flip from a battle with dlg_ans and no answer for the deck window, so the window opened at f1 and stayed open: PROMPT LEFT OPEN plus an UNDECLARED GUARD, decktop still 3065, and it measured nothing. This one flips the card directly, puts the single Field Spell at the bottom of an explicit 39-card deck so the top changing is a real delta, and answers the window with list_picks [0]."
+  },
+  {
+   "name": "CONTROL 2818: the same board claims the top card is still the filler (must fail)",
+   "field": [
+    [
+     {
+      "card": 2818,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     1547
+    ],
+    [
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508,
+     2508
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.decktop": 2508
+   },
+   "expect_fail": true
+  }
+ ]
+}

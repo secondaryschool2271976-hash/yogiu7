@@ -1,0 +1,199 @@
+{
+ "_note": "HERO batch (hero97 plan), removal slice, batch 2: 3670 Heroic Challenger - Night Watchman, 'If this card attacks a Defense Position monster your opponent controls, before damage calculation: You can destroy that monster.' The act stops the duel at the damage-calculation window, which is where the printed text acts. 'You can' is an OPTIONAL effect, so it asks and Cancel declines: cells 1 and 2 are the two answers to the same board, and cell 2 (decline, defender stands) is the one that proves the choice is real. Cell 3 asks the prompt to appear at all. Cells 4 and 5 are the controls: Attack Position must not trigger it, and another attacker must not either.",
+ "scenarios": [
+  {
+   "name": "3670 Night Watchman: the Defense Position defender is destroyed before damage calculation and no LP moves",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3670,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.count": 1,
+    "p0.field.0": 3670,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   },
+   "answers": [
+    true
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "3670 Night Watchman: declining the prompt leaves the defender standing and nothing is destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3670,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": { "p0.dlgseen>=1": true,
+    "p1.field.0": 73,
+    "p1.grave.count": 0,
+    "p0.field.0": 3670,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   },
+   "needs_prompt": true,
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "3670 Night Watchman: the optional effect opens a prompt before it destroys anything",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3670,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "answers": [
+    true
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "3670 Night Watchman ALREADY-WORKING: against an Attack Position monster the defender is not destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3670,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 73,
+    "p1.grave.count": 0,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "3670 Night Watchman ALREADY-WORKING: another attacker against the same Defense Position monster leaves it standing",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3100,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 73,
+    "p1.grave.count": 0
+   }
+  }
+ ]
+}

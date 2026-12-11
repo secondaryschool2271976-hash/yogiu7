@@ -1,0 +1,53 @@
+{
+ "_note": "King's Sarcophagus (3400) on the CUSTOM destroy_zone path. The act kind 'prot' sets effect_source before calling destroy_zone, which is what ks_protects (custom_effects_horus.gd:390) needs to get past its first guard - a bare native_destroy act sets no effect source and cannot answer this question. Cell 1: KS face-up, Imsety 3401 must survive a spell-sourced destroy_zone. Cell 2 is the control: the same board without KS, where Imsety must die.",
+ "scenarios": [
+  {
+   "name": "CUSTOM destroy_zone src=spell vs Horus 3401 with KS 3400 face-up: Imsety survives",
+   "field": [
+    [
+     {
+      "card": 3401,
+      "zone": 0
+     },
+     {
+      "card": 3400,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "tp": 0,
+    "tz": 0,
+    "src": "spell"
+   },
+   "expect": {
+    "p0.field.0": 3401
+   },
+   "allow_static_expect": true,
+   "note": "allow_static_expect covers only the survival half: the custom destroy_zone arm is proven live by this cell's own PROT line (destroyed=false) and by the CONTROL cell in this file, which is the same act on the same board without King's Sarcophagus and prints destroyed=true with Imsety in the grave."
+  },
+  {
+   "name": "CONTROL CUSTOM destroy_zone src=spell, no King's Sarcophagus: Horus 3401 dies",
+   "field": [
+    [
+     {
+      "card": 3401,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "tp": 0,
+    "tz": 0,
+    "src": "spell"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

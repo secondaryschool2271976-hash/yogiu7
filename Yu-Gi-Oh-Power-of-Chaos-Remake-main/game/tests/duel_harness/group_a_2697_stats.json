@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "2697 A Legendary Ocean activated: WATER 439 goes 1800/800 -> 2000/1000",
+   "hand": [
+    [
+     2697
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 439,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2697,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2000,
+    "p0.def.0": 1000
+   },
+   "note": "stat read through pN.atk.Z/pN.def.Z; measured 2026-12-07 on build-100 0b20d822"
+  },
+  {
+   "name": "2697 HOLDS: non-WATER card 1 keeps 800/2000 while A Legendary Ocean is active (fails only if the boost stops being type-gated)",
+   "hand": [
+    [
+     2697
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2697,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 800,
+    "p0.def.0": 2000
+   }
+  },
+  {
+   "name": "2697 A Legendary Ocean placed in the field zone, read with hold (placement alone applies the boost, no activation)",
+   "field": [
+    [
+     {
+      "card": 439,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2697,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2000,
+    "p0.def.0": 1000
+   },
+   "note": "act kind hold pumps the engine and touches nothing; separates placement from activation"
+  }
+ ]
+}

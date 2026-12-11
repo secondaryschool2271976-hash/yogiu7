@@ -1,0 +1,91 @@
+{
+ "_note": "SPOT CHECK, not a fix: does the engine produce the printed behaviour with no code naming the id? 491 Hoshiningen: increase the ATK of all LIGHT monsters by 500. Sparkman (2566) is LIGHT, 1600 ATK, so zone 1 reads 2100 with Hoshiningen face-up and 1600 without it. No code in the tree names 491: the card is named in row 0 of the six-row attribute table at 0x59e3e8, which duel_port_c.gd:799-806 reads. LICENSED BY ITS OWN MUTANT TWIN (third cell): the static probe alone comes back UNMEASURED, because an unchanged value is not a change the act made. The mutant zeroes row 0's id word and the same board must read the printed base - that red is what makes the probe's green evidence.",
+ "scenarios": [
+  {
+   "name": "MUTANT for 491: row 0 of the 0x59e3e8 table zeroed at 0x59e3e8, so the same board must read Sparkman's printed 1600",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e3e8] u16 <- 0, the card-id word of row 0 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891048,
+      2,
+      0
+     ]
+    ],
+    "note": "row 0 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 491,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2566,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 2100
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "491 PROBE: Hoshiningen face-up with a LIGHT monster beside it - ATK should read 1600 + 500",
+   "field": [
+    [
+     {
+      "card": 491,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2566,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 2100
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for 491: row 0 of the 0x59e3e8 table zeroed at 0x59e3e8, so the same board must read Sparkman's printed 1600"
+  },
+  {
+   "name": "491 CONTROL: the same LIGHT monster with no Hoshiningen - ATK should read its printed 1600",
+   "field": [
+    [
+     {
+      "card": 2566,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "record_only": true,
+   "record_reason": "base reading with no Hoshiningen on the board: the claim is made by the probe cell whose mutant twin goes red, and this cell only prints the number"
+  }
+ ]
+}

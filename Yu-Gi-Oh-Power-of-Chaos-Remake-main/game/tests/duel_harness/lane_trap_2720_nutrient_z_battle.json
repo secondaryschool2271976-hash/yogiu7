@@ -1,0 +1,131 @@
+{
+ "_note": "2720 Nutrient Z, clause: \"During damage calculation, when you are about to take 2000 or more battle damage: Gain 4000 LP first.\" This cell was split out of lane_trap_2720_2737_positives_v7.json so the green is not held behind that file's 2737 arm, which is RED and waits on instrument gap 15 (a mandatory ask_pick closed without a row reopens; the harness can only select a row in a mode-1 list). The split changed nothing about this scenario: same board, same steps, same expectation, same name, re-run on d254feb9 after the split. VERDICT: GREEN on tree d254feb9, harness md5 11c10b127b213d6833d0c2405bc68bd3 (sha256 cf61e34582da0012, 18963 lines), pack card_id 00129527721aa4f71e1d8e5e519029f9, engine image e7c4a51257d1382cf6342e4c1aae3e8d - p0.lp read 10000 = 8000 - 2000 battle damage + 4000 gained, with 3688 alive at the end. A card that does not fire reads 6000.",
+ "scenarios": [
+  {
+   "name": "2720 Nutrient Z POSITIVE v7: the opponent's 3688 attacks p0's 2555 for exactly 2000 battle damage, so the card gains 4000 first and p0 reads 10000",
+   "note": "DRIVER: the LANE1 batch1 shape (lane_t1_batch1.json, the Negate Attack / Magic Cylinder / Widespread Ruin family), which is the known-good precedent for exactly this claim - a Set trap of p0's answering the OPPONENT's attack. The trap starts in p0's hand and is Set by the cell's own 'set' step, then confirmed face-down by expect_fd; the attack is the CPU's, declared with cpu:true, p:1, frames:600, and the step pumps the defender's windows and answers them with dlg_ans. There is NO next_turn and no arm_st here, and neither is needed: with cpu:true the turn player stays p0 (the op's own want_tp = 1 - ap), and the 'set' op is what arms the zone. Two things this file deliberately does NOT do, each of which cost a run: (1) placing the trap on the field at setup instead of Setting it from the hand, and (2) attacking with p1 as the turn player, which the engine refuses with mask 0x0 no matter what the turn counter says. p16_steps is not used: arm_st exists only there, and this shape needs no arming because 'set' does it.",
+   "lang": "e",
+   "first": 0,
+   "hand": [
+    [
+     2720
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3688,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2720,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2720
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2720
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "win_kinds": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       32,
+       33,
+       34,
+       35,
+       36,
+       37,
+       38,
+       39,
+       40,
+       41,
+       42,
+       43,
+       44,
+       45,
+       46,
+       47,
+       48,
+       49,
+       50,
+       51,
+       52,
+       53,
+       54,
+       55,
+       56,
+       57,
+       58,
+       59,
+       60,
+       61,
+       62,
+       63
+      ],
+      "end_ans": 1,
+      "pick_i": 0,
+      "frames": 600,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "expect": {
+       "p0.lp": 10000
+      }
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "joey LevelUp SM LV4 -> LV8 (raises)",
+   "hand": [
+    [
+     3130,
+     2637,
+     2636
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2636,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 2637,
+    "p1.grave.has:2636": true
+   }
+  },
+  {
+   "name": "joey LevelUp SM LV8 alone, LV4 in hand: must NOT activate",
+   "hand": [
+    [
+     3130,
+     2636,
+     2637
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2637,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "joey: Level Up! is offered with Silent Magician LV8 face-up and LV4 in hand (LV8's own text names LV4, so the sent monster has a target)",
+   "hand": [
+    [
+     3130,
+     2636,
+     2637
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2637,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true
+  }
+ ]
+}

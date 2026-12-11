@@ -1,0 +1,25 @@
+{
+ "file": "turn_watch_zone.json",
+ "scenarios": [
+  {
+   "name": "turn_watch with a card in p0 zone 0: the four net_send_flag *_turn keys arrive TRANSLATED on the peer",
+   "kind": "turn_watch",
+   "tw_turns": 4,
+   "tw_frames": 4000,
+   "tw_four_keys": true,
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "record_only": true,
+   "record_reason": "measurement of the two engines' turn counters, then an ASSERTION on the four keys that travel by CustomDuelOps.net_send_flag: each must arrive on the peer as the translated value and the two clients' own readers must agree, with skip_mp1_turn and a name-only probe key as the control. It failed 4 of 4 before the fix landed and must stay green after it.",
+   "note": "THE CARD IN p0 ZONE 0 IS NOT DECORATION. A zflag key (unaffected_until_turn, blaze_cannon_turn) lands NOWHERE while the zone is empty - both player slots read ABSENT - so the op-13 half reads as 'UNEXPECTED/ABSENT' and looks like a mechanism that is not firing. Measured on release/1.4.1 at 51671d0a: with both zones empty all four reads are ABSENT for the zflag pair; with 2557 in p0 zone 0 both land at zflags(peer, 1, 0) and both are RAW. The pflag half (no_battle_damage_turn, no_effect_damage_turn) needs no board. The rig parks at an End Phase after 2 of 4 physical turns; the flag test runs after the turn walk and is unaffected."
+  }
+ ],
+ "_note": "The four-key half of the *_turn replication defect. Two engines in one process over LoopT peers, using the shipping op 13/14/23 codec: the flag semantics are exercised, the relay transport is not."
+}

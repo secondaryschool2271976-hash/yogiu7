@@ -1,0 +1,403 @@
+{
+ "scenarios": [
+  {
+   "name": "st_native 1306 real: set fd, next turn, native activate, discard hits owner for 300",
+   "hand": [
+    [
+     1306,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306,
+      "expect_mask_set": true
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1306
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.up.5": true,
+       "p0.field.5": 1306
+      }
+     },
+     {
+      "op": "discard",
+      "card": 2521,
+      "expect": {
+       "p0.lp": 7700
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native 1306 CONTROL false-expect: discard while still face-down must NOT cost 300, but expects 7700",
+   "expect_fail": true,
+   "hand": [
+    [
+     1306,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "discard",
+      "card": 2521,
+      "expect": {
+       "p0.lp": 7700
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native 1306 negative known-good: never activated, discard leaves LP 8000",
+   "hand": [
+    [
+     1306,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "discard",
+      "card": 2521,
+      "expect": {
+       "p0.lp": 8000,
+       "p0.up.5": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native 1306 CONTROL false-expect: activated trap expects card face-down",
+   "expect_fail": true,
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 80,
+      "expect": {
+       "p0.up.5": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native 1026 CONTROL: Monster Reborn (1008) in hand carries mask bit 0x8; after the set Call of the Dark (1026) is natively activated, 1008 reads 0x10 and no longer 0x8",
+   "hand": [
+    [
+     1026,
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1026,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "mask",
+      "card": 1008,
+      "mask_has": 8
+     },
+     {
+      "op": "set",
+      "card": 1026
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.up.5": true
+      }
+     },
+     {
+      "op": "mask",
+      "card": 1008,
+      "mask_not": 8,
+      "mask_has": 16
+     }
+    ]
+   }
+  },
+  {
+   "name": "RECORD st_native 1026 CONTROL false-expect: set but never activated, records that Monster Reborn stays blocked",
+   "expect_fail": true,
+   "hand": [
+    [
+     1026,
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1026,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1026
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "mask",
+      "card": 1008,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native 650 CONTROL false-expect: expects +500 equip ATK that main-phase activation does not give",
+   "expect_fail": true,
+   "hand": [
+    [
+     650
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 99,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 650,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 650
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "expect": {
+       "p0.atk.0": 1200
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native same-turn 1306: set turn menu mask has no activation bit (0x8), next turn it does",
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.up.5": true
+      }
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   }
+  },
+  {
+   "name": "RECORD st_native same-turn 1026: records the set-turn menu mask (no activation bit 0x8) and the next turn's",
+   "hand": [
+    [
+     1026
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1026,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1026
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "RECORD st_native same-turn CONTROL false-expect 1306: records whether activation is offered on the set turn",
+   "expect_fail": true,
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "RECORD st_native same-turn CONTROL false-expect 1026: records whether activation is offered on the set turn",
+   "expect_fail": true,
+   "hand": [
+    [
+     1026
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1026,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1026
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   }
+  }
+ ]
+}

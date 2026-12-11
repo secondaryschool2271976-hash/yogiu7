@@ -1,0 +1,222 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 2520 Book of Moon: picked opp monster goes face-down", "lang": "e",
+   "hand": [
+    [
+     2520,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "prompt_pick": "Vampire Lord (opponent's)  ATK 2000",
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 2678,
+    "p1.up.0": false,
+    "p0.up.0": true
+   }
+  },
+  {
+   "name": "JOEY 2830 Book of Taiyou: picked own face-down monster flips face-up attack", "lang": "e",
+   "hand": [
+    [
+     2830,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 2678,
+     "down": true
+    }
+   ],
+   "prompt_pick": "Face-down monster 1 (yours)",
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.up.0": true,
+    "p0.atkpos.0": true,
+    "p1.up.0": false
+   }
+  },
+  {
+   "name": "JOEY 2793 Book of Life: revive picked zombie, banish opp GY monster", "lang": "e",
+   "hand": [
+    [
+     2793,
+     2842,
+     2941
+    ],
+    [
+     2907,
+     2678
+    ]
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2842
+    },
+    {
+     "p": 0,
+     "card": 2941
+    },
+    {
+     "p": 1,
+     "card": 2907
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "prompt_pick": "Zombie Tiger",
+   "prompt_picks": [
+    "Zombie Tiger",
+    "Amazoness Tiger"
+   ],
+   "act": {
+    "p": 0,
+    "card": 2793,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2941,
+    "p1.banish.has:2907": true,
+    "p1.grave.has:2678": true,
+    "p0.grave.has:2842": true
+   }
+  },
+  {
+   "name": "JOEY 2917 Hidden Spellbook: shuffle 2 picked spells into deck", "lang": "e",
+   "hand": [
+    [
+     2917,
+     2607,
+     2659,
+     3132
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2917
+    }
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2607
+    },
+    {
+     "p": 0,
+     "card": 2659
+    },
+    {
+     "p": 0,
+     "card": 3132
+    }
+   ],
+   "prompt_pick": "Red-Eyes Insight",
+   "prompt_picks": [
+    "Red-Eyes Insight",
+    "Metamorphosis"
+   ],
+   "act": {
+    "p": 0,
+    "card": 2917,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.deck.has:2607": true,
+    "p0.deck.has:3132": true,
+    "p0.grave.has:2659": true
+   }
+  },
+  {
+   "name": "JOEY 2984 Spellbook Organization: resolve keeps deck intact",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "weak_claim": "the p1.deck.count claim measures the OPPONENT's deck, which this Spell does not touch; the card's own effect is claimed by p0.grave.has:2984",
+   "expect": {
+    "p1.deck.count": 35,
+    "p0.grave.has:2984": true
+   }
+  },
+  {
+   "name": "JOEY 2984 Spellbook Organization (control: claims the Spell does NOT reach the grave, which must fail)",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "weak_claim": "the p1.deck.count claim measures the OPPONENT's deck, which this Spell does not touch; the failing claim this cell exists for is p0.grave.has:2984",
+   "expect_fail": true,
+   "expect": {
+    "p1.deck.count": 35,
+    "p0.grave.has:2984": false
+   }
+  }
+ ]
+}

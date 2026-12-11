@@ -1,0 +1,180 @@
+{
+ "scenarios": [
+  {
+   "name": "1422 Lightning Blade designated onto 261 Little Swordsman of Aile (800 ATK, Warrior): the designate window is answered by the cell, the equip is LINKED to that monster and its ATK moves",
+   "hand": [
+    [
+     1422
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 261,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1422,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1422,
+      "frames": 60,
+      "dlg_ans": 1,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.eq.0": 1,
+    "p0.atk.0": 1100,
+    "p0.field.5": 1422
+   }
+  },
+  {
+   "name": "CONTROL same board with no designate declaration: the window is answered by the port with no target, the equip is NOT linked and the ATK does not move",
+   "hand": [
+    [
+     1422
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 261,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1422,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1422,
+      "frames": 60,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.eq.0": 0,
+    "p0.atk.0": 800
+   }
+  },
+  {
+   "name": "CONTROL (must fail): 1422 designated onto 179 Arlownay (800 ATK, not a Warrior) - the engine refuses the link, so the claim that it linked is the thing that bites",
+   "expect_fail": true,
+   "hand": [
+    [
+     1422
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1422,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1422,
+      "frames": 60,
+      "dlg_ans": 1,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.eq.0": 1
+   }
+  },
+  {
+   "name": "1422 Lightning Blade designated onto 40 Celtic Guardian (1400 ATK, EARTH Warrior): the printed +800 lands whole, no WATER rider applies",
+   "hand": [
+    [
+     1422
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1422,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1422,
+      "frames": 60,
+      "dlg_ans": 1,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.eq.0": 1,
+    "p0.atk.0": 2200
+   }
+  }
+ ]
+}

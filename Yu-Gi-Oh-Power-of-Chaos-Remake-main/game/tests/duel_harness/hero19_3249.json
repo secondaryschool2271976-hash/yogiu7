@@ -1,0 +1,143 @@
+{
+ "scenarios": [
+  {
+   "name": "3249 Masked HERO Dusk Crow clause 1: from the hand by banishing 1 HERO monster (2555 Avian) from the GY, and the HERO leaves the GY for the banish pile (route: can_special_summon + special_summon, hand SS)",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3249,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3249,
+    "p0.grave.has:2555": false,
+    "p0.banish.has:2555": true
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "3249 RED-BEFORE (expect_fail): the same hand with no HERO monster in the GY, so the cost cannot be paid and Dusk Crow stays in the hand",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2603
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3249,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3249
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3249 Masked HERO Dusk Crow clause 2: Normal Summon opens the optional add of 1 Masked HERO monster (3256 Furnace) from the Deck (route: on_summon_or_flip + optional_effect + choose_pile_then)",
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3256,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3249,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3249,
+    "p0.hand.has:3256": true,
+    "p0.deck.has:3256": false
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "3249 RED-BEFORE (expect_fail): the same Normal Summon with no Masked HERO monster in the Deck or GY, so nothing is added and Polymerization 1003 stays in the Deck",
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3249,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:3256": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

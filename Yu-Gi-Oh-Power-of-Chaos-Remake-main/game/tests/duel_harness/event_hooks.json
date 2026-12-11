@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "3056 Despair from the Dark: opponent's effect sends it from hand to GY and it summons itself",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3056
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_event",
+    "card": 3056,
+    "loc": "grave",
+    "event": "sent_gy",
+    "opp_effect": true,
+    "from_loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 3056
+   }
+  },
+  {
+   "name": "3056 ALREADY-WORKING: sent to the GY by its own controller's effect it stays there",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3056
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_event",
+    "card": 3056,
+    "loc": "grave",
+    "event": "sent_gy",
+    "opp_effect": false,
+    "from_loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

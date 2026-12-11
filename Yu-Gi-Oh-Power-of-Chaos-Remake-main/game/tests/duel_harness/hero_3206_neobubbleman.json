@@ -1,0 +1,274 @@
+{
+ "scenarios": [
+  {
+   "name": "3206 Neo Bubbleman: Special Summon from the hand by sending a face-up Elemental HERO Bubbleman you control and Metamorphosis from your hand to the GY",
+   "hand": [
+    [
+     3206,
+     2607
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3206": true,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:2607": true,
+    "p0.hand.has:3206": false
+   },
+   "note": "Printed: cannot be Normal Summoned or Set; cannot be Special Summoned except by sending an Elemental HERO Bubbleman (2556) you control and Metamorphosis (2607) in your hand to the GY. Both costs are named by the card, so nothing is picked."
+  },
+  {
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: no Metamorphosis in hand -> cannot Special Summon",
+   "hand": [
+    [
+     3206
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2556": false
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: Metamorphosis in hand but no Bubbleman on the field -> cannot Special Summon",
+   "hand": [
+    [
+     3206,
+     2607
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2607": false
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman: Special Summoned by its own procedure (cost: Bubbleman 2556 on the field + 2607 from hand), it ARRIVES and the game's name lookup reads it as Elemental HERO Bubbleman",
+   "note": "Shape copied from cell [7] in this same file, which drives the summon with a real Bubbleman cost. The act moves the arrival (p0.field.any:3206), the cost cards into the GY, so the cell cannot pass on a board where nothing happened; the name read is asked of the game's own lookup on the card that just arrived.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.any:3206": true,
+    "p0.isnamed.0.elemental_hero_bubbleman": true,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:2607": true
+   },
+   "hand": [
+    [
+     3206,
+     2607
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3206 Neo Bubbleman: at the end of the Damage Step it destroys the opponent's monster it battled",
+   "note": "Hook-level: the battle_end act calls on_battle_end with 3206 at p0 z0 and the opponent's Avian 2555 at p1 z0. It proves the clause fires on that hook; it does not drive a full attack through the engine.",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.any:2555": false,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: the same battle hook with Neos 2561 as the attacker destroys nothing",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.any:2555": true
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman",
+   "note": "2644 is placed in p1's S/T zone 5 with c=1, which this build places FACE UP (measured: FIELD CHECK p1 z5 ... up=true (c=1) and expect_fd false). With Skill Drain up, the name ruling is off. Placement note: on this build a c=1 S/T entry lands FACE DOWN in p0's S/T zone and FACE UP in p1's (measured: FIELD CHECK p0 z5 ... up=false (c=1) vs FIELD CHECK p1 z5 ... up=true (c=1)), so Skill Drain goes on p1's side and is_skill_drain_active reads both players.",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": false
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman ALREADY-WORKING: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card, not the name ruling)",
+   "note": "Skill Drain negates the effects of face-up monsters on the field; this summon is the card's own procedure from the hand and its cost is a real 2556, so the summon still happens. Written because a first version of this cell expected it to be blocked and measured that it is not. Placement note: on this build a c=1 S/T entry lands FACE DOWN in p0's S/T zone and FACE UP in p1's (measured: FIELD CHECK p0 z5 ... up=false (c=1) vs FIELD CHECK p1 z5 ... up=true (c=1)), so Skill Drain goes on p1's side and is_skill_drain_active reads both players.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3206,
+     2607
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.any:3206": true,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:2607": true,
+    "p0.hand.has:3206": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "kc_set_trap_activatable_same_turn_native",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2529
+    ],
+    []
+   ],
+   "clear_engine_dialog": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "frames": 300
+     },
+     {
+      "op": "st_menu",
+      "p": 0,
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2529
+   }
+  }
+ ]
+}

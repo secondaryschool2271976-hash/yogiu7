@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE A (no dialog, answer declared 0 = No): 3230 Yubel + Avian. Yubel should destroy itself and Avian should survive",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "first": 0,
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 2555
+   },
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "PROBE C (SYNTHETIC dialog injected, not engine-opened): 3153 Lady Heat never asks - the does-not-ask control. The 400 damage should still land",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "first": 0,
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 7600
+   },
+   "inject_dialog": true,
+   "allow_open_prompt": true
+  }
+ ],
+ "_note": "PROBE B retired 2026-12-09: the defect it documented (a card's \"you can\" question dropped while an engine dialog was open, so 3230 Yubel neither tributed nor was destroyed) was fixed by dc77ac7d, which is in this tree. The positive proof of the fix is busy_3230_defer.json cell 1, which asserts Yubel destroyed after the deferred question is answered No. B's claim could only pass on a tree without the fix, and a red that cannot go green is not kept in the corpus. A and C stay: the control, and the does-not-ask case."
+}

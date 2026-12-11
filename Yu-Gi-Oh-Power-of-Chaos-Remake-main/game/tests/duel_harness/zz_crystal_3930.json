@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "3930 Emerald Tortoise: its once-per-turn ignition turns a monster that attacked this turn to Defense Position",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3930,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "turn_no": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "z": 0,
+    "steps": [
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0
+     },
+     {
+      "op": "activate",
+      "card": 3930,
+      "loc": "field",
+      "p": 0,
+      "z": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": false,
+    "p1.lp": 7400
+   },
+   "note": "Sixth of the seven halves, retried on the instrument lane's hint that p16_steps carries an attack op. The Tortoise attacks directly (600, p1.lp 7400), which is what marks it as having attacked this turn, then activates its own ignition to turn itself to Defense Position. turn_no advances the turn so a Battle Phase exists. STATE: RETRY on p16_steps - the attack step RUNS and opens dlg msg 230 (2 buttons), but the answer is consumed at cell end rather than inside the act, so the attack never completes (p1.lp stayed 8000) and the activate step never ran. Same pump seam. Card code reverted, not shipped.",
+   "answers": [
+    1,
+    1
+   ]
+  }
+ ]
+}

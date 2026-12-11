@@ -1,0 +1,1 @@
+{"scenarios": [{"record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "core_resp target_perspective", "kind": "core_resp"}]}

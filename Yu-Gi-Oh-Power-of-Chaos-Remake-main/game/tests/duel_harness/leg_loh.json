@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "loh_tribute_knight_banish2_summon2",
+   "hand": [
+    [
+     3506,
+     2655,
+     2656
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3501,
+     3502
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3506,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {},
+    "answers": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 6000,
+    "p0.banish.count": 2,
+    "p0.grave.has:3500": true,
+    "p0.field.0": 3502,
+    "p0.field.1": 3500,
+    "p0.grave.count": 2,
+    "p0.grave.has:3506": true
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true
+  }
+ ]
+}

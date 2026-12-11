@@ -1,0 +1,146 @@
+{
+ "_note": "Native Dark Hole 335 (opponent p1 activates it from hand) vs Uria 2677 (Sacred Beast) under Fallen Paradise 2576 (face-up field spell on p0). Printed 2576: the Sacred Beasts cannot be destroyed by the opponent's card effects (flag indest_opp_effect). A: with 2576, Uria must survive; p1's own monster must die (proves Dark Hole ran). B (control): no 2576, Uria dies. C: expect_fail control, 2576 present expecting Uria dead. Yugi offline. Trailer controls=0 does not count scenario-level expect_fail.",
+ "scenarios": [
+  {
+   "name": "DH335 native vs Uria 2677 WITH Fallen Paradise 2576: Uria survives, p1 monster destroyed",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 335,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "expect": {
+       "p1.field.0": 0,
+       "p0.field.0": 2677
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "DH335 native vs Uria 2677 WITHOUT 2576 (mutation control): Uria destroyed, p1 monster destroyed",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 335,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "expect": {
+       "p1.field.0": 0,
+       "p0.field.0": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "DH335 CONTROL: WITH 2576 expecting Uria destroyed",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 335,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "expect": {
+       "p1.field.0": 0,
+       "p0.field.0": 0
+      }
+     }
+    ]
+   },
+   "role": "control"
+  }
+ ]
+}

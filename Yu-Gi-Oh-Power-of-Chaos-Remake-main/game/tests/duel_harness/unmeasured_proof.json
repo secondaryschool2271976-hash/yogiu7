@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "field": [
+    [
+     {
+      "card": "Hapi, Guidance of Horus",
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true
+   },
+   "name": "UNMEASURED ARM: same board and destroy, NO answer declared for Hapi's optional prompt -> the cell must come back UNMEASURED with the prompt text"
+  },
+  {
+   "field": [
+    [
+     {
+      "card": "Hapi, Guidance of Horus",
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true
+   },
+   "name": "MEASURED ARM: same board and destroy, answers [1,0,1,0] and list_picks [0,0] declared -> the same cell must come back measured",
+   "answers": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "list_picks": [
+    0,
+    0
+   ]
+  }
+ ]
+}

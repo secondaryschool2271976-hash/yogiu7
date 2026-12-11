@@ -1,0 +1,235 @@
+{
+ "scenarios": [
+  {
+   "name": "2695 Ookazi: activate from hand, 800 damage to p1",
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2695,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.lp": 7200
+   }
+  },
+  {
+   "name": "1315 Rain of Mercy: native activate from hand, +1000 LP",
+   "hand": [
+    [
+     1315
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1315,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1315,
+      "frames": 120,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "expect": {
+       "p0.lp": 9000
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "1547 Fusion Gate: native activate from hand lands in the field zone",
+   "hand": [
+    [
+     1547
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1547,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1547,
+      "frames": 140,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "expect": {
+       "p0.field.10": 1547
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2846 Necrovalley: activate from hand lands in the field zone",
+   "hand": [
+    [
+     2846
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.10": 2846
+   }
+  },
+  {
+   "name": "1422 Lightning Blade: equip to 7 (800 ATK), ATK becomes 1600",
+   "hand": [
+    [
+     1422
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1422,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1422,
+      "frames": 120,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     },
+     {
+      "op": "diag_equip",
+      "frames": 20,
+      "expect": {
+       "p0.atk.0": 1600
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "1450 Mage Power: equip to 7, +500 for its own S/T zone -> 1300",
+   "hand": [
+    [
+     1450
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1450,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1450,
+      "frames": 120,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     },
+     {
+      "op": "diag_equip",
+      "frames": 20,
+      "expect": {
+       "p0.atk.0": 1300
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2729 Fusion Sword Murasame Blade: activate, equip link to the Warrior at z0",
+   "hand": [
+    [
+     2729
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2729,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.equip_link.5": 2729,
+    "p0.equip_link_tgt.5": 0
+   }
+  },
+  {
+   "name": "2760 Array of Revealing Light: activate lands in the field zone",
+   "hand": [
+    [
+     2760
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2760,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.10": 2760
+   }
+  }
+ ]
+}

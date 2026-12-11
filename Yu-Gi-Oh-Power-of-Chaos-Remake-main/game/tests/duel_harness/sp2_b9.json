@@ -1,0 +1,123 @@
+{
+ "scenarios": [
+  {
+   "name": "2599 Magical Mallet: two cards shuffled back, two drawn",
+   "hand": [
+    [
+     2599,
+     2521,
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2599,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.count": 2
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2784 Spring of Rebirth: A Wingbeat of Giant Dragon returns a monster to the hand, so 500 LP",
+   "hand": [
+    [
+     2719
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2784,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2719,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.lp": 8500
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1429 Card of Safe Return: The Shallow Grave Special Summons from the GY, so draw 1",
+   "hand": [
+    [
+     1159
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1429,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     7
+    ],
+    [
+     2000
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1159,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1159,
+      "frames": 180,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 1
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

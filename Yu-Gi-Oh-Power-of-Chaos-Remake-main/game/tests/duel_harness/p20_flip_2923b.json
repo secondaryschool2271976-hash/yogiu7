@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "2923 Magical Merchant attacked while face-down: excavates and adds a Spell",
+   "field": [
+    [
+     {
+      "card": 2923,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2923,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.hand.count": 7
+   }
+  },
+  {
+   "name": "CONTROL 2923: expecting no card added (must fail)",
+   "field": [
+    [
+     {
+      "card": 2923,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2923,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.hand.count": 6
+   },
+   "role": "control"
+  }
+ ]
+}

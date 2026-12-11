@@ -1,0 +1,89 @@
+{
+ "scenarios": [
+  {
+   "name": "3645 Infernal Gainer grant: the ignition banishes itself and the Fiend it targeted keeps a second attack",
+   "note": "The ignition driven for real: p0 controls 3705 in zone 0 and a Fiend in zone 1, activates the effect, and the target is the only legal Fiend so the pick resolves itself. What must be true afterwards: the card is in the banish pile (it was the cost), and the target's zone carries max_attacks 2 with the marker holding its own id - not 3705's, because the sweep matches the marker against the card that LEAVES, and Gainer leaving must not clear the grant it just made.",
+   "field": [
+    [
+     {
+      "card": 3705,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3696,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3705,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect": {
+    "p0.zflag.1.max_attacks": 2,
+    "p0.zflag.1.gainer_grant": 3696,
+    "p0.banish.has:3705": true
+   }
+  },
+  {
+   "name": "3645 Infernal Gainer THE CLEAR: the granted second attack is swept off when the granted Fiend leaves the field",
+   "note": "Clear cell on a driven path, not a planted one. Step 1 is the card's own ignition: 3705 in zone 0 activates and the only legal Fiend is the second copy in zone 1, so the pick resolves itself; the cost banishes the activator and the grant lands on zone 1. Step 2 takes the granted copy off the field through the engine's own send-to-GY path, which calls on_left_field for it - the same hook banish_zone calls. If the sweep works, zone 1's marker and max_attacks are gone; if it does not, a second attack survives on a zone whose monster is in the Graveyard. DISPLAY MODE: xvfb (X11).",
+   "field": [
+    [
+     {
+      "card": 3705,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3705,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3705,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "z": 0,
+      "card": 3705,
+      "loc": "field"
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.zflag.1.max_attacks": false,
+    "p0.zflag.1.gainer_grant": false,
+    "p0.grave.has:3705": true,
+    "p0.banish.has:3705": true
+   }
+  }
+ ]
+}

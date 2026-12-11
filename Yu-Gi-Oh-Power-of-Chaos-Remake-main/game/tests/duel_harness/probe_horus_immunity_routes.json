@@ -1,0 +1,217 @@
+{
+ "scenarios": [
+  {
+   "name": "IMMUNITY route A (own Spell): 2868 Pyramid Energy gives +200 ATK to every face-up monster its controller has, and it must NOT reach Horus LV6 2592 (unaffected by Spell effects). The non-immune 2555 must still go 1000 -> 1200.",
+   "hand": [
+    [
+     2868
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2868,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 2300,
+    "p0.atk.1": 1200
+   },
+   "note": "RED before the spell_unaffected fix: p0.atk.0 read 2500 (2300 + 200) because the guard returned false when the resolving Spell belonged to the monster's own controller. 2555 is the control: if it ever stops moving to 1200 the guard is blocking the Spell itself, not the immunity. Both monsters are face-up ATTACK (c=0) on purpose: a monster declared c=1 is face-up defence for the Core loader (f403760 -> f5422b0(..., c%10, c<10)), but the Joey field->jplace translation cannot carry a position and raises a harness guard for it, which is the '+1 guard past expect_guards=0' this cell used to report. NO ANSWERS KEY, ON PURPOSE. Pyramid Energy asks its two modes as ask_optional questions. Declaring answers is what broke this cell twice over: the harness sets auto_answer=-1 for a scenario that declares answers (duel_harness.gd:2390, :7937) so the prompt really opens, the question then QUEUES because a local human is waiting (_local_human_awaiting_pick, custom_duel_ops.gd:5138-5149 - the lane measured ASK QUEUED p0), and with no pump to answer it both modes are declined. The board then reads a card that did nothing, which is what 1000 was. With no answers declared the prompt cannot open and optional_one_of runs its auto_index, which is the ATK mode - the one this cell is about. 1200 is the right number: a flat +200 ATK (or +500 DEF) to every face-up monster you control until the End Phase. The DEF mode stays unmeasured; a cell that wants it needs a pump that answers the queued question. The cell declares no harness guards: the position that used to raise one is gone, so a guard line here means a new harness-side guard and not the immunity."
+  },
+  {
+   "name": "IMMUNITY route C (damage calculation): 2879 Buster Rancher is an Equip Spell whose +2500 lives in on_damage_calc, so the equip-loop guard never saw it. It must not reach Horus LV6 2592.",
+   "hand": [
+    [
+     2592,
+     2879
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2879
+    }
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2879,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2592,
+     "zone": 0
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "note": "RED before the on_damage_calc guard: the battle target 2561 Neos has 2500 ATK in Attack Position, so Buster Rancher granted its 2500 and 2592 read 4800. This route has no control cell here. DIALECT: a Core run loads the board from `field` only, and the earlier shape declared 2592 through `jfield` alone, so the Core arm measured an empty zone 0 and read atk 0 - a placement failure, not a damage-path result. `field` now carries the monster AND the face-up equip (zone 5, c=0: for S/T zones c==0 is the face-up flag, f403760 -> f5423a0(..., 1 if c==0 else 0)), and jfield/jst_up are kept so the Joey arm still gets its own board. 2561 is c=0 to match the note: attack position."
+  },
+  {
+   "name": "IMMUNITY route D1 (equip Spell stat bonus, read on a plain stat read): 3052 Wicked-Breaking Flamberge - Baou gives the equipped monster +500 ATK, and it must not reach Horus LV6 2592, which is unaffected by Spell effects.",
+   "hand": [
+    [
+     2592,
+     3052
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3052,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2592,
+     "zone": 0
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 3052
+    }
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 2592,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "note": "3052 is an Equip Spell in this tree's own data (assets/cards/extra_cards.json: category spell, subcategory equip), and its +500 rides the equip loop in extra_card_effects.gd:952-990, which asks CustomDuelOps.equip_spell_blocked - the flag path. field_stats with no resolve runs nothing but the stat recompute, so this cell is the ordering test: if the spell_immune flag has not been written yet (on_continuous_enforce is its only writer: chain resolve, summon/flip, phase tick), the guard sees no flag and 2592 reads 2800. D2 below is the control. WHY 3509 IS GONE FROM THIS CELL: Red-Eyes Black Dragon Sword 3509 is a MONSTER in this tree - extra_cards.json row says category monster, level 7, atk 2400, and its Arabic text says it must be Special Summoned with Claw of Hermos and then equips itself to a monster; it is in custom_effects_monsters_2.gd:46 and in HERMOS_FUSIONS (custom_legendary.gd:36). So PF08 was right that the old board was malformed, and more than that: its +1000/+500 is monster-sourced, Spell immunity does not apply to it, 3800 was the CORRECT number for that board, and the cell measured nothing about this class at all."
+  },
+  {
+   "name": "IMMUNITY route D2 (control for D1): the same equip loop on 2555, which is NOT immune, must land. 3054 Butterfly Dagger - Elma gives +300, so 1000 -> 1300.",
+   "hand": [
+    [
+     2555,
+     3054
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3054,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2555,
+     "zone": 0
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 3054
+    }
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 2555,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "note": "Control for D1, and it is not decoration: if this reads 1000 the guard is blocking the Spell itself rather than the immunity, and D1's 2300 would prove nothing. Same code path, same guard, different monster. 3054 is an Equip Spell in extra_cards.json (category spell, subcategory equip) and +300 is the branch at extra_card_effects.gd:980."
+  }
+ ]
+}

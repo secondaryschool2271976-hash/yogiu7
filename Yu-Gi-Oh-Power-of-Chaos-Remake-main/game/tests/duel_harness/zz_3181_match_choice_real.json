@@ -1,0 +1,49 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Ojama Match SEARCHES: two legal candidates per search with different names, the player takes ROW 1 of both (Ojama Black and Armed Dragon LV5) - both arrive, and the summon dialog is still asked",
+   "note": "The choice cell. Board: hand 3181 Ojama Match + 2999 Ojama Green, Green is the cost and its name differs from both Ojama candidates; deck_top starts with a filler 2521 because the opening deal draws the first deck_top slot, then 3177 Ojama Yellow, 3178 Ojama Black, 2511 Armed Dragon LV5, 2510 Armed Dragon LV3 - TWO legal candidates per search with DIFFERENT NAMES, which is what the card's 'different name' clause needs and what a board of two ids with one name would not exercise. Row order read from the calibration run (zz_3181_match_choice_calib.json), not assumed: window 1 ['Ojama Yellow (Deck)', 'Ojama Black (Deck)'], window 2 ['Armed Dragon LV3 (Deck)', 'Armed Dragon LV5 (Deck)'], summon picker ['Ojama Black (hand)', 'Armed Dragon LV5 (hand)'] once the picks are Black and LV5. Every pick here is row 1, which is NOT the engine default (row 0 is what list_picks 0 takes), so the arrival of Black and LV5 is the player's choice and not a coincidence. answers [1,1] sits INSIDE act: the first answers the Yes/No 'Normal Summon one of those monsters?', the second answers the 'Choose the monster to Normal Summon' picker, which the engine answered on its own in the older cell - that is the defect this cell replaces. The summon picker does NOT open on this board and that is correct, not a defect: Armed Dragon LV5 is Level 5 and needs a Tribute, there is no monster to tribute, so Black is the only legal Normal Summon and the engine takes it without asking. The summon CHOICE is measured in zz_3181_match_summon_choice.json, where both added monsters are summonable. answers is [1] only: the second answer was declared in the first cut and the harness reported it UNUSED, which is the same finding - no summon picker opens on this board.",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     3177,
+     3178,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {},
+    "answers": [
+     1
+    ]
+   },
+   "list_picks": [
+    1,
+    1
+   ],
+   "expect": {
+    "p0.grave.has:2999": true,
+    "p0.hand.has:2999": false,
+    "p0.hand.has:3177": false,
+    "p0.deck.has:3177": true,
+    "p0.hand.has:2510": false,
+    "p0.hand.has:2511": true,
+    "p0.field.0": 3178
+   }
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL: Normal Summon 2555 Avian (WIND) beside Blue-Eyes 2000 (LIGHT) - the route alone must leave LIGHT ATK at its printed 3000",
+   "note": "The summon is a real Normal Summon through core_hand_action action 0, not a placement write, because the claim is that a card arriving on the field changes a neighbour's ATK. If this cell reads anything but 3000, the route itself is moving ATK and the probe below proves nothing.",
+   "hand": [[2555], []],
+   "field": [[{"card": 2000, "zone": 1, "c": 0}], []],
+   "deck_top": [[2556], []],
+   "phase": 2,
+   "act": {"kind": "core_hand_action", "expect_mask_has": [1], "p": 0, "card": 2555, "loc": "hand", "action": 0, "phase": 2, "post_frames": 240},
+   "expect": {"p0.field.0": 2555, "p0.atk.1": 3000}
+  },
+  {
+   "name": "PROBE: Normal Summon 627 Witch's Apprentice (DARK) beside Blue-Eyes 2000 (LIGHT) - its printed aura is DARK +500 / LIGHT -400, so Blue-Eyes must fall 3000 -> 2600 and 627 must read 550 + 500 = 1050",
+   "note": "Same route and same neighbour as the control, so the only difference is the summoned card. The 2600 is a delta the act causes (3000 before the summon), which is what makes this cell able to fail: if the engine does not run the aura from card data, Blue-Eyes stays at 3000.",
+   "hand": [[627], []],
+   "field": [[{"card": 2000, "zone": 1, "c": 0}], []],
+   "deck_top": [[2556], []],
+   "phase": 2,
+   "act": {"kind": "core_hand_action", "expect_mask_has": [1], "p": 0, "card": 627, "loc": "hand", "action": 0, "phase": 2, "post_frames": 240},
+   "expect": {"p0.field.0": 627, "p0.atk.1": 2600, "p0.atk.0": 1050}
+  }
+ ]
+}

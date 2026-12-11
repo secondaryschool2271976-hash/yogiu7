@@ -1,0 +1,342 @@
+{
+ "file": "hero97_plasma",
+ "scenarios": [
+  {
+   "name": "3683 Destiny HERO - Plasma clause 1: Special Summoned from the hand by Tributing 3 monsters",
+   "note": "CLAUSE 1 (the summon route). \"Cannot be Normal Summoned/Set. Must be Special Summoned (from your hand) by Tributing 3 monsters.\" The cell drives the inherent summon (can_special_summon then special_summon) with three monsters on my field and Plasma alone in my hand. The arrival is claimed as a CLOSED SET, not as a zone: the three Tributes are in the GY (grave.count 3 plus each id), Plasma is out of the hand (hand.has:3683 false; the hand is seeded with filler, so no hand count is claimed), and Plasma is NOT in the GY (grave.has:3683 false). Hand no, GY no, deck untouched: the only pile left for it is the field, and the harness has no field count reader (pN.field takes a ZONE index, so field.count is refused PF22), so asserting a zone would assert the engine's placement instead of the clause. WHICH three are Tributed is scored (weakest first) rather than asked: this route places the card synchronously, so a prompt would have to defer the placement. last_tribute_ids is written the way the engine writes it; its own reader card (3026 Guardian Tryce) is the proof of that shape, in the companion cell. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3683
+    ],
+    []
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:2557": true,
+    "p0.grave.has:3683": false,
+    "p0.hand.has:3683": false,
+    "p0.grave.count": 3
+   },
+   "act": {
+    "p": 0,
+    "card": 3683,
+    "loc": "hand",
+    "kind": "special_summon"
+   }
+  },
+  {
+   "name": "3683 Destiny HERO - Plasma clause 1 CONTROL: only 2 monsters to Tribute -> the summon is refused",
+   "note": "CONTROL for clause 1: two monsters is not three, so can_special_summon is false and the act reads the claim against the refused board: Plasma stays in the hand and neither monster leaves the field. A card that summoned itself off two Tributes would pass the claim cell and fail here. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3683
+    ],
+    []
+   ],
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3683": true,
+    "p0.field.0": 2555,
+    "p0.grave.has:2555": false,
+    "p0.grave.has:2556": false
+   },
+   "act": {
+    "p": 0,
+    "card": 3683,
+    "loc": "hand",
+    "kind": "special_summon"
+   }
+  },
+  {
+   "name": "3683 Destiny HERO - Plasma clause 2: negates the effects of the face-up monsters the OPPONENT controls, and not mine",
+   "note": "CLAUSE 2, the mixed board. \"Negate the effects of face-up monsters while your opponent controls them.\" My face-up monster and the opponent's face-up monster are both on the field and only the OPPONENT's carries the negated flag, so a control-blind stamp (\"negate every face-up monster\") fails here and would pass a symmetric board. The flag is the one every custom gate in this tree already reads. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 3683,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.zflag.0.negated": true,
+    "p0.zflag.1.negated": false,
+    "p0.zflag.0.negated": false
+   },
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     }
+    ]
+   }
+  },
+  {
+   "name": "3683 Destiny HERO - Plasma clause 2 CONTROL: no Plasma on the field -> nothing is negated",
+   "note": "CONTROL for clause 2: the same two face-up monsters with no Plasma anywhere, so no flag is written. This is the cell that catches an enforce pass that stamps the flag unconditionally. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.zflag.0.negated": false,
+    "p0.zflag.0.negated": false
+   },
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     }
+    ]
+   }
+  },
+  {
+   "name": "3683 Destiny HERO - Plasma clause 3: equips 1 monster the opponent controls and gains half its ORIGINAL ATK",
+   "note": "CLAUSE 3. Once per turn: target 1 monster the opponent controls; equip it to this card (max 1); Plasma gains ATK equal to half the ORIGINAL ATK of the monster equipped to it by this effect. The opponent's 2561 (2500 ATK) leaves their Monster Zone and becomes an equip under Plasma, so Plasma reads 1900 + 1250 = 3150. Half the ORIGINAL ATK, not the current ATK: a copy of the 2613 arm (which adds the full ATK) would read 4400 here. DISPLAY MODE: xvfb (X11), harness 5d0f5845. No window opens: with one monster on the opponent's side the target pick has a single candidate and resolves without asking (the same single-candidate rule measured on Double Lance), so there is no answer to declare. Measured: the equip lands in my Spell/Trap zone 5 and Plasma reads 3150.",
+   "field": [
+    [
+     {
+      "card": 3683,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p0.atk.0": 3150
+   },
+   "act": {
+    "p": 0,
+    "card": 3683,
+    "loc": "field",
+    "kind": "activate"
+   }
+  },
+  {
+   "name": "3683 Destiny HERO - Plasma clause 3 (max 1): a second equip is refused while one is already attached",
+   "note": "CLAUSE 3's cap as its own case. \"(max. 1)\" is the clause most likely to be left untested, so it gets a cell: the first activation equips one of the opponent's two monsters, the turn advances so the once-per-turn is no longer what refuses, and the second activation is refused by the cap. TWO candidates on the opponent's side on purpose: with one candidate the picker auto-resolves and the cell would never exercise the answered window; both candidates are the same card (2561, 2500 ATK) so which row the picker takes cannot change the number the cell claims. The list window is a mandatory selection (ask_pick, declare_mode list): closing it without a row re-queues the question, so the cell declares the row (list_picks 0); measured: the row pick alone resolves that window and a declared Yes is left unused (PUMP GAP), so the cell declares no Yes. The refusal is read two ways: the second activate declares can:false (the harness prints STEP can mismatch if it was allowed) and the cap is separated from the once-per-turn by p0.canopt.3683.0, which must still be true at the end - a refusal charged to the opt would read false here. If the cap were absent the second equip would land and Plasma would read 1900+1250+1250 = 4400, so p0.atk.0 3150 fails a missing cap as well. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This cell opens a window; headless never queues it and would run the automatic option instead.",
+   "field": [
+    [
+     {
+      "card": 3683,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p0.atk.0": 3150,
+    "p0.canopt.3683.0": true
+   },
+   "act": {
+    "p": 0,
+    "card": 3683,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3683,
+      "loc": "field",
+      "z": 0,
+      "can": true,
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0
+     },
+     {
+      "op": "activate",
+      "card": 3683,
+      "loc": "field",
+      "z": 0,
+      "can": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "3683 Destiny HERO - Plasma clause 2 END-TO-END: the opponent's face-up monster cannot activate its effect while Plasma is up",
+   "note": "CLAUSE 2 measured as an OUTCOME, not a flag. Same mixed board as the flag cell, with the opponent's monster replaced by one whose effect the harness can drive through the tree's own gate: 2572 Exiled Force, whose can_activate (custom_effects_monsters_1.gd:757) needs only a monster on the field, and whose can_activate arm at :744 refuses ANY monster whose zone carries the negated flag. The enforce pass runs first (it is the pass that stamps the flag from board state), then the opponent's activation is driven with can:false - the harness prints STEP can mismatch if the engine allowed it. The board also asserts the cost was never paid: Exiled Force Tributes itself as the cost, so p1.grave.has:2572 false says it was never even activated, and p0.field.1 2555 says my monster was never destroyed. DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "field": [
+    [
+     {
+      "card": 3683,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2572,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p0.field.1": 2555,
+    "p1.grave.has:2572": false,
+    "p1.zflag.0.negated": true
+   },
+   "act": {
+    "p": 0,
+    "card": 3683,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "activate",
+      "p": 1,
+      "card": 2572,
+      "loc": "field",
+      "z": 0,
+      "can": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "3683 Destiny HERO - Plasma clause 2 END-TO-END CONTROL: the same board without Plasma, the opponent's monster activates and its effect lands",
+   "note": "CONTROL for the end-to-end clause 2 cell: the SAME opponent monster and the same step, with Plasma off the board. Nothing stamps the negated flag, so can_activate is true, the activation runs, Exiled Force Tributes itself as the cost and destroys my only monster. The cell asserts the two things the claim cell denies: p1.grave.has:2572 true (it was activated and paid itself) and p0.field.0 0 (my monster is gone). Without this pair the claim cell would be satisfied by a card that simply cannot be activated at all. DISPLAY MODE: xvfb (X11), harness 5d0f5845.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2572,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p1.grave.has:2572": true
+   },
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "activate",
+      "p": 1,
+      "card": 2572,
+      "loc": "field",
+      "z": 0,
+      "can": true
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "scenarios": [
+  {
+   "name": "2576 text-exact: 2514 Armityle - Phantom of Fury is not named by the card, so no flags",
+   "field": [
+    [
+     {
+      "card": 2514,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "terrain_check",
+    "p": 0,
+    "card": 2576,
+    "loc": "field",
+    "z": 10
+   },
+   "expect": {
+    "p0.zflag.0.untargetable": false,
+    "p0.zflag.0.indest_opp_effect": false
+   }
+  },
+  {
+   "name": "2576 text-exact ALREADY-WORKING: the same board with 2677 Uria, which the card does name - both flags on",
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "terrain_check",
+    "p": 0,
+    "card": 2576,
+    "loc": "field",
+    "z": 10
+   },
+   "expect": {
+    "p0.zflag.0.untargetable": true,
+    "p0.zflag.0.indest_opp_effect": true
+   }
+  }
+ ],
+ "_note": "2576 clause 1b: the protection list is text-exact. 2514 Armityle the Chaos Phantasm - Phantom of Fury is a different card from the 2513 Armityle the Chaos Phantasm the text names, so it gets neither flag; the control cell is the same board with Uria 2677, which the text does name, so a pass here cannot come from a board where nothing happened."
+}

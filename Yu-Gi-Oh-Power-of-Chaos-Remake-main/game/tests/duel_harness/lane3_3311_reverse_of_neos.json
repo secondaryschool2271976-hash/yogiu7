@@ -1,0 +1,94 @@
+{
+ "scenarios": [
+  {
+   "name": "3311 Reverse of Neos: my face-up Neos Fusion Monster is destroyed -> Elemental Hero Neos is Special Summoned from my Deck in Attack Position with 1000 more ATK",
+   "hand": [
+    [
+     3311
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3221,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2561
+    ],
+    []
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.field.1": 2561,
+    "p0.grave.has:3311": true
+   },
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 80,
+      "expect": {
+       "p0.atk.1": 3500
+      }
+     }
+    ]
+   },
+   "note": "Printed text: activate only when a face-up 'Neos' Fusion Monster you control is destroyed; Special Summon 1 'Elemental Hero Neos' from the Deck in Attack Position, it gains 1000 ATK and is destroyed during the End Phase. 3221 is Elemental HERO Storm Neos, 2561 is Elemental Hero Neos (2500 + 1000 = 3500). The End Phase destruction of the Summoned Neos is a documented gap."
+  },
+  {
+   "name": "CONTROL 3311: the destroyed monster is NOT a Neos Fusion Monster -> no Summon (must fail)",
+   "hand": [
+    [
+     3311
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2561
+    ],
+    []
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.field.1": 2561
+   },
+   "expect_fail": true,
+   "expect_guards": 1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 80
+     }
+    ]
+   },
+   "note": "The red control: same hand, same Deck, a non-Neos monster destroyed. The Summon must not happen."
+  }
+ ]
+}

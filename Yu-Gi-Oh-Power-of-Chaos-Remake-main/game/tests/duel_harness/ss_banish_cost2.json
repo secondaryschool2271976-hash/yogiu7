@@ -1,5 +1,5 @@
 {"scenarios":[
-{"name":"core evening twilight banishes own LIGHT only","hand":[[2516,1,5],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2516,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p0.banish.count":1,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":1}},
-{"name":"core armed white banishes own armed dragons","hand":[[2509,2510,2512],[]],"grave":[[2510,2512],[4,8]],"act":{"p":0,"card":2509,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0}},
-{"name":"core bls cost as player1","hand":[[],[2515,1,5]],"grave":[[4,8],[1,5]],"act":{"p":1,"card":2515,"loc":"hand","kind":"core_hand_action","action":10},"expect":{"p1.banish.count":2,"p0.banish.count":0,"p0.grave.count":2,"p1.grave.count":0}}
+{"name":"core evening twilight banishes own LIGHT only","hand":[[2516,1,5],[]],"grave":[[1,5],[4,8]],"act":{"p":0,"card":2516,"loc":"hand","kind":"core_hand_action", "expect_mask_has": [1024],"action":10},"expect":{"p0.banish.count":1,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":1}},
+{"name":"core armed white banishes own armed dragons","hand":[[2509,2510,2512],[]],"grave":[[2510,2512],[4,8]],"act":{"p":0,"card":2509,"loc":"hand","kind":"core_hand_action", "expect_mask_has": [1024],"action":10},"expect":{"p0.banish.count":2,"p1.banish.count":0,"p1.grave.count":2,"p0.grave.count":0}},
+{"name":"core bls cost as player1","hand":[[],[2515,1,5]],"grave":[[4,8],[1,5]],"act":{"p":1,"card":2515,"loc":"hand","kind":"core_hand_action", "expect_mask_has": [1024],"action":10},"expect":{"p1.banish.count":2,"p0.banish.count":0,"p0.grave.count":2,"p1.grave.count":0}}
 ]}

@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "name": "3269 Flash: destroyed by battle -> banish itself and 3 Elemental HEROes from the GY, add 1 Normal Spell from the GY",
+   "note": "Hook-level: the p16_steps 'ondestroyed' op with by_battle true calls the branch the clause lives in (on_destroyed). The GY holds Flash, three differently named Elemental HEROes and one Normal Spell (2607 Metamorphosis); the effect's own picks are declared.",
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3269,
+     2555,
+     2556,
+     2561,
+     2607
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "card": 3269,
+      "by_battle": true
+     }
+    ],
+    "list_picks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "list_picks": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2607": true,
+    "p0.banish.has:3269": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3269 Flash ALREADY-WORKING: destroyed by an effect, not by battle -> nothing happens",
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3269,
+     2555,
+     2556,
+     2561,
+     2607
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "card": 3269,
+      "by_battle": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2607": false,
+    "p0.grave.has:3269": true
+   }
+  }
+ ]
+}

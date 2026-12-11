@@ -1,0 +1,64 @@
+{
+ "scenarios": [
+  {
+   "name": "3797 clause 3 CLAIM: Clock Tower Prison with 4 Clock Counters is destroyed and sent to the GY, and Dreadmaster 3916 must come out of the Deck",
+   "note": "PRINTED: \"If this card with 4 or more Clock Counters is destroyed and sent to the GY: Special Summon 1 'Destiny HERO - Dreadmaster' from your hand or Deck.\" ROUTE, read at d254feb9: on_field_spell_destroyed (custom_effects_spells.gd:4274-4293) reads the counters off the Field Zone and resolves into _clock_tower_dreadmaster (:1098-1114), which takes the card from the hand first and then the Deck. The text has no 'you can', so nothing is asked and no answer is declared here. THIS CELL IS THE CLAUSE ON ITS OWN: no Dreadmaster in the GY, no 3916 clause 1 chain, so a red can only be the summon. THE COUNTER TIMING IS THE DISCRIMINATOR and it is why the counters are placed by the instrument: the hook reads them BEFORE clear_zone_state (custom_duel_ops.gd:2599) wipes the zone, and a cell that reads the count after the clear reads 0 and would look exactly like a broken card. The destroy runs CustomDuelOps.destroy_zone, the only route into the hook.",
+   "lang": "e",
+   "field": [
+    [{"card": 3797, "zone": 10, "c": 0}],
+    []
+   ],
+   "deck_top": [
+    [3916],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3797,
+    "loc": "field",
+    "steps": [
+     {"op": "counter", "p": 0, "z": 10, "kind": "clock", "n": 4},
+     {"op": "destroy", "p": 0, "z": 10, "frames": 240}
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3797": true,
+    "p0.deck.has:3916": false,
+    "p0.field.0": 3916
+   }
+  },
+  {
+   "name": "3797 clause 3 CONTROL: the same Field Spell destroyed with 3 Clock Counters, one short of the printed 4, so nothing is summoned",
+   "note": "The arm that makes the claim mean the COUNTERS and not the destroy: same board, same route, one counter fewer. If this reads like the claim, the clause is summoning on any destruction. The board assertion is deliberately the same three keys, so the two cells differ in one number and nothing else.",
+   "lang": "e",
+   "field": [
+    [{"card": 3797, "zone": 10, "c": 0}],
+    []
+   ],
+   "deck_top": [
+    [3916],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3797,
+    "loc": "field",
+    "steps": [
+     {"op": "counter", "p": 0, "z": 10, "kind": "clock", "n": 3},
+     {"op": "destroy", "p": 0, "z": 10, "frames": 240}
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3797": true,
+    "p0.deck.has:3916": true,
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "_note": "Necrovalley C3 (negate effects that move a card in the GY): native Monster Reborn (1008). A = Necrovalley up, nothing may be revived. B = CONTROL without Necrovalley, the monster is revived into zone 1.",
+ "scenarios": [
+  {
+   "name": "NV C3 RED: Monster Reborn with Necrovalley face-up must not revive 2601 from the GY",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "expect": {
+       "p0.field.1": 0,
+       "p0.grave.has:2601": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "NV C3 ALREADY-WORKING: same board without Necrovalley, 2601 is revived",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2601
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "expect": {
+       "p0.field.1": 2601,
+       "p0.grave.has:2601": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "scenarios": [
+  {
+   "name": "LANE1 validate 1447 Jar of Greed: draw 1 (deck_top 81 arrives in hand), trap in GY",
+   "hand": [
+    [
+     1447
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1447,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1447
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1447
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "activate",
+      "card": 1447,
+      "z": 5,
+      "dlg_ans": 1,
+      "frames": 200,
+      "expect": {
+       "p0.grave.has:1447": true,
+       "p0.hand.has:81": true
+      }
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "LANE1 validate 1002 Trap Hole: opponent normal-summons 77 (1800 ATK) -> destroyed",
+   "hand": [
+    [
+     77
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:77": true
+   }
+  },
+  {
+   "name": "LANE1 validate 1056 Mirror Force: CPU 81 attacks 3136 -> attack negated, 81 destroyed, LP untouched",
+   "allow_open_prompt": true,
+   "hand": [
+    [
+     1056
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1056,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1056
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 1056
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "expect": {
+       "p1.field.0": 0,
+       "p0.lp": 8000,
+       "p0.field.0": 3136
+      },
+      "win_kinds": [
+       16
+      ],
+      "end_ans": 1
+     }
+    ]
+   },
+   "expect": {},
+   "note": "Both AUTO-ANSWERED windows on this shape are named here, and neither is a Mirror Force choice. msg 230 'End your turn?' is the CPU-turn handover the attack op makes (end_ans, default 1); msg 183 'Your opponent has declared battle.' is an informational notice with no choice. On the cpu:true route the op answers every dialog itself (_answer(duel, 1 if wk in win_kinds else 0) / _answer(duel, end_ans)), so the declared-answer queue is never consulted and a scenario-level answers declaration is reported as UNUSED - measured with answers [1,1]. The Mirror Force window is the attack declaration, answered inside the act by dlg_ans: 1. The input-declared alternative cannot replace this route: p_attack on the CPU's monster declares the attack but never clicks the defender's S/T zone, so the trap does not activate (measured)."
+  },
+  {
+   "name": "LANE1 validate 1032 Just Desserts: opponent has 2 monsters -> 1000 damage (p1.lp 7000)",
+   "hand": [
+    [
+     1032
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 77,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1032,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1032,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "expect": {
+       "p1.lp": 7000,
+       "p0.grave.has:1032": true
+      }
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}

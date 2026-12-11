@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {"name": "MCA-EARTH Mask Change 3697: Clayman (EARTH) must offer Masked HERO Dian 3625",
+   "note": "Mask Change summons a Masked HERO with the SAME Attribute as the monster sent; the old handler required membership in MASKED_HERO_IDS = [3685, 3686] (WIND, WATER), so EARTH and FIRE had no target.",
+   "hand": [[3697], []],
+   "field": [[{"card": 2558, "zone": 0, "c": 0}], []],
+   "fusion": [[3625], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 3697, "frames": 160, "dlg_ans": 1, "list_ans": 0}]},
+   "expect": {"p0.field.0": 3625, "p0.grave.has:2558": true, "p0.grave.has:3697": true}},
+  {"name": "MCA-FIRE Mask Change 3697: Burstinatrix (FIRE) must offer Masked HERO Goka 3660",
+   "note": "Same cell, one input different.",
+   "hand": [[3697], []],
+   "field": [[{"card": 2557, "zone": 0, "c": 0}], []],
+   "fusion": [[3660], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 3697, "frames": 160, "dlg_ans": 1, "list_ans": 0}]},
+   "expect": {"p0.field.0": 3660, "p0.grave.has:2557": true, "p0.grave.has:3697": true}},
+  {"name": "MCA-WIND REGRESSION Mask Change 3697: Avian (WIND) still offers Divine Wind 3685",
+   "note": "The case that worked before must keep working.",
+   "hand": [[3697], []],
+   "field": [[{"card": 2555, "zone": 0, "c": 0}], []],
+   "fusion": [[3685], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 3697, "frames": 160, "dlg_ans": 1, "list_ans": 0}]},
+   "expect": {"p0.field.0": 3685, "p0.grave.has:2555": true, "p0.grave.has:3697": true}},
+  {"name": "MCA-WATER REGRESSION Mask Change 3697: Bubbleman (WATER) still offers Vapor 3686",
+   "note": "Fourth Attribute, its own cell.",
+   "hand": [[3697], []],
+   "field": [[{"card": 2556, "zone": 0, "c": 0}], []],
+   "fusion": [[3686], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 3697, "frames": 160, "dlg_ans": 1, "list_ans": 0}]},
+   "expect": {"p0.field.0": 3686, "p0.grave.has:2556": true, "p0.grave.has:3697": true}}
+ ]
+}

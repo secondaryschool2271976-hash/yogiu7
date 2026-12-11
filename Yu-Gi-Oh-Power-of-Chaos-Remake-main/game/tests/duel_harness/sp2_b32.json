@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "name": "1419 Mask of the Accursed face-up on own 40: a FULL round trip (6 turns) so p0's own Standby is reached",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1419,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "tp": 0,
+    "turns": 6,
+    "frames": 3600,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p0.lp": 7500
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  },
+  {
+   "name": "1548 Ekibyo Drakmord face-up on own 40: 8 turns so the end of p0's 2nd turn is reached",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1548,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "tp": 0,
+    "turns": 8,
+    "frames": 4800,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p0.grave.has:40": true,
+    "p0.hand.has:1548": true
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  }
+ ]
+}

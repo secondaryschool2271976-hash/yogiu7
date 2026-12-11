@@ -136,6 +136,8 @@ func _build() -> void:
 
 func open() -> void:
 	visible = true
+	# Build the search index in small slices while the player types the query.
+	SearchEngine.prepare(get_tree())
 	_query.grab_focus()
 	if OS.has_feature("mobile"):
 		DisplayServer.virtual_keyboard_show(_query.text)
@@ -159,7 +161,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+var _searching := false
+
+
 func _run_search() -> void:
+	if _searching:
+		return
 	var text := _query.text.strip_edges()
 	DisplayServer.virtual_keyboard_hide()
 	for child: Node in _grid.get_children():
@@ -167,7 +174,11 @@ func _run_search() -> void:
 	if text.is_empty():
 		_status.text = _tr("اكتب وصف البطاقة أولاً.", "Escribe primero una descripción.", "Type a card description first.")
 		return
+	_searching = true
+	_status.text = _tr("جارٍ البحث...", "Buscando...", "Searching...")
+	await SearchEngine.prepare(get_tree())
 	var results := SearchEngine.search(text, 12)
+	_searching = false
 	if results.is_empty():
 		_status.text = _tr("لا توجد نتائج واضحة. جرّب كلمات أبسط.", "No hay resultados claros. Prueba con palabras más simples.", "No clear results. Try simpler words.")
 		return
@@ -186,12 +197,16 @@ func _result_card(card: Dictionary) -> Control:
 	image.custom_minimum_size = Vector2(166, 158)
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.texture = CardDB.card_texture(int(card.get("internal_id", -1)), false, true)
-	image.tooltip_text = CardDB.text(card, "names")
+	var card_id := int(card.get("internal_id", -1))
+	var card_name := _display_name(card)
+	image.texture = CardDB.card_texture(card_id, false, false)
+	if image.texture == null:
+		image.texture = CardDB.card_texture(-1, false, false)
+	image.tooltip_text = card_name
 	box.add_child(image)
 
 	var name := Label.new()
-	name.text = CardDB.text(card, "names")
+	name.text = card_name
 	name.custom_minimum_size = Vector2(166, 30)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -200,3 +215,15 @@ func _result_card(card: Dictionary) -> Control:
 	name.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	box.add_child(name)
 	return box
+
+
+## Never an empty label: current language, then English, Spanish, Arabic, then the id.
+func _display_name(card: Dictionary) -> String:
+	var shown := CardDB.text(card, "names")
+	if shown != "":
+		return shown
+	for lang: String in ["eng", "spa", "ara"]:
+		shown = CardDB.text(card, "names", lang)
+		if shown != "":
+			return shown
+	return "#%d" % int(card.get("internal_id", -1))

@@ -1,0 +1,391 @@
+{
+ "_comment": "The four Spells and one Trap whose printed Arabic name starts with kitab (Book of ...), measured against the printed text on build-100. Every cell answers a real list window under xvfb (display X11); a headless run cannot certify them. Each card carries a CONTROL that must fail.",
+ "scenarios": [
+  {
+   "name": "2520 Book of Moon: the player picks his own face-up monster and it goes face-down Defense",
+   "lang": "e",
+   "hand": [
+    [
+     2520
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.up.0": false,
+    "p0.atkpos.0": false,
+    "p1.up.0": true
+   }
+  },
+  {
+   "name": "CONTROL 2520: the automatic highest-ATK pick flips Blue-Eyes instead (must fail)",
+   "lang": "e",
+   "hand": [
+    [
+     2520
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.up.0": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2830 Book of Taiyou: the player picks the opponent's face-down monster, it flips face-up Attack",
+   "lang": "e",
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.up.0": true,
+    "p1.atkpos.0": true,
+    "p0.up.0": false
+   }
+  },
+  {
+   "name": "CONTROL 2830: the automatic pick flips my own monster instead (must fail)",
+   "lang": "e",
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.up.0": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2793 Book of Life: the player picks WHICH Zombie returns, the opponent's monster is banished",
+   "lang": "e",
+   "hand": [
+    [
+     2793
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2678,
+     2941
+    ],
+    [
+     2000
+    ]
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2793,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2941,
+    "p1.banish.has:2000": true,
+    "p1.grave.has:2000": false,
+    "p0.grave.has:2941": false
+   }
+  },
+  {
+   "name": "CONTROL 2793: the automatic highest-ATK Zombie (Vampire Lord) returns instead (must fail)",
+   "lang": "e",
+   "hand": [
+    [
+     2793
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2678,
+     2941
+    ],
+    [
+     2000
+    ]
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    1
+   ],
+   "act": {
+    "p": 0,
+    "card": 2793,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2678
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2917 Hidden Spellbook: the player picks 2 Spells from the GY and both are shuffled back",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2917,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2830,
+     2984
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 2917,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2520": false,
+    "p0.grave.has:2830": false,
+    "p0.deck.has:2520": true,
+    "p0.deck.has:2830": true,
+    "p0.grave.has:2984": true
+   }
+  },
+  {
+   "name": "CONTROL 2917: only one Spell goes back and the other two stay in the GY (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2917,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2830,
+     2984
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 2917,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2830": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2984 Spellbook Organization (kitab sihr al-tanzim): the card the player names as top really lands on top",
+   "lang": "e",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    1,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.deckat.1": 81
+   }
+  },
+  {
+   "name": "CONTROL 2984: the deck keeps its order and 81 stays on top (must fail)",
+   "lang": "e",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    1,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.deckat.0": 81
+   },
+   "expect_fail": true
+  }
+ ]
+}

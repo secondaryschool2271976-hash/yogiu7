@@ -1,0 +1,127 @@
+{
+ "scenarios": [
+  {
+   "name": "3211 in the pile, materials on field: the pile card offers its own summon (0x400)",
+   "fusion": [
+    [
+     3211
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0
+     },
+     {
+      "card": 3245,
+      "zone": 1
+     },
+     {
+      "card": 3244,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 1024
+   }
+  },
+  {
+   "name": "3221 in the pile, materials on field: the pile card offers its own summon (0x400)",
+   "fusion": [
+    [
+     3221
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0
+     },
+     {
+      "card": 3242,
+      "zone": 1
+     },
+     {
+      "card": 3241,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 1024
+   }
+  },
+  {
+   "name": "3211 in the pile, NO materials: the card refuses, the pile offers nothing",
+   "fusion": [
+    [
+     3211
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 0
+   }
+  },
+  {
+   "name": "positive ALREADY-WORKING: Fusion Gate pile path still offers 0x200 and nothing else",
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     },
+     {
+      "card": 2555,
+      "zone": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 512
+   }
+  }
+ ]
+}

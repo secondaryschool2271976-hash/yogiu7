@@ -1,0 +1,43 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "prompt_pick": "Armed Dragon LV3",
+   "name": "2680 Wedju: the only Millennium monster in the Deck is 2632 (a Millennium card only by the MILLENNIUM_IDS row) - it is placed in ST zone 6",
+   "lang": "e",
+   "deck_top": [
+    [
+     2632
+    ],
+    []
+   ],
+   "expect_can": true,
+   "note": "Third consumer of the millennium row. 2632's own text: always treated as a 'Millennium' card. Same cell as wedju_2680_millennium.json cell 1 with 2632 in place of 2578. Removing 2632 from MILLENNIUM_IDS (custom_duel_ops.gd:96) must make p0.field.6 stay empty and p0.deck.has:2632 stay true.",
+   "expect": {
+    "p0.field.5": 2510,
+    "p0.field.6": 2632,
+    "p0.field.10": 2680,
+    "p0.deck.has:2632": false
+   }
+  }
+ ]
+}

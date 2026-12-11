@@ -1,0 +1,356 @@
+{
+ "scenarios": [
+  {
+   "name": "2677 Uria: Cancel pays and spends nothing",
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2677,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p1.field.5": 2521,
+    "p1.field.6": 2521,
+    "p0.canopt.2677.0": true
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "ALREADY-WORKING 2677 Uria: no Cancel, the effect and its cost happen",
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2677,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p0.canopt.2677.0": false
+   }
+  },
+  {
+   "name": "2667 Toon Cannon: Cancel pays and spends nothing",
+   "field": [
+    [
+     {
+      "card": 2667,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2667,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.field.1": 2511,
+    "p0.field.2": 2511,
+    "p1.lp": 8000
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "CONTROL 2667 Toon Cannon: no Cancel, the effect and its cost happen",
+   "field": [
+    [
+     {
+      "card": 2667,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2667,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p1.lp": 7500
+   }
+  },
+  {
+   "name": "2891 Cannonholder: Cancel pays and spends nothing",
+   "field": [
+    [
+     {
+      "card": 2891,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2820,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2822,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2891,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.field.1": 2820,
+    "p0.field.2": 2822,
+    "p1.lp": 8000
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "ALREADY-WORKING 2891 Cannonholder: no Cancel, the effect and its cost happen",
+   "field": [
+    [
+     {
+      "card": 2891,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2820,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2822,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2891,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p1.lp": 7300
+   }
+  },
+  {
+   "name": "2899 Marionette: Cancel pays and spends nothing",
+   "field": [
+    [
+     {
+      "card": 2899,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2899,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 0,
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "p": 0,
+      "z": 0,
+      "card": 2899,
+      "loc": "field"
+     }
+    ]
+   },
+   "expect": {
+    "p0.counter.0": 2,
+    "p1.field.0": 2511,
+    "p1.field.1": 2511
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "CONTROL 2899 Marionette: no Cancel, the effect and its cost happen",
+   "field": [
+    [
+     {
+      "card": 2899,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2899,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 0,
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "p": 0,
+      "z": 0,
+      "card": 2899,
+      "loc": "field"
+     }
+    ]
+   },
+   "expect": {
+    "p0.counter.0": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

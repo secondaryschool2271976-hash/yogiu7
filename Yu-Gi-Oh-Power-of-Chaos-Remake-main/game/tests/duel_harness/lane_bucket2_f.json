@@ -1,0 +1,180 @@
+{
+ "_lane": "bucket 2 group F: 3021 measured; 3025 declared red - the on-Summon effect does not resolve under any route driven here.",
+ "scenarios": [
+  {
+   "name": "3021 Blindly Loyal Goblin: a control change is refused while it is face-up",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3021,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "change_control",
+      "p": 1,
+      "z": 0,
+      "to": 0
+     }
+    ]
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p1.field.0": 3021,
+    "p0.field.0": 0
+   },
+   "note": "Printed text: \"As long as this card remains face-up on the field, control of this card cannot switch.\" The change_control step calls CustomDuelOps.change_control, the helper every control-change card uses, and that helper refuses at custom_duel_ops.gd:3888 when the zone carries cannot_switch_control, which the continuous pass sets at monsters_2:4555 (the enforce step runs that pass inside the cell). allow_static_expect: the claim IS that control did not change."
+  },
+  {
+   "name": "CONTROL 3021: the same control change on a card without the clause does switch sides",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2841,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "change_control",
+      "p": 1,
+      "z": 0,
+      "to": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.field.0": 2841
+   },
+   "note": "Control for the cell above: one fact changed, the card. 2841 Wandering Mummy has no such clause, so the same step moves it to the other side - the refusal above is the clause and not the step."
+  },
+  {
+   "name": "3025 Cyber Raider DECLARED RED: an Equip Card on the opponent's side is not destroyed on Summon",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3025,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 1,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3025,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p1.grave.has:2729": true,
+    "p1.field.5": 0
+   },
+   "note": "DECLARED RED, a card finding. Printed text: \"If this card is Summoned: Activate 1 of these effects. Target 1 Equip Card on the field; destroy that target.\" The Equip Spell 2729 is on the opponent's side and linked to their monster (the fixture's PE line prints the link), the summon trigger fires, and nothing is destroyed. Probed with how=normal, special, tribute and summoned, and with the Equip Card on either side and face-up (c:0) or set: no route destroys it. The branch at monsters_2:2758 is a function-level case of the match at :2540, so it does run; what fails is its lookup, which reads state(duel)[\"equip_links\"] and hands the predicate to choose_zone (custom_duel_ops.gd:4090)."
+  },
+  {
+   "name": "3025 Cyber Raider DECLARED RED: its own controller's Equip Card is not a legal target either",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3025,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3025,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.grave.has:2729": true,
+    "p0.field.5": 0
+   },
+   "note": "DECLARED RED, same finding from the other side: the printed text targets \"1 Equip Card on the field\" with no side restriction, and with the Equip Card on Cyber Raider's own side nothing happens either. Together with the cell above this says the effect does not resolve at all, not that it is restricted to one side."
+  }
+ ]
+}

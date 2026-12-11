@@ -1,0 +1,301 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     539
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 539,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "name": "JOEY flip 539 Skelengel: draw 1 card (flipper hand 4 to 5) [Joey labels: flipper = p0]",
+   "expect": {
+    "p0.hand.count": 5,
+    "p1.hand.count": 5
+   }
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     539
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 539,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "name": "CONTROL 539: expects no draw, hand 4 (must fail)",
+   "expect": {
+    "p0.hand.count": 4
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     1436
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 1436,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "name": "JOEY flip 1436 Fire Sorcerer: 2 hand cards removed (4 to 2), 800 damage to the opponent [Joey labels: flipper = p0]",
+   "expect": {
+    "p0.hand.count": 2,
+    "p1.lp": 7200,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     1436
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 1436,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "name": "CONTROL 1436: expects no damage (must fail)",
+   "expect": {
+    "p1.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     1436
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 1436,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "name": "CONTROL 1436: expects hand unchanged at 4 (must fail)",
+   "expect": {
+    "p0.hand.count": 4
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     1254
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 1254,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "name": "JOEY flip 1254 Slate Warrior: +500 ATK (1900 to 2400) and +500 DEF (400 to 900) [Joey labels: flipper = p0]",
+   "expect": {
+    "p0.atk.0": 2400,
+    "p0.def.0": 900
+   }
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     1254
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 1254,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "name": "CONTROL 1254: expects ATK unchanged 1900 (must fail)",
+   "expect": {
+    "p0.atk.0": 1900
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     37
+    ],
+    [
+     1254
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 1254,
+     "down": true,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "auto_dlg": true,
+    "frames": 300,
+    "jdlg": 0,
+    "ui_ans": 0
+   },
+   "name": "CONTROL 1254: expects DEF unchanged 400 (must fail)",
+   "expect": {
+    "p0.def.0": 400
+   },
+   "expect_fail": true
+  }
+ ]
+}

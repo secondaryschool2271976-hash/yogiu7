@@ -1,0 +1,67 @@
+{
+  "scenarios": [
+    {
+      "name": "3185 Heroic Envoy POSITIVE ARM: the same card in the hand DOES activate and moves 3638 from the Deck to the hand (the clause is alive, so the refusal below is a refusal and not a dead card)",
+      "hand": [
+        [
+          3185
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          3638
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "activate",
+            "card": 3185,
+            "loc": "hand",
+            "resolve": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:3638": true
+      }
+    },
+    {
+      "name": "3185 Heroic Envoy: the GY copy is not activatable - the Deck clause must not answer for the unimplemented GY clause",
+      "hand": [
+        [],
+        []
+      ],
+      "grave": [
+        [
+          3185
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          3638
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3185,
+        "loc": "grave",
+        "kind": "activate",
+        "frames": 60
+      },
+      "expect_can": false,
+      "expect": {
+        "p0.hand.has:3638": false,
+        "p0.grave.has:3185": true,
+        "p0.decktop": 3638
+      },
+      "allow_static_expect": true
+    }
+  ]
+}

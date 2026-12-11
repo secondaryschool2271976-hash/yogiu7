@@ -1,0 +1,68 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "2754 Dragon Manipulator FLIP: takes the opponent's face-up Dragon until the End Phase",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2754,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 2754,
+    "p1.field.1": 2508
+   },
+   "moves_to": [
+    [
+     2508,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 2754: the same board claims the Dragon stays with its owner (must fail)",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2754,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.field.0": 2508
+   },
+   "expect_fail": true
+  }
+ ]
+}

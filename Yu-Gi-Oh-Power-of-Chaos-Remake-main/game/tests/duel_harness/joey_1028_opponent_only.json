@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "J1028 A: opponent Normal Summons 77, trap holder pays half LP and the summon is negated",
+   "hand": [
+    [
+     1028
+    ],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p0.lp": 4000,
+    "p1.field.0": 0
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 1028,
+     "ready": true
+    }
+   ],
+   "note": "Opponent-only trap (1028 'your opponent summons'). Must stay green before AND after the guard: a guard that kills this is worse than the defect. Fixture: act p=1 ep=0 turn_ep=0, cloned from god_joey_event_gate.json live control. Printed LP is asserted, not only the p-prefix."
+  },
+  {
+   "name": "J1028 A-CONTROL: no trap set, the same summon stands",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 77
+   },
+   "jst": [],
+   "note": "Proves A's negation comes from the trap, not from the fixture."
+  },
+  {
+   "name": "J1028 B: the trap owner Normal Summons their own 77, the trap must NOT fire (LP 8000, summon stands)",
+   "hand": [
+    [
+     77,
+     1028
+    ],
+    []
+   ],
+   "jplace": [],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 1,
+    "dlg_answer": 1,
+    "steps": [],
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p0.field.0": 77,
+    "p0.lp": 8000
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 1028,
+     "ready": true
+    }
+   ],
+   "note": "The defect: on Joey the trap negates its controller's own summon, halves their LP and sends both cards to the GY. Printed text is opponent-only."
+  }
+ ]
+}

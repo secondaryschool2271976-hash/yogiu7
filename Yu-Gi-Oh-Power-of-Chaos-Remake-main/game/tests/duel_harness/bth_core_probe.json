@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "probe: prints call sites and ctx for the custom trap, and the result; no claim",
+   "name": "core probe: BTH 2521 vs Axe Raider 77 summon, answer yes",
+   "hand": [
+    [
+     77
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2521,
+      "zone": 5
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1
+   },
+   "expect": {}
+  },
+  {
+   "record_only": true,
+   "record_reason": "probe: prints call sites and ctx for the custom trap, and the result; no claim",
+   "name": "core probe: Trap Hole 1002 vs Axe Raider 77 summon, answer yes",
+   "hand": [
+    [
+     77
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1002,
+      "zone": 5
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1
+   },
+   "expect": {}
+  }
+ ]
+}

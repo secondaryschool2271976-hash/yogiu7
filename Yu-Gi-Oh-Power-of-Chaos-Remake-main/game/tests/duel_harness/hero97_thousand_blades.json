@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "3708 clause 1: discards a Heroic card, Special Summons a Heroic monster from the Deck, and turns itself to Defense",
+   "note": "3708 Heroic Challenger - Thousand Blades (EARTH Level 4 Warrior 1300/1100) sits in zone 0 in Attack Position, 3185 Heroic Envoy (a Heroic Spell) in the hand and 3657 Heroic Challenger - Spartan at the top of the Deck. Three separate claims, because they can fail separately: the Heroic card leaves the hand for the GY, the Heroic monster arrives from the Deck, and this card is no longer in Attack Position. The pick is the first matching card rather than a player choice, which is a named gap at the code, and the printed 'cannot Special Summon except Heroic for the rest of this turn' restriction is a second named gap: there is no Special Summon lock flag in this engine for anything to read.",
+   "field": [
+    [
+     {
+      "card": 3708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3185
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3657
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3708,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect": {
+    "p0.grave.has:3185": true,
+    "p0.field.1": 3657,
+    "p0.atkpos.0": false,
+    "p0.hand.has:3185": false
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 3708: no Heroic card in the hand, so the ignition is refused",
+   "note": "Same board and Deck, but the hand holds 2815 Molten Behemoth, which is not a Heroic card. If the filter were 'any card' the activation would go through; the refusal is the measurement.",
+   "field": [
+    [
+     {
+      "card": 3708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2815
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3657
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3708,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:2815": false,
+    "p0.field.1": 0,
+    "p0.atkpos.0": true
+   }
+  }
+ ]
+}

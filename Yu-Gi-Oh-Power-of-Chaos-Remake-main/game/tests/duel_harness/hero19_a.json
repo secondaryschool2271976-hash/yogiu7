@@ -1,0 +1,301 @@
+{
+ "scenarios": [
+  {
+   "name": "3204 The Shining: two of my Elemental HERO monsters banished -> 2600 + 600 = 3200 (static ATK clause, route: field read)",
+   "field": [
+    [
+     {
+      "card": 3204,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 3200,
+    "p0.field.any:3204": true
+   }
+  },
+  {
+   "name": "3204 The Shining RED-BEFORE (expect_fail): the same two HEROs banished on the OPPONENT's side, so the boost must not apply and 3200 must fail at 2600",
+   "field": [
+    [
+     {
+      "card": 3204,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "banish": [
+    [],
+    [
+     2555,
+     2556
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 3200
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3210 Glow Neos: contact fusion from the field (Neos 2561 + Glow Moss 3240) summons it from the Extra Deck, materials shuffled into the Deck",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3240,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3210
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3210,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3210": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3240": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "The summon lands in the first free monster zone: 2 material zone(s) 0..1 are vacated, so the Fusion is read at zone 2. Measured on the first run: 'special_summon -> zone 2'. ARRIVAL CLAIM, ZONE-FREE (2026-12-09): the old expects named zones (result at p0.field.2, materials' zones 0 and 1 empty), which asserts the engine's PLACEMENT - joey puts the same result at zone 0, so the cell read red on joey for a summon that happened. p0.field.any:<id> is the additive zone-agnostic reader: the result is on the field, the two materials are not. Measured GREEN on joey and on yugi with this exact expect set."
+  },
+  {
+   "name": "3222 Aqua Neos: contact fusion from the field (Neos 2561 + Aqua Dolphin 3241) summons it from the Extra Deck",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3241,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3222
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3222,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3222": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3241": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "The summon lands in the first free monster zone: 2 material zone(s) 0..1 are vacated, so the Fusion is read at zone 2. Measured on the first run: 'special_summon -> zone 2'."
+  },
+  {
+   "name": "3223 Dark Neos: contact fusion from the field (Neos 2561 + Dark Panther 3243) summons it from the Extra Deck",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3223
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3223,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3223": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3243": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "The summon lands in the first free monster zone: 2 material zone(s) 0..1 are vacated, so the Fusion is read at zone 2. Measured on the first run: 'special_summon -> zone 2'."
+  },
+  {
+   "name": "3224 Grand Neos: contact fusion from the field (Neos 2561 + Grand Mole 3244) summons it from the Extra Deck",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3224
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3224,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3224": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3244": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "The summon lands in the first free monster zone: 2 material zone(s) 0..1 are vacated, so the Fusion is read at zone 2. Measured on the first run: 'special_summon -> zone 2'."
+  },
+  {
+   "name": "3225 Chaos Neos: contact fusion from the field (Neos + Dark Panther + Glow Moss) summons it from the Extra Deck",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3240,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3225
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3225,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3225": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3243": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "The summon lands in the first free monster zone: 3 material zone(s) 0..2 are vacated, so the Fusion is read at zone 3. Measured on the first run: 'special_summon -> zone 3'."
+  },
+  {
+   "name": "3228 Marine Neos: contact fusion from the field (Neos 2561 + Marine Dolphin 3246) summons it from the Extra Deck",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3246,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3228
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3228,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3228": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3246": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "The summon lands in the first free monster zone: 2 material zone(s) 0..1 are vacated, so the Fusion is read at zone 2. Measured on the first run: 'special_summon -> zone 2'."
+  }
+ ]
+}

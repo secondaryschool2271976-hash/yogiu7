@@ -1,0 +1,197 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY SET+ACTIVATE 2520 Book of Moon (native menu action, after turn-start arm)", "lang": "e",
+   "hand": [
+    [
+     2520,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2520
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 2520,
+    "loc": "st",
+    "arm": true,
+    "activate_z": 5,
+    "jdlg": 0,
+    "frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2678,
+    "p0.up.0": false,
+    "p1.up.0": true,
+    "p1.grave.has:2520": true
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "prompt_pick": "Vampire Lord (opponent's)  ATK 2000"
+  },
+  {
+   "name": "JOEY SET+ACTIVATE 2830 Book of Taiyou", "lang": "e",
+   "hand": [
+    [
+     2830,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2830
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 2830,
+    "loc": "st",
+    "arm": true,
+    "activate_z": 5,
+    "jdlg": 0,
+    "frames": 300
+   },
+   "expect": {
+    "p1.field.0": 2907,
+    "p1.up.0": true,
+    "p1.grave.has:2830": true
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 2678,
+     "down": true
+    }
+   ],
+   "prompt_pick": "Amazoness Tiger (yours)  ATK 1100"
+  },
+  {
+   "name": "JOEY SET+ACTIVATE 2793 Book of Life", "lang": "e",
+   "hand": [
+    [
+     2793,
+     2842,
+     2941
+    ],
+    [
+     2907,
+     2678
+    ]
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2793
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 2793,
+    "loc": "st",
+    "arm": true,
+    "activate_z": 5,
+    "jdlg": 0,
+    "frames": 300
+   },
+   "expect": {
+    "p1.field.0": 2941,
+    "p0.banish.has:2907": true,
+    "p1.grave.has:2793": true
+   },
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2842
+    },
+    {
+     "p": 0,
+     "card": 2941
+    },
+    {
+     "p": 1,
+     "card": 2907
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "prompt_pick": "Zombie Tiger"
+  },
+  {
+   "name": "JOEY SET+ACTIVATE 2917 Hidden Spellbook", "lang": "e",
+   "hand": [
+    [
+     2917,
+     2607,
+     2659,
+     3132
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2917
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "joey_st_menu",
+    "card": 2917,
+    "loc": "st",
+    "arm": true,
+    "activate_z": 5,
+    "jdlg": 0,
+    "frames": 300
+   },
+   "expect": {
+    "p1.deck.count": 40,
+    "p1.grave.has:2917": true,
+    "p1.grave.has:2659": true
+   },
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2607
+    },
+    {
+     "p": 0,
+     "card": 2659
+    },
+    {
+     "p": 0,
+     "card": 3132
+    }
+   ],
+   "prompt_pick": "Red-Eyes Insight"
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "2691 YZ-Tank Dragon: contact fusion from the Extra Deck - 2690 + 2692 are banished and 2691 arrives in zone 2",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2690,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2691
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2691,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2691,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.2": 2691,
+    "p0.banish.has:2690": true,
+    "p0.banish.has:2692": true,
+    "p0.field.0": 0,
+    "p0.field.1": 0
+   },
+   "note": "First measurement of 2691 at all, and the half that does not need a face-down target. The route is the Extra Deck one: 2691 sits in the fusion pile, action 10 with pile_loc 12 picks it, and the two materials are on my field. The card text says the summon is \"by banishing the above cards you control\", so the expect asserts the whole procedure, not just the arrival: 2691 lands in zone 2, 2690 and 2692 leave their zones into the banish pile. A cell that only asserted the arrival would pass on a summon that left the materials on the field."
+  },
+  {
+   "name": "CONTROL 2691: same fusion claiming the materials stayed on the field and nothing was banished - must go red",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2690,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2691
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2691,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2691,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2690,
+    "p0.field.1": 2692,
+    "p0.banish.has:2690": false
+   },
+   "note": "The control for the cell above: same board, same route, with the material claim flipped. It says 2690 and 2692 are still sitting in zones 0 and 1 and that nothing was banished. This control is SUPPOSED to fail; if it passes, the summon never consumed its materials and the green beside it proves nothing about the procedure."
+  }
+ ]
+}

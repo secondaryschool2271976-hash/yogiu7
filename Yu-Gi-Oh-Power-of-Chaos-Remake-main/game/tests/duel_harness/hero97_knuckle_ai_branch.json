@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "3703 AI instrumented branch: does the CPU's own Normal Summon of Knuckle Sword reach the optional branch",
+   "note": "The 3703 CPU probe has been silent twice. This run answers the cheaper question first, with one print inside the card's own branch in on_summon_or_flip (custom_effects_monsters_2.gd, the cid == 3703 arm): it prints p, kind, skill-drain and hopt. The AI holds 3703 in hand and already controls 3638 Double Lance, a Level 4 Warrior, so the target predicate has a legal hit and the only thing that can keep the branch dark is the AI side never summoning it or never reaching the hook. DISPLAY MODE: xvfb (X11), record only, no answer declared.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3703
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "record_only": true,
+   "record_reason": "instrumented probe: reached-or-not for 3703's optional branch on the AI side."
+  }
+ ]
+}

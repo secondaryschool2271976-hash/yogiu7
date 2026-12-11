@@ -1,0 +1,458 @@
+{
+ "scenarios": [
+  {
+   "name": "2617 Mobius: Cancel leaves the board unchanged",
+   "field": [
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 0,
+      "card": 2617,
+      "how": "tribute"
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 2521,
+    "p1.field.6": 2521
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "CONTROL 2617 Mobius: same setup, no Cancel, the effect happens",
+   "field": [
+    [
+     {
+      "card": 2617,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 0,
+      "card": 2617,
+      "how": "tribute"
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.field.6": 0
+   }
+  },
+  {
+   "name": "2676 Tyrant Burst: Cancel leaves the board unchanged",
+   "field": [
+    [
+     {
+      "card": 2676,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2676,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.field.5": 0
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "ALREADY-WORKING 2676 Tyrant Burst: same setup, no Cancel, the effect happens",
+   "field": [
+    [
+     {
+      "card": 2676,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2676,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.field.5": 2676
+   }
+  },
+  {
+   "name": "2732 Otohime: Cancel leaves the board unchanged",
+   "field": [
+    [
+     {
+      "card": 2732,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 0,
+      "card": 2732,
+      "how": "normal"
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": true,
+    "p1.atkpos.1": true
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "CONTROL 2732 Otohime: same setup, no Cancel, the effect happens",
+   "field": [
+    [
+     {
+      "card": 2732,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 0,
+      "card": 2732,
+      "how": "normal"
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": false
+   }
+  },
+  {
+   "name": "2894 Cliff: Cancel leaves the board unchanged",
+   "field": [
+    [
+     {
+      "card": 2894,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "damage",
+      "p": 0,
+      "z": 0,
+      "n": 100
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 2521
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "CONTROL 2894 Cliff: same setup, no Cancel, the effect happens",
+   "field": [
+    [
+     {
+      "card": 2894,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "damage",
+      "p": 0,
+      "z": 0,
+      "n": 100
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "3049 Chick: Cancel leaves the board unchanged",
+   "field": [
+    [
+     {
+      "card": 3049,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "damage",
+      "p": 0,
+      "z": 0,
+      "n": 100
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 2521
+   },
+   "prompt_cancel": true
+  },
+  {
+   "name": "CONTROL 3049 Chick: same setup, no Cancel, the effect happens",
+   "field": [
+    [
+     {
+      "card": 3049,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "damage",
+      "p": 0,
+      "z": 0,
+      "n": 100
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   }
+  }
+ ]
+}

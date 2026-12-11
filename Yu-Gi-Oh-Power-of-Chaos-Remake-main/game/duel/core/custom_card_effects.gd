@@ -15,18 +15,45 @@ static func all_registered_ids() -> Array[int]:
 		out.append(cid)
 	for cid in CustomEffectsMonsters2.IDS:
 		out.append(cid)
+	for cid in CustomEffectsHorus.IDS:
+		out.append(cid)
 	return out
 
 
 ## Cartas del juego original (id < 2500) cuyo efecto nativo no funciona y se sustituye por uno
 ## personalizado: los dos motores las tratan como cartas sin fila nativa (ver f59dbe0 / f56e540).
-const NATIVE_OVERRIDES: Array[int] = [1532]
+## Native cards (id < 2500) whose effect the port implements in GDScript: the engine's dispatch only reaches
+## the custom hook for these ids. 1048 The Stern Mystic and 1521 Tornado Bird had no flip effect at all.
+const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 1048, 1521]
 
 
 static func overrides(cid: int) -> bool:
 	return cid in NATIVE_OVERRIDES
 
 
+## A RITUAL SPELL THAT CANNOT RESOLVE IS NOT OFFERED. Measured 2026-12-08: 720 Dark Magic Ritual and 669 Black
+## Luster Ritual were both offered, activated and spent with no monster of the name in hand, because the ritual
+## state machine is the only place that checks the required monster (duel_port_l.gd f56b5f0 state 0x80 ->
+## f56ac80) and by then the Spell is already paid for. This answers the same question at the OFFER instead.
+## Spell-keyed on purpose: f56ac20 syncs the ritual table for this card and returns its row, or -1 when the card
+## is not a Ritual Spell at all, so every non-ritual card returns false and is untouched.
+static func ritual_offer_refused(duel, p: int, idx: int) -> bool:
+	if idx <= 0 or not CustomDuelOps.is_spell(duel, idx):
+		return false
+	var row: int = duel.f56ac20(idx)
+	if row < 0:
+		return false
+	var req: int = duel.m.u32(0x5aa9f0 + row * 4) & 0x1fff
+	if req == 0:
+		return false
+	return duel.f56ac80(p & 1, row) == 0
+
+
+## A COPIER IS HANDLED even when no module claims its id. The 17 gates that call this function run BEFORE
+## can_activate, so a copier that is not in an IDS list never reaches the redirect there and its copy silently does
+## nothing: 3502 Hermos works today only by accident of its hooks. CustomLegendary.handles has existed all along
+## without ever being called from here, and COPY_BINDINGS.has(cid) is the same guarantee for the next copier, so
+## nobody has to remember a rule written in a comment.
 static func handles(cid: int) -> bool:
 	if cid < 2500:
 		return overrides(cid)
@@ -35,6 +62,10 @@ static func handles(cid: int) -> bool:
 		or CustomEffectsSpells.handles(cid)
 		or CustomEffectsMonsters1.handles(cid)
 		or CustomEffectsMonsters2.handles(cid)
+		or CustomEffectsHorus.handles(cid)
+		or CustomEffectsHeroRemoval.handles(cid)
+		or CustomLegendary.handles(cid)
+		or CustomDuelOps.COPY_BINDINGS.has(cid)
 	)
 
 
@@ -92,6 +123,31 @@ static func map_joey_event(ev_code: int, target: int) -> String:
 	return "free"
 
 
+## The FIELD MENU has no chain entry to build a ctx from, so a set custom card used to be asked
+## can_activate(..., {}) - every event and ctx read took its default and a card whose gate is an event
+## (Blast Held by a Tribute 3073: "when an opponent's monster that was Tribute Summoned declares an attack")
+## was never offered. This builds what the engine's own validator would have built for the live battle
+## record, so the menu asks the same question the validator asks.
+static func build_menu_ctx(duel) -> Dictionary:
+	var ctx: Dictionary = {"event": "free", "other": 0, "hand": 0, "target_link": -1, "target_card_id": 0}
+	var bflags: int = duel.m.u32(0xa114c0)
+	var ap: int = bflags & 1
+	var az: int = (bflags >> 8) & 7
+	var dp: int = (bflags >> 1) & 1
+	var dz: int = (bflags >> 11) & 7
+	ctx["atk_p"] = ap
+	ctx["atk_z"] = az
+	ctx["def_p"] = dp
+	ctx["def_z"] = dz
+	# A live battle record is one whose attacking zone actually holds a monster: the record is stale once the
+	# attack is over, and offering an "on attack" card then would be a worse bug than not offering it.
+	if az >= 0 and az < 5 and CustomDuelOps.zone_idx(duel, ap, az) != 0:
+		ctx["event"] = "attack_declare"
+		ctx["tribute_summoned"] = bool(CustomDuelOps.zflags(duel, ap, az).get("tribute_summoned", false))
+		ctx["amount"] = CustomDuelOps.battle_damage_to(duel, 1 - ap, ap, az, dp, -1 if (bflags & 4) != 0 else dz)
+	return ctx
+
+
 static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 	var flags: int = duel.m.u16(e + 2)
 	var p: int = flags & 1
@@ -116,9 +172,21 @@ static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 		ctx["destroys_st"] = chain_cid_c in CHAIN_DESTROYS_ST_IDS
 		ctx["opp_discards"] = chain_cid_c in CHAIN_HANDES_SELF_IDS
 		# Core chain entries keep their card target as (player, zone) bytes at +6/+7 (0 = no target recorded).
-		if other >= 0xa15e80 and duel.m.u16(other + 6) != 0:
-			var tgt_p: int = duel.m.u8(other + 6)
-			var tgt_z: int = duel.m.u8(other + 7)
+		# Engine-native targeting cards (Change of Heart, Ring of Destruction...) record the target after the entry is built:
+		# +10 low bits = 1 (single card), +12 player, +13 zone, both in the view of the machine that built the entry. The owner
+		# bit (+2) tells whose view that is: an entry owned by the rival (bit 1) was built on the other machine, so flip the
+		# player. The copy the receiver makes of such an entry also fills +6 with a flipped 0 (player 1), which is not a target.
+		var native_target := false
+		var tgt_p: int = 0
+		var tgt_z: int = 0
+		if other >= 0xa15a48 and (duel.m.u8(other + 10) & 7) == 1:
+			native_target = true
+			tgt_p = (duel.m.u8(other + 12) & 1) ^ (duel.m.u8(other + 2) & 1)
+			tgt_z = duel.m.u8(other + 13)
+		if native_target or (other >= 0xa15e80 and duel.m.u16(other + 6) != 0):
+			if not native_target:
+				tgt_p = duel.m.u8(other + 6)
+				tgt_z = duel.m.u8(other + 7)
 			if tgt_p <= 1 and tgt_z >= 5 and tgt_z < 10:
 				ctx["targets_1_st"] = duel.m.u16(other + 8) == 0
 			if tgt_p <= 1 and tgt_z < 5:
@@ -284,31 +352,94 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 
 
 static func on_duel_reset(duel) -> void:
+	# A seed marker is keyed by a queue ordinal: a reset throws the queue away, so the marker must go with it.
+	CustomDuelOps.state(duel).erase("shadow_mist_gy_seeds")
 	CustomDuelOps.reset_duel(duel)
 
 
+## Continuous / Field Spells with no effect to activate once they are face-up: their effect is a hook elsewhere (stat
+## changes, protection, triggers). Offering "Activate" for them again replayed the activation animation and did nothing.
+const PASSIVE_FACEUP_IDS: Array[int] = [2619, 2645, 2697, 2698, 2726, 2753, 2784, 2807, 2846, 2880, 2930, 2949, 2956,
+		3004, 3051, 3076, 3078, 3091, 3119, 3120]
+# Monster cards whose effect really can be activated in response to a summon (none yet: no custom monster has one).
+const SUMMON_RESPONSE_MONSTER_IDS: Array = []
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	cid = CustomLegendary.copied_effect_cid(duel, p, cid, loc, z)
+	if (loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL) and z >= 5 and z <= 10 \
+			and CustomDuelOps.is_face_up(duel, p, z):
+		if cid in PASSIVE_FACEUP_IDS:
+			return false
+		# Array of Revealing Light: the Type is declared once, on activation.
+		if cid == 2760 and CustomDuelOps.zflags(duel, p, z).has("declared_race"):
+			return false
+		# Fallen Paradise / of the Sacred Beasts: the face-up effect is "draw 2", once per turn, with a monster condition.
+		if cid == 2576 or cid == 2577:
+			var fp_ids: Array = CustomDuelOps.FALLEN_PARADISE_IDS if cid == 2576 else CustomDuelOps.SACRED_BEAST_IDS
+			# 2577 also carries the send-3-then-Special-Summon effect, which has its own three slots and no Level
+			# condition. Gating the whole card on the draw condition hid that effect entirely, so the card is offered
+			# when either effect is legal.
+			if cid == 2577 and CustomEffectsSpells.send3_available(duel, p, z):
+				return true
+			if not CustomDuelOps.can_opt(duel, p, cid, z):
+				return false
+			var fp_found := false
+			for fz in 5:
+				if CustomDuelOps.zone_idx(duel, p, fz) != 0 and CustomDuelOps.is_face_up(duel, p, fz) and CustomDuelOps.zone_id(duel, p, fz) in fp_ids:
+					fp_found = true
+			if not fp_found:
+				return false
 	if CustomDuelOps.activation_locked(duel, p) and not CustomDuelOps.is_divine_beast_cid(duel, cid):
 		return false  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
 	# Goblin of Greed (2986): neither player can activate an effect by discarding from the hand
 	if cid in CustomDuelOps.DISCARD_COST_IDS and (CustomDuelOps.has_faceup_id(duel, 0, 2986) or CustomDuelOps.has_faceup_id(duel, 1, 2986)) \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
+	if CustomEffectsHorus.handles(cid):
+		return CustomEffectsHorus.can_activate(duel, p, cid, loc, z, ctx)
+	if CustomEffectsHeroRemoval.handles(cid):
+		return CustomEffectsHeroRemoval.can_activate(duel, p, cid, loc, z, ctx)
 	if CustomEffectsTraps.handles(cid):
 		return CustomEffectsTraps.can_activate(duel, p, cid, loc, z, ctx)
 	if CustomEffectsSpells.handles(cid):
 		return CustomEffectsSpells.can_activate(duel, p, cid, loc, z, ctx)
-	if CustomEffectsMonsters1.handles(cid):
+	var m1: bool = CustomEffectsMonsters1.handles(cid)
+	var m2: bool = (not m1) and CustomEffectsMonsters2.handles(cid)
+	# Summon windows (events 5/6/7): a monster effect is only a legal response when the card is listed as a summon
+	# responder. The monster can_activate tables ignore ctx.event (ignition effects check only location/LP/targets), so
+	# without this gate every ignition monster on the field (Ra 2501, Obelisk 2500, ...) counted as a responder and
+	# opened a pointless prompt in each Normal/Special Summon window.
+	if (m1 or m2) and loc == CustomDuelOps.LOC_FIELD_MONSTER and str(ctx.get("event", "free")) in ["normal_summon", "summon"] and not (cid in SUMMON_RESPONSE_MONSTER_IDS):
+		return false
+	if m1:
 		return CustomEffectsMonsters1.can_activate(duel, p, cid, loc, z, ctx)
-	if CustomEffectsMonsters2.handles(cid):
+	if m2:
 		return CustomEffectsMonsters2.can_activate(duel, p, cid, loc, z, ctx)
 	return false
 
 
+## Gate A: does this machine resolve the link as its owner (so its ATK/DEF changes are replicated)? ctx["resolve_for_remote"] is a LOCAL
+## decision by the calling effect code (this machine resolves a link whose owner is the remote player). ctx is only ever built by local
+## call sites, never from a packet, and strip_local_ctx removes the key before the inner resolver sees it.
+static func resolve_gate(duel, p: int, ctx: Dictionary) -> bool:
+	return not CustomDuelOps.net_remote_owner(duel, p) or bool(ctx.get("resolve_for_remote", false))
+
+
+static func strip_local_ctx(ctx: Dictionary) -> Dictionary:
+	if not ctx.has("resolve_for_remote"):
+		return ctx
+	var out: Dictionary = ctx.duplicate()
+	out.erase("resolve_for_remote")
+	return out
+
+
 static func resolve_chain_link(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	cid = CustomLegendary.copied_effect_cid(duel, p, cid, loc, z)
 	# Un eslabon lo resuelve solo la maquina de su dueno: los cambios de ATK/DEF que haga se replican (0xf0c2, op 5).
 	var st_own = CustomDuelOps.state(duel)
-	var own: bool = not CustomDuelOps.net_remote_owner(duel, p)
+	var own: bool = resolve_gate(duel, p, ctx)
+	ctx = strip_local_ctx(ctx)
 	if own:
 		st_own["owner_resolve"] = int(st_own.get("owner_resolve", 0)) + 1
 	var res: bool = _resolve_chain_link_inner(duel, p, cid, loc, z, ctx)
@@ -335,12 +466,35 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	st_src["resolve_serial"] = int(st_src.get("resolve_serial", 0)) + 1
 	# Quien resuelve: destroy_zone lo lee para las inmunidades "del rival".
 	st_src["effect_source_p"] = p
+	# QUE carta resuelve: lo lee ss_lock_refuses para las excepciones "excepto por el efecto de esta carta"
+	# (3406 Disciplo de Ra). Se pone y se borra junto al par de arriba, nunca por separado.
+	st_src["effect_source_id"] = cid
+	# Eslabon de la cadena que se esta resolviendo (indice, -1 si la resolucion no viene de la cadena).
+	# Nada lo consume todavia: lo usara la negacion de tirada de los Archfiend para anular este eslabon.
+	st_src["resolving_entry"] = CustomDuelOps.resolving_chain_entry(duel)
+	# Eslabon que este efecto toma como objetivo (lo usa la negacion de los Archfiend): ctx lo trae ya resuelto
+	# a indice o a direccion de entrada; -1 cuando el efecto no apunta a un eslabon.
+	st_src["resolving_target_entry"] = int(ctx.get("target_entry", ctx.get("target_link", -1)))
+	# Carta que resuelve este eslabon (jugador, id y sitio). La necesita la negacion de los Archfiend para
+	# destruir la carta del rival cuando el motor no le da la entrada de la cadena.
+	st_src["resolving_card"] = {"p": p, "cid": cid, "loc": loc, "z": z}
+	if OS.get_environment("DIAG3224") != "":
+		print("DIAG3224 dispatcher_resolve cid=%d p=%d loc=%d z=%d" % [cid, p, loc, z])
 	# Resoluciones en la Damage Step (p.ej. Bark of Dark Ruler 2737): Brain Controller (2523)
 	# no se dispara por los LP pagados en ellas.
 	var ds_ev: bool = str(ctx.get("event", "")) in ["damage_step", "damage_calc"]
 	var prev_ds: bool = bool(st_src.get("in_damage_step", false))
 	if ds_ev:
 		st_src["in_damage_step"] = true
+	if CustomEffectsHeroRemoval.handles(cid):
+		if cid == 3675:
+			st_src["effect_source"] = "trap"
+			st_src["effect_targeted"] = false
+			st_src["effect_src_trap"] = [p, z, cid]
+		CustomEffectsHeroRemoval.resolve(duel, p, cid, loc, z, ctx)
+		st_src["effect_source"] = ""
+		st_src["effect_src_trap"] = []
+		handled = true
 	if CustomEffectsTraps.handles(cid):
 		st_src["effect_source"] = "trap"
 		st_src["effect_targeted"] = false
@@ -364,6 +518,11 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	elif CustomEffectsMonsters2.handles(cid):
 		CustomEffectsMonsters2.resolve(duel, p, cid, loc, z, ctx)
 		handled = true
+	elif CustomEffectsHorus.handles(cid):
+		handled = CustomEffectsHorus.resolve(duel, p, cid, loc, z, ctx)
+	# Heart of the Blue-Eyes (3408): its GY trigger needs a Duel in which "Millennium Ankh" (2608) was activated.
+	if cid == 2608 and handled:
+		CustomDuelOps.set_pflag_net(duel, p, "ankh_activated_duel", true)
 	if handled:
 		on_continuous_enforce(duel)
 		check_and_apply_win(duel)
@@ -371,6 +530,7 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	if ds_ev:
 		st_src["in_damage_step"] = prev_ds
 	st_src["effect_source_p"] = -1
+	st_src["effect_source_id"] = -1
 	return handled
 
 
@@ -453,10 +613,40 @@ static func has_god_slime(duel, p: int) -> bool:
 	return false
 
 
+## Tribute count the card's own Normal Summon rule asks for, or -1 when its rule is not a count of the
+## player's monsters. Used to tell "this card is short of Tributes" apart from "this card can never be
+## Normal Summoned", so the refusal can name the right reason.
+static func normal_summon_tribute_count(cid: int) -> int:
+	if CustomEffectsMonsters1.handles(cid):
+		return CustomEffectsMonsters1.normal_summon_tribute_count(cid)
+	return -1
+
+
 static func normal_tribute_requirement(cid: int) -> int:
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.normal_tribute_requirement(cid)
 	return -1
+
+
+## Evil HERO Malicious Edge (3654, c58554959): "If your opponent controls a monster, you can Tribute Summon this card
+## face-up with 1 Tribute." That count is a fact about the board, not about the card, so it cannot sit in the card
+## table beside the Gods' 3 and Exodia's 5. Every engine path that decides what a Normal Summon costs asks this one
+## question: the card-specific rule is behind the card check, and every other card gets the unchanged answer.
+static func normal_tribute_requirement_state(duel, p: int, cid: int) -> int:
+	if cid == 3654 and CustomDuelOps.count_monsters(duel, 1 - (p & 1)) > 0:
+		return 1
+	return normal_tribute_requirement(cid)
+
+## Cards whose own printed Tribute-Summon rule lets the controller Tribute monsters from either side of the
+## field. This list is the only thing that stops an ordinary Tribute Summon from reaching across: the menu's
+## hand mask (duel_port_n.gd f57a490) and the Tribute selection mask (duel_port_l.gd _l_tribute_mask) both
+## ask it, and a card that is not listed keeps the summoning player's own monsters.
+const TRIBUTE_ANY_SIDE_IDS: Array[int] = [
+	2503, # The Winged Dragon of Ra - Sphere Mode: "Requires 3 Tributes from either side of the field"
+]
+
+static func tribute_any_side(_duel, p: int, cid: int) -> bool:
+	return cid in TRIBUTE_ANY_SIDE_IDS
 
 
 ## Double Summon (3144): "1 additional Normal Summon/Set this turn". El motor tiene una sola bandera de
@@ -485,11 +675,15 @@ static func normal_locked(duel, p: int) -> bool:
 ## Millennium Ankh / Non Aggression Area tambien impiden Invocar de Modo Especial desde la mano.
 static func special_locked(duel, p: int) -> bool:
 	return int(CustomDuelOps.pflags(duel, p & 1).get("cannot_summon_until_turn", -1)) == CustomDuelOps.turn_number(duel) \
-			or CustomDuelOps.colosseum_blocks(duel, p)
+			or CustomDuelOps.colosseum_blocks(duel, p) or CustomEffectsHorus.ss_locked(duel, p)
 
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, slot: int) -> bool:
 	if special_locked(duel, p):
+		return false
+	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from your Extra Deck." The Extra Deck is the
+	# fusion pile (LOC_FUSION) in this engine, which is the pile every Extra Deck summon comes from.
+	if loc == CustomDuelOps.LOC_FUSION and CustomDuelOps.has_faceup_id(duel, p & 1, CustomDuelOps.ORICHALCOS_ID):
 		return false
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.can_special_summon(duel, p, cid, loc, slot)
@@ -502,10 +696,20 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	var st_ss = CustomDuelOps.state(duel)
 	st_ss["resolve_serial"] = int(st_ss.get("resolve_serial", 0)) + 1
 	var z = -1
+	# Core full field: if the cost Tributes and the summon has to wait for the engine to clear the zone (see
+	# CustomDuelOps.special_summon_from_pile), this runs the post-summon bookkeeping when it finally lands.
+	# It does NOT dispatch the summon trigger: the pile route does that itself now, at the point the card lands,
+	# so keeping it here fired the trigger twice on the full-field path (the branch that used to be the only one
+	# that worked, and the one most likely to end up armed twice).
+	duel.set_meta("ss_defer_hook", func(dz: int) -> void:
+		on_continuous_enforce(duel)
+		check_and_apply_win(duel)
+		CustomDuelOps.sync_visuals(duel))
 	if CustomEffectsMonsters1.handles(cid):
 		z = CustomEffectsMonsters1.special_summon(duel, p, cid, loc, slot)
 	elif CustomEffectsMonsters2.handles(cid):
 		z = CustomEffectsMonsters2.special_summon(duel, p, cid, loc, slot)
+	duel.remove_meta("ss_defer_hook")
 	if z >= 0:
 		on_continuous_enforce(duel)
 		check_and_apply_win(duel)
@@ -517,23 +721,54 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 ## Not listed: 2814 (stat mod, runs on both), 2898 (counters, local), 2882 (token flag is local; needs its own port).
 # Summon-triggered effects (normal/tribute/special) whose effect only moves cards through replicated ops (0xf0c2):
 # same treatment as the flips above, so the other machine neither prompts nor moves the card a second time.
-const NET_OWNER_ONLY_SUMMONS: Array[int] = [2702, 2855, 2675, 2693, 2699, 2732, 2738, 3088, 3159, 3174, 2523, 2532]
+const NET_OWNER_ONLY_SUMMONS: Array[int] = [2702, 2855, 2675, 2693, 2699, 2732, 2738, 3088, 3159, 3174, 2523, 2532, 3179, 3180]
 const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 2967, 3059, 3065, 3069, 2805, 2728, 2754, 2800, 2882, 3098, 2675, 2732, 2738, 3088, 3128]
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
+	# BASE-PACK TRAP WINDOW (2026-12-09): the engine asks the custom layer for a trap only when the card has no
+	# engine effect row (duel_port_h.gd f551a40, `row < 0`), so a base-pack trap that responds to a summon never
+	# reaches CustomEffectsTraps from the engine's own window. Opened here, at the one choke point every landing
+	# goes through, and restricted to the explicit id list so no extra-pool trap is offered twice.
+	if kind in ["normal", "special", "tribute"] and z >= 0 and z < 5:
+		CustomEffectsTraps.open_base_summon_window(duel, p & 1, z)
 	if cid in CustomDuelOps.HAND_REVEAL_IDS and not hand_synced and CustomDuelOps.net_remote_owner(duel, 1 - p):
 		CustomDuelOps.net_sync_hand(duel, 1 - p, func() -> void: on_summon_or_flip(duel, p, z, cid, kind, true))
 		return
+	# One dispatch per landing. The pile route (CustomDuelOps.special_summon_from_pile) dispatches the summon
+	# trigger itself; this drops a second call for the same card in the same zone, which is what a call site that
+	# still dispatches by hand would otherwise do. A double fire is silent and worse than a dead trigger.
+	if str(CustomDuelOps.state(duel).get("sof_done", "")) == CustomDuelOps.sof_key(p, z, cid, kind):
+		return
+	# Claim this landing for the CURRENT summon event. Any other call site that dispatches the same
+	# (player, zone, card, kind) inside the same event is dropped by the guard above; the event boundary is
+	# the clear at the top of duel_port_n.f57c440 and the pile route's own clear, so a genuine second summon
+	# (bounce to hand, summon again) is a new event and still fires.
+	CustomDuelOps.state(duel)["sof_done"] = CustomDuelOps.sof_key(p, z, cid, kind)
 	# Los disparados por Invocacion/Volteo tambien son efectos que resuelven: marcan el origen
 	# para que Mirror Force Dragon (2616) vea los objetivos elegidos por el rival.
 	var st_sof = CustomDuelOps.state(duel)
 	var prev_src: int = int(st_sof.get("effect_source_p", -1))
 	st_sof["effect_source_p"] = p & 1
+	# El disparado por Invocacion es un efecto de ESTA carta: ss_lock_refuses lo necesita para que 3406 pueda
+	# invocar con su propio efecto bajo su propia restriccion, y se restaura al salir como el jugador.
+	var prev_src_id: int = int(st_sof.get("effect_source_id", -1))
+	st_sof["effect_source_id"] = cid
 	st_sof["resolution_seq"] = int(st_sof.get("resolution_seq", 0)) + 1
 	var norm_kind: String = "flip_summon" if kind == "flip" else kind
 	if norm_kind == "tribute" and z >= 0 and z < 5:
-		CustomDuelOps.zflags(duel, p & 1, z)["tribute_summoned"] = true
+		CustomDuelOps.set_zflag_net(duel, p & 1, z, "tribute_summoned", true)
+	if norm_kind == "special" and z >= 0 and z < 5:
+		# Records that this zone's monster arrived by Special Summon. Nothing in the engine recorded the fact before,
+		# and The Seal of Orichalcos (3915) destroys the Special Summoned monsters its controller has when it is
+		# activated. The zone's own idx is stored with it, so a flag left behind by an earlier card in the same zone
+		# cannot be read as this card's.
+		CustomDuelOps.set_zflag_net(duel, p & 1, z, "ss_idx", CustomDuelOps.zone_idx(duel, p & 1, z))
+		# Dark City at Midnight (3798), clause 1: "Each time you Special Summon a Level 8 or higher "Destiny HERO"
+		# monster(s): Warrior monsters you control gain 300 ATK." Fired here, at the one landing choke point every
+		# Special Summon route goes through, and below the sof claim above, so one landing boosts exactly once even
+		# when a second call site dispatches the same summon.
+		CustomEffectsSpells.dark_city_boost(duel, p & 1, z, cid)
 	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
 	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
 			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
@@ -543,9 +778,73 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	# Without this both machines move the cards and the prompts go to the wrong screen.
 	var flip_remote_skip: bool = (norm_kind in ["flip_summon", "flipped"] and cid in NET_OWNER_ONLY_FLIPS and CustomDuelOps.net_remote_owner(duel, p)) \
 			or (norm_kind in ["normal", "tribute", "special"] and cid in NET_OWNER_ONLY_SUMMONS and CustomDuelOps.net_remote_owner(duel, p))
+	# Rigras Leever (1256) has NO custom handler, on purpose. Printed text: "FLIP: Each player discards 1 card."
+	# The engine's own effect already resolves BOTH halves: f578da0 raises the type-8 hand window ("Discard from
+	# your hand", msg 0xeb) so p0 discards a card p0 chooses, and CPU-picks the other player's card. Measured on
+	# 71dd4b4b with tests/duel_harness/oc_1256_flipsummon.json: with this handler gone the native row alone leaves
+	# exactly one card in each player's GY. The handler that used to sit here added a SECOND, random discard from
+	# the controller's hand on the flip_summon and flipped paths, so a flip summoned 1256 cost its controller two
+	# cards and its opponent one. Do not re-add one: any custom discard here is a third card.
+	# The comment it replaces was written from the Spanish/Arabic table wording ("cada jugador elige 1 carta de
+	# la mano del otro"), which is not the English print; a comment written from a mistranslation is how a
+	# duplicate implementation gets justified in the first place.
+	# NOT fixed here: in hot seat p1's own discard is still CPU-picked by the engine (f578da0 only prompts when
+	# p == 0). The custom layer never fixed that either, it discarded from the controller's hand instead.
+	# Fusion summon signal: a flag BESIDE kind, never instead of it. 2560 Infernal Rage gates on kind == "special"
+	# and a native fusion raises the hook with exactly that kind, so changing the kind here would silence a card
+	# that works today. Cards that print "When/If this card is Fusion Summoned" are dispatched from this flag.
+	# KNOWN-WRONG READ, RECORDED 2026-12-09 (engine is right, this reader is not; no cell can go red for it yet).
+	# is_fusion_summon answers "was this a Fusion Summon" from zone bit 14. Bit 14 is NOT a summon-type record: it is
+	# the engine's "this monster was properly summoned" record, read by duel_port_e.gd f56b9e0 to decide revive
+	# legality (bit set -> the card may come back from the GY, clear -> it may not). Its only two writers are op 0x92
+	# (duel_port_d.gd f54afa0, generic flags, b&1) and custom_duel_ops.gd:3214-3219, which stamps it for ANY card
+	# summoned from the Fusion pile - including the ten non-fusion routes through special_summon_from_pile (2600
+	# Magical Scientist, 2607 Metamorphosis, 2608 Millennium Ankh, 2548 Dimension Fusion Destruction, 2560 Infernal
+	# Rage, 2790 Lava Golem, 2655 The Eye of Timaeus, 2656 The Fang of Critias, 3290 Miracle Contact, 3295 Neos
+	# Fusion) and 3687's printed tribute Special Summon, measured (log pin8_3687b_w2.log: "stamp loc=FUSION p=0 z=1
+	# cid=3687 before=0x7eb"). The write is deliberate: taking it away would break revive legality for all of them.
+	#
+	# NO REACTOR IS REACHABLE TODAY, so nothing is broken right now: 3250, 3267 and 3266 print "Must be Fusion
+	# Summoned and cannot be Special Summoned by other ways" and the engine refuses every non-fusion route
+	# (measured: can_special_summon=false, pin8_3250_red.log); 3233 has no such line but no route in the tree
+	# summons it without materials, and its trigger needs a material count that a non-fusion summon clears to 0.
+	#
+	# THIS BECOMES URGENT THE DAY a card that reacts to a Fusion Summon WITHOUT a "must be Fusion Summoned" line is
+	# added AND a non-fusion route above can reach it: that card will fire its Fusion-Summon clause for a Special
+	# Summon. The fix is a real marker written on BOTH fusion routes (the native Polymerization path and
+	# _note_fusion_materials) and read HERE instead of bit 14. Key the marker by card instance, or by zone AND clear
+	# it on leave in the same change - fused_ids is zone-keyed and never erased, and a fusion leaving while another
+	# monster arrives in the zone is already an open row; do not build that bug twice.
+	# The two fixtures that would have shown it (a board that cannot occur) are uncommitted in a scratch worktree,
+	# deliberately not in this tree.
+	var fusion_summoned: bool = z >= 0 and z < 5 and CustomDuelOps.is_fusion_summon(duel, p & 1, z, cid)
+	if fusion_summoned:
+		CustomDuelOps.set_zflag_net(duel, p & 1, z, "fusion_summoned", true)
+		# The materials of THIS fusion, recorded once for every route: _note_fusion_materials is called below for
+		# every fusion_summoned, and it takes its record from CustomDuelOps.take_fusion_check, which the engine's own
+		# Polymerization route fills. Measured 2026-12-11: that hook runs TWICE on the engine route and the second
+		# call is the one that must not overwrite (see the guard in _note_fusion_materials). So state["fused_ids"] is
+		# populated for a native Polymerization fusion too, and its readers (3215 Grandmerge's combined-Levels ATK,
+		# 3183 Wake Up's per-material bonus) get real materials. This note used to say the native route records
+		# nothing; stale, corrected 2026-12-11 on dd07cbe7. is_fusion_summon above is true for both
+		# fusion routes (the engine sets zone bit 14; the custom path leaves a fusion check), and it is ALSO true
+		# for at least one summon that is not a fusion: measured on the 3687 tribute Special Summon, zone bit 14 is
+		# set with an empty fusion check, so this hook records an EMPTY list for a summon that fused nothing.
+		# Readers count materials, so empty and absent read the same and no clause changes; the empty entry is not
+		# a material record. That mis-marking is a defect of its own, filed separately, not fixed here.
+		# No guard here any more. It existed to stop a second call from resetting the custom path's own write, but
+		# the store it guarded was keyed by the card's row index, which every copy of a card shares: the guard then
+		# refused the SECOND COPY's write, so a correctly Fusion Summoned copy read the first copy's materials
+		# (measured 2026-12-10, 1800 where 3000 was correct). The store is keyed by the zone now and
+		# clear_zone_state erases it when the card leaves, so the write is idempotent and always this copy's own.
+		CustomEffectsMonsters1._note_fusion_materials(duel, p & 1, z, cid)
 	if not flip_remote_skip:
 		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
+		if fusion_summoned:
+			CustomEffectsMonsters2.on_fusion_summon(duel, p, z, cid)
+		CustomEffectsHorus.on_summon_or_flip(duel, p, z, cid, norm_kind)
+		CustomEffectsHorus.on_opponent_summon(duel, p, z, cid, norm_kind)
 	st_sof.erase("ss_src_loc")  # only valid for the hook of the summon that set it
 	duel.set_meta("negate_effects_now", false)
 	if not fsd_neg and norm_kind in ["flip_summon", "flipped"] and cid in [2713, 2716, 2739, 2751, 2765, 2788, 2819, 2823, 2832, 2850, 2982, 3107, 3120]:
@@ -560,6 +859,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	if handles(cid):
 		CustomDuelOps.sync_visuals(duel)
 	st_sof["effect_source_p"] = prev_src
+	st_sof["effect_source_id"] = prev_src_id
 
 
 ## Los efectos de fase (Standby, End Phase...) corren en las dos maquinas. Las preguntas del rival que salen de ahi no se
@@ -574,7 +874,9 @@ static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
 
 
 static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
+	CustomDuelOps.run_grave_wait(duel)
 	CustomDuelOps.run_after_queue(duel)
+	CustomDuelOps.run_core_battle_grave_callbacks(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	var st = CustomDuelOps.state(duel)
 	var t = CustomDuelOps.turn_number(duel)
@@ -588,8 +890,12 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			st["summoned_this_turn"] = {0: [], 1: []}
 			st["destroyed_this_turn"] = {0: [], 1: []}
 			st["sent_gy_this_turn"] = {0: [], 1: []}
+			CustomDuelOps.snapshot_graves(duel)
+			st["sent_gy_field_this_turn"] = {0: [], 1: []}
 			st["trib_log"] = []
 			st["battled_this_turn"] = []
+		if ph > CustomDuelOps.PHASE_BP:
+			CustomEffectsMonsters2.apply_bp_end_positions(duel)
 		if ph == CustomDuelOps.PHASE_DP:
 			_prepare_draw_phase(duel, turn_p, t)
 		elif ph == CustomDuelOps.PHASE_SP:
@@ -606,7 +912,7 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			_expire_temp_stats(st, t)
 			_clear_turn_level_flags(st)
 			_destroy_battled_monsters(duel, t)
-		_run_delayed_tasks(duel, t, ph)
+		_run_delayed_tasks(duel, t, ph, turn_p)
 	on_continuous_enforce(duel)
 	check_and_apply_win(duel)
 
@@ -647,6 +953,7 @@ static func _clear_turn_level_flags(st: Dictionary) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	CustomDuelOps.refresh_field_terrain(duel)
 	CustomDuelOps.sweep_empty_zone_state(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	CustomEffectsTraps.on_continuous_enforce(duel)
@@ -657,7 +964,7 @@ static func on_continuous_enforce(duel) -> void:
 
 ## A face-down Set Spell/Trap was destroyed (Dark Coffin 2792, Statue of the Wicked 2859): their effect triggers.
 static func on_set_card_destroyed(duel, p: int, cid: int, z: int) -> void:
-	if cid == 2792 or cid == 2859:
+	if cid == 2792 or cid == 2859 or cid == 3690: # 3690 Hero Medal joins the same Set-destroyed trigger
 		CustomDuelOps.note_activation(duel, p, cid)
 		resolve_chain_link(duel, p, cid, CustomDuelOps.LOC_FIELD_ST, z, {"event": "destroyed_set"})
 
@@ -671,7 +978,7 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	# Marshmallon (2603): remember whether it was face-down when attacked (before the flip).
 	if def_z >= 0 and def_z < 5 and CustomDuelOps.zone_id(duel, def_p & 1, def_z) == 2603:
 		if not CustomDuelOps.is_face_up(duel, def_p & 1, def_z):
-			CustomDuelOps.zflags(duel, def_p & 1, def_z)["was_fd_before_ds"] = true
+			CustomDuelOps.set_zflag_net(duel, def_p & 1, def_z, "was_fd_before_ds", true)
 	if not can_attack(duel, atk_p, atk_z, cid):
 		return false
 	var pf_decl: Dictionary = CustomDuelOps.pflags(duel, atk_p & 1)
@@ -711,6 +1018,25 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 					"مدفع اللهب: هل تريد التضحية بباقي الوحوش التي لم تهجم لزيادة هجوم رع؟",
 					"Blaze Cannon: ¿Sacrificar los otros monstruos que no atacaron para subir el ATK de Ra?",
 					"Blaze Cannon: Tribute the other monsters that did not attack to boost Ra's ATK?"), blaze_gain)
+	# King's Sarcophagus (3400): at the start of the Damage Step a "Horus" monster that battles an opponent's monster may
+	# send that monster to the GY. Same window as Blaze Cannon above: the question is asked HERE, at attack declare, by
+	# the ask_optional in CustomEffectsHorus.on_battle_start (custom_effects_horus.gd:415). The Damage Step opens no
+	# prompt of its own: on_damage_calc (custom_card_effects.gd:981) and on_battle_damage (custom_card_effects.gd:1041)
+	# contain no ask_optional, which is why the printed "start of the Damage Step" timing lands in this window.
+	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5:
+		CustomEffectsHorus.on_battle_start(duel, atk_p, atk_z, def_p, def_z)
+	# Dark Sanctuary (3610): when an opponent's monster declares an attack, toss a coin; on heads negate the attack and
+	# inflict damage to that opponent equal to half the current ATK of the attacking monster.
+	if atk_z >= 0 and atk_z < 5 and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0 and CustomDuelOps.sanct_active(duel, 1 - (atk_p & 1)):
+		var ds_q: int = 1 - (atk_p & 1)
+		var ds_ap: int = atk_p & 1
+		var ds_half: int = CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z) / 2
+		# coin_toss_then, not coin_toss: Second Coin Toss (2726) may offer a re-roll, and the toss that counts is the one
+		# the player's answer leaves behind, so the negation below happens inside the callback.
+		CustomDuelOps.coin_toss_then(duel, ds_q, func(ds_coin: int) -> void:
+			if ds_coin == 1:
+				if CustomDuelOps.negate_attack(duel, ds_q, ds_ap, atk_z):
+					CustomDuelOps.damage(duel, ds_ap, ds_half, false))
 	# Also check opponent attack-trigger traps automatically if needed
 	return true
 
@@ -725,19 +1051,70 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 	var fbd = CustomDuelOps.zflags(duel, atk_p & 1, atk_z).get("fixed_battle_dmg_turn", [])
 	if fbd is Array and fbd.size() == 2 and int(fbd[0]) == CustomDuelOps.turn_number(duel):
 		CustomDuelOps.set_stat_val(duel, atk_p & 1, atk_z, int(fbd[1]), -1, true)
+	# "During damage calculation only" ATK bonuses (not permanent stat changes): Skyscraper (2645), Buster Rancher (2879).
+	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5:
+		var dc_atk_id: int = CustomDuelOps.zone_id(duel, atk_p & 1, atk_z)
+		var dc_a: int = CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z)
+		var dc_d: int = CustomDuelOps.eff_atk(duel, def_p & 1, def_z)
+		# Skyscraper: an Elemental HERO attacks a monster with higher ATK, the attacker gains 1000 ATK.
+		# Skyscraper is the attacker's own Field Spell, and a Field Spell is a Spell: a monster unaffected by Spell
+		# effects does not get the 1000. No E-HERO carries the flag today, so this guard has no red cell yet.
+		if dc_atk_id in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2645) and dc_d > dc_a \
+				and not CustomDuelOps.spell_stat_blocked(duel, atk_p & 1, atk_z, atk_p & 1):
+			CustomDuelOps.add_battle_atk(duel, atk_p & 1, atk_z, 1000)
+		# Buster Rancher: the equipped monster gains 2500 ATK if the monster it battles is in Attack Position with 2500+ ATK,
+		# or in Defense Position with 2500+ DEF.
+		for br_side in [[atk_p & 1, atk_z, def_p & 1, def_z], [def_p & 1, def_z, atk_p & 1, atk_z]]:
+			# Buster Rancher is an Equip Spell whose +2500 lives here, not in the equip loop: the loop's guard never saw it.
+			if CustomDuelOps.equipped_with(duel, br_side[0], br_side[1], 2879) \
+					and not CustomDuelOps.equip_spell_blocked_id(duel, br_side[0], br_side[1], 2879):
+				var br_atkpos: bool = CustomDuelOps.is_atk_pos(duel, br_side[2], br_side[3])
+				var br_stat: int = CustomDuelOps.eff_atk(duel, br_side[2], br_side[3]) if br_atkpos else CustomDuelOps.eff_def(duel, br_side[2], br_side[3])
+				if br_stat >= 2500:
+					CustomDuelOps.add_battle_atk(duel, br_side[0], br_side[1], 2500)
+	# Yubel (3230) and Yubel - Terror Incarnate (3231): "Before damage calculation, when this face-up Attack Position
+	# card is attacked by an opponent's monster: Inflict damage to your opponent equal to that monster's ATK." The
+	# defender is the Yubel, so the damage lands on the attacker's controller.
+	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5 \
+			and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0 \
+			and CustomDuelOps.zone_id(duel, def_p & 1, def_z) in [3230, 3231] \
+			and CustomDuelOps.is_face_up(duel, def_p & 1, def_z) \
+			and CustomDuelOps.is_atk_pos(duel, def_p & 1, def_z):
+		CustomDuelOps.damage(duel, atk_p & 1, CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z), false)
 	CustomEffectsMonsters1.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	CustomEffectsMonsters2.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
+	CustomEffectsHeroRemoval.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	# Kishido Spirit (2949): a monster you control is not destroyed in battle against a monster with the
 	# same ATK. Both stats are only in scope here, so the protection is decided now.
 	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5 \
 			and (CustomDuelOps.has_faceup_id(duel, 0, 2949) or CustomDuelOps.has_faceup_id(duel, 1, 2949)):
 		if CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z) == CustomDuelOps.eff_atk(duel, def_p & 1, def_z):
 			# A turn number (not `true`): the End Phase cleanup erases non-bool values. `true` stayed on the monster for good.
-			if CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2949) and not bool(CustomDuelOps.zflags(duel, atk_p & 1, atk_z).get("indest_battle", false)):
-				CustomDuelOps.zflags(duel, atk_p & 1, atk_z)["indest_battle"] = CustomDuelOps.turn_number(duel)
-			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949) and not bool(CustomDuelOps.zflags(duel, def_p & 1, def_z).get("indest_battle", false)):
-				CustomDuelOps.zflags(duel, def_p & 1, def_z)["indest_battle"] = CustomDuelOps.turn_number(duel)
+			# The stamp goes through stamp_indest_battle() so the "is it already protected?" question is asked with the same
+			# rule every other reader uses: a marker from an earlier turn is not protection, so it gets stamped again.
+			# bool(value) here read that stale marker as "already protected", skipped the stamp, and left the monster
+			# unprotected for this battle.
+			if CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2949):
+				CustomDuelOps.stamp_indest_battle(duel, atk_p & 1, atk_z)
+			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949):
+				CustomDuelOps.stamp_indest_battle(duel, def_p & 1, def_z)
 	st_ds["in_damage_step"] = prev_ds
+
+
+## ONE announcement for damage taken, of any kind. The tree had on_battle_damage (battle only, dispatched by the
+## ports) and an "effect_damage_incoming" event a trap gate could read, but nothing that tells a card "this player
+## just took damage" whatever the source - which is what 3708 Thousand Blades' GY clause needs, and what its own
+## gap note named as the missing mechanism. Called from the three routes this hook covers: CustomDuelOps.damage
+## (custom effect damage), CustomDuelOps.battle_damage (the port's battle route) and on_battle_damage below (the
+## engine's own battle route, where the taker is opp_p). IT DOES NOT COVER EVERY ROUTE. 39 sites subtract LP
+## directly through f54ef90 in duel_port_l.gd, duel_port_m.gd and duel_port_j.gd, and that is native effect damage:
+## none of them announce here yet, so a card hanging on this hook does not see it. Measured 2026-12-11 at 84b25952
+## (39 call sites outside custom_duel_ops.gd), and the 3708 cell drives the custom damage op, which is a route this
+## hook does cover.
+static func on_damage_taken(duel, p: int, amount: int, is_battle: bool) -> void:
+	if duel == null or amount <= 0:
+		return
+	CustomEffectsMonsters2.on_damage_taken(duel, p & 1, amount, is_battle)
 
 
 static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: int, is_direct := false) -> void:
@@ -747,18 +1124,33 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 	# The Secret of the Bandit (2789): el monstruo elegido hace descartar al rival cada vez que le
 	# hace dano de batalla ese turno.
 	# dmg_p/dmg_z is the monster that INFLICTS the damage and opp_p the player who takes it (Core and Joey call it that way).
+	# The printed clause is damage to YOUR OPPONENT, and the target may be either player's monster: bandit_owner carries
+	# the activator, so a designated monster that damages the activator itself does not trigger it (and the activator
+	# does not discard for it). A flag with no owner never fires, which is the safe reading for an old flag.
 	if amount > 0 and dmg_z >= 0 and dmg_z < 5 and (dmg_p & 1) != (opp_p & 1) \
-			and int(CustomDuelOps.zflags(duel, dmg_p & 1, dmg_z).get("bandit_discard_turn", -1)) == CustomDuelOps.turn_number(duel):
+			and int(CustomDuelOps.zflags(duel, dmg_p & 1, dmg_z).get("bandit_discard_turn", -1)) == CustomDuelOps.turn_number(duel) \
+			and int(CustomDuelOps.zflags(duel, dmg_p & 1, dmg_z).get("bandit_owner", -1)) == (1 - (opp_p & 1)):
 		CustomDuelOps.discard_random(duel, opp_p & 1, 1)
 	# Begone, Knave! (3103): el monstruo que hace dano de batalla vuelve a la mano al terminar la batalla.
 	if amount > 0 and (CustomDuelOps.has_faceup_id(duel, 0, 3103) or CustomDuelOps.has_faceup_id(duel, 1, 3103)):
 		CustomDuelOps.state(duel)["knave_bounce"] = [dmg_p & 1, dmg_z]
+	# Cestus of Dagla (3011): "Equip only to a Fairy monster. It gains 500 ATK. If it inflicts battle damage to
+	# your opponent: Gain LP equal to the damage inflicted." The second sentence had no code at all: the card was
+	# only the +500 ATK (extra_card_effects) and its equip target, so the equip never healed. amount is the damage
+	# already settled by battle_damage_final, so the gain matches what the opponent actually loses (3079 included).
+	if amount > 0 and dmg_z >= 0 and dmg_z < 5 and (dmg_p & 1) != (opp_p & 1) \
+			and CustomDuelOps.equipped_with(duel, dmg_p & 1, dmg_z, 3011) \
+			and not CustomDuelOps.net_remote_owner(duel, dmg_p & 1):
+		CustomDuelOps.heal(duel, dmg_p & 1, amount)
 	CustomEffectsMonsters1.on_battle_damage(duel, dmg_p, dmg_z, opp_p, amount, is_direct)
 	CustomEffectsMonsters2.on_battle_damage(duel, dmg_p, dmg_z, opp_p, amount, is_direct)
+	if amount > 0:
+		on_damage_taken(duel, opp_p, amount, true)
 	CustomDuelOps.sync_visuals(duel)
 
 
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
+	CustomDuelOps.end_battle_atk(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	# Cards destroyed by battle and sent to the GY (Skyscraper 2 - Hero City, c47596607). Needs battle_rec (the zone is already cleared).
 	var bd_rec: Dictionary = CustomDuelOps.state(duel).get("battle_rec", {})
@@ -771,6 +1163,16 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.wedju_battle_place(duel, atk_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["atk_idx"])))
 		if def_destroyed and int(bd_rec.get("def_idx", 0)) != 0:
 			CustomDuelOps.wedju_battle_place(duel, def_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["def_idx"])))
+	# Mound of the Bound Creator (2619): "If a Level 10 or higher monster destroys a monster by battle and sends it to
+	# the GY: The player who controlled the destroyed monster takes 1000 damage." Only one side can have destroyed the
+	# other; if both were destroyed the battle was a tie and nobody destroyed anybody, so no damage.
+	if atk_destroyed != def_destroyed and (CustomDuelOps.has_faceup_id(duel, 0, 2619) or CustomDuelOps.has_faceup_id(duel, 1, 2619)):
+		var mound_destroyer_p: int = (def_p & 1) if atk_destroyed else (atk_p & 1)
+		var mound_destroyer_z: int = def_z if atk_destroyed else atk_z
+		var mound_loser_p: int = (atk_p & 1) if atk_destroyed else (def_p & 1)
+		var mound_idx: int = CustomDuelOps.zone_idx(duel, mound_destroyer_p, mound_destroyer_z)
+		if mound_idx != 0 and CustomDuelOps.monster_level(duel, mound_idx) >= 10:
+			CustomDuelOps.damage(duel, mound_loser_p, 1000)
 	# Begone, Knave! (3103): devuelve a la mano el monstruo que hizo dano de batalla.
 	var knave = CustomDuelOps.state(duel).get("knave_bounce", null)
 	if knave != null:
@@ -823,14 +1225,16 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			if CustomDuelOps.union_equipped_to(duel, up, atk_z, 2947):
 				var face_up_st = func(d, pl, zz, idx): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and CustomDuelOps.is_face_up(d, pl, zz)
 				var pick_st = CustomDuelOps.choose_zone(duel, up, func(d, pl, zz, idx): return pl == (1 - up) and face_up_st.call(d, pl, zz, idx))
-				if pick_st.is_empty():
+				# La segunda busqueda no nombra lado: para la CPU se cierra, porque caeria sobre su propia carta. El
+				# humano conserva la caida (su carta propia) tal como estaba.
+				if pick_st.is_empty() and CustomDuelOps.seat_is_human(duel, up):
 					pick_st = CustomDuelOps.choose_zone(duel, up, face_up_st)
 				if not pick_st.is_empty():
 					CustomDuelOps.destroy_zone(duel, int(pick_st["p"]), int(pick_st["z"]))
 			if CustomDuelOps.union_equipped_to(duel, up, atk_z, 2975):
 				var down_st = func(d, pl, zz, idx): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and not CustomDuelOps.is_face_up(d, pl, zz)
 				var pick_dn = CustomDuelOps.choose_zone(duel, up, func(d, pl, zz, idx): return pl == (1 - up) and down_st.call(d, pl, zz, idx))
-				if pick_dn.is_empty():
+				if pick_dn.is_empty() and CustomDuelOps.seat_is_human(duel, up):
 					pick_dn = CustomDuelOps.choose_zone(duel, up, down_st)
 				if not pick_dn.is_empty():
 					CustomDuelOps.destroy_zone(duel, int(pick_dn["p"]), int(pick_dn["z"]))
@@ -860,11 +1264,102 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 					"مدفع اللهب: هل تريد إرسال كل وحوش الخصم إلى المقبرة؟",
 					"Blaze Cannon: ¿Mandar al Cementerio todos los monstruos del rival?",
 					"Blaze Cannon: Send all monsters your opponent controls to the GY?"), blaze_wipe)
+	# Yubel - The Ultimate Nightmare (3234): "At the end of the Damage Step, if this face-up Attack Position card
+	# battles an opponent's monster: Inflict damage equal to that monster's ATK to your opponent, also destroy that
+	# monster." Either side can be the one carrying 3234.
+	for yb_side in [[atk_p & 1, atk_z, def_p & 1, def_z], [def_p & 1, def_z, atk_p & 1, atk_z]]:
+		var yb_p: int = int(yb_side[0])
+		var yb_z: int = int(yb_side[1])
+		var yb_op: int = int(yb_side[2])
+		var yb_oz: int = int(yb_side[3])
+		if yb_z < 0 or yb_z >= 5 or yb_oz < 0 or yb_oz >= 5:
+			continue
+		if CustomDuelOps.zone_id(duel, yb_p, yb_z) != 3234 or not CustomDuelOps.is_face_up(duel, yb_p, yb_z) \
+				or not CustomDuelOps.is_atk_pos(duel, yb_p, yb_z):
+			continue
+		if CustomDuelOps.zone_idx(duel, yb_op, yb_oz) == 0:
+			continue
+		var yb_dmg: int = CustomDuelOps.eff_atk(duel, yb_op, yb_oz)
+		CustomDuelOps.damage(duel, yb_op, yb_dmg, false)
+		CustomDuelOps.destroy_zone(duel, yb_op, yb_oz)
 	check_and_apply_win(duel)
 	CustomDuelOps.sync_visuals(duel)
 
 
-static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
+## True when the equip card `cid` of player p was itself destroyed while its equipped monster is still on the field (not when it fell
+## off because the monster left): the equip link still exists and the link's target zone is occupied.
+static func _equip_destroyed_while_target_stays(duel, p: int, cid: int) -> bool:
+	var links: Dictionary = CustomDuelOps.state(duel).get("equip_links", {})
+	for ek in links.keys():
+		var lk: Dictionary = links[ek]
+		var parts: PackedStringArray = str(ek).split(":")
+		if int(lk.get("card_id", 0)) != cid or parts.size() < 2 or (int(parts[0]) & 1) != (p & 1):
+			continue
+		var dmz: Array = CustomDuelOps.state(duel).get("destroying_monster_zone", [])
+		if dmz.size() == 2 and int(dmz[0]) == int(lk.get("target_p", -1)) and int(dmz[1]) == int(lk.get("target_z", -1)):
+			continue
+		if CustomDuelOps.zone_idx(duel, int(lk.get("target_p", 0)), int(lk.get("target_z", 0))) != 0:
+			return true
+	return false
+
+
+## Fires when a card is actually written to the banish pile, from the one primitive every banish route ends in
+## (duel_prims.gd f5443a0: the engine's field removal f543610, the banish-on-leave diversion, and the custom
+## pile-move path all call it). NOTIFY ONLY: a card with no branch here costs nothing and changes nothing.
+## The asymmetry to know about: CustomDuelOps.note_banished fills state["banished_rec"] from the custom
+## pile-move route ONLY, so was_banished_this_turn carries one route's worth of history. This hook is the
+## route-independent notification; the record is not, and 3090 D.D. Scout Plane reads the record - its own row.
+static func on_banished(duel, p: int, cid: int, turn: int) -> void:
+	# 2533 Cyber Dragon Drei: "If this card is banished: You can target 1 'Cyber Dragon' you control; it cannot be
+	# destroyed by battle or card effects this turn." Optional and targeted, so it asks and then picks. Both halves
+	# of the grant are stamped with the turn number and expire by themselves - indest_battle_holds compares the int
+	# against turn_number, and destroy_zone's unaffected_until_turn check does the same - so no cleanup pass exists
+	# that could leave the grant behind.
+	# ROUTE-INDEPENDENT RECORD: CustomDuelOps.note_banished is called by CustomDuelOps.banish_zone (the custom route)
+	# and by move_pile_card, but NOT by the engine's own field removal (f54e340 -> f5443a0), so a card banished off the
+	# field by an engine effect was never recorded as banished this turn. 3090 D.D. Scout Plane's End Phase hook reads
+	# exactly that record (custom_effects_monsters_2.gd:4363), so it never returned. Measured 2026-12-09: engine route
+	# red, custom route green, same board. Guarded so the custom route is not recorded twice for one banish.
+	if not CustomDuelOps.was_banished_this_turn(duel, p, cid):
+		CustomDuelOps.note_banished(duel, p, cid)
+	if cid != 2533:
+		return
+	var dre_run: Callable = func() -> void:
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx) -> bool:
+			# EXACT printed name, not name_matches: that helper answers an ARCHETYPE question ("is this a Cyber
+			# Dragon card", CYBER_DRAGON_IDS 2531-2537 + 2623 + 2668), and this clause says 1 "Cyber Dragon" you
+			# control. Measured 2026-12-09: with name_matches the candidate list offered Cyber Dragon Drei itself
+			# (ATK 1800) beside Cyber Dragon (ATK 2100), so the player could pick a card that was leaving the field.
+			return pl == p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) \
+				and CustomDuelOps.card_name(d, CustomDuelOps.raw_id(d, idx)).to_lower() == "cyber dragon", true, true, func(pick: Dictionary) -> void:
+			var gz: int = int(pick["z"])
+			CustomDuelOps.set_zflag_net(duel, p, gz, "indest_battle", turn)
+			CustomDuelOps.set_zflag_net(duel, p, gz, "unaffected_until_turn", turn))
+	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2533), dre_run)
+
+
+static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1, z := -1, destruction: Dictionary = {}) -> void:
+	# Field Spell destruction: one dispatcher, hung on the zone this hook was handed, so a Field Spell with a
+	# "if this card is destroyed" clause does not need a destruction path of its own. z is -1 for every caller
+	# that does not pass a zone, and a Field Spell can only be destroyed from the Field Zone, so nothing else
+	# reaches the branch. The battle call sites leave it at -1: a Field Spell is never battle-destroyed.
+	if z == CustomDuelOps.LOC_FIELD_SPELL:
+		CustomEffectsSpells.on_field_spell_destroyed(duel, p, cid, by_battle, opp_effect)
+	# Reverse of Neos (3311) triggers off a monster destruction, so the Spell layer gets the same event the monster
+	# tables do. Its own body decides whether the destroyed card is a "Neos" Fusion Monster.
+	CustomEffectsSpells.on_monster_destroyed(duel, p, cid)
+	# Ojama Trio (3015): "each time 1 is destroyed, its controller takes 300 damage". A Token destroyed in battle (Core) or by a native effect (Joey) reaches this hook with its
+	# zone already empty (destroy_zone, which charges its own destruction and sets destroying_monster_zone, is not on that path): the Token's flag is still in the zone state
+	# until the sweep below, so charge one flagged empty zone here and drop its state so a second Token dying in the same battle is its own hit.
+	# Joey's native destroy primitive (f576960) only emits the transfer command before this hook runs, so the flagged zone still holds the Token
+	# when the hook fires: charge that zone too (empty flagged zone OR flagged zone holding this Token), then drop its state either way.
+	if cid >= 0x780 and cid <= 0x784 and (CustomDuelOps.state(duel).get("destroying_monster_zone", []) as Array).is_empty():
+		for ot_z in 5:
+			var ot_zc: int = CustomDuelOps.zone_idx(duel, p, ot_z)
+			if (ot_zc == 0 or CustomDuelOps.raw_id(duel, ot_zc) == cid) and bool(CustomDuelOps.zflags(duel, p, ot_z).get("ojama_token", false)):
+				CustomDuelOps.clear_zone_state(duel, p, ot_z)
+				CustomDuelOps.damage(duel, p, 300, false)
+				break
 	# Batalla: la zona ya esta vacia al llegar aqui; el estado por zona no debe heredarlo la siguiente carta.
 	CustomDuelOps.sweep_empty_zone_state(duel)
 	# Ultima carta destruida: la usan las Trampas que reaccionan a una destruccion (Rope of Life).
@@ -878,17 +1373,45 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	ld_st["last_destroyed_p"] = p & 1
 	ld_st["last_destroyed_turn"] = ld_turn
 	ld_st["last_destroyed_battle"] = by_battle or ld_keep
+	# Fatal Abacus (2769) / Coffin Seller (2860): "each time a monster is sent from the field to the GY"
+	# also covers battle destruction. Core's battle path reaches only this hook (the effect-destruction
+	# path dispatches on_sent_to_gy separately), so the trap hook is called here for battle deaths.
+	# Joey already dispatches on_sent_to_gy for its battle deaths, so this stays Core-only.
+	if by_battle and not CustomDuelOps.is_joey(duel):
+		CustomEffectsTraps.on_monster_sent_to_gy(duel, p, cid, true)
 	# Dark Ruler Ha Des (2744): un monstruo destruido en batalla por un Demonio del rival ve su
 	# efecto anulado, asi que no se dispara.
 	if by_battle and (CustomDuelOps.ha_des_negates(duel, p, cid) or CustomDuelOps.obedient_fiend_negates(duel, p) or CustomDuelOps.baou_negates(duel, p)):
 		check_and_apply_win(duel)
 		return
 	CustomEffectsMonsters1.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
-	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
+	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p, destruction)
+	# Yubel - Terror Incarnate (3231): "When this face-up card leaves the field" - every destroy, battle or effect.
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
+	CustomOjama.on_destroyed(duel, p, cid, by_battle)  # Ojama Blue (3252): battle destruction only
+	# Horus (3401..3404): the engine calls this hook for its own (native) destructions too, with opp_effect already
+	# worked out by the port, so a native card effect removing a Horus card fires the leave-field trigger.
+	if not by_battle:
+		# One owner per destruction. destroy_zone already calls on_left_field with the zone it took the card out of
+		# (custom_duel_ops.gd:2816) and holds destroying_monster_zone while the engine dispatches this hook, so the
+		# hook stays quiet on that path instead of opening the same trigger a second time. Every other path (the
+		# engine's own destroy primitive, banish_zone, bounce_zone) does not call it, so this hook owns those and
+		# takes the zone from the zone that still reads the card.
+		var hz_dm: Array = CustomDuelOps.state(duel).get("destroying_monster_zone", [])
+		var hz_owned: bool = hz_dm.size() == 2 and int(hz_dm[0]) == (p & 1) and CustomDuelOps.zone_id(duel, p, int(hz_dm[1])) == cid
+		if not hz_owned:
+			CustomEffectsHorus.on_left_field(duel, p, cid, opp_effect, CustomDuelOps.find_zone_of_id(duel, p, cid, true))
 	# Mound of the Bound Creator (2619): "When this card on the field is destroyed by card effect and sent to the GY:
 	# you can add 1 DIVINE monster from your Deck to your hand".
 	if cid == 2619 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
 		resolve_chain_link(duel, p, 2619, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
+	# Butterfly Dagger - Elma (3054): "When this card is destroyed and sent to the GY while equipped: you can return this card to your hand".
+	# Smoke Grenade of the Thief (2755): "When this card is destroyed by a card effect while equipped to a monster: look at your
+	# opponent's hand and discard 1 card".
+	if cid == 2755 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p) and _equip_destroyed_while_target_stays(duel, p, 2755):
+		resolve_chain_link(duel, p, 2755, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
+	if cid == 3054 and not CustomDuelOps.net_remote_owner(duel, p) and _equip_destroyed_while_target_stays(duel, p, 3054):
+		resolve_chain_link(duel, p, 3054, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
 	check_and_apply_win(duel)
 	if handles(cid):
 		CustomDuelOps.sync_visuals(duel)
@@ -902,15 +1425,49 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect := f
 	# your GY to your hand" (once per turn, shared with its other effect).
 	if cid == 2621 and from_loc == CustomDuelOps.LOC_FIELD_ST and not CustomDuelOps.net_remote_owner(duel, p) \
 			and CustomDuelOps.can_hopt(duel, p, 2621) and CustomEffectsTraps._find_in_gy(duel, p, CustomDuelOps.EXODIA_IDS) >= 0:
-		resolve_chain_link(duel, p, 2621, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy": true})
+		# "You can": the player is asked, and the once-per-turn mark is taken only inside the resolution (a No takes nothing).
+		CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text('امحهم!!!: هل تضيف وحش 1 "المحظور" أو بطاقة "إكسوديا" من مقبرتك إلى يدك؟', "¡¡¡Obliterar!!!: ¿añadir 1 monstruo del Prohibido o 1 carta Exodia de tu Cementerio a tu mano?", "Obliterate!!!: add 1 Forbidden One monster or Exodia card from your GY to your hand?"), func() -> void:
+			resolve_chain_link(duel, p, 2621, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy": true}))
+	# Fuhma Shuriken (3096): "When this card is sent from the field to the Graveyard: inflict 700 damage to
+	# your opponent." The trigger is mandatory, so the damage is applied without a prompt.
+	if cid == 3096 and (from_loc == CustomDuelOps.LOC_FIELD_MONSTER or from_loc == CustomDuelOps.LOC_FIELD_ST) \
+			and not CustomDuelOps.net_remote_owner(duel, p):
+		CustomDuelOps.damage(duel, 1 - (p & 1), 700, false)
 	check_and_apply_win(duel)
 	if handles(cid):
 		CustomDuelOps.sync_visuals(duel)
 
 
+## Heart of the Underdog (3120): "si robas un Monstruo Normal en tu Draw Phase, puedes robar 1 carta mas". It is optional,
+## so it asks. At on_draw entry the drawn card is still the DECK TOP (measured: the hand holds only what was there before),
+## so the top `count` cards are read, not the hand. Once per turn via the hopt mark, set only on Yes; underdog_busy guards
+## the extra draw's own on_draw.
+static func _heart_of_the_underdog(duel, draw_p: int, count: int) -> void:
+	var p: int = draw_p & 1
+	if count <= 0 or bool(CustomDuelOps.pflags(duel, p).get("underdog_busy", false)):
+		return
+	if CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_DP or CustomDuelOps.turn_player(duel) != p:
+		return
+	if not CustomDuelOps.has_faceup_id(duel, p, 3120) or not CustomDuelOps.can_hopt(duel, p, 3120):
+		return
+	var drew_normal := false
+	for i in mini(count, CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK)):
+		var didx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, i)
+		if didx != 0 and CustomDuelOps.is_monster(duel, didx) and CustomDuelOps.is_normal_monster(duel, didx):
+			drew_normal = true
+	if not drew_normal:
+		return
+	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("قلب المستضعف: هل تسحب بطاقة 1 أخرى؟", "Corazón del Oprimido: ¿robar 1 carta más?", "Heart of the Underdog: draw 1 more card?"), func() -> void:
+		CustomDuelOps.mark_hopt(duel, p, 3120)
+		CustomDuelOps.set_pflag_net(duel, p, "underdog_busy", true)
+		CustomDuelOps.draw(duel, p, 1)
+		CustomDuelOps.set_pflag_net(duel, p, "underdog_busy", false))
+
+
 static func on_draw(duel, draw_p: int, count: int) -> void:
 	if _cancel_skipped_draw(duel, draw_p, count):
 		return
+	_heart_of_the_underdog(duel, draw_p, count)
 	CustomEffectsMonsters1.on_draw(duel, draw_p, count)
 	# Pharaoh's Treasure (2856): la copia que se barajo boca arriba, al robarla, se manda al
 	# Cementerio y se recupera otra carta de alli.
@@ -922,9 +1479,11 @@ static func on_draw(duel, draw_p: int, count: int) -> void:
 			if tidx != 0 and CustomDuelOps.raw_id(duel, tidx) == 2856:
 				tpf.erase("pharaoh_treasure_armed")
 				CustomDuelOps.discard_hand_slot(duel, draw_p & 1, i, 1)
-				var tgi: int = CustomDuelOps.choose_pile_card(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, func(d, ii, _s): return CustomDuelOps.raw_id(d, ii) != 2856)
-				if tgi >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tgi)
+				var tp_flt := func(d, ii, _s) -> bool: return CustomDuelOps.raw_id(d, ii) != 2856
+				if CustomDuelOps.choose_pile_card(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tp_flt, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tp_flt, true, func(tgi: int) -> void:
+						if tgi >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tgi))
 				break
 
 
@@ -1006,16 +1565,27 @@ static func _cancel_skipped_draw(duel, draw_p: int, count: int) -> bool:
 
 static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# TIER 1: the clause this site enforces is the COPIED card's when the zone holds a binding. Resolve the id
+	# this site dispatches on through CustomLegendary.copied_effect_cid before asking anything about it.
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	var zf: Dictionary = CustomDuelOps.zflags(duel, p & 1, z)
 	if bool(zf.get("cannot_attack", false)):
 		return false
 	if int(zf.get("cannot_attack_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return false
+	# Dark-Eyes Illusionist (729): while it stays face-up, the monster it designated cannot attack. Read from
+	# 729's own zone, so the restriction ends by itself when 729 leaves the field.
+	for de_pl in 2:
+		for de_z in 5:
+			if CustomDuelOps.zone_id(duel, de_pl, de_z) == 729 and CustomDuelOps.is_face_up(duel, de_pl, de_z):
+				var dez: Dictionary = CustomDuelOps.zflags(duel, de_pl, de_z)
+				if int(dez.get("designated_p", -1)) == (p & 1) and int(dez.get("designated_z", -1)) == z:
+					return false
 	# Array of Revealing Light (2760): a monster of the declared Type cannot attack the turn it is Summoned.
 	if int(zf.get("summoned_turn", -1)) == CustomDuelOps.turn_number(duel) and CustomDuelOps.zone_idx(duel, p & 1, z) != 0:
 		var arl_race: int = CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p & 1, z))
 		for arl_pl in 2:
-			for arl_z in range(5, 10):
+			for arl_z in range(5, 11): # Array of Revealing Light is a Field Spell (zone 10)
 				if CustomDuelOps.zone_id(duel, arl_pl, arl_z) == 2760 and CustomDuelOps.is_face_up(duel, arl_pl, arl_z) \
 						and int(CustomDuelOps.zflags(duel, arl_pl, arl_z).get("declared_race", -1)) == arl_race:
 					return false
@@ -1032,6 +1602,16 @@ static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var solo = CustomDuelOps.pflags(duel, p & 1).get("only_attacker_zone_turn", null)
 	if solo is Array and solo.size() >= 2 and int(solo[0]) == CustomDuelOps.turn_number(duel) and int(solo[1]) != z:
 		return false
+	# Heroic Challenger - Knuckle Sword (3703): "you cannot declare an attack for the rest of this turn, except with
+	# Xyz Monsters." A player flag holding the turn number, so it expires by itself and needs no cleanup; it is in
+	# NET_FLAG_KEYS so the other machine applies it too. is_xyz_monster answers false for everything in this tree,
+	# which is the honest reading of the clause here: no Xyz Monster can exist, so no attack is allowed.
+	if int(CustomDuelOps.pflags(duel, p & 1).get("only_xyz_attack_turn", -1)) == CustomDuelOps.turn_number(duel) \
+			and not CustomDuelOps.is_xyz_monster(duel, p & 1, z):
+		return false
+	# The True Sun God (3407): a monster cannot attack the turn it was Special Summoned, except "The Winged Dragon of Ra".
+	if CustomEffectsHorus.blocks_attack(duel, p, z):
+		return false
 	return CustomEffectsMonsters1.can_attack(duel, p, z, id) and CustomEffectsMonsters2.can_attack(duel, p, z, id)
 
 
@@ -1046,7 +1626,11 @@ static func must_attack_zone(duel, p: int, z: int) -> bool:
 	var idx: int = CustomDuelOps.zone_idx(duel, p & 1, z)
 	if z < 0 or z >= 5 or idx == 0 or not CustomDuelOps.is_face_up(duel, p & 1, z):
 		return false
-	if CustomDuelOps.zone_id(duel, p & 1, z) == 3125 and not CustomDuelOps.is_skill_drain_active(duel):
+	# The one SELF-identity guard among the ten Tier 1 sites: it asks "am I still me", so under a borrowed id it would
+	# silently stop applying. Every other zone_id-versus-literal in these functions asks what is in THAT zone and stays
+	# correct, which is why this line is the only one re-cut.
+	var ma_eff: int = CustomLegendary.copied_effect_cid(duel, p & 1, CustomDuelOps.zone_id(duel, p & 1, z), CustomDuelOps.LOC_FIELD_MONSTER, z)
+	if ma_eff == 3125 and not CustomDuelOps.is_skill_drain_active(duel):
 		return true
 	return int(CustomDuelOps.zflags(duel, p & 1, z).get("must_attack_turn", -1)) == CustomDuelOps.turn_number(duel)
 
@@ -1054,6 +1638,10 @@ static func must_attack_zone(duel, p: int, z: int) -> bool:
 static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
 	if def_z < 0 or def_z >= 5 or CustomDuelOps.zone_idx(duel, def_p, def_z) == 0:
 		return true
+	# The DEFENDER may be a copier (a zone holding 3243 that copied this clause). Every "except X itself" test below
+	# asks whether the target IS the card whose clause is running, which is a self-identity question, so it reads the
+	# RESOLVED id. Found by tests/tools/check_copy_binding_identity.py after the first cut of this patch missed all four.
+	var tg_eff: int = CustomLegendary.copied_effect_cid(duel, def_p, CustomDuelOps.zone_id(duel, def_p, def_z), CustomDuelOps.LOC_FIELD_MONSTER, def_z)
 	var t: int = CustomDuelOps.turn_number(duel)
 	if not CustomDuelOps.is_face_up(duel, def_p, def_z):
 		if int(CustomDuelOps.pflags(duel, 0).get("cannot_attack_facedown_turn", -1)) == t \
@@ -1074,13 +1662,54 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 				if rg_tz >= 0 and rg_tz < 5 and CustomDuelOps.zone_idx(duel, def_p, rg_tz) != 0 and rg_tz != def_z:
 					return false
 	# Amazoness Tiger (2907): the opponent's monsters can't attack "Amazoness" monsters except Tiger itself.
-	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2907) and CustomDuelOps.zone_id(duel, def_p, def_z) != 2907 \
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_effect_id(duel, def_p, 2907) and tg_eff != 2907 \
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, def_z), "amazoness") \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
+	# Vilepawn Archfiend (3058): the opponent's monsters cannot attack any "Archfiend" monster you control,
+	# except Vilepawn itself.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_effect_id(duel, def_p, 3058) and tg_eff != 3058 \
+			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)) in CustomDuelOps.ARCHFIEND_IDS \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		return false
+	# Elemental HERO Poison Rose (3272): "Your opponent can only target Elemental HERO Poison Rose for attacks."
+	# The shape is inverted relative to the entries above - it protects every OTHER monster its controller has, so
+	# the opponent is forced onto Poison Rose itself. Same structure and the same Skill Drain gate as 2907/3058.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_effect_id(duel, def_p, 3272) and tg_eff != 3272 \
+			and CustomDuelOps.is_face_up(duel, def_p, def_z) and not CustomDuelOps.is_skill_drain_active(duel):
+		return false
+	# Spirit Message monster placed by Dark Sanctuary: cannot be targeted for attacks.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.is_spirit_monster(duel, def_p, def_z):
+		return false
+	# The Seal of Orichalcos (3915): while its controller has 2 or more face-up Attack Position monsters, the opponent
+	# cannot attack the monster(s) with the lowest ATK. Printed text says ATTACK, not target (the official English
+	# says "cannot target ... for attacks"); built to the printed Arabic, and the difference is recorded in the
+	# lane notes for this card.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, CustomDuelOps.ORICHALCOS_ID) \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		var seal_n: int = 0
+		var seal_low: int = -1
+		for seal_z in 5:
+			if CustomDuelOps.zone_idx(duel, def_p, seal_z) == 0 or not CustomDuelOps.is_face_up(duel, def_p, seal_z):
+				continue
+			if not CustomDuelOps.is_atk_pos(duel, def_p, seal_z):
+				continue
+			seal_n += 1
+			var seal_atk: int = CustomDuelOps.eff_atk(duel, def_p, seal_z)
+			if seal_low < 0 or seal_atk < seal_low:
+				seal_low = seal_atk
+		if seal_n >= 2 and seal_low >= 0 and CustomDuelOps.is_face_up(duel, def_p, def_z) \
+				and CustomDuelOps.eff_atk(duel, def_p, def_z) <= seal_low:
+			return false
 	if (atk_p & 1) != (def_p & 1) and not CustomDuelOps.is_skill_drain_active(duel):
 		var tg_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
-		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
+		var tg_id: int = tg_eff # resolved at the top of this function: the defender may be a copier
+		# The Winged Dragon of Ra - Sphere Mode (2503): "Your opponent cannot target this card for attacks or by card effects."
+		if tg_id == 2503 and CustomDuelOps.is_face_up(duel, def_p, def_z):
+			return false
+		# Qebehsenuef (3404): this turn the opponent's monsters cannot target "Horus" monsters for attacks.
+		if CustomEffectsHorus.shielded(duel, def_p, def_z):
+			return false
 		# Guardian Kay'est (2993, c09633505): cannot be targeted for attacks.
 		if tg_id == 2993 and CustomDuelOps.is_face_up(duel, def_p, def_z):
 			return false
@@ -1088,18 +1717,18 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 		if tg_id != 2554 and CustomDuelOps._god_slime_zone(duel, def_p) >= 0:
 			return false
 		# Hamon (2589, c32491822): while face-up in Defense Position, the opponent's monsters cannot target other monsters for attacks.
-		var hm_z: int = CustomDuelOps.find_zone_of_id(duel, def_p, 2589, true)
+		var hm_z: int = CustomDuelOps.effect_id_zone(duel, def_p, 2589)
 		if hm_z >= 0 and hm_z < 5 and hm_z != def_z and not CustomDuelOps.is_atk_pos(duel, def_p, hm_z):
 			return false
 		# Marauding Captain (2702, c02460565): the opponent's monsters cannot target Warrior monsters for attacks, except the Captain.
 		if tg_id != 2702 and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.monster_race(duel, tg_idx) == 15:
-			var mc_z: int = CustomDuelOps.find_zone_of_id(duel, def_p, 2702, true)
+			var mc_z: int = CustomDuelOps.effect_id_zone(duel, def_p, 2702)
 			if mc_z >= 0 and mc_z < 5:
 				return false
 	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2604) \
-			and CustomDuelOps.zone_id(duel, def_p, def_z) != 2603:
+			and tg_eff != 2603:
 		for z in 5:
-			if CustomDuelOps.zone_idx(duel, def_p, z) != 0 and CustomDuelOps.zone_id(duel, def_p, z) == 2603:
+			if CustomDuelOps.zone_idx(duel, def_p, z) != 0 and CustomLegendary.copied_effect_cid(duel, def_p, CustomDuelOps.zone_id(duel, def_p, z), CustomDuelOps.LOC_FIELD_MONSTER, z) == 2603:
 				# the Glasses only count as a Spell/Trap in the back row
 				for sz in range(5, 10):
 					if CustomDuelOps.zone_idx(duel, def_p, sz) != 0 and CustomDuelOps.is_face_up(duel, def_p, sz) \
@@ -1118,11 +1747,37 @@ static func hand_limit(duel, p: int) -> int:
 static func battle_damage_blocked(duel, p: int, z: int) -> bool:
 	if z < 0 or z >= 5:
 		return false
-	return bool(CustomDuelOps.zflags(duel, p & 1, z).get("no_battle_dmg_to_controller", false))
+	# TIER 1: a copied protection clause is the copied card's. Yubel (3230) and its two evolutions are the only cards
+	# with this sentence, and a copier of one of them is protected by it - the helpers below read the zone's own id.
+	var bd_eff: int = CustomLegendary.copied_effect_cid(duel, p & 1, CustomDuelOps.zone_id(duel, p & 1, z), CustomDuelOps.LOC_FIELD_MONSTER, z)
+	if bd_eff != CustomDuelOps.zone_id(duel, p & 1, z) and bd_eff in CustomDuelOps.YUBEL_BATTLE_IDS \
+			and CustomDuelOps.is_face_up(duel, p & 1, z) and not CustomDuelOps.is_skill_drain_active(duel):
+		return true
+	if bool(CustomDuelOps.zflags(duel, p & 1, z).get("no_battle_dmg_to_controller", false)):
+		return true
+	# Bubble Blaster (3275): "If the equipped monster would be destroyed as a result of battle, destroy this card
+	# instead, and make the Battle Damage to the controller of the equipped monster 0." The substitution has already
+	# put the equip in the Graveyard by now, so this reads the mark it stamped (CustomDuelOps.union_battle_substitute)
+	# and spends it: one substitution, one battle with no damage.
+	var bb: Dictionary = CustomDuelOps.state(duel).get_or_add("bubble_blaster_zero", {})
+	var bbk := "%d:%d" % [p & 1, z]
+	if bb.has(bbk):
+		bb.erase(bbk)
+		return true
+	# Destiny HERO - Dreadmaster (3916) clause 2, the damage half: "you take no battle damage from battles
+	# involving them". Same predicate as the destruction half; see CustomDuelOps.dreadmaster_protects.
+	if CustomDuelOps.dreadmaster_protects(duel, p & 1, z):
+		return true
+	# Yubel (3230), Spirit of Yubel (3232), Yubel - The Ultimate Nightmare (3234): "you take no Battle Damage from
+	# battles involving this card".
+	return CustomDuelOps.yubel_battle_protected(duel, p & 1, z)
 
 
 static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# TIER 1: the clause this site enforces is the COPIED card's when the zone holds a binding. Resolve the id
+	# this site dispatches on through CustomLegendary.copied_effect_cid before asking anything about it.
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	var zf: Dictionary = CustomDuelOps.zflags(duel, p & 1, z)
 	if int(zf.get("cannot_direct_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return false
@@ -1139,6 +1794,16 @@ static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 				kd_only = false
 	if kd_n > 0 and kd_only and not CustomDuelOps.is_skill_drain_active(duel):
 		return true
+	# Dark Sanctuary's Spirit Message monsters do not prevent a direct attack (a Spell effect, so Skill Drain does not apply).
+	var sm_n := 0
+	var sm_only := true
+	for sm_z in 5:
+		if CustomDuelOps.zone_idx(duel, kd_opp, sm_z) != 0:
+			sm_n += 1
+			if not CustomDuelOps.is_spirit_monster(duel, kd_opp, sm_z):
+				sm_only = false
+	if sm_n > 0 and sm_only:
+		return true
 	return CustomEffectsMonsters1.can_direct_attack(duel, p, z, id) or CustomEffectsMonsters2.can_direct_attack(duel, p, z, id)
 
 
@@ -1147,6 +1812,9 @@ static func has_pierce(duel, p: int, z: int, cid := -1) -> bool:
 	if int(CustomDuelOps.pflags(duel, p & 1).get("piercing_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return true
 	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# TIER 1: the clause this site enforces is the COPIED card's when the zone holds a binding. Resolve the id
+	# this site dispatches on through CustomLegendary.copied_effect_cid before asking anything about it.
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	# Dragon's Rage (2745): los monstruos Dragon del jugador perforan mientras la trampa siga boca arriba.
 	if CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, z)) == 1 and CustomDuelOps.has_faceup_id(duel, p, 2745):
 		return true
@@ -1155,6 +1823,9 @@ static func has_pierce(duel, p: int, z: int, cid := -1) -> bool:
 
 static func max_attacks(duel, p: int, z: int, cid := -1) -> int:
 	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# TIER 1: the clause this site enforces is the COPIED card's when the zone holds a binding. Resolve the id
+	# this site dispatches on through CustomLegendary.copied_effect_cid before asking anything about it.
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	var granted: int = int(CustomDuelOps.zflags(duel, p & 1, z).get("max_attacks", 0))
 	return maxi(maxi(CustomEffectsMonsters1.max_attacks(duel, p, z, id), CustomEffectsMonsters2.max_attacks(duel, p, z, id)), granted)
 
@@ -1199,8 +1870,14 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 	var mod = {}
 	if CustomEffectsMonsters1.handles(cid) or cid != 0:
 		CustomEffectsMonsters1.modify_continuous(duel, p, z, cid, mod)
+	# Team-wide continuous bonuses (Sunrise 3182) apply to every monster its controller has face-up, including the
+	# base-pool cards no IDS list carries, so this one is not behind handles().
+	if cid != 0:
+		CustomEffectsMonsters2.team_bonus(duel, p, z, cid, mod)
 	if CustomEffectsMonsters2.handles(cid):
 		CustomEffectsMonsters2.modify_continuous(duel, p, z, cid, mod)
+	if CustomEffectsHorus.handles(cid):
+		CustomEffectsHorus.modify_continuous(duel, p, z, cid, mod)
 
 	# Monstruos con ATK/DEF impresos 0 cuyo valor sale de una cuenta: el equipo y demas bonos del
 	# motor (cur_atk/cur_def, sin base) se suman encima en vez de perderse (Axe of Despair...).
@@ -1211,6 +1888,7 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 	if mod.has("def_set"):
 		df = int(mod["def_set"]) + keep_def
 	atk += int(mod.get("atk_delta", 0))
+	atk += CustomLegendary.atk_bonus(duel, p, z)
 	df += int(mod.get("def_delta", 0))
 	if bool(mod.get("half", false)):
 		atk = int(atk / 2)
@@ -1311,13 +1989,17 @@ static func _expire_temp_stats(st: Dictionary, t: int) -> void:
 				mp2.erase(k)
 
 
-static func _run_delayed_tasks(duel, cur_t: int, cur_ph: int) -> void:
+static func _run_delayed_tasks(duel, cur_t: int, cur_ph: int, cur_turn_p: int = -1) -> void:
 	var st = CustomDuelOps.state(duel)
 	var rem: Array = []
 	for task in st["delayed"]:
 		var tt := int(task.get("turn", 0))
 		var tp := int(task.get("phase", 0))
-		if cur_t > tt or (cur_t == tt and cur_ph >= tp):
+		var own_ok := true
+		if task.has("turn_of"):
+			# Only a tick of that player's own turn, and not before the task's phase of that turn.
+			own_ok = cur_turn_p == int(task["turn_of"]) and cur_ph >= tp
+		if own_ok and (cur_t > tt or (cur_t == tt and cur_ph >= tp)):
 			_execute_delayed(duel, task)
 		else:
 			rem.append(task)
@@ -1353,6 +2035,21 @@ static func _execute_delayed(duel, task: Dictionary) -> void:
 			var orig_p := int(data.get("orig_p", 1 - p))
 			if sz >= 0 and CustomDuelOps.zone_id(duel, p, sz) == 2503:
 				CustomDuelOps.change_control(duel, p, sz, orig_p, false)
+		"revive_drawhand":
+			# Destiny HERO - Drawhand clause 2: "You can Special Summon this card from your GY, but banish it when it
+			# leaves the field." The summon is optional on resolution, so it is asked; the flag it sets is what the
+			# leave-field hook reads to banish the copy instead of sending it wherever it was going.
+			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var dh_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
+				if dh_i >= 0:
+					CustomDuelOps.optional_effect(duel, p, cid, func() -> void:
+						var dh_z = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dh_i, p, true, false)
+						if dh_z >= 0:
+							CustomDuelOps.set_pflag_net(duel, p, "drawhand_revived", 1)
+							CustomDuelOps.set_pflag_net(duel, p, "drawhand_banish", 1)
+							# The rider is armed on this copy's own zone, which is what the engine's 0x79 handler reads
+							# (CustomDuelOps.banishes_on_leave -> f543610(p, z, 1) instead of f543740(p, z)).
+							CustomDuelOps.arm_banish_on_leave(duel, p, 3709))
 		"revive_phoenix", "revive_vampire_lord", "revive_behemoth":
 			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)

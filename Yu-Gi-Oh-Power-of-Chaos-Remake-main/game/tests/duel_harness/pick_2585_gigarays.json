@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "2585 Gigarays Gandora: one combined field+hand list; picking two HAND monsters keeps the field monster (old code sent the field monster first)",
+   "lang": "e",
+   "hand": [
+    [
+     2585,
+     2820,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect_prompt_options": [
+    "(field)",
+    "(hand)"
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2708,
+    "p0.grave.has:2820": true,
+    "p0.grave.has:2000": true
+   },
+   "prompt_pick": "(hand)"
+  },
+  {
+   "name": "CONTROL 2585: expects the field monster in the GY (the old automatic result) (must fail)",
+   "lang": "e",
+   "hand": [
+    [
+     2585,
+     2820,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2708": true
+   },
+   "expect_fail": true,
+   "list_picks": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "2585 Gigarays Gandora: exactly two other monsters (one field, one hand): no prompt needed, both go to the GY",
+   "hand": [
+    [
+     2585,
+     2820
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2708": true,
+    "p0.grave.has:2820": true
+   }
+  }
+ ]
+}

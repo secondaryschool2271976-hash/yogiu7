@@ -1,0 +1,347 @@
+{
+ "scenarios": [
+  {
+   "name": "2837 Curse of Aging: discards a card and drops the opponent's monster 500",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2837,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     34
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2837,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 1900
+   }
+  },
+  {
+   "name": "2837 Curse of Aging: CONTROL: attacker stays 2400 (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2837,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     34
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2837,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 2400
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2852 Nightmare Wheel: pins the opponent's monster: it cannot attack",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2852,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2852,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.flag.0.cannot_attack": true
+   }
+  },
+  {
+   "name": "2852 Nightmare Wheel: CONTROL: free to attack (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2852,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2852,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.flag.0.cannot_attack": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2875 Barrel Behind the Door: reflects the next effect damage",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2875,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2875,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "effect_damage_incoming",
+     "recv_p": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.pflag.reflect_effect_damage_once": true
+   }
+  },
+  {
+   "name": "2875 Barrel Behind the Door: CONTROL: no reflection flag (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2875,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2875,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "effect_damage_incoming",
+     "recv_p": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.pflag.reflect_effect_damage_once": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2927 Pitch-Black Power Stone: puts 3 Spell Counters on itself",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2927,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2927,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.counter.5": 3
+   }
+  },
+  {
+   "name": "2927 Pitch-Black Power Stone: CONTROL: 2 counters (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2927,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2927,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.counter.5": 2
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2951 Adhesion Trap Hole: halves the ATK of the monster just Summoned",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2951,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2951,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 1200
+   }
+  },
+  {
+   "name": "2951 Adhesion Trap Hole: CONTROL: full 2400 ATK (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2951,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2951,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 2400
+   },
+   "expect_fail": true
+  }
+ ]
+}

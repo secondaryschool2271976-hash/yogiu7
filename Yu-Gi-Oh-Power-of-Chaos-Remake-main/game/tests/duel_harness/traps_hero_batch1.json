@@ -1,0 +1,592 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO1 3283 Feather Wind: legal vs a Trap activation with face-up Avian",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3283,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3283,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "chain_cid": 3102,
+     "target_link": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3283": true,
+    "p1.grave.has:7": true
+   },
+   "note": " THIS CELL ASSERTED NOTHING BEFORE (expect {}), so the clause had no measurement at all; the negative next to it was the only assertion in the family."
+  },
+  {
+   "name": "HERO2 3283 Feather Wind ALREADY-WORKING: no Avian -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3283,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3283,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "chain_cid": 3102,
+     "target_link": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2557
+   }
+  },
+  {
+   "name": "HERO3 3291 Mirror Gate: control of attacker and target swaps",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3291,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3291,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 2555
+   }
+  },
+  {
+   "name": "HERO4 3291 Mirror Gate ALREADY-WORKING: no Elemental HERO targeted -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3291,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3291,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 7
+   }
+  },
+  {
+   "name": "HERO5 3297 NEXT from the hand with no cards: Neos and a Neo-Spacian are Special Summoned",
+   "hand": [
+    [
+     3297,
+     3244,
+     2561
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3297,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3244,
+    "p0.field.1": 2561
+   }
+  },
+  {
+   "name": "HERO6 3297 NEXT ALREADY-WORKING: hand activation refused while a card is controlled",
+   "hand": [
+    [
+     3244,
+     3297
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3297,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2907
+   }
+  },
+  {
+   "name": "HERO7 3313 Terra Firma Gravity: legal during the opponent's attack with Terra Firma out",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3313,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3313,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3203
+   }
+  },
+  {
+   "name": "HERO8 3313 Terra Firma Gravity ALREADY-WORKING: no Terra Firma -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3313,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3313,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "HERO9 3288 Kid Guard: no face-up Hero Kid on your field -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3288,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3288,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "HERO10 3286 Hero Spirit: legal once an Elemental HERO was battle-destroyed this turn",
+   "hand": [
+    [],
+    []
+   ],
+   "bd_gy": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3286,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3286,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {}
+  },
+  {
+   "name": "HERO11 3286 Hero Spirit ALREADY-WORKING: no battle-destroyed Elemental HERO -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3286,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3286,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {}
+  },
+  {
+   "name": "HERO12 3288 Kid Guard: the Hero Kid is Tributed, the attack is negated, and 1 Elemental HERO comes from the Deck",
+   "note": "Repair of the first HERO12, which PF16 rejected (the act declared no loc, so the harness read a hand activation, while the field block already placed the card at st z=5). Shape copied from the corpus's proven attack-window cells (lane_hi_mirrorforce_1056, lane_t1_batch1 960/1214/1098/1055/1099): the trap starts in the HAND, a set step puts it face down, and the attack step carries dlg_ans 1 and list_ans 0 so the windows it opens are owned by the declared path and not by the engine. A cell that comes back REFUSED has measured nothing. Printed text: Tribute 1 \"Hero Kid\"; negate the attack, then add 1 \"Elemental HERO\" monster from your Deck to your hand. LP 8000 is the negation: Gaia 37 puts 2000 through a 300 ATK Hero Kid if the attack is not negated.",
+   "hand": [
+    [
+     3288
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555,
+     81,
+     77
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3614,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3288,
+    "loc": "hand",
+    "steps": [
+     {
+      "op": "set",
+      "card": 3288
+     },
+     {
+      "op": "expect_fd",
+      "card": 3288,
+      "z": 5
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p0.field.0": 0,
+    "p0.grave.has:3614": true,
+    "p0.hand.has:2555": true,
+    "p0.deck.has:2555": false
+   },
+   "first": 0,
+   "expect_guards": 0
+  },
+  {
+   "name": "HERO13 3288 Kid Guard: Hero Kid on the field and no Elemental HERO in the Deck - the printed text still allows the activation",
+   "note": "Written to the printed gate. With the gate fix (can_activate no longer requires _ehero_in_deck) this arm activates with a Hero Kid face up and no Elemental HERO in the Deck, and resolves for what the text allows: the Tribute happens, the attack is negated, and the add finds nothing. Asserted: LP 8000 (Gaia 37 would put 2000 through a 300 ATK Hero Kid), 3614 in the GY, zone 0 empty, and deck.count unchanged at the number the gate-fix run reported for this board, 38 - the add is the only thing on this board that could take a card out of the Deck, so a drop to 37 is exactly the defect. No 2555 assertion here on purpose: 2555 exists nowhere in this fixture, so '2555 is not in the hand' could only ever pass and would prove nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     81,
+     77
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3614,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3288,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3288,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 8000,
+    "p0.field.0": 0,
+    "p0.grave.has:3614": true,
+    "p0.deck.count": 38
+   }
+  }
+ ]
+}

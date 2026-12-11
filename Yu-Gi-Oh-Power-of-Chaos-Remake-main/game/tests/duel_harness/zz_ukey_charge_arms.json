@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "UKEY-CONTROL the same cell with one bogus scenario key: the charge must land on THIS cell",
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "native_destroy",
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000
+   },
+   "role": "control",
+   "zz_bogus_key_nothing_reads": 1,
+   "note": "BEFORE/AFTER, measured 2026-12-10 on tip 80e68ca1. With the two baseline lines in their pre-e9149f81 form (a two-line mutant, harness md5 2d43475b062781ba628bee5e7ced6e61, same 17,188 lines) this cell reads: CONTROL BROKEN (a control that PASSES proves nothing) failure_events+0 guards+0 asserted+2 - the declaring cell GREEN while the run charged the key - and the same run also prints: \"!! CENSUS MISMATCH: buckets sum to 3 but executed=2 - -1 cell(s) landed in no bucket ... a failure was charged outside these counters\", which is the mis-accounting naming itself. With the committed harness (a5eed530) it reads CONTROL (goes RED as designed, 2 failure events), guards+1, role_control_broken=0. Both tells - the CONTROL BROKEN verdict and the CENSUS MISMATCH line - are what a later reordering would bring back, and nobody was reading either."
+  },
+  {
+   "name": "UKEY-CLEAN the same cell with no bogus key: must stay GREEN beside the control",
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "native_destroy",
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}

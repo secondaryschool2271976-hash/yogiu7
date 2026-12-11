@@ -1,0 +1,77 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1414 Chosen One seed24: opponent random pick lands on a non-monster, all 3 to GY, no extra prompt",
+   "note": "Asserts the card text branch 'not a Monster Card: all 3 cards are sent to the Graveyard'. hand.count is not used (loader pads the hand). An unexpected 4th dialog raises PUMP GAP (answers declared = 3). grave.count 4 = the 3 chosen cards plus Chosen One itself (measured: 4 on the fixed tree). Which of 2521/2522 filled rows 1,2 is not asserted: has:2521 read false, so the engine's hand row order is not the printed order and I did not guess it. Seed 24: with the slot-0 exclusion removed (1414_pick_all3) seed 1 now lands the monster, so this cell uses a seed whose final pick word is a non-monster (267/523). 2026-12-08: act.list_marks removed. No code in duel_harness.gd ever read it (the only reader in the tree is ui_kitab.gd, where it is an argument of a kitab UI command, and this harness has no kitab cases), so it set no gate and the key registry charged the cell for a drive that never happened. The pick is driven by answers[] and the seed, which is what the expectations measure; no expectation changed.",
+   "hand": [
+    [
+     3,
+     2521,
+     2522
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1414,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1414,
+    "z": 5,
+    "action": 3,
+    "frames": 200,
+    "answers": [
+     0,
+     0,
+     0
+    ],
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 11,
+      "i": 0
+     },
+     {
+      "p": 0,
+      "loc": 11,
+      "i": 1
+     },
+     {
+      "p": 0,
+      "loc": 11,
+      "i": 2
+     }
+    ],
+    "dump_cmds": true
+   },
+   "seed": 24,
+   "expect": {
+    "p0.hand.has:3": false,
+    "p0.grave.has:3": true,
+    "p0.grave.has:1414": true,
+    "p0.grave.count": 4
+   },
+   "expect_guards": 0
+  }
+ ]
+}

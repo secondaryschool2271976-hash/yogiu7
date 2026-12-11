@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "SHAPE ALREADY-WORKING 2: a 2500 attacker against a 1000 defender - is the ATK relation, not the card, what the attack op needs?",
+   "note": "Same attacker card (2561) that aborted as the weaker monster in shape control 1. Here it is the stronger monster.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 2561,
+    "p0.lp": 6500
+   }
+  }
+ ]
+}

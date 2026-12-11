@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "3646 Evil HERO Sinister Necrom: banishes itself from the GY and Special Summons an Evil HERO from the Deck",
+   "note": "Clause: You can banish this card from your GY; Special Summon 1 Evil HERO monster from your hand or Deck, except Evil HERO Sinister Necrom. You can only use this effect of Evil HERO Sinister Necrom once per turn. Route: a GY ignition, the shape the Malicious cell uses (act with loc=grave). The hand holds no Evil HERO, so the Deck is the pile the effect takes from: 3654 Evil HERO Malicious Edge is the only legal target and it is an Effect Monster, so the Extra Deck exclusion does not come into it. Before the effect code 3646 is in no IDS list, so can_activate is never asked: this cell is RED before the change. The card asks which Evil HERO monster to Special Summon: the hand is empty, so the Deck list window opens with one legal row (3654, the only Evil HERO monster in the Deck), and the act DECLARES list_picks [0] = that row. The answer is answered, not auto-resolved. DISPLAY MODE: xvfb (X11), harness 5d0f5845. Every window this cell opens is ANSWERED from the answer declared in the scenario/step, not auto-resolved; headless cannot measure it because an optional prompt is never queued there and the automatic option runs instead.",
+   "grave": [
+    [
+     3646
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3654
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3646,
+    "loc": "grave",
+    "settle": true,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3654,
+    "p0.banish.has:3646": true,
+    "p0.grave.has:3646": false
+   }
+  },
+  {
+   "name": "3646 Evil HERO Sinister Necrom ALREADY-WORKING: no Evil HERO in hand or Deck -> cannot activate, nothing moves",
+   "note": "Same GY copy with only Elemental HERO Avian (2555) in the Deck: there is no legal target, so the effect may not be activated and the card must stay in the GY unbanished. No window opens: can_activate is false, nothing is banished and the act reads the claim against the refused board. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "grave": [
+    [
+     3646
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3646,
+    "loc": "grave"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.banish.has:3646": false,
+    "p0.grave.has:3646": true
+   }
+  }
+ ]
+}

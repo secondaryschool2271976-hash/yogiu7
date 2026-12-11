@@ -1,0 +1,277 @@
+# Rig notes: facts that cost a run to learn
+
+Five things about driving this duel harness from a scene driver. Each one silently invalidated a
+measurement before it was written down.
+
+Where this file lives: `origin/tmp-1.4.9-test` carries it. `origin/release/next` does not carry `RIG-NOTES.md`
+at all, and that absence is not a deletion.
+
+## 1. Run at native 800x600, or the click path is untestable
+
+The motion path records `_pointer_pos` in VIEWPORT coordinates; the button path records it in CANVAS
+coordinates. They only agree when `get_final_transform()` is identity.
+
+`project.godot` sets an 800x600 viewport with `canvas_items` stretch, so any xvfb screen that is not
+800x600 gives a non-identity transform (1.28 at 1024x768 was measured), and
+`_pointer_pos == _ph_seen_pos` at `normal_duel.gd:586` can never hold. A real click then pairs and a
+probe-driven press does not, which looks like an engine bug and is not one.
+
+    xvfb-run -a -s "-screen 0 800x600x24" <godot> --path . --resolution 800x600 res://tests/duel_harness/<driver>.tscn -- --data=<dir> ...
+
+**Check it in the run, not in the config:** print the phase plate in both spaces. Equal means identity:
+
+    EPPLATE game=(216.0, 468.0) window=(216.0, 468.0)
+
+## 2. The opts shape, including a card on the OPPONENT's field
+
+The driver reads a scenario JSON:
+
+    {"game":"yugi","first":0,"hand_p":[2503],"field_p":[],"field_o":[{"card":2503,"zone":0}]}
+
+`hand_p` is your hand, `field_p` your field, `field_o` the opponent's. Applied through
+`duel_scenario.gd:201` -> `duel.apply_scenario({hands, top, field, grave, lp})`. There is no ATK or
+DEF field: stats come from the run (see 3).
+
+Both `inventory.json` in the data dir and `<game>/file/starter_deck.json` + `rival_deck.json` must be
+present, or the duel starts with lp=0 and empty hands.
+
+## 3. set_stat_val's `until_ep` expires on the turn NUMBER, which is shared
+
+    CustomDuelOps.set_stat_val(duel, p, z, atk, def, until_ep)   # custom_duel_ops.gd:1651
+
+`until_ep=true` stamps the expiry with `turn_number(duel)`. The turn number is the same through both
+players' turns, so a stat set during your turn with `until_ep=true` is already expired when the
+opponent reaches their battle phase - the boost silently disappears and a cell reads as "the effect
+did nothing". Use `until_ep=false` for anything that must survive into the other player's turn, and
+print the readback before relying on it:
+
+    GODATK set p1 z0 to 1500 readback eff_atk=1500 can_attack=false
+
+## 4. A partial data dir makes the pictures wrong while the numbers stay right
+
+The duel data is a user import on every device: no APK ships it (`README.es.md:81`, `paths.gd:48-90`).
+A data dir with the decks and bins but without the art renders a board with missing cards, missing
+life/detail/font assets and a missing field. The numbers read from memory are still valid; the
+screenshot is not a faithful render of the product.
+
+State it in every report: which files were present, how many the scene asked for and did not find
+(the count appears in the run's warnings), and which assets in the shot are real. Do not quote such a
+run as "the board renders".
+
+## 5. A condition that is already true before the act cannot detect the act
+
+Three cells died on this shape: "back on P0" was true at frame 0 on a board that starts on P0 (the
+loop exited immediately), and a flag that only the opponent's turn writes read 0 during your own
+turn. Before trusting a stop condition or an arm, ask what it reads when nothing has happened yet,
+and prefer a positive arm in the same run (a plain card beside the special one) over a remembered
+baseline.
+
+## 6. A Fusion Monster moved out of the main deck lands in the EXTRA DECK, by card type (2026-12-10)
+
+A cell that puts a Fusion Monster on the field by moving it deck -> hand and Special Summoning it
+from there never gets the card: `move_pile_card(deck, LOC_HAND)` on a Fusion returns and the card
+appears at LOC_FUSION (12), because the engine puts a card in its own pile by type. Measured on
+1b02ea0c, one deck built with all of them:
+
+| card | deck -> hand lands at |
+| --- | --- |
+| 3211 Magma Neos | LOC_FUSION 12 |
+| 3221 Storm Neos | LOC_FUSION 12 |
+| 3268 Nebula Neos | LOC_FUSION 12 |
+| 2501 Obelisk the Tormentor | LOC_HAND 11 |
+| 2561 Elemental HERO Neos | LOC_HAND 11 |
+
+3264 Cosmo Neos is the positive control and it never moved at all: it was already at LOC_FUSION 12
+when the deck was built, so the engine enforces the pile rather than the fixture redirecting it.
+
+The fixture that matches play: look in LOC_HAND first and LOC_FUSION second, and Special Summon
+from wherever the card actually is, with `ignore_conditions` - a Fusion cannot be Special Summoned
+from the Extra Deck by its own rules and this is a placement, not a summon. Both probes that
+needed it are `neospace_3292_ep_waiver_probe.gd` (arm 3 prints the pile) and the throwaway
+diagnostic this note replaces.
+
+Consequence for the data question: a Fusion Monster in a main deck is a fixture's doing, not a
+pack-data defect, and no Fusion can sit in the main deck in play. What is measured here is the
+engine's redirect on three Neos Fusions plus one that never left the Extra Deck - not all 891 pack
+rows against a pile column.
+
+## 7. The Ra refusal refuses with a free zone, so it is not a room problem (2026-12-10)
+
+Read on 9b5154d1 (custom_duel_ops.gd blob 567b6e1f), one fresh yugi duel, no cell: 2501 The
+Winged Dragon of Ra moved deck -> hand at hand index 6 with all five monster zones empty, then
+`special_summon_from_pile(duel, 0, LOC_HAND, 6, 0)`. The two lines that matter, verbatim:
+
+     PRINT ra_gi=6 free_zone=0 ss_intrinsic_refuses(2501,HAND)=true
+     PRINT special_summon_from_pile(0, HAND, 6, 0) RETURNED -1 ; field z0..z4=[0,0,0,0,0] ; hand_has_2501=true
+
+IT REFUSED WITH A FREE ZONE. free_zone=0 and every zone empty, and the call still returned -1
+with the card back in the hand. That one fact is what separates this from every "no room on the
+field" explanation, and it is the line to quote when the row is re-litigated.
+
+The gate, at the same sha: `SS_FORBIDDEN_IDS` at custom_duel_ops.gd:3581 with 2501 first,
+`ss_intrinsic_refuses` at :3589, its `if cid in SS_FORBIDDEN_IDS` at :3592, and the refusal
+inside `special_summon_from_pile` at :3736. The card that hits it, 2649 Soul Crossing, calls
+`special_summon_from_pile(duel, p, LOC_HAND, gi, p)` at custom_effects_spells.gd:2935 - a Special
+Summon for a printed Tribute Summon.
+
+Not measured here: the field at the 2649 step and 25 frames later. That needs a cell that
+activates 2649 and lets it resolve, because a driver that calls the summon line itself cannot see
+the payment half. The throwaway probe behind the two PRINT lines was deleted; the numbers are the
+artefact.
+
+## 8. The rig in nine minutes, from a sandbox with no engine and no data (2026-12-10)
+
+A lane that had neither built both from scratch in nine minutes. Every number here was run in that sandbox;
+base tree `38726519`. If you are about to route a cell to another lane or declare yourself blocked for want of
+a rig, read this first - the wall is nine minutes, and six seconds of it are downloads.
+
+- **Engine, 1 s, 78 MB.** `https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip`,
+  unzip, `chmod +x`. Binary md5 `41cc7569f3c82bd7feedac31c11f109a`, `--version` prints
+  `4.7.2.stable.official.ed1daf0bf`. That md5 is the same engine every number in `docs/rig-notes/` came from,
+  so it is the right build and not just a working one.
+- **Data pack, 6 s, 307,552,788 bytes.** The link in the root README,
+  `https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file`. The page does not serve the file;
+  fetch the page, pull the `https://download*.mediafire.com/...YU_GI_OH_DATA.pck` URL out of it, and curl that.
+  Measured: 307,552,788 bytes, first four bytes `GDPC`, md5 `25c970ccefa30bb49e661e3e05916ecd`.
+- **Unpack it to a folder, 0.3 s.** The harness wants a folder, not a pack. In a throwaway project
+  (`project.godot` with `config_version=5` and `config/features=PackedStringArray("4.7")`), run a `SceneTree`
+  script that calls `ProjectSettings.load_resource_pack("/path/YU_GI_OH_DATA.pck", false)`, walks `res://data`
+  with `DirAccess` and copies each file out with `FileAccess.get_file_as_bytes`, skipping `.webp`, `.png`,
+  `.jpg`, `.ogg`, `.wav`, `.mp3`. Measured: `FILES=1191 BYTES=11780376`, and `common/bin/card_id.bin`,
+  `card_intid.bin`, `card_prop.bin`, `card_pack.bin`, `common/duel/yugi_image.bin`, `kaiba_image.bin`,
+  `joey_image.bin` all present. That is everything the harness asks for.
+- **Import once per worktree, 21 s.** `godot --headless --path <game dir> --import`. Every fresh worktree,
+  every time. Then:
+- **A cell runs in 26 s.** `xvfb-run -a godot --path <game dir> res://tests/duel_harness/duel_harness.tscn --
+  --data=/tmp/data --scenarios=res://tests/duel_harness/<cell>.json`. **No `--headless`**: headless makes
+  `_local_human_awaiting_pick` false, so every pick silently takes its automatic branch and a cell about a
+  prompt measures nothing. One job at a time (RAM).
+
+Two ways it bites, both hit tonight:
+
+- **A worktree you never imported does not fail, it hangs.** Autoloads come up nil and the run repeats
+  `SCRIPT ERROR: Invalid access to property or key '_screen_host' on a base object of type 'Nil'` at
+  `autoload/platform_input.gd:155` - 67,018 lines of it in the run that taught me this - until the timeout
+  kills it and you see exit 124. That is an unimported tree, not a broken patch.
+- **Never copy `.godot` between worktrees.** It produces SCRIPT ERRORs in files the diff never touches
+  ("Nonexistent 'bool' constructor", "Nonexistent 'int' constructor") that read exactly like a broken patch.
+
+What a verdict looks like, from this rig on `sr3013.json`, same board, two trees: the fixed tree prints
+`LIST ENTRIES [[1547,1003,2984]] rows=3` and `== 2 scenarios, 0 failed`, exit 0; the pre-fix tree prints
+`LIST ENTRIES [[1003,2984]] rows=2` with the GY pick returning 1003, `== 2 scenarios, 3 failed`, exit 1, and
+the reverse control reports `CONTROL BROKEN`. Lines to read: `CHECK`, `=>`, `!!`, `LIST ENTRIES`, `LIST PICK`,
+and the `== N scenarios, M failed` trailer.
+
+## 9. A .godot import cache copied between worktrees fakes a broken patch (2026-12-10)
+
+`.godot/` is gitignored, so a worktree never gets one from a checkout. Copying it from another
+worktree to save the per-worktree import (about 21 s) is what this lane had been doing all evening.
+It works most of the time and then, on a tree that had also been edited, it produced a cascade of
+script errors in files the diff did not touch:
+
+```
+SCRIPT ERROR: Invalid call. Nonexistent 'bool' constructor.
+          at: on_continuous_enforce (res://duel/core/custom_effects_monsters_1.gd:3127)
+SCRIPT ERROR: Invalid call. Nonexistent 'bool' constructor.
+          at: is_skill_drain_active (res://duel/core/custom_duel_ops.gd:7016)
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: check_win (res://duel/core/custom_card_effects.gd:1802)
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: CardTables.effect_id_of (res://duel/core/card_tables.gd:208)
+```
+
+Every one of those lines is a builtin constructor lookup failing, which is a symptom of the script
+cache disagreeing with the sources, not of a bad edit: the same fixture on the same tree, after
+`rm -rf .godot` and one editor pass, ran with zero SCRIPT ERRORs and byte-identical verdicts. The
+cost was a wasted run plus an hour of suspecting a five-file diff that was fine.
+
+The fix, and the rule for every tree from now on: never copy `.godot` between worktrees. Create it
+in place.
+
+```
+rm -rf .godot
+xvfb-run -a $GODOT --path . --headless --editor --quit   # ~21 s, writes .godot/imported
+```
+
+Two corollaries.
+
+- A verdict is only quotable from a tree whose `.godot` was built by an import in that tree. If the
+  cache came from elsewhere, the run is unmeasured until it is repeated.
+- The failure mode is silent on the verdict line: the cells still print GREEN while the errors pile
+  up on stderr, so grep the log for `SCRIPT ERROR` before believing any cell line. A cascade of
+  `Nonexistent ... constructor` in files you did not edit means the cache, not the patch.
+
+## 10. A hand-activated Spell carries neither slot key, on either engine (2026-12-10)
+
+Chasing why `custom_effects_spells.gd:2405` (2918 Double Spell) reads a key that is absent: the answer is that
+the hand Spell route writes NO slot key at all, on either engine, so a `pile_i`/`hand_slot` guard there can
+never fire. Code read on `38726519`, no cell.
+
+- The hand menu arm `duel_port_f.gd:187` is gated `ctype(index) < 0x15`. Traps are `0x15` and Spells `0x16`
+  (`custom_duel_ops.gd:1145-1150`), so that arm is monsters-only - and it is the one that writes
+  `{"hand_slot": z}` at `duel_port_f.gd:195`. A hand-activated Spell never comes through it.
+- A hand-activated Spell enters resolution through the chain-entry arm at `duel_port_f.gd:1652` (joey twin
+  `joey_port_w.gd:648`). It computes `cloc = LOC_HAND` for `cz == 11`, builds
+  `cctx = CustomCardEffects.build_core_ctx(self, entry, cprev, 1 if cz == 11 else 0)`, and calls
+  `resolve_chain_link(self, cp, raw_id, cloc, cz if cz <= 10 else -1, cctx)`.
+- `build_core_ctx` (`custom_card_effects.gd:151-157`) writes `"hand": hand` - a 0/1 FLAG - plus `event`,
+  `other`, `target_*`, `chain_*`, `destroyed_*`. No `hand_slot`, no `pile_i`. `build_joey_ctx` is the same
+  shape.
+- The only product arms that write a slot key are `duel_port_f.gd:195` (hand, `hand_slot`, monsters only),
+  `joey_port_w.gd:138` (hand, `pile_i`), `duel_port_f.gd:105` and `joey_port_w.gd:49` (GY, `pile_i`), and
+  `custom_duel_ops.gd:5397`, which is dead: `NET_HAND_ACT_REPLAY := false` at `custom_duel_ops.gd:5357`.
+
+So a guard keyed on `pile_i` or `hand_slot` under `loc == LOC_HAND` is dead code on the player route,
+including the `sr_hand` half of the 3013 fix - 3013's measured effect came from its GRAVE half, which reads
+`pile_i` on a route that does write it. The harness act kind writes `ctx["pile_i"]` itself
+(`duel_harness.gd:6067`), which is why a harness cell can prove such a guard and cannot prove the route.
+
+## 11. The online duel timer: two clients, the real scene, no input (2026-12-09, re-read 2026-12-11)
+
+The timer lives in `scenes/duel/normal_duel.gd` (`_step_online_timer`, defined at :1492 and called at :522), so the
+duel harness cannot see it: the harness drives `Duel` directly and never builds the scene. The timer is proven
+headless at the rule level (`tests/online_turn_timer_test.gd`) and at the wire level only with this pair. Constants
+read on `60d5b3f0` in `core/online_turn_timer.gd`: `TURN_LIMIT_SEC` 120, `OPPONENT_GRACE_SEC` 10, `STALL_SEC` 130
+(the sum), `RESPONSE_LIMIT_SEC` 25, `PROMPT_GRACE_SEC` 100.
+
+- Driver: `game/tests/duel_harness/timer_pair.gd` / `.tscn`. It connects through the real `Lan` autoload, then
+  builds the real scene exactly as `net_client.gd --rig=scene` does (`Game.duel_mode = 3`, `Game.lan_*_deck`,
+  `Game.lan_seed`, `load("res://scenes/duel/normal_duel.gd").new(game, 1 if host else 0)`), and then presses
+  nothing. Two idle clients is the reported condition.
+- Every 2 s it prints one line per client: turn byte, winner, LP, `Lan.state`, `Lan.received_packets`,
+  `peer_forfeited`, `peer_left_reason`, the scene's `_finished`/`_forfeit_handled`/`_text`, and the timer's own
+  fields (`turn_left`, `opponent_turn_left`, `turn_owner`, `auto_ending`, `auto_ends`, `opponent_auto_ends`,
+  `local_conceded`, `opponent_conceded`, `draw`, `stall_elapsed`, `wait_stuck`, `opponent_stalled`).
+
+```
+# one-time per box: Godot 4.7.2 + the data pack, as above; npm install once in relay-server
+cd Yu-Gi-Oh-Power-of-Chaos-Remake-main && /path/Godot --headless --path game --import
+(cd relay-server && PORT=8111 setsid nohup node server.js > /tmp/relay.log 2>&1 &)
+G=/path/Godot; rm -f /tmp/tp-room.txt
+setsid nohup $G --headless --path game res://tests/duel_harness/timer_pair.tscn -- --role=host \
+  --data=$HOME/data2 --relay=ws://127.0.0.1:8111 --codefile=/tmp/tp-room.txt --seconds=580 > /tmp/h.log 2>&1 &
+sleep 4
+setsid nohup $G --headless --path game res://tests/duel_harness/timer_pair.tscn -- --role=guest \
+  --data=$HOME/data2 --relay=ws://127.0.0.1:8111 --codefile=/tmp/tp-room.txt --seconds=560 > /tmp/g.log 2>&1 &
+```
+
+- The guest moves first, so an idle guest is the one whose clock expires first.
+- **Do not freeze a client with `Engine.time_scale = 0`.** That is the one instruction here that turns a
+  two-minute run into a wasted hour: time scale 0 also stops `Lan._process`, so the ping clock stops, the peer's
+  socket goes quiet, and the peer declares `local_timeout` before any timer outcome can happen. Hold a client with
+  `--freeze_at=SEC [--freeze_for=SEC]` instead (`timer_pair.gd:83-121`): it stops the SCENE on that client (no
+  engine step, no timer, no packet) while the `Lan` autoload keeps polling and pinging, which is a player who is
+  connected, waiting, and sending nothing.
+- Budget wall clock, not frames: the turn is 120 s and the stall 130 s, so one auto-end cycle is 2 minutes and a
+  two-sided run needs 8-10 minutes. `--seconds` is wall clock.
+- Run one Godot job at a time on a 2 GB box. A starved client stops sending, the other one hits the 35 s socket
+  timeout (`autoload/lan.gd:1011-1014`, `peer_left_reason = "local_timeout"`), and the duel ends with no winner
+  ("Duel ended: draw") instead of exercising the timer. That is what a starved run looks like in the log: the clock
+  columns freeze and then one side reports `left=local_timeout finished=true`.
+- Worktrees do not belong in `/tmp` on this box: `/tmp` is wiped between sessions, which is what cost the earlier
+  timer lane its rig. Clone or worktree under the workspace and re-run `--import` per checkout.
+
+What this pair cannot measure: the prompt-grace arm of the concession (`PROMPT_GRACE_SEC`, 100 s) counts only while
+`turn_owner == 1` and a local prompt is open, so it needs a side holding an open window on the opponent's turn,
+which this pair never builds. And a screen-level fix, because the notice, the band and the result panel are three
+different layers: only a run with the screenshots read in both proves the screen.

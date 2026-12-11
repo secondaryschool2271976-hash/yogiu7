@@ -1,0 +1,118 @@
+{
+ "scenarios": [
+  {
+   "name": "GOD 2500 three-Tribute summon vs set 1031: response window CLOSED",
+   "hand": [
+    [],
+    [
+     2500
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1031,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 77,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 77,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2503,
+      "zone": 2,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 1,
+    "pile_card": 2500,
+    "action": 0,
+    "phase": 2,
+    "turn_p": 1,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 1,
+      "loc": 0,
+      "z": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "z": 1
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "z": 2
+     }
+    ],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.dlghas.250": 0,
+    "p0.dlgmsg.0": 2,
+    "p1.field.0": 2500,
+    "p0.field.5": 1031
+   }
+  },
+  {
+   "name": "CONTROL 77 normal summon vs set 1031: response window OPENS",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1031,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 1,
+    "pile_card": 77,
+    "action": 0,
+    "phase": 2,
+    "turn_p": 1,
+    "dlg_answer": 0,
+    "picks": [],
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.dlghas.250": 1,
+    "p1.field.any:77": true
+   }
+  }
+ ]
+}

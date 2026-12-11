@@ -1,0 +1,215 @@
+{
+ "scenarios": [
+  {
+   "name": "BN1 Banner, Main Phase 1 (phase 2): ATK stays 800 (card: Battle Phase only)",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2807,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "effon": [
+    {
+     "p": 0,
+     "z": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "effon"
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 800
+   }
+  },
+  {
+   "name": "BN2 Banner, Battle Phase (phase 3): ATK 1000",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2807,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "effon": [
+    {
+     "p": 0,
+     "z": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "effon"
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1000
+   }
+  },
+  {
+   "name": "BN3 Banner, Main Phase 2 (phase 4): ATK 800",
+   "phase": 4,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2807,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "effon": [
+    {
+     "p": 0,
+     "z": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "effon"
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 800
+   }
+  },
+  {
+   "name": "BN4 false control: Banner Main Phase expecting 1000 (must FAIL if fix works)",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2807,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "effon": [
+    {
+     "p": 0,
+     "z": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "effon"
+     }
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.atk.0": 1000
+   }
+  },
+  {
+   "name": "BN5 ALREADY-WORKING no Banner, BP: 800",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "effon": [
+    {
+     "p": 0,
+     "z": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 7,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "effon"
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 800
+   }
+  }
+ ]
+}

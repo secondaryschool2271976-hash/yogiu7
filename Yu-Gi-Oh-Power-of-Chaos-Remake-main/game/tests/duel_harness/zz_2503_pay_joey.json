@@ -1,0 +1,8 @@
+{"scenarios": [
+ {"name": "2503 JOEY PAY: three Tributes taken from the OPPONENT's side and paid, so the summon leaves the hand",
+  "note": "THIRD CELL. The two menu cells read the hand mask (f5aab90); a mask that opens on a payment the engine then refuses is the failure mode this cell exists to catch, so it drives the summon itself. PATH MEASURED: joey_hand_action -> f59df40 -> the Tribute state machine in duel/joey/joey_port_zh.gd. The harness cannot feed a human Tribute click to the Joey port (f5aa440/f5beed0 need the ui layer that only the p_jst route turns on), so the acting player is the CPU and this cell exercises the state-1 CPU picker (_jh_any_side_pick / _jh_ai_third_tribute), NOT the human states 3/5/12. Its red-before on the unpatched tree is the gate at joey_port_u.gd:250 reading 0 tributes: the card never even reaches a picker, which is why it cannot separate the gate from the picker by itself - the two menu cells do that. EXPECT: the card leaves P1's hand, the three 81s go to their owner's GY (P0), and the card is on the field somewhere (the side it lands on is printed, not asserted: Core moves it to the side its Tributes came from through the shared on_summon_or_flip branch).",
+  "hand": [[], [2503]],
+  "jplace": [{"p": 0, "card": 81, "zone": 0}, {"p": 0, "card": 81, "zone": 1}, {"p": 0, "card": 81, "zone": 2}],
+  "act": {"p": 1, "ep": 0, "card": 2503, "loc": "hand", "kind": "joey_hand_action", "kind_code": 10, "turn_ep": 0, "dlg_answer": 1, "steps": [{"pump": 80}]},
+  "expect": {"p1.hand.has:2503": false, "p0.grave.count": 3, "p0.field.any:2503": true}}
+]}

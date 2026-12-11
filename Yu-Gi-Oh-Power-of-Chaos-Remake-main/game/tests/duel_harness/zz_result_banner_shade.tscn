@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/duel_harness/zz_result_banner_shade.gd" id="1"]
+
+[node name="ResultBannerShade" type="Node"]
+script = ExtResource("1")

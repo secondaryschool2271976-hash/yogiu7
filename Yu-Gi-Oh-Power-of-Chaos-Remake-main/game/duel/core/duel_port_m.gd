@@ -124,6 +124,7 @@ func f572100(p: int) -> int:
 	if st != 10:
 		var flags := m.u32(0xa114c0)
 		m.set_u32(0xa114c0, flags & 0xffffff4f)
+		CustomDuelOps.set_pflag_net(self, flags & 1, "battle_lo", (flags & 0xffffff4f) & 0xffff)
 		present("battle_cursor", {"zone": (flags >> 8) & 7})
 		return 1
 	var answer := m.u16(0xa16178)
@@ -1016,6 +1017,7 @@ func f5713b0() -> int:
 	if loc in [0, 5, 10]:
 		eligible = index != 0 and (p == 0 or (m.u8(DuelMem.zone(p & 1, loc + m.u32(0xa161ac)) + 6) & 2) != 0)
 	elif loc == 11: eligible = (p == 0 or f5450e0(p) != 0) and index != 0
+	elif loc == 14: eligible = p == 0 and _m_gy_act_pick(0) >= 0
 	elif loc == 12:
 		# Fusion Gate (0x60b): the Fusion deck card offers the Fusion action (f5710d0 loc 12 -> 0x200). Only when it is
 		# offered; otherwise the pile view below is kept.
@@ -1172,10 +1174,25 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 				f4437a0(1)
 			elif f551cb0(p, z + 5, 0) != 0:
 				mask = 8
-	if mask == 0 and (m.u8(a + 6) & 2) != 0:
+	if mask == 0:
+		# Custom cards: ask the custom layer also for a face-down (set) card, so a set
+		# custom spell offers Activate when its can_activate holds (the original branches
+		# above only know the original cards).
 		var raw_st: int = cards.id_of(index) & 0xffff
 		var st_loc: int = CustomDuelOps.LOC_FIELD_SPELL if z + 5 == 10 else CustomDuelOps.LOC_FIELD_ST
-		if CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, {}):
+		# Same timing guard the original branches use for a face-down card: the zone must be armed (zone+0x8f bit 1,
+		# set at turn start by command 0x01, so no Activate on the turn it was Set) and a face-down Spell needs our own
+		# Main Phase (or Spell Speed 3+, as for the original cards). A face-up card has no such guard.
+		var st_ok := true
+		if (m.u8(a + 6) & 2) == 0 and (type == 21 or type == 22):
+			st_ok = (m.u8(a + 0x8f) & 2) != 0
+			# A card that says it can be activated the turn it was Set (Legendary Knight Critias, Reactor Slime) writes the zone flag
+			# "can_activate_set_turn" = the turn number; that turn the zone counts as armed.
+			if not st_ok and int(CustomDuelOps.zflags(self, p, z + 5).get("can_activate_set_turn", -1)) == CustomDuelOps.turn_number(self):
+				st_ok = true
+			if st_ok and type == 22:
+				st_ok = ((phase == 2 or phase == 4) and (m.u8(0xa133f2) & 1) == (p & 1)) or f53b880(index) == 5
+		if st_ok and CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, CustomCardEffects.build_menu_ctx(self)):
 			mask = 8
 	if type > 20 and type < 23 and (m.u16(0xa1194a) & 0xc000) != 0: mask = 0
 	return mask
@@ -1183,6 +1200,17 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 func f571080(mask: int, index: int) -> int:
 	if m.u32(0xa161a8) == 5 and f551990(index) > 1 and (m.u32(0xa161a4) == 0 or hot_seat): return mask | f570e50(m.u32(0xa161a4), m.u32(0xa161ac), index)
 	return mask
+
+## Contact fusion from the Extra Deck pile: returns the hovered pile card's index when the card's
+## own can_special_summon says its recipe is feasible from LOC_FUSION, else 0. The card decides;
+## this only answers whether the action may be offered.
+func _m_pile_contact_fusion(p: int) -> int:
+	var cidx := _m_hover_index()
+	if cidx == 0: return 0
+	var raw_id := cards.id_of(cidx) & 0xffff
+	if not CustomCardEffects.handles(raw_id): return 0
+	if not CustomCardEffects.can_special_summon(self, p & 1, raw_id, CustomDuelOps.LOC_FUSION, 0): return 0
+	return cidx
 
 func f5710d0(opponent: int, mask: int, index: int) -> int:
 	var loc := m.u32(0xa161a8)
@@ -1194,15 +1222,32 @@ func f5710d0(opponent: int, mask: int, index: int) -> int:
 		if owner == 0 or opponent != 0:
 			if loc == 0: return mask | f570cb0(index, owner)
 			if loc == 11: return mask | int(invoke_original(0x570450, [owner, m.u32(0xa161ac), index]))
-			return mask | f570e50(owner, 5 if loc == 10 else m.u32(0xa161ac), index)
+			var fmask: int = mask | f570e50(owner, 5 if loc == 10 else m.u32(0xa161ac), index)
+			if loc == 10 and (fmask & 8) == 0 and (effect_card_id(index) & 0xffff) == 0x60b:
+				# Fusion Gate face up: the card itself offers Activate when a fusion is available. Same recipe test the
+				# Fusion deck pile runs below (f401ad0(0x60b) + f552e00), so the Activate never opens onto nothing.
+				var fphase := (m.u8(0xa133f2) >> 1) & 7
+				if fphase == 2 or fphase == 4:
+					var fgate_e := m.local(20)
+					m.clear(fgate_e, 20)
+					m.set_u16(fgate_e, f401ad0(0x60b))
+					if f552e00(fgate_e) != 0:
+						fmask |= 8
+			return fmask
 	elif loc == 12:
 		var phase := (m.u8(0xa133f2) >> 1) & 7
+		# Contact fusion: the pile card offers its own Special Summon when the card's recipe is feasible.
+		# The card decides (can_special_summon with LOC_FUSION); this branch only offers the action.
+		if (phase == 2 or phase == 4) and _m_pile_contact_fusion(0) != 0:
+			return mask | 0x400
 		if f543fc0() == 0x60b and (phase == 2 or phase == 4):
 			var e := m.local(20)
 			m.clear(e, 20)
 			m.set_u16(e, f401ad0(0x60b))
 			if f552e00(e) != 0: return mask | 0x200
 	elif loc == 13: return 0x80 if (m.u8(0xa133f2) & 0xe) == 0 else 0
+	elif loc == 14:
+		if owner == 0 and _m_gy_act_pick(0) >= 0: return mask | 8
 	return mask
 
 func f574d20(p: int) -> int:
@@ -1233,6 +1278,7 @@ func f574d20(p: int) -> int:
 		m.set_u8(0xa133f4, 2)
 		return 0
 	if state == 2:
+		CustomDuelOps.reset_core_battle_destruction(self)
 		if m.u16(0xa1160c) != 0xffff or m.u16(0xa1160e) != 0xffff: f56a380(defender, 0x13, m.u16(0xa1160c) | (m.u16(0xa1160e) << 16))
 		return 1
 	if own_id == 0x18e or own_id == 0x188:
@@ -1283,13 +1329,23 @@ func _m_battle_immune(duel, p: int, z: int) -> bool:
 
 
 func _m_battle_destroy(owner: int, z: int, id: int, index: int, opponent: int, other_z: int, other_id: int, snapshot: int, dest: int, owner_bits: int) -> void:
+	# UNION SUBSTITUTION, and this is the only point on the battle route where it can be decided: the equip link is
+	# still in state["equip_links"] here and is GONE by the time the destroy commands run (this function removes the
+	# dying monster's equips), while the rule itself lives in CustomDuelOps.union_substitute because destroy_zone is the
+	# other caller. Measured 2026-12-09: at this entry the link {"0:5" -> target 0:0, card 2914} is present, and at the
+	# 0x7a destroy handler's step 3 the link map is empty - so a guard placed at the destroy handler, or only in
+	# destroy_zone's equip block, can never fire on the battle path.
+	if z < 5 and CustomDuelOps.union_substitute(self, owner & 1, z):
+		return
 	if other_id == 0x2f9: m.set_u8(DuelMem.pl(opponent) + 8, m.u8(DuelMem.pl(opponent) + 8) | 8)
 	if (id == 0x2da or id == 0x536) and s16(f5451f0(owner, z)) != -1:
 		f54e9e0(owner, z)
 		issue((owner << 15) | 0xa6, z, m.u16(snapshot), m.u16(snapshot + 2))
 		return
 	if other_id != 0xff and id != 0xff:
-		if id > 0x4e5 and id < 0x4e9:
+		# Slate Warrior (0x4e6), Electromagnetic Bagworm (0x4e7) y Rigras Leever (0x4e8) tienen
+		# la clausula "el monstruo que la destruya pierde 500 ATK/DEF" en su texto impreso.
+		if id == 0x4e6 or id == 0x4e7 or id == 0x4e8:
 			f54eed0(owner, index, z)
 			f54c860(owner, index, (other_z << 8) | opponent, 9)
 		if other_id == 0x52f:
@@ -1333,6 +1389,8 @@ func f574420(p: int) -> int:
 				if p != defender: _m_damage_trigger(p, defender, source, target, p, own_damage, true)
 				if effect_card_id(m.u16(0xa114c6 + p * 12)) == 0x2da and s16(f5451f0(p, source)) != -1 and other_prevent == 0: f54ef90(1 - p, own_damage)
 				CustomCardEffects.on_battle_damage(self, defender, target, p, own_damage)
+				CustomDuelOps._guardian_slime_after_damage(self, p) # Guardian Slime (2588): "If you take battle damage"
+				CustomDuelOps._seeker_after_damage(self, p, own_damage) # Millennium Seeker (2612): 1000+ battle damage
 			m.set_u8(0xa133f4, 1)
 			return 0
 		1:
@@ -1345,7 +1403,9 @@ func f574420(p: int) -> int:
 				f54efe0(defender, other_damage, (source << 8) | p, (target << 8) | defender)
 				if p != defender: _m_damage_trigger(p, defender, source, target, defender, other_damage, false)
 				if effect_card_id(m.u16(0xa114d2 - p * 12)) == 0x2da and s16(f5451f0(defender, target)) != -1 and own_prevent == 0: f54ef90(1 - defender, other_damage)
-				CustomCardEffects.on_battle_damage(self, p, source, defender, other_damage)
+				CustomCardEffects.on_battle_damage(self, p, source, defender, other_damage, (flags & 4) != 0) # flags & 4 = direct attack
+				CustomDuelOps._guardian_slime_after_damage(self, defender) # Guardian Slime (2588): "If you take battle damage"
+				CustomDuelOps._seeker_after_damage(self, defender, other_damage) # Millennium Seeker (2612): 1000+ battle damage
 			m.set_u8(0xa133f4, 3)
 			return 0
 		10:
@@ -1396,13 +1456,19 @@ func f574420(p: int) -> int:
 			if atk_dead:
 				var atk_raw: int = cards.id_of(m.u16(0xa114c6 + p * 12) & 0xfff) & 0xffff
 				if atk_raw > 0:
-					CustomCardEffects.on_destroyed(self, p, atk_raw, true, false)
+					CustomCardEffects.on_destroyed(self, p, atk_raw, true, false, -1, -1,
+						CustomDuelOps.core_battle_destruction_at(self, 0xa114dc + p * 0x94))
 			if def_dead and (flags & 4) == 0:
 				var def_raw: int = cards.id_of(m.u16(0xa114d2 - p * 12) & 0xfff) & 0xffff
 				if def_raw > 0:
-					CustomCardEffects.on_destroyed(self, defender, def_raw, true, false)
+					CustomCardEffects.on_destroyed(self, defender, def_raw, true, false, -1, -1,
+						CustomDuelOps.core_battle_destruction_at(self, 0xa11570 - p * 0x94))
 			# The engine has already cleared a destroyed monster's zone: keep the battle record for the hooks.
 			CustomDuelOps.state(self)["battle_rec"] = {"atk_idx": m.u16(0xa114c6 + p * 12) & 0xfff, "def_idx": 0 if (flags & 4) != 0 else (m.u16(0xa114d2 - p * 12) & 0xfff)}
+			var pf_code: Variant = CustomDuelOps.state(self).get("pending_flip", null)
+			if pf_code != null:
+				CustomDuelOps.state(self).erase("pending_flip")
+				f53baa0(int(pf_code), 0)
 			CustomCardEffects.on_battle_end(self, p, source, defender, -1 if (flags & 4) != 0 else target, atk_dead, def_dead)
 			CustomDuelOps.state(self).erase("battle_rec")
 			return 1
@@ -1434,11 +1500,50 @@ func f5736f0(p: int) -> int:
 					var a := DuelMem.zone(ref & 1, (ref >> 8) & 0xff)
 					if (m.u8(a + 0x8f) & 4) == 0 and effect_card_id(m.u16(a) & 0xfff) == 0x291:
 						f54eed0(ref & 0xff, m.u16(a) & 0xfff, ref >> 8)
-			CustomCardEffects.on_attack_declare(self, attacker, source, defender, -1 if (flags & 4) != 0 else target)
+			# The declaration hooks can REFUSE the attack (Grandmerge 3215 cannot attack an equal or lower Level,
+			# Knospe 3157 cannot be targeted, Toon Dark Magician Girl 2669 and Mirror Force Dragon 2616 have their own
+			# refusals). This return was discarded and the state advanced to 1, so the attack resolved regardless.
+			# A refusal now stops the dispatch at the declaration and the state does not advance. The call keeps the
+			# position it had: moving it before the packets opened a prompt the declaration path does not answer.
+			# THE ATTACK DECLARATION INTERCEPTION (CustomDuelOps.attack_decision_*). The defending side's
+			# controller may rewrite the target zone or refuse the attack. While the decision is out the
+			# declaration HOLDS: the state byte stays 0 and this branch is re-entered every tick. On the tick
+			# the answer lands the chosen zone is written into the battle register and the step advances IN THE
+			# SAME PASS, so the engine never gets a pass in between to write its own dz back - which is what
+			# made the old register write stall the attack instead of redirecting it (2713).
+			CustomDuelOps.attack_decision_begin(self, "%d:%d:%d:%d" % [attacker, source, defender, target])
+			if not CustomCardEffects.on_attack_declare(self, attacker, source, defender, -1 if (flags & 4) != 0 else target):
+				return 0
+			if CustomDuelOps.attack_decision_hold(self):
+				return 0
+			var ad_target: int = CustomDuelOps.attack_decision_take(self)
+			if ad_target == -1:
+				# Refused: the attack is negated the way the engine negates its own (0x35 releases the
+				# attacker, 0x37 closes the battle) and the dispatch ends here instead of stalling.
+				CustomDuelOps.negate_attack(self, defender, attacker, source)
+				return 1
+			if ad_target >= 0 and ad_target != target:
+				flags = (flags & ~0x3800) | ((ad_target & 7) << 11)
+				m.set_u32(0xa114c0, flags)
+				target = ad_target
+				target_a = DuelMem.zone(defender, target)
+			# One damage window per battle, opened at the declaration so the damage-calculation pass has a
+			# place to ask and a state to hold (CustomDuelOps.damage_window_*).
+			CustomDuelOps.damage_window_begin(self)
 			m.set_u8(0xa133f4, 1)
 			return 0
 		1:
 			f539ac0(attacker, 0)
+			# THE DAMAGE WINDOW HOLDS HERE. f539ac0 is the pass that runs on_damage_calc and computes the battle
+			# record's two damage amounts, and f574420 is the machine that commits them. A damage-step question
+			# opened inside that pass (2660's "you can make this card gain ATK equal to your LP") is unanswered,
+			# so the step stops BEFORE any amount is committed: the state byte stays at 1 and this branch is
+			# re-entered every tick. The tick after the answer arrives runs the same calculation with the answer
+			# already applied and commits that amount. MEASURED on damage_window_2660.json: with this hold, the
+			# No arm keeps 2660 at 0 ATK and it dies to the 1000 attacker; without it the gain was applied
+			# whether or not the player was asked, and the No arm read the Yes board.
+			if CustomDuelOps.damage_window_hold(self):
+				return 0
 			if (flags & 4) == 0 and attacker != defender and (m.u8(target_a + 6) & 2) != 0:
 				var id := effect_card_id(m.u16(target_a) & 0xfff)
 				if id == 0x4db and effect_card_id(flags >> 16) == 0x4db and (m.u8(target_a + 6) & 1) != 0 and f5431b0(attacker) > 1:
@@ -1529,11 +1634,20 @@ func f5736f0(p: int) -> int:
 		34:
 			flags = ((m.u16(target_a) << 16) | (flags & 0xffff)) & 0xfffffff
 			if (m.u8(target_a + 6) & 2) == 0:
+				var bf_id2: int = cards.id_of(m.u16(target_a) & 0xfff) & 0xffff
 				f54d2d0(defender, target, 0, 1)
 				f54ef60(defender, m.u16(target_a) & 0xfff)
 				f56dd40(defender)
+				if CustomCardEffects.handles(bf_id2):
+					CustomCardEffects.on_summon_or_flip(self, defender, target, bf_id2, "flipped")
 				flags = (flags & ~8) | ((f541d10(effect_card_id(flags >> 16), 1) & 1) << 3)
 				if f542f30(0, 0x5fa) != 0 or f542f30(1, 0x5fa) != 0: flags &= ~8
+				# Bit 3 = efecto de volteo pendiente. Se guarda la entrada que encolaria f54d2d0 para
+				# encolarla al terminar la batalla (el efecto de volteo se resuelve despues del dano).
+				if (flags & 8) != 0:
+					var pf_idx: int = m.u16(target_a) & 0xfff
+					if pf_idx != 0:
+						CustomDuelOps.state(self)["pending_flip"] = ((((target & 0x1f) | (defender << 15) | 0x1640) << 16) | pf_idx) & 0xffffffff
 			else: flags &= ~8
 			m.set_u32(0xa114c0, flags)
 			m.set_u8(0xa133f4, 35)
@@ -1685,10 +1799,16 @@ func f5732e0() -> int:
 	if state == 0:
 		if (m.u8(DuelMem.zone(owner, target) + 6) & 2) == 0:
 			if cards.id_of(m.u16(DuelMem.zone(owner, target)) & 0xfff) == 2603: # Marshmallon: attacked while face-down
-				CustomDuelOps.zflags(self, owner, target)["was_fd_before_ds"] = true
+				CustomDuelOps.set_zflag_net(self, owner, target, "was_fd_before_ds", true)
+			# Efecto de volteo por batalla: f54d2d0 se llama con trigger 0, asi que ni la entrada de cadena
+			# nativa ni el enganche custom se disparan. Las cartas custom (2500+) no existen para la tabla
+			# nativa (f541d10), asi que aqui se dispara su efecto de volteo.
+			var bf_id: int = cards.id_of(m.u16(DuelMem.zone(owner, target)) & 0xfff) & 0xffff
 			f54d2d0(owner, target, 0, 1)
 			f54ef60(owner, m.u32(DuelMem.zone(owner, target)) & 0xfff)
 			f56dd40(owner)
+			if CustomCardEffects.handles(bf_id):
+				CustomCardEffects.on_summon_or_flip(self, owner, target, bf_id, "flipped")
 			m.set_u8(0xa133f4, 1)
 			return 0
 		m.set_u32(0xa114c0, flags & 0xffff)
@@ -1723,6 +1843,16 @@ func f5732e0() -> int:
 	if state == 2:
 		f56a380(1 - p, 0x11, (((target << 8) | owner) << 16) | (source << 8) | p)
 		m.set_u8(0xa133f4, 3)
+		return 0
+	if state == 3:
+		# Tras la ventana de respuesta 0x11 el atacante puede haber pasado a defensa
+		# (p. ej. Kunai with Chain, 0x28a); sin ataque posible se cancela como en f571d90.
+		if f571810(p, source, 0) != 0:
+			return 1
+		f5715c0(p, source)
+		m.set_u32(0xa114c0, m.u32(0xa114c0) & 0xfffffffb)
+		m.set_u8(0xa133f4, 0)
+		m.set_u16(0xa133f2, (m.u16(0xa133f2) & 0x80ff) | 0x80)
 		return 0
 	return 1
 

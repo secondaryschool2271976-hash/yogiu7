@@ -1,0 +1,395 @@
+{
+ "_note": "2619 Mound of the Bound Creator. Printed: 'Level 10 or higher monsters on the field cannot be targeted or destroyed by card effects. If a Level 10 or higher monster destroys a monster by battle and sends it to the GY: The player who controlled the destroyed monster takes 1000 damage. When this card on the field is destroyed by card effect and sent to the GY: You can add 1 BOSS monster from your Deck to your hand.' Hamon 2589 = Level 10; Gaia 37 = Level 7; Blue-Eyes 2000 = Level 8 ATK 3000, so Hamon 4000 attacking it deals 1000 battle damage plus the 1000 from the card. C3 uses Raviel 2624, not Hamon: Hamon 2589 has its own 'if this card destroys by battle, inflict 1000' clause, which confounded the first C3 pair (both cells read 6000).",
+ "scenarios": [
+  {
+   "name": "2619 C1: Hamon (Lv10) untargetable+indest under Mound, Gaia (Lv7) neither",
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "terrain_check",
+    "p": 0,
+    "card": 2619,
+    "loc": "field",
+    "z": 10
+   },
+   "expect": {
+    "p0.zflag.0.untargetable": true,
+    "p0.zflag.0.indest_effect": true,
+    "p0.zflag.1.untargetable": false,
+    "p0.zflag.1.indest_effect": false
+   }
+  },
+  {
+   "name": "2619 C1 mutation: same board without Mound - no flags on Hamon",
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "terrain_check",
+    "p": 0,
+    "card": 2619,
+    "loc": "field",
+    "z": 10
+   },
+   "expect": {
+    "p0.zflag.0.untargetable": false,
+    "p0.zflag.0.indest_effect": false
+   }
+  },
+  {
+   "name": "2619 C2: opponent Dark Hole with Mound - Hamon survives, Gaia and Blue-Eyes die",
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2589,
+    "p0.field.1": 0,
+    "p1.field.0": 0,
+    "p0.field.10": 2619
+   }
+  },
+  {
+   "name": "2619 C2 mutation: opponent Dark Hole WITHOUT Mound - Hamon dies",
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "2619 C3: Raviel Lv10 (no battle-burn of its own) destroys Blue-Eyes by battle with Mound - controller of the destroyed monster takes 1000 (p1 lp 6000)",
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2624,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 20,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.field.0": 2624,
+    "p1.lp": 6000,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "2619 C3 mutation: same battle WITHOUT Mound - only the 1000 battle damage (p1 lp 7000)",
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2624,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 20,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.field.0": 2624,
+    "p1.lp": 7000,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "2619 C4: destroyed by a card effect with Obelisk 1910 in the deck - add 1 BOSS monster to hand",
+   "field": [
+    [
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1910
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 10,
+    "card": 2619,
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0,
+    "loc": "field",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.10": 0,
+    "p0.hand.has:1910": true
+   }
+  },
+  {
+   "name": "2619 C4 mutation: same destroy with no BOSS monster in the deck - nothing to add",
+   "field": [
+    [
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     37
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 10,
+    "card": 2619,
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0,
+    "loc": "field"
+   },
+   "banish": [
+    [
+     1910
+    ],
+    []
+   ],
+   "expect": {
+    "p0.field.10": 0,
+    "p0.banish.has:1910": true,
+    "p0.hand.has:1910": false
+   }
+  }
+ ]
+}

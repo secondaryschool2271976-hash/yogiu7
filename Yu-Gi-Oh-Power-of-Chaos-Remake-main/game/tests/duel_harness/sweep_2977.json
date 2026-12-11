@@ -1,0 +1,8276 @@
+{
+"scenarios": [
+{
+"name": "SWEEP S/T 2977 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+2977
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2977,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2977
+},
+{
+"op": "set",
+"card": 2977
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2977
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2977
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 2978 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+2978
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2978,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2978
+},
+{
+"op": "set",
+"card": 2978
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2978
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2978
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 2979 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+2979
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2979,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2979
+},
+{
+"op": "set",
+"card": 2979
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2979
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2979
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 2980 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+2980
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2980,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2980
+},
+{
+"op": "set",
+"card": 2980
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2980
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2980
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 2982 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+2982
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2982,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2982
+},
+{
+"op": "set",
+"card": 2982
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2982
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2982
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 2984 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+2984
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2984,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2984
+},
+{
+"op": "set",
+"card": 2984
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2984
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2984
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 2985 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+2985
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2985,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2985
+},
+{
+"op": "set",
+"card": 2985
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2985
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2985
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 2988 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+2988
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2988,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2988
+},
+{
+"op": "set",
+"card": 2988
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2988
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2988
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3003 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3003
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3003,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3003
+},
+{
+"op": "set",
+"card": 3003
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3003
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3003
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3004 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3004
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3004,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3004
+},
+{
+"op": "set",
+"card": 3004
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3004
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3004
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3005 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3005
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3005,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3005
+},
+{
+"op": "set",
+"card": 3005
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3005
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3005
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3006 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3006
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3006,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3006
+},
+{
+"op": "set",
+"card": 3006
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3006
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3006
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3007 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3007
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3007,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3007
+},
+{
+"op": "set",
+"card": 3007
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3007
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3007
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3008 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3008
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3008,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3008
+},
+{
+"op": "set",
+"card": 3008
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3008
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3008
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3009 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3009
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3009,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3009
+},
+{
+"op": "set",
+"card": 3009
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3009
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3009
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3010 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3010
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3010,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3010
+},
+{
+"op": "set",
+"card": 3010
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3010
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3010
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3011 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3011
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3011,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3011
+},
+{
+"op": "set",
+"card": 3011
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3011
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3011
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3012 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3012
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3012,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3012
+},
+{
+"op": "set",
+"card": 3012
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3012
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3012
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3013 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3013
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3013,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3013
+},
+{
+"op": "set",
+"card": 3013
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3013
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3013
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3014 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3014
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3014,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3014
+},
+{
+"op": "set",
+"card": 3014
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3014
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3014
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3015 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3015
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3015,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3015
+},
+{
+"op": "set",
+"card": 3015
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3015
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3015
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3016 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3016
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3016,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3016
+},
+{
+"op": "set",
+"card": 3016
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3016
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3016
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3017 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3017
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3017,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3017
+},
+{
+"op": "set",
+"card": 3017
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3017
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3017
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3018 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3018
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3018,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3018
+},
+{
+"op": "set",
+"card": 3018
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3018
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3018
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3024 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3024
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3024,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3024
+},
+{
+"op": "set",
+"card": 3024
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3024
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3024
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3037 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3037
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3037,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3037
+},
+{
+"op": "set",
+"card": 3037
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3037
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3037
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3040 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3040
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3040,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3040
+},
+{
+"op": "set",
+"card": 3040
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3040
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3040
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3041 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3041
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3041,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3041
+},
+{
+"op": "set",
+"card": 3041
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3041
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3041
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3042 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3042
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3042,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3042
+},
+{
+"op": "set",
+"card": 3042
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3042
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3042
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3043 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3043
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3043,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3043
+},
+{
+"op": "set",
+"card": 3043
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3043
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3043
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3044 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3044
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3044,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3044
+},
+{
+"op": "set",
+"card": 3044
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3044
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3044
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3045 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3045
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3045,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3045
+},
+{
+"op": "set",
+"card": 3045
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3045
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3045
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3047 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3047
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3047,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3047
+},
+{
+"op": "set",
+"card": 3047
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3047
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3047
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3050 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3050
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3050,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3050
+},
+{
+"op": "set",
+"card": 3050
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3050
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3050
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3051 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3051
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3051,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3051
+},
+{
+"op": "set",
+"card": 3051
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3051
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3051
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3052 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3052
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3052,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3052
+},
+{
+"op": "set",
+"card": 3052
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3052
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3052
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3053 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3053
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3053,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3053
+},
+{
+"op": "set",
+"card": 3053
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3053
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3053
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3054 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3054
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3054,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3054
+},
+{
+"op": "set",
+"card": 3054
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3054
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3054
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3055 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3055
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3055,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3055
+},
+{
+"op": "set",
+"card": 3055
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3055
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3055
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3067 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3067
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3067,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3067
+},
+{
+"op": "set",
+"card": 3067
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3067
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3067
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3068 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3068
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3068,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3068
+},
+{
+"op": "set",
+"card": 3068
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3068
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3068
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3073 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3073
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3073,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3073
+},
+{
+"op": "set",
+"card": 3073
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3073
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3073
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3075 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3075
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3075,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3075
+},
+{
+"op": "set",
+"card": 3075
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3075
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3075
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3076 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3076
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3076,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3076
+},
+{
+"op": "set",
+"card": 3076
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3076
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3076
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3077 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3077
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3077,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3077
+},
+{
+"op": "set",
+"card": 3077
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3077
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3077
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3078 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3078
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3078,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3078
+},
+{
+"op": "set",
+"card": 3078
+},
+{
+"op": "expect_fd",
+"z": 10,
+"card": 3078
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.10": 3078
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3079 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3079
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3079,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3079
+},
+{
+"op": "set",
+"card": 3079
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3079
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3079
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3080 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3080
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3080,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3080
+},
+{
+"op": "set",
+"card": 3080
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3080
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3080
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3081 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3081
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3081,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3081
+},
+{
+"op": "set",
+"card": 3081
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3081
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3081
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3082 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3082
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3082,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3082
+},
+{
+"op": "set",
+"card": 3082
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3082
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3082
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3083 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3083
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3083,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3083
+},
+{
+"op": "set",
+"card": 3083
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3083
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3083
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3091 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3091
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3091,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3091
+},
+{
+"op": "set",
+"card": 3091
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3091
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3091
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3095 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3095
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3095,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3095
+},
+{
+"op": "set",
+"card": 3095
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3095
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3095
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3096 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3096
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3096,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3096
+},
+{
+"op": "set",
+"card": 3096
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3096
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3096
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3102 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3102
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3102,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3102
+},
+{
+"op": "set",
+"card": 3102
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3102
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3102
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3103 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3103
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3103,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3103
+},
+{
+"op": "set",
+"card": 3103
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3103
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3103
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3104 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3104
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3104,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3104
+},
+{
+"op": "set",
+"card": 3104
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3104
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3104
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3105 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3105
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3105,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3105
+},
+{
+"op": "set",
+"card": 3105
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3105
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3105
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3106 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3106
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3106,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3106
+},
+{
+"op": "set",
+"card": 3106
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3106
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3106
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3107 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3107
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3107,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3107
+},
+{
+"op": "set",
+"card": 3107
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3107
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3107
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3108 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3108
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3108,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3108
+},
+{
+"op": "set",
+"card": 3108
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3108
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3108
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3110 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3110
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3110,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3110
+},
+{
+"op": "set",
+"card": 3110
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3110
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3110
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3111 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3111
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3111,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3111
+},
+{
+"op": "set",
+"card": 3111
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3111
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3111
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3112 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3112
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3112,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3112
+},
+{
+"op": "set",
+"card": 3112
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3112
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3112
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3114 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3114
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3114,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3114
+},
+{
+"op": "set",
+"card": 3114
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3114
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3114
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3117 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3117
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3117,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3117
+},
+{
+"op": "set",
+"card": 3117
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3117
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3117
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3118 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3118
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3118,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3118
+},
+{
+"op": "set",
+"card": 3118
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3118
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3118
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3119 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3119
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3119,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3119
+},
+{
+"op": "set",
+"card": 3119
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3119
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3119
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3120 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3120
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3120,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3120
+},
+{
+"op": "set",
+"card": 3120
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3120
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3120
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3130 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3130
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3130,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3130
+},
+{
+"op": "set",
+"card": 3130
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3130
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3130
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3131 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3131
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3131,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3131
+},
+{
+"op": "set",
+"card": 3131
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3131
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3131
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3132 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3132
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3132,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3132
+},
+{
+"op": "set",
+"card": 3132
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3132
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3132
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3134 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3134
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3134,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3134
+},
+{
+"op": "set",
+"card": 3134
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3134
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3134
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3135 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3135
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3135,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3135
+},
+{
+"op": "set",
+"card": 3135
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3135
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3135
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3137 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3137
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3137,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3137
+},
+{
+"op": "set",
+"card": 3137
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3137
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3137
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3143 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3143
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3143,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3143
+},
+{
+"op": "set",
+"card": 3143
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3143
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3143
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3144 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3144
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3144,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3144
+},
+{
+"op": "set",
+"card": 3144
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3144
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3144
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3155 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3155
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3155,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3155
+},
+{
+"op": "set",
+"card": 3155
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3155
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3155
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3156 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3156
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3156,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3156
+},
+{
+"op": "set",
+"card": 3156
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3156
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3156
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3160 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3160
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3160,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3160
+},
+{
+"op": "set",
+"card": 3160
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3160
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3160
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3161 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3161
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3161,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3161
+},
+{
+"op": "set",
+"card": 3161
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3161
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3161
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3162 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3162
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3162,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3162
+},
+{
+"op": "set",
+"card": 3162
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3162
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3162
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3163 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3163
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3163,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3163
+},
+{
+"op": "set",
+"card": 3163
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3163
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3163
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3164 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3164
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3164,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3164
+},
+{
+"op": "set",
+"card": 3164
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3164
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3164
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3165 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3165
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3165,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3165
+},
+{
+"op": "set",
+"card": 3165
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3165
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3165
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3167 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3167
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3167,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3167
+},
+{
+"op": "set",
+"card": 3167
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3167
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3167
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3168 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3168
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3168,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3168
+},
+{
+"op": "set",
+"card": 3168
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3168
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3168
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3169 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3169
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3169,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3169
+},
+{
+"op": "set",
+"card": 3169
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3169
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3169
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3170 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3170
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3170,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3170
+},
+{
+"op": "set",
+"card": 3170
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3170
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3170
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3171 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3171
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3171,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3171
+},
+{
+"op": "set",
+"card": 3171
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3171
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3171
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3172 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3172
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3172,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3172
+},
+{
+"op": "set",
+"card": 3172
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3172
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3172
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3173 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3173
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3173,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3173
+},
+{
+"op": "set",
+"card": 3173
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3173
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3173
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "SWEEP S/T 3176 set only", "weak_claim": "the cell's only claim is that the set card is still in field zone 5 after the turn; the card is never activated, so this passes for any card that can be set and says nothing about its effect",
+"hand": [
+[
+3176
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 3176,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 3176
+},
+{
+"op": "set",
+"card": 3176
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 3176
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 3176
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "CONTROL SWEEP S/T 2977: claim names card 2978 in zone 5, so the same cell must go RED", "role": "control",
+"hand": [
+[
+2977
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2977,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2977
+},
+{
+"op": "set",
+"card": 2977
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2977
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2978
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+}
+]
+}

@@ -1,0 +1,110 @@
+{
+ "_note": "Dark Sanctuary immunity follows the card, not the sanct mark",
+ "scenarios": [
+  {
+   "name": "SANCT-PROOF sanct-marked Spirit Message I (1541) with Dark Sanctuary NOT on the field, destroyed by a custom Spell effect with a source player: the immunity must follow Dark Sanctuary, not the mark",
+   "note": "ds_neg b1 routes the destroy natively, which never reaches sanct_card_immune; this one goes through destroy_zone with effect_source=spell and effect_source_p set, which is the path that calls it",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "source",
+      "kind": "spell",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:1541": true
+   }
+  },
+  {
+   "name": "SANCT-PROOF ALREADY-WORKING: the same custom Spell destroy on the same sanct-marked 1541 WITH Dark Sanctuary face-up in the Field Spell zone - the letter survives and never reaches the Graveyard",
+   "note": "ds_neg b1 routes the destroy natively, which never reaches sanct_card_immune; this one goes through destroy_zone with effect_source=spell and effect_source_p set, which is the path that calls it",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "source",
+      "kind": "spell",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.grave.has:1541": false
+   }
+  }
+ ]
+}

@@ -24,6 +24,12 @@ const PHASES := ["Robo", "Espera", "Principal 1", "Batalla", "Principal 2", "Fin
 const PHASES_AR := ["السحب", "الاستعداد", "الرئيسية 1", "المعركة", "الرئيسية 2", "النهاية"]
 const PHASES_EN := ["Draw", "Standby", "Main 1", "Battle", "Main 2", "End"]
 const SPEEDS := [0.6, 0.3, 0.12, 0.04]
+## El suelo es un criterio de legibilidad, no un limite de renderizado; 10 px es el minimo aceptado actualmente.
+const DESC_FONT_FLOOR := 10
+## El velo que avisa de que queda texto bajo el borde ocupa una decima parte del recuadro, no un
+## alto fijo: el recuadro cambia de alto entre juegos y con la fila de estadisticas, y el aviso
+## tiene que tapar la misma proporcion del texto en todos.
+const DESC_FADE_SHARE := 0.10
 ## Comandos del guion de los tutoriales que solo mueven el cursor o esperan: pasan rapido.
 const FAST_OPS := [0xeb, 0xec, 0xee, 0xef, 0xf0, 0xf2, 0xf3, 0xf6, 0xf9, 0xfa, 0x12]
 const MUSIC := {
@@ -70,6 +76,10 @@ var _visual_event_pos := 0
 var _preview := Sprite2D.new()
 ## Texto del panel de detalle (FUN_00412410): nombre, [tipo] y descripcion con sus colores.
 var _description := RichTextLabel.new()
+## Tamano de letra con el que se dibuja la descripcion y si aun asi no cabe (recuadro desplazable).
+var _desc_font := 0
+var _desc_overflows := false
+var _desc_fade: TextureRect
 var _detail_reveal := preload("res://core/card_detail_reveal.gd").new()
 ## "ATK/%4d DEF/%4d" de los monstruos, aparte y abajo a la derecha (0x412410, tamano 0xd).
 var _detail_stats := Label.new()
@@ -77,6 +87,8 @@ var _detail_icons: Node2D
 var _preview_card_id := -1
 var _preview_eff_type := 0
 var _dna_chosen := 0
+var _preview_live_type := -1
+var _preview_overlay: Node2D  # card_type_overlay.gd: tipo vivo sobre la cara impresa
 var _preview_from_rival_hand := false
 var _rival_hand_face_up := false
 var _preview_hover_point := Vector2(-9999, -9999)
@@ -99,6 +111,20 @@ var _hand_blend := NativeBlend.new()
 var _hand_sprites: Array = []   # [clave, Sprite2D, posicion del tick]
 var _field_visual: Node2D
 var _blocked_zones: Node2D
+## Lectura de rendimiento: fps, ms por fotograma y reparto entre el tablero, la presentacion,
+## el paso del motor y el resto. Solo mide; no cambia lo que se dibuja, ni cuando, ni cuanto
+## dura nada. La etiqueta se reescribe una vez por segundo, no una vez por fotograma.
+var _perf_label: Label = null
+var _perf_last_us := 0
+var _perf_board_us := 0
+var _perf_pres_us := 0
+var _perf_engine_us := 0
+var _perf_frames := 0
+var _perf_frame_sum := 0
+var _perf_board_sum := 0
+var _perf_pres_sum := 0
+var _perf_engine_sum := 0
+var _perf_clock := 0
 var _card_stats: DuelCardStats
 ## Iconos de vinculo con el cursor sobre una carta (FUN_00408360, affect.txt).
 var _affect: DuelAffect
@@ -123,6 +149,7 @@ func _setup_presentation(conceal_hand: bool = false) -> void:
 		add_child(_life)
 	_life.setup(game)
 	_visual = preload("res://scenes/duel/duel_presentation.gd").new(game, conceal_hand)
+	_visual.uncollected_events = func() -> bool: return _duel != null and _visual_event_pos < _duel.events.size()
 	add_child(_visual)
 	_card_stats.setup(_duel, game, _visual.table)
 	_affect.setup(_duel, game)
@@ -359,17 +386,54 @@ func _setup_detail() -> void:
 	_preview.texture = Assets.texture("common/card/card_ura.png")
 	if _preview.texture: _preview.scale = DuelGeometry.PREVIEW_RECT.size / _preview.texture.get_size()
 	add_child(_preview)
+	# Cara de la carta: el tipo vivo (DNA Surgery) se dibuja sobre la linea impresa.
+	_preview_overlay = load("res://scenes/duel/card_type_overlay.gd").new()
+	_preview_overlay.visible = false
+	_preview.add_child(_preview_overlay)
 	var description_scroll := ScrollContainer.new()
 	description_scroll.position = Vector2(8, 365)
 	# La ultima linea queda para "ATK/%4d DEF/%4d" (se dibuja aparte).
-	description_scroll.size = Vector2(176, 161) if game == "joey" else Vector2(184, 161 - 18)
+	# Borde derecho del recuadro: el texto acaba en x = 179 (medido en el original). La caja llegaba
+	# a 192 y en arabe la linea empieza en el borde derecho, asi que las dos primeras letras caian
+	# bajo la columna dorada. Se recorta el ancho para que el inicio de la linea quede dentro.
+	var desc_right := 176.0 if game == "joey" else 180.0
+	description_scroll.size = Vector2(desc_right - description_scroll.position.x, 161) if game == "joey" else Vector2(desc_right - description_scroll.position.x, 161 - 18)
 	description_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	description_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(description_scroll)
+	# Aviso de que hay mas texto: un degradado sobre las ultimas filas del recuadro. Sin el, la
+	# linea cortada por el borde se lee como el final de la carta, con el ATK/DEF justo debajo.
+	# Es un velo del color del fondo, no un marco: no tiene que competir con la ilustracion.
+	var fade_gradient := Gradient.new()
+	fade_gradient.set_color(0, Color(0.03, 0.04, 0.07, 0.0))
+	fade_gradient.set_color(1, Color(0.03, 0.04, 0.07, 0.92))
+	var fade_texture := GradientTexture2D.new()
+	fade_texture.gradient = fade_gradient
+	fade_texture.fill_from = Vector2(0, 0)
+	fade_texture.fill_to = Vector2(0, 1)
+	fade_texture.width = 1
+	fade_texture.height = 32
+	_desc_fade = TextureRect.new()
+	_desc_fade.texture = fade_texture
+	_desc_fade.stretch_mode = TextureRect.STRETCH_SCALE
+	# Sin esto el TextureRect impone el alto de su textura (32 px) y el velo tapaba de mas.
+	_desc_fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_desc_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fade_height := desc_fade_height(description_scroll.size.y)
+	_desc_fade.size = Vector2(description_scroll.size.x, fade_height)
+	_desc_fade.position = Vector2(description_scroll.position.x,
+		description_scroll.position.y + description_scroll.size.y - fade_height)
+	_desc_fade.visible = false
+	add_child(_desc_fade)
+	# La barra reordena su maximo un fotograma despues de cambiar el texto, asi que el velo
+	# escucha tambien el cambio de rango: con solo value_changed se quedaba apagado.
+	description_scroll.get_v_scroll_bar().value_changed.connect(
+		func(_value: float) -> void: _update_desc_fade())
+	description_scroll.get_v_scroll_bar().changed.connect(_update_desc_fade)
 	var native_scroll := preload("res://scenes/duel/duel_detail_scroll.gd").new()
 	native_scroll.setup(game, description_scroll)
 	add_child(native_scroll)
-	var desc_width := 176 if game == "joey" else 174
+	var desc_width := int(description_scroll.size.x)
 	_description.custom_minimum_size.x = desc_width
 	_description.size.x = desc_width
 	_description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -515,12 +579,38 @@ func _set_preview(id: int, from_rival_hand := false) -> void:
 	if id == _preview_card_id and eff == _preview_eff_type: return
 	_preview_card_id = id
 	_preview_eff_type = eff
+	_preview_live_type = eff
 	_preview.texture = CardDB.card_texture(id) if id >= 0 else Assets.texture("common/card/card_ura.png")
 	if _preview.texture: _preview.scale = DuelGeometry.PREVIEW_RECT.size / _preview.texture.get_size()
 	var card := CardDB.by_id(id)
+	# LIVE NAME (measured on 3502 Hermos): the panel already asks the engine for the live TYPE a few lines up;
+	# a card wearing another card's name must show that name and that card's text too, or the panel describes a
+	# card the player is not holding. Same shape as the type override: ask the engine, then paint over the record.
+	# THE CALL SITE, with the same three gates _effective_type (:483-484) applies, because `i` is a ZONE only when
+	# loc == 0: _register_card is given loc 0 and i = z for a monster zone (:1129), loc 5 and i = z - 5 for an S/T
+	# zone, and LOC_HAND with i = hand slot (:1184). Without the loc gate a HAND card in slot i would wear the name
+	# of the copy sitting in zone i - the resolver would be right and the panel would read the wrong card.
+	var _live_nm: int = 0
+	if not _hover_card.is_empty() and int(_hover_card.get("id", -1)) == id \
+			and int(_hover_card.get("loc", -1)) == 0 and bool(_hover_card.get("known", false)):
+		_live_nm = live_name_id(_duel, int(_hover_card.get("p", 0)) & 1, int(_hover_card.get("i", -1)), id)
+	if _live_nm > 0 and _live_nm != id:
+		var _lc := CardDB.by_id(_live_nm)
+		if not _lc.is_empty():
+			card = _lc.duplicate()
 	if eff > 0 and eff != int(card.get("type_id", 0)) and card.get("category", "") == "monster":
 		card = card.duplicate()
 		card["type_id"] = eff
+	# La cara de la carta tambien refleja el tipo vivo: se cubre la linea impresa y se
+	# dibuja el tipo actual; la maquetacion (linea a la derecha) corresponde a la imagen arabiga.
+	if _preview_overlay != null:
+		if _preview_live_type > 0 and card.get("category", "") == "monster" \
+				and _preview_live_type != int(CardDB.by_id(id).get("type_id", 0)):
+			var classic := is_instance_valid(LauncherSettings) and LauncherSettings.card_style == "classic"
+			var arab := not classic and str(CardDB.by_id(id).get("arab_image", "")) != ""
+			_preview_overlay.show_type(_preview_live_type, _preview.texture, arab)
+		else:
+			_preview_overlay.clear()
 	var has_stats: bool = id >= 0 and card.get("category", "") == "monster"
 	if _detail_icons != null: _detail_icons.show_card(card if id >= 0 else {})
 	_description.text_direction = Control.TEXT_DIRECTION_RTL if Assets.lang == "a" else Control.TEXT_DIRECTION_AUTO
@@ -536,6 +626,55 @@ func _set_preview(id: int, from_rival_hand := false) -> void:
 	_detail_stats.text = ""
 	if has_stats:
 		_detail_stats.text = "ATK/%4d DEF/%4d" % [int(card.get("atk", 0)), int(card.get("defense", 0))]
+	_fit_description()
+
+
+## El recuadro mide 143 px de alto y no puede crecer (es la maqueta de la carta: nombre arriba,
+## ATK/DEF abajo). Si el texto no cabe se baja la letra hasta DESC_FONT_FLOOR y, si aun no cabe,
+## se deja el recuadro desplazable. Medido: 724 de 1938 cartas con texto arabe no caben a 14 px,
+## 570 siguen sin caber al suelo de 12, asi que el desplazamiento es camino real y no raro.
+func _fit_description() -> void:
+	if _description == null:
+		return
+	var scroll := _description.get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var base := 14 if Assets.lang == "a" else 13
+	var size := base
+	while size > DESC_FONT_FLOOR and _desc_height(size) > scroll.size.y:
+		size -= 1
+	_apply_desc_font(size)
+	_desc_overflows = _desc_height(size) > scroll.size.y
+	_desc_font = size
+	_update_desc_fade()
+
+
+## Alto del velo para un recuadro dado. La proporcion se mantiene aunque el recuadro cambie.
+static func desc_fade_height(box_height: float) -> float:
+	return maxf(10.0, roundf(box_height * DESC_FADE_SHARE))
+
+
+## El velo solo tiene sentido mientras quede texto por debajo; al llegar al final desaparece.
+func _update_desc_fade() -> void:
+	if _desc_fade == null or _description == null:
+		return
+	var scroll := _description.get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var bar := scroll.get_v_scroll_bar()
+	var maximum := maxi(0, int(bar.max_value - bar.page))
+	_desc_fade.visible = _desc_overflows and int(scroll.scroll_vertical) < maximum
+
+
+func _desc_height(size: int) -> float:
+	_apply_desc_font(size)
+	return _description.get_content_height() if _description.has_method("get_content_height") \
+			else _description.get_combined_minimum_size().y
+
+
+func _apply_desc_font(size: int) -> void:
+	_description.add_theme_font_size_override("normal_font_size", size)
+	_description.add_theme_font_size_override("bold_font_size", size + 1)
 
 
 ## FUN_00412410: nombre, tipo de monstruo y descripcion con los colores del panel nativo.
@@ -545,6 +684,20 @@ func _detail_text(card: Dictionary) -> String:
 	if card.get("category", "") == "monster" or Assets.lang == "a":
 		text += "[color=%s]%s[/color]\n" % [colors.type, _bb(CardDB.type_text(card))]
 	return text + "[color=%s]%s[/color]" % [colors.body, _bb(CardDB.text(card, "descriptions"))]
+
+
+## The card id whose NAME and TEXT the panel shows for the card in zone z: the printed id, unless the engine says
+## that card is currently wearing another card's name (3502 Legendary Knight Hermos, custom_legendary.gd:454). This
+## mirrors _effective_type (:484-493) - the panel ASKS the engine, then paints over the printed record, which is how
+## DNA Surgery already shows on the card face. Joey returns the printed id: that port carries no name-copy state
+## today, so a Joey cell would need its own resolver here rather than a silent zero.
+static func live_name_id(duel, p: int, z: int, id: int) -> int:
+	if duel == null or id <= 0 or z < 0 or z > 4 or p < 0:
+		return id
+	if CustomDuelOps.is_joey(duel):
+		return id
+	var nm: int = CustomLegendary.hermos_name_cid(duel, p & 1, z)
+	return nm if nm > 0 and nm != id else id
 
 
 static func _bb(text: String) -> String:
@@ -624,9 +777,10 @@ func _advance_hands(delta: float) -> bool:
 	if _duel == null: return false
 	var changed := _sync_hand_layout()
 	_hand_clock += NativeClock.ticks(delta)
+	# El panel revela por reloj, una vez por fotograma: el tope de ticks no estira el texto.
+	_description.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.advance(delta)
 	while _hand_clock >= 1:
 		_hand_clock -= 1
-		_description.visible_characters = -1 if Assets.lang == "a" else _detail_reveal.step()
 		_tick_preview_hover()
 		# Joey levanta la carta que queda bajo el puntero quieto cuando la mano se recoloca
 		# (cotejo del duelo completo, 25-10-2026: tras invocar, la siguiente sube sin mover el raton).
@@ -713,7 +867,11 @@ func _input(event: InputEvent) -> void:
 			if event.pressed and _cursor_visual != null: _cursor_visual.click(_pointer_pos, true)
 			if game == "kaiba" and int(_hover_card.get("loc", -1)) == 15 and _duel != null:
 				_redraw()
-	if event is InputEventMouseMotion and _duel != null:
+	# Un toque llega como pulsacion sin movimiento previo del puntero (el primer evento de un dedo
+	# es el toque), y el motor lee el objeto bajo el clic de _hover_card: si la pulsacion no lo
+	# refresca, el primer toque se entrega como clic sobre nada y hace falta un segundo toque, que
+	# el jugador lee como "el boton necesita varios toques".
+	if (event is InputEventMouseMotion or (event is InputEventMouseButton and event.pressed)) and _duel != null:
 		var hover := _hit_card(event.position)
 		if hover != _hover_card:
 			var board_dirty := _hover_changes_board(hover) or _hover_changes_board(_hover_card)
@@ -987,6 +1145,7 @@ func _show_page() -> void:
 
 
 func _redraw() -> void:
+	var perf_t0 := Time.get_ticks_usec()
 	_sync_hand_layout()
 	_refresh_cursor()
 	if _field_visual != null and _duel != null:
@@ -1044,7 +1203,8 @@ func _redraw() -> void:
 		var deck_height := DuelCardTable.ClassicPile.visible_count(deck)
 		if deck_height > 0:
 			_pile_top_card(p, DuelMem.LOC_DECK, deck, _pile_position(p, DuelMem.LOC_DECK, deck_height))
-			_count(DuelGeometry.DECK[p], int(deck["count"]))
+			# El contador de la baraja propia sube al centro de la pila: la fila de la mano tapa el borde inferior.
+			_count(DuelGeometry.DECK[p] + Vector2(0, -36) if p == 0 else DuelGeometry.DECK[p], int(deck["count"]))
 		var grave: Dictionary = table.piles[p][DuelMem.LOC_GRAVE]
 		if int(grave["count"]) > 0:
 			var grave_top = _pile_position(p, DuelMem.LOC_GRAVE, int(grave["count"]))
@@ -1104,6 +1264,56 @@ func _redraw() -> void:
 		else:
 			_info.text = "%s  %d/%d · Turn: %s · %s" % [_files[_index].get_file().get_basename(), _index + 1, _files.size(), "rival" if (turn & 1) != 0 else "player", phase_label]
 	_log.text = _text
+	_perf_board_us += Time.get_ticks_usec() - perf_t0
+
+## Un fotograma empieza aqui: cierra el anterior y, cada segundo, reescribe la etiqueta.
+func _perf_tick() -> void:
+	var now := Time.get_ticks_usec()
+	if _perf_last_us != 0:
+		_perf_frame_sum += now - _perf_last_us
+		_perf_board_sum += _perf_board_us
+		_perf_pres_sum += _perf_pres_us
+		_perf_engine_sum += _perf_engine_us
+		_perf_frames += 1
+	_perf_last_us = now
+	_perf_board_us = 0
+	_perf_pres_us = 0
+	_perf_engine_us = 0
+	if _perf_clock == 0:
+		_perf_clock = now
+		return
+	if now - _perf_clock < 1000000: return
+	_perf_flush(now)
+
+
+## Un paso del motor, cronometrado donde ocurre. Devuelve lo mismo que Duel.frame().
+func _perf_engine_step() -> bool:
+	var t := Time.get_ticks_usec()
+	var alive := _duel.frame()
+	_perf_engine_us += Time.get_ticks_usec() - t
+	return alive
+
+
+func _perf_flush(now: int) -> void:
+	if _perf_frames <= 0:
+		_perf_clock = now
+		return
+	var n := float(_perf_frames)
+	var frame_ms := _perf_frame_sum / n / 1000.0
+	var board_ms := _perf_board_sum / n / 1000.0
+	var pres_ms := _perf_pres_sum / n / 1000.0
+	var engine_ms := _perf_engine_sum / n / 1000.0
+	var other_ms := maxf(0.0, frame_ms - board_ms - pres_ms - engine_ms)
+	if _perf_label != null:
+		_perf_label.text = "%.0f fps  %.1f ms\nb%.1f p%.1f e%.1f r%.1f" % [
+			float(Engine.get_frames_per_second()), frame_ms, board_ms, pres_ms, engine_ms, other_ms]
+	_perf_clock = now
+	_perf_frames = 0
+	_perf_frame_sum = 0
+	_perf_board_sum = 0
+	_perf_pres_sum = 0
+	_perf_engine_sum = 0
+
 
 func _pile_top_card(p: int, loc: int, pile: Dictionary, center: Vector2) -> void:
 	var face := bool(pile.get("face", loc == DuelMem.LOC_GRAVE))
@@ -1235,7 +1445,10 @@ func _card(card_id: int, center: Vector2, size: Vector2, face_up: bool, sideways
 	var render_scale := maxf(get_viewport().get_final_transform().get_scale().y, (Engine.get_main_loop() as SceneTree).root.get_stretch_transform().get_scale().y)
 	if render_scale <= 1.0:
 		return _native_card(card_id, center, size, face_up, sideways, flipped)
-	var mini := size == CARD_SIZE
+	# Boca arriba en el campo: cara completa (200x290) en vez de la mini de 50x72, que al
+	# ampliar la ventana se ve borrosa (el arte de la mini son ~37x40 px). Los reversos y las
+	# pilas siguen con la mini: ahi el arte no se ve y ahorra memoria.
+	var mini := size == CARD_SIZE and not (face_up and card_id >= 0)
 	var tex: Texture2D = CardDB.card_texture(card_id, mini) if face_up and card_id >= 0 \
 			else Assets.texture("common/mini/card_ura.png" if mini else "common/card/card_ura.png")
 	if tex == null:

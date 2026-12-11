@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Match CALIBRATION6 no Armed Dragon in deck: deck_top two Ojamas only",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3178,
+     3177
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {}
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "record_only": true,
+   "record_reason": "calibration run 6, BEHAVIOUR RECORD (not a defect): deck_top holds two Ojamas and no Armed Dragon, everything else as run 1. Result: NO window opens at all - 1 of 1 declared answers unused, 2 of 2 declared list_picks unused, the driver reports PUMP GAP on both, and nothing on the board moves. So with no legal Armed Dragon target the effect asks nothing and the cost is never paid. The two searches are NOT independent in this implementation, and a cell cannot test the Ojama half in isolation."
+  }
+ ]
+}

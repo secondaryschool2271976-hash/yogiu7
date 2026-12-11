@@ -1,0 +1,216 @@
+{
+ "_note": "Hand of Nephthys 3247 (HISU-EN013, passcode 98446407). Printed: 'You can Tribute this card and 1 other monster; Special Summon 1 \"Sacred Phoenix of Nephthys\" from your hand or Deck.' HANDLER-LEVEL (can_activate + resolve). Assumption (not printed): Main Phase of own turn, like other ignition effects here. Yugi offline.",
+ "scenarios": [
+  {
+   "name": "HoN tribute + from HAND: both go to the GY, Phoenix 2630 leaves the hand and is on the field",
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3247,
+      "loc": "field",
+      "z": 0,
+      "can": true,
+      "expect": {
+       "p0.grave.has:3247": true,
+       "p0.grave.has:37": true,
+       "p0.hand.has:2630": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "HoN from DECK (not in hand): both Tributed, Phoenix comes from the Deck",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3247,
+      "loc": "field",
+      "z": 0,
+      "can": true,
+      "expect": {
+       "p0.grave.has:3247": true,
+       "p0.grave.has:37": true
+      }
+     }
+    ]
+   },
+   "deck_top": [
+    [
+     2630
+    ],
+    []
+   ]
+  },
+  {
+   "name": "HoN with no other monster: not offered",
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3247,
+      "loc": "field",
+      "z": 0,
+      "can": false,
+      "expect": {
+       "p0.hand.has:2630": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "HoN with no Phoenix in hand or Deck: not offered",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3247,
+      "loc": "field",
+      "z": 0,
+      "can": false,
+      "expect": {
+       "p0.grave.count": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "HoN CONTROL (expect_fail): hand path, expecting the other monster 37 is NOT Tributed",
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3247,
+      "loc": "field",
+      "z": 0,
+      "can": true,
+      "expect": {
+       "p0.grave.has:37": false
+      }
+     }
+    ]
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -1,0 +1,346 @@
+{
+ "scenarios": [
+  {
+   "name": "2797 Curse of Royal: a real chain link that destroys an S/T and targets one -> the negate destroys the monster the link names",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2797,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.field.0": 0,
+    "p0.grave.has:2797": true,
+    "p1.grave.has:2000": true
+   },
+   "act": {
+    "p": 0,
+    "card": 2797,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "destroys_st": true,
+     "targets_1_st": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "note": " STRENGTHENED: this cell now asserts the negating trap in the GY and the negated card in the GY, because `field.0: 0` alone cannot tell a negate from a link that resolved. The trap-in-GY assertion is the one that separates them. The ctx is hand-written by the fixture, so this measures the predicate and the resolve, not that a real chain emits that context."
+  },
+  {
+   "name": "ALREADY-WORKING 2797: the link targets no S/T -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2797,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect_can": false,
+   "skip_resolve": true,
+   "act": {
+    "p": 0,
+    "card": 2797,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "destroys_st": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   }
+  },
+  {
+   "name": "2932 Spell Shield Type-8: a real chain link on a Spell that targets a monster -> the negate destroys the monster the link names",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect": {
+    "p1.field.0": 0,
+    "p0.grave.has:2932": true,
+    "p1.grave.has:2000": true
+   },
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "targets_1_monster": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "note": " STRENGTHENED: this cell now asserts the negating trap in the GY and the negated card in the GY, because `field.0: 0` alone cannot tell a negate from a link that resolved. The trap-in-GY assertion is the one that separates them. The ctx is hand-written by the fixture, so this measures the predicate and the resolve, not that a real chain emits that context."
+  },
+  {
+   "name": "ALREADY-WORKING 2932: the negated link is not a Spell -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect_can": false,
+   "skip_resolve": true,
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": false,
+     "targets_1_monster": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   }
+  },
+  {
+   "name": "2971 Dramatic Rescue: an Amazoness on our field, a monster in hand and a real chain link -> the Amazoness is bounced back to the hand",
+   "hand": [
+    [
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:2907": true
+   },
+   "act": {
+    "p": 0,
+    "card": 2971,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "target_p": 0,
+     "target_z": 0,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   }
+  },
+  {
+   "name": "2799 Tutan Mask: the link targets our face-up Zombie -> the negate destroys the monster the link names",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2799,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2941,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2799,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "target_p": 0,
+     "target_z": 1,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.grave.has:2799": true,
+    "p1.grave.has:2000": true
+   },
+   "note": " STRENGTHENED: this cell now asserts the negating trap in the GY and the negated card in the GY, because `field.0: 0` alone cannot tell a negate from a link that resolved. The trap-in-GY assertion is the one that separates them. The ctx is hand-written by the fixture, so this measures the predicate and the resolve, not that a real chain emits that context."
+  },
+  {
+   "name": "ALREADY-WORKING 2799: the link targets a non-Zombie -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2799,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2941,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2799,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "target_p": 0,
+     "target_z": 2,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  }
+ ]
+}

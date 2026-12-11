@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "cc bypass: the act moves 2000 to p0 and the log names the bypass",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "cc",
+    "from_p": 1,
+    "from_z": 0,
+    "temp": false
+   },
+   "expect": {
+    "p0.field.0": 2000,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "cc bypass ALREADY-WORKING: the same board with no cc, so no bypass line and the monster stays with p1",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 2000
+   }
+  }
+ ]
+}

@@ -22,40 +22,209 @@ const LOC_BANISH := 15
 ## Known archetype & name-group IDs spanning both native (0..2499) and YGOJSON expansion (2500..3129).
 const EXODIA_IDS := [0x10, 0x11, 0x12, 0x13, 0x14, 2530, 2573, 2574, 2575, 2657, 2660, 2674]
 const FORBIDDEN_ONE_IDS := [0x10, 0x11, 0x12, 0x13, 0x14]
-const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108]
-const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175]
+## What name_matches(..., "hero") reads. It must hold every card whose printed name contains "HERO": the sixteen
+## Elemental HEROes of the base pack (2555..2570), the thirty of the custom pool that ELEMENTAL_HERO_IDS already
+## listed, and two cards whose names carry "hero" without being monsters (Skyscraper 2 - Hero City 2646, A Hero
+## Emerges 3108), which name-based lookups need to keep matching. Until 2026-12-06 the list stopped after 2570, so
+## every "HERO" effect silently skipped the custom-pool HEROes: 3289 refused to Summon Bladedge 3149 (measured, cell
+## HI1 in traps_hero_ids.json), and Solid Soldier 3273 / Liquid Soldier 3271 could not reach a level-4 HERO from that
+## pool. ELEMENTAL_HERO_IDS must stay a subset of this list.
+## MAINTENANCE RULE (2026-12-08): a card row whose printed English name contains HERO adds its internal_id here
+## IN THE SAME COMMIT that adds the row. The list went stale by 24 ids in two days because nothing forced that, and a
+## card missing from it is invisible to every HERO search in the game while looking perfectly alive.
+## The 24 added today were found by scanning the whole pool for HERO as a word in the printed name; the derivation
+## that would make this list unnecessary is a named follow-up, because the constant is read directly in 40 places.
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251, 3256, 3257, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3612, 3622, 3653, 3654, 3660, 3662, 3666, 3685, 3686, 3694, 3625, 3613, 3278, 3171, 3249, 3258, 3280, 3281, 3617, 3618, 3626, 3627, 3628, 3633, 3641, 3643, 3646, 3683, 3687, 3688, 3689, 3691, 3695, 3696, 3704, 3705, 3707, 3709, 3916]
+const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251]
+## "Masked HERO" monsters in the pool, read off assets/cards/extra_cards.json (names.eng starts with "Masked
+## HERO"): 3249 Dusk Crow, 3256 Furnace, 3625 Dian, 3660 Goka, 3685 Divine Wind, 3686 Vapor. A generic "HERO" clause
+## reads this list together with HERO_IDS through is_hero_name below. HERO_IDS is not a pure name list - the
+## "elemental hero" lookup reads it too - so a Masked HERO added there would be offered to Elemental HERO searches
+## (3256 is already in HERO_IDS and is already offered there: a separate pre-existing leak this lane does not touch).
+## name_matches("masked hero") would answer the same through its printed-name fallback (CardDB name, lowercased); the
+## ID list is used so the clause does not depend on a DB lookup for a pool row.
+const MASKED_HERO_IDS := [3248, 3249, 3256, 3625, 3660, 3685, 3686, 3707]
+
+
+## True for a monster whose printed name contains "HERO": every HERO_IDS entry plus the Masked HERO rows.
+## THE ONE PLACE THAT ANSWERS "IS THIS A HERO". Every clause that says "HERO" - a search, a cost, a spec, a
+## continuous count - routes through here, so a new HERO subtype is one list edit and every clause in the game
+## picks it up. Eighteen arms each deciding for themselves is what put 3207/3208/3218/3219 in no list at all.
+static func is_hero_cid(cid: int) -> bool:
+	return cid in HERO_IDS or cid in MASKED_HERO_IDS or cid in HERO_NAME_EXTRA_IDS
+
+
+static func is_hero_name(duel, idx: int) -> bool:
+	if not is_monster(duel, idx):
+		return false
+	return is_hero_cid(raw_id(duel, idx))
+
+
+## HERO-named cards that are neither in HERO_IDS nor Masked HEROes: Destiny HERO - Denier (3207), Destiny HERO -
+## Doom Overlord (3208), Evil HERO Adusted Gold (3218), Evil HERO Infernal Rider (3219). Their printed names contain
+## HERO, so a "HERO" clause must find them - but they must NOT go into HERO_IDS, because the "elemental hero" arm of
+## name_matches reads HERO_IDS and would then offer them to Elemental HERO searches (the pre-existing 3256 leak is
+## that same mistake, and it stays where it is until its own cell exists).
+const HERO_NAME_EXTRA_IDS := [3207, 3208, 3218, 3219]
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2955, 2968, 2972, 2981]
 const SACRED_BEAST_IDS := [2513, 2514, 2525, 2577, 2589, 2594, 2595, 2624, 2677]
+## Fallen Paradise (2576) names exactly four cards in its own text: Uria 2677, Hamon 2589, Raviel 2624 and
+## Armityle the Chaos Phantasm 2513. The list is text-exact: 2514 Armityle the Chaos Phantasm - Phantom of Fury is a
+## different card the text does not name, and 2525, 2577, 2594 and 2595 are not named either, so none of them
+## inherits the protection or counts for the draw.
+const FALLEN_PARADISE_IDS := [2513, 2589, 2624, 2677]
 const PHANTASM_IDS := [2513, 2514, 2595, 2624, 2625]
 const EGYPTIAN_GOD_IDS := [2500, 2501, 2502]
 const WICKED_GOD_IDS := [2661, 2662, 2663]
-const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620]
-const RED_EYES_IDS := [81, 2081, 2627, 2628, 3131, 3132, 3133, 3134, 3135, 3136, 3138, 3139, 3140, 3141, 3142, 3176]
+const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620, 766]
+## Red-Eyes membership, settled 2026-12-09 against the source that enumerates members by name:
+## https://yugipedia.com/wiki/List_of_%22Red-Eyes%22_cards (English and Japanese names for every member).
+## REMOVED on that list, not on printed names: 3134 Cards of the Red Stone, 3135 Inferno Fire Blast,
+## 3136 Black Dragon's Chick, 3138 The Black Stone of Legend, 3140 Black Metal Dragon. None of the five is a
+## member - 3136 was specifically excluded before its rename because its Japanese name carries no
+## レッドアイズ (the archetype page, https://yugipedia.com/wiki/Red-Eyes, states the case). 2081 is removed as a
+## provably dead id: it is in neither card table, so it could never match.
+## TRAP 1: the Red-Eyes archetype page's design table pairs "Black Metal Dragon" 3140 with Metalmorph as a
+## retrained card. That table is flavour, not membership, and 3140 is absent from the member list. Reading the
+## archetype page for entries instead of the member list re-adds it.
+## TRAP 2: the member list is the authority, not the printed name and not a dead-id check alone. A removal needs
+## the card's own text, a provably dead id, OR a source that enumerates members by name. Additions are safe when
+## the pack prints the archetype word in the card's own name.
+## ADDED from the same member list and from printed names: 741 "Red-Eyes Black Metal Dragon" and 3509
+## "Red-Eyes Black Dragon Sword" both print the archetype word in their own names and both are on the list.
+const RED_EYES_IDS := [81, 741, 2627, 2628, 3131, 3132, 3133, 3139, 3141, 3142, 3176, 3509]
+## 1210 is NOT listed and must not be added without a printed name: it has no English and no Arabic
+## name in either catalog (translations/arabic-cards.json carries it as null, extra_cards.json has no
+## row at all), so the printed-name rule cannot test it and adding it would be a guess.
 const DARK_MAGICIAN_IDS := [34, 2034, 759, 2542, 2543, 2544, 2669, 2970]
-const TOON_IDS := [726, 727, 728, 766, 954, 2667, 2668, 2669, 2670, 2671, 2672, 2673]
-const HARPIE_IDS := [61, 62]
-const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685]
+const TOON_IDS := [726, 727, 728, 766, 954, 2667, 2668, 2669, 2670, 2671, 2672, 2673, 380]
+const HARPIE_IDS := [61, 62, 385, 1174, 1249]
+## 1921 Kuriboh Token is a member by the printed-name rule and stays: a token's name carries the
+## archetype, and a deck or hand search never walks the field, so it cannot be offered where a
+## card is expected. Same for 1924 Ojama Token in OJAMA_IDS below.
+const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685, 57, 1901, 1921]
 const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009, 3022, 3023, 3035, 3042, 3048, 3057, 3058]
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
-const CYBER_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2602, 2623, 2668, 3025]
-const HORUS_IDS := [2590, 2591, 2592, 2593]
+
+## CYBER_DRAGON_IDS is the ARCHETYPE list: it answers "is this a 'Cyber Dragon' card" for names, searches and fusion
+## recipes, and it holds 2668 Toon Cyber Dragon because that card's NAME carries the archetype, the same way TOON_IDS
+## holds Toon cards. A NAME check ("this card's name becomes 'Cyber Dragon'") is a different question, and the printed
+## sentence answers it with a ZONE. Read from the card text through CardDB over both pools (cards.json md5
+## 0181d3b43313038a8ee1c19503f55a68, two identical runs of the probe that reads it), never guessed from the id:
+##   2532 Core, 2533 Drei, 2534 Herz, 2535 Nachster, 2536 Vier - "while on the field or in the GY"  -> field and GY
+##   2537 Zwei - "while in the GY", plus an ignition that does the field half for the turn           -> GY only
+##   2623 Proto-Cyber Dragon - "while on the field"                                                   -> field only
+##   2531 Cyber Dragon - IS Cyber Dragon and prints no clause                                          -> everywhere
+##   2668 Toon Cyber Dragon - prints NO treated-as sentence at all                                     -> nowhere
+## Answering this from CYBER_DRAGON_IDS instead makes Zwei a Cyber Dragon on the field before its ignition, Proto-Cyber
+## one in the Deck and in the GY, and the Toon Cyber Dragon one everywhere: measured on drain_3243_treated_as.json.
+const NAME_ZONE_FIELD := 1
+const NAME_ZONE_GRAVE := 2
+const CYBER_DRAGON_NAME_ZONES := {
+	2532: 3,  # field | GY
+	2533: 3,
+	2534: 3,
+	2535: 3,
+	2536: 3,
+	2537: 2,  # GY only; the field half is the ignition
+	2623: 1,  # field only
+}
+
+
+## Which zone a card index is in, as one of the NAME_ZONE_* bits: FIELD for a monster zone, an S/T zone or the field
+## zone, GRAVE for the GY, and 0 for the hand, the Deck, the banish pile and the fusion deck - a sentence that names a
+## zone does not reach a card that is in neither.
+static func name_zone_of(duel, idx: int) -> int:
+	if idx == 0:
+		return 0
+	for p in 2:
+		for z in 11:
+			if zone_idx(duel, p, z) == idx:
+				return NAME_ZONE_FIELD
+	for p in 2:
+		for i in pile_count(duel, p, LOC_GRAVE):
+			if pile_idx(duel, p, LOC_GRAVE, i) == idx:
+				return NAME_ZONE_GRAVE
+	return 0
+
+
+## Is this card NAMED "Cyber Dragon" where it is right now? The printed sentence and the zone it names decide: 2531
+## everywhere, 2532-2536 on the field and in the GY, 2623 on the field only, 2537 in the GY only or on the field for
+## the turn its ignition has run (the per-zone flag name_cyber_dragon_turn, written at
+## custom_effects_monsters_1.gd:1235), 2668 nowhere. One predicate for every name consumer, so the name an effect
+## matches and the name a stat bonus pays cannot disagree.
+static func cyber_dragon_name(duel, idx: int) -> bool:
+	var cid := raw_id(duel, idx)
+	if cid <= 0:
+		return false
+	if cid == 2531:
+		return true
+	var here := name_zone_of(duel, idx)
+	if here == 0:
+		return false
+	if int(CYBER_DRAGON_NAME_ZONES.get(cid, 0)) & here:
+		return true
+	if cid == 2537 and here == NAME_ZONE_FIELD:
+		var t := turn_number(duel)
+		for p in 2:
+			for z in 5:
+				if zone_idx(duel, p, z) == idx and int(zflags(duel, p, z).get("name_cyber_dragon_turn", -1)) == t:
+					return true
+	return false
+
+
+## The same question for a face-up card at a field zone the caller already holds (the aura, the summon hooks and the
+## Level-5 sweep all have p and z): one answer, not a second lookup of the same index.
+static func cyber_dragon_name_on_field(duel, p: int, z: int) -> bool:
+	p &= 1
+	var cid := zone_id(duel, p, z)
+	if cid <= 0:
+		return false
+	if cid == 2531:
+		return true
+	if int(CYBER_DRAGON_NAME_ZONES.get(cid, 0)) & NAME_ZONE_FIELD:
+		return true
+	return cid == 2537 and int(zflags(duel, p, z).get("name_cyber_dragon_turn", -1)) == turn_number(duel)
+
+
+## The same question for a card in a PILE. Only the printed name answers in the hand, the Deck, the banish pile and the
+## fusion deck: a sentence that names the field or the GY does not reach a card that is in neither. A Deck search for a
+## "Cyber Dragon" therefore offers 2531 and nothing else in the family.
+static func cyber_dragon_name_in(duel, idx: int, loc: int) -> bool:
+	if loc == LOC_DECK or loc == LOC_HAND or loc == LOC_BANISH or loc == LOC_FUSION:
+		return raw_id(duel, idx) == 2531
+	return cyber_dragon_name(duel, idx)
+const HORUS_IDS := [2590, 2591, 2592, 2593, 3401, 3402, 3403, 3404]
+
+## Cartas custom cuyo efecto responde dentro de una cadena ("Quick Effect", "cuando se activa una Magia..."). El
+## validador central (f551a40) saca la velocidad de la tabla original, donde estas cartas no tienen fila y vuelven
+## como 1, y "speed == 1" se rechaza siempre: sin esto no pueden encadenarse nunca. Curado por el texto impreso.
+const CHAIN_RESPONSE_IDS := [2545, 2593, 2635, 2638, 2639, 2643, 2648, 2660, 2741, 2772, 2785, 2965, 2823]
+
+static func chain_response_speed(duel, idx: int) -> int:
+	return 2 if raw_id(duel, idx) in CHAIN_RESPONSE_IDS else 0
+## Face-up cards that have an effect negating Trap effects (Double Snare 2704 targets these). Source: Yugipedia "Card Rulings:Double Snare"
+## (https://yugipedia.com/wiki/Card_Rulings:Double_Snare) lists Jinzo, Royal Decree, The Dragon's Bead, Tyrant Dragon, Fiend Skull Dragon and
+## Sorcerer of Dark Magic as valid targets. Ryu Senshi (2741) can be targeted but negates the Spell, so it is deliberately not listed.
+const TRAP_NEGATOR_IDS := [751, 1033, 2780, 2785, 2757, 2648]
 const ARMED_DRAGON_IDS := [2508, 2509, 2510, 2511, 2512]
 const SILENT_MAGICIAN_IDS := [2635, 2636, 2637, 2638]
 const SILENT_SWORDSMAN_IDS := [2639, 2640, 2641, 2642, 2643]
 const GANDORA_IDS := [2581, 2582, 2583, 2584, 2585]
 const LV_IDS := [2508, 2509, 2510, 2511, 2512, 2591, 2592, 2593, 2636, 2637, 2640, 2641, 2642, 2681, 2682, 2683, 2684, 2685]
-const NINJA_IDS := [3098]
-const MILLENNIUM_IDS := [2578, 2586, 2601, 2608, 2609, 2610, 2611, 2612, 2613, 2614, 2633, 2634, 2680]
+const NINJA_IDS := [3098, 468]
+const MILLENNIUM_IDS := [2578, 2586, 2601, 2608, 2609, 2610, 2611, 2612, 2613, 2614, 2632, 2633, 2634, 2680, 361]
 const SHINING_SARC_IDS := [2543, 2582, 2618, 2638, 2640, 2643]
 const GUARDIAN_IDS := [2588, 2835, 2993, 2995, 3026, 3028, 3060, 3062]
 const ARSENAL_SUMMONER_EXCLUDED := [40, 6, 551, 235, 1076]
-const OJAMA_IDS := [2999]
+## 1924 Ojama Token is a member by the printed-name rule (see the note above KURIBOH_IDS).
+const OJAMA_IDS := [2999, 3015, 3095, 3177, 3178, 3179, 3180, 3181, 1924, 3252, 3253, 3254, 3255]
 const UNION_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
 const DISCARD_COST_IDS := [2535, 2598, 2605, 2613, 2721, 2758, 2780, 2802, 2837, 2847, 2869, 2925, 2961, 3010, 3014, 3151, 3166]
-const FLIP_EFFECT_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098]
+const FLIP_EFFECT_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098, 3259]
 const SPIRIT_IDS := [2675, 2700, 2701, 2703, 2730, 2732, 2733, 2735, 2763, 2767, 2768, 2885]
-const FLIP_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098]
+const FLIP_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098, 3259]
 const DARK_SCORPION_IDS := [2550, 2836, 2894, 3006, 3032, 3049, 3050, 3061]
 const NEPHTHYS_IDS := [2526, 2630]
 const SUN_GOD_IDS := [2652, 2664]
@@ -63,9 +232,9 @@ const FAVORITE_IDS := [2683]
 ## Banderas enteras de zona que viajan en op 11 (indice = codigo del paquete).
 const ZONE_FLAG_KEYS := ["lv_bonus", "unaffected_until_turn"]
 const EYES_RESTRICT_IDS := [730, 1334, 2614]
-const SPHINX_IDS := [2835, 2909, 2910]
-const GADGET_IDS := []
-const MAGNET_IDS := []
+const SPHINX_IDS := [2835]
+const GADGET_IDS := [1409]
+const MAGNET_IDS := [737, 756, 800]
 
 const NATIVE_MONSTER_REBORN := 1008
 const NATIVE_POT_OF_GREED := 1010
@@ -82,8 +251,15 @@ const NATIVE_DARK_MAGICIAN := [34, 2034]
 const NATIVE_DARK_MAGICIAN_GIRL := 759
 const NATIVE_MAGICIAN_BLACK_CHAOS := 721
 const NATIVE_BLUE_EYES := [0, 2000]
+## The seven Crystal Beasts (3924-3930), whose monster cards can sit face-up in a Spell/Trap zone as Continuous
+## Spells. The membership is the card's own rule, so it is a list here rather than a name test: "Crystal Beast" is
+## an archetype word, and the pool carries no other member.
+const CRYSTAL_BEAST_IDS := [3924, 3925, 3926, 3927, 3928, 3929, 3930]
 const NATIVE_BEUD := 379
 const NATIVE_RED_EYES := [81, 2081]
+## The printed id of Harpie Lady. NOT a name test: a "Harpie Lady" clause is satisfied by every id the engine's
+## equality test pairs with this one (f541c10: 1249 Cyber Harpie), so name_matches("harpie lady") is the reader and
+## a bare id comparison here is how 1249 went unseen.
 const NATIVE_HARPIE_LADY := 61
 const NATIVE_SUMMONED_SKULL := 21
 const NATIVE_FLAME_SWORDSMAN := 14
@@ -111,6 +287,7 @@ static func _new_state() -> Dictionary:
 		"player_flags": {0: {}, 1: {}}, # turn-scoped & duel-scoped player lingering flags
 		"delayed": [],        # Array of {"turn": int, "phase": int, "p": int, "card_id": int, "action": String, "data": Dictionary}
 		"trap_monsters": {},  # "<p>:<z>" -> Dictionary {"card_id": int, "src_z": int, "type": int, "attr": int, "lv": int, "atk": int, "def": int}
+		"crystal_spells": {}, # "<p>:<z>" -> {"card_id": int, "src_z": int, "continuous_spell": true}: a MONSTER placed in a Spell/Trap zone as a Continuous Spell (Crystal Beasts). Read by is_continuous_spell_in_st, never by is_spell.
 		"equip_links": {},    # "<eq_p>:<eq_z>" -> {"target_p": int, "target_z": int, "card_id": int}
 		"last_coin": -1,
 		"last_die": 0,
@@ -118,6 +295,7 @@ static func _new_state() -> Dictionary:
 		"summoned_this_turn": {0: [], 1: []},
 		"destroyed_this_turn": {0: [], 1: []},
 		"sent_gy_this_turn": {0: [], 1: []},
+		"sent_gy_field_this_turn": {0: [], 1: []},  # 2988: only sends from a field zone count ("monster you control"); keyed by controller
 		"trib_log": [],      # {"p", "serial", "turn", "cid", "face_up"}: tributes through tribute_zone
 		"resolve_serial": 0, # bumped per effect resolution so simultaneous tributes share a serial
 		"last_turn_seen": -1,
@@ -172,6 +350,15 @@ static func normal_summon_used(duel, p: int) -> bool:
 	return (duel.m.u8(DuelMem.pl(p & 1) + 8) & 0x10) != 0
 
 
+static func set_normal_summon_used(duel, p: int) -> void:
+	if is_joey(duel):
+		var at: int = 0xa56430 + (p & 1) * JoeyMem.PLAYER_SIZE
+		duel.m.set_u32(at, duel.m.u32(at) | 0x100000)
+	else:
+		var b: int = DuelMem.pl(p & 1) + 8
+		duel.m.set_u8(b, duel.m.u8(b) | 0x10)
+
+
 static func clear_normal_summon_used(duel, p: int) -> void:
 	if is_joey(duel):
 		var at: int = 0xa56430 + (p & 1) * JoeyMem.PLAYER_SIZE
@@ -193,8 +380,50 @@ static func after_queue(duel, then: Callable) -> void:
 	duel.set_meta("after_queue", pend)
 
 
+## Leak guard for the deferred-grave list: a callback whose card never lands in the GY must not sit in the
+## list forever. 240 calls is 8 s at the duel's 30 Hz tick, longer than any battle resolution this port
+## produces, so the cap only fires on a state no constructible duel reaches.
+const GRAVE_WAIT_MAX_TICKS := 240
+
+
+## Aplaza `cb` hasta que `cid` este de verdad en el cementerio de `p`. Un tick no basta: el destroy por
+## batalla ocupa varios ticks del motor (field_detach, lp, cmd7a, zone_move) y el hook cae en el primero.
+static func defer_until_grave(duel, p: int, cid: int, cb: Callable) -> void:
+	var pend: Array = duel.get_meta("grave_wait", [])
+	pend.append([p, cid, cb, 0])
+	duel.set_meta("grave_wait", pend)
+
+
+static func run_grave_wait(duel) -> void:
+	if duel == null or not duel.has_meta("grave_wait"):
+		return
+	var pend: Array = duel.get_meta("grave_wait", [])
+	if pend.is_empty():
+		return
+	var keep: Array = []
+	for e in pend:
+		var p: int = int(e[0])
+		var cid: int = int(e[1])
+		var cb: Callable = e[2]
+		var n: int = int(e[3])
+		if find_pile_index_by_id(duel, p, LOC_GRAVE, cid) >= 0:
+			cb.call()
+			continue
+		n += 1
+		if n < GRAVE_WAIT_MAX_TICKS:
+			keep.append([p, cid, cb, n])
+		else:
+			# Ships UNEXERCISED: no constructible duel reaches this branch, so the line is observability for a
+			# state nothing can build, not a behaviour change. The callback is dropped exactly as before.
+			print("  !! GRAVE WAIT DROPPED card=%d p=%d ticks=%d cap=%d: the card never reached the GY, so the deferred callback is dropped" % [cid, p, n, GRAVE_WAIT_MAX_TICKS])
+	duel.set_meta("grave_wait", keep)
+
+
 ## Ejecuta lo aplazado por after_queue si la cola de comandos de Joey ya esta vacia.
 static func run_after_queue(duel) -> void:
+	if duel != null and not is_joey(duel):
+		_run_core_after_queue(duel)
+		return
 	if duel == null or not is_joey(duel) or not duel.has_meta("after_queue"):
 		return
 	var pend: Array = duel.get_meta("after_queue", [])
@@ -203,6 +432,144 @@ static func run_after_queue(duel) -> void:
 	if duel.m.u16(JoeyMem.QUEUE_COUNT) != 0 or (duel.m.u32(JoeyMem.CMD_STATE) & 0x4000) != 0:
 		return
 	duel.set_meta("after_queue", [])
+	for cb in pend:
+		(cb as Callable).call()
+
+
+## Core: a Tribute (f54ea40 -> command 0x95) only queues the removal. The monster stays in its zone until the engine pops
+## that command, so a Special Summon made in the same resolution sees the zone as occupied. True while the queue is
+## working or a monster of p is marked as being tributed and is still on the field.
+static func core_queue_busy(duel) -> bool:
+	return duel.m.u16(DuelMem.QUEUE_COUNT) != 0 or duel.m.u8(0xa13412) != 0
+
+
+static func joey_queue_busy(duel) -> bool:
+	return duel.m.u16(JoeyMem.QUEUE_COUNT) != 0 or (duel.m.u32(JoeyMem.CMD_STATE) & 0x4000) != 0
+
+
+## Give each Core battle snapshot its own destruction record before either the hook or destination runs.
+## The hook sees this record, and the actual local FIFO command carries it without changing command bytes.
+## This is process-local bookkeeping: no replay or network command field is changed.
+static func reset_core_battle_destruction(duel) -> void:
+	state(duel).erase("core_battle_snapshots")
+
+
+static func register_core_battle_destruction(duel, snapshot: int, p: int, z: int, cid: int) -> void:
+	if cid <= 0 or int(duel.game_mode) != DuelBase.GAME_NORMAL or duel.commands_from_outside():
+		return
+	var st := state(duel)
+	var event_id := int(st.get("core_battle_event_id", 0)) + 1
+	st["core_battle_event_id"] = event_id
+	var rec := {"id": event_id, "p": p, "z": z, "cid": cid, "gy_slot": -1}
+	var snapshots: Dictionary = st.get_or_add("core_battle_snapshots", {})
+	snapshots[snapshot] = rec
+
+
+static func core_battle_destruction_at(duel, snapshot: int) -> Dictionary:
+	return state(duel).get("core_battle_snapshots", {}).get(snapshot, {})
+
+
+static func bind_core_battle_grave(duel, snapshot: int, p: int, z: int, ordinal: int) -> void:
+	var st := state(duel)
+	var rec := core_battle_destruction_at(duel, snapshot)
+	if rec.is_empty() or int(rec.p) != p or int(rec.z) != z:
+		return
+	var scheduled: Dictionary = st.get_or_add("core_battle_grave_cmds", {})
+	scheduled[ordinal] = rec
+
+
+static func take_core_battle_grave(duel, ordinal: int) -> Dictionary:
+	var scheduled: Dictionary = state(duel).get("core_battle_grave_cmds", {})
+	var rec: Dictionary = scheduled.get(ordinal, {})
+	scheduled.erase(ordinal)
+	return rec
+
+
+## Commits a record for a card that has just LANDED in a Graveyard slot. `route` names how it got there ("battle",
+## "destroy", "gy_write", ...) so a consumer can tell a destroyed card from a sent or milled one; the record keeps it.
+static func commit_core_grave(duel, rec: Dictionary, owner: int, slot: int, route := "") -> void:
+	if raw_id(duel, pile_idx(duel, owner, LOC_GRAVE, slot)) != int(rec.cid):
+		return
+	rec["gy_owner"] = owner
+	rec["gy_slot"] = slot
+	if not rec.has("route"):
+		rec["route"] = route
+	if not rec.has("on_gy"):
+		return
+	var st := state(duel)
+	var tracked: Dictionary = st.get_or_add("core_battle_grave_entries", {})
+	tracked[rec.id] = rec
+	var ready: Array = st.get_or_add("core_battle_grave_ready", [])
+	ready.append(rec)
+
+
+## The old name, kept as a thin wrapper so a caller written against the battle-only version keeps working.
+static func commit_core_battle_grave(duel, rec: Dictionary, owner: int, slot: int) -> void:
+	commit_core_grave(duel, rec, owner, slot, "battle")
+
+
+static func run_core_grave_callbacks(duel) -> void:
+	if is_joey(duel):
+		return
+	var st := state(duel)
+	var ready: Array = st.get("core_battle_grave_ready", [])
+	if ready.is_empty() or core_queue_busy(duel):
+		return
+	st.erase("core_battle_grave_ready")
+	for rec: Dictionary in ready:
+		var cb: Callable = rec.on_gy
+		rec.erase("on_gy")
+		cb.call(rec)
+
+
+## The old name, kept as a thin wrapper (see commit_core_battle_grave).
+static func run_core_battle_grave_callbacks(duel) -> void:
+	run_core_grave_callbacks(duel)
+
+
+## Ask now when the queue is free: a sent-to-the-GY trigger is defined by the event, so the player is asked when the
+## card lands. While a command batch is draining, the record waits for the next drain point instead of re-entering it.
+static func flush_core_grave_callbacks(duel) -> void:
+	if core_queue_busy(duel):
+		return
+	run_core_grave_callbacks(duel)
+
+
+static func release_core_battle_grave(duel, rec: Dictionary) -> void:
+	var tracked: Dictionary = state(duel).get("core_battle_grave_entries", {})
+	tracked.erase(rec.id)
+
+
+## Every Core GY compaction or reorder passes through one of these callers. A removed entry cannot be replaced by
+## an equal entry at the same slot. A reorder moves the tracked entry itself or shifts the intervening slots.
+static func shift_core_battle_grave(duel, p: int, from_slot: int, to_slot := -1) -> void:
+	var tracked: Dictionary = state(duel).get("core_battle_grave_entries", {})
+	for rec: Dictionary in tracked.values():
+		if int(rec.gy_owner) != (p & 1):
+			continue
+		var slot := int(rec.gy_slot)
+		if slot == from_slot:
+			rec.gy_slot = to_slot
+		elif slot > from_slot and (to_slot < 0 or slot <= to_slot):
+			rec.gy_slot = slot - 1
+
+
+static func core_tribute_pending(duel, p: int) -> bool:
+	if is_joey(duel):
+		return false
+	for z in 5:
+		if zone_idx(duel, p, z) != 0 and (duel.m.u16(DuelMem.zone(p & 1, z) + 0x90) & 4) != 0:
+			return true
+	return false
+
+
+static func _run_core_after_queue(duel) -> void:
+	if not duel.has_meta("after_queue_core"):
+		return
+	var pend: Array = duel.get_meta("after_queue_core", [])
+	if pend.is_empty() or core_queue_busy(duel):
+		return
+	duel.set_meta("after_queue_core", [])
 	for cb in pend:
 		(cb as Callable).call()
 
@@ -230,6 +597,34 @@ static func set_lp(duel, p: int, value: int) -> void:
 	_net_send_lp(duel, p)
 
 
+## The effect-damage window. Custom effect damage (a custom Spell's resolve, a custom burn) never passes through the
+## engine's chain, so a trap whose gate is `effect_damage_incoming` was never offered: 2798 Trap of Board Eraser and
+## 2875 Barrel Behind the Door both resolved AFTER the damage they exist to stop and stayed armed for the next
+## unrelated damage. The window opens here, at the one place every custom effect damage goes through, and before the
+## flags below are read - so the trap sets its flag while the damage is still pending, and the flag is spent on the
+## damage it was activated for. One trap answers one damage; a resolved trap goes to the GY here because this path
+## has no engine chain entry to send it.
+static func _open_effect_damage_window(duel, p: int, amount: int) -> void:
+	var st = state(duel)
+	if bool(st.get("in_damage_window", false)):
+		return
+	st["in_damage_window"] = true
+	var ctx: Dictionary = {"event": "effect_damage_incoming", "recv_p": p, "dmg": amount, "is_trap": true}
+	for z in range(5, 10):
+		var idx: int = zone_idx(duel, p, z)
+		if idx == 0 or is_face_up(duel, p, z):
+			continue
+		var cid: int = raw_id(duel, idx)
+		if cid == 0 or not CustomCardEffects.handles(cid):
+			continue
+		if not CustomCardEffects.can_activate(duel, p, cid, LOC_FIELD_ST, z, ctx):
+			continue
+		CustomCardEffects.resolve_chain_link(duel, p, cid, LOC_FIELD_ST, z, ctx)
+		send_zone_to_gy(duel, p, z)
+		break
+	st["in_damage_window"] = false
+
+
 static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 	p &= 1
 	if amount <= 0:
@@ -237,6 +632,11 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 	var pf = pflags(duel, p)
 	if not is_battle and int(pf.get("no_effect_damage_turn", 0)) == turn_number(duel):
 		return 0
+	# The window opens BEFORE the flags are read: a trap activated for this damage sets its flag here, and the flag
+	# checks below spend it on this damage rather than on the next one.
+	if not is_battle:
+		_open_effect_damage_window(duel, p, amount)
+		pf = pflags(duel, p)
 	# Trap of Board Eraser (2798): niega el proximo dano de efecto que iba a recibir el jugador.
 	if not is_battle and bool(pf.get("negate_next_effect_damage", false)):
 		set_pflag_net(duel, p, "negate_next_effect_damage", false)
@@ -263,6 +663,7 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 		duel.f54ef90(p, mini(amount, 0xffff))
 	_guardian_slime_after_damage(duel, p)
 	_seeker_after_damage(duel, p, amount)
+	CustomCardEffects.on_damage_taken(duel, p, amount, false)
 	return amount
 
 
@@ -285,7 +686,203 @@ static func battle_damage(duel, p: int, amount: int) -> int:
 		duel.f54ef90(p, mini(amount, 0xffff))
 	_guardian_slime_after_damage(duel, p)
 	_seeker_after_damage(duel, p, amount)
+	CustomCardEffects.on_damage_taken(duel, p, amount, true)
 	return amount
+
+
+## --- THE DAMAGE WINDOW: a damage step that stops, asks, and resumes ---------------------------------
+## damage()/battle_damage() compute and commit in one pass, so a question raised AT the damage step - 2660's
+## "during damage calculation (Quick Effect): you can make this card gain ATK equal to your current LP" - could
+## only be asked after the amount was committed, and apply-then-revert is ruled out because it rewrites a state
+## the game has already moved past. The window splits the step in three, and each part has exactly one owner:
+##   ASK    the card's damage-calculation hook calls damage_window_ask() instead of applying its "you can"
+##   HOLD   the port stops the step before any amount is committed (duel_port_m.gd f5736f0 state 1,
+##          joey_port_t.gd f5b8210's caller) and re-enters it every tick while damage_window_hold() is true
+##   RESUME the answer runs the card's callback; the step then re-runs its OWN calculation with the answer
+##          already applied, so the amount committed is the one the answer produces - not the amount computed
+##          before the answer, which is what makes this a suspension rather than a revert
+## Keys live on state["damage_window"]: asked (this battle has asked), open (unanswered, step is holding),
+## closed (answer in, or nobody could be asked), ticks (frames spent holding).
+const DAMAGE_WINDOW_MAX_TICKS := 600
+
+
+static func damage_window(duel) -> Dictionary:
+	return state(duel).get_or_add("damage_window", {})
+
+
+## One window per battle: called by the port at the attack declaration, before the damage-calculation pass.
+static func damage_window_begin(duel) -> void:
+	var w: Dictionary = damage_window(duel)
+	w.clear()
+	w["asked"] = false
+	w["open"] = false
+	w["closed"] = false
+	w["ticks"] = 0
+
+
+## Ask inside the damage-calculation pass. True when the question was opened or queued: the caller must NOT run
+## its default, the answer callback will. False when this battle already asked, the answer is already in, or
+## nobody can be asked here (CPU seat, headless, online-none) - the caller then applies its default exactly as
+## it did before this window existed, so no path outside a real local question changes.
+static func damage_window_ask(duel, p: int, text: String, on_yes: Callable, on_no := Callable()) -> bool:
+	var w: Dictionary = damage_window(duel)
+	if bool(w.get("asked", false)) or bool(w.get("closed", false)):
+		return false
+	w["asked"] = true
+	var yes := func() -> void:
+		w["open"] = false
+		w["closed"] = true
+		if on_yes.is_valid():
+			on_yes.call()
+	var no := func() -> void:
+		w["open"] = false
+		w["closed"] = true
+		if on_no.is_valid():
+			on_no.call()
+	if not ask_optional(duel, p, text, yes, no):
+		# Nobody can be asked here (CPU seat, headless, replay): the window did not ask, so the caller's
+		# default still owns this battle and `asked` goes back to false.
+		w["asked"] = false
+		return false
+	w["open"] = true
+	return true
+
+
+## True when the caller should apply its own default, i.e. this battle has not asked and will not ask. False
+## when the question is open (the answer will run the caller's callback) and false when the answer is already
+## in (it already ran it). Without this split a resume pass re-applied the default the player had just declined.
+static func damage_window_default(duel) -> bool:
+	return not bool(damage_window(duel).get("asked", false))
+
+
+## --- THE ATTACK DECLARATION INTERCEPTION ------------------------------------------------------------
+## on_attack_declare is a PREDICATE: it can refuse an attack and it cannot ask, because the port advanced the
+## declaration and resolved the battle in the same tick. Two shapes of card need a decision instead of a
+## predicate, and they are the same decision seen from two sides:
+##   REWRITE  2713 Patrician of Darkness: "You choose the attack targets for your opponent's attacks."
+##   RESTRICT 2554 Egyptian God Slime: "your opponent's monsters cannot target for attacks ... any monsters you
+##            control except Egyptian God Slime" - the declared target is illegal and the defending side either
+##            names a legal one or refuses the attack.
+## So the defending side's controller is offered the legal defender zones: picking one rewrites the target, and
+## closing the window without picking is the refusal. The port HOLDS the declaration while the decision is out
+## (duel_port_m.gd f5736f0 state 0, joey_port_t.gd f5a1f30 step 0) and, on the tick the answer lands, writes the
+## chosen zone into the battle register and advances IN THE SAME PASS - which is the part the old redirect got
+## wrong: it wrote the register from inside the hook and the engine wrote its own dz back on the next pass, so
+## the attack never advanced at all (measured, todo-01M9D6TTQ3MA7BGDWW7FRWP821).
+## Keys on state["attack_decision"]: key, asked, open, closed, ticks, target (-1 refuse, 0..4 a zone).
+const ATTACK_DECISION_MAX_TICKS := 600
+
+
+static func attack_decision(duel) -> Dictionary:
+	return state(duel).get_or_add("attack_decision", {})
+
+
+## One decision per declaration: called by the port at the top of the declaration step, which is re-entered
+## every tick while the declaration holds. `key` is the declaration itself (attacker, source, defender, target),
+## so a held declaration keeps the window it opened and a NEW declaration gets a fresh one.
+static func attack_decision_begin(duel, key: String = "") -> void:
+	var w: Dictionary = attack_decision(duel)
+	if key != "" and str(w.get("key", "")) == key:
+		return
+	w.clear()
+	w["key"] = key
+	w["asked"] = false
+	w["open"] = false
+	w["closed"] = false
+	w["ticks"] = 0
+
+
+## True when the caller should apply its own default (nobody was asked and nobody will be). False while the
+## question is open and false once the answer is in - a held declaration re-runs the hook every tick, and
+## without this a card's fallback would fire on top of the answer the player just gave.
+static func attack_decision_default(duel) -> bool:
+	return not bool(attack_decision(duel).get("asked", false))
+
+
+## Ask the defending side's controller which monster it is attacked. `zones` are the legal defender zones.
+## True when the question was opened or queued (the caller must not apply its default); false when this
+## declaration already asked, the answer is in, or nobody can be asked here.
+static func attack_decision_ask(duel, def_p: int, atk_p: int, atk_z: int, def_z: int, zones: Array, text: String) -> bool:
+	var w: Dictionary = attack_decision(duel)
+	if bool(w.get("asked", false)) or bool(w.get("closed", false)):
+		return false
+	var labels: Array = []
+	var tokens: Array = []
+	for z in zones:
+		var zz: int = int(z)
+		if zz < 0 or zz >= 5 or zone_idx(duel, def_p, zz) == 0:
+			continue
+		labels.append(display_name(duel, zone_id(duel, def_p, zz)))
+		tokens.append(zz)
+	if labels.is_empty():
+		return false
+	w["asked"] = true
+	var on_pick := func(z: int) -> void:
+		w["open"] = false
+		w["closed"] = true
+		w["target"] = int(z)
+	var on_none := func() -> void:
+		# Closing the window without a row IS the refusal: the attack does not resolve.
+		w["open"] = false
+		w["closed"] = true
+		w["target"] = -1
+	if not ask_pick(duel, def_p, text, labels, tokens, on_pick, 0, true):
+		w["asked"] = false
+		return false
+	w["open"] = true
+	return true
+
+
+## The hold the port reads, once per tick. True while the declaration waits for the decision.
+static func attack_decision_hold(duel) -> bool:
+	var w: Dictionary = attack_decision(duel)
+	if not bool(w.get("open", false)):
+		return false
+	w["ticks"] = int(w.get("ticks", 0)) + 1
+	if int(w["ticks"]) > ATTACK_DECISION_MAX_TICKS:
+		w["open"] = false
+		w["closed"] = true
+		w["target"] = -2
+		print("  ATTACK DECISION timed out after %d frames: the declaration goes ahead unchanged" % int(w["ticks"]))
+		return false
+	return true
+
+
+## The decision, once. -2 = nothing taken (go ahead as declared), -1 = refuse, 0..4 = the chosen zone.
+static func attack_decision_take(duel) -> int:
+	var w: Dictionary = attack_decision(duel)
+	if not bool(w.get("closed", false)):
+		return -2
+	var t: int = int(w.get("target", -2))
+	w.erase("target")
+	return t
+
+
+## The legal defender zones for a declaration: the ones can_attack_target accepts. Used by the declaration
+## interception so a restricted target is not offered to the player as a legal answer.
+static func legal_attack_targets(duel, atk_p: int, atk_z: int, def_p: int) -> Array:
+	var out: Array = []
+	for z in 5:
+		if zone_idx(duel, def_p, z) == 0:
+			continue
+		if CustomCardEffects.can_attack_target(duel, atk_p, atk_z, def_p, z):
+			out.append(z)
+	return out
+
+
+## The hold the port reads, once per tick. True while the window waits for its answer. A question nobody
+## answers must not freeze the battle, so the window closes with the default after DAMAGE_WINDOW_MAX_TICKS.
+static func damage_window_hold(duel) -> bool:
+	var w: Dictionary = damage_window(duel)
+	if not bool(w.get("open", false)):
+		return false
+	w["ticks"] = int(w.get("ticks", 0)) + 1
+	if int(w["ticks"]) > DAMAGE_WINDOW_MAX_TICKS:
+		w["open"] = false
+		w["closed"] = true
+		print("  DAMAGE WINDOW timed out after %d frames: the step resumes with the default" % int(w["ticks"]))
+		return false
+	return true
 
 
 ## Guardian Slime (2588): al recibir dano de batalla o de efecto puede Invocarse a si mismo
@@ -325,12 +922,34 @@ static func _seeker_after_damage(duel, p: int, amount: int) -> void:
 	optional_effect(duel, p, 2612, body)
 
 
+## True when p controls a face-up monster whose EFFECT id is `cid` - the zone's own id resolved through the copy
+## binding, so a 3243 Dark Panther or 3502 Hermos holding a copy of `cid` answers yes. The binding is a property of
+## the CARD, not of the call site, so every reader that asks "is card X on that side" asks it through here
+## (2026-12-11: the attack-target arms were re-cut one by one and this is the shape they all took).
+static func has_effect_id(duel, p: int, cid: int) -> bool:
+	return effect_id_zone(duel, p, cid) >= 0
+
+
+## The zone index of the first face-up monster p controls whose EFFECT id is `cid`, or -1. See has_effect_id.
+static func effect_id_zone(duel, p: int, cid: int) -> int:
+	p &= 1
+	for z in 5:
+		if zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) \
+				and CustomLegendary.copied_effect_cid(duel, p, zone_id(duel, p, z), LOC_FIELD_MONSTER, z) == cid:
+			return z
+	return -1
+
+
 ## Egyptian God Slime (2554): zona del God Slime boca arriba que controla `p`, o -1.
 static func _god_slime_zone(duel, p: int) -> int:
 	p &= 1
 	for z in 5:
 		var idx = zone_idx(duel, p, z)
-		if idx != 0 and raw_id(duel, idx) == 2554 and is_face_up(duel, p, z):
+		# The clause is the card's, so it is the COPIED card's when the zone holds a copy binding: a 3243/3502
+		# copying 2554 IS the clause's subject. Measured before this line (E2554-1, H3502-1): the neighbour was
+		# attacked while a live copy of 2554 stood on the field.
+		if idx != 0 and is_face_up(duel, p, z) \
+				and CustomLegendary.copied_effect_cid(duel, p, zone_id(duel, p, z), LOC_FIELD_MONSTER, z) == 2554:
 			return z
 	return -1
 
@@ -338,7 +957,7 @@ static func _god_slime_zone(duel, p: int) -> int:
 ## Wedju Temple (2680) boca arriba en la Zona de Magias/Trampas de `p`.
 static func _has_wedju_temple(duel, p: int) -> bool:
 	p &= 1
-	for z in range(5, 10):
+	for z in range(5, 11): # Wedju Temple is a Field Spell: its zone is 10
 		var idx = zone_idx(duel, p, z)
 		if idx != 0 and raw_id(duel, idx) == 2680 and is_face_up(duel, p, z):
 			return true
@@ -401,6 +1020,52 @@ static func zflags(duel, p: int, z: int) -> Dictionary:
 		st["zone_flags"][k] = {}
 	return st["zone_flags"][k]
 
+## "but banish it when it leaves the field": true when the copy in zone (p, z) must go to the banish pile instead of
+## the Graveyard. Read by the engine's 0x79 handler (duel_port_a.gd f4052b0), which is the one site every destruction
+## route passes through: native effect destruction (f54e250 -> f54de00), custom destroy_zone (-> f54de00) and battle
+## (f54cf50 -> 0x7a -> that handler's resolution). Armed by whichever effect put the copy on the field, on that copy's
+## own zone, so a flag can never outlive the copy: move_zone_state carries zone flags with the card, and the zone key
+## is cleared when the zone empties.
+## Armed per (player, card id) by whichever effect put that copy on the field, consumed by that copy's removal. A zone
+## flag cannot carry this: the engine ISSUES its removal message (0x79) and the caller clears the zone state
+## (clear_zone_state at custom_duel_ops.gd:2657 and duel_port_e.gd:144) before the queue drains, so by the time the
+## 0x79 handler runs the zone's flags are already gone - measured on 3709, where the handler saw
+## {"spell_immune": false} for a zone that carried banish_on_leave two frames earlier.
+static func arm_banish_on_leave(duel, p: int, cid: int) -> void:
+	var st = state(duel)
+	var tbl: Dictionary = st.get("bol_armed", {})
+	var k := "%d:%d" % [p & 1, cid]
+	tbl[k] = int(tbl.get(k, 0)) + 1
+	st["bol_armed"] = tbl
+
+
+## Same question asked of a raw entry address, for the write itself (duel_prims.gd f544300). Battle reaches the pile
+## through f4054b0 and never through f4052b0, so the diversion cannot live only in the 0x79 handler.
+static func banishes_on_leave_entry(duel, entry_addr: int) -> bool:
+	var entry: int = duel.m.u32(entry_addr)
+	if (entry & 0xfff) == 0:
+		return false
+	return _consume_bol(duel, (entry >> 12) & 1, raw_id(duel, entry & 0xfff))
+
+
+static func _consume_bol(duel, p: int, cid: int) -> bool:
+	var st = state(duel)
+	var tbl: Dictionary = st.get("bol_armed", {})
+	var k := "%d:%d" % [p & 1, cid]
+	var n := int(tbl.get(k, 0))
+	if n <= 0:
+		return false
+	tbl[k] = n - 1
+	st["bol_armed"] = tbl
+	return true
+
+
+static func banishes_on_leave(duel, p: int, z: int) -> bool:
+	var idx = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	return _consume_bol(duel, p, raw_id(duel, idx))
+
 
 ## El estado personalizado de un monstruo (ATK/DEF, banderas, contadores, trampa-monstruo) se guarda por "p:z".
 ## Si el motor lo cambia de zona (control), el estado viaja con el: se mueve la clave y el destino queda sin estado previo.
@@ -410,7 +1075,7 @@ static func move_zone_state(duel, fp: int, fz: int, tp: int, tz: int) -> void:
 	var kd: String = "%d:%d" % [tp & 1, tz]
 	if ks == kd:
 		return
-	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters"]:
+	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters", "crystal_spells"]:
 		var d: Dictionary = st.get(tbl, {})
 		d.erase(kd)
 		if d.has(ks):
@@ -438,7 +1103,7 @@ static func move_zone_state(duel, fp: int, fz: int, tp: int, tz: int) -> void:
 static func sweep_empty_zone_state(duel) -> void:
 	var st = state(duel)
 	var keys := {}
-	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters"]:
+	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters", "crystal_spells"]:
 		var d: Dictionary = st.get(tbl, {})
 		for k in d.keys():
 			keys[str(k)] = true
@@ -455,7 +1120,27 @@ static func sweep_empty_zone_state(duel) -> void:
 		var pp: int = int(parts[0]) & 1
 		var zz: int = int(parts[1])
 		if zz >= 0 and zz < 11 and zone_idx(duel, pp, zz) == 0:
+			# a Token whose summon command is still queued owns the zone (reserve_free_monster_zone): keep the stats and flags
+			# spawn_token / the Token's card just set (Ojama Trio, Multiplication of Ants), or the Token would lose them
+			var tk_wait: Dictionary = duel.get_meta("pending_token_zones", {})
+			if zz < 5 and tk_wait.has(pp * 5 + zz) and Time.get_ticks_msec() - int(tk_wait[pp * 5 + zz]) <= 1500:
+				continue
 			clear_zone_state(duel, pp, zz)
+
+
+## Snatch Steal (1068) is resolved by the engine (equip tag + native control), so no custom effect ever created its equip link and the
+## custom equip layer (equip_links, op 9 to the peer, the leave-field branch) never knew the equip existed. Called from the engine's
+## equip routine f54e730 once it has issued the equip command; records the same link the custom equips record.
+static func note_native_control_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> void:
+	if is_joey(duel) or eq_z < 5 or tgt_z < 0 or tgt_z > 4:
+		return
+	if zone_id(duel, eq_p & 1, eq_z) != 1068:
+		return
+	var key := "%d:%d" % [eq_p & 1, eq_z]
+	var old: Dictionary = state(duel)["equip_links"].get(key, {})
+	if int(old.get("target_p", -1)) == (tgt_p & 1) and int(old.get("target_z", -1)) == tgt_z and int(old.get("card_id", 0)) == 1068:
+		return
+	link_equip(duel, eq_p, eq_z, tgt_p, tgt_z, true)
 
 
 static func clear_zone_state(duel, p: int, z: int) -> void:
@@ -469,6 +1154,12 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 	st["set_def"].erase(k)
 	st["zone_flags"].erase(k)
 	st["trap_monsters"].erase(k)
+	st["crystal_spells"].erase(k)
+	# The fusion record of the copy that just left: same key space as fusion_key, so a different card arriving in
+	# this zone can never read the previous occupant's materials.
+	for fk in ["fused_ids", "fused_count", "fused_normal", "knight_bonus", "fused_light"]:
+		if st.has(fk) and st[fk] is Dictionary:
+			(st[fk] as Dictionary).erase(k)
 	for ck in st["counters"].keys():
 		if str(ck).begins_with(k + ":"):
 			st["counters"].erase(ck)
@@ -477,6 +1168,13 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 		if (int(link.get("target_p", -1)) == (p & 1) and int(link.get("target_z", -1)) == z) or ek == k:
 			if ek == k:
 				_clear_equip_flags(duel, int(link.get("card_id", 0)), int(link.get("target_p", -1)), int(link.get("target_z", -1)))
+			# Morale Boost (3076): al salir del campo una Magia de Equipo, su controlador recibe 1000.
+			if ek == k and bool(link.get("equip_spell", false)):
+				var eq_parts: PackedStringArray = str(ek).split(":")
+				if eq_parts.size() >= 1:
+					var eq_owner := int(eq_parts[0]) & 1
+					for _mb in morale_boost_count(duel):
+						damage(duel, eq_owner, 1000)
 			# Battle-Scarred (3077): la Trampa y el monstruo que eligio se destruyen mutuamente.
 			if int(link.get("card_id", 0)) == 3077:
 				var bs_parts: PackedStringArray = str(ek).split(":")
@@ -491,6 +1189,15 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 				elif bs_eq_z >= 0 and zone_idx(duel, bs_eq_p, bs_eq_z) != 0:
 					destroy_zone(duel, bs_eq_p, bs_eq_z)
 				continue
+			# Falling Down (3017): "Take control of it" is tied to the Equip. When this card leaves the field the monster goes back to the
+			# opponent it was taken from (the link target is the stolen monster, now on the equip controller's side).
+			if ek == k and int(link.get("card_id", 0)) == 3017:
+				var fd_tp: int = int(link.get("target_p", -1))
+				var fd_tz: int = int(link.get("target_z", -1))
+				st["equip_links"].erase(ek)
+				if fd_tp >= 0 and fd_tz >= 0 and fd_tz < 5 and zone_idx(duel, fd_tp, fd_tz) != 0:
+					change_control(duel, fd_tp, fd_tz, 1 - fd_tp, false)
+				continue
 			# Big Bang Shot (2950): when this card leaves the field, banish the equipped monster.
 			if ek == k and int(link.get("card_id", 0)) == 2950:
 				var bb_tp: int = int(link.get("target_p", -1))
@@ -499,13 +1206,6 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 				if bb_tp >= 0 and bb_tz >= 0 and bb_tz < 5 and zone_idx(duel, bb_tp, bb_tz) != 0:
 					banish_zone(duel, bb_tp, bb_tz)
 				continue
-			# Morale Boost (3076): al salir del campo una Magia de Equipo, su controlador recibe 1000.
-			if ek == k and bool(link.get("equip_spell", false)):
-				var eq_parts: PackedStringArray = str(ek).split(":")
-				if eq_parts.size() >= 1:
-					var eq_owner := int(eq_parts[0]) & 1
-					if has_faceup_id(duel, eq_owner, 3076):
-						damage(duel, eq_owner, 1000)
 			st["equip_links"].erase(ek)
 
 
@@ -574,9 +1274,162 @@ static func trap_monster_at(duel, idx: int) -> Dictionary:
 	return {}
 
 
+## Dark Sanctuary (3610, c04341489) + Destiny Board (1528) + Spirit Message "I","N","A","L" (1541-1544).
+const DSANCT_ID := 3610
+const DESTINY_BOARD_ID := 1528
+const SPIRIT_MESSAGE_FIRST := 1541
+
+
+## Player p controls a face-up Dark Sanctuary.
+static func sanct_active(duel, p: int) -> bool:
+	return has_faceup_id(duel, p & 1, DSANCT_ID)
+
+
+## The card in (p, z) is a Spirit Message that Dark Sanctuary Special Summoned as a Normal Monster
+## (a Spell kept in the Monster Zone through the trap_monsters state, "sanct" mark).
+static func is_spirit_monster(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var tm: Variant = state(duel).get("trap_monsters", {}).get("%d:%d" % [p & 1, z], null)
+	return tm is Dictionary and bool((tm as Dictionary).get("sanct", false)) and zone_idx(duel, p, z) != 0
+
+## The card in (p, z) is a MONSTER placed in a Spell/Trap zone as a Continuous Spell (Crystal Beasts), read from the
+## "crystal_spells" mark and NOT from the card row. is_spell() is a row test (ctype == 0x16), so a monster sitting in
+## an S/T zone answers false there - the right answer for the 45 callers that ask what a card PRINTS from a pile, and
+## the wrong one for a "destroy 1 face-up Spell" clause. This is the mirror of is_spirit_monster above, in the other
+## direction: that one is a Spell living in the Monster Zone (Dark Sanctuary's Spirit Messages), this one is a monster
+## living in the Spell/Trap Zone. Both read a per-zone mark; neither widens is_spell.
+static func is_continuous_spell_in_st(duel, p: int, z: int) -> bool:
+	if z < 5 or z > 9:
+		return false
+	if zone_idx(duel, p & 1, z) == 0:
+		return false
+	var cs: Variant = state(duel).get("crystal_spells", {}).get("%d:%d" % [p & 1, z], null)
+	return cs is Dictionary and bool((cs as Dictionary).get("continuous_spell", false))
+
+
+## THE ONE WRITER of the "crystal_spells" mark. Every route that places a Crystal Beast in a Spell/Trap zone as a
+## Continuous Spell ends here: place_as_continuous_spell below for the monster-zone route, and the pile route (a card
+## placed out of the Graveyard) calls set_st_from_pile and then this, because set_st_from_pile is generic and must not
+## mark every Spell it places. If a new placement route appears, it calls THIS - not a copy of it.
+static func mark_continuous_spell(duel, p: int, z: int, src_z := -1) -> void:
+	p &= 1
+	if z < 5 or z > 9:
+		return
+	var idx: int = zone_idx(duel, p, z)
+	if idx == 0:
+		return
+	state(duel).get_or_add("crystal_spells", {})["%d:%d" % [p, z]] = {
+		"card_id": raw_id(duel, idx), "src_z": src_z, "continuous_spell": true,
+	}
+
+
+
+## Monster Zone holding the Spirit Message card_id as a Dark Sanctuary monster (face-up), or -1. Destiny Board's
+## FINAL check counts these as on the field.
+static func spirit_monster_zone(duel, p: int, card_id: int) -> int:
+	for z in 5:
+		if is_spirit_monster(duel, p, z) and is_face_up(duel, p, z) and zone_id(duel, p, z) == card_id:
+			return z
+	return -1
+
+
+## "Unaffected by card effects, except Destiny Board": true while a card effect other than Destiny Board
+## resolves (custom resolution: effect_source_p is set) against that Spirit Message monster.
+static func sanct_card_immune(duel, p: int, z: int) -> bool:
+	if not is_spirit_monster(duel, p, z):
+		return false
+	# The immunity is Dark Sanctuary's own continuous effect, not a property the sanct mark confers. The mark says
+	# this letter was Special Summoned as a monster, and it stays on the zone after Sanctuary leaves, so without this
+	# test the immunity follows the mark instead of the card and outlives the card that grants it.
+	# MEASURED 2026-12-07: the sanct-marked 1541 survives a custom Spell destroy with no Sanctuary on the field
+	# before this line and is destroyed after it (sanct_neg.json, SANCT-PROOF cell).
+	if not sanct_active(duel, p):
+		return false
+	var st: Dictionary = state(duel)
+	if int(st.get("effect_source_p", -1)) < 0:
+		return false
+	var rc: Variant = st.get("resolving_card", {})
+	return not (rc is Dictionary and int((rc as Dictionary).get("cid", 0)) == DESTINY_BOARD_ID)
+
+
+## Destiny Board is about to place a Spirit Message (stage 0..3 = I, N, A, L): if the placer controls a face-up
+## Dark Sanctuary and a Monster Zone and a Spell/Trap Zone are free (the card takes the S/T slot for the instant
+## it is placed, as the original does), Special Summon it as a Normal Monster instead. Returns true when the
+## replacement took over (the caller must then not place the card itself).
+static func sanct_replace_placement(duel, p: int, stage: int, z: int, free: int, redo: Callable, on_take := Callable()) -> bool:
+	p &= 1
+	if not sanct_active(duel, p) or free_monster_zone(duel, p) < 0 or free_st_zone(duel, p) < 0:
+		return false
+	var cid: int = SPIRIT_MESSAGE_FIRST + stage
+	var loc: int = LOC_DECK
+	var i: int = find_pile_index_by_id(duel, p, LOC_DECK, cid)
+	if i < 0:
+		loc = LOC_HAND
+		i = find_pile_index_by_id(duel, p, LOC_HAND, cid)
+	if i < 0:
+		return false
+	var flag: int = 0x8000 if p != 0 else 0
+	var run := func() -> void:
+		var mz: int = sanct_summon_from_pile(duel, p, loc, i)
+		if mz < 0:
+			return
+		_engine_cmd(duel, flag | 0x8b, z, 1, 0)
+		_engine_cmd(duel, flag | 0xe5, stage + 1, free, 0)
+		if on_take.is_valid():
+			on_take.call()
+	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, lang_text("الملاذ المظلم: استدعاء رسالة الروح كوحش عادي بدلاً من وضعها؟", "Santuario Oscuro: ¿Invocar el Mensaje Espiritual como monstruo normal en vez de colocarlo?", "Dark Sanctuary: Special Summon the Spirit Message as a Normal Monster instead of placing it?"), run, redo)):
+		run.call()
+	return true
+
+
+## One engine command (Core issue / Joey FUN_005b9170).
+static func _engine_cmd(duel, op: int, a: int, b: int, c: int) -> void:
+	if is_joey(duel):
+		duel.f5b9170(op, a, b, c)
+	else:
+		duel.issue(op, a, b, c)
+
+
+## Moves a Spirit Message from the pile to a Monster Zone as Fiend/DARK/Level 1/ATK 0/DEF 0 and marks it.
+static func sanct_summon_from_pile(duel, p: int, loc: int, i: int) -> int:
+	p &= 1
+	var tz: int = set_st_from_pile(duel, p, loc, i, p, true)
+	if tz < 0:
+		return -1
+	var mz: int = activate_trap_as_monster(duel, p, tz, 0, 0, 3, 2, 1, false)
+	if mz >= 0:
+		state(duel)["trap_monsters"]["%d:%d" % [p, mz]]["sanct"] = true
+	return mz
+
+
 static func is_monster(duel, idx: int) -> bool:
 	var t = ctype(duel, idx)
 	return idx > 0 and (t > 0 and t < 0x15 or t == 0x18 or not trap_monster_at(duel, idx).is_empty())
+
+
+## "1 "Change" Quick-Play Spell Card": both halves read from the card row, the same source _is_normal_spell_row uses -
+## the printed ENGLISH name for "Change", and CardDB.card_subcategory for "quickplay". A name test alone would take
+## Change of Heart (Normal Spell) and 3173 Change of Hero - Reflector Ray (a Trap), so the subtype test is the half that
+## makes this the printed category and not a guess from a word. A missing row answers false: an unreadable card is
+## never offered. LIFTED out of custom_effects_monsters_1 so Masked HERO Anki 3248 and Elemental HERO Shadow Mist 3187
+## read ONE predicate: two copies that must agree is the shape that drifts.
+static func is_change_quickplay_idx(duel, idx: int) -> bool:
+	if not is_spell(duel, idx):
+		return false
+	if not name_matches(duel, idx, "change"):
+		return false
+	if Engine.get_main_loop() != null:
+		var root = Engine.get_main_loop().get("root") as Node
+		var db = root.get_node_or_null("CardDB") if root != null else null
+		if db != null and db.has_method("by_id") and db.has_method("card_subcategory"):
+			var row: Dictionary = db.by_id(raw_id(duel, idx))
+			if row.is_empty():
+				return false
+			if str(row.get("category", "")) != "spell":
+				return false
+			return str(db.call("card_subcategory", row)) == "quickplay"
+	return false
 
 
 static func is_spell(duel, idx: int) -> bool:
@@ -614,14 +1467,23 @@ static func is_normal_monster(duel, idx: int) -> bool:
 	return ((prop_of(duel, idx) >> 18) & 3) == 0
 
 
+## RACE NUMBERING IS THIS TREE'S, NOT THE PRINTED GAME'S. Races are INDICES 1..20, listed at :4976
+## (1 Dragon, 2 Zombie, 3 Fiend, 4 Pyro, ...), and NOT the printed game's bitmask (where 2 would be
+## Spellcaster and 16 Zombie). Anyone who knows the card game will assume the bitmask and gate a card
+## on the wrong race; measured 2026-12-07: card 2000 -> 1, 2907 -> 11, 73 -> 6, and 2941 (Zombie Tiger)
+## is the race 2 that Tutan Mask 2799 asks for.
 static func monster_race(duel, idx: int) -> int:
 	if idx == 0:
 		return 0
 	# D. Tribe (2796): todos los monstruos del campo son Dragon ese turno.
 	var tn := turn_number(duel)
-	if int(pflags(duel, 0).get("all_monsters_dragon_turn", -1)) == tn \
-			or int(pflags(duel, 1).get("all_monsters_dragon_turn", -1)) == tn:
-		return 1
+	# Printed text: "All monsters on YOUR side of the field are treated as Dragon-Types until the End Phase": only the activator's own
+	# monster zones, so the card index must sit in one of the flag owner's monster zones (not the opponent's, not the GY/hand/Deck).
+	for dt_p in 2:
+		if int(pflags(duel, dt_p).get("all_monsters_dragon_turn", -1)) == tn:
+			for dt_z in 5:
+				if zone_idx(duel, dt_p, dt_z) == idx:
+					return 1
 	var tm_r: Dictionary = trap_monster_at(duel, idx)
 	if not tm_r.is_empty():
 		return int(tm_r.get("type", ctype(duel, idx)))
@@ -638,6 +1500,14 @@ static func monster_attr(duel, idx: int) -> int:
 	if is_monster(duel, idx):
 		return (prop_of(duel, idx) >> 29) & 7
 	return 0
+
+
+## Whether the monster at p/z is an Xyz Monster. There is no Xyz Summon and no Xyz location anywhere in this tree,
+## so nothing on the field is one today and this answers false for every card. It exists because a card text can name
+## the exception ("except with Xyz Monsters") and the restriction has to ask the question anyway: Heroic Challenger -
+## Knuckle Sword's attack lock reads it here. The day Xyz lands, this function is the one place to teach.
+static func is_xyz_monster(_duel, _p: int, _z: int) -> bool:
+	return false
 
 
 static func monster_level(duel, idx: int) -> int:
@@ -690,6 +1560,11 @@ static func monster_level(duel, idx: int) -> int:
 				return int(zf.get("set_level_to"))
 			if bool(zf.get("set_level_5", false)):
 				return 5
+			# Disguise, the Copycat Hero (3701): "this card's Level ... become the same as that monster's until the
+			# End Phase". Two ints rather than a dict so a cell can assert the level it took, and the turn number is
+			# the engine's nearest clock to the End Phase: once the turn moves on the override is ignored.
+			if int(zf.get("set_level_to_turn_no", -1)) == turn_number(duel) and int(zf.get("set_level_to_turn_lv", 0)) >= 1:
+				return int(zf.get("set_level_to_turn_lv"))
 			# Cyber Dragon Herz (2534): su Nivel pasa a 5 hasta el final de ese turno.
 			if int(zf.get("set_level_5_turn", -1)) == turn_number(duel):
 				return 5
@@ -734,6 +1609,15 @@ static func zone_id(duel, p: int, z: int) -> int:
 	return raw_id(duel, zone_idx(duel, p, z))
 
 
+## Key of the per-copy state that belongs to the card sitting in p/z (the fused_* store, and anything else that must
+## not be shared). NOT str(zone_idx(...)): that is the card's row index in extra_cards.json, one number for every copy
+## of the card, so two copies on the field shared a single entry and the second one read the first one's materials
+## (measured 2026-12-10: two Grandmerge, the second fused with Avian L3 + Neos L7 read 1800 instead of 3000).
+## Keyed by the zone instead, and clear_zone_state erases the same keys when the card leaves.
+static func fusion_key(p: int, z: int) -> String:
+	return "%d:%d" % [p & 1, z]
+
+
 static func is_face_up(duel, p: int, z: int) -> bool:
 	var addr = zone_addr(duel, p, z)
 	if (duel.m.u32(addr) & 0xfff) == 0:
@@ -746,7 +1630,17 @@ static func is_atk_pos(duel, p: int, z: int) -> bool:
 	return (duel.m.u8(addr + 6) & 1) == 0
 
 
+## Ojama Country (3254): while it is face-up and its controller controls a face-up "Ojama" monster, the ORIGINAL ATK
+## and DEF of every monster on the field are switched. The original values come from the card's prop word
+## (ATK bits 9-17, DEF bits 0-8, both in tens); continuous modifiers from other cards are not re-applied on top.
+static func orig_stat(duel, idx: int, is_def: bool) -> int:
+	var prop: int = prop_of(duel, idx)
+	return (((prop >> 9) & 0x1ff) if not is_def else (prop & 0x1ff)) * 10
+
+
 static func eff_atk(duel, p: int, z: int) -> int:
+	if z < 5 and zone_idx(duel, p, z) != 0 and CustomOjama.country_swap_active(duel):
+		return orig_stat(duel, zone_idx(duel, p, z), true)
 	var idx = zone_idx(duel, p, z)
 	if idx == 0 or z >= 5:
 		return 0
@@ -759,6 +1653,8 @@ static func eff_atk(duel, p: int, z: int) -> int:
 
 
 static func eff_def(duel, p: int, z: int) -> int:
+	if z < 5 and zone_idx(duel, p, z) != 0 and CustomOjama.country_swap_active(duel):
+		return orig_stat(duel, zone_idx(duel, p, z), false)
 	var idx = zone_idx(duel, p, z)
 	if idx == 0 or z >= 5:
 		return 0
@@ -858,11 +1754,24 @@ static func count_st(duel, p: int, include_field := false) -> int:
 	return n
 
 
+## The Seal of Orichalcos (3915), clause 5: "You cannot Special Summon monsters from your Extra Deck." (Arabic: "لا يمكنك
+## استدعاء وحوش بشكل خاص من مجموعتك الإضافية"). It is the controller's OWN Extra Deck (the fusion pile of player p), any monster,
+## any route, so the test is the summoner's side only; the opponent's Seal does not lock p. No Skill Drain gate: 3915 is a
+## Field Spell and 2644 negates the effects of face-up MONSTERS, so the lock holds while Skill Drain is face up
+## (cell: drain_spell_owned_probe arm 1, controls arms 2 and 3).
+static func extra_deck_locked(duel, p: int) -> bool:
+	return has_faceup_id(duel, p & 1, ORICHALCOS_ID)
+
+
 static func has_faceup_id(duel, p: int, cid: int) -> bool:
 	for z in 11:
 		if zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) and zone_id(duel, p, z) == cid:
 			return true
 	return false
+
+
+static func is_trap_negator_at(duel, p: int, z: int) -> bool:
+	return zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) and zone_id(duel, p, z) in TRAP_NEGATOR_IDS
 
 
 static func count_faceup_id(duel, p: int, cid: int) -> int:
@@ -878,17 +1787,24 @@ static func card_name(duel, cid: int) -> String:
 		var root = Engine.get_main_loop().get("root") as Node
 		if root != null:
 			var db = root.get_node_or_null("CardDB")
-			if db != null and db.has_method("get_card_by_internal_id"):
-				var info: Dictionary = db.get_card_by_internal_id(cid)
-				if not info.is_empty():
-					return str(info.get("name", ""))
+			if db != null and db.has_method("name_of"):
+				var nm_en: String = str(db.name_of(cid, "eng"))
+				if nm_en != "?":
+					return nm_en
 	return ""
 
 
 ## Nombre para mostrar en listas y preguntas, en el idioma de la interfaz (arabe en modo arabe).
 ## card_name() devuelve el nombre en ingles para comparar; este es solo para el jugador.
 static func display_name(_duel, cid: int) -> String:
-	if cid <= 0 or Engine.get_main_loop() == null:
+	# NO CARD is -1, the sentinel the callers already use (`cid if cid >= 0 else zone_id(...)`,
+	# custom_card_effects.gd:1535/1719/1753/1761, and battle_damage_final's atk_cid < 0). It used to be cid <= 0,
+	# which returned "" for Blue-Eyes White Dragon - card id 0 - so the card had no name in any list or question.
+	# Callers that pass an EMPTY zone's id read zone_id() = 0 and would now show Blue-Eyes for a zone nobody is in;
+	# the two that do that (custom_effects_monsters_1.gd:331, custom_effects_spells.gd:2306) are both behind a
+	# face-up or a declared-candidate guard, so the empty case never reaches here. Any new caller must check its
+	# index, not its id.
+	if cid < 0 or Engine.get_main_loop() == null:
 		return ""
 	var root = Engine.get_main_loop().get("root") as Node
 	var db = root.get_node_or_null("CardDB") if root != null else null
@@ -899,15 +1815,167 @@ static func display_name(_duel, cid: int) -> String:
 	return str(db.name_of(cid))
 
 
-static func name_matches(duel, idx: int, substr: String) -> bool:
-	var cid = raw_id(duel, idx)
-	if cid <= 0:
+## Copy bindings (2026-12-10): a zone holding a COPIER whose field-activated effects are dispatched under another
+## card's id. Legendary Knight Hermos (3502) wrote this for itself first; Neo-Spacian Dark Panther (3243) is the
+## second copier, so the table and the predicates live here, in the module both readers already call.
+##   key    - the zone flag holding the copied card id
+##   until  - the zone flag holding the last turn the binding may be live
+##   expiry - "turn": live while turn_number(duel) <= until (Hermos: "until the End Phase of your next turn")
+##            "end_phase": live only for the turn it was written, and SWEPT by clear_end_phase_copy_bindings at the
+##            End Phase (Dark Panther: "until the End Phase"). The sweep is the mechanism; the same-turn comparison in
+##            copy_binding is the second line, so a key that survives a missed sweep is unreadable rather than live.
+const COPY_BINDINGS := {
+	3502: {"key": "hermos_copy_cid", "until": "hermos_copy_until", "expiry": "turn"},
+	3243: {"key": "panther_copy_cid", "until": "panther_copy_until", "expiry": "end_phase"},
+}
+
+
+## The binding live on zone z as {cid, until, expiry}, or {} when the zone holds no copier or its copy has expired.
+## The zone's OWN card decides whether a copier is there at all, so a binding left behind by an earlier card cannot be
+## read by the next monster to stand in that zone.
+static func copy_binding(duel, p: int, z: int) -> Dictionary:
+	p &= 1
+	if z < 0 or z > 4:
+		return {}
+	var here: int = zone_id(duel, p, z)
+	if here <= 0 or not COPY_BINDINGS.has(here):
+		return {}
+	var spec: Dictionary = COPY_BINDINGS[here]
+	var zf: Dictionary = zflags(duel, p, z)
+	var target: int = int(zf.get(str(spec["key"]), 0))
+	if target <= 0 or target == here:
+		return {}
+	var until: int = int(zf.get(str(spec["until"]), -1))
+	var live: bool = turn_number(duel) <= until if str(spec["expiry"]) == "turn" else turn_number(duel) == until
+	if not live:
+		return {}
+	return {"cid": target, "until": until, "expiry": str(spec["expiry"])}
+
+
+## Writes a copy binding on the zone's current copier. ALWAYS clear-then-set: both keys are erased first, so no reader
+## can see a new target under an old expiry or the reverse, and there is no per-card refresh rule for anyone to guess.
+static func set_copy_binding(duel, p: int, z: int, target_cid: int, until: int) -> void:
+	p &= 1
+	var here: int = zone_id(duel, p, z)
+	if here <= 0 or not COPY_BINDINGS.has(here):
+		return
+	var spec: Dictionary = COPY_BINDINGS[here]
+	clear_copy_binding(duel, p, z)
+	set_zflag_net(duel, p, z, str(spec["key"]), target_cid)
+	set_zflag_net(duel, p, z, str(spec["until"]), until)
+
+
+## Erases every copier's binding on the zone. Writing the flags on a zone that holds no copier is inert, which is what
+## lets the leave-the-field case lean on the zone-flag clear instead of a special path here.
+static func clear_copy_binding(duel, p: int, z: int) -> void:
+	p &= 1
+	if z < 0 or z > 4:
+		return
+	for c in COPY_BINDINGS.keys():
+		var spec: Dictionary = COPY_BINDINGS[c]
+		set_zflag_net(duel, p, z, str(spec["key"]), 0)
+		set_zflag_net(duel, p, z, str(spec["until"]), -1)
+
+
+## End Phase: every "end_phase" binding on a zone that still holds its copier stops here. A binding whose copier left
+## the field is already gone - zone flags are erased with the zone - and a "turn" binding is left to its comparison,
+## except that an already-expired one is erased rather than left for a later same-turn read.
+static func clear_end_phase_copy_bindings(duel) -> void:
+	for p in 2:
+		for z in 5:
+			if zone_id(duel, p, z) <= 0:
+				continue
+			var b: Dictionary = copy_binding(duel, p, z)
+			if b.is_empty():
+				clear_copy_binding(duel, p, z)
+				continue
+			if str(b["expiry"]) == "end_phase":
+				clear_copy_binding(duel, p, z)
+
+
+## The native ids whose PRINTED English name is exactly `low`, cached per name. The alias table the engine's own
+## equality test carries is about native cards (61 Harpie Lady <-> 1249 Cyber Harpie, 34 <-> 1210, 1003 <-> 1034, and
+## the 2000-series alternate art of every id), so the scan stops before 2500, where this tree's own cards begin.
+## Cached because name_matches runs inside pile filters: the scan costs once per name per process, not once per card.
+static var _native_ids_by_name := {}
+
+static func native_ids_printing(duel, low: String) -> Array:
+	if _native_ids_by_name.has(low):
+		return _native_ids_by_name[low]
+	var out: Array = []
+	if low != "":
+		for i in 2500:
+			if card_name(duel, i).to_lower() == low:
+				out.append(i)
+	_native_ids_by_name[low] = out
+	return out
+
+
+## Is the card at `idx` the same card as native id `nid` by the ENGINE's own equality test? f541c10
+## (duel_prims.gd, FUN_00541c10) is the game's "these two cards are equal" routine: it folds the 2000-series alternate
+## art onto the base id and carries the known pairs, so 0x3d (61 Harpie Lady) and 0x4e1 (1249 Cyber Harpie) compare
+## equal there. f401ad0 is the id -> card-table index step that f541c10 compares with.
+static func same_native_card(duel, idx: int, nid: int) -> bool:
+	if not duel.has_method("f541c10") or not duel.has_method("f401ad0"):
 		return false
+	var nidx: int = int(duel.f401ad0(nid))
+	if nidx == 0xffff:
+		return false
+	return int(duel.f541c10(idx, nidx)) != 0
+
+
+static func name_matches(duel, idx: int, substr: String) -> bool:
+	# THE EMPTINESS TEST IS THE INSTANCE INDEX, NOT THE CARD ID. raw_id masks the index and answers 0 for index 0
+	# (see raw_id above), so `idx == 0` is the engine's own way of saying "empty slot" - zone_idx/pile_idx return 0
+	# for one, and every caller already checks it. Card id 0 is Blue-Eyes White Dragon in this pack, so the old
+	# `if cid <= 0: return false` refused the classic Blue-Eyes to every search that goes through here, and every
+	# cell stayed green because the 2000 reprint is a different id.
+	if (idx & 0xfff) == 0:
+		return false
+	var cid = raw_id(duel, idx)
+	# "This card's name becomes ..." (3214 Prisma records the sent monster here): a per-card-index override replaces the
+	# printed id for every name lookup, for the turn it was set. Written once, read by every name_matches caller.
+	var nov: Dictionary = state(duel).get("name_ov", {})
+	if nov.has(idx) and int(nov[idx][1]) == turn_number(duel):
+		cid = int(nov[idx][0])
+	# Elemental HERO Neo Bubbleman (3206): "This card's name is treated as 'Elemental Hero Bubbleman' while it is
+	# face-up on the field." Continuous, not per-turn, so it is decided from the card's own position rather than through
+	# name_ov; Skill Drain turns it off (measured: the control cell with 2644 face-up in the S/T zone).
+	if cid == 3206 and not is_skill_drain_active(duel):
+		for _nb_p in 2:
+			for _nb_z in 5:
+				if zone_idx(duel, _nb_p, _nb_z) == idx and is_face_up(duel, _nb_p, _nb_z):
+					cid = 2556
+					break
+	# A COPY BINDING (Hermos 3502, Dark Panther 3243): "this card's name becomes that card's name" for the duration. A
+	# live copy therefore outranks name_ov and the printed id, because a temporary transformation replaces the name
+	# outright while it is active; name_ov is a standing "always treated as" identity and resumes when the copy
+	# expires. The predicate is copy_binding above - the same one CustomLegendary.copied_effect_cid applies to
+	# dispatch - so the name a card is matched by and the effect it dispatches cannot disagree. (It used to be a
+	# second, hand-copied predicate here, because custom_legendary.gd calls into this file and a call back would have
+	# closed a cycle; moving the predicate into this file is what removed the duplicate.)
+	for _cb_p in 2:
+		for _cb_z in 5:
+			if zone_idx(duel, _cb_p, _cb_z) == idx:
+				var _cb: Dictionary = copy_binding(duel, _cb_p, _cb_z)
+				if not _cb.is_empty():
+					cid = int(_cb["cid"])
 	var low = substr.to_lower()
+	# Exxod Fires of Rage (3405) is always treated as an "Exodd" and "Obliterate!!!" card.
+	if cid == 3405 and (low == "obliterate" or low == "exodd"):
+		return true
 	match low:
 		"exodia": return cid in EXODIA_IDS
 		"forbidden one": return cid in FORBIDDEN_ONE_IDS
-		"hero", "elemental hero": return cid in HERO_IDS
+		# A card that says "HERO" means any printed name containing HERO - Destiny, Evil, Masked, Vision - so the
+		# plain lookup reads both lists, the same way is_hero_name (:50) already does. "Elemental HERO" is a
+		# different rule and keeps reading HERO_IDS alone (the arm below).
+		"hero": return cid in HERO_IDS or cid in MASKED_HERO_IDS or cid in HERO_NAME_EXTRA_IDS
+		# "elemental hero" is a MONSTER-name lookup: two cards whose printed names contain "hero" without
+		# being Elemental HERO cards (Skyscraper 2 - Hero City 2646, A Hero Emerges 3108) stay in HERO_IDS so
+		# plain "hero" lookups still match them, but an Elemental HERO effect must never offer them. Measured
+		# 2026-12-07: Wroughtweiler 3315 asked the player to pick 2646 and 3108 out of the GY as "Elemental HERO".
+		"elemental hero": return cid in HERO_IDS and is_monster(duel, idx)
 		"gravekeeper": return cid in GRAVEKEEPER_IDS
 		"amazoness": return cid in AMAZONESS_IDS
 		"sacred beast": return cid in SACRED_BEAST_IDS
@@ -921,18 +1989,28 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 		"harpie": return cid in HARPIE_IDS
 		"kuriboh": return cid in KURIBOH_IDS
 		"archfiend": return cid in ARCHFIEND_IDS
-		"cyber dragon": return cid in CYBER_DRAGON_IDS
+		"cyber dragon":
+			# A rewritten name (name_ov, a live copy binding, Neo Bubbleman) replaces the printed one outright, so it
+			# answers by the card it was rewritten to; otherwise the printed sentence and the zone decide.
+			return cid == 2531 if cid != raw_id(duel, idx) else cyber_dragon_name(duel, idx)
 		"gadget": return cid in GADGET_IDS
 		"magnet": return cid in MAGNET_IDS
 		"lv": return cid in LV_IDS
 		"ninja": return cid in NINJA_IDS
-		# Sengenjin (2632) se trata siempre como carta "Millennium".
-		"millennium": return cid in MILLENNIUM_IDS or cid == 2632
+		"millennium": return cid in MILLENNIUM_IDS
 		"shining sarcophagus": return cid in SHINING_SARC_IDS
 		"guardian": return cid in GUARDIAN_IDS
 		"ojama": return cid in OJAMA_IDS
 		"union": return cid in UNION_IDS
 		"dark scorpion": return cid in DARK_SCORPION_IDS
+	# A NAME THE CARD DOES NOT PRINT: the engine's own equality test says two ids are the same card, so a card can
+	# satisfy an exact name it does not carry. Asked here, after the archetype arms and before the printed-name
+	# substring, so an alias answers only where the printed name does not. 1249 Cyber Harpie is the case that found
+	# this: f541c10 pairs it with 61 Harpie Lady, while the "harpie" arm above also answers for 62 Harpie Lady Sisters,
+	# 385 Harpie's Pet Dragon and 1174 Harpie's Brother, so widening that arm was never the fix.
+	for _alias_id in native_ids_printing(duel, low):
+		if same_native_card(duel, idx, _alias_id):
+			return true
 	var nm = card_name(duel, cid).to_lower()
 	if nm != "":
 		return nm.find(low) >= 0
@@ -954,6 +2032,7 @@ static func mark_hopt(duel, p: int, cid: int, slot := 0) -> void:
 	if slot != 0:
 		k += ":%d" % slot
 	state(duel)["hopt"][k] = turn_number(duel)
+	_net_send_once(duel, 0, p, cid, slot)
 
 
 ## The Breaking Ruin God (2653): true when p tributed 2+ of their monsters at the same time
@@ -984,6 +2063,13 @@ static func can_opt(duel, p: int, cid: int, slot := 0) -> bool:
 
 static func mark_opt(duel, p: int, cid: int, slot := 0) -> void:
 	state(duel)["opt"]["%d:%d:%d" % [p & 1, cid, slot]] = turn_number(duel)
+	_net_send_once(duel, 1, p, cid, slot)
+
+
+## Once-per-turn / once-per-duel marker (kind 0 HOPT, 1 OPT, 2 OPD) written here: the peer gets it too (op 24; op 23 is the by-name flag), so an effect the
+## resolving machine ran for the other player's card cannot be used again on the owner's machine in the same turn.
+static func _net_send_once(duel, kind: int, p: int, cid: int, slot: int) -> void:
+	net_rep_send_move(duel, 24, p, 0, 0, p, 0, false, cid, kind, slot & 0xff, 0, 0)
 
 
 static func can_opd(duel, p: int, cid: int) -> bool:
@@ -992,18 +2078,29 @@ static func can_opd(duel, p: int, cid: int) -> bool:
 
 static func mark_opd(duel, p: int, cid: int) -> void:
 	state(duel)["opd"]["%d:%d" % [p & 1, cid]] = true
+	_net_send_once(duel, 2, p, cid, 0)
 
 
 ## Tipos de contador que viajan en 0xf0c2 op 11 (el byte de tipo es el indice de esta tabla).
-const COUNTER_KINDS := ["spell", "reflector", "balloon"]
+## APPEND ONLY. The byte that travels in the counter packet is the INDEX of this table (:5448 encodes,
+## :5819-5821 decodes), so a kind inserted anywhere but the end renumbers every kind after it and corrupts
+## counters already in flight. "clock" (3797 Clock Tower Prison) is appended for that reason and no other.
+const COUNTER_KINDS := ["spell", "reflector", "balloon", "clock"]
 
 
 ## Flags set by the owner's effect (immunity, Blaze Cannon...): wrapper over the flag ops 13/14 (z < 0 or > 10 = player flag).
 static func net_send_flag(duel, p: int, z: int, flag: String, value: int) -> void:
+	# The NAME form, the same packet the setters send (:5374, :5367). Ops 13/14 carry no sender turn, so a *_turn
+	# key written through them lands on the peer in the sender's numbering and the peer's reader - which compares
+	# with == against its own turn_number() (:547, duel_port_f.gd:553, joey_port_t.gd:911) - then reads false on
+	# the turn the writer thinks it wrote. This wrapper never wrote memory of its own and all six call sites
+	# already go through a setter that sends both packets, so the raw send here landed AFTER the translated one
+	# and overwrote it: last writer wins. The setter still sends the raw op for a peer that predates op 23, so
+	# nothing is lost by dropping it here. Measured by tests/duel_harness/net_raw_send.json.
 	if z < 0 or z > 10:
-		_net_flag_send(duel, 14, p, 0, flag, value)
+		_net_flag_send_name(duel, p, -1, flag, value)
 	else:
-		_net_flag_send(duel, 13, p, z, flag, value)
+		_net_flag_send_name(duel, p, z, flag, value)
 
 
 ## LP changed by a custom effect (direct memory write): the final value goes to the peer as an absolute s32 (op 20).
@@ -1073,6 +2170,8 @@ static func get_counter(duel, p: int, z: int, kind: String) -> int:
 
 
 static func add_stat_mod(duel, p: int, z: int, atk_delta: int, def_delta: int, until_ep := true) -> void:
+	if spell_unaffected(duel, p, z):
+		return
 	var st = state(duel)
 	var k = "%d:%d" % [p & 1, z]
 	if until_ep:
@@ -1145,6 +2244,97 @@ static func _own_cbn(duel, cb: Callable) -> Callable:
 	return cb
 
 
+## --- Resolution source carried across a prompt ---------------------------------------------------------------
+## custom_card_effects sets effect_source ("spell"/"trap") and effect_source_p (who resolves) for the length of one
+## resolution and clears both before it returns. An effect that asks the player something and finishes inside the
+## answer callback - a Spell whose cost opens a prompt, e.g. Dark Core 2961 discarding before it banishes - therefore
+## resumed with no source at all: destroy_zone/banish_zone read "no Spell is resolving", so spell_immune_at could never
+## match spell_immune_opp and Silent Swordsman LV5 (2641) / Silent Magician LV8 (2637) were banished by the opponent's
+## Spell they are immune to. Capture the pair where the effect asks, put it back while the answer is applied, and
+## restore what was there afterwards. A source that is already live is never overwritten: it belongs to the resolution
+## that owns it, and a stale copy must not relabel another effect's work.
+## effect_source_id is the third member: WHICH card is resolving. The pair said "a Spell"/"the opponent" and nothing
+## said which card, so a lock whose exception is "by this card's effect" (3406 Ra's Disciple) had no fact to read.
+const SRC_KEYS := ["effect_source", "effect_source_p", "effect_source_id"]
+
+
+static func _src_capture(duel) -> Dictionary:
+	var st: Dictionary = state(duel)
+	if int(st.get("effect_source_p", -1)) < 0 and str(st.get("effect_source", "")) == "" \
+			and int(st.get("effect_source_id", -1)) < 0:
+		return {}
+	return {"effect_source": str(st.get("effect_source", "")), "effect_source_p": int(st.get("effect_source_p", -1)),
+			"effect_source_id": int(st.get("effect_source_id", -1))}
+
+
+static func _src_push(duel, snap: Dictionary) -> Dictionary:
+	var st: Dictionary = state(duel)
+	var prev := {"applied": false, "prev": {}}
+	for k in SRC_KEYS:
+		prev["prev"][k] = st[k] if st.has(k) else null
+	if snap.is_empty() or int(st.get("effect_source_p", -1)) >= 0 or str(st.get("effect_source", "")) != "":
+		return prev
+	for k in SRC_KEYS:
+		if snap.has(k):
+			st[k] = snap[k]
+		else:
+			st.erase(k)
+	prev["applied"] = true
+	return prev
+
+
+static func _src_pop(duel, prev: Dictionary) -> void:
+	if not bool(prev.get("applied", false)):
+		return
+	var st: Dictionary = state(duel)
+	var was: Dictionary = prev.get("prev", {})
+	for k in SRC_KEYS:
+		if was.get(k, null) == null:
+			st.erase(k)
+		else:
+			st[k] = was[k]
+
+
+## Wrap an answer callback so it runs with the source that was live when the question was asked.
+static func _src_cbn(duel, cb: Callable) -> Callable:
+	if not cb.is_valid():
+		return cb
+	var snap: Dictionary = _src_capture(duel)
+	if snap.is_empty():
+		return cb
+	var argc: int = cb.get_argument_count()
+	if argc == 0:
+		return func() -> void:
+			var prev: Dictionary = _src_push(duel, snap)
+			cb.call()
+			_src_pop(duel, prev)
+	if argc == 1:
+		return func(a) -> void:
+			var prev: Dictionary = _src_push(duel, snap)
+			cb.call(a)
+			_src_pop(duel, prev)
+	if argc == 2:
+		return func(a, b) -> void:
+			var prev: Dictionary = _src_push(duel, snap)
+			cb.call(a, b)
+			_src_pop(duel, prev)
+	if argc == 3:
+		return func(a, b, c) -> void:
+			var prev: Dictionary = _src_push(duel, snap)
+			cb.call(a, b, c)
+			_src_pop(duel, prev)
+	return cb
+
+
+## Run `ask` with the captured source live: a question that waited in the queue reopens long after its resolution
+## cleared the source, and the window it opens must still know which effect is asking.
+static func _src_ask(duel, snap: Dictionary, ask: Callable) -> bool:
+	var prev: Dictionary = _src_push(duel, snap)
+	var r: bool = bool(ask.call())
+	_src_pop(duel, prev)
+	return r
+
+
 const NET_KEY_TURN_COUNTER := 255
 
 
@@ -1166,6 +2356,8 @@ static func _net_send_counter(duel, p: int, z: int, kind: String, delta: int) ->
 
 
 static func set_stat_val(duel, p: int, z: int, atk_val: int, def_val: int, until_ep := true) -> void:
+	if spell_unaffected(duel, p, z):
+		return
 	var st = state(duel)
 	var k = "%d:%d" % [p & 1, z]
 	var exp = turn_number(duel) if until_ep else -1
@@ -1181,6 +2373,21 @@ static func schedule_delayed(duel, target_turn: int, target_phase: int, p: int, 
 		"turn": target_turn,
 		"phase": target_phase,
 		"p": p & 1,
+		"card_id": cid,
+		"action": action,
+		"data": data,
+	})
+
+
+## Like schedule_delayed, but the task only runs on a tick of player `turn_of`'s own turn (turn_p of the tick
+## equals turn_of) and not before target_phase of that turn. Used for "during YOUR next Standby Phase" texts:
+## the plain turn counter alone cannot tell whose Standby Phase it is.
+static func schedule_delayed_on_turn_of(duel, target_turn: int, target_phase: int, p: int, cid: int, action: String, data := {}) -> void:
+	state(duel)["delayed"].append({
+		"turn": target_turn,
+		"phase": target_phase,
+		"p": p & 1,
+		"turn_of": p & 1,
 		"card_id": cid,
 		"action": action,
 		"data": data,
@@ -1209,7 +2416,32 @@ static func reseed_custom_rand(duel, t: int, ph: int) -> void:
 	if r == null:
 		r = MsvcRand.new()
 		st["custom_rng"] = r
+	# Counted so the harness witness can say how many times this cell's generator was overwritten from (turn, phase).
+	# Test-only reader: nothing in the game reads rng_reseeds.
+	st["rng_reseeds"] = int(st.get("rng_reseeds", 0)) + 1
 	r.srand(0x5eed1234 ^ (t * 7919) ^ (ph * 104729))
+
+
+## The coin the card's text promises, drawn the way the native tossers draw it. The custom layer spent the toss in code
+## and told the presentation nothing, so a card reading "toss a coin" resolved with no coin on screen; the command only
+## ever came from the native issuers (duel_port_j.gd:675, :692 and :908 for one coin, :930 for a multi-flip, and the
+## battle coin at duel_port_m.gd:672). Operands are the native ones: `called` is the face the player named and `result`
+## the face that counts, both 1 = Heads and 0 = Tails; the third operand is the loc/zone the coin flies from (0 when the
+## toss belongs to no field card). Presentation only: it reads no state and spends no randomness, so a patched and an
+## unpatched run of the same seed toss the same coin.
+static func coin_present(duel, p: int, called: int, result: int, zone: int = 0) -> void:
+	duel.issue(((p & 1) << 15) | 0xe0, called, result, zone)
+
+
+## The multi-flip form of the same command: ONE 0xe1 carrying every flip as a bit, which is how the native three-flip
+## tosser issues it (duel_port_j.gd:930, `bits |= 1 << i` when the flip is not heads). The presentation reads the bits
+## as the coins' faces, so n flips are one command and never n commands.
+static func coin_present_flips(duel, p: int, flips: Array, zone: int = 0) -> void:
+	var bits: int = 0
+	for i in flips.size():
+		if int(flips[i]) == 0:
+			bits |= 1 << i
+	duel.issue(((p & 1) << 15) | 0xe1, 0, bits, zone)
 
 
 static func coin_toss(duel, p := 0) -> int:
@@ -1218,15 +2450,110 @@ static func coin_toss(duel, p := 0) -> int:
 		r = custom_rand(duel) & 1
 	else:
 		r = randi() & 1
-	# Second Coin Toss (2726): una vez por turno se puede repetir el lanzamiento.
-	if has_faceup_id(duel, p, 2726) and r == 0 and can_opt(duel, p, 2726, 0):
-		mark_opt(duel, p, 2726, 0)
-		if duel.rng != null:
-			r = custom_rand(duel) & 1
-		else:
-			r = randi() & 1
+	# Second Coin Toss (2726) does NOT re-toss here. Its text is "عند القيام برمي عملة، يمكنك اختيار إعادة رمي
+	# العملة" - the player MAY re-roll - and this function returns the coin synchronously, so an answer would only
+	# arrive after the caller had already branched on the toss (measured on tip 88b461e6: with 2726 face-up the old
+	# code re-tossed tails into heads, negated the attack and moved p1.lp 8000 -> 7500 with no prompt, and spent the
+	# once-per-turn mark_opt the card grants the player). Until a caller can wait for the answer (coin_toss_then),
+	# the card does nothing instead of choosing for the player.
 	state(duel)["last_coin"] = r # 1 = Heads, 0 = Tails
 	return r
+
+
+## A coin toss that can WAIT for the player. Second Coin Toss (2726) is "يمكنك اختيار إعادة رمي العملة" - the player
+## may re-roll - so when the first toss is tails and 2726 is face-up with its once-per-turn still free, the re-roll is
+## OFFERED and only taken inside the yes callback. on_result gets the coin that counts (1 heads, 0 tails): it runs at
+## once when nothing is asked, and later, when the answer arrives, when something is. So a caller whose consequence
+## cannot wait for an answer must keep using coin_toss, which never re-rolls (see the note there).
+static func coin_toss_then(duel, p := 0, on_result := Callable(), called := -1) -> void:
+	p &= 1
+	var r := 0
+	if duel.rng != null:
+		r = custom_rand(duel) & 1
+	else:
+		r = randi() & 1
+	var done := func(v: int) -> void:
+		state(duel)["last_coin"] = v # 1 = Heads, 0 = Tails
+		coin_present(duel, p, v if called < 0 else int(called), v)
+		if on_result.is_valid():
+			on_result.call(v)
+	state(duel)["last_coin"] = r
+	# The re-roll is offered on EVERY toss, because the printed text is unconditional: "When a coin toss is
+	# performed, you can choose to redo the coin toss. (If the toss involved multiple coin flips, redo all of them.)
+	# You can only use the effect of "Second Coin Toss" once per turn." It used to be `if r == 0 and ...`, tails only.
+	if has_faceup_id(duel, p, 2726) and can_opt(duel, p, 2726, 0):
+		var reroll := func() -> void:
+			mark_opt(duel, p, 2726, 0)
+			var r2 := 0
+			if duel.rng != null:
+				r2 = custom_rand(duel) & 1
+			else:
+				r2 = randi() & 1
+			done.call(r2)
+		var keep := func() -> void:
+			done.call(r)
+		if ask_optional(duel, p, lang_text("رمية العملة الثانية: هل تريد إعادة رمي العملة؟",
+				"Segunda Tirada de Moneda: ¿repetir el lanzamiento?", "Second Coin Toss: re-roll the coin?"), reroll, keep):
+			return
+	done.call(r)
+
+
+## A coin toss whose card text says "call it": the player NAMES the face before the coin is thrown, the toss follows, and
+## the consequence still receives the coin that counts (1 heads, 0 tails), so a caller that branches on the face keeps
+## working. state["last_coin_call"] holds the called face for the cards whose text reads "if you call it right";
+## coin_call_right() compares it with the coin that counted. Second Coin Toss (2726) is unaffected: its offer is made
+## after the call, inside coin_toss_then, and a re-roll changes the coin, never the call.
+static func coin_toss_call_then(duel, p := 0, on_result := Callable()) -> void:
+	p &= 1
+	var called := func(token) -> void:
+		state(duel)["last_coin_call"] = int(token)
+		coin_toss_then(duel, p, on_result, int(token))
+	ask_pick(duel, p, lang_text("ارمِ العملة واختر الوجه", "Lanza la moneda y elige la cara", "Toss a coin and call it"),
+		[lang_text("صورة", "Cara", "Heads"), lang_text("كتابة", "Cruz", "Tails")], [1, 0], called)
+
+
+## True when the face the player called is the face that counted. A card whose path never asked reads heads as the
+## called face, which is what every "call it" handler assumed before the call existed, so a caller converted to the
+## right/wrong reading keeps its old behaviour when nothing asked.
+static func coin_call_right(duel) -> bool:
+	var st: Dictionary = state(duel)
+	return int(st.get("last_coin_call", 1)) == int(st.get("last_coin", -1))
+
+
+## The multi-flip form of coin_toss_then: n flips are ONE toss, so Second Coin Toss (2726) offers one re-roll and a
+## taken re-roll redoes ALL n flips. The offer is UNCONDITIONAL, because the card's printed text is:
+## "When a coin toss is performed, you can choose to redo the coin toss. (If the toss involved multiple coin flips,
+## redo all of them.) You can only use the effect of "Second Coin Toss" once per turn." - nothing in it depends on
+## what the flips showed, so a toss of three heads is offered like any other. on_flips gets the flips that count, in
+## order, 1 = Heads and 0 = Tails.
+static func coin_toss_n_then(duel, p := 0, n := 1, on_flips := Callable()) -> void:
+	p &= 1
+	var flips_n: int = max(int(n), 1)
+	var roll := func() -> Array:
+		var out: Array = []
+		for _i in flips_n:
+			if duel.rng != null:
+				out.append(custom_rand(duel) & 1)
+			else:
+				out.append(randi() & 1)
+		return out
+	var first: Array = roll.call()
+	var done := func(flips: Array) -> void:
+		state(duel)["last_coin"] = int(flips[flips.size() - 1]) # the last flip, for readers of the single-coin key
+		coin_present_flips(duel, p, flips)
+		if on_flips.is_valid():
+			on_flips.call(flips)
+	state(duel)["last_coin"] = int(first[first.size() - 1])
+	if has_faceup_id(duel, p, 2726) and can_opt(duel, p, 2726, 0):
+		var reroll := func() -> void:
+			mark_opt(duel, p, 2726, 0)
+			done.call(roll.call())
+		var keep := func() -> void:
+			done.call(first)
+		if ask_optional(duel, p, lang_text("رمية العملة الثانية: هل تريد إعادة رمي العملة؟",
+				"Segunda Tirada de Moneda: ¿repetir el lanzamiento?", "Second Coin Toss: re-roll the coin?"), reroll, keep):
+			return
+	done.call(first)
 
 
 static func dice_roll(duel, p := 0) -> int:
@@ -1281,26 +2608,24 @@ static func draw(duel, p: int, count: int) -> int:
 		duel.f54f470(p, actual)
 	if count > deck_n:
 		declare_win(duel, 1 - p)
-	# Heart of the Underdog (3120): si robas un Monstruo Normal en tu Draw Phase, roba 1 mas.
-	if actual > 0 and not bool(pflags(duel, p).get("underdog_busy", false)) \
-			and phase(duel) == PHASE_DP and turn_player(duel) == p \
-			and has_faceup_id(duel, p, 3120) and can_hopt(duel, p, 3120):
-		var hand_after := pile_count(duel, p, LOC_HAND)
-		var drew_normal := false
-		for i in range(hand_before, hand_after):
-			var hidx := pile_idx(duel, p, LOC_HAND, i)
-			if hidx != 0 and is_monster(duel, hidx) and is_normal_monster(duel, hidx):
-				drew_normal = true
-		if drew_normal:
-			mark_hopt(duel, p, 3120)
-			pflags(duel, p)["underdog_busy"] = true
-			draw(duel, p, 1)
-			pflags(duel, p)["underdog_busy"] = false
 	return actual
 
 
 ## Robo que se replica por paquetes (0xf0c2, deck -> mano, por id de carta) en vez de por el comando del motor, que no
 ## llega al rival cuando el efecto lo resuelve la maquina del dueno. Fuera de la red es un robo normal.
+## on_draw for a draw that only THIS machine runs online (the other machine gets the moved cards, not an on_draw call):
+## counters and flags on_draw sets on the opponent's cards (Silent Magician LV4 / Zero) must be sent, so owner_resolve is raised
+## around it. Offline and in a received (net_apply) draw net_rep_active is false and this is a plain on_draw.
+static func on_draw_replicated(duel, p: int, count: int) -> void:
+	if not net_rep_active(duel):
+		CustomCardEffects.on_draw(duel, p, count)
+		return
+	var st_d = state(duel)
+	st_d["owner_resolve"] = int(st_d.get("owner_resolve", 0)) + 1
+	CustomCardEffects.on_draw(duel, p, count)
+	st_d["owner_resolve"] = maxi(0, int(st_d.get("owner_resolve", 0)) - 1)
+
+
 static func draw_replicated(duel, p: int, count: int) -> int:
 	p &= 1
 	if count <= 0:
@@ -1317,7 +2642,7 @@ static func draw_replicated(duel, p: int, count: int) -> int:
 		if move_pile_card(duel, p, LOC_DECK, 0, p, LOC_HAND) > 0:
 			drawn += 1
 	if drawn > 0:
-		CustomCardEffects.on_draw(duel, p, drawn)
+		on_draw_replicated(duel, p, drawn)
 	if count > deck_n:
 		declare_win(duel, 1 - p)
 	return drawn
@@ -1423,10 +2748,22 @@ static func _present(duel, kind: String, data: Dictionary = {}) -> void:
 		duel.present(kind, data)
 
 
-static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom := false, quiet := false) -> int:
+static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom := false, quiet := false, ignore_necrovalley := false) -> int:
 	from_p &= 1
 	to_p &= 1
 	if i < 0 or i >= pile_count(duel, from_p, from_loc):
+		return 0
+	# Necrovalley (2846): "Negate any card effect that would move a card in the GY to a different place." Until now the
+	# only Graveyard guard in the tree sat inside special_summon_from_pile, so the port's other routes out of the
+	# Graveyard (banish, to the hand, to the Deck) went through here unguarded: measured 2026-12-09, banish_from_pile
+	# with Necrovalley face up moved the card out (ret 1136, GY 1 -> 0, banish pile 0 -> 1). The guard belongs at this
+	# level because every pile-to-pile move in the port passes through this function. A GY-to-GY move is not "a
+	# different place" and stays allowed (custom_effects_spells.gd:1979 relies on that).
+	# NOT covered here: the engine's own native moves out of the Graveyard (the f54e340 / f54ca50 family and the op
+	# paths), which never enter this function. This guard covers the port's routes, not the binary's.
+	# ignore_necrovalley is for the port undoing its own bookkeeping, which is not a card effect: the one caller today
+	# is abort_ritual_selection (duel_base.gd), putting back the materials a cancelled ritual selection consumed.
+	if not ignore_necrovalley and from_loc == LOC_GRAVE and to_loc != LOC_GRAVE and is_necrovalley_active(duel):
 		return 0
 	var tmp: int = duel.m.local(4)
 	var idx: int = pile_idx(duel, from_p, from_loc, i)
@@ -1440,7 +2777,10 @@ static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, 
 	else:
 		if not _core_take_pile_entry(duel, from_p, from_loc, i, tmp):
 			return 0
-		_core_put_pile_entry(duel, to_p, to_loc, tmp, to_bottom)
+		if from_loc == LOC_GRAVE and to_loc == LOC_GRAVE:
+			_put_core_gy_without_send(duel, to_p, tmp)
+		else:
+			_core_put_pile_entry(duel, to_p, to_loc, tmp, to_bottom)
 	net_rep_send_move(duel, 0, from_p, from_loc, i, to_p, to_loc, to_bottom, cid, 0, 0)
 	if to_loc == LOC_BANISH:
 		note_banished(duel, to_p, cid)
@@ -1481,12 +2821,126 @@ static func note_banished(duel, p: int, cid: int) -> void:
 	lst.append(cid)
 
 
+## ID SPACES IN THIS CODEBASE - an id that crosses a boundary is not the id you started with, so key a
+## record on the exact value the consumer is handed and never on the id you had upstream. The three seen so far:
+##   passcode         the printed card number (63362460), what a player or a card database knows it by.
+##   card id          the pool's own id for the card (3641), what the plan tables, fixtures and raw_id() return.
+##   pool row index   what a pile entry actually stores (2014 for card 3641), what f56b9e0 is handed.
+## raw_id(duel, row) is cards.id_of(row) with a mask and a zero guard, so both take the row index and agree:
+## measured 2026-12-08 on a live duel, id_of(2013) = raw_id(d, 2013) = 3628 and id_of(1170) = 2555.
+## A record keyed in the wrong space does not fail loudly: it silently matches nothing, and the cell that was
+## meant to prove it can still go green on a default.
+## Internal ids that were already in each Graveyard when the current turn began (snapshot taken at the
+## turn-start reset, custom_card_effects.gd). 3628 Destiny HERO - Disk Commander reads it: "cannot be Special
+## Summoned from the GY the turn it was sent there" means a card in the GY that is NOT in this snapshot arrived
+## this turn, so the engine's own revive legality (f56b9e0) refuses it. A snapshot of the pile cannot go stale,
+## unlike a record about the pile that has to be kept in sync with it. Known limitation: a card that was in the
+## GY at turn start, was revived, then was destroyed and sent back to the GY in the same turn is still in the
+## snapshot and reads as revivable, which is more permissive than the printed text.
+static func snapshot_graves(duel) -> void:
+	var snap: Array = [[], []]
+	for p in 2:
+		var lst: Array = snap[p]
+		for i in pile_count(duel, p, LOC_GRAVE):
+			lst.append(pile_idx(duel, p, LOC_GRAVE, i))
+	state(duel)["gy_snapshot"] = snap
+
+
+## Cards whose own text forbids being Special Summoned from the Graveyard the turn they were sent there.
+## These are CARD IDS, the space raw_id returns; the Graveyard pile stores the pool row index instead.
+const GY_SS_BLOCKED_IDS := [3628]
+
+
+static func gy_revive_blocked(duel, p: int, internal_id: int) -> bool:
+	if internal_id <= 0:
+		return false
+	# The pile stores the pool row index (2013 for card 3628) and the list above holds card ids, so translate
+	# before comparing. Without this the gate refuses EVERY card that entered the Graveyard this turn, which is
+	# legal in the real game and was legal here before the clause existed.
+	# cards.id_of takes the row index and returns the card id - the same call raw_id makes, with the mask and the
+	# zero guard written out. Measured on a live duel: id_of(2013) = 3628. Do not "correct" this to a passcode lookup.
+	var cid: int = duel.cards.id_of(internal_id & 0xfff) & 0xffff
+	if not (cid in GY_SS_BLOCKED_IDS):
+		return false
+	var snap: Array = state(duel).get("gy_snapshot", [])
+	if snap.size() < 2:
+		return false
+	return not (internal_id in (snap[p & 1] as Array))
+
+
 static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 	var rec: Dictionary = state(duel).get("banished_rec", {})
 	if int(rec.get("t", -1)) != turn_number(duel):
 		return false
 	var lst: Array = rec.get(str(p & 1), [])
 	return cid in lst
+
+
+## Playfield look for custom Field Spells. The drawn field follows the terrain nibble at 0xa133ec; the engine only sets it
+## for the native field cards (f542ce0), so the extra Field Spells never changed it. terrain ids: 0 normal, 2 wasteland,
+## 3 mountain, 5 sea, 6 dark, 7 sanctuary, 11 desert, 12 shine, 13 dark (see duel_field_visual.gd NAMES).
+## 3292 Neo Space -> 6 [yami]: its artwork is a dark starfield and yami is the only dark terrain the Yugi pack has.
+## 3254 Ojama Country -> 4 [sougen]: grassland, which is what the card art shows.
+## 3797 Clock Tower Prison -> 6 [yami]: a clock tower at night, and the same dark terrain 3292 was given for a dark
+## starfield. TERRAIN ONLY: it has no row in CUSTOM_ART_IDS because assets/field_art/fie_custom_3797.jpg does not exist,
+## and an art row pointing at a missing file is a row that does nothing. When that asset lands, append the id there -
+## that const is append-only and positional.
+## 2619 Mound of the Bound Creator -> 2 [wasteland]: the drawn field in assets/field_art/fie_custom_2619.jpg is broken
+## grey-brown rock and rubble, not sand, so wasteland is the terrain that matches it and desert is not.
+## 3798 Dark City at Midnight -> 6 [yami]: a city at night, the same dark terrain 3292 and 3797 were given. TERRAIN
+## ONLY for the same reason as 3797: there is no fie_custom_3798.jpg, so there is no art row for it either.
+## BOTH ROWS WERE MISSING while the cards themselves had terrain effects, which is the case this const cannot express:
+## a Field Spell whose switch works and whose drawn field never changes.
+const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6, 3915: 6, 3292: 6, 3254: 4, 3797: 6, 2619: 2, 3798: 6}
+
+
+## Index+1 into duel_field_visual CUSTOM_ART_IDS of the face-up custom Field Spell that has its own background, else 0.
+## APPEND ONLY: the code is positional (find(id) + 1 here, read back as `id >> 4` in duel_field_visual.texture_for),
+## so inserting or reordering a row renumbers the background of every card after it. The value travels as
+## `want | (art << 4)` and is masked & 0x1ff in duel_field_visual.normalize, so art codes 1..31 fit: the 16 rows
+## below reach code 16, which is the first one that needs the fifth bit.
+const CUSTOM_ART_IDS := [2846, 2576, 2577, 2645, 2646, 2680, 2697, 2760, 3078, 2619, 3915, 3292, 3254, 3610, 3797, 3798]
+
+
+static func custom_art_code(duel) -> int:
+	if duel == null:
+		return 0
+	return int(state(duel).get("custom_art", 0))
+
+
+static func refresh_field_terrain(duel) -> void:
+	if duel == null:
+		return
+	var want := 0
+	var art := 0
+	var native_field := false
+	for fp in 2:
+		if not is_face_up(duel, fp, 10):
+			continue
+		var fid := zone_id(duel, fp, 10)
+		if CUSTOM_FIELD_TERRAIN.has(fid):
+			want = int(CUSTOM_FIELD_TERRAIN[fid])
+		elif fid < 2500:
+			native_field = true
+		if CUSTOM_ART_IDS.has(fid):
+			art = CUSTOM_ART_IDS.find(fid) + 1
+	if native_field:
+		art = 0
+	var st: Dictionary = state(duel)
+	var cur := int(st.get("custom_terrain", 0))
+	var cur_art := int(st.get("custom_art", 0))
+	if native_field or (want == cur and art == cur_art):
+		if native_field and (cur != 0 or cur_art != 0):
+			st["custom_terrain"] = 0
+			st["custom_art"] = 0
+		return
+	st["custom_terrain"] = want
+	st["custom_art"] = art
+	if not is_joey(duel):
+		var v: int = duel.m.u16(0xa133ec)
+		duel.m.set_u16(0xa133ec, v ^ (((v & 0xff) ^ want) & 0xf))
+	_present(duel, "cmd11", {"p": 0, "a": want | (art << 4)})
+
 
 
 static func sync_visuals(duel) -> void:
@@ -1561,9 +3015,10 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z) or trap_immune_at(duel, p, z):
 		return false
 	var cid = raw_id(duel, idx)
+	var was_monster: bool = is_monster(duel, idx)
 	if is_joey(duel):
 		duel.f577b30(p, z)
 	else:
@@ -1573,7 +3028,9 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 		if cid >= 0x780 and cid < 2000:
 			duel.f54e250(p, z, 1)
 		else:
-			duel.f544300(tmp)
+			# No port announces this card's departure on this route (it is a send, not a destroy), so it names
+			# itself "send" and the write site dispatches the sent-to-the-Graveyard trigger for it.
+			duel.f544300(tmp, {}, "send")
 			duel.f54ca50(p, z, 1)
 			duel.f542c40(p, z)
 			if duel.has_method("present"):
@@ -1584,9 +3041,16 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 			net_rep_send_move(duel, 22, p, z, 0, p, 0, false, cid, 0, z)
 	clear_zone_state(duel, p, z)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
+	state(duel)["sent_gy_field_this_turn"][p].append(cid)
 	# This path skips the on_sent_to_gy dispatch that destruction reaches. Ra must still wake Immortal Phoenix (2504) in the GY.
 	if cid == 2501 and zone_idx(duel, p, z) == 0:
 		CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, LOC_FIELD_MONSTER, false)
+	# Fatal Abacus (2769) / Coffin Seller (2860): "each time a monster is sent from the field to the GY".
+	# Only a monster leaving the field counts, so a Spell/Trap sent from its zone stays silent.
+	if was_monster:
+		CustomEffectsTraps.on_monster_sent_to_gy(duel, p, cid, true)
+	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	sync_visuals(duel)
 	return true
 
@@ -1608,6 +3072,77 @@ static func negate_attack(duel, effect_p: int, atk_p: int, atk_z: int) -> bool:
 	return true
 
 
+## END THE BATTLE PHASE from an effect. The engine already had negate_attack (0x35 release the attacker,
+## 0x37 close the battle) and nothing that leaves the phase: after negate_attack the opponent can declare a
+## second attack in the same Battle Phase, which is not what 3914 Wotan's Judgment clause 2 prints ("negate the
+## attack and end the Battle Phase").
+## This is the engine's OWN phase change, not a byte write: Core command 0x50-0x55 -> DuelCmds.f402840
+## (duel/core/duel_cmds.gd:479), Joey command 0x2d-0x32 -> JoeyPortY._c5b9470_31 (duel/joey/joey_port_y.gd:717)
+## -> JoeyPortG.f404920 (duel/joey/joey_port_g.gd:141), which also drops the Battle-Phase object on the way out.
+## THE GUARD IS PART OF THE FACILITY, not defensive noise: a primitive that ends whatever phase it is called in
+## is a different card (a Main-Phase ender) and would silently rewrite every clause that calls it from the wrong
+## step. Called outside the Battle Phase it does nothing and returns false, so a caller can tell the two apart.
+static func end_battle_phase(duel, effect_p: int) -> bool:
+	if phase(duel) != PHASE_BP:
+		return false
+	var bit: int = 0x8000 if (effect_p & 1) != 0 else 0
+	if is_joey(duel):
+		duel.f5b9170(bit | (0x2d + PHASE_M2), 0, 0, 0)
+	else:
+		duel.issue(bit | (0x50 + PHASE_M2), 0, 0, 0)
+	return true
+
+
+## WHICH EFFECT PUT A MONSTER IN A ZONE. Tri-state on purpose, because two answers are not enough: a clause that
+## only knows "this card" and "not this card" answers NO from a machine that cannot see the summoner.
+##   "id"      - a custom card's resolution is in progress and it is this one (state["resolving_card"], written once
+##               per resolution at custom_card_effects.gd:471).
+##   "none"    - no resolution is in progress, so the zone was not gained by a card effect here (setup placement, or a
+##               monster that was already on the field): a clause can read this as a real "not summoned by an effect".
+##   "unknown" - a NATIVE resolution is in progress (state["native_src"], written at duel_port_f.gd invoke_original).
+##               Nothing in this tree ties a zone gain to a native card's effect, so the clause must REFUSE on this
+##               state rather than deny: 3908 Erda clause 2 ("Special Summoned by a Valkyrie card's effect") is the
+##               first clause that needs the distinction, and a native summoner (Monster Reborn 1008) is the case
+##               that makes "unknown" reachable.
+## Derived at the read site on purpose. The raw placement primitive f5422b0 (Core) / f568610 (Joey) has 27 call
+## sites against 14 dispatch points of on_summon_or_flip, and exactly ONE custom arrival is wired to that hook
+## (special_summon_from_pile). Stamping a flag at every gain point would be a 27-site change that stays silently
+## empty wherever it was missed, and a cell on the wired path would not see the miss. One of those 27 sites must
+## NOT stamp even if someone later does stamp: net_apply_zone_move (custom_duel_ops.gd:4837) replays the other
+## machine's already-resolved move, so a source written there would name the replayer instead of the summoner.
+## ONE registration point for the reader, for a test that has to read it from INSIDE a native resolution - the only
+## moment the answer is "unknown" rather than "none", because the native window (state["native_src"]) is erased when
+## the resolution returns. Nothing in the game installs it: it is empty in every normal duel, and the placement
+## primitive only asks whether it is valid. A test that installs it must clear it again when it is done.
+static var summon_source_watch: Callable = Callable()
+
+
+static func summon_source(duel, p: int, z: int) -> Dictionary:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return {"state": "none", "cid": 0}
+	var st: Dictionary = state(duel)
+	# The record first: a native summon is placed after its own window has closed, so the zone flag is the only place
+	# its source survives to the gain point (written at duel_port_f invoke_original, consumed at f5422b0).
+	var rec: int = int(zflags(duel, p, z).get("summoned_by", 0))
+	if rec > 0:
+		return {"state": "id", "cid": rec}
+	var rc: Variant = st.get("resolving_card", null)
+	if rc is Dictionary and int((rc as Dictionary).get("cid", 0)) > 0:
+		return {"state": "id", "cid": int((rc as Dictionary).get("cid", 0))}
+	var ns: Variant = st.get("native_src", null)
+	if ns is Dictionary:
+		return {"state": "unknown", "cid": int((ns as Dictionary).get("cid", 0))}
+	return {"state": "none", "cid": 0}
+
+
+## The reader a clause uses when it only wants "was this the card named X". An UNKNOWN source answers false, so a
+## clause that must refuse on unknown has to read summon_source directly - the two are not interchangeable.
+static func summoned_by_id(duel, p: int, z: int, cid: int) -> bool:
+	var s: Dictionary = summon_source(duel, p, z)
+	return str(s.get("state", "")) == "id" and int(s.get("cid", 0)) == cid
+
+
 ## Battle damage that player recv_p would take from the attack atk_p/atk_z against def_p/def_z
 ## (def_z < 0 = direct attack). Mirrors the engine's own rule: ATK vs ATK, ATK vs DEF only with
 ## piercing. Used to decide whether Nutrient Z can be activated.
@@ -1625,10 +3160,48 @@ static func battle_damage_to(duel, recv_p: int, atk_p: int, atk_z: int, def_p: i
 	# Rod of the Mind's Eye (3079): el dano de batalla del monstruo equipado pasa a ser 1000.
 	if amount > 0 and equipped_with(duel, atk_p, atk_z, 3079):
 		return 1000
+	# Masked HERO Anki (3248): the battle damage of its DIRECT attack is halved, and this is the path that announces
+	# the amount (custom_card_effects.gd passes -1 for a direct attack). The applied damage is halved in
+	# battle_damage_final; the two must agree or a prompt offers a number the duel then does not take.
+	if amount > 0 and def_z < 0 and atk_z >= 0 and atk_z < 5 and zone_id(duel, atk_p, atk_z) in [3248, 3927] and not is_skill_drain_active(duel):
+		return (amount + 1) / 2
 	return amount
 
 
 ## Verdadero si el monstruo en p/z lleva equipada la carta cid.
+## "During damage calculation only" ATK bonus: applied as a temporary ATK change when the damage calculation starts and taken back by
+## end_battle_atk when the battle ends (a negative entry cancels it, so the owner's replicated op 5 packets stay symmetric).
+static func add_battle_atk(duel, p: int, z: int, delta: int) -> void:
+	if delta == 0 or zone_idx(duel, p, z) == 0:
+		return
+	add_stat_mod(duel, p, z, delta, 0, true)
+	state(duel).get_or_add("battle_atk_mods", []).append({"p": p & 1, "z": z, "delta": delta, "idx": zone_idx(duel, p, z), "turn": turn_number(duel)})
+
+
+## Battle DEF change (Timaeus the Knight of Destiny 3512), undone in end_battle_atk together with the ATK changes.
+static func add_battle_def(duel, p: int, z: int, delta: int) -> void:
+	if delta == 0 or zone_idx(duel, p, z) == 0:
+		return
+	add_stat_mod(duel, p, z, 0, delta, true)
+	state(duel).get_or_add("battle_def_mods", []).append({"p": p & 1, "z": z, "delta": delta, "idx": zone_idx(duel, p, z), "turn": turn_number(duel)})
+
+
+static func end_battle_atk(duel) -> void:
+	var mods: Array = state(duel).get("battle_atk_mods", [])
+	state(duel)["battle_atk_mods"] = []
+	# 3512's once-per-battle gate ends with the battle.
+	state(duel)["kod_battle_used"] = []
+	var dmods: Array = state(duel).get("battle_def_mods", [])
+	state(duel)["battle_def_mods"] = []
+	for dmd in dmods:
+		if int(dmd["turn"]) == turn_number(duel) and zone_idx(duel, int(dmd["p"]), int(dmd["z"])) == int(dmd["idx"]):
+			add_stat_mod(duel, int(dmd["p"]), int(dmd["z"]), 0, -int(dmd["delta"]), true)
+	for md in mods:
+		# The monster may have left the zone (destroyed, bounced) and another one taken its place: only undo on the same card.
+		if int(md["turn"]) == turn_number(duel) and zone_idx(duel, int(md["p"]), int(md["z"])) == int(md["idx"]):
+			add_stat_mod(duel, int(md["p"]), int(md["z"]), -int(md["delta"]), 0, true)
+
+
 static func equipped_with(duel, p: int, z: int, cid: int) -> bool:
 	for ek in state(duel)["equip_links"].keys():
 		var link: Dictionary = state(duel)["equip_links"][ek]
@@ -1669,6 +3242,112 @@ static func union_host_zone(duel, p: int, z: int) -> int:
 	return int(link.get("target_z", -1))
 
 
+## Unions whose PRINTED TEXT covers a card-effect destruction as well as a battle one. Every other union in the pool
+## prints "as a result of battle" only, and must not save its host from an effect. The text is quoted beside each id so
+## the list can be checked against the printed card instead of against another list:
+##   2690 Y-Dragon Head  - "if the equipped monster would be destroyed by battle or card effect, destroy this card instead"
+##   2692 Z-Metal Tank   - "if the equipped monster would be destroyed by battle or card effect, destroy this card instead"
+## Measured 2026-12-11 on ship tip 27f7225f, harness md5 873943782, card_id 0012952772: with the substitution applied to
+## every union, the opponent's Raigeki 336 kept 2914 Des Dendle's host alive (RED - its text says "as a result of
+## battle" only), while 2690's host was correctly saved (GREEN). One predicate was closing nine cards.
+## THE TABLE IS THE ROUTE, NOT A SPECIAL CASE. `union_battle_substitute` is the only thing that reaches
+## union_substitute on the BATTLE route: the entry of _m_battle_destroy asks it before the ports commit the
+## destruction, which is the one point where a true answer PREVENTS the destruction instead of removing its
+## bookkeeping. Eleven unions were measured on 2026-12-11 - each attacked while equipped to its printed host - and
+## ELEVEN TIMES the identical failure when its id was absent: host and union both destroyed, no substitution at all.
+## One signature, not eleven variations. A union printed later goes in this list with its text, or it fails the same
+## way. The printed text is the authority for each entry, quoted beside the id:
+##   2690 Y-Dragon Head - "A monster equipped with this card gains 400 ATK/DEF, also if the equipped monster would be
+##                        destroyed by battle or card effect, destroy this card instead."
+##   2692 Z-Metal Tank  - "A monster equipped with this card gains 600 ATK/DEF, also if the equipped monster would be
+##                        destroyed by battle or card effect, destroy this card instead."
+##   2914 Des Dendle, 2915 Second Goblin, 2939 Pitch-Dark Dragon, 2941 Zombie Tiger, 2947 Burning Beast, 2959 Koitsu,
+##   2974 Kiryu, 2975 Freezing Beast - each prints "(1 monster can only be equipped with 1 Union Monster at a time. If
+##                        the equipped monster is destroyed as a result of battle, destroy this card instead.)"
+##   2989 Metallizing Parasite - Lunatite - "... If the monster that this card is equipped to is destroyed as a result
+##                        of battle, destroy this card instead." Its OTHER clause, the Spell immunity, is a separate
+##                        reader and is measured separately (it holds).
+##   3275 Bubble Blaster - equip SPELL, not a union: "You can only equip this card to Elemental Hero Bubbleman...
+##                        If the equipped monster would be destroyed as a result of battle, destroy this card instead,
+##                        and make the Battle Damage to the controller of the equipped monster 0." Measured
+##                        2026-12-11: its equip link carries union_equipped=true, so it reaches this walk like a union
+##                        and needs no second walk. Its damage half is read in CustomCardEffects.battle_damage_blocked.
+const UNION_BATTLE_SUBSTITUTE_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989, 3275]
+## The EFFECT route is a different list and stays exactly two: only 2690 and 2692 print "battle or card effect". The
+## battle list above must never be read by the effect route, and the NEG-EFFECT cells are what keep that true.
+const UNION_EFFECT_SUBSTITUTE_IDS := [2690, 2692]
+
+
+## A monster in p:z would be destroyed and a Union card is equipped to it: destroy the Union card instead and the
+## monster stays. Three callers, and they are the whole of the rule: destroy_zone's equip block (custom_duel_ops.gd),
+## the entry of _m_battle_destroy (duel_port_m.gd:1338) and the port's f54de00 (duel_port_e.gd:78, the native effect
+## route). by_battle is what the caller knows and this function cannot: an effect destruction may only be substituted
+## by a union whose text covers card effects, and a battle destruction by any union that prints the clause at all.
+## Returns true when the substitution happened, so the caller leaves the monster alone.
+static func union_substitute(duel, p: int, z: int, by_battle := true) -> bool:
+	p &= 1
+	if z < 0 or z >= 5:
+		return false
+	var links: Dictionary = state(duel).get("equip_links", {})
+	for ek in links.keys():
+		var ulink: Dictionary = links[ek]
+		if int(ulink.get("target_p", -1)) != p or int(ulink.get("target_z", -1)) != z:
+			continue
+		var uparts: PackedStringArray = str(ek).split(":")
+		if uparts.size() < 2:
+			continue
+		var uep := int(uparts[0]) & 1
+		var uez := int(uparts[1])
+		if bool(zflags(duel, uep, uez).get("union_equipped", false)) and zone_idx(duel, uep, uez) != 0:
+			# The text test. A battle-only union saves its host from a battle and from nothing else; the two that print
+			# "battle or card effect" save it from both. Read off the link's own card id, so it cannot drift from the
+			# card that is actually equipped.
+			var uid: int = int(ulink.get("card_id", 0))
+			if uid == 0:
+				uid = zone_id(duel, uep, uez)
+			if not by_battle and uid not in UNION_EFFECT_SUBSTITUTE_IDS:
+				continue
+			destroy_zone(duel, uep, uez)
+			return true
+	return false
+
+
+## Battle-route arm of the union substitution, read by battle_indestructible. It is the only point on the battle route
+## where a true answer PREVENTS the destruction: measured 2026-12-11, the command handler's early return
+## (_m_battle_destroy) cannot stop the native resolution, which rewrites the zone entry 0xc492 -> 0xc000 with the card
+## id bits cleared and issues no pile write. The ids are in UNION_BATTLE_SUBSTITUTE_IDS, with their printed text.
+static func union_battle_substitute(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5:
+		return false
+	var links: Dictionary = state(duel).get("equip_links", {})
+	for ek in links.keys():
+		var ulink: Dictionary = links[ek]
+		if int(ulink.get("target_p", -1)) != p or int(ulink.get("target_z", -1)) != z:
+			continue
+		var uparts: PackedStringArray = str(ek).split(":")
+		if uparts.size() < 2:
+			continue
+		var uep := int(uparts[0]) & 1
+		var uez := int(uparts[1])
+		if not bool(zflags(duel, uep, uez).get("union_equipped", false)) or zone_idx(duel, uep, uez) == 0:
+			continue
+		var uid: int = int(ulink.get("card_id", 0))
+		if uid == 0:
+			uid = zone_id(duel, uep, uez)
+		if uid not in UNION_BATTLE_SUBSTITUTE_IDS:
+			continue
+		if destroy_zone(duel, uep, uez):
+			# Bubble Blaster (3275) clause 2: "make the Battle Damage to the controller of the equipped monster 0".
+			# The equip is already in the Graveyard by the time damage is calculated - measured 2026-12-11, the host
+			# is back to its printed 800 ATK with 3275 in the GY - so a reader that asks "is it still equipped" can
+			# never answer yes. The mark outlives the equip, the way arm_banish_on_leave does for the banish rider.
+			if uid == 3275:
+				state(duel).get_or_add("bubble_blaster_zero", {})["%d:%d" % [p, z]] = 1
+			return true
+	return false
+
+
 ## Union monster `union_id` equipada al monstruo `p:z` (usa los enlaces de equipo del estado).
 static func union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
 	var links: Dictionary = state(duel).get("equip_links", {})
@@ -1685,6 +3364,18 @@ static func union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
 static func record_fusion_check(duel, p: int, fid: int, mat_idxs: Array) -> void:
 	state(duel).get_or_add("fusion_check", {})["%d:%d" % [p & 1, fid]] = mat_idxs
 	state(duel)["fusion_gate"] = false
+
+
+## 1 if the monster now in p/z was FUSION summoned. Two marks, because the two paths leave different ones:
+## the engine sets bit 14 of the zone entry (the same bit f56b9e0 reads for "Must be Fusion Summoned"), and the
+## custom summon from the Fusion pile records a fusion check that it consumes before the summon lands.
+static func is_fusion_summon(duel, p: int, z: int, cid: int) -> bool:
+	if z >= 0 and z < 5:
+		var fz: int = DuelMem.zone(p & 1, z)
+		if (duel.m.u32(fz) & 0x4000) != 0:
+			return true
+	var fc: Dictionary = state(duel).get("fusion_check", {})
+	return fc.has("%d:%d" % [p & 1, cid])
 
 
 static func take_fusion_check(duel, p: int, fid: int) -> Array:
@@ -1717,14 +3408,219 @@ static func tempest_protects(duel, p: int, idx: int) -> bool:
 ## custom monster in (p, z): Exodia Necross / Shield of the Millennium Dynasty ("cannot be destroyed by Spell/Trap effects")
 ## and monsters with a general "cannot be destroyed by effects" flag. The native destroy primitives never looked at
 ## the custom protection flags (destroy_zone does, but native cards do not go through it).
-static func native_effect_destroy_blocked(duel, p: int, z: int) -> bool:
+## The Seal of Orichalcos (3915). One id for four clauses: the +500 ATK (read where the stat bonuses are
+## computed), the once-per-turn destruction protection below, the attack restriction in can_attack_target and
+## the Extra Deck lock in CustomCardEffects.can_special_summon.
+const ORICHALCOS_ID := 3915
+
+
+## The Seal of Orichalcos (3915): "Once per turn, this card cannot be destroyed by card effects."
+## The turn's protection is spent the first time it saves the card, so a second effect that would destroy it in
+## the same turn does. The store is the engine's own once-per-turn map (can_hopt/mark_hopt), not a new one.
+## Scope: this is read by destroy_zone, which is how every custom effect in this tree destroys a card. A native
+## engine effect that removes a Spell/Trap without going through destroy_zone is not covered by it.
+static func orichalcos_destroy_protect(duel, p: int, z: int) -> bool:
 	p &= 1
-	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+	if z < 0 or z > 10:
 		return false
+	var idx: int = zone_idx(duel, p, z)
+	if idx == 0 or raw_id(duel, idx) != ORICHALCOS_ID or not is_face_up(duel, p, z):
+		return false
+	# No drain gate: the rule belongs to a Field Spell and 2644 reaches face-up monsters only
+	# (cell: drain_spell_owned_probe arm 4, controls arms 5 and 6).
+	if not can_hopt(duel, p, ORICHALCOS_ID):
+		return false
+	mark_hopt(duel, p, ORICHALCOS_ID)
+	return true
+
+
+static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) -> bool:
+	p &= 1
+	# Spell/Trap zones: this gate used to return here without looking, so the two S/T-zone protections below were
+	# registered where only destroy_zone reads them. Widening the whole gate to S/T would make every monster flag
+	# (indest_effect, spell_immune, ...) apply to a Spell or Trap, so only the two card rules are asked here and
+	# nothing else. Measured on this tree (harness md5 7aedd965, /tmp/data card_id.bin 0012952772): 3915 vs Harpie's
+	# Feather Duster 671 and 2729 vs Heavy Storm 1061 were both destroyed before this branch and both held after it,
+	# with a plain filler 2522 in another zone dying in each cell and a no-protection control cell.
+	if z >= 5 and z <= 10:
+		if zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+			return false
+		# The Seal of Orichalcos (3915): "once per turn, this card cannot be destroyed by card effects". The rule and
+		# the turn's use are destroy_zone's, so both paths spend the same once-per-turn.
+		if orichalcos_destroy_protect(duel, p, z):
+			return true
+		# Fusion Sword Murasame Blade (2729): "while equipped to a monster, this card cannot be destroyed by card
+		# effects". Read off the id in the zone, the same way destroy_zone reads it, so the two paths cannot drift.
+		if z <= 9 and zone_id(duel, p, z) == 2729:
+			return true
+		# Pandemonium Watchbear (3063): "As long as this card remains face-up on your side of the field, 'Pandemonium'
+		# on your side of the field is not destroyed by your opponent's card effects." The grant is written on the Field
+		# Spell's own zone (custom_effects_monsters_2.gd:5033, indest_effect on zone 10), which destroy_zone reads for
+		# any zone - and this branch never asked it. Measured 2026-12-11 on audit-tip bd963745, harness md5
+		# ac5e70ce, card_id 0012952772: Heavy Storm 1061 destroyed 3078 with 3063 face-up before this line (RED, the
+		# plain 2522 beside it dying in the same cell) and keeps it after it (GREEN), with a no-Watchbear control that
+		# still dies. Per-card on purpose, not a widening of the gate: it is this one card's rule.
+		if zone_id(duel, p, z) == 3078 and has_faceup_id(duel, p, 3063) and not is_skill_drain_active(duel):
+			return true
+		# Magic Reflector (2752): a Spell carrying the reflector counter is not destroyed; the counter is removed
+		# instead. destroy_zone has spent that counter since the rule was written; this gate never asked it, so a
+		# NATIVE destroyer (Heavy Storm 1061 through f54e250, and every other native Spell/Trap effect) destroyed a
+		# Spell the custom path saved. Measured on this tree (harness add46f6a8, card_id 0012952772): the custom path
+		# holds and spends (zz_immunity_2752_reflector CUSTOM PATH SPENT), the native path destroyed the same board
+		# (NATIVE PATH, red before this line), and the same board with no counter dies on both paths (NATIVE PATH ARM).
+		if get_counter(duel, p, z, "reflector") > 0:
+			add_counter(duel, p, z, "reflector", -1)
+			return true
+		return false
+	if z < 0 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+		return false
+	# La inmunidad la da Dark Sanctuary mientras esta en el campo: con la marca puesta y el campo
+	# vacio la carta seguia siendo inmune a un efecto nativo (ds_neg b1).
+	if is_spirit_monster(duel, p, z) and sanct_active(duel, p):
+		return true # Dark Sanctuary: a Spirit Message monster is unaffected by native card effects too
+	if yubel_loving_protected(duel, p, z):
+		return true # Yubel - The Loving Defender Forever (3233): cannot be destroyed by card effects
+	if wiseman_protected(duel, p, z):
+		return true # Neos Wiseman (3296): cannot be destroyed by card effects
+	var zf = zflags(duel, p, z)
+	# Two grants read here belong to SPELLS, so they are read before the Skill Drain gate below: Skill Drain negates
+	# the effects of face-up monsters, and neither Fallen Paradise (2576) nor Blaze Cannon (2517) is one. The monster
+	# half of indest_opp_effect is separated at the writer instead (2660's write is gated on drain), so this read
+	# carries only the Spell's grant while drain is up.
+	# The resolving native link (state["native_src"], set in duel_port_f.gd invoke_original): controller p and card type
+	# (0x15 Trap, 0x16 Spell). Unknown source (no native_src, e.g. Joey) keeps the old behaviour for indest_st_effect and
+	# never blocks indest_opp_effect.
+	var ns = state(duel).get("native_src", null)
+	var src_p: int = int(ns.get("p", -1)) if ns is Dictionary else -1
+	var src_type: int = int(ns.get("type", -1)) if ns is Dictionary else -1
+	# Blaze Cannon (2517) and the Ra revived by Ancient Chant: unaffected by other cards' effects until that turn ends.
+	if int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
+		return true
+	# Fallen Paradise (2576): the opponent cannot destroy its controller's Sacred Beasts.
+	if bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p:
+		return true
+	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
+	# Whether the removing card targets comes from its own printed text (CustomEffectsHorus.NATIVE_*_REMOVERS), not
+	# from the resolver. src_cid is 0 when the port cannot name the removing card: then the protection stays off.
+	# The link the port is resolving names its own card (duel_port_f.gd invoke_original). Read before the
+	# depth-1 fallback, which looks in native_chain_ids - a map the engine has already cleared by the time a
+	# destroy runs, so it names nothing and the fallback is kept only for paths that never went through the port.
+	var ns_cid_src: Variant = state(duel).get("native_src", null)
+	if src_cid <= 0 and ns_cid_src is Dictionary:
+		src_cid = int(ns_cid_src.get("cid", 0))
+	if src_cid <= 0 and chain_depth(duel) == 1:
+		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
+	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
+		return true
+	# Skill Drain negates the effects of face-up MONSTERS, and King's Sarcophagus is a Spell, so its protection is
+	# asked ABOVE this gate. Everything below is a monster's own grant and stays below it, which is why the gate was
+	# MOVED here rather than deleted: deleting it would let a monster's own indest_effect stand under drain.
+	# MEASURED 2026-12-10, drain_spell_effects_probe arm 3.
 	if is_skill_drain_active(duel):
 		return false
-	var zf = zflags(duel, p, z)
-	return bool(zf.get("indest_st_effect", false)) or bool(zf.get("indest_effect", false))
+	if bool(zf.get("indest_effect", false)):
+		return true
+	# "Cannot be destroyed by Spell/Trap effects" stops only a Spell/Trap source, not a native monster effect.
+	if bool(zf.get("indest_st_effect", false)) and (src_type < 0 or src_type == 0x15 or src_type == 0x16):
+		return true
+	# Four protections destroy_zone reads and this gate did not, so a native Spell destroyed a card that prints them.
+	# Measured on this tree (harness md5 7aedd965, data /tmp/data card_id.bin 0012952772): 3036 vs Raigeki 336 and vs
+	# Dark Hole 335, a Normal monster under 3004 vs Raigeki, and 3512 vs Raigeki were all destroyed before this block
+	# and all four held after it, with 2504 as the control that already held in the same run.
+	# D. D. Dragon (3036): "cannot be destroyed by Spell/Trap effects that do not target it". Whether the resolving
+	# native card targets comes from its own printed text (NATIVE_NONTARGET_REMOVERS), the list King's Sarcophagus
+	# already uses, never from the resolver - the native path does not record a targeting bit.
+	if bool(zf.get("nontarget_st_immune", false)) and (src_type == 0x15 or src_type == 0x16) \
+			and src_cid in CustomEffectsHorus.NATIVE_NONTARGET_REMOVERS:
+		return true
+	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects", read off the id in the zone.
+	if zone_id(duel, p, z) == 3512 and not is_skill_drain_active(duel):
+		return true
+	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
+	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
+			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
+		return true
+	return false
+
+
+## Yubel (3230), Yubel - Terror Incarnate (3231), Spirit of Yubel (3232) and Yubel - The Ultimate Nightmare (3234):
+## "cannot be destroyed by battle", and all four print "you take no Battle Damage from battles involving this card".
+## Read by battle_indestructible and by the by_battle branch of destroy_zone. Clauses still unimplemented: the hand
+## Special Summons (3232, 3234), 3231's End Phase destroy-all and leave-the-field summon, and 3233 entirely.
+const YUBEL_BATTLE_IDS := [3230, 3231, 3232, 3233, 3234]
+
+## Yubel - The Loving Defender Forever (3233): "Cannot be destroyed by battle or card effects". Battle is covered by
+## YUBEL_BATTLE_IDS; card effects need their own read because the native removers never look at the zflags.
+## Neos Wiseman (3296): "This card cannot be destroyed by card effects." Read by destroy_zone and by
+## native_effect_destroy_blocked, the two places that can remove a face-up monster by an effect.
+static func wiseman_protected(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return false
+	return raw_id(duel, zone_idx(duel, p, z)) == 3296 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+
+
+## Destiny HERO - Dreadmaster (3916) clause 2, the protection half: "After this card is Special Summoned, for the
+## rest of this turn, 'Destiny HERO' monsters you control cannot be destroyed, also you take no battle damage from
+## battles involving them." The flag holds the TURN NUMBER the summon happened on, so it expires by itself: a stale
+## number never matches turn_number(duel) and nothing has to clear it at the end phase. Both halves read this one
+## predicate; the readers are destroy_zone (all destruction), battle_indestructible (the battle ports, which never go
+## through destroy_zone) and CustomCardEffects.battle_damage_blocked (the damage half).
+static func dreadmaster_protects(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5:
+		return false
+	var dm_idx: int = zone_idx(duel, p, z)
+	if dm_idx == 0 or not is_face_up(duel, p, z):
+		return false
+	if int(pflags(duel, p).get("dreadmaster_turn", -1)) != turn_number(duel):
+		return false
+	return raw_id(duel, dm_idx) in ExtraCardEffects.DESTINY_HERO_IDS
+
+
+static func yubel_loving_protected(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return false
+	return raw_id(duel, zone_idx(duel, p, z)) == 3233 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+
+
+static func yubel_battle_protected(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return false
+	return zone_id(duel, p, z) in YUBEL_BATTLE_IDS and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+
+
+## The indest_battle VALUE rule, on its own: a bool true protects, an int protects only on the turn it is stamped
+## with (the per-battle marker on_damage_calc writes), anything else does not. Every reader goes through here, so
+## the value cannot mean two things on two paths - destroy_zone's by_battle branch used bool(value), which
+## honoured a marker from any earlier turn and blocked destruction for good.
+static func indest_battle_holds(duel, p: int, z: int) -> bool:
+	var v = zflags(duel, p & 1, z).get("indest_battle", false)
+	if v is bool:
+		return v
+	if v is int or v is float:
+		return int(v) == turn_number(duel)
+	return false
+
+
+## Re-stamp the per-battle marker for this battle, unless the zone is already protected (Kishido Spirit, 2949).
+## A marker stamped with an earlier turn is NOT protection any more, so it has to be stamped again; reading the
+## value with bool() instead skipped the stamp on a stale marker and left the monster unprotected for this battle,
+## which is the opposite failure to destroy_zone's permanent block from the same stale value.
+static func stamp_indest_battle(duel, p: int, z: int) -> void:
+	if indest_battle_holds(duel, p, z):
+		return
+	set_zflag_net(duel, p, z, "indest_battle", turn_number(duel))
+
+
+## Elemental HERO Phoenix Enforcer (3148): cannot be destroyed by battle while it is face-up and Skill Drain is not
+## active. One rule with two call sites - battle_indestructible's clause below, and the enforce pass that stamps the
+## flag the net carries (custom_effects_monsters_2.gd:3239) - so the clause and the stamped flag cannot drift apart.
+static func phoenix_enforcer_protected(duel, p: int, z: int) -> bool:
+	p &= 1
+	return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
 
 
 ## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
@@ -1732,17 +3628,40 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
 		return false
-	var v = zflags(duel, p, z).get("indest_battle", false)
-	if v is bool and v:
+	if indest_battle_holds(duel, p, z):
 		return true
-	if (v is int or v is float) and int(v) == turn_number(duel):
+	if dreadmaster_protects(duel, p, z):
+		return true # 3916 Dreadmaster clause 2: this turn, "Destiny HERO" monsters you control cannot be destroyed
+	if yubel_battle_protected(duel, p, z):
 		return true
-	return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+	# Armityle the Chaos Phantasm (2513) "Cannot be destroyed by battle" and Reaper on the Nightmare (2881) "This card
+	# is not destroyed as a result of battle". Both were registered ONLY in destroy_zone's by_battle branch, and the
+	# battle route never reaches destroy_zone: f54cf50 issues 0x7a and f4054b0 moves the card itself. So the one path
+	# that could honour either clause was the one that never runs on a battle. Measured 2026-12-11: 379 Blue-Eyes
+	# Ultimate Dragon (4500 ATK) destroyed 2513 and 2881 in battle before this read (RED, with p0.lp moved by the same
+	# attack, so the attack landed) and both survive it after (GREEN).
+	# 2514 Armityle the Chaos Phantasm - Phantom of Fury is deliberately NOT here: its own row's description, in all
+	# seven languages, is the name-becomes line, the once-per-turn control change and the End Phase banish, with no
+	# battle-destruction clause anywhere in it. Measured the other way round: attacked by 379 it DIES (zz_bt_2514.json),
+	# and that cell is the must-fail control for this list.
+	var rid: int = raw_id(duel, zone_idx(duel, p, z))
+	if rid == 2513 or rid == 2881:
+		return true
+	if phoenix_enforcer_protected(duel, p, z):
+		return true
+	# Union monsters whose printed text substitutes them for the equipped monster, read here and not at the destroy
+	# handler: this is the battle ports' own reader, so a true answer stops the destruction before the ports commit it.
+	return union_battle_substitute(duel, p, z)
 
 
 ## Monsters destroyed by battle and sent to the GY, per owner (a later non-battle destruction of the same card clears one entry).
 static func note_battle_destroyed(duel, p: int, cid: int) -> void:
-	if cid > 0:
+	# ANY non-negative id, because Blue-Eyes White Dragon IS id 0: `cid > 0` dropped it and was_battle_destroyed
+	# then answered false for a Blue-Eyes that died in battle. The callers (custom_card_effects.gd on_battle_end)
+	# already validate the INDEX before passing the id - `int(bd_rec.get("def_idx", 0)) != 0` - so an "unknown"
+	# never arrives here as a real id, and bd_gy is an Array of ids with `l.has(cid)` as the read, so [0] is
+	# distinguishable from [].
+	if cid >= 0:
 		var l: Array = state(duel).get_or_add("bd_gy", {}).get_or_add(p & 1, [])
 		if not l.has(cid):  # destroy_zone(by_battle) and on_battle_end both note the same death; keep one entry per card id
 			l.append(cid)
@@ -1757,15 +3676,107 @@ static func clear_battle_destroyed(duel, p: int, cid: int) -> void:
 	l.erase(cid)
 
 
+## Return of the Dragon Lords (3137, c06853254): "If a Dragon monster you control would be destroyed by battle or card
+## effect, you can banish this card from your Graveyard instead." The text says "you can", so it is a CHOICE and it is
+## ASKED, not applied. THIS COMMENT USED TO SAY the opposite - that "a destruction cannot wait for an async prompt, so it
+## is applied" - and that claim was disproved by the Crystal Beast placement twenty lines below, which asks its own
+## question after the destruction and takes the card back out of the Graveyard. The same pattern is used here: the
+## destruction has already happened when the question is put, the Dragon is taken back out of the Graveyard, and 3137 is
+## banished. A wrong comment is worse than a missing feature, because nothing announces it.
+## The pick below is still the card's RULE, and `destruction_replacement_picks` no longer lists it: the synchronous
+## entry point cannot ask, so 3137 runs from the destroyed hook (custom_duel_ops.gd, destroy_zone) instead.
+## Destruction replacement, shared shape: the monster that would be destroyed stays on the field and a card is
+## banished from its controller's Graveyard instead. The card-specific rules live in `pick`, which receives
+## (duel, p, z) and returns the Graveyard pile index to banish, or -1 when this card does not replace the
+## destruction. One implementation, so every destroy path asks the same question and no card gets its own copy
+## of the zone and Necrovalley gates.
+static func banish_to_replace(duel, p: int, z: int, pick: Callable) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or is_necrovalley_active(duel):
+		return false
+	var gi: int = int(pick.call(duel, p, z))
+	if gi < 0:
+		return false
+	banish_from_pile(duel, p, LOC_GRAVE, gi)
+	return true
+
+
+## Return of the Dragon Lords (3137): a Dragon that would be destroyed is kept, and 3137 is banished from the
+## Graveyard instead. The predicate is the whole card rule; the gates live in banish_to_replace.
+static func dragon_lords_pick(duel, p: int, z: int) -> int:
+	if monster_race(duel, zone_idx(duel, p & 1, z)) != 1:
+		return -1
+	return find_pile_index_by_id(duel, p & 1, LOC_GRAVE, 3137)
+
+
+## Kept for the three Joey call sites, which still call the card by name: they were changed in the same commit as
+## the Core paths and are UNMEASURED there (no Joey cell for the replacement), so they were reverted to this thin
+## wrapper rather than carrying an unproven edit into a build. The rule still lives in dragon_lords_pick, so there
+## is one implementation; converting the three Joey sites to banish_to_replace is its own patch with its own cells.
+static func dragon_lords_replace(duel, p: int, z: int) -> bool:
+	return banish_to_replace(duel, p, z, dragon_lords_pick)
+
+
+## Neos Fusion (3295): a Fusion you control that lists "Elemental HERO Neos" as material would be destroyed, and
+## 3295 is banished from the Graveyard instead. The material test is the one Double Hero Attack already asks
+## (CustomEffectsSpells._lists_neos: contact table first, then the Fusion table), so there is one answer to
+## "does this Fusion list Neos as material" and not two that can drift.
+static func neos_fusion_pick(duel, p: int, z: int) -> int:
+	var idx: int = zone_idx(duel, p & 1, z)
+	if idx == 0 or not is_extra_deck_monster(duel, idx):
+		return -1
+	if not CustomEffectsSpells._lists_neos(raw_id(duel, idx)):
+		return -1
+	return find_pile_index_by_id(duel, p & 1, LOC_GRAVE, 3295)
+
+
+## The table replace_destruction asks. ORDER IS THE RULE: the entries are asked top to bottom and the first answer
+## wins, so a destruction that two cards could both replace resolves by this order and never by which destroy site
+## ran first. (3137 USED TO SIT FIRST here and no longer does: its clause asks, so it runs from the destroyed hook.
+## The sentence that follows about "the rule the entry point was built for" belongs to 3295 now, which is the only
+## card left in this table.) The cell that
+## proves the entry point still works; 3295 follows. A new card adds one predicate here and touches no destroy path.
+static func destruction_replacement_picks() -> Array:
+	# 3137 is NOT here any more: its text says "you can", and this entry point answers synchronously without asking.
+	# It runs from the destroyed hook instead, where the question can be put (see dragon_lords_pick's comment).
+	return [neos_fusion_pick]
+
+
+## One entry point for "this monster is not destroyed: a card is banished from the Graveyard instead". Every destroy
+## site asks this and nothing else.
+static func replace_destruction(duel, p: int, z: int) -> bool:
+	for pick in destruction_replacement_picks():
+		if banish_to_replace(duel, p, z, pick):
+			return true
+	return false
+
+
 static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	p &= 1
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
-	if not by_battle and wildheart_trap_immune(duel, p, z):
+	# The Seal of Orichalcos (3915): once per turn it cannot be destroyed by a card effect. Sits first because it is
+	# the card's own protection and it spends the turn's use; a battle destruction is not a card effect.
+	if not by_battle and orichalcos_destroy_protect(duel, p, z):
+		return false
+	# Destiny HERO - Dreadmaster (3916) clause 2: this turn, "Destiny HERO" monsters you control cannot be destroyed.
+	# Unconditional (the text does not say "by battle"), and the battle ports get the same rule through
+	# battle_indestructible(), the way the Yubel clause is read on both paths.
+	if dreadmaster_protects(duel, p, z):
+		return false
+	if yubel_loving_protected(duel, p, z):
+		return false
+	if wiseman_protected(duel, p, z):
+		return false # Neos Wiseman (3296): cannot be destroyed by card effects
+	if not by_battle and (wildheart_trap_immune(duel, p, z) or trap_immune_at(duel, p, z)):
 		return false
 	var zf = zflags(duel, p, z)
-	if by_battle and bool(zf.get("indest_battle", false)):
+	# Through battle_indestructible(), the same reader the battle ports use (duel_port_m:1327, duel_port_f:535/537),
+	# so the value means one thing on every path. bool(...) here honoured ANY nonzero int, so a per-battle marker
+	# left from an earlier turn blocked destruction for good in this path and nowhere else. The yubel clause is
+	# inside the helper, so the duplicate check that used to follow this line is gone.
+	if by_battle and battle_indestructible(duel, p, z):
 		return false
 	if by_battle and z < 5 and tempest_protects(duel, p, idx):
 		return false
@@ -1808,28 +3819,34 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# por otras cartas ese turno, asi que no lo destruye ningun efecto.
 	if not by_battle and int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
 		return false
+	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects." Read from the card id on the board, so a
+	# Timaeus placed by any route has it. Covers destruction by an effect only (see the 3512 gaps note).
+	if not by_battle and z < 5 and zone_id(duel, p, z) == 3512 and is_face_up(duel, p, z) and not is_skill_drain_active(duel):
+		return false
 	# D. D. Dragon (3036): a Spell/Trap effect that does not target it cannot destroy it.
 	if not by_battle and str(state(duel).get("effect_source", "")) in ["spell", "trap"] \
 			and not bool(state(duel).get("effect_targeted", false)) and bool(zf.get("nontarget_st_immune", false)):
 		return false
 	# Frontier Wiseman (2731): a Warrior protected from Spell effects is not destroyed by them.
-	if not by_battle and str(state(duel).get("effect_source", "")) == "spell" and bool(zf.get("spell_immune", false)):
+	if not by_battle and spell_immune_at(duel, p, z):
+		return false
+	# Horus LV6 (2592) / Guardian Kay'est (2993): "unaffected by Spell effects" read from the card in the zone, so a Spell
+	# destroys nothing before the enforce pass has written the flag. A Trap or a monster effect never reaches it.
+	if not by_battle and str(state(duel).get("effect_source", "")) == "spell" and spell_immune_from_card(duel, p, z):
 		return false
 	# Timidity (2834): mientras esta activa nadie puede destruir Magias/Trampas boca abajo.
 	if z >= 5 and z <= 9 and not is_face_up(duel, p, z) \
 			and (int(pflags(duel, 0).get("timidity_until_turn", -1)) >= turn_number(duel) \
 			or int(pflags(duel, 1).get("timidity_until_turn", -1)) >= turn_number(duel)):
 		return false
+	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
+	if not by_battle and CustomEffectsHorus.ks_protects(duel, p, z):
+		return false
 	if bool(zf.get("indest_once", false)):
 		zf["indest_once"] = false
 		return false
-	# Return of the Dragon Lords (3137, c06853254): a Dragon you control that would be destroyed by battle or effect: banish this card
-	# from the GY instead. It is optional in the text, but a destruction cannot wait for an async prompt, so it is applied.
-	if z < 5 and monster_race(duel, idx) == 1 and not is_necrovalley_active(duel):
-		var dl_gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, 3137)
-		if dl_gi >= 0:
-			banish_from_pile(duel, p, LOC_GRAVE, dl_gi)
-			return false
+	if replace_destruction(duel, p, z):
+		return false
 	# Ojama Trio (3015): cada Ojama Token destruido hace 300 de dano a su controlador.
 	if bool(zf.get("ojama_token", false)):
 		damage(duel, p, 300, false)
@@ -1849,20 +3866,11 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		if gi >= 0:
 			special_summon_from_pile(duel, dp, LOC_BANISH, gi, dp, true, (ddg_code & 1) == 1)
 	# Monstruos Union (2690, 2692, 2914 y compania): si el monstruo equipado fuera a ser destruido,
-	# se destruye la carta Union en su lugar y el monstruo se queda en el campo.
-	if z < 5:
-		for ek in state(duel)["equip_links"].keys():
-			var ulink: Dictionary = state(duel)["equip_links"][ek]
-			if int(ulink.get("target_p", -1)) != p or int(ulink.get("target_z", -1)) != z:
-				continue
-			var uparts: PackedStringArray = str(ek).split(":")
-			if uparts.size() < 2:
-				continue
-			var uep := int(uparts[0]) & 1
-			var uez := int(uparts[1])
-			if bool(zflags(duel, uep, uez).get("union_equipped", false)) and zone_idx(duel, uep, uez) != 0:
-				destroy_zone(duel, uep, uez)
-				return false
+	# se destruye la carta Union en su lugar y el monstruo se queda en el campo. The rule itself lives in
+	# union_substitute, because this is not the only path that decides a monster dead: every destruction route
+	# reaches the port's f54de00 (duel_port_e.gd:62), and battle in particular never comes through here.
+	if z < 5 and union_substitute(duel, p, z, by_battle):
+		return false
 	var cid = raw_id(duel, idx)
 	# Wedju Temple (2680): un monstruo "Millennium" destruido se coloca en la Zona de Magias/Trampas
 	# boca arriba en lugar del Cementerio. Se recoloca desde el Cementerio, asi que el tablero final es
@@ -1871,16 +3879,30 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		# The Level is remembered because the card may not be in the GY yet when its "destroyed" effects run (Pandemonium 3078)
 		state(duel).get_or_add("destroyed_levels", {})[str(p * 10000 + cid)] = monster_level(duel, idx)
 	var wedju_place: bool = z < 5 and cid in MILLENNIUM_IDS and _has_wedju_temple(duel, p) and free_st_zone(duel, p) >= 0
+	# Remember which monster zone is being destroyed: its equip cards leave with it ("destroyed" hooks of the equips must tell that
+	# apart from the equip card itself being destroyed, e.g. 3054).
+	state(duel)["destroying_monster_zone"] = [p, z] if z < 5 else []
 	if is_joey(duel):
 		var info: int = duel.m.local(0x14)
 		duel.m.set_u16(info, idx)
 		duel.m.set_u16(info + 2, p)
+		# The Joey destroy primitive dispatches the destroyed hook from inside f576960, where by_battle is not a parameter
+		# (that signature lives in generated code), so the flag travels as a state key for the length of this call. Without
+		# it the hook always heard false and every "destroyed by battle" gate on this path stayed shut.
+		var prev_dbb: Variant = state(duel).get("destroy_by_battle", null)
+		state(duel)["destroy_by_battle"] = by_battle
 		duel.f577880(info, p, z)
+		if prev_dbb == null:
+			state(duel).erase("destroy_by_battle")
+		else:
+			state(duel)["destroy_by_battle"] = prev_dbb
 	else:
-		duel.f54de00(p, z, 1, 1)
+		duel.f54de00(p, z, 1, 1, by_battle)
+	state(duel)["destroying_monster_zone"] = []
 	clear_zone_state(duel, p, z)
 	state(duel)["destroyed_this_turn"][p].append(cid)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
+	state(duel)["sent_gy_field_this_turn"][p].append(cid)
 	if by_battle:
 		note_battle_destroyed(duel, p, cid)
 	else:
@@ -1892,6 +3914,51 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 			if wi >= 0 and free_st_zone(duel, p) >= 0:
 				set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
 		optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), wedju_run)
+
+	# Crystal Beasts (3924-3930): "If this face-up card is destroyed in a Monster Zone, you can place it face-up in your
+	# Spell & Trap Zone as a Continuous Spell, instead of sending it to the Graveyard." The printed text says "you can",
+	# so it is a CHOICE and it is asked - not applied - the same way Wedju Temple above asks its own: the destruction has
+	# already happened by the time this runs, so the card is taken back out of the Graveyard and placed in the S/T zone,
+	# which leaves the final board right without touching the destroy primitive. optional_text applies it without asking
+	# only where nobody can be asked (CPU, net slave, headless), exactly as it does for every other optional effect.
+	# Return of the Dragon Lords (3137): a Dragon destroyed by battle or card effect can be kept by banishing 3137 from
+	# the Graveyard instead. It is ASKED, exactly like the Crystal Beast placement below and for the same reason: the
+	# destruction has already happened by the time this runs, so the Dragon is taken back out of the Graveyard and 3137
+	# is banished from it. (The old code applied it without asking and its comment claimed a destruction could not wait
+	# for a prompt; that claim was false, and this is the same shape that disproved it.)
+	if z < 5 and dragon_lords_pick(duel, p, z) >= 0:
+		var dl_cid: int = cid
+		var dl_run := func() -> void:
+			# The eligibility was decided BEFORE the destruction (the gate above reads the zone, which is empty by the
+			# time this runs), so nothing here re-asks the race: it looks up the two cards by id. Banishing shifts the
+			# Graveyard, so the Dragon's index is re-found after 3137 leaves.
+			var dl_gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, 3137)
+			if dl_gi < 0 or find_pile_index_by_id(duel, p, LOC_GRAVE, dl_cid) < 0:
+				return
+			banish_from_pile(duel, p, LOC_GRAVE, dl_gi)
+			var dl_ci2: int = find_pile_index_by_id(duel, p, LOC_GRAVE, dl_cid)
+			if dl_ci2 >= 0:
+				special_summon_from_pile(duel, p, LOC_GRAVE, dl_ci2, p, true, false)
+		optional_text(duel, p, lang_text("استبعاد \"عودة أسياد التنين\" من المقبرة بدل تدمير التنين؟", "¿Desterrar \"Retorno de los Señores Dragón\" del Cementerio en vez de destruir al Dragón?", "Banish \"Return of the Dragon Lords\" from your GY instead of destroying the Dragon?"), dl_run)
+	if z < 5 and cid in CRYSTAL_BEAST_IDS and free_st_zone(duel, p) >= 0:
+		var cb_run := func() -> void:
+			var ci: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+			if ci >= 0 and free_st_zone(duel, p) >= 0:
+				var cz: int = set_st_from_pile(duel, p, LOC_GRAVE, ci, p, true)
+				if cz >= 5:
+					mark_continuous_spell(duel, p, cz, z)
+		optional_text(duel, p, lang_text("وضع حيوان البلور في منطقة السحر والفخ كسحر مستمر؟", "¿Colocar a la Bestia de Cristal boca arriba en tu Zona de Magia/Trampa como una Magia Continua?", "Place the Crystal Beast face-up in your Spell/Trap Zone as a Continuous Spell?"), cb_run)
+	# Valkyrie Erda (3908): "Any card destroyed by battle or card effect that would be sent to your opponent's GY is
+	# banished instead." A DESTINATION redirect, not a prevention: every protection above already decided the destroy,
+	# the engine's destroy primitive ran and the destroyed hooks fired. The card then leaves the GY for the banish pile
+	# through the shared retry, because the Core engine lands a battle-destroyed card in the GY after its destroyed
+	# hooks. The gate is the OPPONENT's qualifying Erda, so a card destroyed on Erda's own side still reaches its
+	# owner's GY, and a card that was never destroyed is untouched.
+	if CustomEffectsMonsters2.erda_controlled(duel, 1 - (p & 1)):
+		banish_destroyed_from_gy(duel, p & 1, cid)
+	process_pending_gy_banish(duel)
+	# Horus (3401..3404): a card you controlled left the field by an opponent's card effect.
+	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	return true
 
 
@@ -1899,32 +3966,40 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z) or trap_immune_at(duel, p, z):
 		return false
+	var left_idx: int = zone_idx(duel, p, z)
+	var left_cid: int = raw_id(duel, left_idx)
 	note_banished(duel, p, zone_id(duel, p, z))
 	if is_joey(duel):
 		duel.f5778f0(p, z, 1 if face_down else 0)
 	else:
-		duel.f54e340(p, z, 1 if face_down else 0)
+		duel.f54e340(p, z, 1 if face_down else 0, DuelMem.REMOVE_BANISH)
 	clear_zone_state(duel, p, z)
+	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
+	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)
 	return true
 
 
-static func banish_from_pile(duel, p: int, loc: int, i: int) -> int:
-	return move_pile_card(duel, p, loc, i, p, LOC_BANISH)
+static func banish_from_pile(duel, p: int, loc: int, i: int, ignore_necrovalley := false) -> int:
+	return move_pile_card(duel, p, loc, i, p, LOC_BANISH, false, false, ignore_necrovalley)
 
 
 static func bounce_zone(duel, p: int, z: int) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z) or trap_immune_at(duel, p, z):
 		return false
+	var left_idx: int = zone_idx(duel, p, z)
+	var left_cid: int = raw_id(duel, left_idx)
 	if is_joey(duel):
 		duel.f5779d0(p, z, p, 0)
 	else:
 		duel.f54e420(p, z, 0)
 	clear_zone_state(duel, p, z)
+	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
+	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)
 	# Spring of Rebirth (2784): su controlador gana 500 cada vez que un monstruo vuelve a la mano.
 	for pl in 2:
 		if has_faceup_id(duel, pl, 2784):
@@ -1973,10 +4048,47 @@ static func spin_zone(duel, p: int, z: int, to_bottom := false) -> bool:
 			})
 		else:
 			duel.f54e510(p, z)
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	clear_zone_state(duel, p, z)
 	sync_visuals(duel)
 	return true
 
+
+## Campo -> ARRIBA del mazo. The same take-and-insert as spin_zone, but the card lands on pile index 0 (the top)
+## instead of the bottom: spin_zone's to_bottom=true path appends through f5425a0 and its to_bottom=false path
+## shuffles through f54e510, so neither is "place it on top of the Deck" as cards like 3209 Dreadnought Servant
+## print it. This one goes through _core_put_pile_entry(..., to_bottom=false), the branch that calls f542520 - the
+## insert-at-0 the deck readers document as the top (custom_effects_monsters_2.gd:3128).
+## MIRROR: this is spin_zone line for line - the same take, the same Joey arm, the same net presentation - with only
+## the destination slot changed. If spin_zone changes, this has to change with it, and the same goes the other way.
+static func spin_zone_top(duel, p: int, z: int) -> bool:
+	p &= 1
+	var idx: int = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	var cid: int = raw_id(duel, idx)
+	var entry_val: int = zone_entry(duel, p, z)
+	var owner: int = (entry_val >> 12) & 1
+	net_rep_send_move(duel, 8, p, 0, 0, owner, 0, false, cid, 0, z)
+	if is_joey(duel):
+		var jtmp: int = duel.m.local(4)
+		duel.m.set_u32(jtmp, duel.m.u32(JoeyMem.zone(p, z)))
+		duel.f570790(p, z, 0)
+		duel.f5708d0(owner, LOC_DECK, 0, jtmp)
+		_present(duel, "move", {"p": p, "card": cid, "from": (p & 1) | ((z & 0xf) << 1),
+			"to": (owner & 1) | ((LOC_DECK & 0xf) << 1), "reason": 0})
+	else:
+		var tmp: int = duel.m.local(4)
+		duel.m.set_u32(tmp, duel.m.u32(DuelMem.zone(p, z)))
+		duel.f54ca50(p, z, 0)
+		duel.f542c40(p, z)
+		_core_put_pile_entry(duel, owner, LOC_DECK, tmp, false)
+		_present(duel, "move", {"p": p, "card": cid, "from": (p & 1) | ((z & 0xf) << 1),
+			"to": (owner & 1) | ((LOC_DECK & 0xf) << 1), "reason": 0})
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
+	clear_zone_state(duel, p, z)
+	sync_visuals(duel)
+	return true
 
 static func tribute_zone(duel, p: int, z: int) -> bool:
 	p &= 1
@@ -1996,8 +4108,10 @@ static func tribute_zone(duel, p: int, z: int) -> bool:
 			duel.f577b30(p, z)
 	else:
 		duel.f54ea40(p, z)
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	clear_zone_state(duel, p, z)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
+	state(duel)["sent_gy_field_this_turn"][p].append(cid)
 	sync_visuals(duel)
 	return true
 
@@ -2052,6 +4166,25 @@ static func battle_side_has(duel, side_p: int, cid: int, atk_p: int, atk_z: int,
 	return false
 
 
+## Clock Tower Prison (3797) clause 2: "While there are 4 or more Clock Counters on this card, you do not take
+## any battle damage." This predicate is the whole of the card's clause 2 - 3797 has no other code in the tree.
+## Read LIVE from the card in the Field Zone and NOT cached in a flag: a stamp written by a continuous enforce
+## outlives its source for the rest of the turn when the Field Spell is destroyed mid-turn, and a cache nobody
+## clears reports a protection the player no longer has. The counters are read under both kind names in use -
+## "clock" for the card's own name and "spell" for the generic kind the other counter cards write - and the
+## larger is taken, so a counter placed by either path counts.
+## CALLED FROM battle_damage_final ONLY (two lines). That is deliberate: battle_damage has no caller in the tree,
+## so a gate hung there is a gate no battle reaches - measured, and that is how the first cut of this fix failed.
+static func clock_tower_no_battle_damage(duel, p: int) -> bool:
+	p &= 1
+	if not is_face_up(duel, p, 10):
+		return false
+	if zone_id(duel, p, 10) != 3797:
+		return false
+	var n: int = maxi(get_counter(duel, p, 10, "clock"), get_counter(duel, p, 10, "spell"))
+	return n >= 4
+
+
 ## Final battle damage for one battle: x = damage to the attacker's player `atk_p`, y = damage to `def_p`.
 ## Susa Soldier (2733) halves what it inflicts, Amazoness Swords Woman (2981) sends the damage its controller would
 ## take to the opponent, Amazoness Fighter (2945) stops the damage its controller would take.
@@ -2070,8 +4203,21 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 			to_atk = (to_atk + 1) / 2
 		if atk_cid == 2733 and to_def > 0:
 			to_def = (to_def + 1) / 2
+		# Masked HERO Anki (3248): "can attack directly, but when it does so using this effect, the battle damage
+		# inflicted to your opponent is halved." DIRECT ONLY. Two call conventions mark it: the prompt path
+		# (custom_card_effects.gd, battle_damage_to) passes -1, and the engine's own damage step (f574420 ->
+		# duel_port_m.gd) passes 5 - measured, with 0xa114c0 = 0x2836 (bit 0x4 = the direct route) on a real direct
+		# attack from this card. An ordinary attack arrives with def_z 0..4, so it keeps its full damage
+		# (zz_anki_3248_direct's control measures that).
+		if atk_cid in [3248, 3927] and (def_z < 0 or def_z >= 5) and to_def > 0:
+			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)
+	# Rod of the Mind's Eye (3079): battle damage the equipped monster inflicts becomes 1000.
+	if equipped_with(duel, atk_p, atk_z, 3079) and to_def > 0:
+		to_def = 1000
+	if def_z >= 0 and def_z < 5 and equipped_with(duel, def_p, def_z, 3079) and to_atk > 0:
+		to_atk = 1000
 	# Neos Knight (2564, c72926163 EFFECT_NO_BATTLE_DAMAGE): neither player takes damage from battles involving it.
 	if atk_cid == 2564 or def_cid == 2564:
 		return Vector2i(0, 0)
@@ -2087,13 +4233,188 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		res_a = 0
 	if def_cid == 2945:
 		res_d = 0
+	# Clock Tower Prison (3797) clause 2: the card protects its CONTROLLER, whichever side of the battle he is on,
+	# so both halves are zeroed for the protected player. This is the function the battle path actually reaches -
+	# duel_port_m.gd:1377 and joey_port_t.gd:383 are the only callers, and the older battle_damage helper has none.
+	# Not gated by Skill Drain: a Field Spell's continuous effect is not a monster effect on the field.
+	if res_a > 0 and clock_tower_no_battle_damage(duel, atk_p):
+		res_a = 0
+	if res_d > 0 and clock_tower_no_battle_damage(duel, def_p):
+		res_d = 0
 	return Vector2i(res_a, res_d)
 
 
-static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1) -> int:
+static var _core_ss_deferred := false
+
+
+## "Must be Special Summoned by <X>, and cannot be Special Summoned by other ways." 3231 by Yubel (3230) and 3234 by
+## Yubel - Terror Incarnate (3231). The named card's own effect sets yubel_ss_src to its id around the summon; every
+## other route through the Special Summon primitives is refused, ignore_conditions or not.
+const NAMED_SS_BY := {3231: 3230, 3234: 3231}
+
+
+static func ss_route_ok(duel, cid: int) -> bool:
+	var src: int = int(NAMED_SS_BY.get(cid, 0))
+	if src == 0:
+		return true
+	return int(state(duel).get("yubel_ss_src", 0)) == src
+
+
+## "Cannot be Special Summoned" is a property of the CARD, not of the route that summons it, so a resolve that asks
+## only "is this a monster" will summon it. Measured on A Hero Emerges (3108), which Special Summoned Tsukuyomi (2675)
+## out of the hand: the card's own text says "that monster is sent to the Graveyard without being Special Summoned".
+##
+## The two sets below are read off the pool this tree ships, not guessed. Every row of
+## `assets/cards/extra_cards.json` whose English description carries "Cannot be Special Summoned." is absolute and is
+## in SS_FORBIDDEN_IDS; the qualified forms are NOT absolute and are kept apart, because a check that refuses them
+## from every pile would refuse a summon the card allows: "Cannot be Special Summoned from the GY" (2687, 2688, 2689,
+## 2691, 2744, 2866) and "from the GY the turn this card was sent to the GY" (3628, conditional, not listed here).
+## Regenerate the absolute set with:
+##   python3 -c "import json;rows=json.load(open('assets/cards/extra_cards.json'))['cards'];print([r['internal_id'] for r in rows if 'Cannot be Special Summoned.' in ((r.get('descriptions') or {}).get('eng') or '')])"
+## These sets are a FLOOR, not a census. The match is on the English wording, so a card that words the prohibition
+## differently is absent from them and stays summonable; a reader who takes the list as complete will call a card
+## legal because it is not in it. Absence here proves nothing - it only means the description did not match.
+const SS_FORBIDDEN_IDS := [2501, 2503, 2574, 2581, 2661, 2662, 2663, 2675, 2700, 2703, 2732, 2763, 2885, 3704]
+## Cards that may be Special Summoned, but not out of the Graveyard.
+const SS_GY_FORBIDDEN_IDS := [2687, 2688, 2689, 2691, 2744, 2866]
+
+
+## The primitive a resolve asks instead of copying the test: "may this card be Special Summoned from `loc` at all".
+## It answers the card's own legality and nothing else - player locks are ss_lock_refuses, a named summon route is
+## ss_route_ok, and a full field is free_monster_zone. All four are separate questions and a resolve needs each.
+static func ss_intrinsic_refuses(cid: int, loc: int) -> bool:
+	if cid <= 0:
+		return false
+	if cid in SS_FORBIDDEN_IDS:
+		return true
+	if loc == LOC_GRAVE and cid in SS_GY_FORBIDDEN_IDS:
+		return true
+	return false
+
+
+## The same question asked on the NATIVE Special Summon route (0x71, duel_port_a f405d10), which does not pass through
+## special_summon_from_pile and so never reached ss_intrinsic_refuses: measured 2026-12-10, Monster Reborn (1008)
+## revived The Winged Dragon of Ra (2501) there while the pile route refused the same summon.
+## One exception belongs to the route and not to the primitive, because it is the card's own text naming its way in:
+## Millennium Revelation (2610) effect 2 sets reborn_ra_turn and Monster Reborn may revive Ra that turn. can_reborn_ra
+## already answers exactly that, and the 0x3f0 target filter already reads it, so this reads the same predicate rather
+## than a second copy of the rule. Nothing else is excepted here: a card whose text names its own summon route is
+## ss_route_ok's question, and no such card is in SS_FORBIDDEN_IDS.
+static func ss_intrinsic_refuses_native(duel, cid: int, loc: int, owner_p: int) -> bool:
+	if not ss_intrinsic_refuses(cid, loc):
+		return false
+	if can_reborn_ra(duel, owner_p, cid):
+		return false
+	return true
+
+
+## Put a card that a route has already taken OUT of its pile (a limbo entry, not a pile slot) back into the pile it
+## came from. The native Special Summon route takes the target out of the pile while the effect resolves and only
+## then issues 0x71, so a gate at 0x71 that merely stopped the placement would strand the card in no zone at all
+## (measured 2026-12-10: GY 1 -> 0 with the field still empty). The card text asks for the card to stay where it
+## was, so the refusal puts it back instead of dropping it. Same two primitives move_pile_card uses for a put.
+static func put_limbo_entry_back(duel, p: int, loc: int, entry_addr: int) -> void:
+	p &= 1
+	if is_joey(duel):
+		duel.f5708d0(p, loc, 0, entry_addr)
+		return
+	match loc:
+		LOC_HAND:
+			duel.f544c50(p, entry_addr)
+		LOC_DECK:
+			duel.f542520(p, entry_addr)
+		LOC_BANISH:
+			duel.f5443a0(entry_addr)
+		_:
+			# GY, and the default: the card's owner comes from bit 12 of the entry, so an opponent's monster goes
+			# back to the opponent's Graveyard, which is where Monster Reborn took it from.
+			_put_core_gy_without_send(duel, (duel.m.u32(entry_addr) >> 12) & 1, entry_addr)
+
+
+## Restoring a failed Summon or repositioning a GY entry is not a send to the GY.
+static func _put_core_gy_without_send(duel, p: int, entry_addr: int) -> void:
+	var st := state(duel)
+	var prev := bool(st.get("shadow_mist_gy_restore", false))
+	st["shadow_mist_gy_restore"] = true
+	_core_put_pile_entry(duel, p, LOC_GRAVE, entry_addr)
+	if not prev:
+		st.erase("shadow_mist_gy_restore")
+
+
+## --- "cannot Special Summon" locks, enforced where the card actually enters the field -------------------------
+## Measured 2026-12-08: every lock was read only in CustomCardEffects.can_special_summon, and the path a card takes
+## when its own effect summons something does not pass through it, so 3622 Destiny HERO - Malicious summoned itself
+## with Ra's Disciple face-up, and every restriction in special_locked was decorative. This is the check that binds.
+## Each lock carries its OWN exception, so there is no shared id list to keep in step:
+##   - kind "heroic" / "hero" (3708, 3617): a card of that archetype may be summoned, whatever is summoning it.
+##   - Ra's Disciple (3406): anything may be summoned BY ITS OWN EFFECT - the test is which effect is running
+##     (effect_source_id), not what is being summoned, because its text is "except by this card's effect".
+##   - Millennium Ankh / Non Aggression Area (cannot_summon_until_turn): no exception at all.
+##   - kind "divine" / "machine": the two kinds that were already read in CustomEffectsMonsters1, same rules here.
+## The player tested is target_p, the player the monster arrives for: that is who "you cannot Special Summon" binds.
+static func ss_lock_refuses(duel, p: int, cid: int) -> bool:
+	p &= 1
+	if cid <= 0:
+		return false
+	var pf: Dictionary = pflags(duel, p)
+	var t: int = turn_number(duel)
+	var src_id: int = int(state(duel).get("effect_source_id", -1))
+	if int(pf.get("cannot_summon_until_turn", -1)) == t:
+		return true
+	if find_zone_of_id(duel, p, 3406, true) >= 0 and src_id != 3406:
+		return true
+	if int(pf.get("ss_lock_until_ep", -1)) == t:
+		var kind := str(pf.get("ss_lock_kind", ""))
+		if kind == "divine":
+			return cid not in EGYPTIAN_GOD_IDS
+		if kind == "machine":
+			var mi: int = card_idx(duel, cid)
+			return mi == 0 or monster_race(duel, mi) != 7
+		if kind == "dark_hero":
+			# "except DARK "HERO" monsters" (3208 Destiny HERO - Doom Overlord): the exception is an attribute AND a name,
+			# so both are read - prop_of for the attribute (bits 29-31) and the printed name for "HERO".
+			var dhi: int = card_idx(duel, cid)
+			return dhi == 0 or ((prop_of(duel, dhi) >> 29) & 7) != 2 or not name_matches(duel, dhi, "hero")
+		if kind == "heroic" or kind == "hero":
+			var hi: int = card_idx(duel, cid)
+			return hi == 0 or not name_matches(duel, hi, kind)
+	return false
+
+
+## Key of the last summon trigger dispatched by the pile route. Read by on_summon_or_flip so a call site that
+## still dispatches by hand cannot fire the same trigger twice (a double fire is silent and worse than a dead one).
+static func sof_key(p: int, z: int, cid: int, kind: String) -> String:
+	return "%d:%d:%d:%s" % [p & 1, z, cid, kind]
+
+
+static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1, ignore_conditions := false) -> int:
 	src_p &= 1
 	target_p &= 1
 	if colosseum_blocks(duel, target_p):
+		return -1
+	if is_joey(duel) and not _core_ss_deferred and free_monster_zone(duel, target_p) < 0 and joey_queue_busy(duel):
+		# Joey full field: the cost Tributed a monster but the engine still holds the zone until it drains the queue.
+		# Same deferral as Core, through after_queue (runs from on_phase_tick once the queue is empty).
+		var j_hook: Callable = duel.get_meta("ss_defer_hook") if duel.has_meta("ss_defer_hook") else Callable()
+		after_queue(duel, func() -> void:
+			_core_ss_deferred = true
+			var jz: int = special_summon_from_pile(duel, src_p, loc, i, target_p, face_up, def_pos, -1, ignore_conditions)
+			_core_ss_deferred = false
+			if jz >= 0 and j_hook.is_valid():
+				j_hook.call(jz))
+		return -1
+	if not is_joey(duel) and not _core_ss_deferred and free_monster_zone(duel, target_p) < 0 and core_tribute_pending(duel, target_p):
+		# The cost Tributed a monster to make room (full field) but the engine has not removed it yet: summon once the
+		# queue is empty. The card's own follow-up (on_summon_or_flip) runs through the hook CustomCardEffects.special_summon set.
+		var d_hook: Callable = duel.get_meta("ss_defer_hook") if duel.has_meta("ss_defer_hook") else Callable()
+		var d_pend: Array = duel.get_meta("after_queue_core", [])
+		d_pend.append(func() -> void:
+			_core_ss_deferred = true
+			var dz: int = special_summon_from_pile(duel, src_p, loc, i, target_p, face_up, def_pos, -1, ignore_conditions)
+			_core_ss_deferred = false
+			if dz >= 0 and d_hook.is_valid():
+				d_hook.call(dz))
+		duel.set_meta("after_queue_core", d_pend)
 		return -1
 	# forced_z: la zona que eligio la maquina que resolvio (op 1 la lleva). Si aqui no esta libre se usa la primera.
 	var z = forced_z if (forced_z >= 0 and forced_z < 5 and monster_zone_usable(duel, target_p, forced_z)) else free_monster_zone(duel, target_p)
@@ -2101,11 +4422,33 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 		return -1
 	if loc != LOC_FUSION and int(pflags(duel, target_p).get("ss_fusion_only_turn", -1)) == turn_number(duel):
 		return -1  # Elemental HERO Blazeman: cannot Special Summon except Fusion Monsters this turn
+	if loc == LOC_GRAVE and is_necrovalley_active(duel):
+		# Necrovalley (2846): its clause negates the move out of the Graveyard, ignore_conditions or not.
+		# Redundant with the guard now inside move_pile_card (2026-12-09); kept because this route refuses before any
+		# summon condition or lock is evaluated, and the two refusals are cheap and say different things.
+		return -1
+	if loc == LOC_GRAVE and not ignore_conditions and not is_joey(duel) and duel.f56b9e0(src_p, i) == 0:
+		return -1  # "Must be Fusion Summoned / cannot be Special Summoned by other ways": bit 14 of the grave entry
 	var idx = pile_idx(duel, src_p, loc, i)
 	if idx == 0:
 		return -1
 	var cid: int = raw_id(duel, idx)
+	if ss_lock_refuses(duel, target_p, cid):
+		return -1
+	# ignore_conditions is the card's own text naming a way in ("Special Summon 1 ... ignoring its Summoning
+	# conditions", 2504 Immortal Phoenix summoning 2503 Sphere Mode), so the card's own legality is exactly what it
+	# overrides. Measured 2026-12-10: with the unconditional form this gate refused 2503 for 2504's End Phase and the
+	# card never arrived; short-circuiting this one line and changing nothing else made the summon land again.
+	if ss_intrinsic_refuses(cid, loc) and not ignore_conditions:
+		return -1  # the card's own text: "Cannot be Special Summoned" (or "from the GY"), whatever the route
+	if not ss_route_ok(duel, cid):
+		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
+	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from the Extra Deck." The menu gate in
+	# CustomCardEffects.can_special_summon only covers the card's own summon entry; a Polymerization or a Fusion Gate
+	# resolves through this function, so the lock has to be here or the clause does nothing on the real path.
+	if loc == LOC_FUSION and extra_deck_locked(duel, target_p):
+		return -1
 	if loc == LOC_FUSION and not bool(state(duel).get("mf_keep", false)):
 		take_fusion_check(duel, target_p, cid)  # invocacion que no es de fusion: no deja materiales
 	var tmp: int = duel.m.local(4)
@@ -2123,6 +4466,19 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 			duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) | 2)
 		else:
 			duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) & ~2)
+	if loc == LOC_FUSION and not is_joey(duel):
+		# A card summoned from the Fusion Deck was Fusion Summoned: mark it the way the engine's op 0x92 does
+		# (bit 14 of the entry), so f56b9e0 lets it come back from the Graveyard later and a revive does not.
+		var fz: int = DuelMem.zone(target_p, z)
+		duel.m.set_u32(fz, duel.m.u32(fz) | 0x4000)
+		# The same fact as a zone flag and a per-(card, player) tally, so a hook that runs after the zone is cleared
+		# (on_destroyed has no zone argument) can still read it. 3183 Wake Up Your Elemental HERO is the first
+		# reader: its Warrior summon is gated on "if this Fusion Summoned card is destroyed". Written here rather
+		# than in the card, because this block is the one place the tree knows the summon came from the Extra Deck.
+		set_zflag_net(duel, target_p, z, "fusion_summoned", true)
+		var fs_tk: String = "%d:%d" % [cid, target_p & 1]
+		var fs_tally: Dictionary = state(duel).get_or_add("fusion_summoned_tally", {})
+		fs_tally[fs_tk] = int(fs_tally.get(fs_tk, 0)) + 1
 	net_rep_send_move(duel, 1, src_p, loc, i, target_p, 0, false, cid, (1 if def_pos else 0) | ((1 if face_up else 0) << 1), z)
 	if loc == LOC_DECK:
 		shuffle_deck(duel, src_p)
@@ -2135,13 +4491,123 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 		"to": (target_p & 1) | ((z & 0xf) << 1) | ((1 if def_pos else 0) << 14) | ((1 if face_up else 0) << 15),
 		"reason": 1,
 	})
-	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags})
+	# The "move" above already flew the card into the zone and it is visible; without native_base_visible the
+	# "special" effect hides that zone object again for its 41 frames (revived card hidden, then shown).
+	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags, "native_base_visible": true})
+	# Summon trigger. This is the one place a card lands on the field from a pile, so it is the one place the
+	# trigger belongs: the call sites used to dispatch by hand (50 of 195 did, 145 did not) and a card summoned
+	# through one of the 145 was never told it had been summoned. Suppressed while a replication packet is being
+	# applied: the machine replaying the summon must not resolve the trigger as well, or both machines resolve it.
+	if int(state(duel).get("net_apply", 0)) == 0:
+		state(duel)["sof_done"] = ""  # cleared so a second summon of the same card in the same zone still fires
+		CustomCardEffects.on_summon_or_flip(duel, target_p, z, cid, "special")
+		state(duel)["sof_done"] = sof_key(target_p, z, cid, "special")
 	sync_visuals(duel)
+	# The Seal of Orichalcos (3915) destroys the Special Summoned monsters its controller has when it is activated, so
+	# the fact has to be recorded. The engine records it at its own summon descriptor (duel_port_n.gd:116) and the
+	# custom arms record it in on_summon_or_flip; this function is the custom layer's own summon choke point and the
+	# engine never sees it, so the record is written here too. The zone's own idx travels with the flag, so a flag left
+	# by an earlier card in the same zone cannot be read as this card's.
+	set_zflag_net(duel, target_p, z, "ss_idx", zone_idx(duel, target_p, z))
+	return z
+
+## May `p` Normal-Summon (Tribute Summon) the card at `loc`/`i` right now, if the caller can pay `tributes` Tributes?
+## A SEPARATE call from the placement ON PURPOSE: a caller asks this BEFORE it spends anything, and that is the half of
+## 2649 Soul Crossing that was wrong - the three Tributes were paid and the summon was refused after, so the player paid
+## for nothing (measured 2026-12-10: 2501 Ra is the FIRST entry in SS_FORBIDDEN_IDS, so the Special Summon primitive
+## refused it after the cost had been taken).
+## Normal-summon legality is a DIFFERENT question from Special Summon legality, and ss_intrinsic_refuses is deliberately
+## NOT consulted here: 2501 Ra "cannot be Special Summoned" and is still legally Tribute Summoned. A card that needs
+## both questions asks both; this function does not learn the Special Summon gate.
+static func can_tribute_summon_from_pile(duel, p: int, loc: int, i: int, tributes: int) -> bool:
+	p &= 1
+	if loc != LOC_HAND:
+		return false
+	var idx: int = pile_idx(duel, p, loc, i)
+	if idx == 0:
+		return false
+	if is_extra_deck_monster(duel, idx):
+		return false
+	if normal_summon_used(duel, p):
+		return false
+	var cid: int = raw_id(duel, idx)
+	if not CustomCardEffects.can_normal_summon(duel, p, cid, false):
+		return false
+	if ss_lock_refuses(duel, p, cid):
+		return false
+	var need: int = CustomCardEffects.normal_tribute_requirement_state(duel, p, cid)
+	if need < 0:
+		# No card-specific rule in the table: the general Level rule, the same one Ojama Match's candidate list uses.
+		var lv: int = monster_level(duel, idx)
+		need = 0 if lv <= 4 else (1 if lv <= 6 else 2)
+	if tributes < need:
+		return false
+	# A Tribute frees its own zone, so a full field only blocks a summon that pays nothing.
+	if tributes == 0 and free_monster_zone(duel, p) < 0:
+		return false
+	return true
+
+
+## Perform the Normal Summon (Tribute Summon) of the card at `loc`/`i` for `target_p` and return its zone, or -1.
+## THE TRIBUTES ARE THE CALLER'S TO PAY, and only after can_tribute_summon_from_pile answered true - this function
+## Tributes nothing, so no caller can pay for a summon that cannot happen.
+## It does NOT consult ss_intrinsic_refuses: a Tribute Summon is not a Special Summon. 2501 Ra stays in
+## SS_FORBIDDEN_IDS, which is correct, and that sentence does not change because of this function.
+static func tribute_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int) -> int:
+	src_p &= 1
+	target_p &= 1
+	if loc != LOC_HAND:
+		return -1
+	var z: int = free_monster_zone(duel, target_p)
+	if z < 0:
+		return -1
+	var idx: int = pile_idx(duel, src_p, loc, i)
+	if idx == 0:
+		return -1
+	var cid: int = raw_id(duel, idx)
+	var tmp: int = duel.m.local(4)
+	if is_joey(duel):
+		var src: int = duel.f5700f0(src_p, loc, i)
+		duel.f5675c0(tmp, src)
+		duel.f570790(src_p, loc, i)
+		duel.f568610(target_p, z, tmp, 0, 1)
+	else:
+		if not _core_take_pile_entry(duel, src_p, loc, i, tmp):
+			return -1
+		duel.f5422b0(target_p, z, tmp, 0, 1)
+		var zn = DuelMem.zone(target_p, z)
+		duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) | 2)
+	# A Tribute Summon IS the turn's Normal Summon: it consumes the slot unless a card granted another one.
+	set_normal_summon_used(duel, target_p)
+	net_rep_send_move(duel, 1, src_p, loc, i, target_p, 0, false, cid, 0 | (1 << 1), z)
+	state(duel)["summoned_this_turn"][target_p].append(cid)
+	_present(duel, "move", {
+		"p": src_p,
+		"card": cid,
+		"from": (src_p & 1) | ((loc & 0xf) << 1) | ((i & 0xff) << 5),
+		"to": (target_p & 1) | ((z & 0xf) << 1) | (0 << 14) | (1 << 15),
+		"reason": 1,
+	})
+	# THE DISPATCH IS NOT OPTIONAL. on_summon_or_flip with kind "tribute" is the one call that writes the
+	# tribute_summoned zone flag (custom_card_effects.gd:748-749) and fires the "when Normal Summoned" / "when Tribute
+	# Summoned" triggers. Without it the monster arrives and nothing in the tree notices, and four written consumers
+	# stay dead for every effect-driven Tribute Summon: 2991 Maju Garzett and 3030 Great Maju Garzett (the Tributed
+	# monsters' ATK), 3051 Precious Cards from Beyond (draw on a 2+ Tribute summon), 3073 Blast Held by a Tribute (reads
+	# tribute_summoned on the attacking monster). They become REACHABLE with this call - they are not measured here.
+	CustomCardEffects.on_summon_or_flip(duel, target_p, z, cid, "tribute")
 	return z
 
 
-static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1) -> int:
+
+static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1, ignore_locks := false) -> int:
 	p &= 1
+	# The summon locks (cannot_summon_until_turn, Ra's Disciple 3406, ss_lock_until_ep by kind) belong here, in the
+	# primitive, because no caller of this function consults can_special_summon first. The parameter defaults to
+	# GUARDED: ignore_locks is true at exactly two sites, both of which replay a summon another machine resolved.
+	if not ignore_locks and ss_lock_refuses(duel, p, cid):
+		return -1
+	if not ss_route_ok(duel, cid):
+		return -1
 	# forced_z: the zone the resolving machine chose (op 4 carries it); if it is not free here, the first free zone.
 	var z: int = forced_z if (forced_z >= 0 and forced_z < 5 and monster_zone_usable(duel, p, forced_z)) else free_monster_zone(duel, p)
 	if z < 0:
@@ -2166,8 +4632,16 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	var flags: int = (1 if def_pos else 0) | ((1 if face_up else 0) << 1)
 	# Invocacion directa en memoria: el rival la recibe por paquete (op 4, por id) para que tenga la carta en el campo.
 	net_rep_send_move(duel, 4, p, 0, 0, p, 0, false, cid, flags, z, atk, def_val)
-	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags})
+	# native_base_visible: without it the "special" effect hides the zone object it was just placed in, so the card is
+	# hidden for the whole animation (same fix as special_summon_from_pile).
+	# "special_by_id": there is no pile entry to fly from, so the presentation places the zone object at the start
+	# of the effect from memory (the same path the deferred token uses) instead of leaving the zone empty until
+	# the queued table sync lands behind the animation.
+	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "special_by_id": true, "native_base_visible": true})
 	sync_visuals(duel)
+	# Same record as special_summon_from_pile: this is the by-id summon path (tokens and effect summons that never had
+	# a pile entry), and a monster placed here arrived by Special Summon as much as any other.
+	set_zflag_net(duel, p, z, "ss_idx", zone_idx(duel, p, z))
 	return z
 
 
@@ -2200,15 +4674,17 @@ static func spawn_token(duel, p: int, token_type := 0, def_pos := false, custom_
 		return -1
 	if colosseum_blocks(duel, p):
 		return -1
-	var tid = 0x780 + clampi(token_type, 0, 3)
+	var tid = 0x780 + clampi(token_type, 0, 4)  # 4 = Ojama Token (extra card 1924, Beast/LIGHT/Lv2)
 	if is_joey(duel):
 		var z2 = special_summon_by_id(duel, p, tid, custom_atk, custom_def, true, def_pos)
 		return z2
 	z = reserve_free_monster_zone(duel, p)
 	if z < 0:
 		return -1
-	var b = (1 if def_pos else 0) if token_type == 0 else clampi(token_type, 0, 3)
-	if def_pos and (b == 0 or b == 3):
+	var b = (1 if def_pos else 0) if token_type == 0 else clampi(token_type, 0, 4)
+	if token_type == 4:
+		b = 4
+	elif def_pos and (b == 0 or b == 3):
 		b = 1
 	elif not def_pos and (b == 1 or b == 2):
 		b = 0
@@ -2217,6 +4693,36 @@ static func spawn_token(duel, p: int, token_type := 0, def_pos := false, custom_
 	if custom_atk >= 0 or custom_def >= 0:
 		set_stat_val(duel, p, z, custom_atk, custom_def, false)
 	return z
+
+
+## Remove the equip link of the card in S/T zone `st_z` of p without destroying anything: custom dict, per-zone equip flags and
+## the engine's own link entry (kind 1) on the host zone. Safe to call when there is no link.
+static func unequip_link(duel, p: int, st_z: int) -> void:
+	p &= 1
+	var k := "%d:%d" % [p, st_z]
+	var links: Dictionary = state(duel)["equip_links"]
+	if not links.has(k):
+		return
+	var link: Dictionary = links[k]
+	var tp: int = int(link.get("target_p", -1))
+	var tz: int = int(link.get("target_z", -1))
+	_clear_equip_flags(duel, int(link.get("card_id", 0)), tp, tz)
+	links.erase(k)
+	if tp < 0 or tz < 0 or tz >= 5:
+		return
+	var ref: int = ((st_z & 0xff) << 8) | p
+	if is_joey(duel):
+		var zo: int = JoeyMem.zone(tp, tz)
+		var n: int = duel.m.u16(zo + JoeyMem.Z_LINKS_N)
+		for i in n:
+			if duel.m.u16(zo + JoeyMem.Z_LINK_REF + i * 2) == ref and (duel.m.u16(zo + JoeyMem.Z_LINK_KIND + i * 2) & 0xf) == 1:
+				for j in range(i, n - 1):
+					duel.m.set_u16(zo + JoeyMem.Z_LINK_REF + j * 2, duel.m.u16(zo + JoeyMem.Z_LINK_REF + (j + 1) * 2))
+					duel.m.set_u16(zo + JoeyMem.Z_LINK_KIND + j * 2, duel.m.u16(zo + JoeyMem.Z_LINK_KIND + (j + 1) * 2))
+				duel.m.set_u16(zo + JoeyMem.Z_LINKS_N, n - 1)
+				break
+	else:
+		duel.f543ee0(((tz & 0xff) << 8) | (tp & 1), ref, 1)
 
 
 static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val := 0, type_id := 15, attr := 0, lv := 4, def_pos := false) -> int:
@@ -2228,6 +4734,9 @@ static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val 
 	if st_idx == 0:
 		return -1
 	var cid = raw_id(duel, st_idx)
+	# An equipped Union that becomes a monster is no longer equipping: drop its link (state dict AND the engine's own
+	# link on the host zone, which is where the ATK/DEF bonus is computed) before the card leaves the S/T zone.
+	unequip_link(duel, p, st_z)
 	var tmp: int = duel.m.local(4)
 	duel.m.set_u32(tmp, duel.m.u32(zone_addr(duel, p, st_z)))
 	if is_joey(duel):
@@ -2252,7 +4761,7 @@ static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val 
 		"to": (p & 1) | ((mz & 0xf) << 1) | 0x8000,
 		"reason": 1,
 	})
-	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2})
+	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2, "native_base_visible": true})
 	sync_visuals(duel)
 	return mz
 
@@ -2262,6 +4771,14 @@ static func set_st_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, 
 	target_p &= 1
 	var idx = pile_idx(duel, src_p, loc, i)
 	if idx == 0:
+		return -1
+	if loc == LOC_GRAVE and is_necrovalley_active(duel):
+		# Necrovalley (2846): the same clause special_summon_from_pile already refuses on (:3626) and the same one
+		# move_pile_card refuses on (:2278). This is the third and last pile exit: _core_take_pile_entry is called in
+		# exactly three places (move_pile_card:2290, special_summon_from_pile:3654 and here), so with the guard here
+		# every port route out of the Graveyard refuses with Necrovalley up. Measured open before this line: Reactor
+		# Slime (2626) Set a Trap out of the GY, Wedju Temple (2680) placed a Millennium monster from the GY, and the
+		# legendary Knights (3500/3501) Set a Spell/Trap from the GY, all with Necrovalley face up.
 		return -1
 	var cid: int = raw_id(duel, idx)
 	var is_field = (ctype(duel, idx) == 0x16 and csub(duel, idx) == 2)
@@ -2323,8 +4840,64 @@ static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, for
 		if face_up:
 			duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
 	net_rep_send_move(duel, 10, p, st_z, 0, p, 0, false, cid, 1 if face_up else 0, mz)
+	state(duel).get("equip_links", {}).erase("%d:%d" % [p, st_z])  # an unequipped Union no longer links to its host
+	# Same presentation as the other Special Summon primitives: the card travels from the S/T zone to the monster zone and
+	# the summon animation plays (without these events it appeared with no animation). Also runs on the receiving client (op 10).
+	_present(duel, "move", {
+		"p": p,
+		"card": cid,
+		"from": (p & 1) | ((st_z & 0xf) << 1),
+		"to": (p & 1) | ((mz & 0xf) << 1) | (0x8000 if face_up else 0),
+		"reason": 1,
+	})
+	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2 if face_up else 0, "native_base_visible": true})
 	sync_visuals(duel)
 	return mz
+
+
+## A MONSTER moved from its Monster Zone into a Spell/Trap zone as a CONTINUOUS SPELL, face-up (Crystal Beasts: "you
+## can place it face-up in your Spell & Trap Zone as a Continuous Spell"). The move itself is the shape the Union path
+## uses (equip_from_monster_zone below); what it does NOT do is link an equip, because a Continuous Spell is not
+## equipped to anything.
+## TWO THINGS A READER OF THIS FUNCTION NEEDS TO KNOW:
+## 1. This is the single writer of the mark only because every Crystal Beast route calls it. The eight places that
+##    place a card into an S/T zone by hand (monsters_1:1458, monsters_2:398/1609/1950/2178, traps:1189, port_a:351 and
+##    the equip primitive itself) stay as they are: they place Unions, which are not Continuous Spells. A ninth
+##    open-coded site added later would bypass the mark silently - call this instead.
+## 2. The mark lives in "crystal_spells", which is in BOTH per-zone sweeps (move_zone_state and
+##    sweep_empty_zone_state) and in the one clear every emptied zone funnels through. Drop it from any of those and
+##    the state either stops travelling with a control change or the next card in the zone inherits it.
+static func place_as_continuous_spell(duel, p: int, from_z: int, to_z := -1) -> int:
+	p &= 1
+	if from_z < 0 or from_z >= 5:
+		return -1
+	var idx: int = zone_idx(duel, p, from_z)
+	if idx == 0:
+		return -1
+	var cid: int = raw_id(duel, idx)
+	var st_z: int = to_z if (to_z >= 5 and to_z <= 9 and zone_idx(duel, p, to_z) == 0) else free_st_zone(duel, p)
+	if st_z < 5 or st_z > 9:
+		return -1
+	var tmp: int = duel.m.local(4)
+	duel.m.set_u32(tmp, zone_entry(duel, p, from_z))
+	if is_joey(duel):
+		duel.f570790(p, from_z, 0)
+		duel.f5686e0(p, st_z, tmp, 1)
+	else:
+		duel.f542c40(p, from_z)
+		duel.f5423a0(p, st_z - 5, tmp, 1)
+	net_rep_send_zone_move(duel, p, from_z, p, st_z, cid, true, false)
+	mark_continuous_spell(duel, p, st_z, from_z)
+	_present(duel, "move", {
+		"p": p,
+		"card": cid,
+		"from": (p & 1) | ((from_z & 0xf) << 1),
+		"to": (p & 1) | ((st_z & 0xf) << 1) | 0x8000,
+		"reason": 0,
+	})
+	_present(duel, "card_effect", {"p": p, "zone": st_z, "card": cid, "flags": 2})
+	sync_visuals(duel)
+	return st_z
 
 
 ## Equipar una carta que esta en una zona de monstruo (Uniones 2690/2692, Tyrant Burst Dragon 2676): la carta pasa a la
@@ -2373,14 +4946,101 @@ static func zone_flag_int(duel, p: int, z: int, key: String, value: int, add := 
 	net_rep_send_move(duel, 11, p, 0, 0, p, 0, false, 0, code | (0x80 if add else 0), z, value, 0)
 
 
-static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -> void:
+## "Unaffected by your opponent's Spell effects" (2641 Silent Swordsman LV5 y el muro de Wiseman): mientras
+## resuelve una Magia del rival, el monstruo no se ve afectado. destroy_zone ya miraba spell_immune para no
+## destruirlo; esto cubre lo demas que una Magia puede hacerle (posicion y ATK/DEF).
+## True when a continuous/equipped Spell must not modify this monster: it carries spell_immune ("unaffected by
+## Spell effects" - Horus LV6 2592, Kay'est 2993) or spell_immune_opp when the card belongs to the other player.
+## The FLAG, not spell_immune_at: that one gates on state.effect_source == "spell", and the stat recompute
+## (extra_card_effects.apply_post_modifiers_core / _joey) runs with no resolving effect at all, so it can never
+## fire there. Measured before this existed: 2592 with Baou (3052) equipped read 2800 instead of 2300.
+static func equip_spell_blocked(duel, p: int, z: int, card_idx: int, card_owner: int) -> bool:
+	if card_idx == 0 or not is_spell(duel, card_idx):
+		return false
+	return spell_stat_blocked(duel, p, z, card_owner)
+
+
+## La misma prueba cuando solo se conoce el id de la carta equipada y no su indice (bonos de calculo de dano en
+## custom_card_effects.on_damage_calc, el bonus de custom_legendary.atk_bonus): busca el vinculo, y usa el dueno REAL
+## de la Magia de Equipo, que puede ser el rival si equipo sobre un monstruo que no es suyo.
+static func equip_spell_blocked_id(duel, p: int, z: int, cid: int) -> bool:
+	for ek in state(duel).get("equip_links", {}).keys():
+		var link: Dictionary = state(duel)["equip_links"][ek]
+		if int(link.get("card_id", 0)) != cid \
+				or int(link.get("target_p", -1)) != (p & 1) or int(link.get("target_z", -1)) != z:
+			continue
+		if not bool(link.get("equip_spell", true)):
+			return false
+		var parts: PackedStringArray = str(ek).split(":")
+		var eq_p: int = int(parts[0]) if parts.size() > 0 else (p & 1)
+		return spell_stat_blocked(duel, p, z, eq_p)
+	return false
+
+
+## Inmunidad por BANDERA para una Magia que no se esta resolviendo: continuas, de campo, de equipo y sus bonos de
+## calculo de dano. spell_immune bloquea cualquier Magia (tambien la de su propio controlador); spell_immune_opp
+## solo la del rival. No usa spell_immune_at porque esa exige state.effect_source == "spell", que en esos
+## recorridos no existe.
+static func spell_stat_blocked(duel, p: int, z: int, spell_owner: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var zf: Dictionary = zflags(duel, p & 1, z)
+	if bool(zf.get("spell_immune", false)):
+		return true
+	return bool(zf.get("spell_immune_opp", false)) and (spell_owner & 1) != (p & 1)
+
+
+static func spell_unaffected(duel, p: int, z: int) -> bool:
 	p &= 1
+	if z < 0 or z >= 5:
+		return false
+	if sanct_card_immune(duel, p, z):
+		return true
+	var st: Dictionary = state(duel)
+	if str(st.get("effect_source", "")) != "spell":
+		return false
+	var src: int = int(st.get("effect_source_p", -1))
+	if src < 0:
+		return false
+	# La inmunidad a Magias del rival se marca con una de dos claves y cual de las dos depende del bucle que
+	# la escribio (el muro de Wiseman o la del propio monstruo). Significan lo mismo, asi que valen las dos.
+	# No se acepta effect_immune: esa es otra cosa (todos los efectos, no solo las Magias del rival).
+	var zf_imm: Dictionary = zflags(duel, p, z)
+	# "No es afectada por los efectos de Cartas Magicas" no distingue dueno: la Magia de su propio controlador
+	# tambien es una Magia. Antes `src == p` devolvia false y dejaba pasar la Magia propia (2868 Pyramid Energy
+	# sobre 2592), que es exactamente lo que el texto de la carta prohibe. La bandera _opp si depende del dueno.
+	if bool(zf_imm.get("spell_immune", false)):
+		return true
+	return bool(zf_imm.get("spell_immune_opp", false)) and src == 1 - p
+
+
+## True when a lock stops this monster from changing battle position (Gravity Axe 3016, Nightmare Wheel 2852 via cannot_pos,
+## cannot_pos_turn, lock_pos_until_turn). Used by change_position and by the native can-change-position check (f544100),
+## so a human's menu pick and the AI see the same answer as the effect path.
+static func position_locked(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z >= 5:
+		return false
 	var zf_pos: Dictionary = zflags(duel, p, z)
+	# Gravity Axe - Grarl (3016): monsters controlled by the equip card's opponent cannot change their battle position.
+	if has_faceup_id(duel, 1 - p, 3016):
+		return true
 	if int(zf_pos.get("lock_pos_until_turn", -1)) > turn_number(duel):
-		return
+		return true
 	if bool(zf_pos.get("cannot_pos", false)):
+		return true
+	return int(zf_pos.get("cannot_pos_turn", -1)) == turn_number(duel)
+
+
+## flip_effects = false turns a card face up WITHOUT activating its Flip Effect. The print needs it: a card that flips
+## monsters face up "but their Flip Effects are not activated" is not the same card as one that flip-summons them. The
+## face-up bit, the reveal and the position are all unchanged; only the flip-effect event is not presented. Default true,
+## so every existing caller keeps the behaviour it had.
+static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1, flip_effects := true) -> void:
+	p &= 1
+	if spell_unaffected(duel, p, z):
 		return
-	if int(zf_pos.get("cannot_pos_turn", -1)) == turn_number(duel):
+	if position_locked(duel, p, z):
 		return
 	var addr = zone_addr(duel, p, z)
 	if (duel.m.u32(addr) & 0xfff) == 0 or z >= 5:
@@ -2418,8 +5078,8 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -
 				return
 			pp[pk] = {"def": 1 if now_def else 0, "t": pnow}
 			duel.set_meta("pos_pending", pp)
-			duel.f54e660(p, z, 1 if now_up else 0, 1)
-	if was_up != now_up:
+			duel.f54e660(p, z, 1 if now_up else 0, 1 if flip_effects else 0)
+	if was_up != now_up and flip_effects:
 		_present(duel, "flip", {"p": p, "zone": z, "b": 1 if now_up else 0, "flags": cur & 3, "native_target_flags": next & 3})
 	elif was_def != now_def and is_joey(duel):
 		_present(duel, "change_position", {"p": p, "zone": z, "b": 1 if now_up else 0, "flags": cur & 3, "native_target_flags": next & 3})
@@ -2435,7 +5095,7 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 	to_p &= 1
 	if from_p == to_p or from_z < 0 or from_z >= 5:
 		return -1
-	if wildheart_trap_immune(duel, from_p, from_z):
+	if wildheart_trap_immune(duel, from_p, from_z) or spell_immune_at(duel, from_p, from_z) or trap_immune_at(duel, from_p, from_z):
 		return -1
 	if zone_idx(duel, from_p, from_z) == 0:
 		return -1
@@ -2443,7 +5103,7 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 	var to_z: int = forced_z if (forced_z >= 0 and forced_z < 5 and zone_idx(duel, to_p, forced_z) == 0) else reserve_free_monster_zone(duel, to_p)
 	if to_z < 0:
 		return -1
-	if bool(zflags(duel, from_p, from_z).get("cannot_switch_control", false)):
+	if control_switch_blocked(duel, from_p, from_z):
 		return -1
 	var cid: int = zone_id(duel, from_p, from_z)
 	var was_face = is_face_up(duel, from_p, from_z)
@@ -2558,30 +5218,54 @@ static func apply_equip_flags(duel, cid: int, tgt_p: int, tgt_z: int) -> void:
 		2852: # Nightmare Wheel: the target's controller is on the other machine and checks can_attack / change_position there
 			zf["cannot_attack"] = true
 			zf["cannot_pos"] = true
+		3913: # Nibelung's Ring: the equipped monster cannot attack, be Tributed, change its battle position or activate
+			# its effects. The flags are read by the attack legality port (duel_port_e.gd:794 -> CustomCardEffects.can_attack)
+			# and by the position gate, so the restriction ends by itself when the Ring leaves the field.
+			zf["cannot_attack"] = true
+			zf["cannot_pos"] = true
+			zf["cannot_tribute"] = true
 		2756:
 			zf["indest_battle"] = true
 			zf["indest_targeted"] = true
 		2676:
 			zf["max_attacks"] = 3
+		3508: # Rocket Hermos Cannon: second attack each Battle Phase, piercing
+			zf["max_attacks"] = 2
+			zf["pierce"] = true
+		3513: # Tyrant Wing: up to 2 attacks on monsters each Battle Phase
+			zf["max_attacks"] = 2
 
 
-static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> void:
+## Morale Boost (3076) works for any player's equip Spell: one effect per face-up copy on either side of the field.
+static func morale_boost_count(duel) -> int:
+	var n := 0
+	for pl in 2:
+		for z in range(5, 11):
+			if zone_idx(duel, pl, z) != 0 and is_face_up(duel, pl, z) and zone_id(duel, pl, z) == 3076:
+				n += 1
+	return n
+
+
+## native_cmd: the engine already issued its own equip command (f54e730), so only the custom state and the peer message are done here.
+static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int, native_cmd := false) -> void:
 	eq_p &= 1
 	tgt_p &= 1
 	var cid = zone_id(duel, eq_p, eq_z)
 	var is_equip_spell := is_spell(duel, zone_idx(duel, eq_p, eq_z))
 	state(duel)["equip_links"]["%d:%d" % [eq_p, eq_z]] = {"target_p": tgt_p, "target_z": tgt_z, "card_id": cid, "equip_spell": is_equip_spell}
 	# Morale Boost (3076): quien equipa una Magia de Equipo gana 1000 LP.
-	if is_equip_spell and has_faceup_id(duel, eq_p, 3076) and int(state(duel).get("net_apply", 0)) == 0:
-		heal(duel, eq_p, 1000)
+	if is_equip_spell and int(state(duel).get("net_apply", 0)) == 0:
+		for _mb in morale_boost_count(duel):
+			heal(duel, eq_p, 1000)
 	# Equip on the OPPONENT's monster: the spell resolves only on its owner's machine, so the other machine gets the link and the
 	# per-zone flags through op 9 (0xf0c2).
 	# Always replicate the link (own-side equips too): the peer reads equip_links for Union bonuses, Level and targeting.
 	net_rep_send_move(duel, 9, eq_p, eq_z, 0, tgt_p, 0, false, cid, 0, tgt_z)
 	if not is_joey(duel):
-		var origin = ((eq_z & 0xff) << 8) | eq_p
-		var target = ((tgt_z & 0xff) << 8) | tgt_p
-		duel.f54e730(eq_p, origin, target)
+		if not native_cmd:
+			var origin = ((eq_z & 0xff) << 8) | eq_p
+			var target = ((tgt_z & 0xff) << 8) | tgt_p
+			duel.f54e730(eq_p, origin, target)
 	else:
 		var zo = JoeyMem.zone(tgt_p, tgt_z)
 		var n: int = duel.m.u16(zo + JoeyMem.Z_LINKS_N)
@@ -2617,8 +5301,40 @@ static func metalsilver_target_zone(duel, p: int) -> int:
 	return -1
 
 
+## true cuando la decision de `p` la contesta una persona en esta partida: el jugador local, el segundo humano
+## en hot seat, o el rival por red. No pregunta si la ventana puede abrirse ahora (eso es
+## _local_human_awaiting_pick), porque aqui la pregunta es a quien pertenece la eleccion, no si hay pantalla.
+## Con un duel que no es un DuelBase no se puede saber y se responde true: sin dato no se restringe nada.
+static func seat_is_human(duel, p: int) -> bool:
+	if not (duel is DuelBase):
+		return true
+	return bool(duel.human_answers(p))
+
+
+## True when `pl`'s zone `z` cannot be chosen as a target by a chooser on side `owner_p`: the
+## untargetable / untargetable_until_turn zone flags that Obelisk (2500) and Sphere Mode (2503) set
+## for their controller's opponent (custom_effects_monsters_1.gd:2863). ONE reader, so the chooser and
+## the "are there any candidates at all" check in pick_zones_then cannot disagree - they did, and a
+## multi-pick card whose only match was untargetable reported a question open with no question shown.
+static func zone_untargetable_for(duel, owner_p: int, pl: int, z: int, tn := -1) -> bool:
+	if pl == (owner_p & 1):
+		return false
+	var zf_t := zflags(duel, pl, z)
+	var now: int = turn_number(duel) if tn < 0 else tn
+	if int(zf_t.get("untargetable_until_turn", -1)) >= now:
+		return true
+	return bool(zf_t.get("untargetable", false))
+
+
 static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := true, target_opp := true) -> Dictionary:
 	var sides: Array = [1 - (owner_p & 1), owner_p & 1] if target_opp else [owner_p & 1, 1 - (owner_p & 1)]
+	# Efecto que dice "en el campo" y lo resuelve la CPU: no puede caer sobre su propio lado. Si la fila del
+	# rival no tiene objetivo legal, el efecto se resuelve sin nada en vez de destruir una carta propia. El humano
+	# conserva los dos lados (elegir su propia carta es su decision), asi que el lado del dueno solo se cae cuando
+	# NO lo contesta una persona. Excluido a proposito: target_opp false, o un filtro que nombre el lado del dueno
+	# (pl == owner), porque ahi el lado lo nombra el texto o el filtro y no esta preferencia.
+	if target_opp and not seat_is_human(duel, owner_p):
+		sides = [1 - (owner_p & 1)]
 	var best_score = -999999
 	var best = {}
 	var tn := turn_number(duel)
@@ -2629,8 +5345,7 @@ static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := 
 				continue
 			# Mayakashi Metamorphosis (2605): el monstruo elegido no puede ser objetivo ese turno.
 			# Obelisk (2500) y Sphere Mode (2503): el rival no puede elegirlos como objetivo de efectos.
-			var zf_t := zflags(duel, pl, z)
-			if pl != (owner_p & 1) and (int(zf_t.get("untargetable_until_turn", -1)) >= tn or bool(zf_t.get("untargetable", false))):
+			if zone_untargetable_for(duel, owner_p, pl, z, tn):
 				continue
 			# Metalsilver Armor (2924): contra su controlador solo se puede elegir el monstruo equipado.
 			if pl != (owner_p & 1) and z < 5:
@@ -2678,6 +5393,135 @@ static func mirror_force_dragon_on_target(duel, target_p: int, target_z: int) ->
 	var st: Dictionary = state(duel)
 	_mfd_fire(duel, target_p, target_z, int(st.get("effect_source_p", -1)), int(st.get("resolution_seq", 0)))
 	_reaper_on_target(duel, target_p, target_z)
+	_archfiend_on_target(duel, target_p, target_z)
+	_fiend_skull_on_target(duel, target_p, target_z)
+	_rod_of_silence_on_target(duel, target_p, target_z)
+	_shining_dragon_on_target(duel, target_p, target_z)
+
+
+## Archfiend (2990, 2992, 3022, 3023, 3048, 3057, 3058): "When resolving an opponent's card effect that targets
+## this card, roll a six-sided die and negate that effect if you roll N, and if you do, destroy that card."
+## Darkbishop (3022) watches any "Archfiend" monster its controller has; the other six only themselves.
+const ARCHFIEND_NEGATE_ROLLS := {2990: [2, 5], 2992: [3], 3022: [1, 3, 6], 3023: [2, 5], 3048: [1, 3, 6], 3057: [3], 3058: [3]}
+
+
+static func _archfiend_on_target(duel, target_p: int, target_z: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+		return
+	var st: Dictionary = state(duel)
+	var src: int = int(st.get("effect_source_p", -1))
+	# Solo el efecto del rival: una resolucion propia no dispara la tirada.
+	if src < 0 or src == target_p:
+		return
+	var idx: int = zone_idx(duel, target_p, target_z)
+	if idx == 0 or not is_face_up(duel, target_p, target_z):
+		return
+	var rid: int = raw_id(duel, idx)
+	var owner_cid: int = 0
+	if ARCHFIEND_NEGATE_ROLLS.has(rid):
+		owner_cid = rid
+	elif rid in ARCHFIEND_IDS:
+		for zz in 5:
+			var zidx: int = zone_idx(duel, target_p, zz)
+			if zidx != 0 and is_face_up(duel, target_p, zz) and raw_id(duel, zidx) == 3022:
+				owner_cid = 3022
+				break
+	if owner_cid == 0:
+		return
+	# Una tirada por resolucion y objetivo, como el disparo unico de Mirror Force Dragon.
+	var key := "archf_%d_%d_%d" % [int(st.get("resolution_seq", 0)), target_p, target_z]
+	if bool(st.get(key, false)):
+		return
+	st[key] = true
+	var roll: int = dice_roll(duel, target_p)
+	if not (roll in ARCHFIEND_NEGATE_ROLLS[owner_cid]):
+		return
+	# Se anula el eslabon que el efecto del rival esta resolviendo: el objetivo que trae su contexto y, si no
+	# lo trae, el eslabon en resolucion. Anular aqui no deshace lo ya aplicado en esta misma resolucion; el
+	# motor salta el original cuando llega a esa entrada (f53c2a0 comprueba f53b930 antes de invoke_original).
+	var link: int = int(st.get("resolving_target_entry", -1))
+	if link < 0:
+		link = int(st.get("resolving_entry", -1))
+	mark_pick_negated(duel, target_p, target_z)
+	negate_entry_and_source(duel, link)
+
+
+## Fiend Skull Dragon (2757): "Negate any Trap effects that target this card on the field, and if you do,
+## destroy that Trap Card." Solo Trampas del rival y no es opcional: no hay eleccion que preguntar.
+static func _fiend_skull_on_target(duel, target_p: int, target_z: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+		return
+	var st: Dictionary = state(duel)
+	var src: int = int(st.get("effect_source_p", -1))
+	if src < 0 or src == target_p:
+		return
+	# La fuente tiene que ser una Trampa en resolucion (effect_source lo marca el resolutor de Trampas).
+	if str(st.get("effect_source", "")) != "trap":
+		return
+	var idx: int = zone_idx(duel, target_p, target_z)
+	if idx == 0 or raw_id(duel, idx) != 2757 or not is_face_up(duel, target_p, target_z):
+		return
+	var key := "fskull_%d_%d_%d" % [int(st.get("resolution_seq", 0)), target_p, target_z]
+	if bool(st.get(key, false)):
+		return
+	st[key] = true
+	var link: int = int(st.get("resolving_target_entry", -1))
+	if link < 0:
+		link = int(st.get("resolving_entry", -1))
+	mark_pick_negated(duel, target_p, target_z)
+	negate_entry_and_source(duel, link)
+
+
+## Rod of Silence - Kay'est (3081): "Negate other Spell effects that target the equipped monster, and if you do, destroy that Spell
+## Card." Not optional, any player's Spell, but never this Rod itself.
+static func _rod_of_silence_on_target(duel, target_p: int, target_z: int) -> void:
+	target_p &= 1
+	# No drain gate: 3081 is an Equip Spell, and the effect that negates is the Rod's own, not a monster's
+	# (cell: drain_spell_owned_probe arm 10, control arm 11).
+	if target_z < 0 or target_z >= 5:
+		return
+	var st: Dictionary = state(duel)
+	if str(st.get("effect_source", "")) != "spell" or not equipped_with(duel, target_p, target_z, 3081):
+		return
+	var rc: Dictionary = st.get("resolving_card", {})
+	if int(rc.get("cid", 0)) == 3081:
+		return
+	var key := "rod_%d_%d_%d" % [int(st.get("resolution_seq", 0)), target_p, target_z]
+	if bool(st.get(key, false)):
+		return
+	st[key] = true
+	var link: int = int(st.get("resolving_target_entry", -1))
+	if link < 0:
+		link = int(st.get("resolving_entry", -1))
+	mark_pick_negated(duel, target_p, target_z)
+	negate_entry_and_source(duel, link)
+
+
+## Blue-Eyes Shining Dragon (2518): "When a card or effect is activated that targets this card (Quick Effect):
+## You can negate that effect." Es opcional y vale para cualquier carta o efecto, no solo Magias y Trampas.
+static func _shining_dragon_on_target(duel, target_p: int, target_z: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+		return
+	var st: Dictionary = state(duel)
+	var src: int = int(st.get("effect_source_p", -1))
+	if src < 0 or src == target_p:
+		return
+	var idx: int = zone_idx(duel, target_p, target_z)
+	if idx == 0 or raw_id(duel, idx) != 2518 or not is_face_up(duel, target_p, target_z):
+		return
+	var key := "besd_%d_%d_%d" % [int(st.get("resolution_seq", 0)), target_p, target_z]
+	if bool(st.get(key, false)):
+		return
+	st[key] = true
+	var link: int = int(st.get("resolving_target_entry", -1))
+	if link < 0:
+		link = int(st.get("resolving_entry", -1))
+	optional_effect(duel, target_p, 2518, func() -> void:
+		mark_pick_negated(duel, target_p, target_z)
+		negate_entry_and_source(duel, link))
 
 
 ## Spirit Reaper (2651, c23205979): after a card effect that targets it resolves, destroy it.
@@ -2727,8 +5571,8 @@ static func _mfd_fire(duel, target_p: int, target_z: int, src: int, seq: int) ->
 ## ultimo se toma solo) y `on_pick` recibe el Dictionary {p, z, idx}. El orden de candidatos es el del
 ## elegidor automatico, asi que sin jugador local (CPU, red, repeticion) o con un solo candidato se
 ## usa el mejor como antes. Sin candidatos no se llama a `on_pick`.
-static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable, pick_title := "") -> void:
-	on_pick = _own_cbn(duel, on_pick)
+static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable, pick_title := "", cancelable := false) -> void:
+	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	var st_czt: Dictionary = state(duel)
 	var prev_scan: bool = bool(st_czt.get("_czt_scan", false))
 	st_czt["_czt_scan"] = true
@@ -2737,6 +5581,9 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	while cands.size() < 11:
 		var ex: Array = excluded
 		var wrapped := func(d, pl, z, idx) -> bool:
+			# Qebehsenuef (3404): this turn the opponent cannot target the controller's "Horus" monsters with card effects.
+			if pl != (owner_p & 1) and CustomEffectsHorus.shielded(d, pl, z):
+				return false
 			return not ([pl, z] in ex) and bool(filter.call(d, pl, z, idx))
 		var c: Dictionary = choose_zone(duel, owner_p, wrapped, prefer_highest, target_opp)
 		if c.is_empty():
@@ -2753,11 +5600,18 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	var trap_at_pick: Variant = st_czt.get("effect_src_trap", [])
 	var hooked_pick := func(pick: Dictionary) -> void:
 		_mfd_fire(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), src_at_pick, seq_at_pick)
+		_archfiend_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
+		_fiend_skull_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
+		_rod_of_silence_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
+		_shining_dragon_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 		if _tyrant_negates_trap(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), trap_at_pick):
+			return
+		# El efecto quedo anulado en esta resolucion: no se aplica.
+		if pick_was_negated(duel, int(pick.get("p", -1)), int(pick.get("z", -1))):
 			return
 		on_pick.call(pick)
 		_reaper_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
-	if cands.size() >= 2:
+	if cands.size() >= 2 or cancelable:
 		var labels: Array = []
 		for c in cands:
 			var side_ar: String = "ملعبك" if int(c["p"]) == (owner_p & 1) else "الخصم"
@@ -2765,15 +5619,59 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			var side_en: String = "yours" if int(c["p"]) == (owner_p & 1) else "opponent's"
 			var atk_txt := ""
 			if int(c["z"]) < 5:
-				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
+				# The Arabic card texts say هجوم, not ATK: the token inside an otherwise Arabic row was the last
+				# English left in the pick list.
+				atk_txt = lang_text("  هجوم %d", "  ATK %d", "  ATK %d") % eff_atk(duel, int(c["p"]), int(c["z"]))
 			var shown_name: String = display_name(duel, raw_id(duel, int(c["idx"])))
-			if int(c["p"]) != (owner_p & 1) and not is_face_up(duel, int(c["p"]), int(c["z"])):
-				shown_name = lang_text("وحش مقلوب", "Monstruo boca abajo", "Face-down monster")
+			if not is_face_up(duel, int(c["p"]), int(c["z"])):
+				# A face-down card never shows its name in the list (monster or Spell/Trap, either side); the zone tells them apart.
+				var fd_z: int = int(c["z"])
+				if fd_z < 5:
+					shown_name = lang_text("وحش مقلوب %d" % (fd_z + 1), "Monstruo boca abajo %d" % (fd_z + 1), "Face-down monster %d" % (fd_z + 1))
+				else:
+					shown_name = lang_text("سحر/فخ مقلوب %d" % (fd_z - 4), "Magia/Trampa boca abajo %d" % (fd_z - 4), "Face-down Spell/Trap %d" % (fd_z - 4))
 			labels.append(lang_text("%s (%s)%s" % [shown_name, side_ar, atk_txt], "%s (%s)%s" % [shown_name, side_es, atk_txt], "%s (%s)%s" % [shown_name, side_en, atk_txt]))
 		var title: String = pick_title if pick_title != "" else lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
-		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick):
+		if ask_or_queue(duel, owner_p, func() -> bool: return ask_pick(duel, owner_p, title, labels, cands, hooked_pick, 0, cancelable)):
 			return
 	hooked_pick.call(cands[0])
+
+
+## Coste "elige N cartas del campo": el jugador local elige cada una con la ventana de lista (Si = esta,
+## No = la siguiente) y `on_done` recibe las zonas elegidas como [[p, z], ...] (menos de N si se agotan las
+## candidatas). Devuelve true si dejo una pregunta abierta: la respuesta llega mas tarde, asi que quien llama
+## NO debe seguir con lo que venia despues del coste; el resto (la Invocacion o el efecto) se termina dentro
+## de `on_done`. Sin jugador local (CPU, red sin pantalla, repeticion), con una sola candidata o sin
+## candidatas elige sola y devuelve false, como el elegidor automatico de siempre.
+static func pick_zones_then(duel, p: int, pred: Callable, n: int, target_opp: bool, on_done: Callable, title := "", chosen: Array = [], pending: Array = []) -> bool:
+	on_done = _own_cbn(duel, on_done)
+	if pending.is_empty():
+		pending.append(false)
+	if chosen.size() >= n:
+		on_done.call(chosen)
+		return bool(pending[0])
+	var taken: Array = chosen.duplicate()
+	var flt := func(d, pl, zz, idx) -> bool:
+		return not ([pl, zz] in taken) and bool(pred.call(d, pl, zz, idx))
+	# Solo se comprueba que queden candidatas: choose_zone marca el objetivo del efecto y dispara Mirror Force
+	# Dragon (2616), y una Ofrenda no es un objetivo.
+	var flt_chk := func(d, pl, zz, idx) -> bool:
+		return not zone_untargetable_for(d, p, pl, zz) and bool(flt.call(d, pl, zz, idx))
+	if collect_matching_zones(duel, flt_chk).is_empty():
+		on_done.call(chosen)
+		return bool(pending[0])
+	var answered: Array = [false]
+	var ttl: String = ""
+	if title != "":
+		ttl = "%s (%d/%d)" % [title, chosen.size() + 1, n]
+	choose_zone_then(duel, p, flt, false, target_opp, func(pick: Dictionary) -> void:
+		answered[0] = true
+		var nxt: Array = taken.duplicate()
+		nxt.append([int(pick["p"]), int(pick["z"])])
+		pick_zones_then(duel, p, pred, n, target_opp, on_done, title, nxt, pending), ttl)
+	if not answered[0]:
+		pending[0] = true
+	return bool(pending[0])
 
 
 ## Pregunta Si/No al jugador local para un efecto opcional ("puedes"). Si se puede preguntar
@@ -2823,8 +5721,12 @@ static func net_remote_owner(duel, p: int) -> bool:
 
 
 static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> bool:
-	on_yes = _own_cb(duel, on_yes)
-	on_no = _own_cb(duel, on_no)
+	# _src_cbn, not only _own_cb: the answer arrives after the resolution that asked has returned and cleared the
+	# source, so a yes-branch that special summons (3406 Ra's Disciple asks, then summons inside the callback) ran
+	# with effect_source_p -1 and effect_source_id -1 and could not be told apart from a summon by nobody. ask_pick
+	# already wraps its pick callback this way; the yes/no path was the door that stayed open.
+	on_yes = _src_cbn(duel, _own_cb(duel, on_yes))
+	on_no = _src_cbn(duel, _own_cb(duel, on_no))
 	var role: String = net_role(duel, p)
 	if role == "":
 		return _ask_optional_ui(duel, p, text, on_yes, on_no, extra, false)
@@ -2878,18 +5780,38 @@ static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := 
 	return false
 
 
+## PROBE (2026-12-10, inert unless the environment sets OPT_PROBE=1): every call and every declination is printed, so a
+## cell whose optional clause never opened can be ATTRIBUTED to one of the four conditions instead of guessed at. This is
+## an instrument for the corpus audit, not a behaviour change: with the variable unset it prints nothing and does nothing.
 static func _ask_optional_ui(duel, p: int, text: String, on_yes: Callable, on_no: Callable, extra: Dictionary, net: bool) -> bool:
+	var _probe: bool = OS.get_environment("OPT_PROBE") == "1"
+	if _probe:
+		print("  OPT_ASK p=%d net=%s joey=%s game_mode=%s auto_answer=%s hot_seat=%s display=%s busy=%s text='%s'" % [
+			p & 1, str(net), str(is_joey(duel)),
+			str(int(duel.game_mode)) if (duel is Duel) else "n/a",
+			str(int(duel.auto_answer)) if (duel is Duel) else "n/a",
+			str(duel.get("hot_seat")), DisplayServer.get_name(),
+			str(not duel.dialog_open.is_empty() or not duel.list_open.is_empty()), text.substr(0, 70)])
 	if is_joey(duel):
 		var hook: Callable = duel.custom_prompt
 		if hook.is_valid():
 			return bool(hook.call(p & 1, text, on_yes, on_no, extra))
+		if _probe:
+			print("  OPT_DECLINE reason=joey_no_hook")
 		return false
 	if not (duel is Duel):
+		if _probe:
+			print("  OPT_DECLINE reason=not_duel")
 		return false
 	var local_side_ok := (p & 1) == 0 or ((p & 1) == 1 and bool(duel.hot_seat))
 	if not net and (not local_side_ok or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1):
+		if _probe:
+			var _why: String = "asker_not_local" if not local_side_ok else (("game_mode_%d" % int(duel.game_mode)) if int(duel.game_mode) != DuelBase.GAME_NORMAL else ("auto_answer_%d" % int(duel.auto_answer)))
+			print("  OPT_DECLINE reason=%s" % _why)
 		return false
 	if DisplayServer.get_name() == "headless":
+		if _probe:
+			print("  OPT_DECLINE reason=headless")
 		return false
 	var st = state(duel)
 	var queue: Array = st.get_or_add("optional_prompts", [])
@@ -2899,6 +5821,18 @@ static func _ask_optional_ui(duel, p: int, text: String, on_yes: Callable, on_no
 		# el rival espera la respuesta).
 		if net or duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done") or not queue.is_empty():
 			queue.append({"text": text, "yes": on_yes, "no": on_no, "extra": extra})
+			return true
+		# A local human is owed this question, so it is DEFERRED, not declined: the engine's own dialog is up and the
+		# question cannot be drawn on top of it, but returning false here made every caller run its No branch and the
+		# player was never asked (custom_duel_ops.gd:3763). The entry records the turn and the phase it was raised in,
+		# and carries any `guard` the caller put in `extra`; next_optional_prompt re-checks both before presenting, so a
+		# question whose board has moved is skipped instead of being asked with a cost that can no longer be paid.
+		if _local_human_awaiting_pick(duel, p):
+			queue.append({"text": text, "yes": on_yes, "no": on_no, "extra": extra, "p": p & 1,
+					"guard": extra.get("guard", Callable()),
+					"turn": turn_number(duel), "phase": phase(duel)})
+			deferred_ask_count += 1
+			print("  ASK DEFERRED p%d turn=%d phase=%d: an engine prompt was up, so the question waits for the screen instead of being answered for the player (total %d)" % [p & 1, turn_number(duel), phase(duel), deferred_ask_count])
 			return true
 		return false
 	_open_optional_prompt(duel, text, on_yes, on_no, extra)
@@ -3022,7 +5956,79 @@ const NET_ORDER_KIND := 0xf0c3
 
 ## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
 ## The key travels as an index into this list; append new keys at the END so both builds agree.
-const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4"]
+const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "only_xyz_attack_turn", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "multi_atk_n", "multi_atk_n_turn", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo", "ojama_lock", "ancient_chant_ra_buff_turn"]
+
+
+## Flag replication, NAME form (op 23). The key travels as text and the value as JSON, so any flag an effect
+## sets can cross the wire without an entry in NET_FLAG_KEYS, and ints, bools, strings and arrays all work.
+## The legacy index form (op 13/14) is still sent for the keys that are in that list, so a .73 peer keeps
+## receiving the six it understands and silently ignores op 23.
+## Drop the legacy send (the _net_flag_send call in set_zflag_net / set_pflag_net) once every client understands
+## op 23 - target: the release after .74.
+static func _net_flag_send_name(duel, p: int, z: int, key: String, value: Variant) -> void:
+	if not net_rep_active(duel):
+		return
+	var kb: PackedByteArray = key.to_utf8_buffer()
+	var vb: PackedByteArray = JSON.stringify(value).to_utf8_buffer()
+	if kb.size() <= 0 or kb.size() > 64 or vb.size() > 96:
+		return
+	var packet := PackedByteArray()
+	packet.resize(22 + kb.size() + vb.size())
+	var is_zone: bool = z >= 0 and z <= 10
+	packet.encode_u16(0, NET_MOVE_KIND)
+	packet.encode_u8(2, 23)
+	packet.encode_u8(3, p & 1)
+	packet.encode_u8(4, 1 if is_zone else 0)
+	packet.encode_u8(5, (z if is_zone else 0) & 0xff)
+	packet.encode_u8(9, 0)
+	packet.encode_u16(10, 0)
+	packet.encode_u8(12, (z if is_zone else 0) & 0xff)
+	# The sender's own turn number: the turn-keyed flags travel in the sender's numbering and the receiver
+	# translates them into its own (a peer that predates this reads 0 and applies the value unchanged).
+	packet.encode_u16(14, turn_number(duel) & 0xffff)
+	packet.encode_s16(16, 0)
+	packet.encode_u8(18, kb.size() & 0xff)
+	packet.encode_u16(19, vb.size())
+	for i in kb.size():
+		packet.encode_u8(22 + i, kb[i])
+	for i in vb.size():
+		packet.encode_u8(22 + kb.size() + i, vb[i])
+	_net_rep_out(duel, packet)
+
+
+## A turn-keyed flag is written as a turn number, and the two engines do not always read the same number at the
+## same instant (fg9: 1 on the guest against 2 on the host). The sender's turn travels with the packet, so the
+## receiver stores local_turn + (received - sender_turn) and its own comparison at the reader stays true.
+## Only *_turn keys carry a turn number (an int, or [turn, zone] for the zone variants); booleans, plain counts
+## and strings pass through untouched.
+static func _net_flag_turn_norm(duel, key: String, value: Variant, sender_turn: int) -> Variant:
+	if sender_turn <= 0 or not key.ends_with("_turn"):
+		return value
+	var local_turn: int = turn_number(duel)
+	# Clamped at 1, because a sender AHEAD of the receiver makes the arithmetic go below it: local 2 with a received
+	# 1 from a sender on turn 3 is 2 + (1 - 3) = 0, and turn_number() clamps its own answer to >= 1, so 0 is a value
+	# the rest of the code treats as impossible. A result at or below 1 means the flag was set far enough in the past
+	# that it has already expired, and every comparison against a turn number is >= 1, so 1 carries that meaning.
+	# Dropping the packet instead would leave the receiver holding whatever it had - a stale positive value that never
+	# expires, which for an expiry flag is worse. Measured by tests/net_turn_norm_gate.
+	if value is int or value is float:
+		return maxi(1, local_turn + (int(value) - sender_turn))
+	if value is Array:
+		var arr: Array = (value as Array).duplicate()
+		if arr.size() > 0 and (arr[0] is int or arr[0] is float):
+			arr[0] = maxi(1, local_turn + (int(arr[0]) - sender_turn))
+			return arr
+	return value
+
+
+## Marks a key whose value arrived raw over the legacy op 13/14 form. The op-23 copy that follows the same write
+## carries the sender's turn and gets translated, so it must be allowed to replace that raw value; an op-23 copy of a
+## value this machine wrote itself must still be dropped (fg9). The mark is per (player, zone, key) and is cleared
+## when the op-23 value is applied.
+static func _raw14_mark(duel, p: int, z: int, key: String) -> void:
+	var m: Dictionary = duel.get_meta("net_flag_raw14", {})
+	m["%d|%d|%s" % [p & 1, z, key]] = true
+	duel.set_meta("net_flag_raw14", m)
 
 
 static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Variant) -> void:
@@ -3042,12 +6048,14 @@ static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Va
 static func set_zflag_net(duel, p: int, z: int, key: String, value: Variant) -> void:
 	zflags(duel, p, z)[key] = value
 	_net_flag_send(duel, 13, p, z, key, value)
+	_net_flag_send_name(duel, p, z, key, value)
 
 
 ## pflags(...)[key] = value, and the other machine gets the same value.
 static func set_pflag_net(duel, p: int, key: String, value: Variant) -> void:
 	pflags(duel, p)[key] = value
 	_net_flag_send(duel, 14, p, 0, key, value)
+	_net_flag_send_name(duel, p, -1, key, value)
 
 
 # Zone/player flag helpers by code (call sites of the Union / Thunder of Ruler / Ojama audits). They are thin wrappers over
@@ -3335,7 +6343,9 @@ static func _net_ctrl_defer(duel, packet: PackedByteArray) -> void:
 			# boards show the monster (the card stays in the pile on this machine).
 			var lp: int = packet.decode_u8(6)
 			var lf: int = packet.decode_u8(9)
-			special_summon_by_id(duel, lp, packet.decode_u16(10), -1, -1, (lf & 2) != 0, (lf & 1) != 0, packet.decode_u8(12))
+			# BYPASS, named: this mirrors a Special Summon the other machine has ALREADY resolved, so the local board
+			# must show it whatever the rules say. A lock refusing here would leave one board short of the other.
+			special_summon_by_id(duel, lp, packet.decode_u16(10), -1, -1, (lf & 2) != 0, (lf & 1) != 0, packet.decode_u8(12), true)
 		return
 	st.get_or_add("net_ctrl_retry", []).append({"pk": packet, "n": n + 1})
 
@@ -3371,7 +6381,9 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 			var fl4: int = packet.decode_u8(9)
 			var a4: int = packet.decode_u16(14) if packet.size() >= 18 else 0xffff
 			var d4: int = packet.decode_u16(16) if packet.size() >= 18 else 0xffff
-			special_summon_by_id(duel, fp, cid, -1 if a4 == 0xffff else a4, -1 if d4 == 0xffff else d4, (fl4 & 2) != 0, (fl4 & 1) != 0, packet.decode_u8(12))
+			# BYPASS, named: op 4 replays a summon already decided on the other machine (tokens, Trap monsters), not a
+			# summon this machine is performing. Same reason as the net_ctrl_defer fallback above.
+			special_summon_by_id(duel, fp, cid, -1 if a4 == 0xffff else a4, -1 if d4 == 0xffff else d4, (fl4 & 2) != 0, (fl4 & 1) != 0, packet.decode_u8(12), true)
 		elif op == 8:
 			# Carta del campo al mazo (spin_zone): se busca por id en la zona indicada o, si no esta, en el resto del campo.
 			var z8: int = packet.decode_u8(12)
@@ -3395,6 +6407,16 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				add_stat_mod(duel, fp, sz, sa, sd, sk == 0)
 			else:
 				set_stat_val(duel, fp, sz, sa, sd, sk == 2)
+		elif op == 24:
+			# Once-per-turn marker (kind in [9]: 0 HOPT, 1 OPT, 2 OPD; slot in [12]) written by the machine that ran the effect.
+			var ok23: int = packet.decode_u8(9)
+			var sl23: int = packet.decode_u8(12)
+			if ok23 == 0:
+				mark_hopt(duel, fp, cid, sl23)
+			elif ok23 == 1:
+				mark_opt(duel, fp, cid, sl23)
+			else:
+				mark_opd(duel, fp, cid)
 		elif op == 13 or op == 14:
 			# Flag escrito por el efecto del dueno (set_zflag_net / set_pflag_net).
 			var fk: int = packet.decode_u16(10)
@@ -3404,9 +6426,55 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				if (packet.decode_u8(9) & 2) != 0:
 					fval = [fv, packet.decode_s16(16)]
 				if op == 13:
-					zflags(duel, fp, packet.decode_u8(12))[NET_FLAG_KEYS[fk]] = fval
+					var fz: int = packet.decode_u8(12)
+					zflags(duel, fp, fz)[NET_FLAG_KEYS[fk]] = fval
+					_raw14_mark(duel, fp, fz, NET_FLAG_KEYS[fk])
+					if NET_FLAG_KEYS[fk] in ["ojama_token", "cannot_tribute"] and fz < 5 and zone_idx(duel, fp, fz) == 0:
+						# The Token's summon command can still be in flight on this machine; keep the flag from the stale-zone sweep.
+						var fk_pend: Dictionary = duel.get_meta("pending_token_zones", {})
+						fk_pend[fp * 5 + fz] = Time.get_ticks_msec()
+						duel.set_meta("pending_token_zones", fk_pend)
 				else:
 					pflags(duel, fp)[NET_FLAG_KEYS[fk]] = fval
+					_raw14_mark(duel, fp, -1, NET_FLAG_KEYS[fk])
+					if NET_FLAG_KEYS[fk] == "battle_lo":
+						# The attacker's battle record (0xa114c0, low 16 bits) as seen by the defender: players flipped. Without it the defender's
+						# window check for a set trap (attack_declare ctx: atk_p, zones, tribute_summoned) reads an empty record and never offers it.
+						var bl: int = int(fval) & 0xffff
+						bl ^= 3
+						duel.m.set_u32(0xa114c0, (duel.m.u32(0xa114c0) & 0xffff0000) | bl)
+		elif op == 23:
+			# Flag by name (set_pflag_net / set_zflag_net): any key travels, no whitelist entry needed.
+			# An echo is a value this machine already holds: the writer ran here, sent it, and the peer sends the
+			# same write back in the peer's turn numbering. That copy is dropped, so it cannot overwrite the local
+			# value (fg9: the guest's own monster went 1 -> 2 at f=971). A flag this machine does not hold is real
+			# information - a trap putting cannot_attack on the opponent's monster, for instance - and is applied.
+			var nl23: int = packet.decode_u8(18)
+			var vl23: int = packet.decode_u16(19)
+			var st23: int = packet.decode_u16(14)  # the sender's own turn number
+			if nl23 > 0 and packet.size() >= 22 + nl23 + vl23:
+				var k23: String = packet.slice(22, 22 + nl23).get_string_from_utf8()
+				var parsed23: Variant = JSON.parse_string(packet.slice(22 + nl23, 22 + nl23 + vl23).get_string_from_utf8())
+				if parsed23 is float and float(int(parsed23)) == float(parsed23):
+					parsed23 = int(parsed23)
+				elif parsed23 is Array:
+					# JSON gives every number back as float; effects compare these arrays against int literals.
+					var na: Array = []
+					for e23 in parsed23:
+						na.append(int(e23) if e23 is float and float(int(e23)) == float(e23) else e23)
+					parsed23 = na
+				if parsed23 != null:
+					var holder23: Dictionary = zflags(duel, fp, packet.decode_u8(5)) if packet.decode_u8(4) == 1 else pflags(duel, fp)
+					# A key op 13/14 put here a moment ago holds the sender's raw numbering and no translation, so this
+					# translated copy must replace it. A key this machine wrote itself is not marked, so its echo is
+					# still dropped (fg9: the guest's own monster went 1 -> 2 at f=971).
+					var rk23: String = "%d|%d|%s" % [fp & 1, (int(packet.decode_u8(5)) if packet.decode_u8(4) == 1 else -1), k23]
+					var raw14: Dictionary = duel.get_meta("net_flag_raw14", {})
+					if not holder23.has(k23) or raw14.has(rk23):
+						holder23[k23] = _net_flag_turn_norm(duel, k23, parsed23, st23)
+						if raw14.has(rk23):
+							raw14.erase(rk23)
+							duel.set_meta("net_flag_raw14", raw14)
 		elif op == 6:
 			# Magia/Trampa que se vuelve monstruo: zona de origen en [4], zona del monstruo en [12], stats y tipo en [14..20].
 			var tt: int = packet.decode_u8(18) if packet.size() >= 21 else 15
@@ -3476,6 +6544,13 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 					link_equip(duel, fp, floc, tp, tz9)
 				else:
 					# Core: el comando del motor (f54e730) ya llega por 0xf041; aqui solo el estado personalizado.
+					# La carta de equipo activada desde la mano llega al rival con el id de relleno de la mano oculta:
+					# sin su id real el calculo de ATK/DEF (extra_card_effects, equipos) no encuentra el bonus. Se revela aqui.
+					# `cid > 0` dejaba fuera a Blue-Eyes (id 0) y `index_of(...) != 0` no guardaba nada:
+					# index_of() nunca devuelve 0, contesta NOT_FOUND. Las dos mitades se arreglan juntas.
+					if cid >= 0 and zone_id(duel, fp, floc) != cid and duel.cards.index_of_exact(cid) >= 0:
+						var zrev: int = DuelMem.zone(fp, floc)
+						duel.m.set_u16(zrev, (duel.m.u16(zrev) & 0xf000) | (duel.cards.index_of(cid) & 0xfff))
 					st["equip_links"]["%d:%d" % [fp, floc]] = {"target_p": tp, "target_z": tz9, "card_id": cid, "equip_spell": is_spell(duel, zone_idx(duel, fp, floc))}
 				apply_equip_flags(duel, cid, tp, tz9)
 		elif op == 17:
@@ -3744,6 +6819,10 @@ static func net_send_request(duel, seq: int, text: String, extra: Dictionary) ->
 		head.encode_u16(0, ob.size())
 		packet.append_array(head)
 		packet.append_array(ob)
+	# Optional trailer after the last option: 0x01 = the list may be declined (Cancel). Only appended when set, so a request that
+	# is not cancelable is byte-identical to the old format, and an old receiver (which stops after the options) ignores it.
+	if mode_i == 3 and bool(extra.get("declare_cancel", false)):
+		packet.append(1)
 	return bool(t.send(packet))
 
 
@@ -3766,7 +6845,9 @@ static func net_req_receive(duel, packet: PackedByteArray) -> void:
 		at += 2
 		opts.append(packet.slice(at, at + ol).get_string_from_utf8())
 		at += ol
-	q.append({"seq": seq, "mode": _NET_MODES[clampi(mode_i, 0, 3)], "text": text, "opts": opts})
+	# Trailer byte absent (old sender) = not cancelable, today's behaviour.
+	var cancelable: bool = mode_i == 3 and at < packet.size() and packet.decode_u8(at) == 1
+	q.append({"seq": seq, "mode": _NET_MODES[clampi(mode_i, 0, 3)], "text": text, "opts": opts, "cancel": cancelable})
 
 
 ## Muestra al jugador local la peticion del rival cuando su pantalla esta libre y contesta con 0xf0c0.
@@ -3789,6 +6870,7 @@ static func net_req_tick(duel) -> void:
 		extra = {"declare_mode": str(req["mode"]), "declare_holder": holder}
 		if str(req["mode"]) == "list":
 			extra["declare_options"] = req["opts"]
+			extra["declare_cancel"] = bool(req.get("cancel", false))
 	st["net_req_busy"] = true
 	var done := func(answer: int) -> void:
 		st["net_req_busy"] = false
@@ -3886,6 +6968,9 @@ static func net_wait_tick(duel) -> bool:
 		var dead := true
 		if t != null:
 			dead = bool(t.get("terminated"))
+			# The disconnect window (Lan.in_grace) still counts the rival as coming back: no auto answer until it ends.
+			if dead and t.has_method("in_grace") and bool(t.call("in_grace")):
+				return true
 		var waited: int = Time.get_ticks_msec() - int(head.get("t0", Time.get_ticks_msec()))
 		if not dead and waited < NET_REQUEST_TIMEOUT_MS:
 			return true
@@ -3923,7 +7008,7 @@ static func ask_declare(duel, p: int, title: String, mode: String, on_pick: Call
 		on_pick.call(int(holder[0]))
 	var no := func() -> void:
 		on_pick.call(-1)
-	return ask_optional(duel, p, title, yes, no, {"declare_mode": mode, "declare_holder": holder})
+	return ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, title, yes, no, {"declare_mode": mode, "declare_holder": holder}))
 
 
 ## Eleccion automatica para declarar un nombre de la propia mano/Deck (CPU, red, o cerrar la pantalla):
@@ -3946,13 +7031,13 @@ static func auto_declare_deck(duel, p: int) -> int:
 ## Efecto "puedes" sin pila de eleccion: al jugador local se le pregunta Si/No; en los demas
 ## casos (CPU, online, repeticion, headless) se ejecuta solo, como antes.
 static func optional_effect(duel, p: int, cid: int, body: Callable) -> void:
-	if not ask_optional(duel, p, effect_prompt(duel, cid), body):
+	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, effect_prompt(duel, cid), body)):
 		body.call()
 
 
 ## Igual, con un texto propio.
 static func optional_text(duel, p: int, text: String, body: Callable) -> void:
-	if not ask_optional(duel, p, text, body):
+	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, text, body)):
 		body.call()
 
 
@@ -3984,39 +7069,84 @@ static func ask_declare_race(duel, p: int, title: String, on_pick: Callable) -> 
 	for rid in RACE_IDS:
 		labels.append(race_label(int(rid)))
 		tokens.append(int(rid))
-	return ask_pick(duel, p, title, labels, tokens, on_pick)
+	return ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick))
 
 
-static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0) -> bool:
-	on_pick = _own_cbn(duel, on_pick)
-	if labels.size() < 2 or labels.size() != tokens.size():
+## True when this pick belongs to the offline CPU seat: player 1, not hot-seat, no network role. Such a seat is
+## never SHOWN a list - _ask_optional_ui declines to draw a question for it (local_side_ok is false for p1 without
+## hot_seat, so ask_optional returns false without asking) - so ask_pick has to answer the pick itself or the effect
+## that asked is dropped. Never true for p0, and never true for hot_seat, where the pick is a human's.
+static func _cpu_seat_answers_pick(duel, p: int) -> bool:
+	if not (duel is Duel):
 		return false
+	if (p & 1) == 0 or bool(duel.hot_seat):
+		return false
+	return net_role(duel, p) == ""
+
+
+static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false) -> bool:
+	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
+	if labels.size() != tokens.size() or labels.is_empty():
+		return false
+	if labels.size() == 1:
+		# One candidate: a mandatory pick keeps auto-resolving (no question). An optional one (cancel_none) still asks, as a
+		# confirm that names the candidate; No is the same decline the list's Cancel gives (the effect does not happen).
+		if not cancel_none:
+			return false
+		var only_yes := func() -> void:
+			on_pick.call(tokens[0])
+		return ask_optional(duel, p, "%s\n%s" % [title, str(labels[0])], only_yes, Callable(), {})
+	# A seat that is not the human in front of the screen is never shown this list: ask_optional declines to draw a
+	# question for it, so the pick has to be answered here or the effect that asked is dropped with nothing to do.
+	# MEASURED 2026-12-10, CPU-owned Fiend Comedian (2774): activation, chain closed, then no toss, no mill, no banish,
+	# deck 36 and grave 1 unchanged - the card resolved to nothing. Row 0 is that seat's policy everywhere else (it
+	# takes the first legal option and does not evaluate), so the same rule applies to a pick. The consequence to keep
+	# in mind: a CPU coin toss always calls the same face, so it is right or wrong by the coin and never by choice.
+	# Unreachable for p0 and for hot_seat, where the pick is a human's and is asked as before.
+	if _cpu_seat_answers_pick(duel, p):
+		on_pick.call(tokens[0])
+		return true
 	# Pantalla de lista tocable (card_name_picker.gd, modo "list"): el jugador toca la carta que quiere.
 	# Cerrar sin elegir = la primera (la eleccion automatica de siempre).
 	var holder: Array = [-1]
+	# MANDATORY SELECTION vs OPTIONAL EFFECT - do not tidy these into one behaviour.
+	# A window that closes WITHOUT a row selected does not take tokens[0] any more (that was "the automatic choice
+	# as always", the thing the player complained about): the question is queued and reopens when the screen is
+	# free, so the resolution waits for the player's own choice, exactly as the real game forces a selection.
+	# ask_optional is deliberately the opposite: closing a yes/no IS the decline, and that stays.
+	# The same holds when the answer comes back Yes with no row in the holder (the engine can answer the dialog
+	# before any row was clicked): clamping -1 to row 0 was the automatic pick wearing the player's consent, so a
+	# Yes with no selection is treated exactly like a close.
+	var closed_without_pick := func() -> void:
+		if cancel_none:
+			return # optional pick: closing picks nothing and the effect does not happen
+		ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick, _k, cancel_none))
 	var yes := func() -> void:
-		on_pick.call(tokens[clampi(int(holder[0]), 0, tokens.size() - 1)])
-	var no := func() -> void:
-		on_pick.call(tokens[0])
-	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels})
+		var hv: int = int(holder[0])
+		if hv < 0 or hv >= tokens.size():
+			closed_without_pick.call()
+			return
+		on_pick.call(tokens[hv])
+	var no := closed_without_pick
+	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels, "declare_cancel": cancel_none})
 
 
 ## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
-static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick: Callable) -> bool:
-	on_pick = _own_cbn(duel, on_pick)
+static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick: Callable, cancelable := false) -> bool:
+	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	var idxs: Array[int] = matching_pile_indices(duel, p, LOC_HAND, filter)
 	var labels: Array = []
 	var tokens: Array = []
 	for i in idxs:
 		labels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, LOC_HAND, i))))
 		tokens.append(i)
-	return ask_pick(duel, p, title, labels, tokens, on_pick)
+	return ask_pick(duel, p, title, labels, tokens, on_pick, 0, cancelable)
 
 
 ## Coste "descarta 1 carta": el jugador local elige cual de su mano (Si = esta, No = la siguiente) y
 ## `then` corre despues del descarte. Sin jugador local (CPU, red, repeticion) se descarta la
 ## primera de la mano como antes y `then` corre al momento.
-static func discard_cost(duel, p: int, then: Callable, trigger := 1) -> void:
+static func discard_cost(duel, p: int, then: Callable, trigger := 1, cancelable := false, exclude_cid := 0) -> void:
 	then = _own_cbn(duel, then)
 	p &= 1
 	if pile_count(duel, p, LOC_HAND) <= 0:
@@ -4026,7 +7156,25 @@ static func discard_cost(duel, p: int, then: Callable, trigger := 1) -> void:
 		discard_hand_slot(duel, p, int(slot), trigger)
 		then.call()
 	var title: String = lang_text("اختر البطاقة التي ستتخلص منها", "Elige la carta que descartar", "Choose the card to discard")
-	if not ask_hand_pick(duel, p, title, func(_d, _idx, _s): return true, on_pick):
+	# exclude_cid: a card cannot pay its own discard cost. When the card being activated is still in the hand at the
+	# moment this cost is paid, the window must not offer it - UDE FAQ, D. D. Designator (the same "discard 1 card"
+	# cost): "You can't activate ... if 'D. D. Designator' is the only card in your hand", and Netrep: "You MUST have
+	# another card in your hand besides 'D. D. Designator' in order to activate this card." 0 keeps the old filter, so
+	# every caller that does not pass it behaves exactly as before; a caller that passes it is asserting the rule.
+	var cost_flt := func(_d, idx, _s) -> bool:
+		return exclude_cid == 0 or raw_id(duel, idx) != exclude_cid
+	# One legal candidate opens no window (ask_pick returns false for it), so the candidate is taken here instead of
+	# falling through to the slot-0 fallback below - that fallback is what took the card being activated when the
+	# exclusion left exactly one other card. With exclude_cid 0 this is the same card the fallback would have taken.
+	var cost_cand: Array[int] = matching_pile_indices(duel, p, LOC_HAND, cost_flt)
+	if cost_cand.size() == 1:
+		on_pick.call(int(cost_cand[0]))
+		return
+	if cost_cand.is_empty() and exclude_cid != 0:
+		# Nothing is left that may pay the cost: the cost is not paid and the effect does not happen. Only reachable
+		# on the opt-in path - a caller that excludes its own card must also refuse to activate without another one.
+		return
+	if not ask_or_queue(duel, p, func() -> bool: return ask_hand_pick(duel, p, title, cost_flt, on_pick, cancelable)):
 		discard_hand_slot(duel, p, 0, trigger)
 		then.call()
 
@@ -4057,7 +7205,7 @@ static func optional_one_of(duel, p: int, texts: Array, bodies: Array, auto_inde
 				if (q[k] as Dictionary).get("group", null) == done:
 					q.remove_at(k)
 			body.call()
-		if not ask_optional(duel, p, str(texts[i]), gated):
+		if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, str(texts[i]), gated)):
 			if first:
 				(bodies[auto_index] as Callable).call()
 			return
@@ -4080,13 +7228,139 @@ static func next_optional_prompt(duel) -> void:
 	if queue.is_empty() or not duel.dialog_open.is_empty():
 		return
 	var nxt: Dictionary = queue.pop_front()
-	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), nxt.get("extra", {}))
+	var kk: String = str(nxt.get("kind", "opt"))
+	if kk == "ask":
+		# A question that could not open while the screen was busy: ask it again now that the screen is free. If it
+		# still cannot be asked there is nobody to ask, and the question is dropped rather than answered for the player.
+		var fn: Callable = nxt.get("ask", Callable())
+		if fn.is_valid():
+			_src_ask(duel, nxt.get("src", {}), fn)
+		return
+	if kk == "pile":
+		# Eleccion de carta de una pila guardada mientras se cerraba otra pregunta (ver ask_pile_card).
+		if not duel.list_open.is_empty():
+			queue.push_front(nxt)
+			return
+		if not _open_queued_pile_pick(duel, nxt):
+			(nxt["on_pick"] as Callable).call(-1)
+		return
+	# A deferred question describes the board it was raised on. Turn and phase are re-read here, and a caller that
+	# supplied a `guard` gets it called again: if either says the board moved, the question is dropped and its No
+	# branch runs, because a "you can" whose cost can no longer be paid must never reach the player as a Yes that lies.
+	if nxt.has("turn"):
+		var guard: Callable = nxt.get("guard", Callable())
+		var moved: bool = int(nxt["turn"]) != turn_number(duel) or int(nxt.get("phase", -1)) != phase(duel)
+		var guard_refused: bool = guard.is_valid() and not bool(guard.call())
+		if moved or guard_refused:
+			deferred_dropped_count += 1
+			print("  ASK DEFER DROPPED p%d: turn/phase moved=%s guard_refused=%s, the effect is skipped instead of asked" % [int(nxt.get("p", 0)), str(moved), str(guard_refused)])
+			var no_cb: Callable = nxt.get("no", Callable())
+			if no_cb.is_valid():
+				no_cb.call()
+			next_optional_prompt(duel)
+			return
+	# `guard` is a decision, not dialog state: it must not travel into dialog_open with the rest of extra.
+	var ex: Dictionary = (nxt.get("extra", {}) as Dictionary).duplicate()
+	ex.erase("guard")
+	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), ex)
+
+
+## True si la pantalla esta ocupada por una pregunta nuestra que se esta cerrando: el jugador ya contesto
+## (por ejemplo el Si de un efecto "puedes") y el efecto corre dentro del cierre, antes de dialog_gone.
+static func _own_prompt_closing(duel) -> bool:
+	return duel.list_open.is_empty() and (duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done"))
+
+
+## Guarda una eleccion de carta pedida mientras se cierra otra pregunta nuestra: la lista del motor no cabe
+## hasta que el cuadro desaparece, asi que se abre despues desde next_optional_prompt. Sin esto la eleccion
+## caia en la automatica y el jugador no podia escoger (efectos "puedes" con "elige 1 carta").
+## True when p is a local human in a normal offline duel, so a pick that could not open its window must be
+## queued instead of replaced by the automatic scoring pick. CPU, net, replay and headless have nobody to ask.
+static func _local_human_awaiting_pick(duel, p: int) -> bool:
+	if not (duel is Duel):
+		return false
+	if net_role(duel, p) != "":
+		return false
+	if (p & 1) == 1 and not bool(duel.hot_seat):
+		return false
+	if int(duel.game_mode) != DuelBase.GAME_NORMAL:
+		return false
+	if int(duel.auto_answer) != -1:
+		return false
+	if DisplayServer.get_name() == "headless":
+		return false
+	return true
+
+
+## Asks `ask` (a Callable that returns true when the question was actually put to the player) and, when it could
+## not open while a local human is supposed to be asked, queues the SAME question for when the screen frees instead
+## of letting the caller take its automatic branch. Returns false only when there is nobody to ask, so every caller
+## keeps its existing automatic branch for CPU, net, replay and headless.
+static var queued_ask_count: int = 0
+## Questions the busy branch deferred instead of declining, and how many of those were dropped at drain time because
+## the board they were raised on had moved. Both are censuses, printed by the harness when they are non-zero.
+static var deferred_ask_count: int = 0
+static var deferred_dropped_count: int = 0
+static var queued_pile_count := 0
+
+## PICK TRACE sink (build 115): duel_list_window keeps its on-screen label here while it is up, so the two
+## numbers the picker cannot know - the value handed to the engine and the index the effect receives - land
+## on the SAME overlay as the press numbers. A device report then shows press/close/handler together and
+## says which of the three moved. stdout gets the same text with a PICKLINE prefix for logcat.
+static var pick_trace_label: Label = null
+
+static func pick_trace_append(txt: String) -> void:
+	print("PICKLINE ", txt)
+	if pick_trace_label != null and is_instance_valid(pick_trace_label):
+		pick_trace_label.text = String(pick_trace_label.text) + "\n" + txt
+
+
+static func ask_or_queue(duel, p: int, ask: Callable) -> bool:
+	var src_at_ask: Dictionary = _src_capture(duel)
+	if _src_ask(duel, src_at_ask, ask):
+		return true
+	if not _local_human_awaiting_pick(duel, p):
+		return false
+	var q: Array = state(duel).get_or_add("optional_prompts", [])
+	q.append({"kind": "ask", "ask": ask, "src": src_at_ask})
+	queued_ask_count += 1
+	print("  ASK QUEUED p%d: the screen was busy, the question reopens instead of being answered for the player (total %d)" % [p & 1, queued_ask_count])
+	return true
+
+
+static func _queue_pile_pick(duel, p: int, loc: int, filter: Callable, on_pick: Callable) -> bool:
+	var q: Array = state(duel).get_or_add("optional_prompts", [])
+	q.append({"kind": "pile", "p": p & 1, "loc": loc, "filter": filter, "on_pick": on_pick})
+	# Measured, not read from code: every queued pile pick counts here, the same way ask_or_queue counts the
+	# ask-family questions. The two counters together are the census of how often a question is queued in play.
+	queued_pile_count += 1
+	print("  PILE QUEUED p%d loc=%d: the list window could not open, the pick reopens instead of being scored (total %d)" % [p & 1, loc, queued_pile_count])
+	return true
+
+
+## Abre la eleccion guardada. False si ya no se puede preguntar (sin pantalla, sin duelo): quien llama
+## aplica entonces la eleccion automatica.
+static func _open_queued_pile_pick(duel, entry: Dictionary) -> bool:
+	if not (duel is Duel) or not duel.dialog_open.is_empty() or not duel.list_open.is_empty():
+		return false
+	return ask_pile_card(duel, int(entry["p"]), int(entry["loc"]), entry["filter"], entry["on_pick"])
+
+
+## True si i es una posicion real de la pila y la carta de esa posicion pasa el filtro con el que se
+## pregunto. Lo usa ask_pile_card para no aceptar como eleccion un indice que ningun jugador podria marcar.
+static func _pile_pick_in_range(duel, p: int, loc: int, filter: Callable, i: int) -> bool:
+	if i < 0 or i >= pile_count(duel, p & 1, loc):
+		return false
+	var idx: int = pile_idx(duel, p & 1, loc, i)
+	if idx == 0:
+		return false
+	return bool(filter.call(duel, idx, i))
 
 
 ## Pide al jugador que elija una carta de una pila con la ventana de lista del motor
 ## (FUN_00407580). Devuelve true si la pregunta quedo abierta: al elegir, on_pick recibe el
 ## indice de la carta en la pila, o -1 si cerro sin elegir. Solo para el jugador humano.
-static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Callable) -> bool:
+static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Callable, cancelable := false) -> bool:
 	on_pick = _own_cb1(duel, on_pick)
 	var role: String = net_role(duel, p)
 	if role == "none":
@@ -4101,7 +7375,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		if jidx.is_empty():
 			on_pick.call(-1)
 			return true
-		if jidx.size() == 1:
+		if jidx.size() == 1 and not cancelable:
 			on_pick.call(jidx[0])
 			return true
 		var jlabels: Array = []
@@ -4109,7 +7383,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		for i in jidx:
 			jlabels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, loc, i))))
 			jtokens.append(i)
-		return ask_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), jlabels, jtokens, on_pick)
+		return ask_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), jlabels, jtokens, on_pick, 0, cancelable)
 	if not (duel is Duel):
 		return false
 	if role == "":
@@ -4119,10 +7393,13 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		if DisplayServer.get_name() == "headless":
 			return false
 		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
+			# Se pregunto dentro del cierre de otra pregunta nuestra: la lista no cabe ahora, se abre al cerrar.
+			if _own_prompt_closing(duel):
+				return _queue_pile_pick(duel, p, loc, filter, on_pick)
 			return false
 	# La lista del motor (f407580) solo conoce Fusion/Deck/GY/Destierro; la mano usa la lista de toque.
 	if loc == LOC_HAND:
-		return ask_hand_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), filter, on_pick)
+		return ask_hand_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), filter, on_pick, cancelable)
 	if loc < LOC_FUSION or loc > LOC_BANISH:
 		return false
 	var cb_pick: Callable = on_pick
@@ -4136,6 +7413,11 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 			_net_register(duel, {"seq": seq, "kind": "pile", "cb": on_pick})
 			return true
 		var fin := func(iv: int) -> void:
+			# Un indice que no es una posicion real de esta pila, o que el filtro de quien pregunto no acepta,
+			# no es una eleccion: se trata como el cierre sin carta (-1), el mismo camino que toma un cancelar.
+			# No se reintenta ni se elige una fila por defecto. Con la pila vacia no se toca nada.
+			if iv >= 0 and pile_count(duel, p & 1, loc) > 0 and not _pile_pick_in_range(duel, p, loc, filter, iv):
+				iv = -1
 			if solo:
 				net_scope_begin(duel)
 			else:
@@ -4144,14 +7426,37 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 			if solo:
 				net_scope_end(duel)
 		if net_test_hook.is_valid():
-			var ans: Dictionary = net_test_hook.call("pile", "", {"loc": loc})
+			# `filter` travels with the prompt so a test hook can check a named card against the WINDOW'S OWN candidate
+			# set before answering. Without it a hook that names an illegal card returns a row the port then rejects,
+			# and the rejection is a silent -1 (2026-12-11, 2600 Magical Scientist naming a Level 8 card into a
+			# Level 6-or-lower window). Test-hook payload only; nothing else reads it.
+			var ans: Dictionary = net_test_hook.call("pile", "", {"loc": loc, "filter": filter})
 			fin.call(int(ans.get("val", -1)))
 			return true
 		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
+			# Red: el jugador local elige en su maquina, asi que la eleccion se guarda igual que sin red y se abre
+			# cuando el cuadro termina de cerrarse (la secuencia "solo" no se envia, el rival no espera nada).
+			if solo and _own_prompt_closing(duel):
+				return _queue_pile_pick(duel, p, loc, filter, fin)
 			if not solo:
 				net_send_pick(duel, seq, -1, 0)
 			return false
 		cb_pick = fin
+	# Cardinalidad, decidida ANTES de tocar la lista del motor: f407580 ya presenta "list_open" (mode 0), asi que
+	# llamarlo para una pila con cero o una carta legal dejaria una ventana abierta sobre una eleccion que no existe.
+	# Con dos o mas candidatos el camino es el de siempre. Con cancelable la ventana se mantiene: cancelar ES la
+	# eleccion. El rastro de una carta tomada sin ventana es el que ya deja la eleccion automatica (move_pile_card ->
+	# _present "move" + sync_visuals), asi que el jugador ve la carta moverse igual.
+	# Cardinality decided before the engine list is touched: with zero or one legal candidate there is no choice,
+	# so no window; two or more keeps the window. A cancelable ask keeps its window.
+	if not cancelable:
+		var cand: Array = matching_pile_indices(duel, p, loc, filter)
+		if cand.is_empty():
+			on_pick.call(-1)
+			return true
+		if cand.size() == 1:
+			on_pick.call(int(cand[0]))
+			return true
 	duel.f407580(p & 1, loc, 0, 0)
 	var m = duel.m
 	var n: int = m.u16(0xa11924)
@@ -4166,12 +7471,18 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 			m.set_u16(0xa11824 + w * 2, m.u16(0xa11824 + i * 2))
 		keep.append(i)
 		w += 1
+	# The entries behind the new count still hold the pre-filter cards: f407580 clears this buffer before it
+	# fills it, so every reader of a list (this file, the window, the harness) may assume entries >= count are
+	# empty. Clearing the tail keeps that invariant true after a compaction that only copies entries down.
+	for k in range(w, n):
+		m.set_u16(0xa11624 + k * 4, 0)
+		m.set_u16(0xa11824 + k * 2, 0)
 	m.set_u16(0xa11924, w)
 	if w == 0:
 		on_pick.call(-1)
 		return true
 	duel.list_open = {"p": p & 1, "loc": loc, "mode": 1, "native_selection": true,
-		"selection_limit": 1, "custom_pick": {"keep": keep, "cb": cb_pick}}
+		"selection_limit": 1, "custom_pick": {"keep": keep, "cb": cb_pick, "mode": 1}}
 	duel.present("list_open", duel.list_open.duplicate())
 	return true
 
@@ -4179,34 +7490,45 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 ## Human choice of one card from a pile: the local player picks from the engine list window (Core, normal duel);
 ## CPU, net, replays, headless, Joey or a busy screen use the automatic pick like choose_pile_card. `on_pick` gets
 ## the pile index and is not called when nothing matches.
-static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable) -> void:
-	on_pick = _own_cbn(duel, on_pick)
+static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, cancelable := false) -> void:
+	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	var auto_i: int = choose_pile_card(duel, p, loc, filter, prefer_highest)
 	if auto_i < 0:
 		return
 	var on_list := func(i: int) -> void:
-		on_pick.call(i if i >= 0 else auto_i)
-	if not ask_pile_card(duel, p, loc, filter, on_list):
+		# The player was asked and closed the list without selecting: the engine never chooses for him.
+		# The scoring pick (auto_i) is only for when there is no local player to ask.
+		if i < 0:
+			return
+		on_pick.call(i)
+	if not ask_pile_card(duel, p, loc, filter, on_list, cancelable):
+		# A local human who was supposed to be asked must never be handed the scoring pick: when the window could
+		# not open (another dialog or list was already up) the pick is queued and opens as soon as the screen is
+		# free, the same way ask_pile_card queues its own prompt. CPU, net, replay and headless runs have nobody to
+		# ask, so they keep the automatic pick.
+		if _local_human_awaiting_pick(duel, p) and loc >= LOC_FUSION and loc <= LOC_BANISH:
+			_queue_pile_pick(duel, p, loc, filter, on_pick)
+			return
 		on_pick.call(auto_i)
 
 
 ## Same as choose_pile_then for any player's pile (for example the opponent's GY or hand): the local player picks one of the
 ## matching cards by name (Yes = this one, No = next). Without a local player (CPU, net, replay, headless, Joey without
 ## prompt hook) the automatic pick is used. `on_pick` gets the pile index of `pile_p` and is not called when nothing matches.
-static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, title := "") -> void:
+static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, title := "", cancelable := false) -> void:
 	on_pick = _own_cbn(duel, on_pick)
 	var auto_i: int = choose_pile_card(duel, pile_p, loc, filter, prefer_highest)
 	if auto_i < 0:
 		return
 	var idxs: Array[int] = matching_pile_indices(duel, pile_p, loc, filter)
-	if idxs.size() >= 2:
+	if idxs.size() >= 2 or cancelable:
 		var labels: Array = []
 		var tokens: Array = []
 		for i in idxs:
 			labels.append(display_name(duel, raw_id(duel, pile_idx(duel, pile_p, loc, i))))
 			tokens.append(i)
 		var ttl: String = title if title != "" else lang_text("اختر البطاقة", "Elige la carta", "Choose the card")
-		if ask_pick(duel, owner_p, ttl, labels, tokens, on_pick):
+		if ask_or_queue(duel, owner_p, func() -> bool: return ask_pick(duel, owner_p, ttl, labels, tokens, on_pick, 0, cancelable)):
 			return
 	on_pick.call(auto_i)
 
@@ -4216,13 +7538,19 @@ static func finish_pile_pick(duel, marks: int, pick: Dictionary) -> void:
 	var cb: Variant = pick.get("cb", null)
 	var keep: Array = pick.get("keep", [])
 	var idx := -1
-	if marks > 0:
+	if bool(pick.get("no_click", false)):
+		pass # closed with no click: nothing chosen
+	elif int(pick.get("mode", 0)) == 1 and not keep.is_empty():
+		# Mode 1 (one click): the window answers with the clicked row (0 is a valid row), not a marks count.
+		idx = int(keep[clampi(marks, 0, keep.size() - 1)])
+	elif marks > 0:
 		for k in mini(duel.f4073e0(), keep.size()):
 			if duel.f407570(k) != 0:
 				idx = int(keep[k])
 				break
 	for k in duel.f4073e0():
 		duel.f407540(k, 0)
+	pick_trace_append("handler marks=%d keep=%s -> idx=%d (the pile index the effect receives)" % [marks, str(keep), idx])
 	if cb is Callable and (cb as Callable).is_valid():
 		(cb as Callable).call(idx)
 
@@ -4444,7 +7772,209 @@ static func wedju_battle_place(duel, p: int, cid: int) -> void:
 
 ## Elemental HERO Wildheart (2570, c86188410): unaffected by Trap effects. Covers the zone-moving operations (destroy, GY, banish,
 ## bounce, control) and the choose_zone targeting, not stat changes.
+## True when the card the engine is resolving right now is a Spell. The type comes from the card table entry of the
+## card the Core named at chain entry (native_chain_card), not from the id range: an unnamed resolution returns false,
+## so no protection is invented.
+static func native_spell_sourced(duel) -> bool:
+	return native_spell_source_type(duel) == 0x16
+
+
+## Type of the card the engine is resolving right now, read from the resolution block entry itself
+## (0xa15e80 + cursor*0x14, whose u16 is the card INDEX that f53b960 wrote at chain entry). -1 when there is no
+## resolution to read. The type comes from the card table, never from the id.
+static func native_spell_source_type(duel) -> int:
+	var i: int = resolving_chain_entry(duel)
+	if i < 0 and chain_depth(duel) >= 1:
+		i = chain_depth(duel) - 1
+	if i < 0:
+		return -1
+	var idx: int = int(duel.m.u16(0xa15e80 + i * 0x14))
+	if idx <= 0:
+		return -1
+	return ctype(duel, idx)
+
+
+## Player who activated the link being resolved (the low bit of the entry's packed word), or -1 when unknown.
+static func native_spell_source_p(duel) -> int:
+	var i: int = resolving_chain_entry(duel)
+	if i < 0 and chain_depth(duel) >= 1:
+		i = chain_depth(duel) - 1
+	if i < 0:
+		return -1
+	var w: int = int(duel.m.u16(0xa15e80 + i * 0x14 + 2))
+	return w & 1
+
+
+## "Unaffected by Spell effects" against a native Spell: the resolving card is a Spell and the monster carries
+## spell_immune. A Trap resolution never reaches here, so a Trap is never blocked by a Spell flag.
+static func native_spell_immune(duel, p: int, z: int) -> bool:
+	if not native_spell_sourced(duel):
+		return false
+	var zf := zflags(duel, p, z)
+	if bool(zf.get("spell_immune", false)):
+		return true
+	# The flag above is written by on_continuous_enforce, which the engine's own resolution does not run: read the card too.
+	if spell_immune_from_card(duel, p, z):
+		return true
+	var sp := native_spell_source_p(duel)
+	return sp >= 0 and bool(zf.get("spell_immune_opp", false)) and sp == 1 - (p & 1)
+
+
+## "Control of this face-up card cannot switch" (2591 Horus the Black Flame Dragon LV4, 3408 Heart of the Blue-Eyes).
+## Two reads on purpose: the zone flag for the paths that run after on_continuous_enforce has visited the zone, and the
+## card standing in the zone for the engine's own resolution, which does not run that pass - the same split
+## spell_immune_at / spell_immune_from_card already uses. Before this existed the flag had exactly one writer
+## (custom_effects_horus.gd:743, for 3408) and nothing at all for 2591, so Change of Heart took LV4 like any monster
+## (measured 2026-12-09, probe_horus_lv4_lv8.json HORUS-LV4-A: p0.field.0 read 2591 after the Spell resolved).
+static func control_switch_blocked(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	if bool(zflags(duel, p & 1, z).get("cannot_switch_control", false)):
+		return true
+	return zone_id(duel, p & 1, z) == 2591 and is_face_up(duel, p & 1, z)
+
+
+## Spell immunity (shared check): "unaffected by Spell effects" (flag spell_immune) or "unaffected by your opponent's Spell effects"
+## (flag spell_immune_opp, only when the resolving Spell belongs to the other player). Called wherever wildheart_trap_immune is.
+static func spell_immune_at(duel, p: int, z: int) -> bool:
+	if sanct_card_immune(duel, p, z):
+		return true
+	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "spell":
+		return false
+	if zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+		return false
+	var zf: Dictionary = zflags(duel, p, z)
+	if bool(zf.get("spell_immune", false)):
+		return true
+	return bool(zf.get("spell_immune_opp", false)) and int(state(duel).get("effect_source_p", -1)) == 1 - (p & 1)
+
+
+## Spell immunity read from the card standing in the zone instead of from the flag on_continuous_enforce writes. The
+## engine's own gates run from its resolution, where the enforce pass may not have visited this zone yet: measured
+## 2026-12-07, Horus LV6 2592 face-up and Dark Hole destroyed it with spell_immune absent from zflags at the gate.
+## Same two cards and the same condition as the writer in CustomEffectsMonsters1.on_continuous_enforce, read off the id
+## the way destroy_zone already reads Timaeus (3512), so the card carries its own protection whatever route placed it.
+## Callers must have established that the resolving card is a Spell: this function does not look at the source, and a
+## Trap or a monster effect must never be blocked by a Spell flag.
+static func spell_immune_from_card(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var cid: int = zone_id(duel, p & 1, z)
+	if cid == 0 or not is_face_up(duel, p & 1, z):
+		return false
+	# Both ids print "unaffected by Spell effects" - Horus the Black Flame Dragon LV6 2592 ("no se ve afectada por
+	# los efectos de Cartas Mágicas") and Guardian Kay'est 2993 ("Esta carta no es afectada por los efectos de Cartas
+	# Mágicas") - and both are face-up monsters' continuous effects, so Skill Drain negates either one. This function
+	# answers for the destroy path BEFORE on_continuous_enforce has written the zone flag, so it has to carry the
+	# drain test itself: fixing the flag writer alone would leave this read granting the immunity.
+	if cid == 2592 or cid == 2993:
+		return not is_skill_drain_active(duel)
+	return false
+
+
+## The chain link the engine is executing right now, or -1. The resolution cursor (0xa15fcf) points at the link
+## being resolved while its script runs (f53c2a0 states 3/5 read the entry with that cursor) and one past the end
+## once the link's commands have been queued and the cursor advanced (state 6) - both are the same link, so the
+## read falls back one entry when the cursor has run past the end of the list. Joey's cursor is not identified,
+## so it answers -1 rather than guessing.
+static func native_resolving_entry(duel) -> int:
+	if is_joey(duel):
+		return -1
+	var n: int = duel.m.u16(0xa15fc0)
+	if n <= 0:
+		return -1
+	var i: int = duel.m.u8(0xa15fcf)
+	if i >= n:
+		i -= 1
+	if i < 0 or i >= n:
+		return -1
+	return i
+
+
+## Controller of the link being resolved when that link is a Spell Card, else -1. Riryoku's two writes (the
+## halving flag at f54b270 and the kind-4 ATK link at f543e20) run after invoke_original has returned, so
+## state["native_src"] is already erased when they execute; the chain entry is still on the list, and it is the
+## only record of the resolving card that survives into them. Measured 2026-12-09 on build-135: at both writes
+## native_src is null and entry[0] is the Spell (type 0x16, controller 0) with the cursor already at 1.
+static func native_resolving_spell_p(duel) -> int:
+	var i: int = native_resolving_entry(duel)
+	if i < 0:
+		return -1
+	var e: int = 0xa15e80 + i * 0x14
+	var ix: int = duel.m.u16(e) & 0xfff
+	if ix == 0 or ctype(duel, ix) != 0x16:
+		return -1
+	return duel.m.u16(e + 2) & 1
+
+
+## Riryoku 1181, the halving half: a Spell that would halve a monster unaffected by Spell effects does nothing to
+## it. Read at the WRITER (duel_port_d.gd f54b270, the only writer of flag bit 0x10 of zone+0x8e), never at the
+## readers f546470/f53fbd0, so the flag is never set for the monster in the first place.
+static func native_spell_stat_refused_here(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var src: int = native_resolving_spell_p(duel)
+	if src < 0:
+		return false
+	if spell_immune_from_card(duel, p, z):
+		return true
+	return spell_stat_blocked(duel, p, z, src)
+
+
+## One refusal covers one resolution: the entry it happened on is recorded, and the gain guard only reads it while
+## that same entry is the one being resolved. duel_port_f.gd erases it when a native link starts, so a later Spell
+## that lands on the same entry index cannot inherit it.
+static func native_spell_stat_refuse(duel, p: int, z: int) -> void:
+	var st: Dictionary = state(duel)
+	st["native_spell_refused_entry"] = native_resolving_entry(duel)
+	# The amount the card would have taken from this monster: the same half the reader would have applied
+	# (f53fbd0, half rounded up). Riryoku transfers exactly this number to its other target.
+	st["native_spell_refused_amount"] = (eff_atk(duel, p, z) * 5 + 5) / 10
+
+
+static func native_spell_stat_refused(duel) -> bool:
+	if native_resolving_spell_p(duel) < 0:
+		return false
+	return int(state(duel).get("native_spell_refused_entry", -2)) == native_resolving_entry(duel)
+
+
+## Riryoku 1181, the gain half: a kind-4 link carries a raw ATK delta, and the amount it carries is the half taken
+## from the other target. When this resolution's halving was refused on an immune monster, the transfer must not
+## happen either - otherwise the halved monster keeps its 2300 and the other one still gains 1150 out of nothing.
+## A Spell's ATK gain also never lands on an immune monster of its own.
+static func native_spell_stat_gain_blocked(duel, p: int, z: int, amount: int) -> bool:
+	if native_resolving_spell_p(duel) < 0:
+		return false
+	if native_spell_stat_refused_here(duel, p, z):
+		return true
+	if not native_spell_stat_refused(duel):
+		return false
+	# Only the amount taken from the refused halving is refused, not every kind-4 link in the resolution: a card
+	# that refuses one target and separately grants a FIXED bonus to another monster keeps that bonus, because its
+	# amount is not the number recorded here. The guard would be wrong only for a card that refuses a halving and
+	# then transfers a bonus of exactly the same value to a different monster - indistinguishable from Riryoku's
+	# transfer by the data the write carries.
+	return amount == int(state(duel).get("native_spell_refused_amount", -1))
+
+
+## "Unaffected by your opponent's activated Trap effects": the Trap-side sibling of spell_immune_at (flag trap_immune for
+## any Trap, trap_immune_opp only when the resolving Trap belongs to the other player). Called where wildheart_trap_immune is
+## called, which is what makes it bite; it only ever sees Traps our own code resolves, because the effect source is set by
+## the custom trap wrapper (custom_card_effects.gd), never by the engine's own Trap resolution.
+static func trap_immune_at(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "trap":
+		return false
+	if zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+		return false
+	var zf: Dictionary = zflags(duel, p, z)
+	if bool(zf.get("trap_immune", false)):
+		return true
+	return bool(zf.get("trap_immune_opp", false)) and int(state(duel).get("effect_source_p", -1)) == 1 - (p & 1)
+
+
 static func wildheart_trap_immune(duel, p: int, z: int) -> bool:
+	if sanct_card_immune(duel, p, z):
+		return true
 	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "trap" or is_skill_drain_active(duel):
 		return false
 	var idx: int = zone_idx(duel, p, z)
@@ -4477,7 +8007,7 @@ static func mfd_attack_gate(duel, atk_p: int, atk_z: int, def_p: int, def_z: int
 	var skip := func() -> void:
 		gate["done"] = true
 	st["mfd_handled"] = true
-	if not ask_optional(duel, def_p, effect_prompt(duel, 2616), destroy_all, skip):
+	if not ask_or_queue(duel, def_p, func() -> bool: return ask_optional(duel, def_p, effect_prompt(duel, 2616), destroy_all, skip)):
 		destroy_all.call()
 	return not bool(gate["done"])
 
@@ -4503,8 +8033,41 @@ static func is_umi_active(duel) -> bool:
 	return (
 		has_faceup_id(duel, 0, 2697) or has_faceup_id(duel, 1, 2697)
 		or has_faceup_id(duel, 0, NATIVE_UMI) or has_faceup_id(duel, 1, NATIVE_UMI)
-		or (has_faceup_id(duel, 0, 2816) or has_faceup_id(duel, 1, 2816))
+		or (not has_faceup_field_spell(duel) and (has_faceup_id(duel, 0, 2816) or has_faceup_id(duel, 1, 2816)))
 	)
+
+
+## Maiden of the Aqua (2816): "While there is no face-up Field Spell..." - true si alguna zona
+## de magia de campo (10) tiene una carta boca arriba.
+static func has_faceup_field_spell(duel) -> bool:
+	for p in 2:
+		if zone_idx(duel, p, LOC_FIELD_SPELL) != 0 and is_face_up(duel, p, LOC_FIELD_SPELL):
+			return true
+	return false
+
+
+## A card "you can place a Spell Counter on" is a card whose own printed text lets it HOLD one, read from the
+## card row's can_hold_spell_counter flag through CardDB (the table the duel reads) and never from a list typed at
+## the call site. That rule used to be written three times - 2927 at custom_effects_traps.gd, 2898 and 2903 at
+## custom_effects_monsters_2.gd - and the three copies disagreed about Armor Exe (2895): 2927's included it, the
+## other two did not. Armor Exe is NOT a host. Its printed text is "remove 1 Spell Counter on your side of the
+## field", not "from this card" (checked against four card databases on 2026-12-10, all four identical), and
+## custom_effects_monsters_2.gd:4747 removes one from the side rather than from itself, so the two that excluded it
+## were right and 2927's list was the defect. A card that is not face-up, a row without the flag, or a pack that is
+## not loaded all answer false: a missing flag makes NO card a host, which shows up as counters that stop being
+## placed rather than as a counter placed on the wrong card.
+static func can_hold_spell_counter(duel, p: int, z: int) -> bool:
+	if z < 0 or zone_idx(duel, p & 1, z) == 0 or not is_face_up(duel, p & 1, z):
+		return false
+	var loop = Engine.get_main_loop()
+	var root = loop.get("root") if loop != null else null
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("by_id"):
+		return false
+	var row: Dictionary = db.by_id(raw_id(duel, zone_idx(duel, p & 1, z)))
+	if row.is_empty():
+		return false
+	return bool(row.get("can_hold_spell_counter", false))
 
 
 static func has_toon_world(duel, p := -1) -> bool:
@@ -4516,6 +8079,25 @@ static func has_toon_world(duel, p := -1) -> bool:
 static func is_divine_beast(duel, idx: int) -> bool:
 	var cid = raw_id(duel, idx)
 	return ctype(duel, idx) == 0x18 or cid in EGYPTIAN_GOD_IDS or cid in [2503, 2504, 2505, 2664]
+
+
+## Millennium Revelation (2610): ids of The Winged Dragon of Ra (custom 2501, original 1912).
+const RA_IDS := [2501, 1912]
+
+
+## True while Millennium Revelation's second effect lets player p Monster Reborn Ra this turn.
+static func can_reborn_ra(duel, p: int, cid: int) -> bool:
+	return cid in RA_IDS and int(pflags(duel, p & 1).get("reborn_ra_turn", -1)) == turn_number(duel)
+## Egyptian Gods (Obelisk 2500, Ra 2501, Slifer 2502): printed text, no effect or card can be activated in response to
+## the Normal Summon of the card. The summon/chain-response window (events 5) is not opened at all when the summoned
+## card (descriptor p / zone) is one of them. Shared by Core (f552090) and Joey (f597a00).
+static func summon_window_closed_for_god(duel, ev_code: int, sp: int, sz: int) -> bool:
+	if ev_code != 5 or sz < 0 or sz > 4:
+		return false
+	var ix: int = zone_idx(duel, sp & 1, sz)
+	if ix == 0:
+		return false
+	return raw_id(duel, ix) in EGYPTIAN_GOD_IDS
 
 
 static func is_divine_beast_cid(duel, cid: int) -> bool:
@@ -4597,6 +8179,17 @@ static func banish_destroyed_from_gy(duel, p: int, cid: int) -> void:
 	pend.append([p & 1, cid, turn_number(duel)])
 
 
+## Returns the card `cid` of player `p` from the Graveyard to the hand ("when destroyed and sent to the GY: return it to your hand").
+## Core sends a destroyed card to the GY after its destroyed hooks run, so when it is not there yet the return is kept and retried
+## (same turn only) by process_pending_gy_banish, which destroy_zone also runs once the card has landed.
+static func return_destroyed_to_hand_from_gy(duel, p: int, cid: int) -> void:
+	var gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+	if gi >= 0:
+		move_pile_card(duel, p, LOC_GRAVE, gi, p, LOC_HAND)
+		return
+	state(duel).get_or_add("pending_gy_banish", []).append([p & 1, cid, turn_number(duel), "hand"])
+
+
 static func process_pending_gy_banish(duel) -> void:
 	var pend: Array = state(duel).get("pending_gy_banish", [])
 	if pend.is_empty():
@@ -4604,7 +8197,9 @@ static func process_pending_gy_banish(duel) -> void:
 	var keep: Array = []
 	for e in pend:
 		var gi: int = find_pile_index_by_id(duel, int(e[0]), LOC_GRAVE, int(e[1]))
-		if gi >= 0:
+		if gi >= 0 and e.size() > 3 and str(e[3]) == "hand":
+			move_pile_card(duel, int(e[0]), LOC_GRAVE, gi, int(e[0]), LOC_HAND)
+		elif gi >= 0:
 			banish_from_pile(duel, int(e[0]), LOC_GRAVE, gi)
 		elif int(e[2]) == turn_number(duel):
 			keep.append(e)
@@ -4687,7 +8282,7 @@ static func _brain_controller_lp_trigger(duel, p: int) -> void:
 			var title: String = lang_text("أعلن عن مستوى من 1 إلى 8", "Declara un Nivel de 1 a 8", "Declare a Level from 1 to 8")
 			if levels.is_empty():
 				return
-			if not ask_pick(duel, p, title, labels, levels, on_level):
+			if not ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, levels, on_level)):
 				on_level.call(levels[0])
 		choose_zone_then(duel, p, func(d, _pl, zz, _idx): return zz < 5 and is_face_up(d, _pl, zz), true, true, on_target)
 	optional_effect(duel, p, 2523, run)
@@ -4758,10 +8353,39 @@ static func discard_matching_hand(duel, p: int, filter: Callable) -> int:
 
 ## Eslabones ya anadidos a la cadena en curso (Core: lista activa 0xa15e80, contador 0xa15fc0;
 ## Joey: lista en construccion 0xa558c0, contador 0xa55c84). Lo usa el "Eslabon 3+" de LV9.
+## Card id of the native effect that entered the chain at `index`, recorded by f53b960 when the link was
+## added. The map is cleared when the engine transfers the pending links into the resolution block
+## (f53d550), so an id can never outlive the resolution it belongs to.
+static func note_native_chain_card(duel, index: int, cid: int) -> void:
+	state(duel).get_or_add("native_chain_ids", {})[str(index)] = cid
+
+
+static func native_chain_card(duel, index: int) -> int:
+	return int(state(duel).get("native_chain_ids", {}).get(str(index), 0))
+
+
+static func clear_native_chain_cards(duel) -> void:
+	state(duel).get_or_add("native_chain_ids", {}).clear()
+
+
 static func chain_depth(duel) -> int:
 	if is_joey(duel):
 		return duel.m.u16(0xa55c84)
 	return duel.m.u16(0xa15fc0)
+
+
+## Indice (0-based) del eslabon que el motor esta resolviendo ahora mismo (-1 si no hay cadena o no se
+## puede saber). Core: el bucle de resolucion lleva el cursor en 0xa15fcf sobre la lista 0xa15e80 con paso
+## 0x14 (ver f53c2a0, que lee la entrada con ese cursor y lo incrementa al terminar el eslabon). Joey: su
+## cursor de resolucion no esta identificado todavia, asi que se informa -1 en vez de adivinar.
+static func resolving_chain_entry(duel) -> int:
+	if is_joey(duel):
+		return -1
+	var n: int = duel.m.u16(0xa15fc0)
+	var i: int = duel.m.u8(0xa15fcf)
+	if i < 0 or i >= n:
+		return -1
+	return i
 
 
 ## Jugador del ultimo eslabon anadido a la cadena (-1 si no hay cadena).
@@ -4780,6 +8404,54 @@ static func lv9_banish_active(duel) -> bool:
 	if is_skill_drain_active(duel):
 		return false
 	return has_faceup_id(duel, 0, 2684) or has_faceup_id(duel, 1, 2684)
+
+
+## Anula el eslabon y destruye la carta que lo origino, pero solo cuando esa carta esta identificada sin
+## ambiguedad. Con entrada de cadena, negate_chain_entry ya destruye la carta que la entrada nombra. Sin
+## entrada (resolucion llamada directamente), se usa la carta que la resolucion dejo en el estado, y solo si
+## sigue en el campo con ese mismo id. Si no se puede identificar, se anula sin destruir y queda la marca
+## negate_destroy_skipped: una destruccion equivocada es peor que una que falta.
+## Marca de "esta eleccion quedo anulada en esta resolucion": la pone la rama que niega y la lee el cierre de
+## choose_zone_then para no aplicar el efecto. Se compara con resolution_seq, asi que no sobrevive a la
+## resolucion siguiente.
+static func mark_pick_negated(duel, p: int, z: int) -> void:
+	state(duel)["negated_pick"] = {"seq": int(state(duel).get("resolution_seq", 0)), "p": p & 1, "z": z}
+
+
+static func pick_was_negated(duel, p: int, z: int) -> bool:
+	var st: Dictionary = state(duel)
+	var np: Variant = st.get("negated_pick", null)
+	if not (np is Dictionary):
+		return false
+	var d: Dictionary = np
+	return int(d.get("seq", -1)) == int(st.get("resolution_seq", 0)) and int(d.get("p", -1)) == (p & 1) and int(d.get("z", -1)) == z
+
+
+## "Does this chain entry's activation target a card in the Graveyard?" - Hero's Rule 2 (3684).
+## The Core chain entry keeps its target as a player byte and a LOCATION byte, and duel_mem.gd names the
+## locations: 0-10 are the field zones, then LOC_HAND 11, LOC_FUSION 12, LOC_DECK 13, LOC_GRAVE 14,
+## LOC_BANISH 15. build_core_ctx reads these same bytes for the link it is building but keeps only field
+## targets (target_p/target_z for z < 5, targets_1_st for 5..9), so a Graveyard target was read and
+## dropped. This reads the entry the response is aimed at (ctx["target_link"]), not the responder's own.
+## FAILS CLOSED: no recorded target, or any location other than LOC_GRAVE, is false. A card that negates
+## something it should not is worse than a card that misses one.
+static func negate_entry_and_source(duel, entry_idx: int) -> void:
+	var st: Dictionary = state(duel)
+	if entry_idx >= 0:
+		negate_chain_entry(duel, entry_idx, true)
+		return
+	var src: Variant = st.get("resolving_card", null)
+	if src is Dictionary:
+		var sp: int = int(src.get("p", -1))
+		var sz: int = int(src.get("z", -1))
+		var scid: int = int(src.get("cid", 0))
+		if sp >= 0 and sp <= 1 and sz >= 0 and sz <= 10:
+			var zidx: int = zone_idx(duel, sp, sz)
+			if zidx != 0 and raw_id(duel, zidx) == scid:
+				destroy_zone(duel, sp, sz)
+				st["negate_destroyed_source"] = [sp, sz, scid]
+				return
+	st["negate_destroy_skipped"] = true
 
 
 static func negate_chain_entry(duel, target_entry_idx: int, destroy_card := true) -> void:

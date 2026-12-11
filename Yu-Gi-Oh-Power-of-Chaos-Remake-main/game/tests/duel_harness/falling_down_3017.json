@@ -1,0 +1,77 @@
+{
+ "scenarios": [
+  {
+   "name": "3017 Falling Down with NO Archfiend: the card destroys itself on placement, so the take never happens and 3017 ends in the GY",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3017
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3017,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3017,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 90,
+      "expect": {
+       "p0.field.0": 0,
+       "p1.field.0": 2000,
+       "p0.field.5": 0,
+       "p0.equip_link.5": 0,
+       "p0.equip_link_tgt.5": -1
+      }
+     }
+    ]
+   },
+   "note": "Flipped 07 Dec. This cell used to assert the take on a board with no Archfiend anywhere: hand [3017], empty p0 field, Blue-Eyes on p1. That is the illegal take the clear_zone_state leave-branch guard removes (the unfixed tree ended at P0 field={0: 2000@3000} gy=[3017]). The board is the no-Archfiend case, so the text-faithful outcome is no take and 3017 in the GY. It deliberately duplicates falling_down_3017_no_archfiend.json cell 1; whether one of the two is deleted is a harness-lane decision. This cell is now a CONTROL against the illegal take, not evidence that 3017 takes a monster."
+  },
+  {
+   "name": "3017 control: the same board with no activation, so the monster stays with p1 and this cell must fail",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3017
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.field.0": 2000
+   },
+   "expect_fail": true
+  }
+ ]
+}

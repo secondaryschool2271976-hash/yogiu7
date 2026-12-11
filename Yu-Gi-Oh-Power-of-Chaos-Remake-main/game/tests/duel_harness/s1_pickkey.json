@@ -1,0 +1,94 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 PICKI ONLY: activate z5 with pick_i 0 and NO pick_loc",
+   "note": "Which of the two keys drives the designate?",
+   "hand": [
+    [
+     300
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 300,
+    "steps": [
+     {
+      "op": "set",
+      "card": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700
+   }
+  },
+  {
+   "name": "S1 PICKLOC ONLY: activate z5 with pick_loc 0 and NO pick_i",
+   "note": "The other half.",
+   "hand": [
+    [
+     300
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 300,
+    "steps": [
+     {
+      "op": "set",
+      "card": 300
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220,
+      "pick_loc": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1700
+   }
+  }
+ ]
+}

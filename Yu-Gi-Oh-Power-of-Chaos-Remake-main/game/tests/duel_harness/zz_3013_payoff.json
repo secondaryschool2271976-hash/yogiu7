@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "3013 collision: the offered GY list contains 1547 and the pick takes it (green once the pile-space fix is in)",
+   "hand": [
+    [
+     3013,
+     2984,
+     1003
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1547
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:2984": true,
+    "p0.hand.has:1547": true
+   },
+   "note": "RED-BEFORE for the 3013 GY-index-0 collision fix, which is not written yet. The card's text allows any Spell in the GY; internal_id 1547 is Fusion Gate, category spell, and it sat in the grave. On this tree the offered list is LIST ENTRIES [[1003,2984]] rows=2 - the legal target is missing - so the pick took row 0 and the hand gained 1003. The pick did what the list said; the list was wrong. Assertions here are final state only: nothing on row_card and nothing on closed, because both of those lines are harness faults (closed is a hardcoded -1, row_card reads a pile position as an entry). The separate 3013-in-GY observation is NOT asserted here - it needs its own cell so this one measures the collision alone. RE-NAMED AND CLAIMED: on the tree that carries the pile-space fix this cell PASSES - the entries line reads [[1547,1003,2984]] rows=3, row 0 holds 1547, and the hand gains it - so a cell named RED-BEFORE is named for a red it no longer produces. The row_card claim is the part that would catch a regression in the reader.",
+   "expect_row_cards": {
+    "0": 1547
+   }
+  },
+  {
+   "name": "CONTROL 3013: the same act one index apart in the GY - the first window's row 0 is 2984, not the collision target",
+   "hand": [
+    [
+     3013,
+     2984,
+     1003
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2984,
+     1547
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3013,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "note": "CONTROL, CORRECTED TWICE OVER. (1) The old expect was p0.hand.has:1547 == true, which its own entries line contradicts: with the grave as [2984, 1547] the window lists [[2984,1547,1003,2984]] rows=4, so row 0 is 2984 and the picks [0,0,0] take 2984; 1547 is offered at row 1 and never reaches the hand. Measured at 71ee0424 as '!! expected p0.hand.has:1547 == true, got false'. (2) The obvious replacement, p0.hand.has:2984, is NOT a claim either: 2984 is already in the hand and 1547 already in the grave BEFORE the act, so both keys hold their expected value at setup and the harness buckets the cell UNMEASURED - 'every asserted key already held its expected value before the act (2 of 2) ... the cell asserts the board it set up, not a change the act made'. Measured, exit 4. So the control's claim is the PICK LINE, which is the thing this pair exists to measure: the first window's row 0 held 2984, one index apart from the collision cell. Final state is printed by the run, not asserted.",
+   "expect_row_cards": {
+    "0": 2984
+   }
+  }
+ ]
+}

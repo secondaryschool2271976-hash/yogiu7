@@ -1,0 +1,152 @@
+{
+ "scenarios": [
+  {
+   "name": "rev_hand",
+   "hand": [
+    [
+     2610,
+     1912
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2610,
+    "loc": "hand",
+    "phase": 2,
+    "answers": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1912": false,
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "rev_faceup",
+   "hand": [
+    [
+     1912
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2610,
+    "loc": "st",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:1912": true,
+    "p0.field.5": 2610
+   },
+   "note": "Answer route measured 8 Dec: both of this card's windows are Yes/No confirms (kind opt), so the route is scenario-level confirm_answers, one row per window (yes to 'Send a Boss-Beast...', yes to the 'Choose a card' pick that names Ra). prompt_pick/prompt_picks written inside `act` are never read by the harness, and a non-empty prompt_pick label that no list window consumes is charged as a PUMP GAP under --strict, so the hook is installed with the corpus idiom prompt_pick \"\" + prompt_pick_any.",
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "confirm_answers": [
+    true,
+    true
+   ]
+  },
+  {
+   "name": "rev_faceup_e2_nogod (Ra in GY, Monster Reborn in hand)",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1912
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2610,
+    "loc": "st",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:2610": true
+   }
+  },
+  {
+   "name": "CONTROL rev_faceup expects Ra NOT in GY (must fail)",
+   "hand": [
+    [
+     1912
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2610,
+    "loc": "st",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:1912": false
+   },
+   "expect_fail": true,
+   "note": "Answer route measured 8 Dec: both of this card's windows are Yes/No confirms (kind opt), so the route is scenario-level confirm_answers, one row per window (yes to 'Send a Boss-Beast...', yes to the 'Choose a card' pick that names Ra). prompt_pick/prompt_picks written inside `act` are never read by the harness, and a non-empty prompt_pick label that no list window consumes is charged as a PUMP GAP under --strict, so the hook is installed with the corpus idiom prompt_pick \"\" + prompt_pick_any.",
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "confirm_answers": [
+    true,
+    true
+   ]
+  }
+ ]
+}

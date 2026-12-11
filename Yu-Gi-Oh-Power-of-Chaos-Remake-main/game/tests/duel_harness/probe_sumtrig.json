@@ -1,0 +1,24 @@
+{"scenarios":[
+ {"name":"PROBE real Normal Summon of 3159 Stratos with a HERO on top of the deck: does the search land?",
+  "hand":[[3159],[]],
+  "deck_top":[[2555],[]],
+  "act":{"kind":"core_hand_action", "expect_mask_has": [1],"p":0,"action":0,"pile_card":3159,"post_frames":300},
+  "answers":[1],"list_picks":[0],
+  "expect":{"p0.field.any:3159":true,"p0.hand.has:2555":true,"p0.deck.has:2555":false}
+ },
+ {"name":"PROBE CONTROL 3159: same summon, no Elemental HERO in the deck - the 2555 claim must go RED",
+  "hand":[[3159],[]],
+  "act":{"kind":"core_hand_action", "expect_mask_has": [1],"p":0,"action":0,"pile_card":3159,"post_frames":300},
+  "answers":[1],
+  "expect":{"p0.field.any:3159":true,"p0.hand.has:2555":true},
+  "expect_fail":true
+ },
+ {"name":"PROBE hook-only: summon_trigger how=normal for 3159 with 2555 on top of the deck",
+  "hand":[[3159],[]],
+  "field":[[{"card":3159,"zone":0,"c":0}],[]],
+  "deck_top":[[2555],[]],
+  "act":{"kind":"summon_trigger","p":0,"z":0,"card":3159,"how":"normal"},
+  "answers":[1],"list_picks":[0],
+  "expect":{"p0.hand.has:2555":true}
+ }
+]}

@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7k_3512_unaffected_by_effect_destroy", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3511,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2541,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3511,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Knight of Destiny",
+   "expect": {
+    "p1.field.0": 3512,
+    "p1.grave.has:3512": false,
+    "p1.lp": 8000,
+    "p1.field.1": 2541
+   },
+   "expect_prompt_options": [
+    "Timaeus the Knight of Destiny (opponent's)  ATK 0",
+    "D.D. Warrior Lady (opponent's)  ATK 1500"
+   ]
+  },
+  {
+   "name": "leg7k_3512_control_other_monster_destroyed_same_board", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3511,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2541,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3511,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Warrior Lady",
+   "expect": {
+    "p1.field.0": 3512,
+    "p1.field.1": 0,
+    "p1.grave.has:2541": true,
+    "p1.lp": 6500
+   },
+   "expect_prompt_options": [
+    "Timaeus the Knight of Destiny (opponent's)  ATK 0",
+    "D.D. Warrior Lady (opponent's)  ATK 1500"
+   ]
+  }
+ ]
+}

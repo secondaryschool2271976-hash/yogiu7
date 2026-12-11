@@ -11,6 +11,9 @@ const IMAGE_FILE := "common/duel/joey_image.bin"
 
 var m := JoeyMem.new()
 var ui_target_selection_mask := 0
+## La proxima ventana es la pregunta de respuesta opcional (5986a0): el adaptador reproduce la
+## voz del personaje al crearse la ventana y borra la marca.
+var response_prompt_pending := false
 
 ## Preguntas Si/No de efectos opcionales personalizados ("puedes"): el adaptador de presentacion
 ## pone aqui su funcion (p, texto, al_aceptar) -> bool y la cola de preguntas pendientes.
@@ -136,9 +139,9 @@ func f4024e0(index: int) -> int:
 	return cards.packs[index] if index < cards.packs.size() else 0
 
 
-## FUN_004025f0: propiedades del indice (indice & 0x7ff).
+## FUN_004025f0: propiedades del indice, con la mascara del indice de la tabla (CardTables.PROP_INDEX_MASK).
 func f4025f0(index: int) -> int:
-	return cards.prop(index & 0x7ff)
+	return cards.prop(index & CardTables.PROP_INDEX_MASK)
 
 
 ## FUN_004025d0: tipo (bits 20-24): < 0x15 monstruo, 0x15 trampa, 0x16 magia.

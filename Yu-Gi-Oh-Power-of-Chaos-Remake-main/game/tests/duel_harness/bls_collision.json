@@ -1,0 +1,37 @@
+{
+ "_note": "669 Black Luster Ritual names 'Black Luster Soldier', and the card table holds two cards with that name: 363 (original, index 144) and 3129 (added, index 1744). Same name, same ATK/DEF, same art; only the description text differs. Before the fix the ritual row carried 363 only, so 3129 could never be Ritual Summoned. The row now points at the first printing the player holds, in hand order, so the card that leaves the hand is the card that lands. No window is opened: the two printings are the same card, so there is nothing to ask. Four cells through the Core engine's own card-action handler.",
+ "scenarios": [
+  {
+   "name": "669 with only 3129 (the added printing) in hand and 8 Levels of tribute: the menu offers activate and 3129 is the card that lands",
+   "hand": [[669, 3129, 82, 82], []],
+   "phase": 2,
+   "act": {"kind": "st_native", "p": 0, "phase": 2, "card": 669, "loc": "hand", "frames": 400,
+           "steps": [{"op": "mask", "card": 669, "mask_has": 8}, {"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 120}]},
+   "expect": {"p0.field.0": 3129, "p0.grave.has:669": true, "p0.hand.has:3129": false}
+  },
+  {
+   "name": "CONTROL 669 with only 363 (the original printing): 363 lands, the fix changes nothing for the original card",
+   "hand": [[669, 363, 82, 82], []],
+   "phase": 2,
+   "act": {"kind": "st_native", "p": 0, "phase": 2, "card": 669, "loc": "hand", "frames": 400,
+           "steps": [{"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 120}]},
+   "expect": {"p0.field.0": 363, "p0.grave.has:669": true, "p0.hand.has:363": false}
+  },
+  {
+   "name": "669 with BOTH printings in hand, 363 first: the first in hand order is summoned (363), 3129 stays in hand, no window is needed",
+   "hand": [[669, 363, 3129, 82, 82], []],
+   "phase": 2,
+   "act": {"kind": "st_native", "p": 0, "phase": 2, "card": 669, "loc": "hand", "frames": 400,
+           "steps": [{"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 200}]},
+   "expect": {"p0.field.0": 363, "p0.grave.has:669": true, "p0.hand.has:3129": true, "p0.hand.has:363": false}
+  },
+  {
+   "name": "669 with BOTH printings in hand, 3129 first: the first in hand order is summoned (3129), 363 stays in hand. The hand order decides, and the card that leaves the hand is the card that lands",
+   "hand": [[669, 3129, 363, 82, 82], []],
+   "phase": 2,
+   "act": {"kind": "st_native", "p": 0, "phase": 2, "card": 669, "loc": "hand", "frames": 400,
+           "steps": [{"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 200}]},
+   "expect": {"p0.field.0": 3129, "p0.grave.has:669": true, "p0.hand.has:363": true, "p0.hand.has:3129": false}
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+{
+ "scenarios": [
+  {
+   "name": "DS-NEG-a1 Spirit Message N (1542) offered before I (1541): Destiny Board at stage 0 wants I, only N is in hand, so nothing is placed, no letter reaches the field, and no Dark Sanctuary replacement prompt opens",
+   "hand": [
+    [
+     1542
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.6": 0,
+    "p0.hand.has:1542": true,
+    "p0.dlgseen": 0
+   },
+   "note": "PAIR: the witness is cell 1, DS-NEG-a2 - the same board and the same sanct_place act with I (1541) in hand instead of N, where the letter is placed, leaves the hand and the replacement prompt opens and is answered (p0.dlgseen 1, p0.field.0 1541, p0.hand.has:1541 false). This arm's claim is the negative half of that same key: p0.dlgseen 0 and the letter still in hand. An arm that says 'no prompt opened' is only a measurement next to the arm where one does. KIND, added 2026-12-10: a COUNT THAT MUST STAY AT ZERO. p0.dlgseen == 0 is the claim and not a side effect - had a prompt opened and been answered, dlgseen would be at least 1 and this cell would be RED on its own declaration rather than pre-held. No key here can move, so the cell reads UNMEASURED; the evidence lives in cell 1's verdict (DS-NEG-a2, GREEN, 9 asserted)."
+  },
+  {
+   "name": "DS-NEG-a2 pair for a1: the same board and the same act with I (1541) in hand instead of N - the engine places I as a Dark Sanctuary monster in Monster Zone 0, the S/T zone 6 stays empty, the card leaves the hand and the replacement prompt opens and is answered yes",
+   "hand": [
+    [
+     1541
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.field.6": 0,
+    "p0.hand.has:1541": false,
+    "p0.dlgseen": 1,
+    "p0.atk.0": 0,
+    "p0.def.0": 0,
+    "p0.race.0": 3,
+    "p0.attr.0": 2,
+    "p0.level.0": 1
+   }
+  },
+  {
+   "name": "DS-NEG-b0 isolation for b1: the same Spirit Message card placed as a trap monster WITHOUT the sanct mark and with no Dark Sanctuary on the field - the native destroy must destroy it, which is what makes b1's survival a property of the sanct mark rather than of trap monsters in general",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": false
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 1541,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:1541": true
+   }
+  },
+  {
+   "name": "DS-NEG-b1 Spirit Message I (1541) that Dark Sanctuary Special Summoned, with Dark Sanctuary NOT on the field: the immunity came from Dark Sanctuary's own continuous effect, so with it gone the native destroy must destroy the letter",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 1541,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:1541": true
+   }
+  },
+  {
+   "name": "DS-NEG-b2 pair for b1: the same Spirit Message I with Dark Sanctuary face-up in the Field Spell zone - the letter survives the native destroy and does not reach the Graveyard",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 1541,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.grave.has:1541": false
+   }
+  }
+ ]
+}

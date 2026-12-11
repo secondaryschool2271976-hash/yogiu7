@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "3617 Evil HERO Toxic Bubble: Special Summoned from the hand while a Dark Fusion Fusion is face-up -> summoned, then draws 2",
+   "note": "Clause: You can Special Summon this card (from your hand), but you cannot Special Summon for the rest of this turn, except HERO monsters. You can only Special Summon Evil HERO Toxic Bubble once per turn this way. If this card is Special Summoned, and you control a Fusion Monster that must be Special Summoned with Dark Fusion: You can draw 2 cards. Route: can_special_summon from the hand with 3666 Evil HERO Lightning Golem face-up, which is one of the pool's two Fusions that must be Special Summoned with Dark Fusion (the other is 3653). Before the effect code 3617 is in no IDS list, so CustomCardEffects.handles() is false and can_special_summon is refused at the router: this cell is RED before the change. The HERO-only Special Summon restriction is NOT implemented (no per-turn lock on what may be Special Summoned in this tree) and nothing in this cell claims it. The two Deck cards are named so the draw is read as cards arriving in hand, not as a hand count. RESTATED 2026-12-08: this cell used to assert p0.hand.has:2558, i.e. WHICH card the draw produced. The clause says draw 2, so the count is the pack-independent claim; the fixture's hand is one card before the summon and two drawn cards after it, which is 5 whether or not the deck's order changes. The named-card form is the defect the ship lane measured on its pack. After the summon lands the card asks a yes/no question (\"Activate the effect of Evil HERO Toxic Bubble?\", draw 2). The special_summon act has no answer pump of its own, so the cell drives the screen with drive=240 and DECLARES the dialog answer jdlg=1 (yes); the draw then happens before the expect is read, which is why the claim is hand.count 7 rather than a named card. DISPLAY MODE: xvfb (X11), harness 5d0f5845. Every window this cell opens is ANSWERED from the answer declared in the scenario/step, not auto-resolved; headless cannot measure it because an optional prompt is never queued there and the automatic option runs instead.",
+   "field": [
+    [
+     {
+      "card": 3666,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3617
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2558
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3617,
+    "loc": "hand",
+    "kind": "special_summon",
+    "settle": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.1": 3617,
+    "p0.hand.has:3617": false,
+    "p0.hand.count": 7
+   },
+   "drive": 240,
+   "jdlg": 1
+  },
+  {
+   "name": "3617 Evil HERO Toxic Bubble ALREADY-WORKING: Special Summoned with no Dark Fusion Fusion face-up -> summoned, no draw",
+   "note": "Same summon with Elemental HERO Avian (2555) as the only monster on the field: it is not a Fusion that must be Special Summoned with Dark Fusion, so the draw clause must not fire and both named Deck cards stay in the Deck. No window opens: with no Dark Fusion Fusion face-up the card's condition fails, so no question is asked and nothing is drawn. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3617
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2558
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3617,
+    "loc": "hand",
+    "kind": "special_summon",
+    "settle": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.1": 3617,
+    "p0.hand.has:2558": false
+   }
+  }
+ ]
+}

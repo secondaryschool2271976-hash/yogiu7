@@ -1,0 +1,328 @@
+{
+ "scenarios": [
+  {
+   "name": "PAIR 2563 Neos Kluger: Elemental HERO Neos 2561 + Yubel 3230.",
+   "hand": [
+    [
+     2561,
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2563
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2561,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2561,
+     3230
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 2563
+   }
+  },
+  {
+   "name": "PAIR 3184 Darkbright: Sparkman 2566 + Necroshade 3175.",
+   "hand": [
+    [
+     2566,
+     3175
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3184
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2566,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2566,
+     3175
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3184
+   }
+  },
+  {
+   "name": "PAIR 3188 Rampart Blaster: Clayman 2558 + Burstinatrix 2557.",
+   "hand": [
+    [
+     2558,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3188
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2558,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2558,
+     2557
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3188
+   }
+  },
+  {
+   "name": "PAIR 3202 Inferno: Heat 3152 + Lady Heat 3153.",
+   "hand": [
+    [
+     3152,
+     3153
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3202
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3152,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     3152,
+     3153
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3202
+   }
+  },
+  {
+   "name": "PAIR 3203 Terra Firma: Ocean 3158 + Woodsman 3154.",
+   "hand": [
+    [
+     3158,
+     3154
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3203
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3158,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     3158,
+     3154
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3203
+   }
+  },
+  {
+   "name": "PAIR 3205 Wild Wingman: Wildheart 2570 + Avian 2555.",
+   "hand": [
+    [
+     2570,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3205
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2570,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2570,
+     2555
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3205
+   }
+  },
+  {
+   "name": "PAIR 3235 Necroid Shaman: Wildheart 2570 + Necroshade 3175.",
+   "hand": [
+    [
+     2570,
+     3175
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3235
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2570,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2570,
+     3175
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3235
+   }
+  },
+  {
+   "name": "PAIR 3216 Shining Phoenix Enforcer: Phoenix Enforcer 3148 face-up + Sparkman 2566 in hand.",
+   "hand": [
+    [
+     2566
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3216
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3148,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2566,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     3148,
+     2566
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3216
+   }
+  }
+ ]
+}

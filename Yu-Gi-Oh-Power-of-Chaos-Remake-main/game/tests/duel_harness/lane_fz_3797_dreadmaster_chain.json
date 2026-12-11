@@ -1,0 +1,317 @@
+{
+ "scenarios": [
+  {
+   "name": "3797 clause 3 CLAIM, the whole chain in one cell: Clock Tower Prison with 4 Clock Counters is destroyed and sent to the GY, Dreadmaster 3916 is Special Summoned out of the Deck by that clause, and the \"treated as a Special Summon with Clock Tower Prison\" mark makes 3916's own clause 1 fire - p0's non-DESTINY monster 2555 Avian is destroyed and both DESTINY HERO monsters in the GY come back",
+   "lang": "e",
+   "note": "Three clauses in one cell on purpose: clause 3's summon is the only thing that sets the mark, so the summon and 3916 clause 1 cannot be driven apart by a card that has no other route. Printed text: 'If this card with 4 or more Clock Counters is destroyed and sent to the GY: Special Summon 1 \"Destiny HERO - Dreadmaster\" from your hand or Deck.' and 'If this card is Special Summoned by \"Clock Tower Prison\": Destroy all monsters you control, except \"Destiny HERO\" monsters, also, after that, you can Special Summon up to 2 \"Destiny HERO\" monsters from your GY.' The counters are written by the instrument through the p16_steps counter op because nothing in the engine places them for this card; the destroy runs CustomDuelOps.destroy_zone, which reaches on_destroyed with z = LOC_FIELD_SPELL, the only route into on_field_spell_destroyed (custom_effects_spells.gd:4146, dispatched from custom_card_effects.gd:1317). WHAT IS NOT IN THE TREE, and the reason this cell is expected RED on its second half today: 3916's own clause 1 ('Destroy all monsters you control, except \"Destiny HERO\" monsters, also, after that, you can Special Summon up to 2 \"Destiny HERO\" monsters from your GY') has no code - the sentence appears nowhere in duel/ - and nothing in the tree sets a clock-tower summon mark for it to read. So the summon half of this cell is the 3797 measurement (also measured by arm 2 and arm 4 of clocktower_3797_probe.gd) and the Avian-dies half is the before-picture for 3916 clause 1, which is a row of its own.",
+   "field": [
+    [
+     {
+      "card": 3797,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3613,
+     3641
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3916
+    ],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "allow_open_prompt": true,
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3797,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 10,
+      "kind": "clock",
+      "n": 4
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 10,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3797": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:3613": false,
+    "p0.grave.has:3641": false,
+    "p0.deck.has:3916": false
+   }
+  },
+  {
+   "name": "3797 clause 3 CONTROL for the counter gate: the same Field Spell destroyed with 3 Clock Counters, one short of the printed 4, so nothing is summoned (3916 stays in the Deck), Avian stays on the field and the GY keeps its DESTINY HERO monsters",
+   "lang": "e",
+   "note": "This is the cell that makes the claim mean the counters and not the destroy: same board, same route, one counter fewer. If this reads like the claim, the arm is summoning on any destruction.",
+   "field": [
+    [
+     {
+      "card": 3797,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3613,
+     3641
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3916
+    ],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3797,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 10,
+      "kind": "clock",
+      "n": 3
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 10,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3797": true,
+    "p0.deck.has:3916": true,
+    "p0.field.0": 2555,
+    "p0.grave.has:3613": true
+   }
+  },
+  {
+   "name": "3797 clause 3 MUTANT (expect_fail): 4 counters and the same destroy with no Dreadmaster in the hand or the Deck, so no monster is summoned and Avian is never destroyed - the summon the claim cell measures is the card's own search, not the destruction",
+   "lang": "e",
+   "note": "The claim asserts five things at once, and the weakest of them is the summon itself. This cell removes the only card clause 3 can summon and asserts that zone 0 still holds Avian, so a green here means nothing was summoned. expect_fail on p0.field.0 == 0 is the same RED-BEFORE shape lane_fz_3797_damage_v2 uses for its control.",
+   "field": [
+    [
+     {
+      "card": 3797,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3613,
+     3641
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3797,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 10,
+      "kind": "clock",
+      "n": 4
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 10,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3916 clause 1 NEGATIVE, no mark: Monster Reborn (1008) revives Dreadmaster 3916 out of the GY, a real player-reachable Special Summon that did not come from Clock Tower Prison, so clause 1 must NOT fire - 2555 Avian stays on the field",
+   "lang": "e",
+   "note": "This is the marker-absent direction, and it needs no Fusion and no 3687 board: a generic revival is a Special Summon of the same card by a route that never sets the mark. If clause 1 fired here, 2555 would be destroyed and p0.field.0 would read 0. The GY holds only 3916 so the revival target is unambiguous, and p0.field.1 == 3916 is the proof that the summon happened at all - without it a green would only mean nothing was summoned. VACUOUS TODAY: with no clause-1 code in the tree nothing can fire, so a green here is the absence of the handler rather than the absence of the mark. It becomes a real negative the day 3916 clause 1 lands, and it should not be counted as coverage of anything until then.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3916
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.field.1": 3916
+   }
+  },
+  {
+   "name": "NESTED-DESTROY ORDERING, characterization: a set Rope of Life (2887) and a card in hand while the 4-counter Clock Tower Prison is destroyed, so clause 3 summons Dreadmaster and clause 1 destroys 2555 Avian INSIDE 3797's own destroy hook - the question is which card the trap names if it is offered at all",
+   "lang": "e",
+   "note": "Statically, on_destroyed writes last_destroyed_id/p/battle at custom_card_effects.gd:157-162, AFTER the field-spell dispatch at :1317 that runs clause 3 and, through the summon hook, clause 1's destroys. So the nested destroys write 2555 and the outer call then overwrites the record with 3797. The four readers of destroyed_id (traps :175, :177, :513, :1112) are all battle-destruction readers - _destroyed_ev is 'destroyed_battle_gy' only - and Rope of Life's own gate needs that event, so the prediction is that NO window opens here and the record's order cannot reach a player. This cell is the evidence either way: if the trap is offered and names 3797 or an arbitrary monster, the ordering is player-visible and gets its own row; if it stays set, the characterization goes into the 3916 row as a sentence. CHARACTERIZATION, NOT A GUARD: this records the ordering as it stands. If the ordering changes - including by the change that put 3797's clause in on_field_spell_destroyed - this expectation is re-characterized against the new run, never treated as a regression that blocks the change.",
+   "field": [
+    [
+     {
+      "card": 3797,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2887,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3916
+    ],
+    []
+   ],
+   "allow_open_prompt": true,
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3797,
+    "loc": "field",
+    "steps": [
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 10,
+      "kind": "clock",
+      "n": 4
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 10,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2887,
+    "p0.grave.has:2555": true,
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

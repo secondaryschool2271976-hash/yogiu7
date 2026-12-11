@@ -1,0 +1,194 @@
+{
+ "scenarios": [
+  {
+   "name": "2587 WEAKER CLAIM (row, not card id): tribute summon Granmarg, row 1 of 2 face-down monsters named -> P1 zone 0 empties, zone 1 keeps its card",
+   "field": [
+    [
+     {
+      "card": 2587,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "summon_hook",
+    "how": "tribute",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2587,
+    "p1.field.0": 0,
+    "p1.field.1": 81
+   }
+  },
+  {
+   "name": "2587 WEAKER CLAIM (row, not card id): same board and same row named again -> must match",
+   "field": [
+    [
+     {
+      "card": 2587,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "summon_hook",
+    "how": "tribute",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2587,
+    "p1.field.0": 0,
+    "p1.field.1": 81
+   }
+  },
+  {
+   "name": "2587 WEAKER CLAIM (row, not card id): CONTROL one fact flipped (row 1 named, the cell claims the zone-1 card died): must go red",
+   "field": [
+    [
+     {
+      "card": 2587,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "summon_hook",
+    "how": "tribute",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 37
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2587 WEAKER CLAIM (row, not card id): row 2 named instead -> P1 zone 1 empties, zone 0 keeps its card",
+   "field": [
+    [
+     {
+      "card": 2587,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "summon_hook",
+    "how": "tribute",
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2587,
+    "p1.field.1": 0,
+    "p1.field.0": 37
+   }
+  },
+  {
+   "name": "2587 WEAKER CLAIM (row, not card id): CONTROL row 2 named, the cell claims the zone-0 card died: must go red",
+   "field": [
+    [
+     {
+      "card": 2587,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "summon_hook",
+    "how": "tribute",
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 81
+   },
+   "expect_fail": true
+  }
+ ]
+}

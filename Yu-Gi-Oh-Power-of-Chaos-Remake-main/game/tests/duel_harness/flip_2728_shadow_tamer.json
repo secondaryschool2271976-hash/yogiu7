@@ -1,0 +1,17 @@
+{
+ "scenarios": [
+  {
+   "name": "2728 Shadow Tamer FLIP: takes control of the opponent's Fiend (Opticlops 2708, race 3)",
+   "field": [[{"card": 2708, "zone": 0, "c": 0}], [{"card": 2728, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip_summon"},
+   "expect": {"p0.field.0": 0, "p1.field.1": 2708, "p0.grave.count": 0}
+  },
+  {
+   "name": "CONTROL 2728: expects the Fiend to stay with its owner (must fail)",
+   "field": [[{"card": 2708, "zone": 0, "c": 0}], [{"card": 2728, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip_summon"},
+   "expect": {"p0.field.0": 2708},
+   "role": "control"
+  }
+ ]
+}

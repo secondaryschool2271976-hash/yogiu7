@@ -1,0 +1,137 @@
+{
+ "scenarios": [
+  {
+   "name": "2569 Elemental HERO Thunder Giant - Voltic Thunder: Fusion Summoned while the opponent controls more cards, destroys all other cards",
+   "note": "Text: Must be Fusion Summoned with 2 Elemental HERO monsters with different Attributes. If this card is Special Summoned and your opponent controls more cards than you do: You can destroy all other cards on the field. Fusion Summon with Polymerization 1003 from Avian 2555 (WIND) and Bubbleman 2556 (WATER); the opponent controls two cards and the controller one, so the condition holds and both of the opponent's monsters must leave. The answer for the Voltic Thunder prompt is declared on the hand_activate STEP; declared on the act it never reached the prompt, which the harness answered 0 by default. The opponent's cards are two monsters and not a Set card: an earlier version set Bottomless Trap Hole 2521, which banished the freshly Fusion Summoned monster before its effect could resolve, so that red was the fixture's doing and not the card's, and Book of Moon 2520 would not place in zone 5 at all. The named control is the second cell: same fusion, the opponent holding one card instead of two, so the condition is false and nothing is destroyed.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ],
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2569,
+    "p1.field.0": 0,
+    "p1.field.1": 0
+   },
+   "fusion": [
+    [
+     2569
+    ],
+    []
+   ]
+  },
+  {
+   "name": "CONTROL 2569: same fusion, opponent controls one card not two, so the condition is false and both monsters survive",
+   "note": "Named control for the cell above: the one thing changed is the opponent's card count, two monsters down to one, so the controller does not control fewer cards. The Fusion Summon still runs, so a green here means the destruction above came from the condition on the card and not from the drive. This cell declares no answer on purpose: if the Voltic Thunder prompt opens at all the harness answers it 0 by default and reports a PUMP GAP, which turns this cell red, so a green means the prompt never opened. If the field is wiped here, the control failed and the cell above proves nothing.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2569,
+    "p1.field.0": 2555
+   },
+   "fusion": [
+    [
+     2569
+    ],
+    []
+   ]
+  }
+ ]
+}

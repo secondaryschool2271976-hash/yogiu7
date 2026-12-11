@@ -35,13 +35,15 @@ func advance(c: int, native_tick: int) -> void:
 	else:
 		half_alpha = [256, 256]
 		if c >= 160:
-			var h := tex(6).get_height()
-			var row := (tick * 2) % (h * 3 / 2) - h / 2
-			# JS468a41 keeps flags from SUB468a30; LEA(row+1) does not change them.
-			for i in 3:
-				var source_y := row - i
-				if source_y >= 0:
-					rays.append({"row": source_y, "dx": UiRandom.draw() % (13 - i * 4) - (6 - i * 2)})
+			# Measure only: without the logo frame there is no logo to cast rays from.
+			var h := int(Assets.texture_size("kaiba/title/" + layout.resource(6)).y)
+			if h > 0:
+				var row := (tick * 2) % (h * 3 / 2) - h / 2
+				# JS468a41 keeps flags from SUB468a30; LEA(row+1) does not change them.
+				for i in 3:
+					var source_y := row - i
+					if source_y >= 0:
+						rays.append({"row": source_y, "dx": UiRandom.draw() % (13 - i * 4) - (6 - i * 2)})
 	queue_redraw()
 func _draw() -> void:
 	if layout == null: return
@@ -49,17 +51,20 @@ func _draw() -> void:
 	for half in 2:
 		var rect := Rect2(0, half * 300, 800, 300)
 		draw_rect(rect, Color.BLACK)
-		draw_texture_rect_region(bg, rect, rect, Color(1, 1, 1, blend.at(["half", half], float(half_alpha[half])) / 256.0))
+		if bg != null:
+			draw_texture_rect_region(bg, rect, rect, Color(1, 1, 1, blend.at(["half", half], float(half_alpha[half])) / 256.0))
 	if counter < 128: return
+	# Skip the logo block, never place it at 0,0: the pulse effects below still draw.
 	var logo := tex(6)
-	var size: Vector2 = blend.at("logo", Vector2(logo_size(counter, Vector2i(logo.get_size()))))
-	var origin := Vector2(layout.position(6)) - (size / 2).floor()
-	draw_texture_rect(logo, Rect2(origin, size), false)
-	if counter >= 160:
-		for ray in rays:
-			if ray.row < 0 or ray.row >= logo.get_height(): continue
-			var source := Rect2(0, ray.row, logo.get_width(), 1)
-			draw_texture_rect_region(logo, Rect2(origin + Vector2(ray.dx, ray.row), source.size), source)
+	if logo != null:
+		var size: Vector2 = blend.at("logo", Vector2(logo_size(counter, Vector2i(logo.get_size()))))
+		var origin := Vector2(layout.position(6)) - (size / 2).floor()
+		draw_texture_rect(logo, Rect2(origin, size), false)
+		if counter >= 160:
+			for ray in rays:
+				if ray.row < 0 or ray.row >= logo.get_height(): continue
+				var source := Rect2(0, ray.row, logo.get_width(), 1)
+				draw_texture_rect_region(logo, Rect2(origin + Vector2(ray.dx, ray.row), source.size), source)
 	if counter <= 160: return
 	for group in range(97, 108):
 		if group < 104 and (group - 97) % 3 != ((tick >> 1) / 6) % 3: continue

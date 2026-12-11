@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Core card-action handler for 2500 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name": "core god Obelisk 3 tributes vs BTH",
+   "hand": [
+    [
+     2500
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0
+   },
+   "expect": {}
+  },
+  {
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Core card-action handler for 77 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name": "core ctl Axe Raider vs BTH",
+   "hand": [
+    [
+     77
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2521,
+      "zone": 5
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0
+   },
+   "expect": {}
+  }
+ ]
+}

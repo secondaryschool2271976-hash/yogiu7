@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "name": "2774 COIN WITNESS seed5: Fiend Comedian with 2726 ABSENT, the toss is TAILS and it mills 3 - this cell pins the seed by a fact about the coin, and it must read the same on both trees",
+   "rng_seed": 5,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842,
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 3,
+    "p1.banish.count": 0,
+    "p0.deck.count": 32
+   },
+   "note": "The witness. Seed 5 is tails here with no Second Coin Toss anywhere on the board, measured on the unpatched tree, so the seed is chosen by the coin and not by the outcome of the code under test. A mismatch between the two trees in this cell is a finding about the conversion, not a reason to pick another seed."
+  },
+  {
+   "name": "2774 CLAIM seed5: 2726 face-up, the re-roll is ACCEPTED, the second toss is HEADS and the opponent's GY is banished",
+   "rng_seed": 5,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842,
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    },
+    "answers": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 0,
+    "p1.banish.count": 3
+   },
+   "note": "Tails first (the witness), then the re-roll comes up heads, so the heads branch runs and all 3 opponent GY cards are banished. Without the coin_toss_then conversion no offer is made, tails stands, the declared answer goes unused and the GY is milled instead."
+  },
+  {
+   "name": "2774 ANSWER-PAIR seed5: same board, same seed, the re-roll is DECLINED, tails stands and the mill runs",
+   "rng_seed": 5,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842,
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    },
+    "answers": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 3,
+    "p1.banish.count": 0,
+    "p0.deck.count": 33
+   },
+   "note": "The answered pair for the offer: the only difference from the CLAIM cell is the declared answer (1 accepts, 0 declines) and the outcome differs, so the window's result is the declared answer and not an engine default. deck 36 before the resolve in this cell's own log, 3 milled, 33 after."
+  }
+ ]
+}

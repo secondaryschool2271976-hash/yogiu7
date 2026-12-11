@@ -1,0 +1,301 @@
+{
+ "scenarios": [
+  {
+   "name": "2957 Miracle Restoring, arm A: two legal targets in the GY and the player names DARK MAGICIAN, the one the silent scan does not take",
+   "note": "PRINTED: remove 2 Spell Counters from your field, then target 1 Dark Magician or Buster Blader in your GY; Special Summon that target. Two legal targets, so the text requires the player to choose. THIS CELL ASSERTS THE CHOICE, NOT THE OUTCOME: pick_ids names the card by id and the harness resolves it to the row of the window's own options, so the cell can only pass if a picker window opened, offered both candidates (the pile or list prompt it names the card in) and consumed the named pick. Today the resolution takes the target with _find_in_gy, a silent score scan that never asks, so the declared pick is never taken: the cell reds on PICK_IDS UNUSED - the engine answered its own choice - and not on which monster came out. The board expect is the honoured-choice half: 34 must be the one Special Summoned. Two Spell Counters sit on the face-up Spell in z6 and 2957 is Set in z5.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2957,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2707,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     34,
+     808
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2957,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "counters": [
+     {
+      "p": 0,
+      "z": 6,
+      "kind": "spell",
+      "n": 2
+     }
+    ]
+   },
+   "pick_ids": [
+    34
+   ],
+   "pick_ids_route": "list,pile",
+   "expect": {
+    "p0.field.0": 34,
+    "p0.grave.has:808": true
+   }
+  },
+  {
+   "name": "2957 Miracle Restoring, arm B: same board and the player names BUSTER BLADER, the candidate the scan already takes",
+   "note": "The pair separates two different fixes, not two ways of passing. Arm B greens the moment a picker window opens at all, because the pick it names is the one a silent scan would also produce: it measures the WINDOW. Arm A can only green when the answer is honoured: it measures the CHOICE. A code that opens the window and ignores the answer is green on B and red on A, which is the whole reason both exist. Both arms carry the same expect_prompt_options, so a window that offers only one candidate reds both.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2957,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2707,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     34,
+     808
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2957,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "counters": [
+     {
+      "p": 0,
+      "z": 6,
+      "kind": "spell",
+      "n": 2
+     }
+    ]
+   },
+   "pick_ids": [
+    808
+   ],
+   "pick_ids_route": "list,pile",
+   "expect": {
+    "p0.field.0": 808,
+    "p0.grave.has:34": true
+   }
+  },
+  {
+   "name": "2824 Rite of Spirit, arm A: two Gravekeeper's in the GY and the player names CURSE, the one the scan does not take",
+   "note": "PRINTED: target 1 Gravekeeper's monster in your GY; Special Summon that target, and this card's activation and effect are unaffected by Necrovalley. Two legal targets, so the choice is the player's. The resolution takes it with _find_in_gy, a silent score scan that prefers Chief, so today no window opens and the declared pick is never consumed: PICK_IDS UNUSED, not a wrong monster. The board expect is the honoured-choice half: Curse must be the one Special Summoned.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2855,
+     2848
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2824,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "pick_ids": [
+    2848
+   ],
+   "pick_ids_route": "list,pile",
+   "expect": {
+    "p0.field.0": 2848,
+    "p0.grave.has:2855": true
+   }
+  },
+  {
+   "name": "2824 Rite of Spirit, arm B: same board and the player names CHIEF, the candidate the scan already takes",
+   "note": "The WINDOW half of the pair: green as soon as a picker window opens with both candidates, whatever the code then does with the answer. Red today for the same reason as arm A, and the red names the missing window.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2855,
+     2848
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2824,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "pick_ids": [
+    2855
+   ],
+   "pick_ids_route": "list,pile",
+   "expect": {
+    "p0.field.0": 2855,
+    "p0.grave.has:2848": true
+   }
+  },
+  {
+   "name": "3042 Archfiend's Roar, arm A: two Archfiends in the GY and the player names DARKBISHOP, the one the scan does not take",
+   "note": "PRINTED: pay 500 Life Points, then target 1 Archfiend monster in your GY; Special Summon that target, but it cannot be Tributed, also it is destroyed during the End Phase. The resolution takes it with _find_archetype_in_gy, a silent score scan that prefers Skull Archfiend of Lightning, so no window opens and the declared pick is never consumed: PICK_IDS UNUSED. p0.lp 7500 is the cost, not the effect, and is asserted in both arms: it must not move with the choice.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3042,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3048,
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3042,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "pick_ids": [
+    3022
+   ],
+   "pick_ids_route": "list,pile",
+   "expect": {
+    "p0.field.0": 3022,
+    "p0.lp": 7500,
+    "p0.grave.has:3048": true
+   }
+  },
+  {
+   "name": "3042 Archfiend's Roar, arm B: same board and the player names SKULL ARCHFIEND OF LIGHTNING, the candidate the scan already takes",
+   "note": "The WINDOW half of the pair, with the cost asserted on both arms so a red can never be the 500 LP.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3042,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3048,
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3042,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "pick_ids": [
+    3048
+   ],
+   "pick_ids_route": "list,pile",
+   "expect": {
+    "p0.field.0": 3048,
+    "p0.lp": 7500
+   }
+  }
+ ]
+}

@@ -1,0 +1,147 @@
+{
+ "scenarios": [
+  {
+   "name": "SPEC_DESTINY_HERO scan: Polymerization (1003) fuses 3628 Disk Commander (a Destiny HERO) + 2550 Don Zaloog (a DARK Effect Monster, not a Destiny HERO) into 3258 Dangerous",
+   "note": "The Destiny HERO material is 3628, one of the six ids DESTINY_HERO_IDS does not list, and the partner 2550 cannot fill the Destiny HERO slot, so the assignment is forced: 3628 must satisfy SPEC_DESTINY_HERO for this fusion to be legal. 3258's material list is [SPEC_DESTINY_HERO, SPEC_DARK_EFFECT] (extra_card_effects.gd:24). DISPLAY MODE: xvfb (X11), answers declared. READ THE BEFORE-RED AS \"3258 NEVER REACHED THE FIELD\", NOT AS A REFUSAL: with 3628 unlisted the material window does not offer it and the declared pick falls into the following placement window (the log shows 3628 placed at position 300), so this cell would also go green for a wrong reason if a placement ever happened to land the fusion on the field.",
+   "hand": [
+    [
+     1003,
+     3628,
+     2550
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3258
+   }
+  },
+  {
+   "name": "SPEC_DESTINY_HERO scan, second id: the same fusion with 3626 Captain Tenacious as the Destiny HERO material",
+   "note": "Same board, a different one of the six unlisted ids, so the cell is not passing on one entry alone. DISPLAY MODE: xvfb (X11), answers declared. READ THE BEFORE-RED AS \"3258 NEVER REACHED THE FIELD\", NOT AS A REFUSAL: with 3628 unlisted the material window does not offer it and the declared pick falls into the following placement window (the log shows 3628 placed at position 300), so this cell would also go green for a wrong reason if a placement ever happened to land the fusion on the field.",
+   "hand": [
+    [
+     1003,
+     3626,
+     2550
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3258
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: no Destiny HERO among the materials (2555 Avian is WIND, 2550 is DARK and not a Destiny HERO), so Polymerization is not offered",
+   "note": "This is the cell that must stay refused after the constant changes: if the scan ever degrades into a blanket allow, this goes green and the constant has stopped meaning anything. DISPLAY MODE: xvfb (X11).",
+   "hand": [
+    [
+     1003,
+     2555,
+     2550
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1003,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

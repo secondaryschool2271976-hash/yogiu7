@@ -15,6 +15,22 @@ var data := {}
 var persistence_error := ""
 var _startup_checked: Dictionary = {}
 var _broken_cards_repaired := false
+## El unico dike que usan los duelos online, guardado aparte de los dikes activos por edicion
+## (data["decks"][game]). Es una clave de primer nivel y no una cuarta entrada de "decks" porque
+## todo lo que recorre "decks" da por hecho que las claves son GAMES (reparacion de cartas,
+## ensure_game, _decks_snapshot en online_service.gd).
+const ONLINE_DECK_KEY := "online_deck"
+## El principal del dike online se juega entre estas dos cifras. El menu las ensena tal cual, asi que
+## la regla y el texto salen de aqui y no de cuatro literales sueltos en la interfaz.
+const ONLINE_DECK_MIN := 40
+const ONLINE_DECK_MAX := 80
+## Se escribe la primera vez que se abre el editor del dike online, haya copiado algo o no, para que
+## la siembra ocurra una sola vez y no meses despues por sorpresa.
+const ONLINE_DECK_SEEDED_KEY := "online_deck_seeded"
+## Save keys of the one-time extra-card grant (d281ad0d) and of its reversal. The grant itself is gone; both keys stay
+## because saves in the wild carry the first one, and the reversal has to run exactly once per save.
+const EXTRA_GRANTED_KEY := "extra_cards_granted"
+const EXTRA_REVERTED_KEY := "extra_cards_grant_reverted"
 
 
 func _ready() -> void:
@@ -59,14 +75,24 @@ func load_or_create() -> void:
 			_migrate_shared_stats()
 			data["version"] = VERSION
 		var col: Variant = data.get("collection")
-		var added_new_extra := false
-		if col is Dictionary and int((col as Dictionary).get("3128", 0)) > 0 and int((col as Dictionary).get("3129", 0)) == 0:
-			(col as Dictionary)["3129"] = 3
-			added_new_extra = true
+		# Undo the one-time extra-card grant of d281ad0d for a save that carries it: exactly the 3 copies it wrote per
+		# added card come back out. Copies above 3 stay, and a card a deck in this save is using keeps as many copies as
+		# the decks use, so no deck is left holding a card the save does not own.
+		var reverted_extra := false
+		var revert_blocked := false
+		if (col is Dictionary and bool(data.get(EXTRA_GRANTED_KEY, false))
+				and not bool(data.get(EXTRA_REVERTED_KEY, false))):
+			if _backup_before_migration():
+				_revert_extra_cards(data)
+				reverted_extra = true
+			else:
+				revert_blocked = true
+				push_error("La retirada de la concesion no se aplica: no se pudo respaldar la partida, que queda intacta")
 		if loaded["recovered"]:
 			push_warning("Partida recuperada desde %s.bak; archivos danados conservados como .damaged" % path())
-		if migrated or loaded["recovered"] or added_new_extra:
-			save()
+		if (migrated or loaded["recovered"] or reverted_extra) and not revert_blocked:
+			if not save():
+				push_error("La partida no se pudo guardar tras la migracion; se reintentara en el siguiente arranque")
 		return
 	if FileAccess.file_exists(path()) or FileAccess.file_exists(path() + ".bak"):
 		push_warning("Sin partida valida; se crea una nueva tras conservar los archivos danados como .damaged: %s" % path())
@@ -94,6 +120,86 @@ func add_card(internal_id: int, copies := 1) -> void:
 	data.erase("starter_pending")
 	var key := str(internal_id)
 	data["collection"][key] = card_count(internal_id) + copies
+
+
+## Copia la partida junto a ella con marca de tiempo antes de que una migracion escriba nada (system.json.bak-AAAA-MM-DDTHH-MM-SS).
+## Devuelve true si no habia partida que conservar o si la copia quedo verificada; false si la copia fallo (no se migra).
+func _backup_before_migration() -> bool:
+	var source := path()
+	if not FileAccess.file_exists(source):
+		return true
+	var stamp := Time.get_datetime_string_from_system(false).replace(":", "-")
+	var destination := "%s.bak-%s" % [source, stamp]
+	var digest := FileAccess.get_sha256(source)
+	if digest == "":
+		push_error("No se pudo leer %s para respaldarlo: %s" % [source, error_string(ERR_CANT_OPEN)])
+		return false
+	var err := DirAccess.copy_absolute(source, destination)
+	if err == OK and FileAccess.get_sha256(destination) != digest:
+		err = ERR_FILE_CORRUPT
+	if err != OK:
+		push_error("No se pudo respaldar %s en %s: %s" % [source, destination, error_string(err)])
+		return false
+	return true
+
+
+## Copies of every card the decks stored in this save are using, summed over all of them: the three offline decks
+## (data["decks"][game]) and the online deck. Sum and not max, because the three decks coexist in one collection.
+func _deck_usage(target: Dictionary) -> Dictionary:
+	var usage := {}
+	var decks: Variant = target.get("decks", {})
+	if decks is Dictionary:
+		for key: Variant in (decks as Dictionary).keys():
+			_count_deck_cards((decks as Dictionary)[key], usage)
+	_count_deck_cards(target.get(ONLINE_DECK_KEY, null), usage)
+	return usage
+
+
+static func _count_deck_cards(deck: Variant, usage: Dictionary) -> void:
+	if not (deck is Dictionary):
+		return
+	for zone in ["main", "fusion", "side"]:
+		var ids: Variant = (deck as Dictionary).get(zone, [])
+		if not (ids is Array):
+			continue
+		for raw: Variant in (ids as Array):
+			var cid := int(raw)
+			# Id 0 es una carta (Blue-Eyes): con `cid > 0` el dike contaba cero usos de ella y la
+			# regla de "3 copias por carta anadida" podia quitarle una copia que el dike usa.
+			if cid >= 0:
+				usage[cid] = int(usage.get(cid, 0)) + 1
+
+
+## Takes back exactly the 3 copies per added card that _grant_extra_cards (d281ad0d) wrote: a card with n copies keeps
+## max(n - 3, the copies its decks use). A card at exactly 3 loses all 3, and that is where this rule is wrong on
+## purpose: the grant wrote max(3, owned), so a player who owned 1 or 2 copies before it also sits at exactly 3, and
+## those 1 or 2 earned copies go with the granted ones. The save keeps no record of what was owned before the grant,
+## so no rule can tell them apart; the timestamped backup taken just before this runs is the only way back.
+## Cards that are not in the added-card pool right now are left alone, and so is anything at 2 copies or less.
+func _revert_extra_cards(target: Dictionary) -> int:
+	var col: Variant = target.get("collection", null)
+	if not (col is Dictionary):
+		return 0
+	var usage := _deck_usage(target)
+	var removed := 0
+	for card: Dictionary in CardDB.extra_cards:
+		var iid := int(card.get("internal_id", 0))
+		if not is_playable_card(iid):
+			continue
+		var key := str(iid)
+		var owned := int((col as Dictionary).get(key, 0))
+		if owned < 3:
+			continue
+		var keep: int = maxi(owned - 3, int(usage.get(iid, 0)))
+		if keep >= owned:
+			continue
+		if keep <= 0:
+			(col as Dictionary).erase(key)
+		else:
+			(col as Dictionary)[key] = keep
+		removed += owned - keep
+	target[EXTRA_REVERTED_KEY] = true
+	return removed
 
 
 ## Cartas ya vistas en la lista: las que se tienen y no se han visto llevan el "NEW".
@@ -131,7 +237,10 @@ func mark_seen(internal_id: int) -> void:
 
 
 static func is_playable_card(cid: int) -> bool:
-	if cid <= 0:
+	# NO CARD is a negative id. Card id 0 is Blue-Eyes White Dragon in this pack, so `cid <= 0` reported the classic
+	# Blue-Eyes as unplayable and the deck editor, the .ydc import and the ready-made decks all skipped it. The two
+	# lines below are the engine's own emptiness test: CardDB.by_id decides, and it answers empty for -1.
+	if cid < 0:
 		return false
 	var card := CardDB.by_id(cid)
 	if card.is_empty():
@@ -157,13 +266,45 @@ func has_unlock_snapshot() -> bool:
 	return data.get("pre_unlock", null) is Dictionary
 
 
+## Every copy the saved decks actually use, by card id, over the three games and the three zones.
+## A revert keeps these: a deck must not end up holding cards its owner no longer has, and the deck
+## he built must not be edited either.
+func deck_card_copies() -> Dictionary:
+	var out := {}
+	var decks_var: Variant = data.get("decks")
+	if not (decks_var is Dictionary):
+		return out
+	for g: Variant in (decks_var as Dictionary).keys():
+		var d_var: Variant = (decks_var as Dictionary)[g]
+		if not (d_var is Dictionary):
+			continue
+		for zone: String in ["main", "fusion", "side"]:
+			var list_var: Variant = (d_var as Dictionary).get(zone)
+			if not (list_var is Array):
+				continue
+			for raw_id: Variant in (list_var as Array):
+				var cid := int(raw_id)
+				if cid <= 0:
+					continue
+				var key := str(cid)
+				out[key] = int(out.get(key, 0)) + 1
+	return out
+
+
 ## Restaura la coleccion anterior al codigo y limpia la marca de desbloqueo.
 ## No devuelve starter_pending: el mazo inicial ya se entrego.
+## Restores the collection as it was before the unlock, plus every card a saved deck still uses.
 func revert_unlock_all() -> bool:
 	var snap: Variant = data.get("pre_unlock", null)
 	if not (snap is Dictionary):
 		return false
-	data["collection"] = snap.duplicate(true)
+	var restored: Dictionary = (snap as Dictionary).duplicate(true)
+	var used: Dictionary = deck_card_copies()
+	for key: Variant in used.keys():
+		var have := int(restored.get(key, 0))
+		if have < int(used[key]):
+			restored[key] = int(used[key])
+	data["collection"] = restored
 	data.erase("pre_unlock")
 	data["all_cards_unlocked"] = false
 	save()
@@ -346,7 +487,7 @@ func _ensure_startup_deck(game: String) -> bool:
 		return false
 	if bool(data.get("ydc_imported_decks", {}).get(game, false)):
 		var cur_deck: Dictionary = data.get("decks", {}).get(game, {})
-		if cur_deck.get("main", []).size() >= 40 and cur_deck.get("main", []).size() <= 80 \
+		if cur_deck.get("main", []).size() >= ONLINE_DECK_MIN and cur_deck.get("main", []).size() <= ONLINE_DECK_MAX \
 				and cur_deck.get("fusion", []).size() <= 15 and cur_deck.get("side", []).size() <= 15:
 			_startup_checked[game] = true
 			return false
@@ -501,7 +642,93 @@ func deck(game: String) -> Dictionary:
 
 func set_deck(game: String, deck_data: Dictionary) -> void:
 	data["decks"][game] = deck_data
-	_startup_checked[game] = true
+	# El mazo ha cambiado: la validacion de arranque (_ensure_startup_deck) tiene que volver a
+	# pasar por el, o el mazo se queda sin podar copias por encima del limite nativo.
+	_startup_checked.erase(game)
+	save()
+
+
+## El unico dike que usan los duelos online (ONLINE_DECK_KEY), con la misma forma que el activo de una
+## edicion.
+
+## {"main": [...], "fusion": [...], "side": [...]} con ids enteros; zonas vacias si no hay nada.
+func online_deck() -> Dictionary:
+	return _deck_zones(data.get(ONLINE_DECK_KEY))
+
+
+## Cartas del dike online. Es lo que enseña el menu online ("N/40..80"); el menu no debe leer
+## la forma guardada por su cuenta.
+func online_deck_main_count() -> int:
+	return (online_deck().get("main", []) as Array).size()
+
+
+## "40..80", el rango del principal, desde la regla y no desde un literal.
+static func online_deck_range_text() -> String:
+	return "%d..%d" % [ONLINE_DECK_MIN, ONLINE_DECK_MAX]
+
+
+func set_online_deck(deck_data: Dictionary) -> void:
+	data[ONLINE_DECK_KEY] = _deck_zones(deck_data)
+	save()
+
+
+## Copia normalizada de un dike guardado. Nunca devuelve las listas del llamador: el editor muta
+## _deck en sitio y el guardado tiene que ser una copia.
+static func _deck_zones(raw: Variant) -> Dictionary:
+	var out := {"main": [], "fusion": [], "side": []}
+	if not (raw is Dictionary):
+		return out
+	for zone: String in ["main", "fusion", "side"]:
+		var list: Variant = (raw as Dictionary).get(zone)
+		if not (list is Array):
+			continue
+		var ids: Array = []
+		for v: Variant in list:
+			ids.append(int(v))
+		out[zone] = ids
+	return out
+
+
+func online_deck_empty() -> bool:
+	var d := online_deck()
+	return (d["main"] as Array).is_empty() and (d["fusion"] as Array).is_empty() \
+			and (d["side"] as Array).is_empty()
+
+
+func online_deck_seeded() -> bool:
+	return bool(data.get(ONLINE_DECK_SEEDED_KEY, false))
+
+
+## Llena el dike online UNA vez desde el dike activo de una edicion, y solo si ese dike se puede
+## jugar (40..80 en el principal). Devuelve true si copio.
+##
+## Copia principal y fusion, nunca el side: el duelo online no manda side (lan_connect.gd:_deck_packet
+## lleva principal y fusion), asi que arrastrarlo seria un control que no hace nada.
+## La marca se escribe aunque no haya copiado: la siembra es un intento, no una espera.
+func seed_online_deck_from(game: String) -> bool:
+	if online_deck_seeded():
+		return false
+	if not online_deck_empty():
+		# Ya hay un dike online guardado: no se pisa nunca, aunque falte la marca.
+		data[ONLINE_DECK_SEEDED_KEY] = true
+		save()
+		return false
+	data[ONLINE_DECK_SEEDED_KEY] = true
+	var copied := false
+	if game in GAMES:
+		var decks_var: Variant = data.get("decks")
+		if decks_var is Dictionary:
+			var source := _deck_zones((decks_var as Dictionary).get(game, {}))
+			var size: int = (source["main"] as Array).size()
+			if size >= 40 and size <= 80:
+				data[ONLINE_DECK_KEY] = {
+					"main": (source["main"] as Array).duplicate(),
+					"fusion": (source["fusion"] as Array).duplicate(),
+					"side": [],
+				}
+				copied = true
+	save()
+	return copied
 
 
 func _new_game(initial_game := "") -> Dictionary:
@@ -700,6 +927,22 @@ func _migrate_shared_stats() -> void:
 			stats[game][pair[0]] = mini(int(pair[1]), total)
 
 
+## The win/loss/draw record is ONE slot shared by the three titles: record_result writes the same
+## total into all three rows. Read it once. Summing the rows triples it (30 real wins reached the
+## relay as 90).
+func shared_record() -> Dictionary:
+	var stats: Dictionary = data.get("stats", {})
+	var out := {"wins": 0, "losses": 0, "draws": 0}
+	for key: String in out:
+		var best := 0
+		for game in GAMES:
+			var row: Variant = stats.get(game, {})
+			if row is Dictionary:
+				best = maxi(best, int((row as Dictionary).get(key, 0)))
+		out[key] = best
+	return out
+
+
 ## 5406f0/540720/540760: todos los juegos actualizan la misma ranura +10f8.
 func record_result(game: String, result: int) -> Dictionary:
 	ensure_game(game)
@@ -780,7 +1023,10 @@ func base_name_for_unique(name: String) -> String:
 ## unlocks/ensures the required card copies in the player's collection, and saves a normalized
 ## .ydc copy in saves/decks/ with the current installation's header so it works in every Deck Editor.
 ## defer_save: skip the profile write at the end so a bulk import can call save() once.
-func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false) -> Dictionary:
+## apply_active: false guarda el archivo y la coleccion pero NO lo convierte en el dike activo de
+## ninguna edicion. Lo usa el editor del dike online, donde el archivo es una copia del dike online y
+## escribir el activo de la edicion seria pisar el dike offline del jugador.
+func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false, ready_made := false, only_game := "", apply_active := true) -> Dictionary:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()
 	if data.is_empty():
@@ -790,20 +1036,50 @@ func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save 
 		return {"ok": false, "error": "invalid_ydc"}
 	var clean_deck := {"main": [], "fusion": [], "side": []}
 	var needed_counts := {}
+	# Una carta que no resuelve o que no se puede jugar no se tira en silencio: se rechaza el dike
+	# entero y se dicen los ids, porque un dike al que le faltan cartas no se nota al jugarlo.
+	var unknown_ids: Array[int] = []
+	var unplayable_ids: Array[int] = []
+	var overflow := {}
 	for zone: String in ["main", "fusion", "side"]:
 		var raw_list: Array = loaded.get(zone, [])
 		for raw_id in raw_list:
 			var cid := int(raw_id)
-			if not is_playable_card(cid):
+			if cid <= 0:
 				continue
 			var card := CardDB.by_id(cid)
+			if card.is_empty():
+				if not unknown_ids.has(cid):
+					unknown_ids.append(cid)
+				continue
+			if not is_playable_card(cid):
+				if not unplayable_ids.has(cid):
+					unplayable_ids.append(cid)
+				continue
 			var is_fusion: bool = str(card.get("monster_kind", "")) == "fusion" or str(card.get("kind", "")) == "fusion" or "Fusion" in card.get("types", [])
 			var target_zone := "fusion" if is_fusion else ("side" if zone == "side" else "main")
 			var max_len := 15 if target_zone in ["fusion", "side"] else 80
 			if clean_deck[target_zone].size() >= max_len:
+				# Tampoco se tira en silencio: el dike no cabe en su zona y el jugador lo sabra.
+				overflow[target_zone] = int(overflow.get(target_zone, 0)) + 1
 				continue
 			clean_deck[target_zone].append(cid)
 			needed_counts[cid] = int(needed_counts.get(cid, 0)) + 1
+	if not unknown_ids.is_empty() or not unplayable_ids.is_empty() or not overflow.is_empty():
+		var refused: Array[int] = []
+		refused.append_array(unknown_ids)
+		refused.append_array(unplayable_ids)
+		var over := {}
+		for zone: String in overflow.keys():
+			over[zone] = {"cards": int(clean_deck[zone].size()) + int(overflow[zone]), "cap": 15 if zone in ["fusion", "side"] else 80}
+		return {
+			"ok": false,
+			"error": "deck_refused",
+			"unknown": unknown_ids,
+			"unplayable": unplayable_ids,
+			"overflow": over,
+			"ids": refused,
+		}
 	var total_cards: int = clean_deck["main"].size() + clean_deck["fusion"].size() + clean_deck["side"].size()
 	if total_cards == 0:
 		return {"ok": false, "error": "empty_ydc"}
@@ -847,11 +1123,26 @@ func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save 
 			n += 1
 	if not Ydc.save(dest_path, clean_deck, deck_file_header(true)) or not FileAccess.file_exists(dest_path):
 		return {"ok": false, "error": "write_failed"}
+	if ready_made:
+		# Copia de un conjunto listo: su sitio es la pestana de conjuntos listos, no la de importados.
+		mark_ready_made_decks(PackedStringArray([safe_name]))
+	elif custom_name == "":
+		# An external file the player brought in: this is what the "imported decks" list shows.
+		var user_imported: Dictionary = data.get_or_add("user_imported_decks", {})
+		user_imported[safe_name] = true
 	var active_applied := false
-	if total_cards > 0:
+	if total_cards > 0 and apply_active:
+		# only_game: el dike se importa desde el editor de un duelista concreto y solo ese duelista lo
+		# recibe como dike activo. Sin duelista (importar desde el menu) se aplica a las tres ediciones.
+		var targets: Array[String] = []
+		if only_game != "" and only_game in GAMES:
+			targets.append(only_game)
+		else:
+			for g: String in GAMES:
+				targets.append(g)
 		var decks_dict: Dictionary = data.get_or_add("decks", {})
 		var imported_flags: Dictionary = data.get_or_add("ydc_imported_decks", {})
-		for g: String in GAMES:
+		for g: String in targets:
 			decks_dict[g] = clean_deck.duplicate(true)
 			imported_flags[g] = true
 			_startup_checked[g] = true
@@ -943,6 +1234,111 @@ func _sanitize_id_list(raw_list: Variant, max_len: int) -> Array[int]:
 	return out
 
 
+## File names the game itself writes into saves/decks/ (Ready decks screen: Ready_*, Set_*, Yugi_*, Kaiba_*, Joey_*).
+const READY_MADE_PREFIXES := ["Ready_", "Set_", "Yugi_", "Kaiba_", "Joey_"]
+
+
+## The deck editor writes the active deck into saves/decks/Deck.ydc every time it opens, so that file is
+## not something the player imported: it cannot be deleted (the next open writes it again) and it does not
+## belong in the imported list. A player who imports a deck with this very name keeps it (it is marked).
+const ACTIVE_DECK_MIRROR := "Deck"
+
+## Imported decks the player deleted, with when: {name: unix time}. The sync sends them to the account so
+## the cloud copy does not put a deleted deck back on the next session, and the merge honours them.
+const DELETED_DECKS_KEY := "deleted_decks"
+const DELETED_DECKS_MAX := 120
+const DELETED_DECKS_TTL := 180 * 24 * 60 * 60
+
+
+## The decks the player imported himself, out of every .ydc in saves/decks/. The game's own ready-made decks
+## (written by the Ready decks screen) are left out; a file the player imported under such a name stays.
+func user_imported_deck_names(all_names: PackedStringArray) -> PackedStringArray:
+	var mine: Dictionary = data.get("user_imported_decks", {})
+	var ready_copies: Dictionary = data.get("ready_made_decks", {})
+	var out := PackedStringArray()
+	for n: String in all_names:
+		if n == ACTIVE_DECK_MIRROR and not mine.has(n):
+			continue
+		if ready_copies.has(n) and not mine.has(n):
+			continue
+		var ready_made := false
+		for pre: String in READY_MADE_PREFIXES:
+			if n.begins_with(pre):
+				ready_made = true
+		if mine.has(n) or not ready_made:
+			out.append(n)
+	return out
+
+
+## Borra un dike importado: su archivo .ydc y sus datos (la lista de importados y el codigo que
+## tuviera). No toca el dike activo de ningun juego, ni las colecciones, ni nada fuera de
+## saves/decks/: el jugador puede borrar un dike que ya no quiere sin perder lo que esta jugando.
+func delete_imported_deck(deck_name: String, defer_save := false) -> bool:
+	var name := deck_name.strip_edges()
+	if name == "" or name.contains("/") or name.contains("\\") or name.contains(".."):
+		return false
+	var removed := false
+	var path := Paths.save_dir.path_join("decks").path_join(name + ".ydc")
+	# La marca tiene que ser mas nueva que la copia que hay en la cuenta, o la cuenta no la borra
+	# (borra solo lo que es mas nuevo que el dike): un dike importado y borrado en el mismo segundo
+	# quedaria vivo en la cuenta para siempre.
+	var stamp := int(Time.get_unix_time_from_system())
+	if FileAccess.file_exists(path):
+		stamp = maxi(stamp, int(FileAccess.get_modified_time(path)) + 1)
+		removed = DirAccess.remove_absolute(path) == OK
+	var mine: Dictionary = data.get("user_imported_decks", {})
+	if mine.has(name):
+		mine.erase(name)
+		removed = true
+	var codes: Dictionary = data.get("deck_codes", {})
+	if codes.has(name):
+		codes.erase(name)
+		removed = true
+	if removed:
+		# La marca es lo que impide que la copia de la cuenta lo devuelva en la sesion siguiente.
+		mark_deck_deleted(name, stamp)
+		if not defer_save:
+			save()
+	return removed
+
+
+## Marcas de borrado vivas: {nombre: unix}. Se podan por edad y por numero para que no crezcan sin fin.
+func deleted_deck_marks() -> Dictionary:
+	var raw: Variant = data.get(DELETED_DECKS_KEY, {})
+	var out := {}
+	if raw is Dictionary:
+		for k: Variant in (raw as Dictionary).keys():
+			var t := int((raw as Dictionary)[k])
+			if t > 0:
+				out[str(k)] = t
+	return out
+
+
+func deleted_deck_mark(deck_name: String) -> int:
+	return int(deleted_deck_marks().get(deck_name.strip_edges(), 0))
+
+
+func mark_deck_deleted(deck_name: String, when := 0) -> void:
+	var name := deck_name.strip_edges()
+	if name == "":
+		return
+	var marks := deleted_deck_marks()
+	marks[name] = when if when > 0 else int(Time.get_unix_time_from_system())
+	var oldest := int(Time.get_unix_time_from_system()) - DELETED_DECKS_TTL
+	var kept := {}
+	for k: String in marks.keys():
+		if int(marks[k]) >= oldest:
+			kept[k] = int(marks[k])
+	if kept.size() > DELETED_DECKS_MAX:
+		var names: Array = kept.keys()
+		names.sort_custom(func(a: Variant, b: Variant) -> bool: return int(kept[a]) > int(kept[b]))
+		var cut := {}
+		for i: int in DELETED_DECKS_MAX:
+			cut[names[i]] = kept[names[i]]
+		kept = cut
+	data[DELETED_DECKS_KEY] = kept
+
+
 func apply_ready_made_deck(deck_dict: Dictionary, deck_name: String, unlock_all_cards := true) -> Dictionary:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()
@@ -982,6 +1378,9 @@ func apply_ready_made_deck(deck_dict: Dictionary, deck_name: String, unlock_all_
 		safe_name = "Ready_Deck"
 	var dest_path := decks_dir.path_join("%s.ydc" % safe_name)
 	var saved_ydc := Ydc.save(dest_path, clean_deck, deck_file_header(true))
+	if saved_ydc:
+		# Copia de un conjunto listo: se marca donde se escribe, no se adivina luego por el nombre.
+		mark_ready_made_decks(PackedStringArray([safe_name]))
 	var decks_map: Dictionary = data.get_or_add("decks", {})
 	var imported_flags: Dictionary = data.get_or_add("ydc_imported_decks", {})
 	for g in GAMES:
@@ -1031,9 +1430,52 @@ func export_all_ready_made_decks_to_ydc(decks_list: Array) -> int:
 			safe_name = safe_name.replace(bad, "_")
 		var dest_path := decks_dir.path_join("%s.ydc" % safe_name)
 		if Ydc.save(dest_path, clean_deck, deck_file_header(true)):
+			mark_ready_made_decks(PackedStringArray([safe_name]))
 			count += 1
 	return count
 
 
+## Prefijos con los que el launcher guarda los mazos preparados en saves/decks/: "Set_" y "Ready_"
+## (ruleta de conjuntos) y "Yugi_"/"Kaiba_"/"Joey_" (mazos predefinidos de cada personaje).
+## Esos archivos son copias de mazos preparados, no mazos que el jugador haya importado.
+const READY_MADE_DECK_PREFIXES := ["Set_", "Ready_", "Yugi_", "Kaiba_", "Joey_"]
 
 
+static func is_ready_made_deck_file(deck_name: String) -> bool:
+	var n := deck_name.strip_edges()
+	for prefix: String in READY_MADE_DECK_PREFIXES:
+		if n.begins_with(prefix):
+			return true
+	return false
+
+
+## Copias de mazos preparados que el propio juego escribe en saves/decks/ al cargar un conjunto
+## listo. No son mazos que el jugador haya importado, asi que no salen en la pestana de importados.
+## Se marcan por nombre porque el archivo se llama como la etiqueta del conjunto.
+func mark_ready_made_decks(names: PackedStringArray) -> bool:
+	var marks: Dictionary = data.get_or_add("ready_made_decks", {})
+	var mine: Dictionary = data.get("user_imported_decks", {})
+	var changed := false
+	for raw: String in names:
+		var n := raw.strip_edges()
+		if n == "" or marks.has(n):
+			continue
+		marks[n] = true
+		changed = true
+		if mine.has(n):
+			mine.erase(n)
+	return changed
+
+
+## Nombres que el dialogo de Importar muestra en la seccion de mazos importados: solo los mazos del
+## jugador (los que importo o guardo el mismo). Las copias de mazos preparados que el launcher deja
+## en saves/decks/ se quedan fuera: esos mazos viven en la pestana de mazos preparados.
+static func imported_deck_file_names(files: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for f: String in files:
+		if f.get_extension().to_lower() != "ydc":
+			continue
+		if is_ready_made_deck_file(f.get_basename()):
+			continue
+		out.append(f.get_basename())
+	return out

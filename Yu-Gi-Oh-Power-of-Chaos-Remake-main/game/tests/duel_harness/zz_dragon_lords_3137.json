@@ -1,0 +1,86 @@
+{
+ "scenarios": [
+  {
+   "name": "3137 Return of the Dragon Lords, answer YES: the destroyed Dragon is taken back out of the Graveyard and 3137 is banished instead",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3137
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 2508,
+    "p0.grave.has:3137": false,
+    "p0.grave.has:2508": false
+   },
+   "note": "The card says 'you can', so it ASKS. Delta: the Dragon is back on the field and 3137 has left the Graveyard. Before this change the replacement was applied without asking, and the cell would have been green with no answer declared at all - that is the difference the question makes."
+  },
+  {
+   "name": "3137 CONTROL, answer NO: the choice is declined, so the Dragon stays in the Graveyard and 3137 stays where it is",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3137
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3137": true,
+    "p0.grave.has:2508": true
+   },
+   "note": "The other half of the choice: declining leaves the destruction to happen. A card that could not be declined could not produce this cell."
+  }
+ ]
+}

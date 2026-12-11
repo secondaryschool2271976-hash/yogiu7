@@ -1,0 +1,89 @@
+{
+ "_note": "Blast Held by a Tribute 3073 probe: the card's own gate presented directly (attack_declare, atk_p=1, tribute_summoned=true) through the act's ctx, to separate 'the card never works' from 'the offer path never presents its condition'.",
+ "scenarios": [
+  {
+   "name": "BTH probe: condition presented - the opponent's face-up Attack Position monster is destroyed and 1000 damage lands",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3073,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3073,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0,
+     "tribute_summoned": true,
+     "is_trap": true
+    }
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.lp": 7000,
+    "p1.grave.count": 1
+   }
+  },
+  {
+   "name": "BTH ALREADY-WORKING: same board without the condition - the effect is not offered",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3073,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3073,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0,
+     "tribute_summoned": false,
+     "is_trap": true
+    }
+   },
+   "expect_can": false
+  }
+ ]
+}

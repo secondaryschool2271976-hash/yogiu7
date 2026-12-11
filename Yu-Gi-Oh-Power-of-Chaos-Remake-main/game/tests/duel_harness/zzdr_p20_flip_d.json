@@ -1,0 +1,183 @@
+{
+ "scenarios": [
+  {
+   "name": "2770 Fiber Jar -> both hands 5, board wiped",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2770,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.hand.count": 5,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "2805 Jowls of Dark Demise -> takes control of 37",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2805,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "2728 Shadow Tamer -> takes control of the Fiend 33",
+   "field": [
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2728,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "1048 The Stern Mystic -> flips 37 face-up",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1048,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.up.0": true
+   }
+  },
+  {
+   "name": "1521 Tornado Bird -> 2 S/T returned to hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2859,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1521,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "1254 Slate Warrior -> +500 ATK (probe value)",
+   "field": [
+    [],
+    [
+     {
+      "card": 1254,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.atk.0": 2400
+   }
+  }
+ ]
+}

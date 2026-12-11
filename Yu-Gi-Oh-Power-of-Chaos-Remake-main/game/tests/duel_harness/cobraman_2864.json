@@ -1,0 +1,107 @@
+{
+ "_note": "Cobraman Sakuzy 2864. Printed: 'You can flip this card into face-down Defense Position once per turn during your Main Phase. When this card is flipped face-up, look at all Set Spell and Trap Cards on your opponent's side of the field and then return them to their original position.' This file covers ONLY the first sentence (flip-down), HANDLER-LEVEL (can_activate + resolve_chain_link, not the menu). The second sentence (look at the opponent's Set S/T) is MISSING in code (code-read) and has no cell. Not measured: once-per-turn, Main-Phase-only gate, Joey, Kaiba, online. Trailer shows controls=0; expect_fail controls run, the trailer does not count them.",
+ "scenarios": [
+  {
+   "name": "2864 face-up on the field: flip-down is offered and it turns face-down",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2864,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2864,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2864,
+      "loc": "field",
+      "z": 0,
+      "can": true,
+      "expect": {
+       "p0.up.0": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2864 in the hand: flip-down is not offered",
+   "hand": [
+    [
+     2864
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2864,
+    "kind": "p16_steps",
+    "loc": "hand",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2864,
+      "loc": "hand",
+      "z": 0,
+      "can": false,
+      "expect": {
+       "p0.hand.has:2864": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2864 CONTROL (expect_fail): after flip-down expecting it is still face-up",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2864,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2864,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2864,
+      "loc": "field",
+      "z": 0,
+      "can": true,
+      "expect": {
+       "p0.up.0": true
+      }
+     }
+    ]
+   },
+   "expect_fail": true
+  }
+ ]
+}

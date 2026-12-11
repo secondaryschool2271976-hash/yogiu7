@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "name": "3212 Spirit of Neos clause 2, the second arm: Monster Reborn revives Spirit of Neos from the GY, the Special Summon opens the optional search, and the Deck's only legal card is Feather Shot 3282, a Spell that names \"Elemental HERO Avian\" - a card the old Polymerization-only arm could never add",
+   "note": "Clause: If this card is Special Summoned: You can add from your Deck to your hand 1 \"Polymerization\" or 1 Spell/Trap that mentions an \"Elemental HERO\" monster's card name. Before this change the arm only ever looked for a Polymerization, so this cell could only ever read red. The predicate is CardDB.mentions_an_elemental_hero_name, which matches the printed card NAME in the English text.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3212
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3282
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3212,
+    "p0.hand.has:3282": true,
+    "p0.deck.has:3282": false
+   }
+  },
+  {
+   "name": "3212 Spirit of Neos clause 2 CONTROL: the same revival with Heroic Envoy 3185 in the Deck, a Spell that names no Elemental HERO, adds nothing - the arm is not any Spell/Trap",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3212
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3185
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3212,
+    "p0.hand.has:3185": false,
+    "p0.deck.has:3185": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,93 @@
+{
+ "scenarios": [
+  {
+   "name": "2626 Reactor Slime zone menu, Main Phase 1 (phase 2): the ignition bit is offered",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2626,
+    "loc": "field",
+    "z": 0,
+    "kind": "fmenu_zone",
+    "phase": 2,
+    "hover": true,
+    "expect_mask_has": [
+     8
+    ],
+    "expect_f850": true
+   }
+  },
+  {
+   "name": "2626 zone menu, Standby Phase (phase 1): the port's phase-1 branch offers the ignition bit to no custom card",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2626,
+    "loc": "field",
+    "z": 0,
+    "kind": "fmenu_zone",
+    "phase": 1,
+    "hover": true,
+    "expect_mask_not": [
+     8
+    ],
+    "expect_f850": true
+   }
+  },
+  {
+   "name": "2626 ALREADY-WORKING, Battle Phase (phase 3) WITH Metal Reflect Slime 2606 in hand: the card's own gate is satisfied and the zone menu still offers no ignition bit",
+   "hand": [
+    [
+     2606
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2626,
+    "loc": "field",
+    "z": 0,
+    "kind": "fmenu_zone",
+    "phase": 3,
+    "hover": true,
+    "expect_mask_not": [
+     8
+    ],
+    "expect_f850": true
+   }
+  }
+ ]
+}

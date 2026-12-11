@@ -1,0 +1,47 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "ACTKIND p0 native_flip_summon: 2754 flips on P0, two candidate Dragons on P1, pick_ids names 2512",
+   "field": [
+    [
+     {
+      "card": 2754,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2512,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "pick_ids": [
+    2512
+   ],
+   "moves_to": [
+    [
+     2512,
+     0
+    ]
+   ],
+   "expect": {
+    "p1.field.1": 0,
+    "p0.field.1": 2512
+   }
+  }
+ ]
+}

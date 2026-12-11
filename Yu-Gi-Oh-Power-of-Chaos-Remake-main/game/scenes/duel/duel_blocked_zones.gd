@@ -80,6 +80,7 @@ static func _fallback_crack_texture(stage: int) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 static func blocked(duel: Duel, p: int, z: int) -> bool:
+	if CustomOjama.zone_locked(duel, p, z): return true
 	if duel is JoeyPresentationAdapter:
 		var adapter := duel as JoeyPresentationAdapter
 		if adapter.engine != null:

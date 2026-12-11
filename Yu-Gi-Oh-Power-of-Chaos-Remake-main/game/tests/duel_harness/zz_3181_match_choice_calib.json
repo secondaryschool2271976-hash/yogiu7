@@ -1,0 +1,43 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Match CALIB: two legal candidates for each search, both windows listed in the log (row order, not a claim)",
+   "note": "Calibration for the choice cell. Board: hand 3181 Ojama Match + 2999 Ojama Green (Green is the cost and its name differs from both Ojama candidates); deck_top 3177 Ojama Yellow, 3178 Ojama Black, 2511 Armed Dragon LV5, 2510 Armed Dragon LV3, so each of the two searches has TWO legal candidates with DIFFERENT NAMES. list_picks 0,0 takes row 0 of each window and the log prints what row 0 and row 1 were. answers [1] sits INSIDE act, which is what stops the engine answering the Normal Summon dialog on the player's behalf. Record-only: this run reads the row order and claims nothing. Board fixed: deck_top's FIRST entry is a filler (2521), because the opening deal draws the first deck_top slot; the four candidates sit after it so both searches have two legal candidates in the Deck. answers is [1,0]: the first answers the Yes/No 'Normal Summon one of those monsters?', the second answers the 'Choose the monster to Normal Summon' picker, which the engine was answering on its own when only one answer was declared.",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     3177,
+     3178,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {},
+    "answers": [
+     1,
+     0
+    ]
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "record_only": true,
+   "record_reason": "calibration run: reads which candidate each window shows at row 0 and row 1, so the real cell can pick the row that is NOT the engine default. Asserts nothing."
+  }
+ ]
+}

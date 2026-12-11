@@ -1,0 +1,129 @@
+{
+ "scenarios": [
+  {
+   "name": "2619 Mound C1a: with Mound face up a card effect cannot destroy a Level 10 monster - Armed Dragon LV10 survives a destroy_zone",
+   "note": "PRINTED, first sentence: Level 10 or higher monsters on the field cannot be targeted or destroyed by card effects. The destruction half: the step calls destroy_zone on p0's z0, which is the same call every destruction in the tree uses, and the protection is the indest_effect flag the continuous pass derives from has_faceup_id(0,2619) or has_faceup_id(1,2619) at custom_effects_monsters_1.gd:3018. Asserted both ways: the monster is still on the field AND it is not in the GY, because a monster can be destroyed and put back by a later pass.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2619,
+    "loc": "field",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 120
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2508,
+    "p0.grave.has:2508": false
+   }
+  },
+  {
+   "name": "2619 Mound C1b THE EXPIRY ARM: destroy Mound itself, then the same effect destroys the same Level 10 monster - the protection must NOT outlive the card",
+   "note": "THE ARM THIS ROW WAS OPEN FOR. The printed protection is a property of the card while it is on the field, so it has to stop when the card leaves; the parent rule for any clause that expires is that the expiry needs its own arm, and this is it. Same board as the arm above, one step longer: destroy the Field Spell in z10 first, give the pass a frame to clear the flags it owns (CONT_PASS_OWNED, re-derived every pass), then call the identical destroy_zone on the Level 10 monster. Expected: Mound in the GY, its zone empty, and the monster destroyed. A GREEN here with the monster still on the field is the defect this arm exists to catch - a protection that outlived the card - and the two lines say which half failed.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2619,
+    "loc": "field",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 10,
+      "frames": 120
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 120
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 0,
+    "p0.grave.has:2619": true,
+    "p0.field.0": 0,
+    "p0.grave.has:2508": true
+   }
+  },
+  {
+   "name": "2619 Mound C1c LEVEL CONTROL: the same protection with a Level 3 monster on the same board - Elemental HERO Avian is destroyed while Mound is up",
+   "note": "The level guard for C1a. Same Field Spell, same destroy, a Level 3 monster instead of a Level 10 one. A GREEN here with Avian on the field means the protection is blanket and not Level-gated, which would make C1a pass for the wrong reason.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2619,
+    "loc": "field",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 120
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2555": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "scenarios": [
+  {
+   "name": "3214 Prisma: after it sends Avian 2555 to the GY its name counts as Elemental HERO Avian for the game's own name lookups",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.isnamed.0.elemental_hero_avian": true
+   },
+   "note": "The name clause leaves the board unchanged, so it is read through CustomDuelOps.name_matches, the one function every 'named X' effect in this tree calls. Fusion 2559 (Flame Wingman) names Avian 2555, which is on top of the deck, so the material the card sends is fixed by the board."
+  },
+  {
+   "name": "3214 CONTROL: the same board with no activation - the name lookup answers false, so the true in the cell above is the sent material's name",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_avian": false
+   },
+   "allow_static_expect": true,
+   "note": "Nothing was sent, so Prisma is not named Avian. Without this cell the true above could be a reader that always answers true."
+  },
+  {
+   "name": "3214 BEFORE the name clause: the same board with no activation does not count as Elemental HERO Avian",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_avian": false
+   },
+   "allow_static_expect": true,
+   "note": "The other half of the pair: measured false before the act, so the true in the cell above belongs to the sent material's name and not to a reader that always answers true."
+  }
+ ]
+}

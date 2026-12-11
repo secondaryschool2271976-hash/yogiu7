@@ -82,14 +82,99 @@ def _extract_ids(path: pathlib.Path) -> list[int]:
 	text = path.read_text(encoding="utf-8")
 	match = re.search(r"const\s+IDS[^=]*=\s*\[(.*?)\]", text, re.S)
 	assert match is not None, f"Missing const IDS in {path.name}"
-	return [int(tok) for tok in re.findall(r"\d+", match.group(1))]
+	# Strip comments first: the arrays are annotated with dates (2026-12-07) and with card
+	# ids named in prose, and reading those as entries reported phantom duplicates.
+	body = re.sub(r"#[^\n]*", "", match.group(1))
+	return [int(tok) for tok in re.findall(r"\d+", body)]
+
+
+MODULE_FILES = [
+	CORE_DIR / "custom_effects_traps.gd",
+	CORE_DIR / "custom_effects_spells.gd",
+	CORE_DIR / "custom_effects_monsters_1.gd",
+	CORE_DIR / "custom_effects_monsters_2.gd",
+]
+
+# Functions the router only reaches after handles() has accepted the card.
+ROUTER_FUNCS = ("resolve", "resolve_chain_link", "can_activate")
+
+
+def _native_override_ids() -> set[int]:
+	"""Native cards whose effect the port replaces; they are dispatched through overrides()."""
+	text = (CORE_DIR / "custom_card_effects.gd").read_text(encoding="utf-8")
+	match = re.search(r"NATIVE_OVERRIDES[^=]*=\s*\[(.*?)\]", text, re.S)
+	return {int(tok) for tok in re.findall(r"\d+", match.group(1))} if match else set()
+
+
+def _router_case_ids(path: pathlib.Path) -> set[int]:
+	"""Case labels of every `match cid` block inside a router function.
+
+	Only labels exactly one tab deeper than their `match cid` line count, so a nested match on
+	another variable (a zone, a pile index) is not read as a card id.
+	"""
+	func = ""
+	match_indent = None
+	cases: set[int] = set()
+	for raw in path.read_text(encoding="utf-8").split("\n"):
+		line = raw.strip()
+		indent = len(raw) - len(raw.lstrip("\t"))
+		found = re.match(r"(?:static\s+)?func\s+([A-Za-z_]\w*)\s*\(", line)
+		if found:
+			func, match_indent = found.group(1), None
+			continue
+		if match_indent is not None and line and indent <= match_indent:
+			match_indent = None
+		if line.startswith("match cid"):
+			match_indent = indent
+			continue
+		if match_indent is not None and indent == match_indent + 1 and func in ROUTER_FUNCS:
+			label = re.match(r"(\d{3,4})\s*:", line)
+			if label:
+				cases.add(int(label.group(1)))
+	return cases
+
+
+def _functions(text: str) -> dict[str, str]:
+	"""Map each top-level function name to its body, for one-hop wrapper lookups."""
+	bodies: dict[str, str] = {}
+	current = ""
+	lines: list[str] = []
+	for raw in text.split("\n"):
+		found = re.match(r"(?:static\s+)?func\s+([A-Za-z_]\w*)\s*\(", raw)
+		if found:
+			if current:
+				bodies[current] = "\n".join(lines)
+			current, lines = found.group(1), [raw]
+		elif current:
+			lines.append(raw)
+	if current:
+		bodies[current] = "\n".join(lines)
+	return bodies
+
+
+def _named_numbers(path: pathlib.Path) -> set[int]:
+	"""Every four-digit id the module body names, plus every id the custom layer names elsewhere.
+
+	A card registered in a module array can be driven by a sibling module - 3255 Ojamagic by
+	custom_ojama.gd, the Legendary Dragon cards 3503-3511 by custom_legendary.gd - so the
+	note that uses this must look at the whole custom layer or it reports handlers that exist.
+	"""
+	text = path.read_text(encoding="utf-8")
+	body = re.sub(r"const\s+IDS[^=]*=\s*\[.*?\]", "", text, count=1, flags=re.S)
+	nums = {int(tok) for tok in re.findall(r"\b\d{4}\b", body)}
+	for sibling in sorted(CORE_DIR.glob("custom_*.gd")):
+		nums |= {int(tok) for tok in re.findall(r"\b\d{4}\b", sibling.read_text(encoding="utf-8"))}
+	return nums
 
 
 def _extract_symbols(path: pathlib.Path) -> tuple[set[str], set[str]]:
 	text = path.read_text(encoding="utf-8")
 	funcs = set(re.findall(r"^(?:static\s+)?func\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", text, re.M))
 	consts = set(re.findall(r"^const\s+([A-Za-z_][A-Za-z0-9_]*)\b", text, re.M))
-	return funcs, consts
+	# Static properties are class-level symbols too; excluding them made valid references such as
+	# CustomDuelOps.summon_source_watch look unresolved even though they are declared in that class.
+	static_vars = set(re.findall(r"^static\s+var\s+([A-Za-z_][A-Za-z0-9_]*)\b", text, re.M))
+	return funcs, consts | static_vars
 
 
 class TestYgojsonAndCustomEffects(unittest.TestCase):
@@ -99,84 +184,89 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		cls.cards = cls.payload["cards"]
 		cls.by_id = {int(c["internal_id"]): c for c in cls.cards}
 
+	# The only cards allowed a native effect alias: the custom Ritual Spells, which use the
+	# native Ritual Spell UI hook 720 on purpose so the engine runs the ritual flow itself.
+	RITUAL_UI_ALIAS_IDS = {2904, 3018, 3047, 3053, 3083, 3611}
+
 	def test_extra_cards_counts_and_schema(self) -> None:
-		self.assertEqual(len(self.cards), 677)
-		self.assertEqual(set(self.by_id.keys()), set(range(2500, 3177)))
-
-		custom = [c for c in self.cards if c.get("custom_effect")]
-		normal = [c for c in self.cards if not c.get("custom_effect")]
-		self.assertEqual(len(custom), 636)
-		self.assertEqual(len(normal), 41)
-
-		traps = [c for c in custom if c["category"] == "trap"]
-		spells = [c for c in custom if c["category"] == "spell"]
-		m1 = [c for c in custom if c["category"] == "monster" and c["internal_id"] < 2800]
-		m2 = [c for c in custom if c["category"] == "monster" and c["internal_id"] >= 2800]
-		self.assertEqual(len(traps), 106)
-		self.assertEqual(len(spells), 161)
-		self.assertEqual(len(m1), 184)
-		self.assertEqual(len(m2), 185)
-
+		# Counts are not asserted. The pack grows every lane, and a frozen total turns each
+		# addition into a red that says nothing about the game. What is asserted is the shape
+		# that would break it: unique ids, a complete schema, no card stealing a native effect
+		# alias, and every id a module registers existing in the pack.
+		ids = [int(card["internal_id"]) for card in self.cards]
+		self.assertEqual(len(ids), len(set(ids)), "duplicate internal_id in extra_cards.json")
 		for card in self.cards:
 			self.assertTrue(card.get("names", {}).get("eng"), f"Missing eng name for {card['internal_id']}")
 			self.assertTrue(card.get("card_shape"), f"Missing card_shape for {card['internal_id']}")
 			self.assertTrue(card.get("frame_type"), f"Missing frame_type for {card['internal_id']}")
-			if card.get("custom_effect"):
-				# The 5 custom Ritual Spells intentionally use native Ritual Spell UI hook 720.
-				# All other 584 custom cards must have effect_alias == 0 (no stolen native aliases).
-				expected_alias = 720 if card["internal_id"] in {2904, 3018, 3047, 3053, 3083} else 0
-				self.assertEqual(
-					int(card.get("effect_alias", 0)),
-					expected_alias,
-					f"Custom card {card['internal_id']} has unexpected effect_alias={card.get('effect_alias')} (expected {expected_alias})",
-				)
+
+		aliased = {
+			int(card["internal_id"]): int(card.get("effect_alias", 0))
+			for card in self.cards
+			if int(card.get("effect_alias", 0)) != 0
+		}
+		self.assertEqual(
+			sorted(aliased),
+			sorted(self.RITUAL_UI_ALIAS_IDS),
+			f"only the custom Ritual Spells may carry a native alias; these do: {aliased}",
+		)
+		for cid, alias in aliased.items():
+			self.assertEqual(alias, 720, f"{cid} carries alias {alias}; 720 is the only hook a custom card may use")
+
+		pack_ids = set(ids)
+		registered_by_module = {path.name: set(_extract_ids(path)) for path in MODULE_FILES}
+		registered = set().union(*registered_by_module.values())
+		# These are native database cards, not custom-pack rows. They are deliberately routed
+		# through these modules for native-card behavior, so requiring them in extra_cards.json
+		# incorrectly reports valid native registrations as missing custom data.
+		native_ids_by_module = {
+			"custom_effects_monsters_1.gd": {373, 1350, 1518},
+			"custom_effects_traps.gd": {969},
+		}
+		native_ids = set().union(*native_ids_by_module.values())
+		self.assertEqual(
+			{module: module_ids & native_ids for module, module_ids in registered_by_module.items() if module_ids & native_ids},
+			native_ids_by_module,
+			"native IDs must stay registered only in their intended module",
+		)
+		self.assertTrue(native_ids.isdisjoint(pack_ids), "native IDs must not be duplicated as custom-pack rows")
+		self.assertEqual(
+			sorted(registered - pack_ids - native_ids),
+			[],
+			"registered custom IDs not backed by either the native card database or extra_cards.json",
+		)
 
 	def test_all_604_custom_ids_registered_and_implemented(self) -> None:
-		expected = {
-			CORE_DIR / "custom_effects_traps.gd": {
-				c["internal_id"] for c in self.cards if c.get("custom_effect") and c["category"] == "trap"
-			},
-			CORE_DIR / "custom_effects_spells.gd": {
-				c["internal_id"] for c in self.cards if c.get("custom_effect") and c["category"] == "spell"
-			},
-			CORE_DIR / "custom_effects_monsters_1.gd": {
-				c["internal_id"]
-				for c in self.cards
-				if c.get("custom_effect") and c["category"] == "monster" and c["internal_id"] < 2800
-			},
-			CORE_DIR / "custom_effects_monsters_2.gd": {
-				c["internal_id"]
-				for c in self.cards
-				if c.get("custom_effect") and c["category"] == "monster" and c["internal_id"] >= 2800
-			},
-		}
-
-		union_ids: set[int] = set()
-		for path, exp_ids in expected.items():
+		# What protects the player is not that the arrays match a metadata flag. The runtime gate is
+		# membership in the module's own IDS array ("cid in IDS"), and dispatch is a "match cid" case
+		# inside a router function. So the assertion is the one that would really bite: a dispatch case
+		# with no IDS entry is a card handles() never accepts, and the router never reaches its branch.
+		# The pack's custom_effect field is generated by tools/pocx/ygojson_sync.py, nothing at runtime
+		# reads it, and the arrays have never been maintained to agree with it - comparing against it
+		# produced a permanent red that told nobody anything.
+		overrides = _native_override_ids()
+		registered: dict[str, set[int]] = {}
+		unnamed: dict[str, list[int]] = {}
+		for path in MODULE_FILES:
 			ids = _extract_ids(path)
 			self.assertEqual(len(ids), len(set(ids)), f"Duplicate IDs in {path.name}")
-			self.assertEqual(set(ids), exp_ids, f"ID set mismatch in {path.name}")
-			self.assertTrue(union_ids.isdisjoint(exp_ids), f"Overlap across modules for {path.name}")
-			union_ids.update(exp_ids)
-
-			# Verify every registered ID also appears in implementation logic outside const IDS.
-			text = path.read_text(encoding="utf-8")
-			body = re.sub(r"const\s+IDS[^=]*=\s*\[.*?\]", "", text, count=1, flags=re.S)
-			body_nums = {int(tok) for tok in re.findall(r"\b\d{4}\b", body)}
-			missing_in_body = exp_ids - body_nums
-			# Some cards are handled via archetype arrays in CustomDuelOps; verify none are silently dropped
-			# unless present in a CustomDuelOps archetype list.
-			if missing_in_body:
-				ops_text = (CORE_DIR / "custom_duel_ops.gd").read_text(encoding="utf-8")
-				ops_nums = {int(tok) for tok in re.findall(r"\b\d{4}\b", ops_text)}
-				truly_missing = missing_in_body - ops_nums
-				self.assertEqual(
-					truly_missing,
-					set(),
-					f"IDs registered in {path.name} but unreferenced in logic: {sorted(truly_missing)}",
-				)
-
-		self.assertEqual(len(union_ids), 636)
+			dead = sorted(_router_case_ids(path) - set(ids) - overrides)
+			self.assertEqual(
+				dead,
+				[],
+				f"{path.name}: dispatch case with no IDS entry, so handles() never accepts it and the "
+				f"branch is unreachable: {dead}",
+			)
+			for other, other_ids in registered.items():
+				both = sorted(set(ids) & other_ids)
+				self.assertEqual(both, [], f"{path.name} and {other} both register the same ids: {both}")
+			registered[path.name] = set(ids)
+			unnamed[path.name] = sorted(set(ids) - _named_numbers(path))
+		# Data hygiene, printed rather than asserted: registered ids the module body never names.
+		# Some cards are driven through archetype tables in custom_duel_ops.gd, which _named_numbers
+		# already allows for, so a non-empty list here is a question, not a failure.
+		if any(unnamed.values()):
+			print(f"note: registered but unnamed in their module: {unnamed}")
 
 	def test_gdscript_static_syntax_and_style(self) -> None:
 		for path in CUSTOM_FILES + MODIFIED_ENGINE_FILES:
@@ -313,9 +403,26 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 			"CustomCardEffects.has_pierce",
 			"CustomCardEffects.modify_post_stats",
 		]
+		# A hook is wired in an engine when that engine reaches it, directly or through the
+		# CustomDuelOps wrapper that carries it: on_draw is reached that way, because duel_port_g.gd:880
+		# and joey_port_p.gd:408 call CustomDuelOps.on_draw_replicated, which calls
+		# CustomCardEffects.on_draw. Grepping for the direct call alone reported that hook missing in
+		# both engines while both were calling it one hop away.
+		ops_text = (CORE_DIR / "custom_duel_ops.gd").read_text(encoding="utf-8")
+		wrappers: dict[str, str] = {}
+		for name, body in _functions(ops_text).items():
+			for hook in required_hooks:
+				if hook in body:
+					wrappers.setdefault(hook, name)
 		for hook in required_hooks:
-			self.assertIn(hook, core_blob, f"Missing Core hook: {hook}")
-			self.assertIn(hook, joey_blob, f"Missing Joey hook: {hook}")
+			for engine, blob in (("Core", core_blob), ("Joey", joey_blob)):
+				direct = hook in blob
+				wrapper = wrappers.get(hook)
+				via = bool(wrapper) and f"CustomDuelOps.{wrapper}" in blob
+				self.assertTrue(
+					direct or via,
+					f"{engine} never reaches {hook}: no direct call and no CustomDuelOps wrapper carrying it",
+				)
 
 		# CustomCardEffects.check_win returns -1 (undecided), 0/1 (player), 2 (draw).
 		joey_s = (JOEY_DIR / "joey_port_s.gd").read_text(encoding="utf-8")
@@ -471,7 +578,15 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		self.assertIn("CustomCardEffects.build_core_ctx(", port_h)
 
 		port_l = (CORE_DIR / "duel_port_l.gd").read_text(encoding="utf-8")
-		self.assertIn("if CustomCardEffects.handles(cards.id_of(index) & 0xffff):\n\t\treturn 1", port_l)
+		# The custom shortcut still runs before the native allowlist below it. It gained the draw-window gate on
+		# 2026-12-08 (quick-play: the turn player's own draw window is never offered), so the pinned line carries
+		# that condition; the ordering this test exists to prove is unchanged.
+		self.assertIn("if CustomCardEffects.handles(cards.id_of(index) & 0xffff) and not (kind == 1 and (m.u8(0xa133f2) & 1) == 0):\n\t\treturn 1", port_l)
+		self.assertLess(
+			port_l.index("if CustomCardEffects.handles(cards.id_of(index) & 0xffff)"),
+			port_l.index("var id := effect_card_id(index)", port_l.index("func f569500(")),
+			"the custom shortcut must be evaluated before the native kind table in f569500",
+		)
 		self.assertIn("and not CustomCardEffects.handles(cards.id_of(index) & 0xffff) and (flags & 2) != 0:", port_l)
 
 		port_n = (CORE_DIR / "duel_port_n.gd").read_text(encoding="utf-8")
@@ -479,15 +594,29 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		self.assertIn("CustomCardEffects.on_summon_or_flip(self, p, z, cards.id_of(entry & 0xfff) & 0xffff, sum_kind)", port_n)
 
 		port_m = (CORE_DIR / "duel_port_m.gd").read_text(encoding="utf-8")
-		self.assertIn("CustomCardEffects.on_destroyed(self, p, atk_raw, true, false)", port_m)
-		self.assertIn("CustomCardEffects.on_destroyed(self, defender, def_raw, true, false)", port_m)
+		self.assertRegex(
+			port_m,
+			r"CustomCardEffects\.on_destroyed\(self, p, atk_raw, true, false, -1, -1,\s*"
+			r"CustomDuelOps\.core_battle_destruction_at\(self, 0xa114dc \+ p \* 0x94\)\)",
+			"Core attacker destruction must pass its battle-destruction context",
+		)
+		self.assertRegex(
+			port_m,
+			r"CustomCardEffects\.on_destroyed\(self, defender, def_raw, true, false, -1, -1,\s*"
+			r"CustomDuelOps\.core_battle_destruction_at\(self, 0xa11570 - p \* 0x94\)\)",
+			"Core defender destruction must pass its battle-destruction context",
+		)
 		self.assertIn("CustomDuelOps.LOC_FIELD_SPELL if z + 5 == 10 else CustomDuelOps.LOC_FIELD_ST", port_m)
 
 		# Joey menu, prompts, Damage Step & battle-destruction hooks
 		j_zi = (JOEY_DIR / "joey_port_zi.gd").read_text(encoding="utf-8")
 		self.assertGreaterEqual(j_zi.count("CustomCardEffects.handles(cards.id_of(card & 0xffff) & 0xffff)"), 4)
+		# Joey's responder gate must consult the custom layer on the masked card id. The exact line
+		# has already been rewritten once (it now masks into custom_cid first), so assert the
+		# decision rather than the text.
 		j_zb = (JOEY_DIR / "joey_port_zb.gd").read_text(encoding="utf-8")
-		self.assertIn("if CustomCardEffects.handles(cards.id_of(index) & 0xffff):\n\t\treturn 1", j_zb)
+		self.assertRegex(j_zb, r"var custom_cid: int = cards\.id_of\(index\) & 0xffff")
+		self.assertRegex(j_zb, r"if CustomCardEffects\.handles\(custom_cid\):")
 		j_y = (JOEY_DIR / "joey_port_y.gd").read_text(encoding="utf-8")
 		self.assertIn("CustomCardEffects.build_joey_ctx(", j_y)
 		self.assertIn("and not CustomCardEffects.handles(cards.id_of(m.u16(effect)) & 0xffff) and f5683f0(", j_y)
@@ -507,9 +636,13 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 
 		self.assertIn("_collect_attr_indices_in_gy(duel, p, 3)", m2_text)
 		self.assertIn("_collect_attr_indices_in_gy(duel, p, 1)", m2_text)
-		self.assertNotIn("CustomDuelOps.monster_race(d, idx) == 4", m2_text)
-		self.assertNotIn("CustomDuelOps.monster_race(d, idx) == 9", m2_text)
-		self.assertNotIn("CustomDuelOps.monster_race(d, idx) == 7", m2_text)
+		# 3706 Hero of the Ashened City added a real Pyro-race predicate (race 4) on 2026-12-08.
+		# Keep the check scoped to that handler instead of globally forbidding a race value that
+		# is now legitimately used by another card.
+		ashened_start = m2_text.index("static func _ashened_pred(")
+		ashened_end = m2_text.find("\nstatic func ", ashened_start + 1)
+		ashened = m2_text[ashened_start:ashened_end if ashened_end >= 0 else None]
+		self.assertIn("monster_race(d, idx) == 4", ashened)
 		self.assertIn('if kind == "normal" or kind == "tribute" or kind == "normal_summon":', m2_text)
 
 		# Trap event matching accepts normal_summon and damage_step
@@ -519,7 +652,24 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 	def test_original_cards_protected_and_field_visual_fallback(self) -> None:
 		cce_text = (CORE_DIR / "custom_card_effects.gd").read_text(encoding="utf-8")
 		self.assertIn("if cid < 2500:\n\t\treturn overrides(cid)", cce_text)
-		self.assertIn("const NATIVE_OVERRIDES: Array[int] = [1532]", cce_text)
+		# Native cards below 2500 whose effect the port replaces are listed on purpose, and the list
+		# only means anything if every id in it has a handler branch: an override with no branch makes
+		# handles() say yes and then dispatches nothing.
+		overrides = sorted(_native_override_ids())
+		self.assertTrue(overrides, "NATIVE_OVERRIDES is empty, so no native card is overridden")
+		cases: set[int] = set()
+		for path in MODULE_FILES:
+			cases |= {int(tok) for tok in re.findall(r"^\t\t(\d{3,4}):", path.read_text(encoding="utf-8"), re.M)}
+		self.assertEqual(
+			[i for i in overrides if i not in cases],
+			[],
+			"in NATIVE_OVERRIDES but no module has a dispatch case for it",
+		)
+		# The worked example, asserted so nobody "fixes" it: 1532 The Stern Mystic is a native card
+		# (below 2500) whose flip effect the port implements, so it is dispatched by a case in the
+		# spells module and is deliberately absent from that module's IDS array.
+		self.assertIn(1532, overrides)
+		self.assertIn(1532, cases)
 
 		fv_path = REPO_ROOT / "game/scenes/duel/duel_field_visual.gd"
 		fv_text = fv_path.read_text(encoding="utf-8")

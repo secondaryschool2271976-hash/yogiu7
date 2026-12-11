@@ -1,0 +1,111 @@
+{
+ "scenarios": [
+  {
+   "name": "ALL-CARDS 2770 Fiber Jar (p0 flips via card_action action 1): 'each player shuffles all cards from their hand, field, and Graveyard into the Deck, then draws 5' - seed_deck40 makes each player's pool exactly 40, so both fields empty, both graves empty, both hands 5 and both decks 35 (= 40 shuffled in, 5 drawn) is the whole rule; no per-card location is asserted because the 5 drawn come out of the shuffled deck",
+   "seed_deck40": true,
+   "field": [
+    [
+     {
+      "card": 2770,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2530
+    ],
+    [
+     2534
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 2770,
+    "action": 1,
+    "frames": 90
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.grave.count": 0,
+    "p1.grave.count": 0,
+    "p0.hand.count": 5,
+    "p1.hand.count": 5,
+    "p0.deck.count": 35,
+    "p1.deck.count": 35
+   }
+  },
+  {
+   "name": "CONTROL ALL-CARDS 2770: same board, the face-down card in p0 z0 is 37 Summoned Skull (Normal, no FLIP), so the flip does nothing and the SAME nine expects must go RED",
+   "seed_deck40": true,
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 195,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2820,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2530
+    ],
+    [
+     2534
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 37,
+    "action": 1,
+    "frames": 90
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.grave.count": 0,
+    "p1.grave.count": 0,
+    "p0.hand.count": 5,
+    "p1.hand.count": 5,
+    "p0.deck.count": 35,
+    "p1.deck.count": 35
+   },
+   "expect_fail": true
+  }
+ ]
+}

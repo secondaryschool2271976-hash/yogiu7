@@ -469,8 +469,9 @@ static func render(owner: Node2D, event: Dictionary, frame: int) -> void:
 					var weight := native_cos((phase & 127) - 128) >> 8
 					var alpha := native_cos((phase * 2 & 255) - 128) >> 8
 					var sprite := _sprite(canvas, portrait_game, layout.resource(group + 1), Vector2.ZERO)
-					if sprite != null:
-						var size := sprite.texture.get_size()
+					var sprite_tex: Texture2D = sprite.texture if sprite != null else null
+					if sprite_tex != null:
+						var size := sprite_tex.get_size()
 						var width: int = int(size.x) * ((phase & 127) + 128) >> 8
 						var height: int = int(size.y) * ((phase & 127) + 128) >> 8
 						var x := (int(a.x) * weight + int(b.x) * (256 - weight)) >> 8
@@ -649,9 +650,10 @@ static func _render_summon(owner: Node2D, event: Dictionary, frame: int) -> void
 			_sprite(owner, "yugi", layout.resource(second), Vector2(layout.position(second)))
 	for row in 5:
 		var beam := _sprite(owner, "yugi", layout.resource(2), Vector2.ZERO)
-		if beam != null:
+		var beam_tex: Texture2D = beam.texture if beam != null else null
+		if beam_tex != null:
 			var offset := (((random >> (row * 4)) & 3) + row * 8) * 100
-			beam.position = Vector2(800 - (offset + frame * 96) % (int(beam.texture.get_width()) + 800), layout.position(0).y + 20 + row * 70)
+			beam.position = Vector2(800 - (offset + frame * 96) % (beam_tex.get_width() + 800), layout.position(0).y + 20 + row * 70)
 	if counter > 63:
 		var origin := Vector2(layout.position(3)) + Vector2(mini((counter - 96) * 16, 0), 0)
 		_sprite(owner, "yugi", layout.resource(3), origin)
@@ -667,14 +669,15 @@ static func _render_summon(owner: Node2D, event: Dictionary, frame: int) -> void
 		_sprite(owner, "yugi", layout.resource(speech), Vector2(layout.position(speech)))
 	if counter >= 0x20000 and counter < 0x20080:
 		var label := _sprite(owner, "yugi", layout.resource(1), Vector2.ZERO)
-		if label != null:
+		var label_tex: Texture2D = label.texture if label != null else null
+		if label_tex != null:
 			var scale_fixed := maxi(65536, (counter - 0x1ffc0) * 512)
-			var width := scale_fixed * label.texture.get_width() >> 16
+			var width := scale_fixed * label_tex.get_width() >> 16
 			# ASM40dbc9 multiplica ambos tamaños devueltos por get_size; el600
 			# sugerido por Ghidra procede de una variable de pila mal reconstruida.
-			var height := scale_fixed * label.texture.get_height() >> 16
-			label.position = Vector2(layout.position(1)) - Vector2((width - label.texture.get_width()) / 2, (height - label.texture.get_height()) / 2)
-			label.scale = Vector2(width, height) / label.texture.get_size()
+			var height := scale_fixed * label_tex.get_height() >> 16
+			label.position = Vector2(layout.position(1)) - Vector2((width - label_tex.get_width()) / 2, (height - label_tex.get_height()) / 2)
+			label.scale = Vector2(width, height) / label_tex.get_size()
 			label.modulate.a = mini(255, native_cos(counter - 0x20000) >> 8) / 255.0
 
 static var _column_reveal_shader: Shader
@@ -682,10 +685,13 @@ static var _eye_shine_shader: Shader
 static var _summon_background_shader: Shader
 
 ## Jo414cf0/414dc0: contador +4, voz en96, salida solo tras352 y el buffer terminado.
-static func tick_joey_summon(event: Dictionary) -> void:
+## `skip_voice_wait` (online): la frase sigue sonando en segundo plano y el objeto sale
+## solo con el contador, igual que ONLINE_VOICE_FRAMES con los retratos. Sin esto una
+## linea de ~3 s congela el duelo entero en cada invocacion especial.
+static func tick_joey_summon(event: Dictionary, skip_voice_wait := false) -> void:
 	var counter := int(event["counter"]) + 4
 	if counter == 96: Audio.play_sfx(event["summon_voice"])
-	if counter > 352 and counter < 65536 and Audio.sfx_finished(event["summon_voice"]): counter = 65536
+	if counter > 352 and counter < 65536 and (skip_voice_wait or Audio.sfx_finished(event["summon_voice"])): counter = 65536
 	event["counter"] = counter
 
 static func _render_joey_summon(owner: Node2D, event: Dictionary, frame: int) -> void:
@@ -733,12 +739,15 @@ void fragment() {
 			if mask != null: mask.modulate.a = clampf((native_cos(counter * 2 - 64) >> 8) / 255.0, 0, 1)
 	if counter > 255:
 		var label := _sprite(owner, "joey", layout.resource(7), Vector2.ZERO)
-		if label != null:
-			var size := label.texture.get_size()
+		var label_tex: Texture2D = label.texture if label != null else null
+		if label_tex != null:
+			var size := label_tex.get_size()
 			label.position = Vector2(400 - int(size.x) / 2, 592 - int(size.y))
 			_column_reveal(label, counter * 4 - 1024) # Jo424e80 = Ka416a70.
 
 static func _column_reveal(sprite: Sprite2D, progress: int) -> void:
+	if sprite == null or sprite.texture == null: return
+	var reveal_tex := sprite.texture
 	if _column_reveal_shader == null:
 		_column_reveal_shader = Shader.new()
 		_column_reveal_shader.code = """shader_type canvas_item;
@@ -755,7 +764,7 @@ void fragment() {
 	var material := ShaderMaterial.new()
 	material.shader = _column_reveal_shader
 	material.set_shader_parameter("progress", progress)
-	material.set_shader_parameter("width", sprite.texture.get_width())
+	material.set_shader_parameter("width", reveal_tex.get_width())
 	sprite.material = material
 
 static func _render_blueeyes(owner: Node2D, event: Dictionary, frame: int) -> void:
@@ -784,10 +793,12 @@ static func _render_blueeyes(owner: Node2D, event: Dictionary, frame: int) -> vo
 			var index: int = [0, 5, 6, 5][mouth]
 			_sprite(owner, "kaiba", layout.resource(index), Vector2(layout.position(index)))
 	if counter >= 96 and counter < 160:
-		var mask_texture := Assets.texture("kaiba/bust_up/" + layout.resource(11))
+		# Sizes only: the eye-shine material is skipped when either frame is absent, never set with 0.
+		var mask_size := Assets.texture_size("kaiba/bust_up/" + layout.resource(11))
+		var shine_size := Assets.texture_size("kaiba/bust_up/" + layout.resource(12))
 		var shine_texture := Assets.texture("kaiba/bust_up/" + layout.resource(12))
 		var shine := _sprite(owner, "kaiba", layout.resource(11), Vector2(layout.position(11)))
-		if shine != null:
+		if shine != null and mask_size.x > 0 and shine_size.x > 0:
 			if _eye_shine_shader == null:
 				_eye_shine_shader = Shader.new()
 				_eye_shine_shader.code = """shader_type canvas_item;
@@ -806,22 +817,24 @@ void fragment() {
 			var material := ShaderMaterial.new()
 			material.shader = _eye_shine_shader
 			material.set_shader_parameter("shine", shine_texture)
-			material.set_shader_parameter("mask_size", mask_texture.get_size())
-			material.set_shader_parameter("shine_size", shine_texture.get_size())
-			material.set_shader_parameter("shift_x", mask_texture.get_width() - (mask_texture.get_width() + shine_texture.get_width()) * (counter * 4 - 384) / 256)
+			material.set_shader_parameter("mask_size", mask_size)
+			material.set_shader_parameter("shine_size", shine_size)
+			material.set_shader_parameter("shift_x", mask_size.x - (mask_size.x + shine_size.x) * (counter * 4 - 384) / 256)
 			shine.material = material
 	elif counter >= 160 and counter < 192:
 		var star := _sprite(owner, "kaiba", layout.resource(14), Vector2.ZERO)
-		if star != null:
+		var star_tex: Texture2D = star.texture if star != null else null
+		if star_tex != null:
 			var scale_fixed := native_cos(counter * 8 + 128) >> 8
-			var size := star.texture.get_size()
+			var size := star_tex.get_size()
 			var scaled := Vector2(int(size.x) * scale_fixed >> 8, int(size.y) * scale_fixed >> 8)
 			star.position = Vector2(layout.position(14)) - scaled / 2
 			star.scale = scaled / size
 	elif counter >= 192:
 		var label := _sprite(owner, "kaiba", layout.resource(7), Vector2.ZERO)
-		if label != null:
-			var size := label.texture.get_size()
+		var label_tex: Texture2D = label.texture if label != null else null
+		if label_tex != null:
+			var size := label_tex.get_size()
 			label.position = Vector2(400 - int(size.x) / 2, 592 - int(size.y))
 			if _column_reveal_shader == null:
 				_column_reveal_shader = Shader.new()

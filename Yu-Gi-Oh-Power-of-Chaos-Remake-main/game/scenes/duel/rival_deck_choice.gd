@@ -91,6 +91,10 @@ const PRESET_DECKS := {
 		{"path": "yugi/file/cpu04.json", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 4 (متوسط)", "es": "Yugi Clásico 4 (Normal)", "en": "Classic Yugi 4 (Normal)"},
 		{"path": "yugi/file/cpuk.json", "tier": "hard", "rival": true, "ar": "يوغي المحترف · ساحر الظلام (صعب)", "es": "Yugi Pro · Mago Oscuro (Difícil)", "en": "Pro Yugi · Dark Magician (Hard)"},
 		{"path": "yugi/file/cpukk.json", "tier": "expert", "rival": true, "ar": "يوغي الأسطوري · أقصى قوة (أسطوري)", "es": "Yugi Maestro · Poder Máximo (Experto)", "en": "Master Yugi · Max Power (Expert)"},
+		{"path": "yugi/file/new_hero_rookie.json", "tier": "easy", "rival": true, "ar": "أبطال العناصر · المبتدئ (سهل)", "es": "Héroes Elementales · Principiante (Fácil)", "en": "Elemental HERO Rookie (Easy)"},
+		{"path": "yugi/file/new_hero_city.json", "tier": "normal", "rival": true, "ar": "أبطال العناصر · مدينة الأبطال (متوسط)", "es": "Héroes Elementales · Ciudad (Normal)", "en": "Elemental HERO City (Normal)"},
+		{"path": "yugi/file/new_hero_legend.json", "tier": "hard", "rival": true, "ar": "أبطال العناصر · الأسطورة (صعب)", "es": "Héroes Elementales · Leyenda (Difícil)", "en": "Elemental HERO Legend (Hard)"},
+		{"path": "yugi/file/new_gods_judgment.json", "tier": "hard", "rival": true, "ar": "الآلهة المصرية · الدينونة (صعب)", "es": "Dioses Egipcios · Juicio (Difícil)", "en": "Egyptian Gods Judgment (Hard)"},
 	],
 	"kaiba": [
 		{"path": "kaiba/file/starter_deck.json", "tier": "easy", "rival": false, "ar": "مجموعة البداية (كايبا)", "es": "Mazo Inicial (Kaiba)", "en": "Kaiba Starter Deck"},
@@ -106,6 +110,9 @@ const PRESET_DECKS := {
 		{"path": "kaiba/file/kaiba_kk.json", "tier": "hard", "rival": true, "ar": "كايبا المحترف 2 (صعب)", "es": "Kaiba Pro 2 (Difícil)", "en": "Pro Kaiba 2 (Hard)"},
 		{"path": "kaiba/file/kaiba_kkk.json", "tier": "expert", "rival": true, "ar": "كايبا الأسطوري (أسطوري)", "es": "Kaiba Maestro (Experto)", "en": "Master Kaiba (Expert)"},
 		{"path": "kaiba/file/yk_kkk.json", "tier": "expert", "rival": true, "ar": "كايبا النهائي · يوغي+كايبا (أسطوري)", "es": "Kaiba Definitivo · Y+K (Experto)", "en": "Ultimate Kaiba · Y+K (Expert)"},
+		{"path": "kaiba/file/new_armed_rookie.json", "tier": "easy", "rival": true, "ar": "التنين المسلح · المبتدئ (سهل)", "es": "Dragón Armado · Principiante (Fácil)", "en": "Armed Dragon Rookie (Easy)"},
+		{"path": "kaiba/file/new_cyber_core.json", "tier": "normal", "rival": true, "ar": "التنين السيبراني · الأساس (متوسط)", "es": "Ciber Dragón · Base (Normal)", "en": "Cyber Dragon Core (Normal)"},
+		{"path": "kaiba/file/new_chaos_apex.json", "tier": "hard", "rival": true, "ar": "الفوضى · القمة (صعب)", "es": "Caos · Cúspide (Difícil)", "en": "Chaos Apex (Hard)"},
 	],
 	"joey": [
 		{"path": "joey/file/starter_deck.json", "tier": "easy", "rival": false, "ar": "مجموعة البداية (جوي)", "es": "Mazo Inicial (Joey)", "en": "Joey Starter Deck"},
@@ -123,6 +130,9 @@ const PRESET_DECKS := {
 		{"path": "joey/file/ful_3grv.json", "tier": "expert", "rival": true, "ar": "استدعاء المقبرة (أسطوري)", "es": "Resurrección del Cementerio (Experto)", "en": "Graveyard Revival (Expert)"},
 		{"path": "joey/file/ful_3exo.json", "tier": "expert", "rival": true, "ar": "إكسوديا المحظور (أسطوري)", "es": "Exodia el Prohibido (Experto)", "en": "Exodia the Forbidden (Expert)"},
 		{"path": "joey/file/ful_3all.json", "tier": "expert", "rival": true, "ar": "جوي الأسطوري · أقصى قوة (أسطوري)", "es": "Joey Maestro · Todas las Cartas (Experto)", "en": "All-Star Master Joey (Expert)"},
+		{"path": "joey/file/new_red_eyes_rookie.json", "tier": "easy", "rival": true, "ar": "العيون الحمراء · المبتدئ (سهل)", "es": "Ojos Rojos · Principiante (Fácil)", "en": "Red-Eyes Rookie (Easy)"},
+		{"path": "joey/file/new_red_eyes_core.json", "tier": "normal", "rival": true, "ar": "العيون الحمراء · الأساس (متوسط)", "es": "Ojos Rojos · Base (Normal)", "en": "Red-Eyes Core (Normal)"},
+		{"path": "joey/file/new_red_eyes_apex.json", "tier": "hard", "rival": true, "ar": "العيون الحمراء · القمة (صعب)", "es": "Ojos Rojos · Cúspide (Difícil)", "en": "Red-Eyes Apex (Hard)"},
 	],
 }
 
@@ -140,6 +150,15 @@ static func available_presets(game: String, rival_only := false) -> Array[Dictio
 		if path != "" and Assets.exists(path):
 			out.append(entry)
 	return out
+
+
+## Cuarta opcion del setup offline: mazo nuevo al azar, sorteando banda (facil/normal/dificil) antes
+## que mazo, para que el azar siga la progresion y no tire al jugador contra el mazo mas duro.
+const NEW_DECK_RANDOM := "newdeck:random"
+
+
+static func is_new_deck_random(path: String) -> bool:
+	return path == NEW_DECK_RANDOM
 
 
 ## The user's own decks as rival choices. Paths use the "mydeck:" scheme: "mydeck:active" is the

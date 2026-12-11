@@ -1,0 +1,77 @@
+{
+ "_note": "2603 Marshmallon: cannot be destroyed in battle. Blue-Eyes 3000 attacks it face-up; control uses Gaia 37 (2300) which should die.",
+ "scenarios": [
+  {
+   "name": "2603 Marshmallon face-up attacked by 3000 ATK: not destroyed by battle",
+   "field": [
+    [
+     {
+      "card": 2603,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 2000,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 140
+   },
+   "expect": {
+    "p0.field.0": 2603
+   }
+  },
+  {
+   "name": "CONTROL 2603: Gaia (no battle protection) attacked by 3000 ATK is destroyed",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 2000,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 140
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

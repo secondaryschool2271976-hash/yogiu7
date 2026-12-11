@@ -1,0 +1,137 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-1 3249 Dusk Crow Special Summons itself from the hand by banishing a HERO from the GY - 3248 Masked HERO Anki, which is missing from MASKED_HERO_IDS",
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3248
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 3249,
+    "loc": "hand",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3249,
+      "loc": "hand",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3249": true,
+    "p0.banish.has:3248": true
+   },
+   "note": "Printed 3249: if this card is in your hand, you can banish 1 HERO monster from your GY, then Special Summon this card. 3248 Masked HERO Anki prints HERO in its name and is missing from MASKED_HERO_IDS, so is_hero_name says no and the cost cannot be paid. The route is the ss step, which asks can_special_summon - the same predicate a real tap on the hand row asks (duel_port_l.gd:293), not can_activate."
+  },
+  {
+   "name": "HERO-C CONTROL: the same board with 3256 Masked HERO Furnace, which IS in the lists - the summon must happen",
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3256
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 3249,
+    "loc": "hand",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3249,
+      "loc": "hand",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3249": true,
+    "p0.banish.has:3256": true
+   }
+  },
+  {
+   "name": "HERO-2 an Evil HERO in the GY is a HERO: 3218 Evil HERO Adusted Gold is banished and 3249 Special Summons itself",
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3218
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 3249,
+    "loc": "hand",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3249,
+      "loc": "hand",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3249": true,
+    "p0.banish.has:3218": true
+   },
+   "note": "Printed 3249 and printed 3218: Adusted Gold's name contains HERO and it is missing from HERO_IDS, so name_matches('hero') - which reads HERO_IDS only - says no."
+  },
+  {
+   "name": "HERO-E2 CONTROL: E - Emergency Call with an Elemental HERO in the Deck adds it",
+   "hand": [
+    [
+     3155
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 3155,
+    "loc": "hand",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3155,
+      "loc": "hand",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2556": true
+   }
+  }
+ ]
+}

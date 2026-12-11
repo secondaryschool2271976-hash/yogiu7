@@ -1,0 +1,390 @@
+{
+ "scenarios": [
+  {
+   "name": "ALREADY-WORKING: 2545 Dark Paladin from its two real materials, Dark Magician + Buster Blader",
+   "note": "Positive companion for the two cells below, and the drive check: Polymerization 1003 with Dark Magician 34 and Buster Blader 808, the two materials Dark Paladin 2545 names. A green here means the fusion drive itself works, so a red in the substitute cell below is about the substitute clause and not about the fixture.",
+   "hand": [
+    [
+     1003,
+     34,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "2596 King of the Swamp: used as the substitute for Dark Magician to Fusion Summon 2545 Dark Paladin",
+   "note": "Text: This card can be used as a substitute for any 1 Fusion Material whose name is specifically listed on the Fusion Monster Card, but the other Fusion Material(s) must be correct. You can discard this card to the Graveyard; add 1 Polymerization from your Deck to your hand. Hand: Polymerization 1003, King of the Swamp 2596 standing in for Dark Magician, and the real Buster Blader 808, so the Fusion Summon must produce 2545 if the substitute clause works. This cell was red until the port's substitute table gained 2596: duel_port_e.gd f563b40 listed only the ROM's four comodin ids (108, 257, 268, 641), so the clause of the pack's fifth substitute card did nothing. Drive note: after Polymerization resolves no material window opens (ui, list and dialog all empty, pending 0) and a hand click at that point Normal Summons the card, so the material choice is the engine's own.",
+   "hand": [
+    [
+     1003,
+     2596,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "CONTROL 2596: the same Fusion Summon with a monster that is not a substitute in place of Dark Magician",
+   "note": "Named control for the cell above: the one thing changed is King of the Swamp 2596 for Avian 2555, a monster with no substitute clause. Dark Paladin 2545 needs Dark Magician by name, so this Fusion Summon must not produce it; a cell claiming it did must fail.",
+   "hand": [
+    [
+     1003,
+     2555,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ALREADY-WORKING: 108 Goddess with the Third Eye as the substitute for Dark Magician, Fusion Summon 2545",
+   "note": "Substitute-table cell: 108 Goddess with the Third Eye stands in for Dark Magician, the material Dark Paladin 2545 names, with the real Buster Blader 808 as the other material. The port's substitute query (duel_port_e.gd f563b40) must report this card as a comodin material, so the Fusion Summon has to produce 2545. One cell per id on purpose: a table edit fixes one card and can quietly drop another, so each registered id keeps its own proof. ",
+   "hand": [
+    [
+     1003,
+     108,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: 257 Beastking of the Swamps as the substitute for Dark Magician, Fusion Summon 2545",
+   "note": "Substitute-table cell: 257 Beastking of the Swamps stands in for Dark Magician, the material Dark Paladin 2545 names, with the real Buster Blader 808 as the other material. The port's substitute query (duel_port_e.gd f563b40) must report this card as a comodin material, so the Fusion Summon has to produce 2545. One cell per id on purpose: a table edit fixes one card and can quietly drop another, so each registered id keeps its own proof. ",
+   "hand": [
+    [
+     1003,
+     257,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: 268 Versago the Destroyer as the substitute for Dark Magician, Fusion Summon 2545",
+   "note": "Substitute-table cell: 268 Versago the Destroyer stands in for Dark Magician, the material Dark Paladin 2545 names, with the real Buster Blader 808 as the other material. The port's substitute query (duel_port_e.gd f563b40) must report this card as a comodin material, so the Fusion Summon has to produce 2545. One cell per id on purpose: a table edit fixes one card and can quietly drop another, so each registered id keeps its own proof. ",
+   "hand": [
+    [
+     1003,
+     268,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  },
+  {
+   "name": "ALREADY-WORKING: 641 Mystical Sheep #1 as the substitute for Dark Magician, Fusion Summon 2545",
+   "note": "Substitute-table cell: 641 Mystical Sheep #1 stands in for Dark Magician, the material Dark Paladin 2545 names, with the real Buster Blader 808 as the other material. The port's substitute query (duel_port_e.gd f563b40) must report this card as a comodin material, so the Fusion Summon has to produce 2545. One cell per id on purpose: a table edit fixes one card and can quietly drop another, so each registered id keeps its own proof. ",
+   "hand": [
+    [
+     1003,
+     641,
+     808
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2545
+   }
+  }
+ ]
+}

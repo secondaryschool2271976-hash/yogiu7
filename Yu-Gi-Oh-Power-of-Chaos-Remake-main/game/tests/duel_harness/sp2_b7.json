@@ -1,0 +1,149 @@
+{
+ "scenarios": [
+  {
+   "name": "1539 Spiritualism: the opponent's S/T (2753) leaves the zone and reaches their hand",
+   "hand": [
+    [
+     1539
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2753,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1539,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1539,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.hand.has:2753": true
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1230 Nightmare's Steelcage: after two opponent turns the monster still cannot attack",
+   "hand": [
+    [
+     1230
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1230,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1230,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 30
+     }
+    ]
+   },
+   "expect": {
+    "p0.canatk.0": false
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "1316 Monster Recovery: the only monster leaves the field into the Deck",
+   "hand": [
+    [
+     1316,
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1316,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1316,
+      "frames": 160,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

@@ -1,0 +1,161 @@
+{
+ "scenarios": [
+  {
+   "name": "E1 3233 fuses through the native Polymerization 1003 with 3230 Yubel + Elemental HERO Bubbleman 2556 (an Effect Monster): Fusion lands, both materials and Polymerization in the GY, burn 500 per material = 1000 to the opponent.",
+   "hand": [
+    [
+     1003,
+     3230,
+     2556
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3233
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3233,
+    "p0.grave.has:3230": true,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:1003": true,
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "E2 ALREADY-WORKING the same drive fuses Flame Wingman 2559 (Avian + Burstinatrix, both in hand): the Fusion lands and the opponent takes no damage, so the 1000 in E1 is 3233's burn and not the fusion flow.",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 2559,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "E3 ALREADY-WORKING 3233 is NOT offered with 3230 + Elemental HERO Avian 2555 (a Normal Monster, fails the \"Effect Monsters\" half of the recipe): no Fusion, no burn (the click lands Avian as a plain Normal Summon in zone 0, not 3233).",
+   "hand": [
+    [
+     1003,
+     3230,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3233
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:3230": false,
+    "p0.grave.has:2555": false,
+    "p1.lp": 8000
+   }
+  }
+ ],
+ "_note": "3233 recipe is 1 Yubel + 1+ EFFECT monsters (SPEC_EFFECT = card class 1). Avian 2555 is a Normal Monster, so the engine correctly refuses it (E3). E1 uses Bubbleman 2556."
+}

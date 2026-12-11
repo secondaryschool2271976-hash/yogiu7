@@ -1,0 +1,122 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7f_2551_fang_with_crush_card",
+   "hand": [
+    [
+     2656,
+     660
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2551
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:2551": false,
+    "p0.field.0": 2551,
+    "p0.grave.has:660": true,
+    "p0.grave.has:2656": true
+   }
+  },
+  {
+   "name": "leg7f_2551_fang_refused_wrong_trap_mirror_force",
+   "hand": [
+    [
+     2656,
+     1056
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2551
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.fusion.has:2551": true,
+    "p0.hand.has:2656": true,
+    "p0.hand.has:1056": true
+   }
+  },
+  {
+   "name": "leg7f_2616_fang_with_mirror_force",
+   "hand": [
+    [
+     2656,
+     1056
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2616
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:2616": false,
+    "p0.field.0": 2616,
+    "p0.grave.has:1056": true,
+    "p0.grave.has:2656": true
+   }
+  },
+  {
+   "name": "leg7f_2616_fang_refused_wrong_trap_crush_card",
+   "hand": [
+    [
+     2656,
+     660
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2616
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.fusion.has:2616": true,
+    "p0.hand.has:2656": true,
+    "p0.hand.has:660": true
+   }
+  }
+ ]
+}

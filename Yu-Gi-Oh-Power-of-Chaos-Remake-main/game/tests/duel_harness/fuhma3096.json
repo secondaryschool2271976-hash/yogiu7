@@ -1,0 +1,31 @@
+{
+ "scenarios": [
+  {
+   "name": "F1 3096 face-up in S/T destroyed by native effect -> 700 to opponent",
+   "hand": [[], []],
+   "field": [[{"card": 3096, "zone": 5, "c": 0}], []],
+   "act": {"p": 0, "card": 3096, "loc": "field", "kind": "native_destroy", "z": 5},
+   "expect": {"p0.field.5": 0, "p0.grave.has:3096": true, "p1.lp": 7300, "p0.lp": 8000}
+  },
+  {
+   "name": "F2 ALREADY-WORKING other face-up spell destroyed -> no burn",
+   "hand": [[], []],
+   "field": [[{"card": 3004, "zone": 5, "c": 0}], []],
+   "act": {"p": 0, "card": 3004, "loc": "field", "kind": "native_destroy", "z": 5},
+   "expect": {"p0.field.5": 0, "p1.lp": 8000, "p0.lp": 8000}
+  },
+  {
+   "name": "F4 3096 owned by p1 destroyed -> p0 takes the 700",
+   "hand": [[], []],
+   "field": [[], [{"card": 3096, "zone": 5, "c": 0}]],
+   "act": {"p": 1, "card": 3096, "loc": "field", "kind": "native_destroy", "z": 5},
+   "expect": {"p1.field.5": 0, "p0.lp": 7300, "p1.lp": 8000}
+  },
+  {
+   "record_only": true, "record_reason": "runs the native destroy primitive on 3096 and prints the board; no expect declared, so the board is recorded and never asserted", "name": "F5 observation: 3096 set face-down destroyed",
+   "hand": [[], []],
+   "field": [[{"card": 3096, "zone": 5, "c": 1}], []],
+   "act": {"p": 0, "card": 3096, "loc": "field", "kind": "native_destroy", "z": 5}
+  }
+ ]
+}

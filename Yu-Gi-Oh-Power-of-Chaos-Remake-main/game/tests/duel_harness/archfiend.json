@@ -1,0 +1,595 @@
+{
+ "scenarios": [
+  {
+   "name": "archf 2990 negating roll 2 (seed 7): destroys the identified source",
+   "rng_seed": 7,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 2990
+   }
+  },
+  {
+   "name": "archf 2990 passing roll 4 (seed 2): source survives",
+   "rng_seed": 2,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": false,
+    "p1.field.5": 2529
+   }
+  },
+  {
+   "name": "archf 2992 negating roll 3 (seed 9): destroys the identified source",
+   "rng_seed": 9,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2992,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 2992
+   }
+  },
+  {
+   "name": "archf 2992 passing roll 4 (seed 2): source survives",
+   "rng_seed": 2,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2992,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": false,
+    "p1.field.5": 2529
+   }
+  },
+  {
+   "name": "archf 3022 negating roll 1 (seed 3): destroys the identified source",
+   "rng_seed": 3,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3048,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3022,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3048
+   }
+  },
+  {
+   "name": "archf 3022 passing roll 4 (seed 2): source survives",
+   "rng_seed": 2,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3048,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3022,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": false,
+    "p1.field.5": 2529
+   }
+  },
+  {
+   "name": "archf 3023 negating roll 2 (seed 7): destroys the identified source",
+   "rng_seed": 7,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3023,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3023
+   }
+  },
+  {
+   "name": "archf 3023 passing roll 4 (seed 2): source survives",
+   "rng_seed": 2,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3023,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": false,
+    "p1.field.5": 2529
+   }
+  },
+  {
+   "name": "archf 3048 negating roll 1 (seed 3): destroys the identified source",
+   "rng_seed": 3,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3048,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3048
+   }
+  },
+  {
+   "name": "archf 3048 passing roll 4 (seed 2): source survives",
+   "rng_seed": 2,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3048,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": false,
+    "p1.field.5": 2529
+   }
+  },
+  {
+   "name": "archf 3057 negating roll 3 (seed 9): destroys the identified source",
+   "rng_seed": 9,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3057,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3057
+   }
+  },
+  {
+   "name": "archf 3057 passing roll 4 (seed 2): source survives",
+   "rng_seed": 2,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3057,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": false,
+    "p1.field.5": 2529
+   }
+  },
+  {
+   "name": "archf 3058 negating roll 3 (seed 9): destroys the identified source",
+   "rng_seed": 9,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3058,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3058
+   }
+  },
+  {
+   "name": "archf 3058 passing roll 4 (seed 2): source survives",
+   "rng_seed": 2,
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3058,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": false,
+    "p1.field.5": 2529
+   }
+  }
+ ]
+}

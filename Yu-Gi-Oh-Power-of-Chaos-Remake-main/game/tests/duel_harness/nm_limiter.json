@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "record_only": true, "record_reason": "drives p16 steps for 1314 and prints each step; no counted claim declared, so the steps are recorded and never asserted", "name": "NM1 name_matches('limiter removal') on Limiter Removal 1314 in hand (e UI)",
+   "hand": [
+    [
+     1314
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1314,
+    "loc": "hand",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "setlang",
+      "value": "e"
+     },
+     {
+      "op": "cname"
+     }
+    ]
+   }
+  },
+  {
+   "record_only": true, "record_reason": "drives p16 steps for 1314 and prints each step; no counted claim declared, so the steps are recorded and never asserted", "name": "NM2 name_matches('limiter removal') on Limiter Removal 1314 in hand (a UI)",
+   "hand": [
+    [
+     1314
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1314,
+    "loc": "hand",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "setlang",
+      "value": "a"
+     },
+     {
+      "op": "cname"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -9,6 +9,21 @@ const ClassicPile = preload("res://scenes/duel/classic_pile.gd")
 ## Presentación determinista: consume eventos, sin escribir memoria ni usar el RNG del duelo.
 ## El dueño avanza este reloj y detiene el motor mientras haya una secuencia activa.
 const SIZE := DuelGeometry.FIELD_SIZE
+## Pick mark (2026-12-10): after an Activate pick the board shows nothing for 11 of the 17 frames
+## between the pick and the effect starting (four gaps, 2+3+4+2 = 0.367 s at 30 Hz; 1.18 s of rig wall
+## time between the flight ending and the effect). This keeps the picked card outlined for that window.
+## It does not make the engine faster: the frame count of the window is unchanged.
+const PICK_MARK_MS := 6000
+## Ceiling on the mark's total life, measured from the pick. The refresh while a card is in flight
+## must not be able to hold the outline forever: a move is 8 animation frames stretched to 14 ticks
+## at ANIM_SLOW (1.25), which is about 5.9 s on the slowest rig measured here (0.42 s/frame), so 3x
+## that leaves room for a legitimate flight plus its hold and still clears a stuck one inside 18 s.
+const PICK_MARK_CEILING_MS := 18000
+var _pick_mark_center := Vector2.ZERO
+var _pick_mark_size := SIZE
+var _pick_mark_until := 0
+var _pick_mark_armed_at := 0
+var _pick_mark_armed := false
 ## Capa del retrato de reaccion, sobre las cifras de dano (capa 100 en duel_basic_effects).
 const PORTRAIT_Z := 110
 var game: String
@@ -16,30 +31,242 @@ var hidden_hand: bool
 var pending: Array[Dictionary] = []
 var overlays: Array[Dictionary] = []
 var active: Dictionary = {}
+## Optional gate: while this returns true the native phase plate is still drawing, so a queued card
+## animation must not start over it. Set by the screen that owns the panel; unset means no gate.
+var phase_gate_fn: Callable = Callable()
+## Set when a queued item was held by the gate. The completion path that calls _begin() is
+## edge-triggered (it runs once, when an item finishes), so without this retry a held item never
+## starts again: measured 2026-12-10, two items sat in pending for 10+ frames with the plate done.
+var _gate_held := false
 var frame := 0
+## Sub-tick fraction for the three slowed card motions. Their clock runs at 1/ANIM_SLOW or
+## 1/ANIM_SLOW, so part of a tick is spent without a new engine frame and the previous frame would be
+## drawn again (8 frames over 10 ticks at 0.8, measured in tests/anim_pace). Drawing between two
+## ticks removes the repeated draw without touching the constant the user asked for. At a whole tick
+## (0.0) every formula below reduces to the integer one, so the frame the native engine draws is
+## drawn identically; only the frames between ticks are new.
+var _draw_frac := 0.0
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
-const NET_FAST_FACTOR := 8.0
+const NET_FAST_FACTOR := 1.0
 ## Tribute Summon online: the tribute mark release, the flight to the zone and the set/summon flash are included.
 const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summon", "special", "special_summon", "flip", "change_position", "joey_summon", "joey_summon_exit"]
-## Tope de espera por voz (0,5 s a 30 t/s): la voz sigue sonando en segundo
-## plano, pero el retrato/grito no congela el duelo hasta el final de la frase.
-const VOICE_WAIT_CAP := 15
+## Offline: the duel waits for a character voice line to finish before the NEXT action starts (the
+## animation itself is not slowed). VOICE_WAIT_CAP is only the safety stop for a clip that never ends,
+## in ticks at 30/s. It was 15 (0.5 s), which let every bundled line (1-2 s) be overrun by the next
+## action. 150 = 5 s, above the longest bundled line (2.00 s). Raise it if a longer dub is added.
+## Online never waits (net_skip_voice_wait clears wait_voice in _begin).
+const VOICE_WAIT_CAP := 150
 ## Online (any engine): every event plays faster, not only the move/summon modes above. The duel
 ## scene freezes the engine while an event plays, so this is the whole difference between an online
-## action and an offline one. 1.0 = native speed; raise ONLINE_RATE for snappier, lower for prettier.
-const ONLINE_RATE := 2.5
+## action and an offline one. Must stay 1.0: online animations keep the offline speed (user rule).
+const ONLINE_RATE := 1.0
+## Online: effect activation / chain / confirmation events play fast. The engine is frozen while they
+## run, so their length is the wait the player feels between activating an effect and its confirmation.
+## Draws, flips, moves and summons play at native speed (NET_FAST_FACTOR 1.0).
+const NET_EFFECT_RATE := 4.0
+## Online: the LP counter is a wait the player sits through after the hit, but the number has to
+## stay readable, so it gets its own rate instead of NET_EFFECT_RATE. 2.0 halves the count: 3000
+## damage goes from 62 frames (2.07 s) to 31 frames (1.03 s). One-line tuning knob.
+const LP_RATE := 2.0
+## Online: the activation flash ("card_effect") is the one effect event that is a visual, not a wait.
+## NET_EFFECT_RATE 4.0 times the scene's 1.65 online delta made it 6.6x native (17 + 33 frames in about
+## 8 ticks), so it was gone before it could be read. NET_FLASH_SPEED is its speed against native, delta
+## included (1.0 = same as offline, 6.6 = old). One-line knob. Only this mode changes; chain/confirm waits stay 4x.
+const NET_FLASH_SPEED := 1.5
+const NET_FLASH_MODES: Array[String] = ["card_effect"]
+const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wait", "wait", "battle_result"]
+## Card animation pacing (draw, move, flip), offline and online. The original engine's frame counts are
+## kept; the clock runs 1/ANIM_SLOW as fast while one of these plays, so an 8 frame flight takes 14 ticks
+## at 1.75. One-line tuning knob: 1.0 = native engine speed, higher = slower. Lowered 1.75 -> 1.25 (user: offline card movement too slow). It applies offline AND online (clock_scale_for has no offline-only branch). Summon, set, chain, effect and
+## response pacing are NOT affected. A draw is queued as mode "move".
+const ANIM_SLOW := 1.25
+## A flip gets its own scale. It shares mode "move" with a placement? No: a flip is queued as mode
+## A flip takes the same ANIM_SLOW as a placement: the player reads it as the card turning over
+## rather than as a card arriving. FLIP_SLOW (2.2) was removed on 2026-12-10 and a flip is back to
+## ANIM_SLOW, 8 frames -> 10 ticks at 30 Hz, the 1.3.5 value. FLIP_SLOW came from c91344e0, which
+## introduced 2.2 to slow a DRAW; the flip was never measured ("bounded, not measured": a set
+## monster could not be flipped by the probe) and 2.2 was arithmetic picked to land 18 ticks. When
+## 7503f01b put the draw back on ANIM_SLOW after the user reported 1.4.2 drawing slower, the flip
+## kept 2.2 with no measured defect behind it, which made every flip 1.80x slower than 1.3.5.
+const ANIM_SLOW_MODES: Array[String] = ["move", "flip", "change_position"]
+## Online: normal_duel multiplies every frame delta by this before the presentation sees it
+## (`vis_delta := _delta * (1.65 if _lan else 1.0)`). A card move cancels it below so an online
+## draw runs frame for frame like the offline one. Keep it equal to that multiplier.
+const ONLINE_MOVE_DELTA := 1.65
 ## Online: a voice object waits for its clip to finish (Audio.sfx_finished). Hold a short beat
 ## instead so a 3 s line does not stall the turn; the clip keeps playing on its own.
 const ONLINE_VOICE_FRAMES := 20
 var net_rate := 1.0
+var net_online := false
+
+
+## EXPERIMENT (default off): true when the only thing playing is effect/chain/confirm events, so the
+## duel scene may keep stepping the engine meanwhile. Moves, flips, summons, battle and sacrifice
+## visuals still freeze the engine as before.
+func only_effect_events_playing() -> bool:
+	if not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0:
+		return false
+	if active.is_empty() and pending.is_empty():
+		return false
+	if not active.is_empty() and not (String(active.get("mode", "")) in NET_EFFECT_MODES):
+		return false
+	for e in pending:
+		if not (String(e.get("mode", "")) in NET_EFFECT_MODES):
+			return false
+	return true
 var net_skip_voice_wait := false
+## Set by the scene: true while the engine has presentation events the scene has not handed over yet. A remote packet
+## (or any effect run outside the frame loop) changes engine memory before its events are collected; the idle
+## self-heal must not paint that change on the table first (the summoned monster showed before its summon).
+var uncollected_events := Callable()
 
 
 ## Called by the duel scene when the match is online (relay or LAN).
+## Pacing rule (user, 6:01 PM): online, card animation speed (draw, flip, card movement) must be the
+## natural offline speed. Only execution and response waits - effect activation, chain, confirmations -
+## may run fast. So this is the single place that decides how fast an event plays:
+##   offline                  -> 1.0 (native, unchanged)
+##   online, effect/chain/wait -> NET_EFFECT_RATE
+##   online, anything else     -> 1.0 (native, same as offline)
+static func clock_scale_for(online: bool, fast: bool, active_mode: String, pending_mode: String, flip_like: bool = false) -> float:
+	# flip_like is kept in the signature so the call sites do not change; a flip is no longer
+	# paced differently from any other card motion.
+	var slow: float = ANIM_SLOW
+	var mode := active_mode if active_mode != "" else pending_mode
+	if mode == "":
+		return 1.0
+	if online and (mode in NET_FLASH_MODES):
+		return NET_FLASH_SPEED / ONLINE_MOVE_DELTA
+	if online and (mode in NET_EFFECT_MODES):
+		return NET_EFFECT_RATE
+	if online and mode == "lp_total":
+		# The damage count, not the animation: it is the tail the player waits through.
+		return LP_RATE
+	if online and mode == "move":
+		# Cancel the scene's online delta for card moves only: 1.65 x (1/ANIM_SLOW)/1.65 =
+		# 1/ANIM_SLOW, exactly the offline draw. Flip and change_position keep the plain value.
+		return (1.0 / slow) / ONLINE_MOVE_DELTA
+	if mode in ANIM_SLOW_MODES:
+		return 1.0 / slow
+	if not online and fast and (mode in NET_FAST_MODES):
+		return NET_FAST_FACTOR
+	return 1.0
+
+
+## True for the items the user named as too fast: a draw (deck -> hand) and a flip. A placement
+## flight (hand -> field zone) is also mode "move" and must keep ANIM_SLOW.
+## True only for a flip. A deck-to-hand draw used to answer true here as well; it answers false now
+## so a draw is paced by ANIM_SLOW like every other move, which is what the player had in 1.4.1.
+static func _flip_like(item: Dictionary) -> bool:
+	return String(item.get("mode", "")) == "flip"
+
+
+## Called by the pointer the moment the player commits an Activate pick. Anchors on the hand card
+## under the tap; _tick_pick_mark moves the outline to the field zone when the flight starts.
+func pick_mark(point: Vector2) -> void:
+	var duel = _duel_ref
+	var found := false
+	if duel != null:
+		for p in 2:
+			var count := int(duel.m.u8(DuelMem.pl(p) + 2))
+			for i in count:
+				var pos: Vector2 = hand(p, i, count)
+				if pos.distance_to(point) <= 60.0:
+					_pick_mark_center = pos
+					_pick_mark_size = DuelGeometry.HAND_SIZE
+					found = true
+					break
+			if found: break
+	if not found and duel != null:
+		var hit := _field_zone_at(duel, point)
+		if hit.size() == 2:
+			_pick_mark_center = hit[0]
+			_pick_mark_size = hit[1]
+			found = true
+	if not found:
+		_pick_mark_center = point
+		_pick_mark_size = DuelGeometry.HAND_SIZE
+	_pick_mark_until = Time.get_ticks_msec() + PICK_MARK_MS
+	_pick_mark_armed_at = Time.get_ticks_msec()
+	_pick_mark_armed = true
+
+
+## The field zone under the point, as [centre, drawn size], or [] when the point is not on one.
+## A field card is drawn at FIELD_SIZE, sideways when it is in defence, so both orientations are
+## tested and the outline follows the one that matched. The tap is a press point on the card and not
+## the zone centre: anchoring on it drew a 108x153 box (HAND_SIZE + 8) on a 50x72 card, leaving the
+## card in the lower-left corner of the outline with an empty zone above it (measured 2026-12-10).
+func _field_zone_at(duel, point: Vector2) -> Array:
+	var near: Array = []
+	var near_d := 60.0
+	for p in 2:
+		for z in 11:
+			var c: Vector2 = zone(p, z)
+			var sideways := (int(duel.m.u8(DuelMem.zone(p, z) + 6)) & 1) == 1
+			var size: Vector2 = Vector2(SIZE.y, SIZE.x) if sideways else SIZE
+			if Rect2(c - size / 2.0, size).has_point(point):
+				return [c, size]
+			var d := c.distance_to(point)
+			if d <= near_d:
+				near_d = d
+				near = [c, size]
+	return near
+
+
+## Hard clear: the mark never outlives PICK_MARK_MS, so a missing card_effect (disconnect, cancel,
+## error) cannot leave a card highlighted forever. The deadline is a bound, not a schedule: it has to
+## be well clear of the real window (0.57 s at 30 Hz) because a slow renderer stretches that window.
+func _tick_pick_mark() -> void:
+	if not _pick_mark_armed:
+		return
+	var mode := String(active.get("mode", ""))
+	# The hold is measured from when the outline lands, not from when the flight began: a slow renderer
+	# stretches the flight, and the deadline used to run out mid-air, so on that rig the outline never
+	# reached the destination zone at all (measured 2026-12-10 at 0.4 s/frame). Refreshing here while
+	# the card is in flight keeps the number where it is and gives a slow rig the same visible hold as
+	# a fast one. The bound still holds everywhere else: the deadline only stops counting while the
+	# card is actually moving.
+	if mode == "move":
+		_pick_mark_until = Time.get_ticks_msec() + PICK_MARK_MS
+	if mode in ["card_effect", "multi", "card_effect_special"] or Time.get_ticks_msec() >= _pick_mark_armed_at + PICK_MARK_CEILING_MS or (mode != "move" and Time.get_ticks_msec() >= _pick_mark_until):
+		_pick_mark_armed = false
+		return
+	# The flight itself keeps the outline on the hand slot (measured: the card is visibly flying, so the
+	# slot is not "unmarked"); when the destination zone is known the outline moves onto the card there.
+	if mode == "move":
+		var dst: Array = active.get("dst", [])
+		if dst.size() >= 2 and int(dst[1]) < 11:
+			var np: Vector2 = zone(int(dst[0]), int(dst[1]))
+			if np.distance_to(_pick_mark_center) > 1.0:
+				_pick_mark_center = np
+				# A card placed in defence lands sideways: follow the orientation it is drawn at
+				# instead of always using the attack rect.
+				var sideways := _duel_ref != null and (int(_duel_ref.m.u8(DuelMem.zone(int(dst[0]), int(dst[1])) + 6)) & 1) == 1
+				_pick_mark_size = Vector2(SIZE.y, SIZE.x) if sideways else SIZE
+
+
+## Drawn last in the frame so the outline sits on top of the cards. The presentation clears every
+## child each frame (_render -> _clear), so this is rebuilt per frame and never held.
+func _render_pick_mark() -> void:
+	if not _pick_mark_armed:
+		return
+	var line := Line2D.new()
+	line.width = 4.0
+	line.default_color = Color(1.0, 0.82, 0.2, 0.95)
+	line.closed = true
+	line.antialiased = true
+	line.z_index = PORTRAIT_Z + 1
+	var half: Vector2 = _pick_mark_size / 2.0 + Vector2(4.0, 4.0)
+	var c := _pick_mark_center
+	line.points = PackedVector2Array([c + Vector2(-half.x, -half.y), c + Vector2(half.x, -half.y), c + Vector2(half.x, half.y), c + Vector2(-half.x, half.y)])
+	add_child(line)
+
+
 func set_online_pacing(on: bool) -> void:
 	net_rate = ONLINE_RATE if on else 1.0
+	net_online = on
 	net_skip_voice_wait = on
 var displayed_lp := [-1, -1]
 var played: Dictionary = {}
@@ -396,8 +623,18 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		return
 	if kind == "field_detach":
 		# 0x78 / Joey 405020 retiran el indice logico; el objeto visual sigue en la zona hasta
-		# que un comando lo mueva (0x7a, 0xb5...). La tabla no cambia.
-		_field_detached["%d:%d" % [p, e["zone"]]] = int(e.get("card", -1))
+		# que un comando lo mueva (0x7a, 0xb5...). La tabla no cambia mientras ese comando exista.
+		var dkey := "%d:%d" % [p, e["zone"]]
+		_field_detached[dkey] = int(e.get("card", -1))
+		# Pero el detach es una promesa de que un movimiento viene detras, y quien la hace es el op:
+		# change_control llama a f570790 (el 0x78) y acto seguido presenta el "move" del mismo objeto
+		# (custom_duel_ops.gd:4429 y :4431), asi que el movimiento ya esta en la cola cuando este
+		# detach se maneja. Si no hay nada en la cola para este objeto, la promesa no se puede
+		# cumplir: la zona se limpia ahora en vez de esperar al contador de 90 ticks.
+		if not _move_claims(p, int(e["zone"]), int(e.get("card", -1))):
+			table.field[p][int(e["zone"])] = {}
+			table.revision += 1
+			_field_detached.erase(dkey)
 		return
 	if kind == "field_remove":
 		table.take(duel, p, int(e["zone"]), 0)
@@ -1293,12 +1530,15 @@ func advance(delta: float) -> void:
 	visual_tick += elapsed
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
-	var clock_scale: float = NET_FAST_FACTOR if (net_fast and (String(active.get("mode", "")) in NET_FAST_MODES or (not pending.is_empty() and String(pending[0].get("mode", "")) in NET_FAST_MODES))) else net_rate
+	var clock_scale: float = clock_scale_for(net_online, net_fast, String(active.get("mode", "")), "" if pending.is_empty() else String(pending[0].get("mode", "")), _flip_like(active))
+	_tick_pick_mark()
 	_clock += NativeClock.ticks(maxf(delta, 0)) * clock_scale
 	var stepped := false
 	while _clock >= 1 and (not active.is_empty() or not pending.is_empty() or not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0 or _shade_moving() or _chains_busy()):
 		_clock -= 1
 		stepped = true
+		if _gate_held and active.is_empty() and not pending.is_empty():
+			_begin()
 		if field_tick < visual_tick:
 			field_tick += 1
 			table.tick_piles()
@@ -1340,9 +1580,22 @@ func advance(delta: float) -> void:
 			else: counter_object["counter_animation"] = counter
 		# Simular el dibujo nativo de cada tick aunque delta agrupe varios ticks.
 		if active.get("mode", "") == "exodia": SpecialEffects.exodia_particles(active, frame)
-		if active.get("mode", "") == "joey_summon": PortraitEffects.tick_joey_summon(active)
+		if active.get("mode", "") == "joey_summon": PortraitEffects.tick_joey_summon(active, net_skip_voice_wait)
 		# 0x439a70: el rotulo de inicio apaga el sombreado cuando su contador (+8) pasa de 0x13f.
 		if active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x14 and frame * 8 > 0x13f:
+			_shade_on = false
+		# El cartel de RESULTADO (op 0x04) no tenia apagado: solo op 0x14 lo tenia, asi que un cartel de
+		# victoria/derrota dejaba _shade_on y _start_banner_shade puestos hasta _visual.reset(). Con eso
+		# mask_one_active se quedaba en false (normal_duel.gd:469), la placa de fase dejaba de avanzar,
+		# _phase_gate seguia en true (normal_duel.gd:943-946), _begin() retenia toda presentacion que no
+		# fuera de fase, pending nunca se vaciaba, presenting seguia en true y todos los relojes de
+		# online_turn_timer se congelaban (online_turn_timer.gd:156-158). Se apaga al terminar su propio
+		# contador, que es cuando el sombreado ya ha hecho su trabajo.
+		# Esta rama apaga SOLO _shade_on: _start_banner_shade lo suelta el sitio de siempre (:1553-1554),
+		# que exige not _shade_on y _shade_c == 0 - y _tick_shade ya baja _shade_c cuando la rama entra.
+		# Medido: antes de la rama los dos siguen puestos (start_shade=true shade_on=true shade_c=256); con
+		# la rama, start_shade=false shade_on=false shade_c=0 en el mismo tick de fin de cartel.
+		if active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x04 and frame >= int(active.get("frames", 64)):
 			_shade_on = false
 		if shade_after_object: _tick_shade()
 		if active.get("mode", "") == "lp_total" and frame > int(active.get("count_delay", 32)):
@@ -1389,9 +1642,13 @@ func advance(delta: float) -> void:
 							if not mem_z.is_empty() and int(table.field[hp][hz].get("card", -1)) != int(mem_z["card"]):
 								table.field[hp][hz]["card"] = int(mem_z["card"])
 								table.revision += 1
+		_follow_piles()
+		_follow_zones()
 		_resync_idle_field()
 	else:
 		_field_mismatch_ticks = 0
+		_follow_piles()
+		_follow_zones()
 	# El terreno sigue animandose cuando la presentacion no tiene un objeto activo.
 	while field_tick < visual_tick:
 		field_tick += 1
@@ -1494,7 +1751,7 @@ func _begin_objects() -> void:
 		if dst[1] in [12, 13, 14] or (game == "joey" and dst[1] == DuelMem.LOC_BANISH):
 			active["to_pos"] = pile_object_position(dst[0], dst[1], dst[2])
 		if active.get("instant", false): active["from_pos"] = active["to_pos"]
-		var obj := table.take(_duel_ref, src[0], src[1], src[2])
+		var obj := table.take(_duel_ref, src[0], src[1], src[2], int(active.get("card", -1)))
 		if obj.is_empty() or int(obj.get("card", -1)) < 0:
 			if int(active.get("card", -1)) in [-1, 0xffff] or (active.get("from_mailbox", false) and src[1] < 12):
 				# Sin objeto ni carta (salida repetida tras vaciar la zona): nada que mover.
@@ -1638,10 +1895,154 @@ func _finish_objects() -> void:
 ## remote-applied packets (op1 summon, op2 control change...) change in memory without any presentation event, and
 ## ghosts left by moves. Waits ~1.5 s of idle frames so legitimate leads of the table over the memory are not touched;
 ## a zone with a detached object (0x78 / 405020) waits 10 s.
-func _resync_idle_field() -> void:
-	if _duel_ref == null or (_duel_ref.has_method("busy") and _duel_ref.call("busy")) or table.objects_busy():
-		_field_mismatch_ticks = 0
+## The graveyard and banished pile images are pure displays of engine memory, so they follow it on the frame the
+## model changes rather than when an effect event gets round to it. Without this the pile keeps drawing a card that
+## has already left it until the idle backstop fires, which is 90 frames offline (Gravekeeper's Chief: the summoned
+## card stayed drawn in the GY pile for the whole window).
+## La zona POSEEIDA por un efecto sigue a la memoria cuando la carta de esa zona CAMBIA: otra carta,
+## o vacia. Es la excepcion estrecha a "las zonas pueden ir por delante de la memoria mientras un
+## efecto las posee": la posesion vale para la carta que el efecto trajo, no para una carta que el
+## modelo ya no tiene ahi. Sin esto el tablero sigue dibujando la cara anterior - la carta que el
+## jugador pulsa y que no existe - durante toda la animacion que posee la zona, y eso hace atacar al
+## monstruo equivocado. Solo la zona del efecto activo: el resto del campo no cambia de regla.
+var _zone_prev: Dictionary = {}
+
+func _follow_zones() -> void:
+	if _duel_ref == null or active.is_empty(): return
+	var ap: int = int(active.get("p", 0)) & 1
+	var az: int = int(active.get("zone", -1))
+	if az < 0 or az > 10: return
+	var key := "%d:%d" % [ap, az]
+	var mem_obj := DuelCardTable.memory_zone(_duel_ref, ap, az)
+	var mem_card: int = int(mem_obj.get("card", -1)) if not mem_obj.is_empty() else -1
+	var prev: int = int(_zone_prev.get(key, -1))
+	_zone_prev[key] = mem_card
+	var act: Dictionary = table.field[ap][az]
+	if act.has("moving"): return
+	var tab_card: int = int(act.get("card", -1)) if not act.is_empty() else -1
+	var owned: int = int(active.get("card", -1))
+	if mem_card == tab_card: return
+	if mem_card >= 0 and mem_card != owned:
+		# La zona ha cambiado de carta en la memoria: se dibuja la del modelo, no la del efecto.
+		table.field[ap][az] = mem_obj
+		table.detached.erase(key)
+		table.revision += 1
+	elif mem_card < 0 and prev >= 0:
+		# La zona tenia una carta y la memoria ya no la tiene: deja de dibujarse.
+		table.field[ap][az] = {}
+		table.detached.erase(key)
+		table.revision += 1
+
+
+func _follow_piles() -> void:
+	if _duel_ref == null: return
+	var changed := false
+	for pp in 2:
+		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
+			if table.inflight[pp].has(pl): continue
+			var mem_pile := DuelCardTable.memory_pile(_duel_ref, pp, pl)
+			var tab_pile: Dictionary = table.piles[pp][pl]
+			if int(tab_pile["count"]) == int(mem_pile["count"]) and int(tab_pile["top"]) == int(mem_pile["top"]): continue
+			tab_pile["count"] = int(mem_pile["count"])
+			tab_pile["top"] = int(mem_pile["top"])
+			changed = true
+	if changed:
+		table.revision += 1
+
+
+## DIAGNOSTICO (no cambia el comportamiento): por que _resync_idle_field no comparo la mesa
+## este fotograma. `ticks=0` significa tres cosas distintas - puerta cerrada, comparado y limpio,
+## o recien reparado - y sin esta linea las tres se leen igual en una captura. Con VERBOSE en
+## false solo se escribe cuando la razon cambia; en true, una linea por fotograma.
+const RESYNC_DIAG_VERBOSE := false
+static var _resync_reason_last := ""
+
+func _resync_diag(reason: String) -> void:
+	if not RESYNC_DIAG_VERBOSE and reason == _resync_reason_last: return
+	_resync_reason_last = reason
+	print("[diag] ctl vis resync reason=%s objects_busy=%s duel_busy=%s inflight=%s detached=%s ticks=%d" % [
+		reason, str(table.objects_busy()), str(_duel_ref != null and _duel_ref.has_method("busy") and _duel_ref.call("busy")),
+		str([table.inflight[0].keys(), table.inflight[1].keys()]), str(_field_detached.keys()), _field_mismatch_ticks])
+
+
+## Borra un vuelo a pila que ya no pertenece a ningun evento. `place` lo deja en `inflight`
+## (:1641) y `land` lo borra al llegar (:1685); si el evento que lo creo termino sin llegar, la
+## entrada se queda y `objects_busy()` la cuenta para siempre. Solo con la presentacion vacia: un
+## vuelo vivo pertenece a su evento y borrarlo cortaria el movimiento.
+func _clear_stuck_pile_flights() -> void:
+	if not (active.is_empty() and pending.is_empty() and overlays.is_empty()):
 		return
+	for pp in 2:
+		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
+			if not table.inflight[pp].has(pl): continue
+			table.inflight[pp].erase(pl)
+			table.revision += 1
+			print("[diag] ctl vis pile inflight leak p%d loc%d cleared with nothing playing" % [pp, pl])
+
+
+## True when a move already in the queue (or playing) names this object: the detach's promise is
+## kept by a command that exists, so the zone waits for it instead of being repaired underneath it.
+func _move_claims(p: int, z: int, card: int) -> bool:
+	for e in pending:
+		if String(e.get("mode", "")) != "move": continue
+		if int(e.get("card", -1)) == card: return true
+		for k in ["from", "to"]:
+			if not e.has(k): continue
+			var loc: int = int(e[k])
+			if (loc & 1) == p and ((loc >> 1) & 31) == z: return true
+	if not active.is_empty() and String(active.get("mode", "")) == "move" and int(active.get("card", -1)) == card:
+		return true
+	return false
+
+
+func _resync_idle_field() -> void:
+	if uncollected_events.is_valid() and bool(uncollected_events.call()):
+		_field_mismatch_ticks = 0
+		_resync_diag("uncollected")
+		return
+	# Un vuelo a una pila que nunca llego deja su objeto en `inflight` con `moving` puesto
+	# (:1637 -> place), y eso es lo que hace table.objects_busy() cierto: la limpieza de fugas de
+	# mas abajo (:1846) no se alcanzaba nunca mientras la fuga existia, y _follow_piles (:1788) se
+	# saltaba esa pila, asi que la imagen vieja se quedaba para siempre. Se limpia aqui, antes del
+	# retorno por "ocupado", para que la fuga no pueda cerrar la puerta que la cura.
+	_clear_stuck_pile_flights()
+	var duel_busy: bool = _duel_ref != null and _duel_ref.has_method("busy") and _duel_ref.call("busy")
+	var objects_busy: bool = table.objects_busy()
+	if _duel_ref == null or duel_busy or objects_busy:
+		_field_mismatch_ticks = 0
+		_resync_diag("no duel" if _duel_ref == null else ("duel busy" if duel_busy else "objects busy"))
+		return
+	# La memoria manda: una zona que la mesa tiene VACIA y el modelo ya llena no espera al contador de
+	# 90 ticks. Ese contador existe para no pelear con una animacion a medio camino; una zona vacia que
+	# el modelo ya llena no es una de ellas (un op silencioso, como 0xaa, escribe la zona sin presentar
+	# nada y nadie le dice a la mesa que mire: la carta existia y no se dibujaba nunca). Solo cuando no
+	# hay ningun efecto activo, para no dibujar una carta debajo de uno que la posee.
+	# A detached key (0x78) is a promise that a command will move the object later. When the field is quiet
+	# and the model's zone no longer holds that card, the promise was never kept: the move never arrived, and
+	# while the key stays the two repairs below skip the zone for good. Drop the key so they can work.
+	for dk in _field_detached.keys():
+		var dparts: PackedStringArray = str(dk).split(":")
+		var dp: int = int(dparts[0])
+		var dz: int = int(dparts[1])
+		var dobj: Dictionary = table.field[dp][dz]
+		var dmem := DuelCardTable.memory_zone(_duel_ref, dp, dz)
+		if dobj.is_empty() or dmem.is_empty() or int(dmem["card"]) != int(dobj.get("card", -1)):
+			_field_detached.erase(dk)
+	if active.is_empty() and pending.is_empty():
+		for p in 2:
+			for z in 11:
+				var empty_act: Dictionary = table.field[p][z]
+				if not empty_act.is_empty(): continue
+				# 0xfff es el marcador de zona vacia del modelo, no una carta: memory_zone() solo descarta
+				# el indice 0 y devuelve el 4095 como si fuera una carta, que se dibuja como tinta que no
+				# coincide con ninguna textura.
+				var mem_index: int = _duel_ref.m.u16(DuelMem.zone(p, z)) & 0xfff
+				if mem_index == 0 or mem_index == 0xfff: continue
+				var mem_only := DuelCardTable.memory_zone(_duel_ref, p, z)
+				if mem_only.is_empty(): continue
+				if _field_detached.has("%d:%d" % [p, z]): continue
+				table.field[p][z] = mem_only
+				table.revision += 1
 	var bad: Array = []
 	for p in 2:
 		for z in 11:
@@ -1651,19 +2052,52 @@ func _resync_idle_field() -> void:
 			var mem_obj := DuelCardTable.memory_zone(_duel_ref, p, z)
 			var differs: bool = mem_obj.is_empty() != act.is_empty()
 			if not differs and not mem_obj.is_empty():
-				differs = int(act.get("card", -1)) != int(mem_obj["card"]) or bool(act.get("face", true)) != bool(mem_obj["face"])
+				# Comparar solo carta y boca arriba dejaba sin curar un objeto con la carta y la cara
+				# correctas pero el dueno o la posicion equivocados: el resync lo certificaba como bueno y
+				# quedaba mal para siempre. Se comparan los cuatro campos que devuelve memory_zone.
+				differs = int(act.get("card", -1)) != int(mem_obj["card"]) \
+					or bool(act.get("face", true)) != bool(mem_obj["face"]) \
+					or bool(act.get("defense", false)) != bool(mem_obj["defense"]) \
+					or (act.has("owner") and int(act["owner"]) != int(mem_obj["owner"]))
 			if differs:
 				if _field_detached.has("%d:%d" % [p, z]) and _field_mismatch_ticks < (30 if net_fast else 600):
 					continue
 				bad.append([p, z, mem_obj])
-	if bad.is_empty():
+	# Graveyard / banished pile image: the table's top and count follow the engine memory once idle. A move that
+	# reaches the pile after another move already took a card out of it (a monster Tribute Summoned and then
+	# revived at once, Gravekeeper's Chief) left the pile showing the card that is now on the field.
+	var pile_bad: Array = []
+	# Aqui el tablero esta quieto: la presentacion no tiene objeto activo ni en cola y no hay objetos en
+	# vuelo (la funcion ya salio antes si algo de eso pasaba). Una entrada de vuelo de pila que siga puesta
+	# en este punto es una fuga, no un vuelo: place() la pone y land() la borra al terminar el movimiento, y
+	# si el objeto que la puso nunca llego a terminar, las dos lectoras de pila la saltan para siempre y la
+	# pila conserva su ultima imagen mientras la memoria y la lista ya la tienen bien.
+	var pile_leaks: Array = []
+	for pp in 2:
+		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
+			if table.inflight[pp].has(pl):
+				pile_leaks.append([pp, pl])
+	for leak: Array in pile_leaks:
+		table.inflight[int(leak[0])].erase(int(leak[1]))
+		print("[diag] ctl vis pile inflight leak p", int(leak[0]), " loc", int(leak[1]), " cleared")
+	for pp in 2:
+		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
+			var mem_pile := DuelCardTable.memory_pile(_duel_ref, pp, pl)
+			var tab_pile: Dictionary = table.piles[pp][pl]
+			if int(tab_pile["count"]) != int(mem_pile["count"]) or int(tab_pile["top"]) != int(mem_pile["top"]):
+				pile_bad.append([pp, pl, mem_pile])
+	if bad.is_empty() and pile_bad.is_empty():
 		_field_mismatch_ticks = 0
+		_resync_diag("compared clean")
 		return
 	_field_mismatch_ticks += 1
 	if _field_mismatch_ticks < (4 if net_fast else 90):
+		_resync_diag("compared mismatch")
 		return
 	_field_mismatch_ticks = 0
 	var note := ""
+	for leak: Array in pile_leaks:
+		note += " pile inflight leak p%dloc%d" % [int(leak[0]), int(leak[1])]
 	for item: Array in bad:
 		var rp: int = item[0]
 		var rz: int = item[1]
@@ -1671,6 +2105,11 @@ func _resync_idle_field() -> void:
 		note += " p%dz%d %s>%s" % [rp, rz, str(int(before["card"])) if not before.is_empty() else "-", str(int((item[2] as Dictionary)["card"])) if not (item[2] as Dictionary).is_empty() else "-"]
 		table.field[rp][rz] = item[2]
 		_field_detached.erase("%d:%d" % [rp, rz])
+	for item: Array in pile_bad:
+		var fixed_pile: Dictionary = table.piles[item[0]][item[1]]
+		fixed_pile["count"] = int((item[2] as Dictionary)["count"])
+		fixed_pile["top"] = int((item[2] as Dictionary)["top"])
+		note += " pile p%d loc%d" % [item[0], item[1]]
 	table.revision += 1
 	_ctl_dbg = "ctl vis resync" + note
 	print("[diag] ", _ctl_dbg)
@@ -1734,6 +2173,15 @@ func _place_special(event: Dictionary) -> void:
 
 func _begin() -> void:
 	if pending.is_empty(): return
+	# The phase plate animates on its own clock in normal_duel (_ph_intro/_ph_fade), outside this queue.
+	# Measured online 2026-12-10 (guest, draw): the plate's own busy test releases at phfade 128 of 256, so
+	# the draw's move animation flew while the plate was still fading (phfade 160, 216). The gate holds the
+	# card until the plate has actually finished drawing.
+	var head: String = String(pending[0].get("mode", ""))
+	if head != "phase_native" and head != "portrait_native" and phase_gate_fn.is_valid() and bool(phase_gate_fn.call()):
+		_gate_held = true
+		return
+	_gate_held = false
 	active = pending.pop_front()
 	frame = 0
 	if net_skip_voice_wait and bool(active.get("wait_voice", false)):
@@ -1747,6 +2195,39 @@ func _begin() -> void:
 	if mode in ["next_turn", "banner"]:
 		_lp_number.clear()
 	var kind: String = active.get("kind", "")
+	# La invocacion especial del motor (0x71) coloca el objeto al terminar el efecto (40d840 -> 41d160): mientras
+	# dura, la zona esta oculta y no hay carta que dibujar, asi que la carta no aparece hasta el ultimo fotograma.
+	# Se coloca al empezar y se deja de ocultar la zona, igual que hacen las operaciones propias de la remake
+	# (native_base_visible). Si el motor vuelve a colocarla al final, coloca la misma carta en la misma zona.
+	# Ficha diferida (defer_object): el motor la coloca en su paso siguiente, asi que la zona esta oculta y la mesa
+	# vacia mientras dura el efecto. Se coloca al empezar, igual que la invocacion especial del motor.
+	if mode in ["summon", "special"] and kind == "token" and active.get("defer_object", false) and _duel_ref != null:
+		var tz := clampi(int(active.get("zone", 0)), 0, 10)
+		var tp := int(active.get("p", 0))
+		var tobj := DuelCardTable.memory_zone(_duel_ref, tp, tz)
+		if tobj.is_empty():
+			tobj = {"card": int(active.get("card", 0)), "face": int(active.get("face", 1)) != 0, "defense": int(active.get("pos", 0)) != 0, "owner": tp}
+		table.place(tp, tz, 0, tobj)
+		active["hide"] = []
+	# "special_by_id" (special_summon_by_id): the card is already written into the zone in memory and there is no
+	# pile entry to take it from, so the object is placed at the start of the effect from memory - the same shape
+	# as the deferred token above. Without it the zone draws nothing until the table sync queued behind the
+	# animation, which is the 7-frame hole measured at frames 0-6.
+	# present() overwrites "kind" with its mode argument, so the discriminator is a data flag, not a kind.
+	if mode == "special" and bool(active.get("special_by_id", false)) and _duel_ref != null and not active.get("object_placed", false):
+		var bz := clampi(int(active.get("zone", 0)), 0, 10)
+		var bp := int(active.get("p", 0))
+		var bobj := DuelCardTable.memory_zone(_duel_ref, bp, bz)
+		if bobj.is_empty():
+			var bflags := int(active.get("flags", 0))
+			bobj = {"card": int(active.get("card", 0)), "face": (bflags & 2) != 0, "defense": (bflags & 1) != 0, "owner": bp}
+		table.place(bp, bz, 0, bobj)
+		active["object_placed"] = true
+		active["hide"] = []
+	if mode == "special" and kind == "special_summon" and _duel_ref != null and not active.get("object_placed", false):
+		_place_special(active)
+		active["object_placed"] = true
+		active["hide"] = []
 	# Y40d6c0 / Ka40d8f0 avanzan el retrato en su tick de creación.
 	# Y443640 lo hace también tras el paso 2 del volteo 4040f0.
 	if kind == "hand_set" or (game == "yugi" and mode == "phase_native") \
@@ -1913,6 +2394,15 @@ func _card(id: int, pos: Vector2, face: bool, size: Vector2 = SIZE, angle: float
 	add_child(sprite)
 	return sprite
 
+## cos_fx sampled between two table entries, for the sub-tick draw above. At a whole angle it
+## returns exactly cos_fx(angle), so a whole tick draws what the integer formula draws.
+static func _cos_fx_sub(angle: float) -> int:
+	var i := floori(angle)
+	var f := angle - float(i)
+	if f <= 0.0: return DuelVisualMath.cos_fx(i)
+	return int(round(lerpf(float(DuelVisualMath.cos_fx(i)), float(DuelVisualMath.cos_fx(i + 1)), f)))
+
+
 static func _rotation_between(source: float, target: float, counter: int) -> float:
 	var src := roundi(source * 512 / TAU) & 511
 	var dst := roundi(target * 512 / TAU) & 511
@@ -1922,6 +2412,7 @@ static func _rotation_between(source: float, target: float, counter: int) -> flo
 
 func _render_frame() -> void:
 	_render()
+	_render_pick_mark()
 	_draw_pointer = pointer
 	if not NativeClock.interpolate: return
 	_draw_game_tick = Game.native_tick
@@ -2162,7 +2653,11 @@ func _render() -> void:
 				if node is CanvasItem: (node as CanvasItem).z_index = PORTRAIT_Z
 		return
 	var mode: String = active["mode"]
-	var t = clampf(float(frame) / active["frames"], 0, 1)
+	_draw_frac = 0.0
+	if NativeClock.interpolate and mode in ANIM_SLOW_MODES:
+		_draw_frac = clampf(_clock, 0.0, 0.999)
+	var sub: float = float(frame) + _draw_frac
+	var t = clampf(sub / active["frames"], 0, 1)
 	var center: Vector2 = active.get("center", Vector2.ZERO)
 	match mode:
 		"zone_marker_joey":
@@ -2181,10 +2676,10 @@ func _render() -> void:
 				var transfer := 0 if counter < 128 else (counter - 128) * 4
 				_card(active.get("card", 0), DuelVisualMath.interpolate(from, to, transfer), true, Vector2(200, 290) * scale_fx / 65536.0, PI if (active.get("a", 0) & 1) else 0)
 				return
-			var weight := DuelVisualMath.cos_fx(mini(frame * 32, 256) / 2 - 128)
+			var weight := _cos_fx_sub(minf(sub * 32.0, 256.0) / 2.0 - 128.0)
 			var angle_from: float = active.get("from_angle", PI if active.get("p", 0) == 1 else 0)
 			var angle_to: float = active.get("to_angle", angle_from)
-			var counter := mini(frame * 32, 256)
+			var counter := roundi(minf(sub * 32.0, 256.0))
 			var face: bool = not active.get("hidden", false)
 			var squeeze := 1.0
 			if active.has("face_from"):
@@ -2221,10 +2716,10 @@ func _render() -> void:
 			var angle := PI / 2 if (flags & 1) else 0.0
 			if active.get("p", 0) == 1: angle += PI
 			if mode == "change_position":
-				_card(active["card"], center, (flags & 2) != 0 or active.get("b", 0) != 0, SIZE, _rotation_between(angle, angle + (PI / 2 if (flags & 1) == 0 else -PI / 2), frame * 32))
+				_card(active["card"], center, (flags & 2) != 0 or active.get("b", 0) != 0, SIZE, _rotation_between(angle, angle + (PI / 2 if (flags & 1) == 0 else -PI / 2), roundi(sub * 32.0)))
 			else:
 				var sprite = _card(active["card"], center, ((flags & 2) != 0) if t < 0.5 else ((flags & 2) == 0), SIZE, angle)
-				if sprite: sprite.scale.x *= absf(DuelVisualMath.cos_fx(mini(frame * 32, 256))) / 65536.0
+				if sprite: sprite.scale.x *= absf(_cos_fx_sub(minf(sub * 32.0, 256.0))) / 65536.0
 		"card_blink":
 			_draw_card_blink(active, 0x100 - frame * 16)
 		"chain_disable":

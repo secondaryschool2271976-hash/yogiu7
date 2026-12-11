@@ -1,0 +1,219 @@
+{
+ "scenarios": [
+  {
+   "name": "3687 DHR-C1 two-card Deck search: a real Polymerization (1003) Fusion Summon of Dreadnought Master opens the optional \"add 2 cards from your Deck to your hand, that are Destiny HERO monsters and/or mention a Destiny HERO monster by name\", and both legal cards leave the Deck for the hand while a card that matches neither arm stays",
+   "note": "Declared limit: this pool has no card that is not a Destiny HERO and whose text names one (every 'Destiny HERO - ' line in docs/rig-notes/card-text-dump.tsv belongs to a Destiny HERO card itself), so the second arm of the and/or is implemented but NOT exercised here. The two picks are the player's through the list window; the asserts are order-independent because the Deck holds exactly the two legal cards.",
+   "hand": [
+    [
+     1003,
+     3622,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3613,
+     3643,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0,
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.hand.has:3613": true,
+    "p0.hand.has:3643": true,
+    "p0.deck.has:3613": false,
+    "p0.deck.has:3643": false,
+    "p0.deck.has:2555": true
+   }
+  },
+  {
+   "name": "3687 DHR-C2 up to two: the same Fusion Summon with only ONE legal card in the Deck adds that one card and stops, because \"You can add 2\" is up to 2 and the second window must not open",
+   "hand": [
+    [
+     1003,
+     3622,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3613,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.hand.has:3613": true,
+    "p0.deck.has:3613": false,
+    "p0.deck.has:2555": true
+   }
+  },
+  {
+   "name": "3687 DHR-C3 the effect is optional: the same Fusion Summon with the prompt answered NO adds nothing and leaves both legal cards in the Deck, which is the control that separates the card asking from the card doing",
+   "hand": [
+    [
+     1003,
+     3622,
+     3683
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3687
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3613,
+     3643,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 3687,
+    "p0.hand.has:3613": false,
+    "p0.hand.has:3643": false,
+    "p0.deck.has:3613": true,
+    "p0.deck.has:3643": true,
+    "p0.deck.has:2555": true
+   }
+  }
+ ]
+}

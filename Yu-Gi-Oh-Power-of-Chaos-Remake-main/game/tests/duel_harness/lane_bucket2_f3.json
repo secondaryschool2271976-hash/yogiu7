@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "3025 Cyber Raider DIAGNOSTIC: print equip_links with the fixture's link in place",
+   "note": "Print-only probe, no verdict. diag_equip is an st_native step op, not a p16_steps one (the first version of this probe used it inside p16_steps and the harness answered UNKNOWN STEP OP). The fixture stages an Equip Spell (2729) in P1 zone 5 linked to P1's monster in zone 0 through the preequip key, which calls CustomDuelOps.link_equip - the same writer the 3025 handler reads. The question: is state(duel) equip_links empty at act time (the fixture writes a structure the handler does not read) or populated (the handler's own predicate is at fault).",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3025,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 1,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "dbg_eng": true,
+   "record_only": true,
+   "record_reason": "diagnostic print of equip_links at act time with the fixture link in place; declares no expect, so it asserts nothing and is not evidence for the card",
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "phase": 2,
+    "steps": [
+     {
+      "op": "diag_equip",
+      "frames": 3
+     }
+    ]
+   }
+  }
+ ]
+}

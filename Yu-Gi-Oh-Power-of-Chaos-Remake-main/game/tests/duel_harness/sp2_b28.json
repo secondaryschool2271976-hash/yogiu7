@@ -1,0 +1,130 @@
+{
+ "scenarios": [
+  {
+   "name": "1540 Cyclon Laser set on my side, then activated onto Gradius 1339: its ATK goes 1200 -> 1500",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1540,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1540,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "dlg_ans": 1,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1500
+   }
+  },
+  {
+   "name": "1540 CONTROL: the same board with the equip never activated - Gradius 1339 stays 1200 (declares no claim: the act moves no value, so there is no delta to assert)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "1448 Scroll of Bewitchment: record of the designate feed on a native activation (declares no claim: the observable is the target's ATTRIBUTE and no reader exposes it)",
+   "hand": [
+    [
+     1448
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1448
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "frames": 300
+     }
+    ]
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

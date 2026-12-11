@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 1046 on the real activation route + one direct engine standby call: ATK stays 1400",
+   "note": "Printed text: The ATK of a non Machine-Type monster equipped with this card is decreased by 300 points at each of its Standby Phases. Route: real set -> next turn -> activate on zone 5, then the engine's Standby handler (standby_probe, f577670) once.",
+   "hand": [
+    [
+     1046
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1046,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1046
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     },
+     {
+      "op": "standby_probe",
+      "p": 0
+     }
+    ]
+   },
+   "record_only": true,
+   "record_reason": "probe: on the set/next-turn/activate route the harness's direct standby_probe call (f577670 once) leaves ATK at 1400; the drain only appears once the equip is linked before a standby pass. Recorded so the doc can state which route carries the -300"
+  },
+  {
+   "name": "S1 EQ 1046 Germ Infection preequipped in the fixture: the custom Standby pass applies the drain -> 1100",
+   "note": "Printed text: the ATK of a non Machine-Type monster equipped with this card is decreased by 300 at each of its Standby Phases. The fixture links the equip through CustomDuelOps.link_equip, which calls the engine's own f54e730, and the setup standby pass applies the -300: 1400 -> 1100. allow_static_expect because the drain lands before the act, so the act itself changes nothing.",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1046,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.atk.0": 1100,
+    "p0.field.5": 1046
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

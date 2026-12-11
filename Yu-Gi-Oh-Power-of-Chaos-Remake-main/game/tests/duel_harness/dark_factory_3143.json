@@ -1,0 +1,70 @@
+{
+ "scenarios": [
+  {
+   "name": "core dark factory 3143: two copies of one Normal Monster are two picks - both leave the GY and only the resolved spell is left there",
+   "note": "The spell itself goes to the GY after it resolves, so grave.count is 1 and not 0. grave.has:2557 false is the discriminating check: with one copy left behind the GY would hold 2557 plus 3143 and count 2. No hand.count key - the harness pads the hand to 6 and warns against it.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2557
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:2557": false,
+    "p0.grave.count": 1,
+    "p0.grave.has:3143": true,
+    "p0.hand.has:2557": true
+   }
+  },
+  {
+   "name": "CONTROL dark factory 3143: a copy left behind in the GY must not hold (the pre-fix signature)",
+   "note": "expect_fail on purpose: if the handler ever takes only one copy, this expectation becomes true and the control reports broken.",
+   "hand": [
+    [
+     3143
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2557
+    ],
+    []
+   ],
+   "choice_steps": 12,
+   "list_picks": [
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3143,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:2557": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

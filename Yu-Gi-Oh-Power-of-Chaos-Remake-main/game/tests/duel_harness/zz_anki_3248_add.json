@@ -1,0 +1,187 @@
+{
+ "scenarios": [
+  {
+   "name": "3248 Masked HERO Anki CLAIM clause 2: it destroys Avian by battle and the 'Change' Quick-Play Spell (3697 Mask Change) moves from the Deck to the hand, while the two cards above it in the Deck do not move on their own.",
+   "note": "Printed text (verbatim in assets/cards/extra_cards.json internal_id 3248): 'When this card destroys an opponent's monster by battle and sends it to the GY: You can add 1 \"Change\" Quick-Play Spell Card from your Deck to your hand. You can only use this effect of \"Masked HERO Anki\" once per turn.' Deck top is [2559, 1003, 3697, 2559]: the two cards above Mask Change are there because a turn start may draw, and a draw that reached 3697 would put it in the hand without the effect. The second next_turn step carries the PRE-STATE assert (3697 in the Deck, not in the hand), so the hand gaining it afterwards is the effect and not the opening hand or a draw. The optional prompt is answered by the act's answers [1] (yes). The predicate behind the search is _is_change_quickplay_idx: the printed English name for 'Change' AND CardDB.card_subcategory == 'quickplay', so Change of Heart (Normal Spell) and 3173 Change of Hero - Reflector Ray (a Trap) are not offered - the no-Change control below is the other half of that. The p_attack step answers the engine's \"Attack directly?\" window (msg 0xdf) with dlg_ans 0 = NO: this card can attack directly, so that window opens and the first cut of this cell answered YES, which took the direct route and never destroyed Avian (measured: p1.lp 6600, p1field0 2555, nothing added). The p_attack step declares dlg_ans as a SEQUENCE [0, 1], and that pair is what this attack needs: the engine's \"Attack directly?\" window (msg 0xdf, opened because this card may attack directly) gets NO so the battle is fought against Avian, and the card's own ask at battle end (on_battle_end -> ask_optional -> a custom_yes dialog, opened INSIDE the battle) gets YES. One dlg_ans cannot say both, measured: 1 took the direct route and never destroyed Avian (p1.lp 6600, Avian standing, nothing added), and 0 answered the card's own ask with no and nothing was added. The yes here is the cell's own declared answer, not the engine's.",
+   "field": [
+    [
+     {
+      "card": 3248,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2559,
+     1003,
+     3697,
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "expect": {
+       "p0.hand.has:3697": false,
+       "p0.deck.has:3697": true
+      }
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 320,
+      "dlg_ans": [
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3697": true,
+    "p0.deck.has:3697": false,
+    "p1.field.0": 0,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3248 Masked HERO Anki CONTROL clause 2 filter: a card whose NAME says Change but which is not a Quick-Play Spell (3173 Change of Hero - Reflector Ray, a Trap) is not offered, so it stays in the Deck while the battle still destroys Avian.",
+   "note": "Only the Deck changed from the claim cell: [2559, 1003, 3173, 2559]. 3173 carries \"Change\" in its printed name and is a TRAP, so a search built on the name alone would take it; the subtype half of _is_change_quickplay_idx (CardDB.card_subcategory == 'quickplay') is what refuses it. 3173 is declared in this fixture's deck, so p0.hand.has:3173 == false is a claim the engine could have made false - the first cut of this cell asserted a card the fixture never declared and the pre-flight refused it as a can-only-fail expect (PF20). The battle itself is unchanged (Avian destroyed, p1.grave gains 2555), so a red here is the filter and not a battle that never happened. No answers are declared: with no eligible card the arm raises no prompt, and declaring an answer nothing uses is a PUMP GAP, not a measurement.",
+   "field": [
+    [
+     {
+      "card": 3248,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2559,
+     1003,
+     3173,
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 320,
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3173": false,
+    "p0.deck.has:3173": true,
+    "p1.field.0": 0,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3248 Masked HERO Anki CONTROL clause 2 once-per-turn: with Mask Change in the Deck but the once-per-turn use already spent (hopt_seed), the same battle adds nothing and 3697 stays in the Deck.",
+   "note": "Only difference from the claim cell is hopt_seed [[0,3248]]: same Deck, same battle, same destroyed monster. If 3697 still reaches the hand here, the limit is not being consulted and the claim cell says nothing about 'once per turn'. The Deck still holds 3697 afterwards, which is what separates a refused effect from a search that ran and found nothing.",
+   "field": [
+    [
+     {
+      "card": 3248,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2559,
+     1003,
+     3697,
+     2559
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     3248
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 320,
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3697": false,
+    "p0.deck.has:3697": true,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

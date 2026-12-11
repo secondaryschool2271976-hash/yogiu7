@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "c16_2902_noatk_defect_union_must_stay_equipped",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2902,
+      "zone": 9,
+      "c": 1
+     },
+     {
+      "card": 2690,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0,
+     "attacked": false
+    }
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2902,
+    "loc": "st",
+    "z": 9
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.atk.0": 2700,
+    "p0.atk.1": 0
+   },
+   "allow_st_zone_monster": true
+  }
+ ]
+}

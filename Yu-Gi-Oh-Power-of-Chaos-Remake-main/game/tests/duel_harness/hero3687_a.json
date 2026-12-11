@@ -1,0 +1,20 @@
+{
+ "scenarios": [
+  {"name": "3687 DHR-A fusion route: Polymerization (1003) fuses 3622 Malicious (Lv6 Destiny HERO) + 3683 Plasma (Lv8 Destiny HERO) into 3687 Dreadnought Master from the Extra Deck (route: EXTRA_FUSION_RECIPES 3687 + SPEC_DESTINY_HERO_LV5)",
+   "hand": [[1003, 3622, 3683], []],
+   "fusion": [[3687], []],
+   "field": [[], []],
+   "act": {"kind": "st_native", "card": 1003, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [{"op": "hand_activate", "card": 1003, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 300,
+      "picks": [{"f": 40, "loc": 11, "i": 0}, {"f": 60, "loc": 11, "i": 1}]}]},
+   "expect": {"p0.field.0": 3687, "p0.grave.has:3622": true, "p0.grave.has:3683": true, "p0.hand.has:1003": false}},
+  {"name": "3687 DHR-B level floor: the same Polymerization with two Level 4 Destiny HEROes (3613 Drilldark + 3643 Dunker) must be refused - the recipe is Level 5 or higher",
+   "note": "This is the arm that stops the spec being written as the plain SPEC_DESTINY_HERO. If someone widens it to any Destiny HERO, this cell goes green-with-a-field and fails.",
+   "hand": [[1003, 3613, 3643], []],
+   "fusion": [[3687], []],
+   "field": [[], []],
+   "act": {"kind": "activate", "card": 1003, "loc": "hand", "p": 0},
+   "expect_can": false,
+   "expect": {"p0.hand.has:1003": true, "p0.grave.has:3613": false}}
+ ]
+}

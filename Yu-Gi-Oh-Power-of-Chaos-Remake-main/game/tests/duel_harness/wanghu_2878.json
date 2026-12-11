@@ -1,0 +1,362 @@
+{
+ "_note": "King Tiger Wanghu 2878. Printed: 'If a monster(s) with 1400 or less ATK is Normal or Special Summoned while you control this card: Destroy those monsters with 1400 or less ATK. This card must be face-up on the field to activate and to resolve this effect.' HANDLER-LEVEL: the summon op calls on_summon_or_flip directly, not a real Normal Summon through the menu. Not measured: Wanghu face-down, ATK boosted/lowered after Summon, real summon path, Joey, Kaiba, online, several monsters summoned at once. Trailer note: the expect_fail controls run and print their expected red, but the trailer shows controls=0; it does not count scenario-level expect_fail.",
+ "scenarios": [
+  {
+   "name": "2878 Normal Summon of an <=1400 ATK monster (2714, 1100) while Wanghu is up: destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2878,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2714,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2714,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 1,
+      "card": 2714,
+      "how": "normal",
+      "expect": {
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2878 Special Summon of an <=1400 ATK monster: destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2878,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2714,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2714,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 1,
+      "card": 2714,
+      "how": "special",
+      "expect": {
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2878 Tribute Summon of an <=1400 ATK monster: destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2878,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2714,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2714,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 1,
+      "card": 2714,
+      "how": "tribute",
+      "expect": {
+       "p0.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2878 the OPPONENT's <=1400 ATK monster Summoned: destroyed too (text covers both sides)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2878,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2714,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2714,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 1,
+      "z": 1,
+      "card": 2714,
+      "how": "normal",
+      "expect": {
+       "p1.field.1": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2878 1500 ATK monster (2776) Summoned: survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2878,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2776,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2776,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 1,
+      "card": 2776,
+      "how": "normal",
+      "expect": {
+       "p0.field.1": 2776
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2878 Flip Summon of an <=1400 monster: survives (Flip Summon is not in the printed text; measured, not a defect)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2878,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2714,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2714,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 1,
+      "card": 2714,
+      "how": "flip_summon",
+      "expect": {
+       "p0.field.1": 2714
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2878 flipped face-up by an effect/attack, <=1400: survives (not a Summon)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2878,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2714,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2714,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 1,
+      "card": 2714,
+      "how": "flipped",
+      "expect": {
+       "p0.field.1": 2714
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2878 no Wanghu on the field: the <=1400 monster survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2714,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2714,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 1,
+      "card": 2714,
+      "how": "normal",
+      "expect": {
+       "p0.field.1": 2714
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2878 CONTROL (expect_fail): Wanghu up, normal <=1400, expecting it survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2878,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2714,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2714,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 1,
+      "card": 2714,
+      "how": "normal",
+      "expect": {
+       "p0.field.1": 2714
+      }
+     }
+    ]
+   },
+   "expect_fail": true
+  }
+ ]
+}

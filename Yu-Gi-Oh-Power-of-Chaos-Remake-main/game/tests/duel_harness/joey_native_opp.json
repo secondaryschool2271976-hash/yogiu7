@@ -1,0 +1,89 @@
+{
+ "_note": "Joey offline. Native Dark Hole 335 cause vs 2660 (indest_opp_effect). A: opponent cause (cause_p 1) -> 2660 survives. B: own cause (default) -> destroyed (path not broken). C expect_fail: opponent cause expecting destroyed. Needs harness cut 12 (45a87795).",
+ "scenarios": [
+  {
+   "name": "JOEY A opponent-cause 335 vs 2660: survives",
+   "hand": [
+    [
+     2660
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2660,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335,
+    "cause_p": 1
+   },
+   "expect": {
+    "p0.field.0": 2660
+   }
+  },
+  {
+   "name": "JOEY B own-cause 335 vs 2660: destroyed (mutation control)",
+   "hand": [
+    [
+     2660
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2660,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "JOEY C CONTROL (expect_fail): opponent cause expecting 2660 destroyed",
+   "hand": [
+    [
+     2660
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2660,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335,
+    "cause_p": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

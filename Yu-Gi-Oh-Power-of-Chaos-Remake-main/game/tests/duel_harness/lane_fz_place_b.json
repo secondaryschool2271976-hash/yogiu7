@@ -1,0 +1,256 @@
+{
+ "scenarios": [
+  {
+   "name": "PLACE 2760 Array of Revealing Light played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2760
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2760,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2760,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 2846 Necrovalley played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2846
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2846,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 2846,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 3078 Pandemonium played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3078
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3078,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 3078,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 3254 Ojama Country played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3254
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3254,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 3254,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 3292 Neo Space played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3292
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3292,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 3292,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 3610 Dark Sanctuary played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3610
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3610,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 3610,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  },
+  {
+   "name": "PLACE 3915 The Seal of Orichalcos played from HAND lands face-up in the Field Zone 10",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3915
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3915,
+      "frames": 200,
+      "expect": {
+       "p0.field.10": 3915,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Placement audit: the card is played from the hand through the engine handler (f53a400 action 3, loc 11) and must end face-up in zone 10, the only zone has_faceup_id and the zone-10 readers look at."
+  }
+ ]
+}

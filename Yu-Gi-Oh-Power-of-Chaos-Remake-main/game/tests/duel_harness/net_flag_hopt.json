@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "op 23 (by-name flag) and op 24 (HOPT marker) in ONE duel: peer holds gradius_link/knight_bonus AND the spent markers; 2 packets each op",
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_flag_hopt",
+    "p": 1
+   },
+   "expect": {
+    "p0.flag.0.gradius_link": 3,
+    "p0.flag.0.knight_bonus": 700,
+    "p0.canhopt.2534": false,
+    "p0.canhopt.2588.2": false,
+    "p0.netop23": 2,
+    "p0.netop24": 2
+   }
+  },
+  {
+   "name": "CONTROL: expecting gradius_link 99 (must fail)",
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_flag_hopt",
+    "p": 1
+   },
+   "expect": {
+    "p0.flag.0.gradius_link": 99
+   },
+   "expect_fail": true
+  }
+ ]
+}

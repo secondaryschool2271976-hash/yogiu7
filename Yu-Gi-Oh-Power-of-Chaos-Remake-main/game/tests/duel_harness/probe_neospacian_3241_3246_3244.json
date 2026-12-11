@@ -1,0 +1,349 @@
+{
+ "_note": "Neo-Spacian seven, batch 2 (3241 Aqua Dolphin + 3246 Marine Dolphin share one clause; 3244 Grand Mole bounces both monsters in the Damage Step). Boards are pinned: both hands are declared as five ids each, because the deal draws five and the pick over the opponent's hand takes the highest-ATK monster, so an unpinned hand would make the ATK comparison non-deterministic. Addresses are decimal: p0 monster zone 1 is 0xa119f0 = 10557936.",
+ "scenarios": [
+  {
+   "name": "3241 MUTANT TWIN: p0 monster zone 1 (Neos, 0xa119f0) cleared in memory, so the Dolphin's own 600 is the highest ATK I control and the 1000-ATK Avian is NOT covered -> I take 500 and Avian stays in hand",
+   "note": "Twin for the 3241 claim, same board and same answers, one memory write. With Neos gone my highest ATK is the Dolphin's own 600, which does not cover the 1000-ATK Avian, so the printed otherwise-branch pays ME 500 and leaves Avian in hand. The cell asserts the claim's numbers and must fail. ONE answer, not two: measured on the first run of this file, the discard pick over my own hand is made without consuming a declared answer (the pump answers it), so a second entry was left unused and the cell failed as a PUMP GAP with every one of its own assertions green.",
+   "hand": [
+    [
+     1027,
+     2521,
+     2521,
+     2522,
+     2522
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3241,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557936,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "card": 3241,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000,
+    "p1.grave.has:2555": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3241 CLAIM: discard 1, look at the opponent's hand, Avian (1000 ATK) is covered by Neos (2500) -> Avian destroyed and 500 to the opponent",
+   "note": "Delta cell: both LPs move in one direction only, so no static declaration is needed. The two answers are the discard pick and the pick from the opponent's hand. ONE answer, not two: measured on the first run of this file, the discard pick over my own hand is made without consuming a declared answer (the pump answers it), so a second entry was left unused and the cell failed as a PUMP GAP with every one of its own assertions green.",
+   "hand": [
+    [
+     1027,
+     2521,
+     2521,
+     2522,
+     2522
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3241,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 3241,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000,
+    "p1.grave.has:2555": true,
+    "p1.hand.count": 4,
+    "p0.grave.count": 1
+   }
+  },
+  {
+   "name": "3246 CLAIM: Marine Dolphin prints the same clause and runs the same path -> Avian destroyed and 500 to the opponent",
+   "note": "Same board, the other card. 3246's own ATK is 900 rather than 600, which does not change the branch here because Neos is still the highest. ONE answer, not two: measured on the first run of this file, the discard pick over my own hand is made without consuming a declared answer (the pump answers it), so a second entry was left unused and the cell failed as a PUMP GAP with every one of its own assertions green.",
+   "hand": [
+    [
+     1027,
+     2521,
+     2521,
+     2522,
+     2522
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3246,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 3246,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3241 REFUSAL: opponent's hand emptied (clear_hand 1), there is no monster to look at and the effect must not be offered",
+   "note": "The gate made visible. An empty opposing hand is the extreme case of 'no monster to choose'; the predicate itself is choose_pile_card over monsters, so a hand of spells only refuses through the same line.",
+   "hand": [
+    [
+     1027,
+     2521,
+     2521,
+     2522,
+     2522
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3241,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "clear_hand": 1,
+   "act": {
+    "p": 0,
+    "card": 3241,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3244 CLAIM: Grand Mole battles Avian, the player accepts -> both monsters return to their owners' hands and no damage is dealt",
+   "note": "damage_calc runs the same hook the engine runs at that point, with both monsters already placed. The bounce is asserted as two hand memberships plus two emptied zones, and both LPs are asserted unchanged so a bounce that also dealt battle damage would fail. The hand assertion is a COUNT, not a membership: Avian is already in the opponent's declared hand, so 'p1.hand.has:2555' was true before the act and proved nothing. 5 declared cards plus the bounced Avian is 6.",
+   "hand": [
+    [
+     1027,
+     2521,
+     2521,
+     2522,
+     2522
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3244,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p0.hand.has:3244": true,
+    "p1.hand.count": 6,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "3244 MUTANT TWIN: the same battle with the offer DECLINED (answers [0]) -> nothing is returned, so the claim's two emptied zones cannot happen",
+   "note": "Twin for the 3244 claim, same board, one difference: the player says no. It asserts the CLAIM's own outcome (both zones empty, both cards in hand) and must fail, which is what makes the claim's green the answer's doing rather than the hook bouncing on its own. The first version of this cell asserted the declined board instead (both monsters still in their zones, hand counts unchanged) and the harness called it UNMEASURED: every key already held its value before the act, so it asserted the board it set up. A control that can only pass is not a control.",
+   "hand": [
+    [
+     1027,
+     2521,
+     2521,
+     2522,
+     2522
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3244,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "answers": [
+    0
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p0.hand.has:3244": true,
+    "p1.hand.count": 6
+   },
+   "expect_fail": true
+  }
+ ]
+}

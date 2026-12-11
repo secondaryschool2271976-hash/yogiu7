@@ -1,0 +1,69 @@
+{
+ "_note": "2877 with Second Coin Toss on the board.",
+ "scenarios": [
+  {
+   "name": "2877 + Second Coin Toss 2726 face-up: the call window still comes first, the re-roll offer comes after it, and the consequence still resolves",
+   "lang": "e",
+   "needs_prompt": true,
+   "rng_seed": 5,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2877,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2726,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 320,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "declare_picks": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:2877": true,
+    "p1.field.0": 0,
+    "p1.grave.has:81": true
+   },
+   "note": "Same board and seed as coin_call_2877_kryuel.json cell 1 with Second Coin Toss face-up in p0's zone 5. The log shows the order of the two windows: 'Toss a coin and call it' (answered with the declared row 1 = Tails) and then 'Second Coin Toss: re-roll the coin?' (answered yes by the step's dlg_ans). LIMIT: this route prints no coin value, so what is measured is that the call window still comes first and the destroy still runs after the re-roll; which face the re-roll produced is NOT measured here."
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2520,
+     47,
+     47,
+     47,
+     47
+    ],
+    [
+     47,
+     47,
+     47,
+     47,
+     47
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 260,
+    "dlg_ans": 0,
+    "list_ans": 0,
+    "expect_dialogs": 0
+   },
+   "expect": {
+    "p0.lp": 7000
+   },
+   "name": "qp draw cell1 - custom QP 2520 in the turn player's hand at his own draw"
+  },
+  {
+   "hand": [
+    [
+     1074,
+     1079,
+     1451,
+     1179,
+     1232,
+     1076,
+     1203,
+     1075
+    ],
+    [
+     47,
+     47,
+     47,
+     47,
+     47
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 260,
+    "dlg_ans": 0,
+    "list_ans": 0,
+    "expect_dialogs": 0
+   },
+   "expect": {
+    "p0.lp": 7000
+   },
+   "name": "qp draw cell1b - native speed-2 spells in the turn player's hand at his own draw"
+  }
+ ]
+}

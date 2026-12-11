@@ -1,0 +1,4 @@
+{"scenarios": [
+{"name": "JRB4a defect probe: 2802 set, opp empty, discard fodder in hand -> expect can false", "hand": [[2802, 81, 47], []], "jst": [{"p": 0, "card": 2802, "zone": 5}], "act": {"p": 0, "card": 2802, "loc": "st", "kind": "activate", "z": 5}, "expect_can": false, "skip_resolve": true, "expect": {"p1.field.5": 2802, "p1.hand.count": 2}},
+{"name": "JRB4b positive control: 2802 set, opp monster present -> can true, resolve destroys", "hand": [[2802, 81, 47], []], "jst": [{"p": 0, "card": 2802, "zone": 5}], "jfield": [{"p": 1, "card": 47, "zone": 0}], "act": {"p": 0, "card": 2802, "loc": "st", "kind": "activate", "z": 5, "auto_answer": 1}, "expect_can": true, "expect": {"p0.field.0": 0, "p1.hand.count": 1}}
+]}

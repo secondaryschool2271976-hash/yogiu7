@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Yu-Gi-Oh!"
-config/version="0.1.0-Abdo.50"
+config/version="1.4.9-ʂĦαdow-android"
 config/icon="res://assets/icons/launcher.png"
 config/windows_native_icon="res://assets/icons/launcher.ico"
 config/github_repository=""
@@ -28,7 +28,7 @@ boot_splash/bg_color=Color(0.025, 0.03, 0.085, 1)
 [autoload]
 
 Paths="*res://autoload/paths.gd"
-Updates="*res://autoload/updates.gd"
+UpdateFeed="*res://autoload/update_feed.gd"
 Assets="*res://autoload/assets.gd"
 Audio="*res://autoload/audio.gd"
 CardDB="*res://autoload/card_db.gd"

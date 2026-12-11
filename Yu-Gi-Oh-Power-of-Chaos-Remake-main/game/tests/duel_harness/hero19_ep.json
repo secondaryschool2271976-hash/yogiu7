@@ -1,0 +1,214 @@
+{
+ "scenarios": [
+  {
+   "name": "3210 Glow Neos END PHASE RETURN: face-up on my field, the End Phase shuffles it back into the Extra Deck (CONTACT_FUSION_EP_RETURN clause, route: st_native end_phase hook, not the summon route)",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.fusion.has:3210": true
+   }
+  },
+  {
+   "name": "3222 Aqua Neos END PHASE RETURN: face-up on my field, the End Phase shuffles it back into the Extra Deck (CONTACT_FUSION_EP_RETURN clause, route: st_native end_phase hook, not the summon route)",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.fusion.has:3222": true
+   }
+  },
+  {
+   "name": "3223 Dark Neos END PHASE RETURN: face-up on my field, the End Phase shuffles it back into the Extra Deck (CONTACT_FUSION_EP_RETURN clause, route: st_native end_phase hook, not the summon route)",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.fusion.has:3223": true
+   }
+  },
+  {
+   "name": "3224 Grand Neos END PHASE RETURN: face-up on my field, the End Phase shuffles it back into the Extra Deck (CONTACT_FUSION_EP_RETURN clause, route: st_native end_phase hook, not the summon route)",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3224,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.fusion.has:3224": true
+   }
+  },
+  {
+   "name": "3225 Chaos Neos END PHASE RETURN: face-up on my field, the End Phase shuffles it back into the Extra Deck (CONTACT_FUSION_EP_RETURN clause, route: st_native end_phase hook, not the summon route)",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3225,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.fusion.has:3225": true
+   }
+  },
+  {
+   "name": "3228 Marine Neos ALREADY-WORKING: its printed text has NO End Phase return line, so the same End Phase must leave it on the field - the absence is deliberate, not an omission",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3228,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3228,
+    "p0.fusion.has:3228": false
+   }
+  }
+ ]
+}

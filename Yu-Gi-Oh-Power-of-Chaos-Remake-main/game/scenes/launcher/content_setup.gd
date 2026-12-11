@@ -17,6 +17,7 @@ var _convert := Button.new()
 var _apk := Button.new() # Crea el paquete privado de recursos (.pck) para Android.
 var _download_apk := Button.new() # El APK público lo compila GitHub Actions.
 var _building_apk := false
+var _apk_waiting := false
 var _apk_directory := ""
 var _back := Button.new()
 var _thread := Thread.new()
@@ -42,17 +43,30 @@ var _update_media_buttons := HBoxContainer.new()
 var _import_pck := Button.new()
 var _pck_dialog := FileDialog.new()
 var _importing_pck := false
+var _data_download := Button.new() # El archivo de datos (YU_GI_OH_DATA.pck) que publica el canal.
+var _telegram := Button.new()      # Canal de Telegram.
+var _how_to_run := Button.new()    # Grupo "como ejecutar": sin URL todavia, oculto mientras este vacia.
+var _first_run_dock := HBoxContainer.new()
 const PACK := preload("res://core/android_content_pack.gd")
+
+## First-run links. The data file is served from the MediaFire page the repo README points at (the pack the
+## harness and the players use: YU_GI_OH_DATA.pck, 307,552,788 bytes, md5 25c970ccefa30bb49e661e3e05916ecd).
+## The page is the stable address; the download*.mediafire.com link behind it is signed and expires.
+const DATA_PACK_URL := "https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file"
+const TELEGRAM_URL := "https://t.me/games2creator"
+## "How to run" group link: NOT supplied by the owner. Empty on purpose: the button is hidden while it is
+## empty, so no dead link ships. Fill this in when the address is confirmed.
+const HOW_TO_RUN_URL := ""
 
 
 const COPY := {
-	"a": ["أضف مواردك", "أضف لعبة وابدأ اللعب", "غير محدد", "استيراد موارد إضافية", "إنشاء", "حرّك المؤشر على لعبة للبدء.", "رجوع", "التراخيص", "جارٍ تجهيز ألعابك… يُرجى الانتظار.", "تعذر الاستيراد. تحقق من الملفات وحاول مجدداً.", "تم التحديد", "حزم أصوات إضافية"],
-	"s": ["SUBE TUS RECURSOS", "Añade un juego y empieza a jugar", "Sin seleccionar", "Importar más recursos", "Compilar", "Pasa el mouse sobre un juego para comenzar.", "Volver", "Licencias", "Preparando tus juegos… Espera a que termine.", "No se pudo importar. Revisa los archivos y vuelve a intentarlo.", "Seleccionado", "Doblajes adicionales"],
-	"e": ["ADD YOUR RESOURCES", "Add a game and start playing", "Not selected", "Import more resources", "Build", "Move over a game to get started.", "Back", "Licenses", "Preparing your games… Please wait.", "Could not import. Check your files and try again.", "Selected", "Additional voice packs"],
-	"g": ["RESSOURCEN HINZUFÜGEN", "Füge ein Spiel hinzu und leg los", "Nicht ausgewählt", "Weitere Ressourcen importieren", "Kompilieren", "Bewege die Maus über ein Spiel.", "Zurück", "Lizenzen", "Spiele werden vorbereitet… Bitte warten.", "Import fehlgeschlagen. Prüfe die Dateien und versuche es erneut.", "Ausgewählt", "Zusätzliche Sprachpakete"],
-	"f": ["AJOUTE TES RESSOURCES", "Ajoute un jeu et commence à jouer", "Non sélectionné", "Importer plus de ressources", "Compiler", "Passe la souris sur un jeu pour commencer.", "Retour", "Licences", "Préparation des jeux… Patiente un instant.", "Échec de l’importation. Vérifie les fichiers et réessaie.", "Sélectionné", "Doublages supplémentaires"],
-	"i": ["AGGIUNGI LE TUE RISORSE", "Aggiungi un gioco e inizia a giocare", "Non selezionato", "Importa altre risorse", "Compila", "Passa il mouse su un gioco per iniziare.", "Indietro", "Licenze", "Preparazione dei giochi… Attendi.", "Importazione non riuscita. Controlla i file e riprova.", "Selezionato", "Doppiaggi aggiuntivi"],
-	"j": ["リソースを追加", "ゲームを追加してプレイしましょう", "未選択", "リソースを追加でインポート", "ビルド", "ゲームにカーソルを合わせてください。", "戻る", "ライセンス", "ゲームを準備しています… お待ちください。", "インポートできませんでした。ファイルを確認して再試行してください。", "選択済み", "追加音声"]
+	"a": ["أضف مواردك", "أضف لعبة وابدأ اللعب", "غير محدد", "استيراد موارد إضافية", "إنشاء", "اضغط على لعبة للبدء.", "رجوع", "التراخيص", "جارٍ تجهيز ألعابك… يُرجى الانتظار.", "تعذر الاستيراد. تحقق من الملفات وحاول مجدداً.", "تم التحديد", "حزم أصوات إضافية"],
+	"s": ["SUBE TUS RECURSOS", "Añade un juego y empieza a jugar", "Sin seleccionar", "Importar más recursos", "Compilar", "Toca un juego para empezar.", "Volver", "Licencias", "Preparando tus juegos… Espera a que termine.", "No se pudo importar. Revisa los archivos y vuelve a intentarlo.", "Seleccionado", "Doblajes adicionales"],
+	"e": ["ADD YOUR RESOURCES", "Add a game and start playing", "Not selected", "Import more resources", "Build", "Tap a game to get started.", "Back", "Licenses", "Preparing your games… Please wait.", "Could not import. Check your files and try again.", "Selected", "Additional voice packs"],
+	"g": ["RESSOURCEN HINZUFÜGEN", "Füge ein Spiel hinzu und leg los", "Nicht ausgewählt", "Weitere Ressourcen importieren", "Kompilieren", "Tippe auf ein Spiel, um zu starten.", "Zurück", "Lizenzen", "Spiele werden vorbereitet… Bitte warten.", "Import fehlgeschlagen. Prüfe die Dateien und versuche es erneut.", "Ausgewählt", "Zusätzliche Sprachpakete"],
+	"f": ["AJOUTE TES RESSOURCES", "Ajoute un jeu et commence à jouer", "Non sélectionné", "Importer plus de ressources", "Compiler", "Touche un jeu pour commencer.", "Retour", "Licences", "Préparation des jeux… Patiente un instant.", "Échec de l’importation. Vérifie les fichiers et réessaie.", "Sélectionné", "Doublages supplémentaires"],
+	"i": ["AGGIUNGI LE TUE RISORSE", "Aggiungi un gioco e inizia a giocare", "Non selezionato", "Importa altre risorse", "Compila", "Tocca un gioco per iniziare.", "Indietro", "Licenze", "Preparazione dei giochi… Attendi.", "Importazione non riuscita. Controlla i file e riprova.", "Selezionato", "Doppiaggi aggiuntivi"],
+	"j": ["リソースを追加", "ゲームを追加してプレイしましょう", "未選択", "リソースを追加でインポート", "ビルド", "ゲームをタップして開始します。", "戻る", "ライセンス", "ゲームを準備しています… お待ちください。", "インポートできませんでした。ファイルを確認して再試行してください。", "選択済み", "追加音声"]
 }
 var _subtitle := Label.new()
 var _rows: Array[VBoxContainer] = []
@@ -60,6 +74,11 @@ var _revealed := {}
 var _keyboard_reveal := false
 var _pointer := Vector2(-1000, -1000)
 var _pointer_inside := true
+## The page follows the pointer, but only after the pointer has actually moved on this screen. Without
+## this a stale pointer (or one that lands elsewhere after a screen change) overwrites the page the
+## launcher just restored from remembered_index on the first frame.
+var _pointer_moved := false
+var _last_pointer := Vector2.INF
 const LIBRARY := {"a": "ألعابك", "s": "TUS JUEGOS", "e": "YOUR GAMES", "g": "DEINE SPIELE", "f": "TES JEUX", "i": "I TUOI GIOCHI", "j": "マイゲーム"}
 const LIBRARY_HINT := {"a": "اختر لعبة أو أضف أخرى", "s": "Elige un juego o añade otro", "e": "Choose a game or add another", "g": "Wähle ein Spiel oder füge ein weiteres hinzu", "f": "Choisis un jeu ou ajoute-en un autre", "i": "Scegli un gioco o aggiungine un altro", "j": "ゲームを選ぶか、新しく追加しましょう"}
 const TEXTS := preload("res://scenes/launcher/import_texts.gd")
@@ -86,6 +105,10 @@ func _ready() -> void:
 	_subtitle.add_theme_font_override("font", Assets.ui_font(700))
 	_subtitle.add_theme_color_override("font_color", CYAN_SOFT)
 	_subtitle.add_theme_font_size_override("font_size", 15)
+	# Recorte, no ensanche: la etiqueta mide su propio texto (~500 px) y ese minimo devolvia el
+	# ancho calculado a su valor de siempre, asi que en una pantalla estrecha se metia debajo del
+	# boton de actualizaciones. Con clip_text el tamano que le da la pasada es el que ocupa.
+	_subtitle.clip_text = true
 	add_child(_subtitle)
 	for game in Game.GAMES:
 		var column := VBoxContainer.new()
@@ -112,6 +135,10 @@ func _ready() -> void:
 		path_label.add_theme_font_size_override("font_size", 13)
 		path_label.add_theme_color_override("font_color", GOLD_LIGHT)
 		path_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# Recorta, no ensanche: sin clip_text la etiqueta crece hasta el ancho de su propio texto y
+		# una linea larga alineada a la derecha (arabe) se sale por el borde izquierdo de la tarjeta.
+		# El mismo defecto ya se corrigio en _subtitle (:106); las tres etiquetas de tarjeta no.
+		path_label.clip_text = true
 		add_child(path_label)
 		_labels[game] = path_label
 		var reimport := Button.new()
@@ -176,6 +203,30 @@ func _ready() -> void:
 	_style_control(_import_pck)
 	_import_pck.pressed.connect(_browse_pck)
 	add_child(_import_pck)
+	# First-run dock: ONE row - the data file, then the pack selector. Two rows did not fit in
+	# the band above the footer at 800x600: the pack row drew through the footer row
+	# (v0.1.0 / channel / licences). The channel button stays in the tree but out of the row:
+	# the footer row already carries the same t.me link, and the row has no width for it next to
+	# the two first-run steps.
+	_first_run_dock.add_theme_constant_override("separation", 10)
+	_first_run_dock.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(_first_run_dock)
+	_style_control(_data_download)
+	_data_download.pressed.connect(func() -> void: OS.shell_open(DATA_PACK_URL))
+	_first_run_dock.add_child(_data_download)
+	_style_control(_telegram)
+	_telegram.pressed.connect(func() -> void: OS.shell_open(TELEGRAM_URL))
+	_telegram.visible = false
+	_first_run_dock.add_child(_telegram)
+	_style_control(_how_to_run)
+	_how_to_run.visible = false
+	_how_to_run.pressed.connect(func() -> void: OS.shell_open(HOW_TO_RUN_URL))
+	_first_run_dock.add_child(_how_to_run)
+	# Los dos botones ya estan en el arbol: se crearon y se conectaron arriba. Se MUEVEN a la
+	# fila en vez de anadirlos otra vez - add_child sobre un nodo que ya tiene padre falla y los
+	# dejaba sueltos en la esquina (0,0), fuera del dock y encima del logo.
+	_import_pck.reparent(_first_run_dock, false)
+	_convert.reparent(_first_run_dock, false)
 	_pck_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_pck_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_pck_dialog.use_native_dialog = true
@@ -258,6 +309,9 @@ func _language_updated() -> void:
 	_download_apk.text = {"a": "تنزيل APK", "s": "Descargar APK", "e": "Download APK", "g": "APK herunterladen", "f": "Télécharger l'APK", "i": "Scarica APK", "j": "APKをダウンロード"}.get(Assets.lang, "Download APK")
 	_import_pck.text = {"a": "استيراد .pck", "s": "Importar .pck", "e": "Import .pck", "g": ".pck importieren", "f": "Importer .pck", "i": "Importa .pck", "j": ".pckをインポート"}.get(Assets.lang, "Import .pck")
 	_import_pck.tooltip_text = Tips.text("pack", Assets.lang)
+	_data_download.text = {"a": "تنزيل ملف البيانات · YU_GI_OH_DATA.pck", "s": "Descargar el archivo de datos · YU_GI_OH_DATA.pck", "e": "Download data file · YU_GI_OH_DATA.pck", "g": "Datendatei herunterladen · YU_GI_OH_DATA.pck", "f": "Télécharger le fichier de données · YU_GI_OH_DATA.pck", "i": "Scarica il file dati · YU_GI_OH_DATA.pck", "j": "データファイルをダウンロード · YU_GI_OH_DATA.pck"}.get(Assets.lang, "Download data file · YU_GI_OH_DATA.pck")
+	_telegram.text = {"a": "📢 قناة التليجرام · t.me/games2creator", "s": "📢 Canal de Telegram · t.me/games2creator", "e": "📢 Telegram channel · t.me/games2creator", "g": "📢 Telegram-Kanal · t.me/games2creator", "f": "📢 Canal Telegram · t.me/games2creator", "i": "📢 Canale Telegram · t.me/games2creator", "j": "📢 Telegramチャンネル · t.me/games2creator"}.get(Assets.lang, "📢 Telegram channel · t.me/games2creator")
+	_how_to_run.text = {"a": "طريقة التشغيل", "s": "Cómo ejecutarlo", "e": "How to run", "g": "So startest du", "f": "Comment lancer", "i": "Come avviare", "j": "起動方法"}.get(Assets.lang, "How to run")
 	_pck_dialog.filters = PackedStringArray(["*.pck,*.bppck,*.pak;" + _text("pack_filter") + ";application/octet-stream"])
 	_resources.text = _copy(3)
 	_resources.tooltip_text = _text("resources_tooltip")
@@ -288,7 +342,21 @@ func _language_updated() -> void:
 	_layout.call_deferred()
 
 
+## La fila del archivo de datos entra en la pila de la pantalla base, entre el heroe y el pie: la
+## pasada la mide y la coloca. Antes se colocaba aqui con `minf(hero_bottom + 6, ...)`, que es lo
+## que la ponia encima del heroe cuando no habia sitio.
+func _extra_stack_rows() -> Array[Control]:
+	return [_first_run_dock]
+
+
 func _layout() -> void:
+	# Los anchos y minimos de la fila se fijan ANTES de la pasada, que ya mide su alto. La linea de
+	# estado tambien: si se le cambia el tamano despues, crece por debajo del sitio que la pasada le
+	# dio y se mete en el pie.
+	_status.size = Vector2(200.0, 44.0)
+	_data_download.custom_minimum_size = Vector2(360.0, 34.0)
+	_import_pck.custom_minimum_size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34.0)
+	_convert.custom_minimum_size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34.0)
 	super._layout()
 	if _back.visible:
 		var back_w := clampf(_back.get_combined_minimum_size().x, 76.0, 120.0)
@@ -300,7 +368,6 @@ func _layout() -> void:
 		_online_button.size = Vector2(clampf(_online_button.get_combined_minimum_size().x + 6.0, 120.0, minf(224.0, max_online_w)), 32)
 		_online_button.position = Vector2(next_x, 12)
 	_subtitle.position = _origin + Vector2(20, 126)
-	_subtitle.size = Vector2(760, 24)
 	for i in _rows.size():
 		var row: Control = _rows[i].get_child(0)
 		var center := _import_center(i)
@@ -311,7 +378,11 @@ func _layout() -> void:
 		_reimport_buttons[i].position = _logos[i].position + Vector2(SLOT.x / 2.0 - REIMPORT_SIZE - 4.0, -SLOT.y / 2.0 + 4.0)
 		_reimport_buttons[i].size = Vector2(REIMPORT_SIZE, REIMPORT_SIZE)
 	# Dock 1: Online Mode + Lucky Wheel + Ready Decks / Sets Wheel + Card Code
-	_layout_feature_dock(_origin.y + 338.0)
+	# The help line under the cards had no band of its own: its box started at slot_bottom + 34,
+	# 18 units inside the dock's top row, and on a phone it read as text running into the left
+	# card's glow. The dock and the hero move down 52, the line moves down 20 into the space that
+	# opens, so the line keeps 21 units of air under the card's halo and 14 above the dock.
+	_layout_feature_dock(_origin.y + 338.0 + 52.0)
 	# Dock 2: Resources & Android setup (clean gap below 2-row Dock 1)
 	# Below the Online button (it ends at about y=476). The "more resources" and Android
 	# buttons are not shown on the PC main screen; Import .pck sits to the right side.
@@ -320,16 +391,48 @@ func _layout() -> void:
 	_python.size = Vector2(300, 30)
 	_resources.visible = false
 	_android.visible = false
-	if _convert.visible:
-		_convert.size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34)
-		_convert.position = _origin + Vector2((800.0 - _convert.size.x) * 0.5, actions_y)
-	if _import_pck.visible:
-		_import_pck.size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34)
-		_import_pck.position = _origin + Vector2(800.0 - 24.0 - _import_pck.size.x, actions_y)
-	_status.position = _origin + Vector2(100, actions_y - 2)
-	_status.size = Vector2(500, 22)
-	if _error_link.visible:
-		_status.size.x = 500
+	# La fila del archivo de datos la coloca la pasada de la pantalla base (_extra_stack_rows), entre
+	# el heroe y el pie: aqui solo se centra a lo ancho, que la pasada no reparte.
+	_first_run_dock.size = Vector2(_first_run_dock.get_combined_minimum_size().x, _first_run_dock.size.y)
+	_first_run_dock.position.x = (_screen.x - _first_run_dock.size.x) * 0.5
+	# The check-updates button (drawn by launcher_controls) keeps out of that band.
+	var dock_top: float = lower_dock_top
+	# La linea de estado va encima del dock, con su alto fijo de siempre (no entra en la pila: es una
+	# etiqueta de aviso, no una fila). El boton de actualizaciones se reserva por encima de las dos,
+	# o en pantallas estrechas se cruzaba con ella.
+	# La fila de juegos ocupa su propia banda: cada arte se dibuja en la caja SLOT centrada en
+	# _logos[i].position, o sea y 569..701 sobre un lienzo de 800x1422, y ni el aviso ni el boton
+	# de actualizaciones pueden caer dentro. El aviso va DEBAJO del arte (antes caia 35 unidades
+	# dentro y la tarjeta lo tapaba) y el boton sube a la tira superior, donde vive en el launcher.
+	var slot_bottom: float = (_logos[0].position.y + SLOT.y * 0.5) if not _logos.is_empty() else (dock_top - 53.0)
+	# El arte se dibuja unos 6 unidades fuera de su caja SLOT por el halo, asi que el aviso
+	# empieza 10 debajo del borde de la caja y el alto baja a 32: con 44 el texto asomaba por
+	# debajo de la tarjeta y el bloque acababa dentro del dock, que empieza en 749.
+	# La linea de estado compartia banda con la etiqueta de origen de la primera tarjeta
+	# (slot_bottom + 12, 20 px de alto) y las dos se dibujaban una encima de otra: dos textos
+	# superpuestos bajo la tarjeta YUGI. Baja a su propia linea.
+	_status.position = Vector2(20.0, slot_bottom + 54.0)
+	_status.size = Vector2(260.0, 32.0)
+	_controls.dock_reserve_top = minf(dock_top, dock_top - 53.0)
+	if _controls.has_method("_check_rect"):
+		_controls.check_top = 58.0
+	# El subtitulo se queda a la izquierda del boton de actualizaciones, que es un boton y no se mueve
+	# de su esquina: el ancho sale de la pantalla y del borde izquierdo de ese boton.
+	var sub_right: float = _screen.x - 20.0
+	if _controls.has_method("_check_rect"):
+		sub_right = minf(sub_right, _controls._check_rect().position.x - 16.0)
+	_subtitle.size = Vector2(maxf(120.0, sub_right - 20.0), 24)
+	# The hero shares the band with that button, so it is placed again now that the button's box
+	# is known (it keeps its y; only its width can shrink). During the first layout the controls
+	# are not in the tree yet, so that one is queued.
+	if _controls.is_inside_tree():
+		_layout_online_hero(_online_mode_button.position.y)
+	else:
+		_layout_online_hero.call_deferred(_online_mode_button.position.y)
+	# La linea de estado entra en la pila (_extra_stack_rows) y la pasada le fija alto y sitio: antes
+	# se colocaba en dock_top - 53 y en pantallas estrechas se cruzaba con el boton de
+	# actualizaciones. No se le toca el tamano aqui, o creceria por debajo del sitio que le dio la
+	# pasada y se meteria en el pie.
 	_error_link.position = _origin + Vector2(300, actions_y + 24)
 
 
@@ -552,13 +655,18 @@ func _process(_delta: float) -> void:
 	var hit := _hit(pointer) if _pointer_inside and not _controls.panel_open else -1
 	var local_pointer := get_global_transform_with_canvas().affine_inverse() * pointer
 	var can_reimport: bool = _pointer_inside and not (_busy or _leaving or _tools_failed or Paths.storage_error or _controls.panel_open)
-	if hit >= 0 and not _keyboard_reveal:
+	# Only a pointer that MOVES on this screen moves the page. A pointer that arrives already sitting
+	# over a card (a stale position, or one that lands elsewhere after a screen change) must not
+	# overwrite the page the launcher restored from remembered_index.
+	var pointer_moved := _last_pointer != Vector2.INF and pointer.distance_to(_last_pointer) > 0.5
+	_last_pointer = pointer
+	if hit >= 0 and not _keyboard_reveal and pointer_moved:
 		_selected_index = hit
 	for i in _rows.size():
 		var installed := Paths.has_game(Game.GAMES[i])
 		var slot := Rect2(_logos[i].position - SLOT / 2.0, SLOT)
 		_reimport_buttons[i].visible = can_reimport and installed and slot.has_point(local_pointer)
-		if _reimport_buttons[i].visible and not _keyboard_reveal:
+		if _reimport_buttons[i].visible and not _keyboard_reveal and pointer_moved:
 			_selected_index = i
 		var available: bool = not installed and not _controls.panel_open
 		var reveal: bool = available and (hit == i or (_keyboard_reveal and i == _selected_index))
@@ -739,11 +847,31 @@ func _close() -> void:
 			_status.text = _copy(8)
 
 
+## El boton abre el MISMO camino que el aviso de actualizacion: la url del feed, que apunta al
+## APK publicado. Si el feed aun no se ha consultado se consulta y se abre al llegar. Sin url en
+## el feed no se abre ninguna direccion (se avisa en la linea de estado): el boton nunca lleva a
+## una direccion fija del repositorio, que se quedaria vieja en cada compilacion.
 func _open_apk_download() -> void:
-	# Release de esta misma versión: su APK acepta el formato del .pck que crea este launcher.
-	var repo := Updates.repository_url()
-	if repo != "":
-		OS.shell_open(repo + "/releases/download/%s/PowerOfChaos-Android.apk" % Updates.current)
+	if UpdateFeed.download_url() != "":
+		UpdateFeed.open_download()
+		return
+	if _apk_waiting:
+		return
+	_apk_waiting = true
+	UpdateFeed.changed.connect(_open_apk_when_feed_ready)
+	UpdateFeed.check()
+
+
+func _open_apk_when_feed_ready() -> void:
+	if UpdateFeed.state == "checking":
+		return
+	if UpdateFeed.changed.is_connected(_open_apk_when_feed_ready):
+		UpdateFeed.changed.disconnect(_open_apk_when_feed_ready)
+	_apk_waiting = false
+	if UpdateFeed.download_url() != "":
+		UpdateFeed.open_download()
+		return
+	_status.text = {"a": "مفيش رابط تحديث متاح دلوقتي.", "s": "No hay enlace de actualización disponible ahora.", "e": "No update link available right now."}.get(Assets.lang, "No update link available right now.")
 
 
 func _open_licenses() -> void:

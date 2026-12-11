@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "name": "DIAG 2645 played from HAND through the engine handler (st_native hand_activate): where does it land",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2645
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2645,
+      "frames": 220,
+      "dbg": true,
+      "expect": {
+       "p0.field.10": 2645,
+       "p0.up.10": true
+      }
+     }
+    ]
+   },
+   "note": "Diagnostic: the fixture does NOT place 2645; it is played from the hand through f53a400 action 3 (loc 11), the same entry the UI menu uses. The expect says the real path must leave it face-up in the Field Zone 10."
+  },
+  {
+   "name": "REAL 2645 played from hand, then a real attack: Elemental HERO 2555 (1000) vs 81 (2400) takes 400 not 1400",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2645
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2645,
+      "frames": 220,
+      "expect": {
+       "p0.field.10": 2645,
+       "p0.up.10": true
+      }
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": 0,
+      "frames": 260,
+      "expect": {
+       "p0.lp": 7600
+      },
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "note": "The whole real path: play the Field Spell from hand, take a real turn, declare a real attack. 2555 is 1000 and the defender reads 2400 (read off the run's before: line), so with the +1000 the attacker is 2000 and the damage is 400 (lp 7600); without it the damage is 1400 (lp 6600)."
+  },
+  {
+   "name": "CONTROL same path, no Field Spell in hand: the attack takes 1400 (lp 6600)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": 0,
+      "frames": 260,
+      "expect": {
+       "p0.lp": 6600
+      },
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "note": "The same attack, same board, same turns, with no Field Spell: 1000 vs 2400 is 1400 damage. Green here means the 400 in the cell above can only come from 2645."
+  }
+ ]
+}

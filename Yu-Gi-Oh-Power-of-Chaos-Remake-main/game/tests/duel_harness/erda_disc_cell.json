@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "ED-DISC (guard): Erda face-up on p1, p0 plays Mask Change II (discard + effect sends) -> every card sent to the GY lands in the GY and NONE is banished. Guards the battle-route hook (banishes_on_leave_entry): that hook must not divert a non-destroyed card.",
+   "note": "Written on the tip as the guard for the entry hook. Same act as MC2-A, Erda added on the other side.",
+   "hand": [
+    [
+     3698,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3908,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [
+     3685
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3698,
+      "frames": 260,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3685,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:3698": true,
+    "p0.grave.has:2557": true,
+    "p0.hand.has:2557": false,
+    "p0.banish.has:2557": false,
+    "p0.banish.has:2555": false,
+    "p0.banish.has:3698": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,224 @@
+{
+ "scenarios": [
+  {
+   "name": "3138 GY branch: the targeting choice is the player's - pick row 0 (3141 Red-Eyes Baby Dragon) and it goes back into the DECK while 3142 stays in the GY",
+   "note": "Two legal \"Red-Eyes\" monsters in the grave (3141 Red-Eyes Baby Dragon and 3142 Red-Eyes Wyvern), so the engine has to ask and the pick is the player's. The window's rows were measured on harness abd60af9, not assumed: LIST ENTRIES [[3141,3142]] rows=2, and the two picks give two different boards - row 0 shuffles 3141 and leaves 3142 in the grave, row 1 shuffles 3142 and leaves 3141. The unchosen card staying in the grave is what proves the pick was respected; an index-only choice would leave the same board either way.",
+   "grave": [
+    [
+     3138,
+     3141,
+     3142
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3138": true,
+    "p0.grave.has:3141": false,
+    "p0.deck.has:3141": true,
+    "p0.grave.has:3142": true
+   }
+  },
+  {
+   "name": "3138 GY branch: the same choice with the other answer - pick row 1 (3142 Red-Eyes Wyvern) and it goes back into the DECK while 3141 stays in the GY",
+   "note": "Two legal \"Red-Eyes\" monsters in the grave (3141 Red-Eyes Baby Dragon and 3142 Red-Eyes Wyvern), so the engine has to ask and the pick is the player's. The window's rows were measured on harness abd60af9, not assumed: LIST ENTRIES [[3141,3142]] rows=2, and the two picks give two different boards - row 0 shuffles 3141 and leaves 3142 in the grave, row 1 shuffles 3142 and leaves 3141. The unchosen card staying in the grave is what proves the pick was respected; an index-only choice would leave the same board either way. Same board as the row-0 cell and only the answer value differs, which is the pair: one board, two answers, two different boards after.",
+   "grave": [
+    [
+     3138,
+     3141,
+     3142
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate",
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3138": true,
+    "p0.grave.has:3142": false,
+    "p0.deck.has:3142": true,
+    "p0.grave.has:3141": true
+   }
+  },
+  {
+   "name": "3138 GY branch: 3136 \"Black Dragon's Chick\" is NOT a legal target - it is not on the archetype's member list",
+   "note": "RE-POINTED 2026-12-09. This cell used to assert \"Red-Eyes B. Chick (3136) IS a legal target\" and expected 3136 to leave the grave for the deck. 3138 The Black Stone of Legend filters its target with _stone_pred() -> name_matches(..., \"red-eyes\") -> RED_EYES_IDS, the same list 3142 uses, so the old reading lived in two cells. 3136 is not on the member list at https://yugipedia.com/wiki/List_of_%22Red-Eyes%22_cards (and the archetype page records that it was excluded before its rename because its Japanese name carries no レッドアイズ), so it left RED_EYES_IDS and the GY branch has nothing to pick: the activation itself is refused (custom_effects_monsters_2.gd:1173 returns choose_pile_card(...) >= 0).\nAsserted here: expect_can false - the effect cannot be activated at all with only the Chick in the grave. The control beside it asserts the old claim and must go RED on this tree.",
+   "grave": [
+    [
+     3138,
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "allow_open_prompt": true
+  },
+  {
+   "name": "3138 GY branch: the effect is once per turn (hopt marked after it resolves)",
+   "note": "One candidate in the grave, so the engine resolves without a window; the declared list_picks this cell used to carry was never consumed (PUMP GAP, measured on abd60af9). The claim here is the hopt flag after the resolution, plus the resolution itself.",
+   "grave": [
+    [
+     3138,
+     3141
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.canhopt.3138": false
+   }
+  },
+  {
+   "name": "3142 End Phase: a Red-Eyes in the GY is summoned by banishing the Wyvern",
+   "note": "Measures the End Phase trigger. 3141 is Red-Eyes Baby Dragon.",
+   "grave": [
+    [
+     3142,
+     3141
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3142": true,
+    "p0.field.0": 3141
+   },
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3142 End Phase: 3136 \"Black Dragon's Chick\" is NOT a legal target - the effect cannot even be activated",
+   "note": "RE-POINTED 2026-12-09. The cell first asserted the opposite (\"Red-Eyes B. Chick (3136) IS a legal target, current official text has no exclusion\"), which was the TCG reading asserted against the pack's own card. With 3136 out of RED_EYES_IDS the End Phase window does not open at all when the Chick is the only monster in the grave: measured RED on the patched tree for that reason (PUMP GAP, can_activate false), so the claim is now the one the engine makes - no legal target, no activation, nothing banished, nothing summoned, the Chick stays in the grave.\nEvidence for the removal: 3136 is absent from https://yugipedia.com/wiki/List_of_%22Red-Eyes%22_cards. The positive arm is the companion cell \"3142 End Phase: a Red-Eyes in the GY is summoned by banishing the Wyvern\" (3141): the same act activates there, so this cell cannot pass by the effect being dead.",
+   "grave": [
+    [
+     3142,
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3142": false,
+    "p0.field.0": 0,
+    "p0.grave.has:3136": true
+   },
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "expect_can": false,
+   "allow_open_prompt": true
+  },
+  {
+   "name": "CONTROL 3138: claiming the Chick IS still a legal target must go RED (3136 is not a member)",
+   "note": "Control for the cell above, and the arm that proves that cell can fail: same board, the claim the old engine satisfied. It must go RED on the patched tree, otherwise the real cell proves nothing. role=control keeps it out of the file's exit code, the corpus convention for a designed red. Measured GREEN on the unpatched tree 6f0afb28, which is the other half of the same proof.",
+   "grave": [
+    [
+     3138,
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "role": "control"
+  },
+  {
+   "name": "ALREADY-WORKING 3142: a non-Red-Eyes monster in the GY must not be summoned",
+   "note": "Control for the End Phase trigger: 3133 is a Red-Eyes, 3166 is not. With only a non-Red-Eyes in the GY the effect must not fire at all, so the cell claims the Wyvern stays in the GY. This negative arm has no delta of its own, by construction: the correct outcome is that nothing changes, so it is the negative half of a pair and the decline is proven by its green companion in this file - '3142 End Phase: a Red-Eyes in the GY is summoned by banishing the Wyvern', which runs the same end_phase tick on the same board shape and shows the Wyvern banished and 3141 summoned when the target IS a Red-Eyes. Measured on harness eb2456d9: p0.phase reads 2 both before and after the tick, so the tick itself cannot be asserted as a delta here (a bare 'phase' key is refused by PF21 and p0.phase is static). The cell is UNMEASURED by the no-delta rule and that is the honest state: read it with its companion, never alone.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3142,
+     3166
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3142": false,
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

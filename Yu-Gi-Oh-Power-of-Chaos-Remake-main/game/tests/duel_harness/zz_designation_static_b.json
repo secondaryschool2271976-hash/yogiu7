@@ -1,0 +1,226 @@
+{
+ "scenarios": [
+  {
+   "name": "2839 Swarm of Locusts flip summoned: the declared pick destroys Butterfly Dagger in zone 6 and King's Sarcophagus in zone 5 stays",
+   "field": [
+    [
+     {
+      "card": 2839,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 3400,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3054,
+      "zone": 6,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "prompt_pick": "Butterfly Dagger - Elma",
+   "prompt_picks": [
+    "Butterfly Dagger - Elma"
+   ],
+   "expect": {
+    "p1.field.6": 0,
+    "p1.field.5": 3400,
+    "p0.field.0": 2839
+   }
+  },
+  {
+   "name": "CONTROL 2839: same pick, a cell claiming King's Sarcophagus was destroyed must fail",
+   "field": [
+    [
+     {
+      "card": 2839,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 3400,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3054,
+      "zone": 6,
+      "c": 0
+     }
+    ]
+   ],
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "prompt_pick": "Butterfly Dagger - Elma",
+   "prompt_picks": [
+    "Butterfly Dagger - Elma"
+   ],
+   "expect": {
+    "p1.field.5": 0
+   }
+  },
+  {
+   "name": "2911 Union Rider: two Union monsters on the opponent's field, the declared pick steals Des Dendle into my S/T zone and Y-Dragon Head stays",
+   "field": [
+    [
+     {
+      "card": 2911,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2690,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2914,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2911,
+    "loc": "field",
+    "zone": 0,
+    "kind": "activate",
+    "frames": 240
+   },
+   "prompt_pick": "Des Dendle",
+   "prompt_picks": [
+    "Des Dendle"
+   ],
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 2690,
+    "p0.field.5": 2914,
+    "p0.field.0": 2911
+   }
+  },
+  {
+   "name": "CONTROL 2911: same pick, a cell claiming Y-Dragon Head was the one taken must fail",
+   "field": [
+    [
+     {
+      "card": 2911,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2690,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2914,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "card": 2911,
+    "loc": "field",
+    "zone": 0,
+    "kind": "activate",
+    "frames": 240
+   },
+   "prompt_pick": "Des Dendle",
+   "prompt_picks": [
+    "Des Dendle"
+   ],
+   "expect": {
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "2738 Ryu-Kishin Clown flip summoned: the declared pick turns the opponent's Gaia to Defence and its own position is untouched",
+   "field": [
+    [
+     {
+      "card": 2738,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": [
+    "Gaia The Fierce Knight"
+   ],
+   "expect": {
+    "p1.atkpos.0": false,
+    "p0.atkpos.0": true,
+    "p1.field.0": 37
+   }
+  },
+  {
+   "name": "CONTROL 2738: same pick, a cell claiming Gaia stayed in Attack Position must fail",
+   "field": [
+    [
+     {
+      "card": 2738,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": [
+    "Gaia The Fierce Knight"
+   ],
+   "expect": {
+    "p1.atkpos.0": true
+   }
+  }
+ ]
+}

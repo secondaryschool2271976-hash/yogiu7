@@ -1,0 +1,29 @@
+{
+ "scenarios": [
+  {
+   "name": "3654 with two Tributes available and an opponent monster: how many does it take, which question",
+   "hand": [[3654], []],
+   "field": [
+    [{"card": 81, "zone": 0}, {"card": 81, "zone": 1}],
+    [{"card": 81, "zone": 0}]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3654,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [{"p": 0, "loc": 0, "z": 0, "at": 20}],
+    "post_frames": 100
+   },
+   "expect": {
+    "p0.field.0": 3654,
+    "p0.grave.count": 1,
+    "p0.hand.has:3654": false,
+    "p0.dlghas.2": 0,
+    "p0.dlghas.1": 1
+   }
+  }
+ ]
+}

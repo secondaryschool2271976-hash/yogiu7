@@ -1,0 +1,17 @@
+{
+ "scenarios": [
+  {
+   "name": "net_bead owner0",
+   "kind": "net_negate",
+   "owner": 0,
+   "expect_pass": true,
+   "chain_p": 0
+  },
+  {
+   "name": "net_bead owner1",
+   "kind": "net_negate",
+   "owner": 1,
+   "expect_pass": true
+  }
+ ]
+}

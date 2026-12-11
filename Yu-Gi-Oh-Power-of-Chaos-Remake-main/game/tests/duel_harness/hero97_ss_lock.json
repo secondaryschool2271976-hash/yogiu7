@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "3406 Ra's Disciple's lock now binds where the card enters the field: 3622 Malicious cannot summon itself while it is face-up",
+   "note": "PAIRED (2026-12-10). The claim 'the Deck copy stays' is a NO-CHANGE claim, so on its own it holds before the act and measures nothing - it read as already-held. Its witness is cell 1: the SAME act with 3406 absent. The separator is p0.deck.has:3622, which is TRUE here and FALSE there, and p0.field.0, which is 3406 here and 3622 there. The banish cost is paid in BOTH arms (p0.banish.has:3622 true), so the cost is not the separator - measured, not assumed.",
+   "field": [
+    [
+     {
+      "card": 3406,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3622
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3622,
+    "loc": "grave",
+    "settle": true
+   },
+   "expect": {
+    "p0.deck.has:3622": true,
+    "p0.banish.has:3622": true,
+    "p0.grave.has:3622": false
+   }
+  },
+  {
+   "name": "3406 Ra's Disciple PAIR: the same 3622 Malicious activation with NO 3406 face-up - the lock is absent, so the Deck copy LEAVES and Malicious arrives on the field",
+   "note": "The moving sibling of cell 0. Same act, same grave, same deck_top; the only difference is that 3406 is not on the field. Here p0.deck.has:3622 is FALSE and p0.field.0 is 3622, which is what cell 0 asserts the lock PREVENTS. p0.banish.has:3622 is true in both arms: the banish cost is paid whether the summon is refused or not.",
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3622
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3622,
+    "loc": "grave",
+    "settle": true
+   },
+   "expect": {
+    "p0.deck.has:3622": false,
+    "p0.field.0": 3622,
+    "p0.grave.has:3622": false,
+    "p0.banish.has:3622": true
+   }
+  }
+ ]
+}

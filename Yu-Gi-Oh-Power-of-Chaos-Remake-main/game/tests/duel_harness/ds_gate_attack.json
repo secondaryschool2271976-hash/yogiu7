@@ -1,0 +1,276 @@
+{
+ "scenarios": [
+  {
+   "name": "ds_gate_target_letter_mixed - p1 has the sanct-marked Spirit Message 1541 in monster zone 0 and a plain Sangan 47 in zone 1, Dark Sanctuary face-up in zone 10; p0's Red-Eyes (81) declares an attack through the engine's own click path and the TARGET CLICK LANDS ON ZONE 0, the Spirit Message. The card says it cannot be targeted for attacks, so the attack must not be committed to it: the letter stays and Sangan stays. A plain monster is on the board so the click cannot fall back to a direct attack, and the control on this same board clicks zone 1 instead",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "pretm": [
+    {
+     "p": 1,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 900,
+    "dlg_ans": 1,
+    "list_ans": 0,
+    "attack": {
+     "z": 0,
+     "target_p": 1,
+     "target_z": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 81,
+    "p1.field.0": 1541,
+    "p1.field.1": 47,
+    "p0.lp": 8000
+   },
+   "note": "Run 1 measured what happens when the letter is the ONLY monster: ui_target_selection_mask 0x0, the attack resolved as a DIRECT attack (p1.lp 8000 -> 5600, letter still on the field, its position bit cleared), which is ds_does_not_stop_direct_attack's claim at gate level. That board cannot separate 'refused the letter' from 'had nothing else to attack', which is why this cell puts a plain monster beside it."
+  },
+  {
+   "name": "ds_gate_target_plain_mixed - CONTROL: the same board and the same act as ds_gate_target_letter_mixed, one variable changed - the target click lands on zone 1, the plain Sangan. Carries that cell's expect as expect_fail. If this control goes green the act cannot land a monster attack on this board at all and the letter cell proves nothing",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "pretm": [
+    {
+     "p": 1,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 900,
+    "dlg_ans": 1,
+    "list_ans": 0,
+    "attack": {
+     "z": 0,
+     "target_p": 1,
+     "target_z": 1
+    }
+   },
+   "expect": {
+    "p0.field.0": 81,
+    "p1.field.0": 1541,
+    "p1.field.1": 47,
+    "p0.lp": 8000
+   },
+   "expect_fail": true,
+   "note": "Must print CONTROL OK with p1.field.1 got 0 (Sangan destroyed)."
+  },
+  {
+   "name": "ds_gate_attack_on_letter - the letter is p1's ONLY monster, ATK position, and the click lands on it. Run 1 measured the result on a6a2a070: the engine's target mask is empty (tsel 0x0 against 0xf00000 on the plain board), the attack resolved as a direct attack for Red-Eyes' full 2400 (p1.lp 8000 -> 5600) and the Spirit Message was never destroyed. This cell asserts only the part that is the card's claim: the attack did not take the Spirit Message off the board",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "pretm": [
+    {
+     "p": 1,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 900,
+    "dlg_ans": 1,
+    "list_ans": 0,
+    "attack": {
+     "z": 0,
+     "target_p": 1,
+     "target_z": 0
+    }
+   },
+   "expect": {
+    "p1.field.0": 1541,
+    "p0.field.0": 81,
+    "p0.lp": 8000
+   },
+   "note": "p1.lp is deliberately NOT asserted: run 1 measured 5600, i.e. the attack became a direct attack, and that number belongs to ds_does_not_stop_direct_attack's claim rather than this cell's. DATED by the widened frame print: p1's back row (S/T zones 5, 6, 7) already carries face-down filler cards at f107 of p1's OWN turn, before p0's attack is declared on turn 2, so they were present when the target stage read mask 0x0. They are Spell/Trap zones, not monster zones; p1's monster zones hold the letter in zone 0 and nothing else at any point. An empty declared hand does NOT remove them - the harness gives every player 5 filler cards from its 40-card filler deck whatever the fixture declares - which is why the 'nohand' cell this file briefly carried was dropped: it asserted an empty back row and went RED, proving its own premise false."
+  },
+  {
+   "name": "ds_gate_attack_def_letter - the same as ds_gate_attack_on_letter with ONE variable changed: the Spirit Message is placed in Defense Position (pretm def_pos). The card's clause is position-independent (custom_card_effects.gd:1302 tests no position before it refuses the target), so the letter must not be the monster that gets attacked here either. This is the board the harness auditor's DEF-position finding names, built at gate level instead of helper level",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "pretm": [
+    {
+     "p": 1,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true,
+     "def_pos": true
+    }
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "frames": 900,
+    "dlg_ans": 1,
+    "list_ans": 0,
+    "attack": {
+     "z": 0,
+     "target_p": 1,
+     "target_z": 0
+    }
+   },
+   "expect": {
+    "p1.field.0": 1541,
+    "p0.field.0": 81,
+    "p0.lp": 8000,
+    "p1.atkpos.0": false,
+    "p1.up.0": true
+   },
+   "note": "Run 1 measured p1.lp 8000 -> 5600 here too, with the letter still on the field: the DEF-position letter was not destroyed either. If this cell goes RED with p1.field.0 0, a face-up Defense Position Spirit Message WAS attacked. DATED by the widened frame print: p1's back row (S/T zones 5, 6, 7) already carries face-down filler cards at f107 of p1's OWN turn, before p0's attack is declared on turn 2, so they were present when the target stage read mask 0x0. They are Spell/Trap zones, not monster zones; p1's monster zones hold the letter in zone 0 and nothing else at any point. An empty declared hand does NOT remove them - the harness gives every player 5 filler cards from its 40-card filler deck whatever the fixture declares - which is why the 'nohand' cell this file briefly carried was dropped: it asserted an empty back row and went RED, proving its own premise false."
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "scenarios": [
+  {
+   "name": "2730 Fushi No Tori is a Spirit: Normal Summoned, it returns to its owner's hand in that turn's End Phase. Printed: 'This card cannot be Special Summoned. This card returns to the owner's hand during the End Phase of the turn that this card is Normal Summoned or flipped face-up.'",
+   "lang": "e",
+   "hand": [
+    [
+     2730
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "seq",
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2730
+     },
+     {
+      "op": "end_turn",
+      "p": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2730": true,
+    "p0.field.0": 0
+   },
+   "allow_static_expect": true,
+   "note": "A seq act takes its before-snapshot after the steps run, so the harness reads the return as an unchanged value; declared static, and the control is a non-Spirit summoned and end-turned the same way."
+  },
+  {
+   "name": "CONTROL 2730: the same summon-and-end-turn with a non-Spirit Level 3 (2555 Avian) leaves it on the field (must fail)",
+   "lang": "e",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "seq",
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2555
+     },
+     {
+      "op": "end_turn",
+      "p": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.field.0": 0
+   },
+   "expect_fail": true,
+   "allow_static_expect": true,
+   "note": "the Spirit returns and the non-Spirit does not, on the same sequence"
+  }
+ ]
+}

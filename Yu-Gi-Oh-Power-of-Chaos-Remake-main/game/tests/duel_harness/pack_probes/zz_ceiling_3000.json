@@ -1,0 +1,50 @@
+{
+ "note": "Index ceiling cell, Core engine. Needs a pack that carries index 3000 (see README.md in this folder): the row is a probe row, not a card, so it is NOT in the shipped extra_cards.json and this file is kept out of the harness corpus on purpose. Run it with tools/run_ceiling_3000.sh, which builds that pack in a temp copy of the tree.",
+ "scenarios": [
+  {
+   "name": "CEILING 3000 core normal summon -> board ATK 1800",
+   "note": "Card 3999 sits at index 3000, past the old MAX_INDEX 0x7fe and past the old eleven-bit prop mask. The summon is the real one (core_hand_action action 0 = Normal Summon, the route a player's menu pick takes), so the engine carries the card reference through its own placement path: a truncation there would put a different card on the board, which p0.field.0 catches before the stats.",
+   "hand": [
+    [
+     3999
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3999,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 3999,
+    "p0.atk.0": 1800,
+    "p0.def.0": 1200,
+    "p0.level.0": 4,
+    "p0.attr.0": 1
+   }
+  },
+  {
+   "name": "CEILING 3000 core control: the card left the hand and is itself",
+   "note": "Control on the same board: the card left the hand, landed in monster zone 0, and the id read back is the row's own, so the ATK above is not a neighbour's word.",
+   "hand": [
+    [
+     3999
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3999,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 3999,
+    "p0.hand.has:3999": false
+   }
+  }
+ ]
+}

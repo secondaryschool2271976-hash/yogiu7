@@ -1,0 +1,17 @@
+{
+  "scenarios": [
+    {
+      "name": "PROBE 650 in main phase: set, next_turn x2, activate z5, then 3136 attacks 81 (2400). If +500 applied, P0 LP 6900; else 6400",
+      "hand": [[650], [2521]],
+      "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+      "first": 0,
+      "act": {"kind": "st_native", "p": 0, "card": 650, "steps": [
+        {"op": "set", "card": 650},
+        {"op": "next_turn", "n": 2},
+        {"op": "activate", "z": 5, "pick_loc": 0, "pick_i": 0, "frames": 300},
+        {"op": "attack", "p": 0, "z": 0, "dz": 0, "frames": 250, "dbg": true, "dbg_frames": 30}
+      ]},
+      "expect": {}
+    }
+  ]
+}

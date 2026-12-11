@@ -3,6 +3,8 @@ extends JoeyPortZR
 ## Protocolo LAN de Joey, con índices de jugador absolutos como 5b93f0.
 ## El transporte implementa send/receive/players/close e is_host (Lan o tubería).
 var network_transport: Object
+## Set when the local player confirmed Surrender in an online duel; normal_duel.gd consumes it.
+var surrender_requested := false
 
 
 func f479b30() -> int:
@@ -115,6 +117,9 @@ func f5bdb20() -> int:
 	m.clear(0xa57f60, 0x33c)
 	m.set_u16(JoeyMem.TURN, m.u16(JoeyMem.TURN) & 0xffdf)
 	_net_cmd_queue.clear()
+	# Nothing is in flight after a net reset. _net_tx_sent stays: held custom packets compare against it.
+	_net_conf_rx = _net_tx_sent
+	_confirmed_on_take = false
 	_pending_f0a1_packet.clear()
 	_pending_f0a2_reply = false
 	_net_ans_kind.clear()
@@ -176,7 +181,11 @@ func f5bd2d0() -> int:
 			m.set_u32(0xa58260, m.u32(0xa58260) | 16)
 		0xf006: f48dd00(1, f402560(value + 0x9c4))
 		0xf041: f5b93f0(value, m.u16(data + 2), m.u16(data + 4), m.u16(data + 6))
-		0xf042: m.set_u32(0xa58260, m.u32(0xa58260) | 0x100)
+		0xf042:
+			NetLatencyTrace.mark("confirm_rx")
+			if _net_conf_rx < _net_tx_sent:
+				_net_conf_rx += 1
+			m.set_u32(0xa58260, m.u32(0xa58260) | 0x100)
 		0xf051:
 			m.set_u8(0xa55cea, 0)
 			m.set_u32(0xa58260, m.u32(0xa58260) | 0x200)

@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "2932 Spell Shield Type-8, two Spells in hand (335 Dark Hole, 336 Raigeki), player answers row 0: the card the PLAYER picked (335) is the one sent [JOEY]",
+   "hand": [
+    [
+     335,
+     336,
+     2932
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p0.grave.has:335": true,
+    "p0.grave.has:336": false,
+    "p0.hand.has:336": true
+   },
+   "note": "Measures who chooses the cost. The activation opens a list of the Spell Cards in hand and the declared answer picks the row. If the game picked for the player, both cells could not be green: the card sent would be the same whatever the answer. Read the two cells as a pair. JOEY shape: 2932 is declared in the hand and placed face-down with jst (ready=true writes the S/T mask bit 0x400 by hand, no turn start runs). Run with --game=joey; on Yugi/Kaiba use leg_ss8_cost_choice.json.",
+   "jst": [
+    {
+     "p": 0,
+     "card": 2932,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "2932 Spell Shield Type-8, two Spells in hand (335 Dark Hole, 336 Raigeki), player answers row 1: the card the PLAYER picked (336) is the one sent [JOEY]",
+   "hand": [
+    [
+     335,
+     336,
+     2932
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:336": true,
+    "p0.grave.has:335": false,
+    "p0.hand.has:335": true
+   },
+   "note": "Measures who chooses the cost. The activation opens a list of the Spell Cards in hand and the declared answer picks the row. If the game picked for the player, both cells could not be green: the card sent would be the same whatever the answer. Read the two cells as a pair. JOEY shape: 2932 is declared in the hand and placed face-down with jst (ready=true writes the S/T mask bit 0x400 by hand, no turn start runs). Run with --game=joey; on Yugi/Kaiba use leg_ss8_cost_choice.json.",
+   "jst": [
+    {
+     "p": 0,
+     "card": 2932,
+     "ready": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Match CALIBRATION3: list_picks 0 and 0, answers 2",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3178,
+     3177,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {}
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "answers": [
+    2
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "record_only": true,
+   "record_reason": "calibration run 3: same board as run 1 with answers 2 instead of 1; if a different monster is Normal Summoned, the answer value indexes the summon dialog's options"
+  }
+ ]
+}

@@ -8,9 +8,9 @@ extends RefCounted
 const EXODIA_IDS := [0x10, 0x11, 0x12, 0x13, 0x14, 2573, 2574, 2575, 2657, 2660, 2674]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2968, 2981]
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
-const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175]
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3278]
 const SACRED_BEAST_IDS := [2513, 2514, 2589, 2624, 2677]
-const EXTRA_RITUAL_SPELLS := [2904, 3018, 3047, 3053, 3083]
+const EXTRA_RITUAL_SPELLS := [2904, 3018, 3047, 3053, 3083, 3611]
 const EXTRA_RITUAL_MONSTERS := [2526, 2966, 3046, 3071, 3084, 3129]
 const EXTRA_FUSION_RECIPES := {
 	2513: [2677, 2589, 2624], # Armityle the Chaos Phantasm (Uria + Hamon + Raviel)
@@ -20,6 +20,14 @@ const EXTRA_FUSION_RECIPES := {
 	2540: [2531, 2531], # Cyber Twin Dragon (2x Cyber Dragon)
 	2545: [34, 808], # Dark Paladin (Dark Magician + Buster Blader)
 	2552: [3129, 379], # Dragon Master Knight (Black Luster Soldier + Blue-Eyes Ultimate Dragon)
+	3233: [SPEC_YUBEL, SPEC_EFFECT], # Yubel - The Loving Defender Forever: "1 Yubel monster + 1+ Effect Monsters on the field"
+	3258: [SPEC_DESTINY_HERO, SPEC_DARK_EFFECT], # Destiny HERO - Dangerous: 1 "Destiny HERO" monster + 1 DARK Effect Monster
+	3687: [SPEC_DESTINY_HERO_LV5, SPEC_DESTINY_HERO_LV5], # Destiny HERO - Dreadnought Master: 2 Level 5 or higher "Destiny HERO" monsters
+	3688: [SPEC_DESTINY_HERO_FUSION, SPEC_DESTINY_HERO], # Destiny HERO - Dusktopia: 1 "Destiny HERO" Fusion Monster + 1 "Destiny HERO" monster
+	3278: [SPEC_MASKED_HERO, SPEC_MASKED_HERO], # Contrast HERO Chaos (c23204029): 2 "Masked HERO" monsters
+	# - the engine fixes the material count before the player selects (duel_port_k _k_fusion_swap_material), so the
+	# MINIMUM recipe ships: exactly two materials. The card's own text allows more and the burn reads the real count.
+	3220: [2561, 9040], # Elemental HERO Shining Neos Wingman (c56733747): "Elemental HERO Neos" + 1 "Wingman" Fusion Monster
 	2559: [2555, 2557], # Elemental HERO Flame Wingman (Avian + Burstinatrix)
 	2560: [9001, 9003], # Elemental HERO Flame Wingman - Infernal Rage (2 "Elemental HERO" with different Attributes)
 	2564: [2561, 9002], # Elemental HERO Neos Knight (Neos + 1 Warrior)
@@ -39,6 +47,7 @@ const EXTRA_FUSION_RECIPES := {
 	2689: [2686, 2692], # XZ-Tank Cannon (X + Z)
 	2691: [2690, 2692], # YZ-Tank Dragon (Y + Z)
 	2694: [21, 81], # Black Skull Dragon (Summoned Skull + Red-Eyes B. Dragon)
+	216: [21, 81], # B. Skull Dragon (base game): also lists a Red-Eyes as material, so Red-Eyes Fusion (3176) must reach it
 	2741: [2764, 2758], # Ryu Senshi (Warrior Dai Grepher + Spirit Ryu)
 	2757: [2782, 2710], # Fiend Skull Dragon (Cave Dragon + Lesser Fiend)
 	2772: [2742, 2731], # Dark Balter the Terrible (Possessed Dark Soul + Frontier Wiseman)
@@ -50,7 +59,55 @@ const EXTRA_FUSION_RECIPES := {
 	2546: [34, 9007], # Dark Paladin - Wave-Motion (c53038955): "Dark Magician" + 1 Level 7 or higher monster
 	2554: [9010, 9009], # Egyptian God Slime (c42166000): 1 Aqua + 1 Level 10 WATER (narrow one first)
 	2614: [730, 9008], # Millennium-Eyes Restrict (c41578483): "Relinquished" + 1 Effect Monster
+	3179: [2999, 3177, 3178], # Ojama King: "Ojama Green" + "Ojama Yellow" + "Ojama Black"
+	3180: [9011, 9011], # Ojama Knight: 1 "Ojama" monster + 1 "Ojama" monster
 	2539: [9006, 9006, 9006], # Cyber End Dragon the Decisive Strike Dragon (c30275298): 3 Machines with 2100+ ATK
+	# Elemental HERO batch (internal 3260-3273).
+	3260: [9001, 9043], # Elemental HERO Absolute Zero: 1 "HERO" monster + 1 WATER monster
+	3262: [2561, 9045], # Elemental HERO Brave Neos: "Elemental HERO Neos" + 1 Level 4 or lower Effect Monster
+	3263: [9001, 9001, 9001], # Elemental HERO Core: 3 "Elemental HERO" monsters
+	3267: [9001, 9044], # Elemental HERO Gaia: 1 "Elemental HERO" monster + 1 EARTH monster
+	3250: [9001, 9047], # Elemental HERO Great Tornado: 1 "Elemental HERO" monster + 1 WIND monster
+	# Specific-pair Elemental HERO Fusions that had no recipe at all (census: 16 with no route).
+	2563: [2561, 3230], # Elemental HERO Neos Kluger: "Elemental HERO Neos" + "Yubel"
+	3182: [SPEC_HERO, SPEC_HERO_DIFF_ATTR], # Elemental HERO Sunrise: "2 \"HERO\" monsters with different Attributes"
+	# 9001 = any HERO, 9003 = a HERO whose Attribute differs from the first material's - the same pair 2560 and
+	# 2569 use for "2 Elemental HERO with different Attributes", so the condition is enforced by _spec_ok, not dropped.
+	3184: [2566, 3175], # Elemental HERO Darkbright: Sparkman + Necroshade
+	3188: [2558, 2557], # Elemental HERO Rampart Blaster: Clayman + Burstinatrix
+	3202: [3152, 3153], # Elemental HERO Inferno: Heat + Lady Heat
+	3251: [SPEC_HERO, SPEC_WARRIOR], # Elemental HERO Clay Guardian: "1 \"Elemental HERO\" monster + 1 Warrior monster"
+	# 9001 is the repo's existing token for the Elemental HERO slot (3250 and 3267 use it the same way) and 9002 is
+	# any Warrior, so the pair is the printed line; 9001 is looser than "Elemental HERO" and that looseness is the
+	# table's existing reading, not a new one introduced here.
+	3203: [3158, 3154], # Elemental HERO Terra Firma: Ocean + Woodsman
+	3205: [2570, 2555], # Elemental HERO Wild Wingman: Wildheart + Avian
+	3216: [3148, 2566], # Elemental HERO Shining Phoenix Enforcer: Phoenix Enforcer + Sparkman
+	3235: [2570, 3175], # Elemental HERO Necroid Shaman: Wildheart + Necroshade
+	# 3653 and 3666 print the same pairs 2559 and 2568 already carry, and until now they had no row in any of the four
+	# tables, so a player holding both printed materials with Polymerization was offered no target at all. Measured
+	# 2026-12-09: FR-3653B and FR-3666B opened no list window and left the first material on the field (PUMP GAP).
+	3653: [2555, 2557], # Evil HERO Inferno Wing: "Elemental HERO Avian" + "Elemental HERO Burstinatrix"
+	3666: [2566, 2558], # Evil HERO Lightning Golem: "Elemental HERO Sparkman" + "Elemental HERO Clayman"
+	# Elemental HERO Flame Wingman (3280) had no row in any of the four tables, so a player holding the printed
+	# materials with Polymerization was offered no target at all. Measured 2026-12-11: the list window never offered
+	# 3280 and the first material stayed on the field.
+	3280: [2555, 2557], # Elemental HERO Flame Wingman: "Elemental HERO Avian" + "Elemental HERO Burstinatrix"
+	3281: [3280, 2566], # Elemental HERO Shining Flare Wingman: "Elemental HERO Flame Wingman" + "Elemental HERO Sparkman"
+	3213: [SPEC_HERO, SPEC_FIRE], # Elemental HERO Nova Master: "1 \"Elemental HERO\" monster + 1 FIRE monster"
+	# 3200 and 3204 are the DARK and LIGHT members of the same printed shape 3213 (FIRE), 3250 (WIND), 3267 (EARTH)
+	# and 3260 (WATER) already have rows for. Both were unsummonable by any route: no row in EXTRA_FUSION_RECIPES,
+	# EXTRA_FUSION_N, the contact table or the engine's native tables. 3204 needed only the row because SPEC_LIGHT
+	# existed; 3200 needed SPEC_DARK, because SPEC_DARK_EFFECT refuses a Normal DARK monster and the card does not.
+	3200: [SPEC_HERO, SPEC_DARK], # Elemental HERO Escuridao: "1 \"Elemental HERO\" monster + 1 DARK monster"
+	3204: [SPEC_HERO, SPEC_LIGHT], # Elemental HERO The Shining: "1 \"Elemental HERO\" monster + 1 LIGHT monster"
+	3215: [SPEC_HERO_NORMAL, SPEC_HERO_NORMAL], # Elemental HERO Grandmerge: "2 \"HERO\" Normal Monsters"
+	# 3183 Wake Up Your Elemental HERO is deliberately NOT here, and cannot be: it prints "1 \"Elemental HERO\"
+	# Fusion Monster + 1+ Warrior monsters", which asks for a card CLASS (a Fusion Monster, where every token above is a
+	# predicate over one card's name, race, attribute, level or effect flag) and a VARIABLE material count (1 or more
+	# Warriors, where every row here is a fixed-length list and EXTRA_FUSION_N is fixed at 4 or 5). So no row can express
+	# it and the card stays unsummonable on purpose. If a second card ever needs the same shape, the mechanism to build is
+	# a per-card recipe function; it is not built for one card.
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
@@ -58,14 +115,24 @@ const EXTRA_FUSION_RECIPES := {
 const EXTRA_FUSION_N := {
 	2580: [9004, 9004, 9004, 9004, 9004], # Five-Headed Dragon (c99267150): 5 Dragon monsters
 	2660: [9005, 9005, 9005, 9005, 9005], # The Unstoppable Exodia Incarnate (c83257450): 5 "Forbidden One" monsters
+	3266: [2555, 2557, 2558, 2556], # Elemental HERO Electrum: Avian + Burstinatrix + Clayman + Bubbleman
+	3265: [9041, 9042, 9001, 9046, 9046], # Elemental HERO Divine Neos: any 5, with at least 1 "Neos"/"Neo Space", 1 "Neo-Spacian" and 1 "HERO"
 }
 const SPEC_DRAGON := 9004
 const SPEC_FORBIDDEN_ONE := 9005
 const SPEC_MACHINE_2100 := 9006
 const SPEC_LEVEL7 := 9007
 const SPEC_EFFECT := 9008
+## 9040 = any "Wingman" Fusion Monster (Flame Wingman 2559, Flame Wingman - Infernal Rage 2560, Shining Flare Wingman 2565).
+const SPEC_WINGMAN := 9040
+const WINGMAN_IDS := [2559, 2560, 2565]
 const SPEC_AQUA := 9009
 const SPEC_WATER_LV10 := 9010
+const SPEC_OJAMA := 9011
+## "Yubel" as a NAME (3230 Yubel, 3231 Terror Incarnate, 3234 The Ultimate Nightmare; both of the latter print
+## "This card's name becomes 'Yubel'"). 3232 Spirit of Yubel and 3233 are NOT "Yubel" by name.
+const SPEC_YUBEL := 9012
+const OJAMA_MONSTER_IDS := [2999, 3177, 3178, 3179, 3180]
 
 ## Materiales genericos de las recetas de fusion (ids falsos, no son cartas):
 ## 9001 = cualquier "Elemental HERO"; 9002 = cualquier monstruo Guerrero; 9003 = "Elemental HERO" con Atributo
@@ -74,6 +141,82 @@ const SPEC_WATER_LV10 := 9010
 const SPEC_HERO := 9001
 const SPEC_WARRIOR := 9002
 const SPEC_HERO_DIFF_ATTR := 9003
+## Elemental HERO batch specs.
+const SPEC_WATER := 9043
+const SPEC_EARTH := 9044
+const SPEC_WIND := 9047
+const SPEC_LV4_EFFECT := 9045
+const SPEC_NEOS := 9041
+const SPEC_NEOSPACIAN := 9042
+const SPEC_NEOS_POOL := 9046
+## 9048 = any "Destiny HERO" monster; 9049 = any DARK Effect Monster (attribute 2, and the tree's own effect-monster
+## flag, so a Fusion Monster whose flag reads 2 is not offered as a "DARK Effect Monster" - the same convention
+## is_effect_monster uses everywhere).
+const SPEC_DESTINY_HERO := 9048
+const SPEC_DARK_EFFECT := 9049
+## 9050 = any "Masked HERO" monster (the ids live on CustomDuelOps.MASKED_HERO_IDS, which the Mask Change
+## lane already reads). Contrast HERO Chaos (3278) is "2 Masked HERO monsters".
+const SPEC_MASKED_HERO := 9050
+## 9051 = any "Destiny HERO" monster of Level 5 or higher. Dreadnought Master (3687) is "2 Level 5 or higher
+## 'Destiny HERO' monsters", so the plain SPEC_DESTINY_HERO arm cannot stand in for it: that arm would let a
+## Level 1 Disk Commander be a material. Level is prop bits 25-28, the same read SPEC_LV4_EFFECT uses.
+const SPEC_DESTINY_HERO_LV5 := 9051
+## 9052 = a "Destiny HERO" Fusion Monster (3688 Dusktopia's first material).
+const SPEC_DESTINY_HERO_FUSION := 9052
+
+## 9054 = any FIRE monster; 9055 = any LIGHT monster. Attribute is prop bits 29-31, the same read SPEC_WATER (3),
+## SPEC_EARTH (5) and SPEC_WIND (6) use; those three plus these two are the six attributes the tree reports.
+## 3213 Nova Master is "1 Elemental HERO monster + 1 FIRE monster", and before these two the enumeration stopped
+## at three of six, so the FIRE slot had no token to name it with. 9052 and 9053 are left free: they belong to the
+## Destiny HERO Fusion and Fiend Fusion tokens in a lane that has not merged here yet.
+const SPEC_FIRE := 9054
+const SPEC_LIGHT := 9055
+## 9057 = any DARK monster: attribute 2 in prop bits 29-31, the same read SPEC_DARK_EFFECT makes WITHOUT its
+## effect-monster flag. Escuridao (3200) prints "1 \"Elemental HERO\" monster + 1 DARK monster", so SPEC_DARK_EFFECT
+## cannot stand in for it: that token refuses a Normal DARK monster, which the card admits. 9052 and 9053 stay free for
+## the Destiny HERO Fusion and Fiend Fusion tokens the comment above reserves them for.
+const SPEC_DARK := 9057
+## 9056 = any Normal Monster in the "Elemental HERO" name space. 3215 Grandmerge is "2 HERO Normal Monsters", and a
+## conjunction is already this table's style (SPEC_HERO_DIFF_ATTR is HERO membership AND a differing Attribute), so
+## this is that shape and not a new one: HERO_IDS membership AND the tree's own normal-monster flag (prop bits 18-19
+## == 0, the same read CustomDuelOps.is_normal_monster makes, which cannot be called here because it takes a field
+## index and this predicate sees a raw id and its prop).
+const SPEC_HERO_NORMAL := 9056
+
+## GOD-CARD STAND-INS (2026-12-11). Ten pool rows carry a stand-in race because this engine has no spec token for the
+## base table's Divine type at 24: 2500 Obelisk and 2505 Holactie are stored as Warrior (bits 15), 2501/2502 Ra and
+## Slifer and their forms 2503/2504/2664 as Dragon (bits 1), and 2523 Brain Controller, 2578 Fiend Reflection of the
+## Millennium and 2601 Maiden of the Millennium Moon as bits 18. The consequence is a rules bug a player can hit: a
+## God card is accepted as a Dragon for 2580 Five-Headed Dragon and as a Warrior for 3251 Clay Guardian and 2564 Neos
+## Knight. All ten are pack 7 and available in all three campaigns.
+## THE EXCLUSION LIVES HERE, ON THE SPEC PATH ONLY, and that is the point: the duel's own ctype() is left untouched,
+## so nothing else about the card changes - it still summons, still attacks, and still draws its own explicit
+## card_shape and its divine frame (autoload/card_db.gd:436 and :443, neither of which reads the race). Moving the
+## rows to type_id 24 was the alternative and it would repaint the three rows that carry divine:false.
+## See game/tests/duel_harness/GOD_RACE_STANDINS.md for the three readers and the evidence.
+const GOD_STANDIN_IDS := [2500, 2501, 2502, 2503, 2504, 2505, 2664, 2523, 2578, 2601]
+## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"),
+## all sixteen rows and nothing else: 3209 Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious,
+## 3626 Captain Tenacious, 3627 Departed, 3628 Disk Commander, 3633 Fear Monger, 3641 Celestial, 3643 Dunker,
+## 3683 Plasma, 3687 Dreadnought Master, 3688 Dusktopia, 3689 Defender, 3694 Dread Servant, 3916 Dreadmaster.
+## The six added on 2026-12-08 were in the pool with that exact prefix and were missing from this list, so 3258
+## Dangerous could not use any of them as its "1 Destiny HERO" material: the card read as implemented and did
+## nothing. 3916 was the same hole again: the row landed at index 1939 / password 40591390 and the list still
+## said fifteen, so every one of the six claims below read Dreadmaster as a non-Destiny-HERO.
+##
+## SIX CLAIMS READ THIS ONE LIST (enumerated 2026-12-09, one cell per claim):
+##   1. extra_card_effects.gd:214 SPEC_DESTINY_HERO, a "1 Destiny HERO" fusion material (3258 Dangerous).
+##   2. extra_card_effects.gd:216 SPEC_DESTINY_HERO_LV5, 3687 route (a) "2 Level 5 or higher Destiny HERO
+##      monsters". Route (a) and route (b) are TWO SENTENCES: (b) is the tribute of a Dreadmaster, (a) is a
+##      generic pair, and a Level 8 monster named Destiny HERO satisfies (a) on its face. Do not read the
+##      tribute sentence as a constraint on (a); that mistake was made once already.
+##   3. custom_effects_monsters_2.gd:1003 and 4. :1261, 3641 Celestial clause 2, the other Destiny HERO
+##      banished from the GY (the same claim at the gate and at the resolve).
+##   5. custom_effects_monsters_2.gd:2178, 3687 clause (c) Deck search, the "are Destiny HERO monsters" arm.
+##   6. custom_effects_monsters_2.gd:4621 and :4626, 3687 clause 3, the field arm and the GY arm of one sum.
+const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3626, 3627, 3628, 3633, 3641, 3643, 3683, 3687, 3688, 3689, 3694, 3916]
+const NEOS_IDS := [2561, 2562, 3212, 3227]
+const NEOSPACIAN_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246]
 
 
 ## 1/0 si la carta `ix` cumple el material `spec`; -1 si `spec` es un id normal (lo resuelve el codigo original).
@@ -83,8 +226,15 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	var prop: int = cards.prop(ix & 0xfff)
 	if spec == 2561:
 		return 1 if raw_id == 2561 or (raw_id == 2562 and on_field) else 0
+	if spec == SPEC_YUBEL:
+		return 1 if raw_id in [3230, 3231, 3234] else 0
+	if spec == SPEC_OJAMA:
+		return 1 if raw_id in OJAMA_MONSTER_IDS else 0
 	if spec >= SPEC_DRAGON and spec <= SPEC_WATER_LV10:
 		var t: int = (prop >> 20) & 0x1f
+		# A stand-in race is not a recipe race: see GOD_STANDIN_IDS above.
+		if raw_id in GOD_STANDIN_IDS:
+			return 0
 		if not (t > 0 and t < 0x15 or t == 0x18):
 			return 0
 		match spec:
@@ -97,10 +247,46 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 			SPEC_EFFECT: return 1 if ((prop >> 18) & 3) == 1 else 0
 			SPEC_AQUA: return 1 if t == 14 else 0
 			SPEC_WATER_LV10: return 1 if ((prop >> 29) & 7) == 3 and ((prop >> 25) & 0xf) == 10 else 0
+	if spec == SPEC_WINGMAN:
+		return 1 if raw_id in WINGMAN_IDS else 0
+	if spec == SPEC_WATER:
+		return 1 if ((prop >> 29) & 7) == 3 else 0
+	if spec == SPEC_EARTH:
+		return 1 if ((prop >> 29) & 7) == 5 else 0
+	if spec == SPEC_WIND:
+		return 1 if ((prop >> 29) & 7) == 6 else 0
+	if spec == SPEC_LV4_EFFECT:
+		return 1 if ((prop >> 18) & 3) == 1 and ((prop >> 25) & 0xf) <= 4 else 0
+	if spec == SPEC_NEOS:
+		return 1 if raw_id in NEOS_IDS else 0
+	if spec == SPEC_NEOSPACIAN:
+		return 1 if raw_id in NEOSPACIAN_IDS else 0
+	if spec == SPEC_NEOS_POOL:
+		return 1 if raw_id in NEOS_IDS or raw_id in NEOSPACIAN_IDS or CustomDuelOps.is_hero_cid(raw_id) else 0
+	if spec == SPEC_DESTINY_HERO:
+		return 1 if raw_id in DESTINY_HERO_IDS else 0
+	if spec == SPEC_DESTINY_HERO_LV5:
+		return 1 if raw_id in DESTINY_HERO_IDS and ((prop >> 25) & 0xf) >= 5 else 0
+	if spec == SPEC_DESTINY_HERO_FUSION:
+		return 1 if raw_id in DESTINY_HERO_IDS and raw_id in CustomEffectsMonsters1.FUSION_MONSTER_IDS_M1 else 0
+	if spec == SPEC_MASKED_HERO:
+		return 1 if raw_id in CustomDuelOps.MASKED_HERO_IDS else 0
+	if spec == SPEC_DARK_EFFECT:
+		return 1 if ((prop >> 29) & 7) == 2 and ((prop >> 18) & 3) == 1 else 0
+	if spec == SPEC_FIRE:
+		return 1 if ((prop >> 29) & 7) == 4 else 0
+	if spec == SPEC_LIGHT:
+		return 1 if ((prop >> 29) & 7) == 1 else 0
+	if spec == SPEC_DARK:
+		return 1 if ((prop >> 29) & 7) == 2 else 0
+	if spec == SPEC_HERO_NORMAL:
+		return 1 if raw_id in HERO_IDS and ((prop >> 18) & 3) == 0 else 0
 	if spec == SPEC_WARRIOR:
-		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
+		return 1 if ((prop >> 20) & 0x1f) == 15 and not (raw_id in GOD_STANDIN_IDS) else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
-		if not (raw_id in HERO_IDS):
+		# "HERO" is every subtype, so this asks the one predicate. SPEC_HERO_NORMAL above stays narrow on purpose:
+		# a normal HERO is a different question and it has no cell yet.
+		if not CustomDuelOps.is_hero_cid(raw_id):
 			return 0
 		if spec == SPEC_HERO_DIFF_ATTR and first_ix != 0:
 			return 1 if ((prop >> 29) & 7) != ((cards.prop(first_ix & 0xfff) >> 29) & 7) else 0
@@ -109,6 +295,19 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 
 
 static var _in_avatar_calc := false
+
+
+## Neo Space (3292): Neos itself, Neos Alius (treated as Neos while face up) and every Fusion Monster that lists Neos.
+static func _neos_or_neos_fusion(raw_id: int) -> bool:
+	if raw_id == 2561 or raw_id == 2562:
+		return true
+	if 2561 in fusion_materials(raw_id):
+		return true
+	if CustomEffectsMonsters2.CONTACT_FUSION_RECIPES.has(raw_id):
+		for grp in CustomEffectsMonsters2.CONTACT_FUSION_RECIPES[raw_id]:
+			if grp is Array and 2561 in grp:
+				return true
+	return false
 
 
 static func fusion_materials(raw_id: int) -> Array[int]:
@@ -186,6 +385,8 @@ static func _preferred_ritual_monsters(spell_raw_id: int) -> Array[int]:
 			return [3084] # only DARK Ritual Monster in the card pool
 		3083:
 			return [3084]
+		3611:
+			return [2526] # Rebirth of Nephthys: only "Nephthys" Ritual Monster in the card pool
 		_:
 			return []
 
@@ -225,9 +426,14 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 	if target_row < 0:
 		return
 	if raw_spell == 0x2d0:
-		m.set_u32(0x5aa9f0 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2cf)
+		# Dark Magic Ritual names Magician of Black Chaos, which is card 721 (0x2d1) in this card table.
+		# The row used to be written with 0x2cf (719), an id card_tables.index_of refuses with its 0xffff
+		# sentinel, so the Spell activated, was spent, and summoned nothing. Measured 2026-12-08:
+		# tests/duel_harness/ritual_dark_magic_720.json was RED on both cells before this line.
+		m.set_u32(0x5aa9f0 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2d1)
 		return
 	if raw_spell not in EXTRA_RITUAL_SPELLS:
+		_resolve_named_ritual_row(duel, idx, raw_spell, player)
 		return
 	var players: Array[int] = []
 	if player >= 0:
@@ -239,9 +445,41 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 	var pref = _preferred_ritual_monsters(raw_spell)
 	var chosen_id = 0
 	var chosen_lv = 8
+	var is_abyss: bool = raw_spell == 3053
 	for pl in players:
 		var a = DuelMem.pl(pl)
 		var hand_n = m.u8(a + DuelMem.P_HAND_N)
+		if is_abyss:
+			# Contract with the Abyss no nombra monstruo: pide uno de OSCURIDAD. Con dos o mas en
+			# la mano el jugador elige; el 3084 fijo de `pref` ya no manda (elegia en silencio).
+			var darks: Array = []
+			for di in hand_n:
+				var d_idx: int = m.u16(a + DuelMem.P_HAND + di * 4) & 0xfff
+				if _is_ritual_monster_core(duel, d_idx) and CustomDuelOps.monster_attr(duel, d_idx) == 2:
+					darks.append(d_idx)
+			if int(duel.get("ritual_choice_id")) != 0:
+				var c_idx0: int = duel.cards.index_of(int(duel.ritual_choice_id))
+				if c_idx0 > 0:
+					chosen_id = int(duel.ritual_choice_id)
+					chosen_lv = maxi(1, (duel.f401a20(c_idx0) >> 25) & 0xf)
+			elif darks.size() >= 2:
+				if not bool(duel.get("ritual_choice_pending")):
+					duel.ritual_choice_pending = true
+					var labels0: Array = []
+					var tokens0: Array = []
+					for dk in darks:
+						labels0.append(CustomDuelOps.card_name(duel, duel.cards.id_of(dk)))
+						tokens0.append(duel.cards.id_of(dk))
+					CustomDuelOps.ask_pick(duel, pl, CustomDuelOps.lang_text("عقد مع الهاوية", "Contrato con el Abismo", "Contract with the Abyss"), labels0, tokens0, func(v: int) -> void:
+						duel.ritual_choice_id = int(v)
+						duel.ritual_choice_pending = false
+					)
+			elif darks.size() == 1:
+				chosen_id = duel.cards.id_of(darks[0])
+				chosen_lv = maxi(1, (duel.f401a20(darks[0]) >> 25) & 0xf)
+			if chosen_id != 0:
+				break
+			continue
 		for target_id in pref:
 			for i in hand_n:
 				var h_idx = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
@@ -251,20 +489,137 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
-		if chosen_id == 0 and raw_spell != 3053:
-			for i in hand_n:
-				var h_idx = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
-				if _is_ritual_monster_core(duel, h_idx):
-					chosen_id = duel.cards.id_of(h_idx)
-					chosen_lv = maxi(1, (duel.f401a20(h_idx) >> 25) & 0xf)
-					break
 		if chosen_id != 0:
 			break
+	# La pareja ritual es la que nombra la carta, y solo esa. Si el monstruo nombrado no
+	# esta en la mano, la fila se escribe igual con el nombrado: f56ac80 no lo encuentra y
+	# la activacion se rechaza, que es lo que ya hace el par nativo (669 -> 363).
+	# Antes se sustituia por cualquier monstruo ritual de la mano (o por pref[0]/3129
+	# inventado), y la carta invocaba un monstruo que su texto no nombra.
 	if chosen_id == 0:
-		chosen_id = pref[0] if not pref.is_empty() else 3129
+		if pref.is_empty():
+			return
+		chosen_id = pref[0]
 		var c_idx: int = duel.cards.index_of(chosen_id)
 		chosen_lv = maxi(1, (duel.f401a20(c_idx) >> 25) & 0xf) if c_idx > 0 else 8
 	m.set_u32(0x5aa9f0 + target_row * 4, ((chosen_lv & 0x3f) << 26) | (0x2d0 << 13) | (chosen_id & 0x1fff))
+
+
+## La tabla ritual guarda UN id de monstruo por Magia. Una carta de Ritual nombra a su monstruo por
+## NOMBRE, y la tabla puede tener mas de una carta con ese nombre: 669 "Black Luster Ritual" nombra
+## "Black Luster Soldier" y hay dos, 363 (original) y 3129 (anadida). Con la fila apuntando siempre a
+## 363, la 3129 no se podia invocar nunca y el jugador no recibia ningun aviso: pulsaba la Magia con la
+## carta nueva en la mano y no pasaba nada. Estas funciones resuelven la fila a la carta que el jugador
+## tiene en la mano y, cuando estan las dos, le preguntan cual quiere, que es la regla del resto del
+## juego: elige el jugador.
+
+static func _card_db_node():
+	if Engine.get_main_loop() == null:
+		return null
+	var root = Engine.get_main_loop().get("root") as Node
+	if root == null:
+		return null
+	var db = root.get_node_or_null("CardDB")
+	if db == null or not db.has_method("by_id"):
+		return null
+	return db
+
+
+static func _eng_name(card: Dictionary) -> String:
+	var names: Variant = card.get("names", {})
+	if names is Dictionary:
+		return str((names as Dictionary).get("eng", "")).strip_edges()
+	return ""
+
+
+## Cartas de Ritual que comparten el NOMBRE de req_id (una sola si no hay colision).
+static func ritual_name_ids(req_id: int) -> Array[int]:
+	var out: Array[int] = []
+	if req_id <= 0:
+		return out
+	var db = _card_db_node()
+	if db == null:
+		return out
+	var base: Dictionary = db.by_id(req_id)
+	if base.is_empty():
+		return out
+	var want := _eng_name(base)
+	if want == "":
+		return out
+	for card: Dictionary in db.get("cards"):
+		if str(card.get("category", "")) != "monster":
+			continue
+		if str(card.get("monster_kind", "")) != "ritual":
+			continue
+		if _eng_name(card) != want:
+			continue
+		out.append(int(card["internal_id"]))
+	return out
+
+
+## Fila ritual de esta Magia (la clave de la fila es el id de la carta), o -1.
+static func _ritual_row_of(duel, spell_id: int) -> int:
+	var m: DuelMem = duel.m
+	var row := 0
+	while (m.u32(0x5aa9f0 + row * 4) & 0x1fff) != 0:
+		if ((m.u32(0x5aa9f0 + row * 4) >> 13) & 0x1fff) == spell_id:
+			return row
+		row += 1
+	return -1
+
+
+static func _hand_ids_of(duel, pl: int) -> Array[int]:
+	var m: DuelMem = duel.m
+	var a := DuelMem.pl(pl & 1)
+	var out: Array[int] = []
+	for i in m.u8(a + DuelMem.P_HAND_N):
+		var idx: int = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
+		if idx != 0:
+			out.append(duel.cards.id_of(idx))
+	return out
+
+
+static func _write_ritual_row(duel, row: int, spell_id: int, monster_id: int) -> void:
+	var m: DuelMem = duel.m
+	var lv := 8
+	var db = _card_db_node()
+	if db != null:
+		var mr: Dictionary = db.by_id(monster_id)
+		if not mr.is_empty():
+			lv = maxi(1, int(mr.get("level", 8)))
+	m.set_u32(0x5aa9f0 + row * 4, ((lv & 0x3f) << 26) | ((spell_id & 0x1fff) << 13) | (monster_id & 0x1fff))
+
+
+## Resuelve la fila a la copia con ese nombre que el jugador tiene en la mano (la primera, en orden de
+## mano). Sin copias en la mano la fila se queda como estaba y el motor no encuentra material.
+static func _resolve_named_ritual_row(duel, spell_index: int, spell_id: int, player: int) -> void:
+	var spell_key: int = duel.effect_card_id(spell_index) & 0xffff
+	var row := _ritual_row_of(duel, spell_key)
+	if row < 0:
+		return
+	var req_id: int = duel.m.u32(0x5aa9f0 + row * 4) & 0x1fff
+	var group := ritual_name_ids(req_id)
+	if group.size() < 2:
+		return
+	var pls: Array[int] = []
+	if player >= 0:
+		pls.append(player & 1)
+	else:
+		var turn_p: int = duel.m.u8(0xa1340f) & 1
+		pls.append(turn_p)
+		pls.append(1 - turn_p)
+	for pl in pls:
+		var cands: Array[int] = []
+		for hid in _hand_ids_of(duel, pl):
+			if hid in group:
+				cands.append(hid)
+		# La primera copia que el jugador tiene en la mano, en el orden de la mano. No se pregunta:
+		# las dos copias son la MISMA carta (mismo nombre, mismo ATK/DEF, misma ilustracion), asi que
+		# una ventana de eleccion solo ofrecia dos filas identicas. La fila apunta a la copia que sale
+		# de la mano, y esa es la que llega al campo.
+		if not cands.is_empty():
+			_write_ritual_row(duel, row, spell_key, cands[0])
+			return
 
 
 static func sync_ritual_table_joey(duel, spell_index: int, player := -1) -> void:
@@ -283,7 +638,8 @@ static func sync_ritual_table_joey(duel, spell_index: int, player := -1) -> void
 	if target_row < 0:
 		return
 	if raw_spell == 0x2d0:
-		m.set_u32(0x5ed060 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2cf)
+		# Same correction as the Core table above: 721 Magician of Black Chaos, not the refused id 719.
+		m.set_u32(0x5ed060 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2d1)
 		return
 	if raw_spell not in EXTRA_RITUAL_SPELLS:
 		return
@@ -309,17 +665,22 @@ static func sync_ritual_table_joey(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
-		if chosen_id == 0 and raw_spell != 3053:
+		if chosen_id == 0 and raw_spell == 3053:
+			# Igual que en core: Contract with the Abyss pide un ritual de OSCURIDAD cualquiera.
 			for i in hand_n:
-				var h_idx = m.u16(a + JoeyMem.P_HAND + i * 4) & 0xfff
-				if _is_ritual_monster_joey(duel, h_idx):
-					chosen_id = duel.cards.id_of(h_idx)
-					chosen_lv = maxi(1, duel.f4026c0(h_idx) & 0xffff)
+				var h_dark: int = m.u16(a + JoeyMem.P_HAND + i * 4) & 0xfff
+				if _is_ritual_monster_joey(duel, h_dark) and CustomDuelOps.monster_attr(duel, h_dark) == 2:
+					chosen_id = duel.cards.id_of(h_dark)
+					chosen_lv = maxi(1, duel.f4026c0(h_dark) & 0xffff)
 					break
 		if chosen_id != 0:
 			break
+	# Igual que en core: solo el monstruo que nombra la carta; si no esta en la mano la
+	# activacion se rechaza en vez de sustituirlo por otro ritual de la mano.
 	if chosen_id == 0:
-		chosen_id = pref[0] if not pref.is_empty() else 3129
+		if pref.is_empty():
+			return
+		chosen_id = pref[0]
 		var c_idx: int = duel.cards.index_of(chosen_id)
 		chosen_lv = maxi(1, duel.f4026c0(c_idx) & 0xffff) if c_idx > 0 else 8
 	m.set_u32(0x5ed060 + target_row * 4, ((chosen_lv & 0x3f) << 26) | (0x2d0 << 13) | (chosen_id & 0x1fff))
@@ -392,6 +753,30 @@ static func _ra_ancient_chant(duel, p: int, z: int) -> bool:
 
 
 ## Suma de los 3 ultimos monstruos que entraron al Cementerio, que son los ofrendados.
+## Original ATK/DEF of the monsters Tributed for Ra's summon, summed, which is what its printed text says its
+## own ATK/DEF are. last_tribute_ids is written before the Tributes reach the GY (duel_port_n:689,
+## joey_port_u:59) and the ids are preferred because the card row carries BOTH original stats. A path that
+## records only ATK (last_tribute_atks) cannot know DEF: there the ATK sum stands for both, and the comment
+## says so rather than inventing a second number.
+static func _ra_tribute_sum(duel, p: int) -> Array:
+	var st: Dictionary = CustomDuelOps.state(duel)
+	var ids: Array = st.get("last_tribute_ids", {}).get(p & 1, [])
+	var atk: int = 0
+	var def: int = 0
+	if not ids.is_empty():
+		for cid in ids:
+			var idx: int = CustomDuelOps.card_idx(duel, int(cid))
+			if idx == 0:
+				continue
+			atk += CustomDuelOps.base_atk(duel, idx)
+			def += CustomDuelOps.base_def(duel, idx)
+		return [atk, def]
+	var atks: Array = st.get("last_tribute_atks", {}).get(p & 1, [])
+	for v in atks:
+		atk += int(v)
+	return [atk, atk]
+
+
 static func _ra_tributed_stat(duel, p: int, use_def: bool) -> int:
 	var total: int = 0
 	var found: int = 0
@@ -550,11 +935,17 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 	var raw_id: int = duel.cards.id_of(m.u16(out) & 0xfff)
 	if raw_id < 2500:
 		return Vector2i.ZERO
+	# TIER 1 stat arm: a copier's continuous stat clause is the copied card's. Resolve the id this match dispatches on
+	# through the binding, so a copier of a stat booster reads the booster's clause (CustomLegendary.copied_effect_cid).
+	raw_id = CustomLegendary.copied_effect_cid(duel, p & 1, raw_id, CustomDuelOps.LOC_FIELD_MONSTER, z)
+	# 0x1000 is written by the placement primitive as a constant (duel_prims.gd:582, f5422b0), so it
+	# means "on the field" and not "this card's effect is off". The base is still zeroed for the cards
+	# whose printed stat is a placeholder, but the function no longer returns here: returning skipped the
+	# card's own arm below, so 2501, 2505, 2660 and 2664 read 0/0 on the field with their stat logic dead.
 	if (m.u16(zone + 6) & 0x1000) != 0 or _core_skill_drain_active(duel):
 		if raw_id in [2501, 2502, 2505, 2574, 2583, 2584, 2660, 2661, 2663, 2664, 2677, 2991, 3030, 3121]:
 			m.set_u32(out + 4, 0)
 			m.set_u32(out + 8, 0)
-		return Vector2i.ZERO
 	var pl = DuelMem.pl(p)
 	var opp = 1 - (p & 1)
 	var opp_pl = DuelMem.pl(opp)
@@ -562,19 +953,30 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 	var def_add = 0
 	match raw_id:
 		2501:
-			# The Winged Dragon of Ra: inherits power from 3 Tributes (top 3 GY monsters, min 3000).
-			# Ancient Chant (2507) desde el Cementerio: sin minimo, exactamente lo ofrendado.
+			# The Winged Dragon of Ra: the PRINTED rule (the user's card, 2026-12-11) is "This card original
+			# ATK/DEF equals the combined original ATK/DEF of the monsters Tributed for its Summon." It is read
+			# from what was actually Tributed for THIS summon (last_tribute_ids, noted before the Tributes reach
+			# the GY by duel_port_n:687-689 and joey_port_u:57-59), not from whatever sits in the GY.
+			# WHAT IT REPLACED: max(3000, sum of the top three monsters in the GY), computed from the GY pile's
+			# stored ATK/DEF (_core_top_gy_stat_sum). That rule read the last three cards in the GY whatever they
+			# were, and its 3000 floor gave a Ra summoned with three 400/400/500 monsters 3000/3000 instead of
+			# their 1300/1800. Measured on the same board before this change: zz_ra_stat.json read 3000/3000 RED;
+			# after it, 1300/1800 GREEN.
+			# Ancient Chant (2507) desde el Cementerio keeps its own rule: sin minimo, exactamente lo ofrendado.
 			if _ra_ancient_chant(duel, p, z):
 				m.set_u32(out + 4, _ra_tributed_stat(duel, p, false))
 				m.set_u32(out + 8, _ra_tributed_stat(duel, p, true))
 			else:
-				m.set_u32(out + 4, maxi(3000, _core_top_gy_stat_sum(duel, p, 3, false)))
-				m.set_u32(out + 8, maxi(3000, _core_top_gy_stat_sum(duel, p, 3, true)))
+				var ra_trib: Array = _ra_tribute_sum(duel, p)
+				m.set_u32(out + 4, int(ra_trib[0]))
+				m.set_u32(out + 8, int(ra_trib[1]))
 		2505:
-			# Holactie the Creator of Light
-			var lp_stat = maxi(5000, m.u16(pl + DuelMem.P_LP))
-			m.set_u32(out + 4, lp_stat)
-			m.set_u32(out + 8, lp_stat)
+			# Holactie the Creator of Light: printed 5000/5000 and the card text carries no LP clause -
+			# its stats are fixed. The LP-scaled stat above belongs to Ra (2501); this arm used to read
+			# maxi(5000, controller LP), which is invisible below 5000 LP and showed an 8000 ATK Holactie
+			# to any player already above it. Written as the printed constant, the same style as 2664.
+			m.set_u32(out + 4, 5000)
+			m.set_u32(out + 8, 5000)
 		2506:
 			# Amulet Dragon: +100 ATK per Spell in both GYs
 			atk_add = (_core_gy_type(duel, p, 22) + _core_gy_type(duel, opp, 22)) * 100
@@ -592,7 +994,13 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 				m.set_u32(out + 4, int(exf["atk"]))
 				m.set_u32(out + 8, int(exf["def"]))
 		2660:
-			atk_add = m.u16(pl + DuelMem.P_LP)
+			# The Unstoppable Exodia Incarnate (c83257450), effect (2): the card text makes this an
+			# optional quick effect DURING DAMAGE CALCULATION ("... during damage calculation (Quick
+			# Effect): you can make it gain ATK equal to your current LP"), not a continuous stat.
+			# It is paid once by the damage-step branch in custom_effects_monsters_1.gd, which
+			# add_battle_atk takes back at battle end. A continuous arm here paid the same LP a second
+			# time inside the window: 14000 measured against LP 7000.
+			pass
 		2661:
 			var target_stat = _core_highest_other_atk(duel, p, z) + 100
 			m.set_u32(out + 4, target_stat)
@@ -608,9 +1016,19 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			# Spirit Ryu: the card text only has the discard Quick Effect (+1000 ATK/DEF, custom_effects_monsters_1);
 			# there is no per-Dragon-in-hand bonus, and the rival's machine cannot see the hand anyway.
 			pass
+		3245:
+			# Neo-Spacian Flare Scarab (c89621922): "Gains 400 ATK for each Spell/Trap your opponent controls."
+			# A count, not a lookup: count_st(..., true) includes the Field Zone, the same read 2594 and the
+			# 4768 arm in custom_effects_monsters_2 use for the same phrase. Nothing is stored, so the ATK follows
+			# the board - a second set card raises it, a destroyed one lowers it, and the value is recomputed
+			# whenever the engine asks for the stat.
+			atk_add = CustomDuelOps.count_st(duel, opp, true) * 400
 		3034:
-			# Mirage Knight: gains opponent's highest face-up monster ATK
-			atk_add = _core_highest_other_atk(duel, p, z, opp)
+			# Mirage Knight (c49217579): the card text says the gain happens DURING DAMAGE
+			# CALCULATION ONLY, so the damage-step branch in custom_effects_monsters_2.gd is the right
+			# layer and this continuous arm was the extra one: it made the gain permanent and doubled
+			# it inside the window (6500 against 2800 + one 1850).
+			pass
 	return Vector2i(atk_add, def_add)
 
 
@@ -650,49 +1068,93 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 		if _union_equipped_to(duel, owner, z, 2974): # Kiryu: +900 ATK/DEF
 			atk_delta += 900
 			def_delta += 900
-		if _union_equipped_to(duel, owner, z, 3082): # Shooting Star Bow - Ceal: -1000 ATK, ataca directo
+		# 3082 Shooting Star Bow - Ceal is an Equip SPELL that rides the union/equip_links branch, so the loop guard
+		# below never saw it. Same immunity test, resolved from the link's own owner.
+		if _union_equipped_to(duel, owner, z, 3082) and not CustomDuelOps.equip_spell_blocked_id(duel, owner, z, 3082): # Shooting Star Bow - Ceal: -1000 ATK, ataca directo
 			atk_delta -= 1000
 		if _union_equipped_to(duel, owner, z, 3140): # Black Metal Dragon: +600 ATK
 			atk_delta += 600
 		if _union_equipped_to(duel, owner, z, 3141): # Red-Eyes Baby Dragon: +300 ATK
 			atk_delta += 300
+		if raw_id == 3683:
+			# Destiny HERO - Plasma: "Gains ATK equal to half the original ATK of the monster equipped to it by this
+			# effect." Read from the equip link Plasma made, so the bonus leaves with the equip instead of outliving it,
+			# and it is the ORIGINAL ATK (base_atk), not the equipped monster's current ATK.
+			for pe_z in range(5, 10):
+				if not bool(CustomDuelOps.zflags(duel, owner, pe_z).get("plasma_equip", false)):
+					continue
+				var pe_t: Dictionary = CustomDuelOps.get_equip_target(duel, owner, pe_z)
+				if int(pe_t.get("target_z", -1)) != z:
+					continue
+				var pe_idx: int = CustomDuelOps.zone_idx(duel, owner, pe_z)
+				if pe_idx != 0:
+					atk_delta += int(CustomDuelOps.base_atk(duel, pe_idx) / 2)
 		if m_type == 3 and _core_has_active_raw_id(duel, owner, 2778, owner, z):
 			atk_delta += 700
 			def_delta += 700
-		# Maiden of the Aqua (2816): Umi field aura
-		if _core_has_active_raw_id(duel, 0, 2816) or _core_has_active_raw_id(duel, 1, 2816):
+		# Maiden of the Aqua (2816): Umi field aura (solo si no hay magia de campo boca arriba)
+		if not CustomDuelOps.has_faceup_field_spell(duel) and (_core_has_active_raw_id(duel, 0, 2816) or _core_has_active_raw_id(duel, 1, 2816)):
 			if m_type in [5, 8, 14, 19]:
 				atk_delta += 200
 				def_delta += 200
 			elif m_type in [4, 7]:
 				atk_delta -= 200
 				def_delta -= 200
-	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF.
-	if not skill_drain and (_core_count_active_st_raw_id(duel, 0, 2697) > 0 or _core_count_active_st_raw_id(duel, 1, 2697) > 0) \
-			and int(duel.f545e70(p, z)) == 3: # WATER = 3 in the engine attribute encoding (prop >> 29)
-		atk_delta += 200
-		def_delta += 200
+	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF. A Field Spell is still a Spell, so a
+	# monster unaffected by Spell effects does not get it. Each player's copy is counted apart: spell_immune_opp
+	# only blocks the other player's Spell, so the owner of the copy matters.
+	# Skill Drain (2644) negates monster effects only; a Field Spell's aura is not one, so this gate is not on
+	# skill_drain. The Level clause of the same card is already ungated in CustomDuelOps (custom_duel_ops.gd:1032).
+	if int(duel.f545e70(p, z)) == 3: # WATER = 3 in the engine attribute encoding (prop >> 29)
+		var alo_n: int = 0
+		if _core_count_active_st_raw_id(duel, owner, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			alo_n += 1
+		if _core_count_active_st_raw_id(duel, opp, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			alo_n += 1
+		if alo_n > 0:
+			atk_delta += 200
+			def_delta += 200
 	# Continuous Spells / Traps & Field Spells
 	var a_forces = _core_count_active_st_raw_id(duel, owner, 2698)
-	if a_forces > 0 and m_type == 15:
+	# The A. Forces (2698) is a Continuous Spell of the monster's OWN controller, so only the plain flag blocks it.
+	if a_forces > 0 and m_type == 15 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		var ws_count = (
 			_core_other_type_on_field(duel, owner, -1, 15)
 			+ _core_other_type_on_field(duel, owner, -1, 18)
 		)
 		atk_delta += a_forces * ws_count * 200
 	var banner = _core_count_active_st_raw_id(duel, owner, 2807)
-	if banner > 0 and (m.u8(0xa133f2) & 1) == owner:
+	if banner > 0 and (m.u8(0xa133f2) & 1) == owner and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP \
+			and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner): # Battle Phase only
 		atk_delta += banner * 200
 	var y_shield = _core_count_active_st_raw_id(duel, owner, 3091)
-	if y_shield > 0:
+	if y_shield > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		def_delta += y_shield * 300
-	if (_core_count_active_st_raw_id(duel, 0, 2846) > 0 or _core_count_active_st_raw_id(duel, 1, 2846) > 0) and raw_id in GRAVEKEEPER_IDS:
-		# Necrovalley (2846): direct +500 ATK/DEF to Gravekeeper's monsters.
+	if _neos_or_neos_fusion(raw_id):
+		# Neo Space (3292): "Elemental HERO Neos" and every Fusion Monster that specifically lists it gain 500 ATK.
+		# A Field Spell and either player's: counted per owner, same reason as A Legendary Ocean above.
+		var ns_n: int = 0
+		if _core_count_active_st_raw_id(duel, owner, 3292) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			ns_n += 1
+		if _core_count_active_st_raw_id(duel, opp, 3292) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			ns_n += 1
+		if ns_n > 0:
+			atk_delta += 500
+	# The Seal of Orichalcos (3915): every monster its controller controls gains 500 ATK. A Field Spell applies to the
+	# monsters of the player who controls it, so the monster's controller must be the one with it face up.
+	if _core_count_active_st_raw_id(duel, owner, CustomDuelOps.ORICHALCOS_ID) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		atk_delta += 500
-		def_delta += 500
-	if (_core_count_active_st_raw_id(duel, owner, 2645) > 0 or _core_count_active_st_raw_id(duel, owner, 2646) > 0) and raw_id in HERO_IDS:
-		if (m.u8(0xa133f2) & 1) == owner and _core_highest_other_atk(duel, p, z, opp) > int(m.u32(out + 4)):
-			atk_delta += 1000
+	if raw_id in GRAVEKEEPER_IDS:
+		# Necrovalley (2846): direct +500 ATK/DEF to Gravekeeper's monsters. Field Spell, either player's.
+		var nv_n: int = 0
+		if _core_count_active_st_raw_id(duel, owner, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			nv_n += 1
+		if _core_count_active_st_raw_id(duel, opp, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			nv_n += 1
+		if nv_n > 0:
+			atk_delta += 500
+			def_delta += 500
+	# 2646 Skyscraper 2 - Hero City has no stat bonus in its text (only the GY effect); 2645 is handled in custom_card_effects.on_damage_calc
 	# Extra Equip Spells & Equip Traps (direct stat modifiers without native alias subtraction).
 	if (m.u32(0xa133ec) & 0x100) == 0:
 		for i in m.u16(zone + 0x88):
@@ -703,14 +1165,16 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 			var lix = m.u16(lzone) & 0xfff
 			if lix == 0 or (m.u8(lzone + 0x8f) & 4) != 0:
 				continue
+			# A continuous Spell does not touch a monster that is unaffected by Spell effects (see
+			# CustomDuelOps.equip_spell_blocked: the flag, not spell_immune_at, which needs a resolving Spell).
+			if CustomDuelOps.equip_spell_blocked(duel, p, z, lix, link & 1):
+				continue
 			match duel.cards.id_of(lix):
 				2729: # Fusion Sword Murasame Blade (+800 ATK)
 					atk_delta += 800
 				2787, 3011, 3016, 3052: # Blast with Chain / Cestus of Dagla / Gravity Axe - Grarl / Wicked-Breaking Flamberge - Baou (+500 ATK)
 					atk_delta += 500
-				2879: # Buster Rancher (+2500 vs >=2500 opponent monster)
-					if _core_highest_other_atk(duel, p, z, opp) >= 2500:
-						atk_delta += 2500
+				# 2879 Buster Rancher: +2500 only during damage calculation (custom_card_effects.on_damage_calc)
 				2950: # Big Bang Shot (+400 ATK)
 					atk_delta += 400
 				3008: # Twin Swords of Flashing Light - Tryce (-500 ATK)
@@ -719,10 +1183,21 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 					atk_delta += 300
 				3081: # Rod of Silence - Kay'est (+500 DEF)
 					def_delta += 500
-				3082: # Shooting Star Bow - Ceal (-1000 ATK)
-					atk_delta -= 1000
+				# 3082 Shooting Star Bow - Ceal: -1000 ATK comes from the union branch above (_union_equipped_to); counting it here too applied it twice
 				3096: # Fuhma Shuriken (+700 ATK)
 					atk_delta += 700
+				3294: # Neos Force (+800 ATK)
+					atk_delta += 800
+				3275: # Bubble Blaster (+800 ATK, and the equip target predicate keeps it on Elemental HERO Bubbleman)
+					if CustomDuelOps.name_matches(duel, idx, "elemental hero bubbleman"):
+						atk_delta += 800
+				3279: # Cyclone Boomerang (+500 ATK)
+					atk_delta += 500
+				3217: # Favorite Hero: the equipped monster gains ATK equal to its ORIGINAL DEF, and only while
+					# its controller has a card in the Field Zone. A gain, not a set, so it adds here.
+					# The Field Zone check is the EQUIP's controller, not the equipped monster's controller: link&1.
+					if m_lv >= 5 and "HERO" in CustomDuelOps.display_name(duel, raw_id) and CustomDuelOps.zone_idx(duel, link & 1, 10) != 0:
+						atk_delta += CustomDuelOps.base_def(duel, idx)
 	if atk_delta != 0:
 		m.set_u32(out + 4, maxi(0, int(m.u32(out + 4)) + atk_delta))
 	if def_delta != 0:
@@ -927,6 +1402,8 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 	var raw_id: int = duel.cards.id_of(m.u16(out) & 0xfff)
 	if raw_id < 2500:
 		return
+	# TIER 1 stat arm, Joey path: see compute_stat_bonuses_core for the same redirect and the same reason.
+	raw_id = CustomLegendary.copied_effect_cid(duel, p & 1, raw_id, CustomDuelOps.LOC_FIELD_MONSTER, z)
 	if _joey_skill_drain_active(duel):
 		if raw_id in [2501, 2502, 2505, 2574, 2583, 2584, 2660, 2661, 2663, 2664, 2677, 2991, 3030, 3121]:
 			m.set_u32(out + 4, 0)
@@ -944,9 +1421,9 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 				m.set_u32(out + 4, maxi(3000, _joey_top_gy_stat_sum(duel, p, 3, false)))
 				m.set_u32(out + 8, maxi(3000, _joey_top_gy_stat_sum(duel, p, 3, true)))
 		2505:
-			var lp_stat = maxi(5000, m.u16(pl + JoeyMem.P_LP))
-			m.set_u32(out + 4, lp_stat)
-			m.set_u32(out + 8, lp_stat)
+			# See the Core arm: printed 5000/5000, no LP clause on this card. Fixed, not LP-scaled.
+			m.set_u32(out + 4, 5000)
+			m.set_u32(out + 8, 5000)
 		2506:
 			v[0] += (_joey_gy_type(duel, p, 22) + _joey_gy_type(duel, opp, 22)) * 100
 		2537:
@@ -960,7 +1437,9 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 				m.set_u32(out + 4, int(exf["atk"]))
 				m.set_u32(out + 8, int(exf["def"]))
 		2660:
-			v[0] += m.u16(pl + JoeyMem.P_LP)
+			# Same card text as the Core arm above: damage calculation only, paid by the damage-step
+			# branch. Removed on the core evidence; the Joey path is unproven and a cell is owed.
+			pass
 		2661:
 			var target_stat = _joey_highest_other_atk(duel, p, z) + 100
 			m.set_u32(out + 4, target_stat)
@@ -973,8 +1452,12 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 				v[0] += 1000
 		2758:
 			pass # see the Core branch: no hand-size bonus in the card text
+		3245:
+			v[0] += CustomDuelOps.count_st(duel, opp, true) * 400 # see the Core arm: 400 per opponent S/T, Field Zone included
 		3034:
-			v[0] += _joey_highest_other_atk(duel, p, z, opp)
+			# Same card text as the Core arm above: damage calculation only, paid by the damage-step
+			# branch. Removed on the core evidence; the Joey path is unproven and a cell is owed.
+			pass
 
 static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -> void:
 	var m: JoeyMem = duel.m
@@ -1012,16 +1495,31 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 		if _union_equipped_to(duel, owner, z, 2974): # Kiryu: +900 ATK/DEF
 			atk_delta += 900
 			def_delta += 900
-		if _union_equipped_to(duel, owner, z, 3082): # Shooting Star Bow - Ceal: -1000 ATK, ataca directo
+		# 3082 Shooting Star Bow - Ceal is an Equip SPELL that rides the union/equip_links branch, so the loop guard
+		# below never saw it. Same immunity test, resolved from the link's own owner.
+		if _union_equipped_to(duel, owner, z, 3082) and not CustomDuelOps.equip_spell_blocked_id(duel, owner, z, 3082): # Shooting Star Bow - Ceal: -1000 ATK, ataca directo
 			atk_delta -= 1000
 		if _union_equipped_to(duel, owner, z, 3140): # Black Metal Dragon: +600 ATK
 			atk_delta += 600
 		if _union_equipped_to(duel, owner, z, 3141): # Red-Eyes Baby Dragon: +300 ATK
 			atk_delta += 300
+		if raw_id == 3683:
+			# Destiny HERO - Plasma: "Gains ATK equal to half the original ATK of the monster equipped to it by this
+			# effect." Read from the equip link Plasma made, so the bonus leaves with the equip instead of outliving it,
+			# and it is the ORIGINAL ATK (base_atk), not the equipped monster's current ATK.
+			for pe_z in range(5, 10):
+				if not bool(CustomDuelOps.zflags(duel, owner, pe_z).get("plasma_equip", false)):
+					continue
+				var pe_t: Dictionary = CustomDuelOps.get_equip_target(duel, owner, pe_z)
+				if int(pe_t.get("target_z", -1)) != z:
+					continue
+				var pe_idx: int = CustomDuelOps.zone_idx(duel, owner, pe_z)
+				if pe_idx != 0:
+					atk_delta += int(CustomDuelOps.base_atk(duel, pe_idx) / 2)
 		if m_type == 3 and _joey_has_active_raw_id(duel, owner, 2778, owner, z):
 			atk_delta += 700
 			def_delta += 700
-		if _joey_has_active_raw_id(duel, 0, 2816) or _joey_has_active_raw_id(duel, 1, 2816):
+		if not CustomDuelOps.has_faceup_field_spell(duel) and (_joey_has_active_raw_id(duel, 0, 2816) or _joey_has_active_raw_id(duel, 1, 2816)):
 			if m_type in [5, 8, 14, 19]:
 				atk_delta += 200
 				def_delta += 200
@@ -1029,30 +1527,46 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 				atk_delta -= 200
 				def_delta -= 200
 	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF.
-	if not skill_drain and (_joey_count_active_st_raw_id(duel, 0, 2697) > 0 or _joey_count_active_st_raw_id(duel, 1, 2697) > 0) \
-			and (int(duel.f56f9e0(p, z)) & 0xffff) == 3: # WATER = 3
-		atk_delta += 200
-		def_delta += 200
+	# Skill Drain (2644) negates monster effects only; a Field Spell's aura is not one (see the Core function above).
+	if (int(duel.f56f9e0(p, z)) & 0xffff) == 3: # WATER = 3
+		# A Legendary Ocean (2697): a Field Spell is still a Spell; per owner, see the Core function.
+		var alo_n: int = 0
+		if _joey_count_active_st_raw_id(duel, owner, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			alo_n += 1
+		if _joey_count_active_st_raw_id(duel, opp, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			alo_n += 1
+		if alo_n > 0:
+			atk_delta += 200
+			def_delta += 200
 	# Continuous Spells / Traps & Field Spells
 	var a_forces = _joey_count_active_st_raw_id(duel, owner, 2698)
-	if a_forces > 0 and m_type == 15:
+	if a_forces > 0 and m_type == 15 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		var ws_count = (
 			_joey_other_type_on_field(duel, owner, -1, 15)
 			+ _joey_other_type_on_field(duel, owner, -1, 18)
 		)
 		atk_delta += a_forces * ws_count * 200
 	var banner = _joey_count_active_st_raw_id(duel, owner, 2807)
-	if banner > 0 and (m.u8(JoeyMem.TURN) & 1) == owner:
+	if banner > 0 and (m.u8(JoeyMem.TURN) & 1) == owner and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP \
+			and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner): # Battle Phase only
 		atk_delta += banner * 200
 	var y_shield = _joey_count_active_st_raw_id(duel, owner, 3091)
-	if y_shield > 0:
+	if y_shield > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		def_delta += y_shield * 300
-	if (_joey_count_active_st_raw_id(duel, 0, 2846) > 0 or _joey_count_active_st_raw_id(duel, 1, 2846) > 0) and raw_id in GRAVEKEEPER_IDS:
+	# The Seal of Orichalcos (3915): every monster its controller controls gains 500 ATK. Same clause as the Core
+	# path above, read through the Joey counters.
+	if _joey_count_active_st_raw_id(duel, owner, CustomDuelOps.ORICHALCOS_ID) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		atk_delta += 500
-		def_delta += 500
-	if (_joey_count_active_st_raw_id(duel, owner, 2645) > 0 or _joey_count_active_st_raw_id(duel, owner, 2646) > 0) and raw_id in HERO_IDS:
-		if (m.u8(JoeyMem.TURN) & 1) == owner and _joey_highest_other_atk(duel, p, z, opp) > int(m.u32(out + 4)):
-			atk_delta += 1000
+	if raw_id in GRAVEKEEPER_IDS:
+		var nv_n: int = 0
+		if _joey_count_active_st_raw_id(duel, owner, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			nv_n += 1
+		if _joey_count_active_st_raw_id(duel, opp, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			nv_n += 1
+		if nv_n > 0:
+			atk_delta += 500
+			def_delta += 500
+	# 2646 Skyscraper 2 - Hero City has no stat bonus in its text (only the GY effect); 2645 is handled in custom_card_effects.on_damage_calc
 	# Extra Equip Spells & Equip Traps (direct stat modifiers without native alias subtraction).
 	if (m.u32(0xa577ec) & 0x10000) == 0:
 		for i in m.u16(zo + JoeyMem.Z_LINKS_N):
@@ -1063,14 +1577,16 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 			var lix = m.u16(tz) & 0xfff
 			if lix == 0 or (m.u8(tz + JoeyMem.Z_STATUS) & 0x20) != 0 or (m.u8(tz + JoeyMem.Z_FLAGS) & 2) == 0:
 				continue
+			# Same guard on the Joey side (ref is the link reference there).
+			if CustomDuelOps.equip_spell_blocked(duel, p, z, lix, ref & 1):
+				continue
 			match duel.cards.id_of(lix):
 				2729:
 					atk_delta += 800
 				2787, 3011, 3016, 3052:
 					atk_delta += 500
-				2879:
-					if _joey_highest_other_atk(duel, p, z, opp) >= 2500:
-						atk_delta += 2500
+				2879: # damage calculation only (custom_card_effects.on_damage_calc)
+					pass
 				2950:
 					atk_delta += 400
 				3008:
@@ -1079,17 +1595,18 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 					atk_delta += 300
 				3081:
 					def_delta += 500
-				3082:
-					atk_delta -= 1000
+				# 3082: counted by the union branch above
 				3096:
 					atk_delta += 700
+				3275: # Bubble Blaster (+800 ATK to Elemental HERO Bubbleman only)
+					if CustomDuelOps.name_matches(duel, lix, "elemental hero bubbleman"):
+						atk_delta += 800
 	if atk_delta != 0:
 		m.set_u32(out + 4, maxi(0, int(m.u32(out + 4)) + atk_delta))
 	if def_delta != 0:
 		m.set_u32(out + 8, maxi(0, int(m.u32(out + 8)) + def_delta))
-	if not skill_drain and raw_id != 2662 and _joey_dreadroot_active(duel):
-		m.set_u32(out + 4, duel.f5be050(m.u32(out + 4)))
-		m.set_u32(out + 8, duel.f5be050(m.u32(out + 8)))
+	# Wicked Dreadroot (2662): the halve is applied once, by modify_post_stats below (the shared
+	# path Core uses). Applying it here too quartered every other monster in Joey.
 	var custom_stats = CustomCardEffects.modify_post_stats(duel, p, z, int(m.u32(out + 4)), int(m.u32(out + 8)))
 	m.set_u32(out + 4, maxi(0, custom_stats.x))
 	m.set_u32(out + 8, maxi(0, custom_stats.y))

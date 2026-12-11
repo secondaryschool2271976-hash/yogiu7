@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "CARD ID 0 IS NOT A CARD: SaveData.is_playable_card(0) is true independently of BLUE_EYES_IDS (measured 2026-12-10: unchanged with 0 removed from the list), so the deck editor does not call it unplayable",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 0,
+    "substr": "blue-eyes",
+    "playable_card": 0,
+    "playable_expected": true,
+    "draw_if_playable": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "CONTROL: is_playable_card on a card id that does not exist (-1) is false, and the same act still draws for a real Red-Eyes, so this cell measures a change (hand 0 -> 1) instead of the board it set up",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "draw_if_match": true,
+    "hand_expected": true,
+    "empty_expected": false,
+    "playable_card": -1,
+    "playable_expected": false
+   },
+   "expect": {
+    "p0.hand.count": 1
+   },
+   "note": "RE-CUT 2026-12-11 (parent granted): the control used to assert hand.count 0 on an empty hand, which is the board it set up - it read UNMEASURED, not GREEN, and an unmeasured control on a boundary claim is exactly what hides. The act now also runs the name half of name_probe on 81 Red-Eyes with draw_if_match, so hand.count goes 0 -> 1 and the cell has a delta. The draw half uses Red-Eyes on purpose: it is a membership this cell does not otherwise touch, so the control measures is_playable_card(-1) and not the id-0 question. is_playable_card(-1) == false still rides on playable_expected: a wrong true raises playable-card-mismatch and fails the cell. Proven able to go RED by mutating autoload/save_data.gd is_playable_card to answer true for cid < 0 on the same bytes."
+  }
+ ]
+}

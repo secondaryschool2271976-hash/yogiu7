@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "2788 Spiritual Energy Settle Machine: the player picks WHICH card the end-phase discard sends to the Graveyard. Hand is [3141, 3142], so the window lists row 0 = 3141 and row 1 = 3142; list_picks [1] is 3142. GREEN only if 3142 is in the GY and 3141 stays in hand. The auto pick this card used to make scores the hand and takes the LOWEST, which is 3141.",
+   "hand": [
+    [
+     3141,
+     3142
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2788,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "block_screen": true,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3142": true,
+    "p0.hand.has:3141": true
+   },
+   "note": "card 2788, custom_effects_spells.gd on_end_phase. NOT claimed: that 2788 stays on the field - on this board the engine removes it during the same end phase (measured: st.count 0 after the tick, with the discard still correct), and I have not separated the fixture from a real enforcement rule. Control: list_picks [0] must send 3141. The 'destroy this card instead of discarding' decline is NOT wired yet."
+  },
+  {
+   "name": "3008 CPU arm: player 1 (the CPU) activates Twin Swords. The discard still happens, the automatic pick takes the first card in hand (3141), and NO window opens in front of the local player. This is the arm that would look identical to a correct one from the code alone.",
+   "hand": [
+    [],
+    [
+     3008,
+     3141,
+     3142
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 1,
+    "card": 3008,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.listcount": 0,
+    "p1.grave.count": 1
+   },
+   "note": "CPU arm for card 3008. p0.listcount 0 is the assertion that matters: no window was put in front of the human for a choice that is not theirs. The CPU's own automatic pick is the pre-existing discard_cost fallback (first card in hand), not a new behaviour."
+  }
+ ]
+}

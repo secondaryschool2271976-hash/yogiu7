@@ -1,0 +1,314 @@
+{
+ "scenarios": [
+  {
+   "name": "3177 Ojama Yellow plain monster (Core): Normal Summon from hand through the engine's hand action",
+   "hand": [
+    [
+     3177
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "p": 0,
+    "card": 3177,
+    "loc": "hand",
+    "action": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.field.0": 3177,
+    "p0.atk.0": 0,
+    "p0.def.0": 1000,
+    "p0.level.0": 2,
+    "p0.hand.has:3177": false
+   }
+  },
+  {
+   "name": "3177 Ojama Yellow plain monster (Core): attacks a 2400 ATK monster, destroyed, 2400 damage, no effect side effects",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 5600,
+    "p1.lp": 8000,
+    "p0.grave.has:3177": true,
+    "p1.field.0": 81,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3177 Ojama Yellow plain monster (Core): is attacked by a 2400 ATK monster in Attack Position and is destroyed (2400 to its controller)",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5600,
+    "p0.lp": 8000,
+    "p1.grave.has:3177": true,
+    "p0.field.0": 81,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "3178 Ojama Black plain monster (Core): Normal Summon from hand through the engine's hand action",
+   "hand": [
+    [
+     3178
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action", "expect_mask_has": [1],
+    "p": 0,
+    "card": 3178,
+    "loc": "hand",
+    "action": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.field.0": 3178,
+    "p0.atk.0": 0,
+    "p0.def.0": 1000,
+    "p0.level.0": 2,
+    "p0.hand.has:3178": false
+   }
+  },
+  {
+   "name": "3178 Ojama Black plain monster (Core): attacks a 2400 ATK monster, destroyed, 2400 damage, no effect side effects",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3178,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 5600,
+    "p1.lp": 8000,
+    "p0.grave.has:3178": true,
+    "p1.field.0": 81,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3178 Ojama Black plain monster (Core): is attacked by a 2400 ATK monster in Attack Position and is destroyed (2400 to its controller)",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3178,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5600,
+    "p0.lp": 8000,
+    "p1.grave.has:3178": true,
+    "p0.field.0": 81,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL Yellow attack: wrong LP expectation (must fail)",
+   "expect_fail": true,
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000
+   }
+  }
+ ]
+}

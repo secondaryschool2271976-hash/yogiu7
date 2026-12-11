@@ -1,0 +1,73 @@
+{
+ "scenarios": [
+  {
+   "name": "2701 Great Long Nose is a Spirit: Normal Summoned, it returns to its owner's hand in that turn's End Phase. Printed: 'This card cannot be Special Summoned. This card returns to the owner's hand during the End Phase of the turn that this card is Normal Summoned or flipped face-up.'",
+   "lang": "e",
+   "hand": [
+    [
+     2701
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "seq",
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2701
+     },
+     {
+      "op": "end_turn",
+      "p": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2701": true,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL 2701: the same summon-and-end-turn with a non-Spirit (2000) leaves it on the field (must fail)",
+   "lang": "e",
+   "hand": [
+    [
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "seq",
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2000
+     },
+     {
+      "op": "end_turn",
+      "p": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2000": true,
+    "p0.field.0": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

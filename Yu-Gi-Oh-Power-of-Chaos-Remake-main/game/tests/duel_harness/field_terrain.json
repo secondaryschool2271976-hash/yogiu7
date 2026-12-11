@@ -1,0 +1,380 @@
+{
+ "scenarios": [
+  {
+   "name": "terrain Necrovalley sets dark field",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 6
+   }
+  },
+  {
+   "name": "terrain CONTROL expects normal (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "terrain no field spell stays normal",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 0
+   }
+  },
+  {
+   "name": "terrain returns to normal when Necrovalley leaves",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check",
+    "then_remove": true
+   },
+   "expect": {
+    "p0.terrain": 0
+   }
+  },
+  {
+   "name": "terrain Legendary Ocean sea",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2697,
+      "zone": 10
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2697,
+    "loc": "field",
+    "z": 10,
+    "kind": "terrain_check"
+   },
+   "expect": {
+    "p0.terrain": 5
+   },
+   "note": "claims the terrain ENUM the card selects, which is what picks the field's background art; it does not claim the render itself"
+  },
+  {
+   "name": "reactivate Necrovalley face-up field spell is not offered",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "fspell",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "CONTROL expects offered (must fail)",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "fspell",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect_fail": true
+  },
+  {
+   "name": "Necrovalley from hand can be activated",
+   "hand": [
+    [
+     2846
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "hand",
+    "z": -1,
+    "kind": "activate"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "Necrovalley Set face-down in S/T zone can be activated",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "Yellow Luster Shield face-up continuous not re-offered",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3091,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3091,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Yellow Luster Shield Set face-down can be activated",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3091,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3091,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "Fallen Paradise face-up, no beast: not offered",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2576,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2576,
+    "loc": "fspell",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Fallen Paradise face-up with Uria: draw offered",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2576,
+      "zone": 10
+     },
+     {
+      "card": 2677,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2576,
+    "loc": "fspell",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect_can": true
+  }
+ ]
+}

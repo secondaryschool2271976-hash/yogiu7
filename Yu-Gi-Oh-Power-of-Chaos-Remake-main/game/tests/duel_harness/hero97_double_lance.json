@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "3638 Heroic Challenger - Double Lance: Normal Summoned with a second copy in the hand -> that copy is Special Summoned in Defense Position",
+   "note": "Clause: When this card is Normal Summoned: You can Special Summon 1 Heroic Challenger - Double Lance from your hand or Graveyard in face-up Defense Position. Route: the summon hook through p16_steps summon_trigger with how=normal, the shape the Drilldark cell uses; the 3638 in the field declaration is the copy that was just Normal Summoned. Before the effect code 3638 is in no IDS list, so handles() is false and the hook never dispatches to it: this cell is RED before the change. p0.atkpos.1 is false because the text says Defense Position, and p0.atk.1 reads the new row's ATK back (1700). The two material restrictions the card also prints (no Synchro material, Xyz material only for a Warrior) are dead flags until Synchro and Xyz exist, and nothing here claims them. DISPLAY MODE: measured under xvfb (X11), harness 5d0f5845. The summon trigger opens a yes/no dialog (\"Activate the effect of Heroic Challenger - Double Lance?\"); the cell DECLARES the answer [1] on the step, so the window is answered rather than auto-resolved. Headless cannot be used for this cell: there optional prompts are never queued and the automatic option runs, which would test the harness's default instead of the clause. No list window opens because the only copy in the hand auto-resolves the pile pick; declaring a list_picks row for it produced a PUMP GAP, which is how that was established.",
+   "field": [
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3638
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3638,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3638,
+      "how": "normal",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3638,
+    "p0.atkpos.1": false,
+    "p0.atk.1": 1700,
+    "p0.hand.has:3638": false
+   }
+  },
+  {
+   "name": "3638 Heroic Challenger - Double Lance ALREADY-WORKING: no second copy in hand or GY -> nothing is Special Summoned",
+   "note": "Same Normal Summon with no second copy anywhere: the effect has no legal card to take, so the field must stay as it was.",
+   "field": [
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3638,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3638,
+      "how": "normal"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{"scenarios": [
+ {"name": "3622 Destiny HERO - Malicious: banish itself from the GY to Special Summon a second copy from the Deck",
+  "note": "Clause: You can banish this card from your GY; Special Summon 1 Destiny HERO - Malicious from your Deck. Route: activate with loc grave (a GY ignition). Before the effect code the card is in no IDS list, so can_activate is false and this cell is RED.",
+  "grave": [[3622], []],
+  "deck_top": [[3622], []],
+  "act": {"p": 0, "card": 3622, "loc": "grave"},
+  "expect_can": true,
+  "expect": {"p0.field.0": 3622, "p0.banish.has:3622": true, "p0.grave.has:3622": false}},
+ {"name": "3622 Destiny HERO - Malicious ALREADY-WORKING: no second copy in the Deck -> cannot activate, nothing moves",
+  "note": "Same grave, empty deck. The effect names the card it summons, so with no copy there is no legal activation.",
+  "grave": [[3622], []],
+  "deck_top": [[], []],
+  "act": {"p": 0, "card": 3622, "loc": "grave"},
+  "expect_can": false,
+  "expect": {"p0.banish.has:3622": false, "p0.grave.has:3622": true}}
+]}

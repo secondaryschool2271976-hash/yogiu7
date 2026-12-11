@@ -1,0 +1,57 @@
+{
+ "scenarios": [
+  {
+   "name": "DAMAGE CLAUSE: Neos Force's +800 inside the damage number - a 5000 attacker destroys Neos either way, so the LP total is the discriminator",
+   "note": "Neos 3300 with the +800: 5000-3300=1700, p0 lp 6300. Neos 2500 without it: 2500 damage, p0 lp 5500. Shaped so the attacker is the stronger monster, which is the only shape this harness resolves.",
+   "hand": [
+    [
+     3294
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2580,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3294,
+      "frames": 160,
+      "dlg_ans": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6300
+   }
+  }
+ ]
+}

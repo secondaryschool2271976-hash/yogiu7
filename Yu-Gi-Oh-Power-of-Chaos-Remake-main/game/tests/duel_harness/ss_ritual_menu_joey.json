@@ -1,3 +1,3 @@
 {"scenarios":[
-{"name":"joey ritual and ss-only menu","hand":[[81],[]],"act":{"p":0,"ep":1,"card":81,"loc":"hand","kind":"menu_sweep","ids":[3046,3071,3129,2526,3084,2966,3034,3070,2504]}}
+{"record_only": true, "record_reason": "sweeps the hand-menu mask for 81; its only check would be act.expect_activate, which is failures-only and never registers a pass, so the mask is recorded and never asserted", "name":"joey ritual and ss-only menu","hand":[[81],[]],"act":{"p":0,"ep":1,"card":81,"loc":"hand","kind":"menu_sweep","ids":[3046,3071,3129,2526,3084,2966,3034,3070,2504]}}
 ]}

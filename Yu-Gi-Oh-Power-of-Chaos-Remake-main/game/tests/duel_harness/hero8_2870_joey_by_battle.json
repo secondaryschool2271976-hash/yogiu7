@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 2870 Pyramid Turtle: destroyed through destroy_zone(by_battle=true) summons the Zombie from the Deck",
+   "deck_top": [
+    [
+     2941
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true,
+    "by_battle": true,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2941,
+    "p0.grave.has:2870": true
+   },
+   "note": "The claim arm. Before the flag reached the Joey dispatch this was silent: the hook heard false and every destroyed-by-battle gate on this path stayed shut.",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2870,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     2870
+    ],
+    []
+   ]
+  },
+  {
+   "name": "JOEY 2870 CONTROL, same board and same act with by_battle=false: no summon, and the card still reaches the GY",
+   "deck_top": [
+    [
+     2941
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2870": true
+   },
+   "note": "The attribution arm: same board, same act kind, same engine, only the flag differs. The GY assertion proves the Joey destroy path and the hook ran, so the absence of a summon is the flag and not a dead path.",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2870,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     2870
+    ],
+    []
+   ]
+  }
+ ]
+}

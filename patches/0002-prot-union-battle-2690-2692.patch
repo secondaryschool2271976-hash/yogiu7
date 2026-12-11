@@ -1,0 +1,66 @@
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
+@@ -3191,6 +3191,13 @@
+ ## Measured 2026-12-11 on ship tip 27f7225f, harness md5 873943782, card_id 0012952772: with the substitution applied to
+ ## every union, the opponent's Raigeki 336 kept 2914 Des Dendle's host alive (RED - its text says "as a result of
+ ## battle" only), while 2690's host was correctly saved (GREEN). One predicate was closing nine cards.
++## Union monsters that print the substitution for the BATTLE route as well as the effect route. The printed text is
++## the authority for each entry, quoted beside the id:
++##   2690 Y-Dragon Head - "A monster equipped with this card gains 400 ATK/DEF, also if the equipped monster would be
++##                        destroyed by battle or card effect, destroy this card instead."
++##   2692 Z-Metal Tank  - "A monster equipped with this card gains 600 ATK/DEF, also if the equipped monster would be
++##                        destroyed by battle or card effect, destroy this card instead."
++const UNION_BATTLE_SUBSTITUTE_IDS := [2690, 2692]
+ const UNION_EFFECT_SUBSTITUTE_IDS := [2690, 2692]
+ 
+ 
+@@ -3228,6 +3235,36 @@
+ 	return false
+ 
+ 
++## Battle-route arm of the union substitution, read by battle_indestructible. It is the only point on the battle route
++## where a true answer PREVENTS the destruction: measured 2026-12-11, the command handler's early return
++## (_m_battle_destroy) cannot stop the native resolution, which rewrites the zone entry 0xc492 -> 0xc000 with the card
++## id bits cleared and issues no pile write. The ids are in UNION_BATTLE_SUBSTITUTE_IDS, with their printed text.
++static func union_battle_substitute(duel, p: int, z: int) -> bool:
++	p &= 1
++	if z < 0 or z >= 5:
++		return false
++	var links: Dictionary = state(duel).get("equip_links", {})
++	for ek in links.keys():
++		var ulink: Dictionary = links[ek]
++		if int(ulink.get("target_p", -1)) != p or int(ulink.get("target_z", -1)) != z:
++			continue
++		var uparts: PackedStringArray = str(ek).split(":")
++		if uparts.size() < 2:
++			continue
++		var uep := int(uparts[0]) & 1
++		var uez := int(uparts[1])
++		if not bool(zflags(duel, uep, uez).get("union_equipped", false)) or zone_idx(duel, uep, uez) == 0:
++			continue
++		var uid: int = int(ulink.get("card_id", 0))
++		if uid == 0:
++			uid = zone_id(duel, uep, uez)
++		if uid not in UNION_BATTLE_SUBSTITUTE_IDS:
++			continue
++		if destroy_zone(duel, uep, uez):
++			return true
++	return false
++
++
+ ## Union monster `union_id` equipada al monstruo `p:z` (usa los enlaces de equipo del estado).
+ static func union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
+ 	var links: Dictionary = state(duel).get("equip_links", {})
+@@ -3526,7 +3563,11 @@
+ 	var rid: int = raw_id(duel, zone_idx(duel, p, z))
+ 	if rid == 2513 or rid == 2881:
+ 		return true
+-	return phoenix_enforcer_protected(duel, p, z)
++	if phoenix_enforcer_protected(duel, p, z):
++		return true
++	# Union monsters whose printed text substitutes them for the equipped monster, read here and not at the destroy
++	# handler: this is the battle ports' own reader, so a true answer stops the destruction before the ports commit it.
++	return union_battle_substitute(duel, p, z)
+ 
+ 
+ ## Monsters destroyed by battle and sent to the GY, per owner (a later non-battle destruction of the same card clears one entry).

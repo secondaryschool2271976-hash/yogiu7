@@ -1,0 +1,20 @@
+{
+ "scenarios": [
+  {
+   "name": "N1 monster reborn GY[1504 orig, 2555 Avian] native hand_activate list row1 -> field.0 must be 2555",
+   "hand": [[1008], []],
+   "grave": [[1504, 2555], []],
+   "act": {"kind": "st_native", "card": 1008, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+           "steps": [{"op": "hand_activate", "card": 1008, "list_ans": 1, "dlg_ans": 1, "ui_ans": 0, "frames": 200}]},
+   "expect": {"p0.field.0": 2555}
+  },
+  {
+   "name": "N2 monster reborn GY[1504 orig, 2555 Avian] native hand_activate list row0 -> field.0 must be 1504",
+   "hand": [[1008], []],
+   "grave": [[1504, 2555], []],
+   "act": {"kind": "st_native", "card": 1008, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+           "steps": [{"op": "hand_activate", "card": 1008, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 200}]},
+   "expect": {"p0.field.0": 1504}
+  }
+ ]
+}

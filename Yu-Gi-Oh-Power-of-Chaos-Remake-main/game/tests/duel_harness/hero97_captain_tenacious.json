@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "3626 Destiny HERO - Captain Tenacious: face-up on your field at the Standby Phase -> Special Summons the Destiny HERO that was destroyed by battle",
+   "note": "The Standby tick is driven through the real dispatcher (CustomCardEffects.on_phase_tick phase 1 -> CustomEffectsMonsters2.on_standby_tick), not by calling the module directly, so the cell measures the hook the engine actually fires. The card asks a yes/no question (\"Activate the effect of Destiny HERO - Captain Tenacious?\") and the pump step DECLARES the answer [1] = yes; it then declares list_picks [0] for the GY list window, which is the one card this fixture puts there (3622, recorded as destroyed by battle). DISPLAY MODE: xvfb (X11), harness 5d0f5845. Every window this cell opens is ANSWERED from the answer declared in the scenario/step, not auto-resolved; headless cannot measure it because an optional prompt is never queued there and the automatic option runs instead.",
+   "field": [
+    [
+     {
+      "card": 3626,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3622
+    ],
+    []
+   ],
+   "bd_gy": [
+    [
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3626,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "phase",
+      "phase": 1
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3622,
+    "p0.grave.has:3622": false,
+    "p0.field.0": 3626
+   }
+  },
+  {
+   "name": "3626 Destiny HERO - Captain Tenacious ALREADY-WORKING: the Destiny HERO in the GY was not destroyed by battle -> nothing moves",
+   "note": "CONTROL: the same face-up card and the same GY card, but nothing is recorded as destroyed by battle, so choose_pile_card finds no legal target, no question is asked and no window opens. There is no answer to declare, which is the point: a window that never opens must not read as a pass for an unanswered one. DISPLAY MODE: xvfb (X11), harness 5d0f5845. This clause opens no optional window, so headless and a display measure the same board; the mode is recorded because a verdict without it is not quotable.",
+   "field": [
+    [
+     {
+      "card": 3626,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3626,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "phase",
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.grave.has:3622": true
+   }
+  }
+ ]
+}

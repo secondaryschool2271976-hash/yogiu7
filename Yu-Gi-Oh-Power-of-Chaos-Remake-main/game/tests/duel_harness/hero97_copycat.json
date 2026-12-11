@@ -1,0 +1,147 @@
+{
+ "scenarios": [
+  {
+   "name": "3701 Disguise, the Copycat Hero clause 1: an Equip Spell in the GY is enough to Special Summon it from the hand",
+   "note": "The equip condition is read from the prop's subtype bits (is_spell + csub 3), not from a name list, and the GY half is the half a field-only test would miss: the equip spell here is in the Graveyard and nothing is on the field. 2729 Fusion Sword Murasame Blade is a real equip Spell row (csub 3). DISPLAY MODE: xvfb.",
+   "hand": [
+    [
+     3701
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2729
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3701,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 3701,
+    "p0.hand.count": 5
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 3701: a non-equip Spell in the GY does not let it Special Summon itself",
+   "note": "Same board with 2571 Enemy Controller in the GY instead - a Quick-Play Spell (csub 5), so the subtype test must refuse it. If the clause accepted any Spell the cell would go green here too, which is why the control is a Spell and not an empty Graveyard.",
+   "hand": [
+    [
+     3701
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2571
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3701,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.count": 6
+   }
+  },
+  {
+   "name": "3701 clause 3: equipped, it takes the Level of a Warrior on the field until the End Phase",
+   "note": "p0 has 3701 in zone 0 equipped with 2729 from S/T zone 5 (preequip links the engine's own equip_links table, which is the card's printed condition), and 2561 Elemental HERO Neos - a Level 7 Warrior, type_id 15 and race bits 15 - in zone 1. The target is a Warrior by its OWN row, not by a name list. The Level is written as a turn-scoped override, so the cell asserts the level it took; the NAME half of the clause is a named gap and is not asserted here.",
+   "field": [
+    [
+     {
+      "card": 3701,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3701,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect": {
+    "p0.zflag.0.set_level_to_turn_lv": 7
+   }
+  },
+  {
+   "name": "ALREADY-WORKING 3701: a Level 7 FIEND on the field is not a Warrior, so the ignition is refused",
+   "note": "Same board as the measurement cell, with 3618 Evil HERO Vicious Claws (type_id 3, race bits 3, Level 7) in zone 1. Level 7 matches, the race does not, so _copycat_pred finds no target and can_activate must answer false. Without this cell a predicate that ignored the race would read green on the measurement cell alone.",
+   "field": [
+    [
+     {
+      "card": 3701,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3618,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2729,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3701,
+    "loc": "field",
+    "z": 0,
+    "settle": true
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.zflag.0.set_level_to_turn_lv": false
+   }
+  }
+ ]
+}

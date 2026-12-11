@@ -1,0 +1,17 @@
+{"scenarios": [
+ {"name": "2739 Twin-Headed Behemoth destroyed inside a seq run: the destroy step fires on_destroyed and the card reaches the GY in the same duel",
+  "hand": [[2739], [2000]], "field": [[], [{"card": 2000, "zone": 0, "c": 0}]], "first": 0,
+  "act": {"kind": "seq", "p": 0, "steps": [
+    {"op": "normal_summon", "card": 2739, "p": 0, "frames": 60},
+    {"op": "destroy", "p": 0, "z": 0, "frames": 30}
+  ]},
+  "expect": {"p0.field.0": 0, "p0.grave.has:2739": true}},
+ {"name": "CONTROL (must fail): the same seq claiming 2739 stays on the field - if that reads green the destroy step never ran",
+  "expect_fail": true,
+  "hand": [[2739], [2000]], "field": [[], [{"card": 2000, "zone": 0, "c": 0}]], "first": 0,
+  "act": {"kind": "seq", "p": 0, "steps": [
+    {"op": "normal_summon", "card": 2739, "p": 0, "frames": 60},
+    {"op": "destroy", "p": 0, "z": 0, "frames": 30}
+  ]},
+  "expect": {"p0.field.0": 2739}}
+]}

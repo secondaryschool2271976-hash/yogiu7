@@ -1,0 +1,230 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "name": "2529 set Trap action 3: the target picker is a declare dialog, not a list, and list_picks row 0 takes the first monster",
+   "expect": {
+    "p0.dlgseen": 2,
+    "p0.dlgmsg.0": 204,
+    "p0.dlgtype.0": 1,
+    "p0.dlghas.204": 1,
+    "p0.dlgtext.has:Choose the target": 1,
+    "p0.listcount": 0,
+    "p0.listloc.0": -1,
+    "p1.field.0": 0,
+    "p1.field.1": 37
+   },
+   "note": "The picker is a declare dialog (msg 204 response prompt, then the custom literal 'Choose the target'), so listcount reads 0 and the row is expressed with act.list_picks, not act.answers. A scalar answer to a row dialog is refused by the driver on purpose: it used to look like a choice while the engine picked its own row."
+  },
+  {
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "name": "2529 set Trap action 3: list_picks row 1 takes the SECOND monster - the outcome the real UI shows when the second row is tapped",
+   "expect": {
+    "p0.dlgseen": 2,
+    "p0.dlgmsg.0": 204,
+    "p0.dlgtype.0": 1,
+    "p0.dlghas.204": 1,
+    "p0.dlgtext.has:Choose the target": 1,
+    "p0.listcount": 0,
+    "p0.listloc.0": -1,
+    "p1.field.0": 37,
+    "p1.field.1": 0
+   },
+   "note": "Same board and act as the first cell, one value different. On .113 a row-2 tap takes z6 and leaves z5; this cell is the harness asking for the same row."
+  },
+  {
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "name": "CONTROL: the row-0 cell claims the row-1 board (must fail)",
+   "expect": {
+    "p1.field.0": 37,
+    "p1.field.1": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "name": "CONTROL: the row-1 cell claims the row-0 board (must fail)",
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 37
+   },
+   "expect_fail": true
+  }
+ ]
+}

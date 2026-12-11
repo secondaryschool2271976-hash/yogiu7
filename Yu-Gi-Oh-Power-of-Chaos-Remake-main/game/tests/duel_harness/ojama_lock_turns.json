@@ -1,0 +1,160 @@
+{
+ "scenarios": [
+  {
+   "name": "3179 Ojama King: lock holds across turns while face-up, ends when it leaves the field (Core)", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "Zone 1",
+   "prompt_picks": [
+    "Zone 1",
+    "Zone 3",
+    "Zone 5"
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 0,
+      "card": 3179,
+      "how": "special",
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.zlock.2": true,
+       "p1.zlock.4": true,
+       "p1.zlock.1": false,
+       "p1.zlock.3": false,
+       "p1.usable.0": false,
+       "p1.usable.1": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 6,
+      "tp": 1,
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.zlock.2": true,
+       "p1.usable.0": false,
+       "p1.usable.1": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 9,
+      "tp": 0,
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.usable.0": false
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p1.zlock.0": false,
+       "p1.zlock.2": false,
+       "p1.usable.0": true,
+       "p1.usable.2": true
+      }
+     }
+    ],
+    "card": 3179,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3180 Ojama Knight: lock holds across turns while face-up, ends when it leaves the field (Core)", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3180,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "Zone 1",
+   "prompt_picks": [
+    "Zone 1",
+    "Zone 3"
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 0,
+      "card": 3180,
+      "how": "special",
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.zlock.2": true,
+       "p1.zlock.4": false,
+       "p1.zlock.1": false,
+       "p1.zlock.3": false,
+       "p1.usable.0": false,
+       "p1.usable.1": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 6,
+      "tp": 1,
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.zlock.2": true,
+       "p1.usable.0": false,
+       "p1.usable.1": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 9,
+      "tp": 0,
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.usable.0": false
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p1.zlock.0": false,
+       "p1.zlock.2": false,
+       "p1.usable.0": true,
+       "p1.usable.2": true
+      }
+     }
+    ],
+    "card": 3180,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ],
+ "_note": "TURN STEPS CARRY tp (2026-12-06): the corpus convention is the one phoenix_2630_timing.json already uses - counter 1 = p0's turn, 2 = p1's, 3 = p0's - so every turn step here states whose turn it is instead of advancing the counter alone (a step without tp leaves the engine's turn-player byte 0xa133f2 at its old value and the engine's own tick, duel.gd:361/365, then reports the OLD player). Counters 6 and 9 are p1's and p0's turns respectively, which is what \"across turns\" means here. "
+}

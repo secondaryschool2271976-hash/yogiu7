@@ -44,7 +44,10 @@
     "p1.field.1": 0,
     "p0.field.0": 2616,
     "p0.field.1": 5
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "mfd_brain_core",
@@ -84,7 +87,10 @@
     "p1.lp": 7200,
     "p0.field.0": 0,
     "p1.grave.has:5": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "mfd_own_core",
@@ -124,7 +130,10 @@
     "p1.field.5": 2887,
     "p0.field.0": 2616,
     "p0.field.1": 5
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "mfd_book_joey",
@@ -172,6 +181,9 @@
      2616
     ],
     []
+   ],
+   "answers": [
+    1
    ]
   }
  ]

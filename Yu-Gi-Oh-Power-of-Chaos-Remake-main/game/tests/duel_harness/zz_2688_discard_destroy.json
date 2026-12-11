@@ -1,0 +1,89 @@
+{
+ "scenarios": [
+  {
+   "name": "2688 XYZ-Dragon Cannon: discard 1 to destroy 1 card the opponent controls - 81 is spent and 1045 leaves the field",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2688,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2688,
+    "loc": "field",
+    "z": 0,
+    "p": 0,
+    "frames": 200,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false,
+    "p1.grave.has:1045": true,
+    "p1.field.5": 0,
+    "p0.field.0": 2688
+   },
+   "note": "First measurement of 2688 as a cell. 2688 is placed on the field; its contact-fusion summon is a separate question, because the card lives in the Extra Deck and a `field` entry does not perform its summon condition. The discard window is the fixture row: list_picks [0] is row 0 of the hand list, which is card 81 (its label is empty, so pick_ids cannot name it and every other row is a filler). KNOWN AND LABELLED: the confirmation window that follows is answered by the ENGINE, not by this fixture - declared answers are not routed for this act kind (measured: answers [1] came back as an unused PUMP GAP), so what this cell measures is that the effect spends the card and destroys the target, not that the player clicked yes. The destroy target has one candidate, so the engine answer and the player answer are the same card. Asserted: 81 leaves the hand into the grave, 1045 leaves the opponent field into the grave, 2688 stays."
+  },
+  {
+   "name": "CONTROL 2688: same board and same pick, claiming the opponent card SURVIVED - must go red",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2688,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2688,
+    "loc": "field",
+    "z": 0,
+    "p": 0,
+    "frames": 200,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.5": 1045,
+    "p1.grave.has:1045": false
+   },
+   "note": "The control for the cell above: same board, same pick, with the destruction claim flipped. It says the opponent monster is still on the field and not in the grave. This control is SUPPOSED to fail; if it passes, the destroy half did nothing and the green beside it proves nothing. It carries the same engine-answered confirmation window as the cell above."
+  }
+ ]
+}

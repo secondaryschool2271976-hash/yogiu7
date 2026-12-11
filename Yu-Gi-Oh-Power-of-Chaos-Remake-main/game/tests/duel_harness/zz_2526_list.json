@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "2526 hand-source: gate NO, hand list names Cerulean Sacred Phoenix (2526, row 1); 2526 goes to GY, 2630 stays, the one opp monster dies",
+   "field": [
+    [{"card": 2526, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "act": {"p": 0, "card": 2526, "loc": "field", "kind": "activate", "frames": 200},
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Cerulean Sacred Phoenix of Nephthys"],
+   "confirm_decline": true,
+   "expect": {"p0.grave.has:2526": true, "p0.hand.has:2630": true, "p0.field.0": 2526, "p1.field.0": 0}
+  },
+  {
+   "name": "CONTROL 2526 hand-source: same pick, a cell claiming the OTHER hand card (2630) went to the GY must fail",
+   "field": [
+    [{"card": 2526, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2526, "loc": "field", "kind": "activate", "frames": 200},
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Cerulean Sacred Phoenix of Nephthys"],
+   "confirm_decline": true,
+   "expect": {"p0.grave.has:2630": true}
+  },
+  {
+   "name": "2526 hand-source, other row: list names Sacred Phoenix (2630, row 0); 2630 goes to GY, 2526 stays in hand and on the field",
+   "field": [
+    [{"card": 2526, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "act": {"p": 0, "card": 2526, "loc": "field", "kind": "activate", "frames": 200},
+   "prompt_pick": "Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Sacred Phoenix of Nephthys"],
+   "confirm_decline": true,
+   "expect": {"p0.grave.has:2630": true, "p0.hand.has:2526": true, "p0.grave.has:2526": false, "p1.field.0": 0}
+  },
+  {
+   "name": "CONTROL 2526 hand-source other row: same pick, a cell claiming 2526 went to the GY must fail",
+   "field": [
+    [{"card": 2526, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2526, "loc": "field", "kind": "activate", "frames": 200},
+   "prompt_pick": "Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Sacred Phoenix of Nephthys"],
+   "confirm_decline": true,
+   "expect": {"p0.grave.has:2526": true}
+  }
+ ]
+}

@@ -1,0 +1,204 @@
+{
+ "scenarios": [
+  {
+   "name": "2707 Life Absorbing Machine CLAIM: you gain half of what you paid during your last turn, with no payment this turn",
+   "note": "Printed text: 'During your Standby Phase, gain Life Points equal to half of the total Life Points you paid during your last turn.' Board: the Machine face-up, and the payment is made through a real route - Brain Control (2522) from the hand in turn 1 pays 800 through CustomDuelOps.pay_lp, which records the payment at custom_duel_ops.gd:654. Then the turn counter moves to 2 and the Standby Phase is entered with a 'phase' step (custom_card_effects.gd:895 dispatches CustomEffectsTraps.on_standby_tick). Printed expectation: 8000 - 800 + 400 = 7600. EXPECTED RED at 7200, because lp_paid_last_turn is written ONLY inside record_lp_paid (custom_duel_ops.gd:7502-7511) and only when a payment lands in a NEW turn, so with no payment in turn 2 the rollover never happens and the Machine heals nothing. The rollover is tied to the next payment instead of to the turn change; that is the code work this red names. The second Brain Control in hand is unused here and is carried so the arm below is the same board.",
+   "field": [
+    [
+     {
+      "card": 2707,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2522,
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "card": 2707,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2522,
+      "loc": "hand",
+      "can": true,
+      "resolve": true
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7600
+   }
+  },
+  {
+   "name": "2707 ARM (proves the reader and the payment route): pay again in the new turn and the Machine heals 400",
+   "note": "Same board, one more payment: Brain Control in turn 1 pays 800, the turn moves to 2, a second Brain Control pays 800 in turn 2, and then the Standby Phase runs. The second payment is what forces the rollover inside record_lp_paid, so lp_paid_last_turn becomes 800 and the Machine heals 400. Printed arithmetic: 8000 - 800 - 800 + 400 = 6800, so this arm is conformant to the printed text as well as green. Its job is to prove that the payment route records and that the Machine's reader pays out when the datum is there; without it the CLAIM's 7200 proves nothing, because 7200 is also what a Machine that never fires would show. p1 is given two monsters because Brain Control needs a face-up monster to take each time.",
+   "field": [
+    [
+     {
+      "card": 2707,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2522,
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "card": 2707,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2522,
+      "loc": "hand",
+      "can": true,
+      "resolve": true
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "activate",
+      "card": 2522,
+      "loc": "hand",
+      "can": true,
+      "resolve": true
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6800
+   }
+  },
+  {
+   "name": "2707 CONTROL: the same two payments and the same Standby Phase with the Machine off the field heal nothing",
+   "note": "Identical to the CLAIM except that Life Absorbing Machine is not on the field. It asserts the same 7200 the CLAIM reads, which is what makes the CLAIM's red a statement about the card: if this control ever reads 7600, something other than the Machine healed the 400 and the CLAIM is measuring the wrong thing.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2522,
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2522,
+      "loc": "hand",
+      "can": true,
+      "resolve": true
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7200
+   }
+  }
+ ]
+}

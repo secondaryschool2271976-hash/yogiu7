@@ -1,0 +1,251 @@
+{
+ "_note": "Tier 1 continuous dispatch, measured through 3243 Dark Panther: a copier's continuous clause must be the copied card's. Two pairs, each with a no-binding control that copies NOTHING that round (the rule: a control copying a different card can pass for the wrong reason), and each static read witnessed by a mutant cell that declares the claim's value on the control board and must fail. The claim cells are deltas - the act writes the binding and the stat or the predicate moves - so they need no static declaration.",
+ "scenarios": [
+  {
+   "name": "T1-MUTANT STAT: no binding on the same board, declaring the copier's boosted ATK - must FAIL, and it is the witness that makes the two static reads below measurements",
+   "note": "Mutation control for the two stat cells, and it is what makes a static read a measurement: the board is the control board (no binding anywhere), and it declares the CLAIM's value 1800. It has to fail - 3243 reads its own printed 1000 - and the harness records that red as the witness both static cells name in static_expect_mutant. Two face-down set cards on the opponent's side are what the copied clause counts: 400 each.",
+   "field": [
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3243,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "T1-STAT CONTROL: same board, NO binding - the copier stays at its printed 1000, so the claim's 1800 is the copy and not the board",
+   "note": "The negative the row actually needs, and the control you asked for: a copier that copies NOTHING this round, not a copier copying some other card. No binding exists, so the Tier 1 stat redirect has nothing to resolve and 3243 keeps its printed 1000 even though the opponent's two set cards are exactly what the copied clause would count. Static read, witnessed by the mutant above.",
+   "field": [
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3243,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 1000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "T1-MUTANT STAT: no binding on the same board, declaring the copier's boosted ATK - must FAIL, and it is the witness that makes the two static reads below measurements"
+  },
+  {
+   "name": "T1-STAT CLAIM: 3243 copies 3245 Flare Scarab, so the copier reads +400 per opponent Spell/Trap - 1000 -> 1800 with two set",
+   "note": "The Tier 1 claim on the stat path: 3243 activates its own ignition (patch 1), picks the face-up 3245 Flare Scarab, and the binding it writes is what the stat arm reads. extra_card_effects.compute_stat_bonuses_core matches on raw_id, and without the redirect the match sees 3243 and adds nothing; with it the match sees 3245 and adds 400 per opponent Spell/Trap. Two set cards, so 1000 -> 1800. This is a DELTA cell, not a static one: the ATK changes because of the act, which is why it needs no allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3245,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3243,
+    "loc": "field",
+    "z": 0,
+    "prompt_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.zflag.0.panther_copy_cid": 3245
+   }
+  },
+  {
+   "name": "T1-MUTANT DIRECT: no binding on the same board, declaring the direct attack - must FAIL, and it is the witness for the two direct cells",
+   "note": "Mutation control for the two direct-attack cells: same board as the control (a copier with no binding), declaring the claim's TRUE. It must fail - 3243 is not a direct attacker and neither is anything it copied - and that red is the witness the two cells below name.",
+   "field": [
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2768,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3243,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.direct.0": true
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "T1-DIRECT CONTROL: same board, NO binding - the copier may not attack directly",
+   "note": "A copier that copies nothing this round must not gain the permission. The read is the engine's own predicate (duel.f571600, which ORs CustomCardEffects.can_direct_attack), so it is the same answer the battle machine gets, not a harness convenience.",
+   "field": [
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2768,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3243,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.direct.0": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "T1-MUTANT DIRECT: no binding on the same board, declaring the direct attack - must FAIL, and it is the witness for the two direct cells"
+  },
+  {
+   "name": "T1-DIRECT CLAIM: 3243 copies 2768 Inaba White Rabbit, so the copier may attack directly",
+   "note": "The Tier 1 claim on a router predicate: 3243 activates, copies 2768 Inaba White Rabbit, and can_direct_attack(3243's zone) must answer TRUE through the binding. Without the redirect the arm at custom_effects_monsters_1.gd:3373 compares 3243 and returns false, so this cell is the measurement of the can_direct_attack line and of nothing else. Delta cell: the predicate flips because of the act.",
+   "field": [
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2768,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3243,
+    "loc": "field",
+    "z": 0,
+    "prompt_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.direct.0": true,
+    "p0.zflag.0.panther_copy_cid": 2768
+   }
+  }
+ ]
+}

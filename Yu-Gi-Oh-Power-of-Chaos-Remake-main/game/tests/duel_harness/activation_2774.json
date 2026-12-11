@@ -1,0 +1,48 @@
+{
+ "scenarios": [
+  {
+   "name": "2774 Fiend Comedian: an empty opponent Graveyard does not refuse the activation",
+   "note": "Written to the printed gate. The old arm demanded the opponent's Graveyard be non-empty; both branches read the count when they run, so an empty one is a legal toss that mills nothing and banishes nothing. On this board the resolution changes nothing by design, so the claim is the activation gate alone (expect_can), the same shape as the existing ALREADY-WORKING arms.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     81,
+     77
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {},
+   "answers": [
+    0
+   ]
+  }
+ ]
+}

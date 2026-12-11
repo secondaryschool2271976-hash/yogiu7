@@ -1,0 +1,752 @@
+{
+ "scenarios": [
+  {
+   "name": "poly_multi fd[36, 14] picks[37, 38] hh -> 36",
+   "hand": [
+    [
+     1003,
+     37,
+     38,
+     141,
+     292
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36,
+     14
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:37": true,
+    "p0.grave.has:38": true,
+    "p0.field.0": 36
+   }
+  },
+  {
+   "name": "poly_multi fd[36, 14] picks[37, 38] ff -> 36",
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36,
+     14
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0
+     },
+     {
+      "card": 38,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:37": true,
+    "p0.grave.has:38": true,
+    "p0.field.0": 36
+   }
+  },
+  {
+   "name": "poly_multi fd[36, 14] picks[37, 38] hf -> 36",
+   "hand": [
+    [
+     1003,
+     37
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36,
+     14
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:37": true,
+    "p0.grave.has:38": true,
+    "p0.field.0": 36
+   }
+  },
+  {
+   "name": "poly_multi fd[36, 14] picks[141, 292] hh -> 14",
+   "hand": [
+    [
+     1003,
+     141,
+     292,
+     37,
+     38
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36,
+     14
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:141": true,
+    "p0.grave.has:292": true,
+    "p0.field.0": 14
+   }
+  },
+  {
+   "name": "poly_multi fd[36, 14] picks[141, 292] ff -> 14",
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36,
+     14
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 141,
+      "zone": 0
+     },
+     {
+      "card": 292,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:141": true,
+    "p0.grave.has:292": true,
+    "p0.field.0": 14
+   }
+  },
+  {
+   "name": "poly_multi fd[36, 14] picks[141, 292] hf -> 14",
+   "hand": [
+    [
+     1003,
+     141
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     36,
+     14
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 292,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:141": true,
+    "p0.grave.has:292": true,
+    "p0.field.0": 14
+   }
+  },
+  {
+   "name": "poly_multi fd[14, 36] picks[37, 38] hh -> 36",
+   "hand": [
+    [
+     1003,
+     37,
+     38,
+     141,
+     292
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     14,
+     36
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:37": true,
+    "p0.grave.has:38": true,
+    "p0.field.0": 36
+   }
+  },
+  {
+   "name": "poly_multi fd[14, 36] picks[37, 38] ff -> 36",
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     14,
+     36
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0
+     },
+     {
+      "card": 38,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:37": true,
+    "p0.grave.has:38": true,
+    "p0.field.0": 36
+   }
+  },
+  {
+   "name": "poly_multi fd[14, 36] picks[37, 38] hf -> 36",
+   "hand": [
+    [
+     1003,
+     37
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     14,
+     36
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:37": true,
+    "p0.grave.has:38": true,
+    "p0.field.0": 36
+   }
+  },
+  {
+   "name": "poly_multi fd[14, 36] picks[141, 292] hh -> 14",
+   "hand": [
+    [
+     1003,
+     141,
+     292,
+     37,
+     38
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     14,
+     36
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:141": true,
+    "p0.grave.has:292": true,
+    "p0.field.0": 14
+   }
+  },
+  {
+   "name": "poly_multi fd[14, 36] picks[141, 292] ff -> 14",
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     14,
+     36
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 141,
+      "zone": 0
+     },
+     {
+      "card": 292,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:141": true,
+    "p0.grave.has:292": true,
+    "p0.field.0": 14
+   }
+  },
+  {
+   "name": "poly_multi fd[14, 36] picks[141, 292] hf -> 14",
+   "hand": [
+    [
+     1003,
+     141
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     14,
+     36
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 292,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.grave.has:141": true,
+    "p0.grave.has:292": true,
+    "p0.field.0": 14
+   }
+  }
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3159 CLAIM: when Stratos 3159 is Normal Summoned it adds an Elemental HERO from the Deck to the hand",
+   "note": "Board: p0 zone 0 = 3159, 2555 Avian on top of p0's Deck and the only Elemental HERO in it (seed_deck40 keeps the field card out of the deck, so the pick cannot land on a copy of 3159). summon_hook calls CustomCardEffects.on_summon_or_flip with how=normal, the product's own choke point for a summon trigger. Stratos asks a Yes/No: in Duel.answer_dialog, value 1 is Yes and anything else is No, so the cell declares answers [1] - a cell that declares [0] answers No and measures nothing. Control in this file: the same act on a vanilla 2555 adds nothing.",
+   "seed_deck40": true,
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "card": 3159,
+    "how": "normal",
+    "loc": "field",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": true
+   }
+  },
+  {
+   "name": "HERO-3159 CONTROL: the same summon hook on Avian 2555 adds nothing, so the arrival above is the card",
+   "note": "One card changed: the monster on the field is 2555 (vanilla) instead of 3159. Same deck (3159 on top), same act. STATIC CLAIM: a vanilla adds nothing, so the cell declares allow_static_expect.",
+   "seed_deck40": true,
+   "deck_top": [
+    [
+     3159
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "card": 2555,
+    "how": "normal",
+    "loc": "field"
+   },
+   "expect": {
+    "p0.hand.has:3159": false
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3159 DISPATCH: the real Normal Summon through the core handler adds the HERO too, so the trigger reaches the custom layer without the harness calling the hook",
+   "note": "Same claim, driven the way the game drives it: 3159 in p0's hand, 2555 on top of the deck, and the core_summon step runs the engine's own card-action handler f53a400. The dispatch point is duel_port_n.gd:47 (inside f57a7a0, the Normal Summon step), which calls CustomCardEffects.on_summon_or_flip(self, p, z, id, \"normal\") with no id filter. This cell is what separates 'the effect body works' from 'a real summon reaches it'. The window this summon opens is answered by the cell's declared answer at the cell-end pump, so the claim is read on the board after that answer, not before it.",
+   "seed_deck40": true,
+   "hand": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3159,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.field.any:3159": true,
+    "p0.hand.has:2555": true
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

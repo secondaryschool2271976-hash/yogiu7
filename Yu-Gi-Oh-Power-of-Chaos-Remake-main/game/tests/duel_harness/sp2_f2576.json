@@ -1,0 +1,95 @@
+{
+ "scenarios": [
+  {
+   "name": "2576 Fallen Paradise: opponent's Dark Hole - Hamon 2589 survives, the non-named 37 dies",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2589,
+    "p0.field.1": 0,
+    "p0.field.10": 2576
+   }
+  },
+  {
+   "name": "2576 mutation: the same Dark Hole with NO Fallen Paradise - Hamon dies",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

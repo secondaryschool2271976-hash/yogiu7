@@ -49,6 +49,14 @@ const LOC_DECK := 0xd
 const LOC_GRAVE := 0xe
 const LOC_BANISH := 0xf
 
+## Where a field removal sends the card. f54e340 (duel_port_g.gd) used to decide this for itself from a card-id
+## range, which meant every caller got whatever the range said - and in this pack the range sends every card but
+## 1924 Ojama Token to the banished pile. A caller that knows where the card goes now says so; a caller whose
+## intent has not been named keeps REMOVE_KEEP_RANGE, which is the historical rule and changes nothing.
+const REMOVE_KEEP_RANGE := 0
+const REMOVE_BANISH := 1
+const REMOVE_GRAVE := 2
+
 ## Contador global de colocaciones en el campo (u16), justo antes del bloque del jugador 0.
 const PLACE_SEQ := 0xa11940
 

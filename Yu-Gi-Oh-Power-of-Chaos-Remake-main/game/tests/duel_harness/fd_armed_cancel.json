@@ -1,0 +1,358 @@
+{
+ "scenarios": [
+  {
+   "name": "2511 LV5 (You can send 1 monster from your hand to the GY, then target...): Cancel in the cost list pays nothing, destroys nothing",
+   "field": [
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2509,
+     2512
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2511,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:2509": true,
+    "p0.grave.has:2509": false,
+    "p1.grave.has:2510": false
+   },
+   "prompt_cancel": true,
+   "cancel_confirms": true
+  },
+  {
+   "name": "CONTROL 2511: Cancel expecting the cost paid (must fail)",
+   "field": [
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2509,
+     2512
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2511,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.grave.has:2509": true
+   },
+   "prompt_cancel": true,
+   "cancel_confirms": true,
+   "expect_fail": true
+  },
+  {
+   "name": "2511 no Cancel: the effect still resolves (the optional path is not broken)",
+   "field": [
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2509,
+     2512
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2511,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p1.grave.has:2510": true
+   }
+  },
+  {
+   "name": "2512 LV7 (You can send 1 monster from your hand to the GY; destroy...): Cancel in the cost list pays nothing, destroys nothing",
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2509,
+     2511
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2512,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:2509": true,
+    "p0.grave.has:2509": false,
+    "p1.grave.has:2510": false
+   },
+   "prompt_cancel": true,
+   "cancel_confirms": true
+  },
+  {
+   "name": "CONTROL 2512: Cancel expecting the cost paid (must fail)",
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2509,
+     2511
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2512,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.grave.has:2509": true
+   },
+   "prompt_cancel": true,
+   "cancel_confirms": true,
+   "expect_fail": true
+  },
+  {
+   "name": "2512 no Cancel: the effect still resolves (the optional path is not broken)",
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2509,
+     2511
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2512,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p1.grave.has:2510": true
+   }
+  },
+  {
+   "name": "2508 LV10 (You can send 1 card from your hand to the GY; destroy...): Cancel in the cost list pays nothing, destroys nothing",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521,
+     2509
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2508,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:2509": true,
+    "p0.grave.count": 0,
+    "p1.grave.has:2510": false
+   },
+   "prompt_cancel": true,
+   "cancel_confirms": true
+  },
+  {
+   "name": "CONTROL 2508: Cancel expecting the cost paid (must fail)",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521,
+     2509
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2508,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p0.grave.count": 1
+   },
+   "prompt_cancel": true,
+   "cancel_confirms": true,
+   "expect_fail": true
+  },
+  {
+   "name": "2508 no Cancel: the effect still resolves (the optional path is not broken)",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521,
+     2509
+    ],
+    []
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "card": 2508,
+    "loc": "field",
+    "z": 0,
+    "p": 0
+   },
+   "expect": {
+    "p1.grave.has:2510": true
+   }
+  }
+ ]
+}

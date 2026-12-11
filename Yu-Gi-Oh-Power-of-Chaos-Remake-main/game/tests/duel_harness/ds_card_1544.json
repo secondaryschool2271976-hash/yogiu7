@@ -1,0 +1,49 @@
+{
+ "scenarios": [
+  {
+   "name": "DS-CARD 1544 Spirit Message L: Destiny Board + Dark Sanctuary, 4 placements, the L lands in Monster Zone 3 as a Dark Sanctuary monster (ATK 0, Level 1) and leaves the hand",
+   "hand": [
+    [
+     1541,
+     1542,
+     1543,
+     1544
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 4
+   },
+   "answers": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "expect": {
+    "p0.field.3": 1544,
+    "p0.atk.3": 0,
+    "p0.level.3": 1,
+    "p0.hand.has:1544": false
+   }
+  }
+ ]
+}

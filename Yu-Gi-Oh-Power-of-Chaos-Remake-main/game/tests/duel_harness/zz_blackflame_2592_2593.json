@@ -1,0 +1,185 @@
+{
+  "scenarios": [
+    {
+      "name": "2592 Horus LV6 vs the opponent's Dark Hole: the Spell does not destroy it",
+      "note": "Player path for 2592's Spell immunity: the real Dark Hole (335) is activated from the hand through st_native hand_activate, the route god_phoenix_unaffected.json uses for 2504. Zone 1 holds a plain monster (1255) on the same board: the changing key is p0.field.1 1->0, so the cell is a measurement rather than a static read of 2592 staying put, and the sibling counterfactual cell shows the same Dark Hole destroys a plain monster in zone 0.",
+      "hand": [
+        [
+          335
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2592,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 1255,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 335,
+        "loc": "hand",
+        "kind": "st_native",
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 335,
+            "frames": 300
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.0": 2592,
+        "p0.field.1": 0,
+        "p0.up.0": true
+      }
+    },
+    {
+      "name": "COUNTERFACTUAL 2592 slot: the same Dark Hole on a plain monster destroys it",
+      "note": "Makes the cell above a measurement: identical board shape, identical act, only the protected card replaced by 1255. If this cell is green and the one above is green, the immunity is what kept 2592.",
+      "hand": [
+        [
+          335
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 1255,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 335,
+        "loc": "hand",
+        "kind": "st_native",
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 335,
+            "frames": 300
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.0": 0
+      }
+    },
+    {
+      "name": "2593 vs a Spell at chain_negate: the negate gate is open (can:true)",
+      "note": "custom_effects_monsters_1.gd:797 returns is_spell for 2593. This cell proves the gate is REACHED on the player path and true for a Spell. The next cell is the counterfactual: the same ctx with is_spell false must refuse.",
+      "field": [
+        [
+          {
+            "card": 2593,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 2593,
+        "loc": "field",
+        "z": 0,
+        "kind": "activate",
+        "ctx": {
+          "event": "chain_negate",
+          "is_spell": true,
+          "chain_p": 1,
+          "target_link": 0
+        }
+      },
+      "expect_can": true,
+      "skip_resolve": true
+    },
+    {
+      "name": "COUNTERFACTUAL 2593 gate: a Trap at chain_negate is refused (can:false)",
+      "note": "The other half of :797. Without this cell a gate that returned true for everything would pass the cell above.",
+      "field": [
+        [
+          {
+            "card": 2593,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 2593,
+        "loc": "field",
+        "z": 0,
+        "kind": "activate",
+        "ctx": {
+          "event": "chain_negate",
+          "is_spell": false,
+          "is_trap": true,
+          "chain_p": 1,
+          "target_link": 0
+        }
+      },
+      "expect_can": false,
+      "skip_resolve": true
+    },
+    {
+      "name": "2593 negates the opposing set Spell and destroys it",
+      "note": "The resolve half. custom_effects_monsters_1.gd:1178-1180 runs negate_chain_entry(target_entry, true) for 2593, and custom_duel_ops.gd:6914-6932 destroys the card the entry points at. chain_entry builds a real link at 0xa15e80 so the destroy has a target.",
+      "field": [
+        [
+          {
+            "card": 2593,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 335,
+            "zone": 5,
+            "c": 1
+          }
+        ]
+      ],
+      "act": {
+        "p": 0,
+        "card": 2593,
+        "loc": "field",
+        "z": 0,
+        "kind": "activate",
+        "ctx": {
+          "event": "chain_negate",
+          "is_spell": true,
+          "chain_p": 1,
+          "target_link": 0,
+          "target_entry": 0
+        },
+        "chain_entry": {
+          "p": 1,
+          "z": 5,
+          "idx": 0
+        }
+      },
+      "expect": {
+        "p1.grave.has:335": true,
+        "p1.field.5": 0, "p1.field.6": 0, "p1.field.7": 0, "p1.field.8": 0, "p1.field.9": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+ "_lane": "bucket 2, group B: the battle-end family (2843, 2803, 2844, 2931). 2942 is labelled in the doc: its banish is deferred until the destroyed card lands in the GY, which needs a real battle rather than the hook.",
+ "scenarios": [
+  {
+   "name": "2843 Timeater: when it destroys a monster by battle, the opponent's next Main Phase 1 is skipped (the flag is written for turn+1)",
+   "hand": [[], []],
+   "field": [[{"card": 2843, "zone": 0, "c": 0}], [{"card": 2555, "zone": 0, "c": 0}]],
+   "act": {"p": 0, "kind": "p16_steps", "steps": [{"op": "enter_phase", "n": 3}, {"op": "battleend", "dz": 0, "def_destroyed": true, "frames": 60}]},
+   "expect": {"p1.pflag.skip_mp1_turn": 2},
+   "note": "Printed text: \"If this card destroys an opponent's monster by battle: Your opponent skips their next Main Phase 1.\" The flag is the one the phase machine reads, and turn 1 + 1 = 2 is the next turn, so the value asserted is the schedule and not merely \"a flag exists\". The battle is fired through the battle-end hook the engine calls after a battle."
+  },
+  {
+   "name": "2843 CONTROL: the same hook with a different attacker (2555) writes no skip flag at all",
+   "hand": [[], []],
+   "field": [[{"card": 2555, "zone": 0, "c": 0}], [{"card": 2555, "zone": 1, "c": 0}]],
+   "act": {"p": 0, "kind": "p16_steps", "steps": [{"op": "enter_phase", "n": 3}, {"op": "battleend", "dz": 1, "def_destroyed": true, "frames": 60}]},
+   "allow_static_expect": true,
+   "expect": {"p1.pflag.skip_mp1_turn": 0},
+   "note": "Control for the cell above: one card changed, the attacker, so the skip is Timeater's clause. The reader prints PFLAG ... NOT SET when nothing wrote it, which is why 0 is a real answer here and not a missing key."
+  },
+  {
+   "name": "2803 Newdoria: destroyed by battle, it destroys 1 monster on the field (2555)",
+   "hand": [[], []],
+   "field": [[{"card": 2803, "zone": 0, "c": 0}], [{"card": 2555, "zone": 0, "c": 0}]],
+   "act": {"p": 0, "kind": "p16_steps", "steps": [{"op": "destroy", "p": 0, "z": 0, "by_battle": true}]},
+   "answers": [1],
+   "list_picks": [0],
+   "expect": {"p0.grave.has:2803": true, "p1.grave.has:2555": true},
+   "note": "Printed text: \"If this card is destroyed by battle and sent to the Graveyard: Target 1 monster on the field; destroy that target.\" The destroy is the engine's own destruction with by_battle set, so the hook that runs is the one a real battle runs; the only legal target is the opponent's 2555."
+  },
+  {
+   "name": "2844 Birdface: destroyed by battle, it adds 1 Harpie Lady (61) from the Deck to the hand",
+   "hand": [[], []],
+   "field": [[{"card": 2844, "zone": 0, "c": 0}], []],
+   "deck_top": [[61], []],
+   "act": {"p": 0, "kind": "p16_steps", "steps": [{"op": "destroy", "p": 0, "z": 0, "by_battle": true}]},
+   "answers": [1],
+   "expect": {"p0.grave.has:2844": true, "p0.hand.has:61": true},
+   "note": "Printed text: \"When this card is destroyed by battle and sent to the Graveyard: You can add 1 \"Harpie Lady\" from your Deck to your hand.\" The optional is answered Yes (answers [1] is Yes on a Yes/No dialog, never 0), and 61 is the printed Harpie Lady id. The search now runs through CustomDuelOps.name_matches, which pairs 61 with 1249 Cyber Harpie, and it asks which copy to take: measured 2026-12-10 at bec28405, this cell still passes (61 reaches the hand) and the log carries WINDOW ANSWERED AT CELL END, because the one-row window opens after the p16_steps act and the end-of-cell pump answers it with row 0. No list_picks is declared: a declaration here would be unconsumed."
+  },
+  {
+   "name": "2931 Pixie Knight: sent to the Graveyard by battle, the opponent picks the Spell 1003 in my Graveyard and it goes to the top of my Deck",
+   "hand": [[], []],
+   "field": [[{"card": 2931, "zone": 0, "c": 0}], []],
+   "grave": [[1003], []],
+   "act": {"p": 0, "kind": "p16_steps", "steps": [{"op": "destroy", "p": 0, "z": 0, "by_battle": true}]},
+   "answers": [1],
+   "list_picks": [0],
+   "expect": {"p0.grave.has:2931": true, "p0.decktop": 1003, "p0.grave.has:1003": false},
+   "note": "Printed text: \"When this card is sent to the Graveyard as a result of battle, your opponent selects 1 Spell Card from your Graveyard, and places that card on the top of your Deck.\" The pick is the OPPONENT's (pick_pile_then with opp as the chooser), and the Spell is 1003 Polymerization. decktop is asserted as the id, so the cell proves the card moved to the top and not merely out of the Graveyard."
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "D1 3232 Spirit of Yubel in p0's hand, p1's Bubbleman declares an attack: 'When an opponent's monster declares an attack' - Special Summon from the hand, so it arrives in p0's free zone 1.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3232
+    ],
+    []
+   ],
+   "seed_deck40": true,
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.1": 3232
+   }
+  },
+  {
+   "name": "D2 ALREADY-WORKING the same hand but p0's own monster declares the attack: the clause is 'an opponent's monster', so nothing may be summoned.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3232
+    ],
+    []
+   ],
+   "seed_deck40": true,
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "D3 ALREADY-WORKING the opponent attacks and 3232 is not in the hand: nothing to summon, zone 1 stays empty.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

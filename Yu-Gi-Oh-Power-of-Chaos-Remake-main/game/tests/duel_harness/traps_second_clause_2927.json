@@ -1,0 +1,93 @@
+{
+ "scenarios": [
+  {
+   "name": "2927 Pitch-Black Power Stone CLAIM (clause 2 of 3): in your turn you can move 1 Spell Counter to another eligible card",
+   "note": "Printed text, clause 2 of 3: 'Once per turn, during your turn: You can target 1 other face-up card on the field that you can place a Spell Counter on; remove 1 Spell Counter from this card, and if you do, place 1 Spell Counter on that target.' The cell asks the card's own gate for that effect on its controller's turn (step 'activate' with can true, which is the can_activate + resolve_chain_link pair every activation cell in this directory uses) and asserts the consequence the text names: the Stone at 2 and Magical Marionette at 1. EXPECTED RED: the only implementation is the standby handler at custom_effects_traps.gd:1542-1551, so no in-turn activation exists and the gate answers false. The red is the code work, not the cell. Counters come from the 'counter' step, which goes through CustomDuelOps.add_counter and therefore writes BOTH stores, the ops dict and the engine's per-zone counter field - unlike an act-level counters seed, which writes the dict only. If the red prints the Stone at 6, the step ran the trap's own activation branch instead of refusing and the premise is still unmet: read the printed 'STEP can 2927' line before concluding anything.",
+   "field": [
+    [
+     {
+      "card": 2927,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2899,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "card": 2927,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "counter",
+      "z": 5,
+      "n": 3,
+      "kind": "spell"
+     },
+     {
+      "op": "activate",
+      "card": 2927,
+      "loc": "st",
+      "z": 5,
+      "can": true,
+      "resolve": true,
+      "ctx": {
+       "is_trap": true
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.counter.5": 2,
+    "p0.counter.0": 1
+   }
+  },
+  {
+   "name": "2927 ARM (the code's own timing, NOT the printed timing): a Standby Phase tick moves 1 counter to an eligible card",
+   "note": "Same board. This arm measures the effect at the timing the code actually uses, and its green is the evidence that the CLAIM's red is a timing-and-choice divergence rather than a missing effect: a Standby Phase tick runs custom_effects_traps.gd:1542-1551 and the counter moves from the Stone to Magical Marionette, the only eligible face-up card on the board. It is NOT a control for the printed text - the printed clause gives the controller a choice in their turn, and this arm is neither in the Main Phase nor chosen. Counters are placed by the 'counter' step through add_counter, so both stores hold them; if this arm is ever re-cut with an act-level counters seed instead, the seed writes the ops dict only and the note must say so.",
+   "field": [
+    [
+     {
+      "card": 2927,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2899,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "card": 2927,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "counter",
+      "z": 5,
+      "n": 3,
+      "kind": "spell"
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.counter.5": 2,
+    "p0.counter.0": 1
+   }
+  }
+ ]
+}

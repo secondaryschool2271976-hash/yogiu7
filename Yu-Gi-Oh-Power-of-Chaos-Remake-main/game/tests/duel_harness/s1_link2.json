@@ -1,0 +1,25 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 LINK-A row0: list_ans 0 on the equip target list",
+   "hand": [[300], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 300, "frames": 400, "list_ans": 0, "dlg_ans": 0}]},
+   "expect": {"p0.equip_link.5": 300}
+  },
+  {
+   "name": "S1 LINK-B row1: list_ans 1 on the equip target list",
+   "hand": [[300], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 300, "frames": 400, "list_ans": 1, "dlg_ans": 1}]},
+   "expect": {"p0.equip_link.5": 300}
+  },
+  {
+   "name": "S1 LINK-C two monsters: list_ans 1 with two targets available",
+   "hand": [[300], []],
+   "field": [[{"card": 40, "zone": 0, "c": 0}, {"card": 73, "zone": 1, "c": 0}], []],
+   "act": {"kind": "st_native", "p": 0, "steps": [{"op": "hand_activate", "card": 300, "frames": 400, "list_ans": 1, "dlg_ans": 1}]},
+   "expect": {"p0.equip_link.5": 300}
+  }
+ ]
+}

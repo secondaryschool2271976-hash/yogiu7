@@ -1,0 +1,202 @@
+{
+ "scenarios": [
+  {
+   "name": "SECOND COIN TOSS rng_seed 1: the redo is offered on the face this toss gives",
+   "lang": "e",
+   "phase": 2,
+   "rng_seed": 1,
+   "field": [
+    [
+     {
+      "card": 2726,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "coin_probe": true,
+    "coin_offer_expected": true,
+    "draw_if_offered": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "SECOND COIN TOSS rng_seed 2: the redo is offered on the face this toss gives",
+   "lang": "e",
+   "phase": 2,
+   "rng_seed": 2,
+   "field": [
+    [
+     {
+      "card": 2726,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "coin_probe": true,
+    "coin_offer_expected": true,
+    "draw_if_offered": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "SECOND COIN TOSS rng_seed 4: the redo is offered on the face this toss gives",
+   "lang": "e",
+   "phase": 2,
+   "rng_seed": 4,
+   "field": [
+    [
+     {
+      "card": 2726,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "coin_probe": true,
+    "coin_offer_expected": true,
+    "draw_if_offered": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "SECOND COIN TOSS rng_seed 3: the redo is offered on the face this toss gives",
+   "lang": "e",
+   "phase": 2,
+   "rng_seed": 3,
+   "field": [
+    [
+     {
+      "card": 2726,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "coin_probe": true,
+    "coin_offer_expected": true,
+    "draw_if_offered": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "SECOND COIN TOSS rng_seed 5: the redo is offered on the face this toss gives",
+   "lang": "e",
+   "phase": 2,
+   "rng_seed": 5,
+   "field": [
+    [
+     {
+      "card": 2726,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "coin_probe": true,
+    "coin_offer_expected": true,
+    "draw_if_offered": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  },
+  {
+   "name": "SECOND COIN TOSS rng_seed 6: the redo is offered on the face this toss gives",
+   "lang": "e",
+   "phase": 2,
+   "rng_seed": 6,
+   "field": [
+    [
+     {
+      "card": 2726,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "name_probe",
+    "p": 0,
+    "card": 81,
+    "substr": "red-eyes",
+    "coin_probe": true,
+    "coin_offer_expected": true,
+    "draw_if_offered": true
+   },
+   "expect": {
+    "p0.hand.count": 1
+   }
+  }
+ ]
+}

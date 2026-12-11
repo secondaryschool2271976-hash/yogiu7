@@ -1,0 +1,165 @@
+{
+ "_lane": "hero 25-34, lane file F: the two code fixes of this lane, measured. 3204 The Shining's second printed clause (new handler) and 3183 Wake Up Your Elemental HERO's 'Fusion Summoned' condition (new check).",
+ "scenarios": [
+  {
+   "name": "3204 The Shining FIXED: sent from the field to the GY with two banished Elemental HEROes (2555, 2556) - both come to the hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3204,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3204,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.grave.has:3204": true,
+    "p0.hand.has:2555": true,
+    "p0.hand.has:2556": true,
+    "p0.banish.has:2555": false
+   },
+   "note": "Delta keys: the card reaches the GY, both banished cards leave the banished pile and land in the hand. One declared pick, not two: with one legal target left after the first pick the second activation resolves without opening a window. On the unpatched tree this cell is RED with 'expected p0.hand.has:2555 == true, got false' - that is the before picture, measured."
+  },
+  {
+   "name": "3204 CONTROL: one banished Elemental HERO (2555) and one non-HERO (2554) - only the HERO comes back, the non-HERO stays banished",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3204,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2555,
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3204,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:3204": true,
+    "p0.hand.has:2555": true,
+    "p0.hand.has:2554": false,
+    "p0.banish.has:2554": true
+   },
+   "note": "Same act, same optional answer: the recovery is 'banished Elemental HERO monsters', so the non-HERO is not a target. No list pick declared: with one legal target the pick resolves without opening a window, and a declared pick that never opens one is a pump gap, not evidence."
+  },
+  {
+   "name": "3183 Wake Up FIXED: a copy placed by the fixture (never Fusion Summoned) is destroyed - the printed clause is 'If this Fusion Summoned card is destroyed', so NO Warrior is summoned even with 2566 on top of the Deck",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3183,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2566
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3183,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.grave.has:3183": true,
+    "p0.field.any:2566": false
+   },
+   "note": "Delta key: p0.grave.has:3183. On the unpatched tree this cell is RED with 'expected p0.field.any:2566 == false, got true' - the fixture-placed copy got the Warrior summon, which is the defect this fix removes."
+  },
+  {
+   "name": "3183 Wake Up FIXED: a copy that WAS Fusion Summoned (placed from the Extra Deck through special_summon_from_pile, the route the engine uses) is destroyed - the Warrior on top of the Deck IS Special Summoned",
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3183
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2566
+    ],
+    []
+   ],
+   "expect": {
+    "p0.grave.has:3183": true,
+    "p0.field.any:2566": true
+   },
+   "note": "The pair to the previous cell: same card, same destruction, same Deck top. The only difference is the route to the field (Extra Deck fusion summon vs fixture placement), which is exactly the condition the card prints. On the unpatched tree this cell is GREEN too, because the old code had no condition at all - so the red control for the pair is the fixture-placed cell, not this one.",
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "card": 3183,
+      "loc": "fusion",
+      "op": "ss"
+     },
+     {
+      "p": 0,
+      "z": 0,
+      "op": "destroy"
+     }
+    ]
+   }
+  }
+ ]
+}

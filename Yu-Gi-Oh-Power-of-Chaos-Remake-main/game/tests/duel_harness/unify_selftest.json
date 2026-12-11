@@ -1,0 +1,111 @@
+{
+ "_comment": "Self-test for the unified live expect. Run normally: all 'good' scenarios pass. Run with --control: every expect is also flipped and must be rejected (trailer holes=0). 'false_control' scenarios carry a deliberately wrong expect and MUST fail in a normal run (exit 1); run with --only=false_control to confirm.",
+ "scenarios": [
+  {
+   "name": "unify good: Spirit cannot activate with empty GY (expect_can false)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "Red-Eyes Spirit",
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Red-Eyes Spirit",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": false
+  },
+  {
+   "name": "unify good: LP and hand count asserted",
+   "hand": [
+    [
+     81,
+     81
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "expect": {
+    "p0.lp": 8000,
+    "p0.hand.has:81": true
+   },
+   "act": {
+    "kind": "pay_lp",
+    "p": 0,
+    "amount": 0
+   }
+  },
+  {
+   "name": "unify false_control: wrong LP must fail",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "expect_fail": true,
+   "expect": {
+    "p0.lp": 7999
+   },
+   "act": {
+    "kind": "pay_lp",
+    "p": 0,
+    "amount": 0
+   }
+  },
+  {
+   "name": "unify good: late check on early-return handler (zone_probe)",
+   "hand": [
+    [],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "kind": "zone_probe",
+    "p": 0
+   },
+   "expect": {
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "unify false_control: late check false expect must fail",
+   "hand": [
+    [],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "kind": "zone_probe",
+    "p": 0
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.lp": 1
+   }
+  }
+ ]
+}

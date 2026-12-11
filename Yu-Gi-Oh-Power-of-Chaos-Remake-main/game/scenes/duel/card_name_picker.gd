@@ -16,6 +16,7 @@ var _list: VBoxContainer
 var _search: LineEdit
 var _done := false
 var _options: Array = []
+var _cancelable := false   # list mode only: also offer Cancel (-2), which declines an optional effect
 
 
 static func lang_text(ar: String, es: String, en: String) -> String:
@@ -46,8 +47,9 @@ static func norm(text: String) -> String:
 	return out
 
 
-func setup(mode: String, title: String, on_done: Callable, options: Array = []) -> void:
+func setup(mode: String, title: String, on_done: Callable, options: Array = [], cancelable := false) -> void:
 	_mode = mode
+	_cancelable = cancelable and mode == "list"
 	_options = options
 	_title = title
 	_on_done = on_done
@@ -122,11 +124,20 @@ func _build_ui() -> void:
 	scroll.add_child(_list)
 
 	var cancel := Button.new()
-	cancel.text = lang_text("إلغاء (اختيار تلقائي)", "Cancelar (elección automática)", "Cancel (automatic choice)")
+	# This button picks the first candidate for the player. It is not a Cancel: nothing is declined.
+	cancel.text = lang_text("اختيار تلقائي", "Elección automática", "Auto-select")
 	cancel.custom_minimum_size = Vector2(0, 52)
 	cancel.add_theme_font_size_override("font_size", 18)
 	cancel.pressed.connect(func() -> void: _finish(-1))
 	page.add_child(cancel)
+	if _cancelable:
+		# Only offered where the printed text makes the effect itself optional: declines it, nothing is picked.
+		var decline := Button.new()
+		decline.text = lang_text("إلغاء", "Cancelar", "Cancel")
+		decline.custom_minimum_size = Vector2(0, 52)
+		decline.add_theme_font_size_override("font_size", 18)
+		decline.pressed.connect(func() -> void: _finish(-2))
+		page.add_child(decline)
 	_refresh("")
 
 

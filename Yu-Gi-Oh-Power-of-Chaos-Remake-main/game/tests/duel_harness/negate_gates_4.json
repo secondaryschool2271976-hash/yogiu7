@@ -1,0 +1,456 @@
+{
+ "scenarios": [
+  {
+   "name": "2958 My Body as a Shield: a real chain link that destroys a monster -> pays 1500 LP and the negate destroys the monster the link names",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2958,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2958,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "destroys_monster": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.lp": 6500,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL 2958: 1400 LP cannot pay the 1500 cost -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2958,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    1400,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 2958,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "destroys_monster": true,
+     "target_link": -1,
+     "chain_p": 1,
+     "other": 1
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "CONTROL 2958: the negated link destroys no monster -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2958,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2958,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "target_link": -1,
+     "chain_p": 1,
+     "other": 1
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "2944 Anti-Spell: 2 Spell Counters pay for the negation, both are gone after it, and the negate destroys the monster the link names",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "counters": [
+     {
+      "p": 0,
+      "z": 0,
+      "kind": "spell",
+      "n": 2
+     }
+    ],
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.counter.0": 0,
+    "p1.field.0": 0,
+    "p0.grave.has:2944": true,
+    "p1.grave.has:2000": true
+   },
+   "note": " STRENGTHENED AND REPAIRED: p1's field was EMPTY in this cell, so its `p1.field.0: 0` was true before the activation and the negate destroyed nothing. A real card now sits in the zone the chain entry names, and the cell asserts both cards land in the GY. The trap-in-GY assertion is what separates a negate from a resolved link."
+  },
+  {
+   "name": "CONTROL 2944: one Spell Counter is not enough -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "target_link": -1,
+     "chain_p": 1,
+     "other": 1
+    },
+    "counters": [
+     {
+      "p": 0,
+      "z": 0,
+      "kind": "spell",
+      "n": 1
+     }
+    ]
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "CONTROL 2944: the negated card is not a Spell -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "target_link": -1,
+     "chain_p": 1,
+     "other": 1
+    },
+    "counters": [
+     {
+      "p": 0,
+      "z": 0,
+      "kind": "spell",
+      "n": 2
+     }
+    ]
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "3040 Judgment of Anubis: discards (335 to GY), and the optional destroy takes the opponent face-up monster",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3040,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "clear_hand": true,
+   "act": {
+    "p": 0,
+    "card": 3040,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "destroys_st": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "drive": 400,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ],
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.grave.has:335": true,
+    "p1.field.0": 0,
+    "p0.grave.has:3040": true,
+    "p1.grave.has:2555": true,
+    "p1.lp": 7000
+   },
+   "note": " STRENGTHENED: the destroyed monster is now 2555 Avian, whose printed ATK is 1000, so the damage half of the text ('inflict damage equal to the destroyed monster's ATK') is asserted as p1.lp 7000 instead of being left unmeasured. Both cards are asserted in the GY as well."
+  },
+  {
+   "name": "CONTROL 3040: a chain link that destroys no S/T cannot be answered by it -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3040,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3040,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "target_link": -1,
+     "chain_p": 1,
+     "other": 1
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "3102 Trap Jammer: Battle Phase, a real chain link -> the negate destroys the monster the link names",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3102,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3102,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "phase": 3,
+   "expect": {
+    "p1.field.0": 0,
+    "p0.grave.has:3102": true,
+    "p1.grave.has:2000": true
+   },
+   "note": " STRENGTHENED: this cell now asserts the negating trap in the GY and the negated card in the GY, because `field.0: 0` alone cannot tell a negate from a link that resolved. The trap-in-GY assertion is the one that separates them. The ctx is hand-written by the fixture, so this measures the predicate and the resolve, not that a real chain emits that context."
+  },
+  {
+   "name": "CONTROL 3102: the same Trap outside the Battle Phase -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3102,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3102,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "target_link": -1,
+     "chain_p": 1,
+     "other": 1
+    }
+   },
+   "phase": 0,
+   "expect_can": false,
+   "skip_resolve": true,
+   "expect": {
+    "p0.field.5": 3102,
+    "p0.grave.has:3102": false
+   },
+   "note": " THE CONTROL NOW ASSERTS ITS OWN REFUSAL: the same Trap outside the Battle Phase stays set and never reaches the GY. Without this the cell could not show that the phase condition is enforced."
+  }
+ ]
+}

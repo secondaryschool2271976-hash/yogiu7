@@ -4,12 +4,17 @@ extends Node2D
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const RewardModals := preload("res://scenes/launcher/reward_modals.gd")
 const CardBackModal := preload("res://scenes/launcher/card_back_modal.gd")
+const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
+const ProfilePanel := preload("res://scenes/launcher/profile_panel.gd")
 const DESIGN := Vector2(800, 600)
 const SLOT := Vector2(225, 150)          # caja en la que se encaja cada logo
 const SLOT_GAP := 25.0
 const LOGO_Y := 312.0                    # centro vertical de la fila de logos (en DESIGN)
 const TITLE_Y := 146.0
 const TITLE_SIZE := 50
+## Tamanos que puede tomar el subtitulo dibujado, del mas grande al mas pequeno: se usa el
+## primero con el que la frase entra entera a lo ancho.
+const SUB_SIZES := [16, 15, 14, 13, 12, 11]
 const SELECTED_SCALE := 1.15
 const IDLE_SCALE := 0.9
 const DIM := Color(0.45, 0.48, 0.56)
@@ -24,6 +29,17 @@ const BG_BOTTOM := DialogTheme.BG_ABYSS
 const CLASSIC_BG_TOP := Color(0.085, 0.045, 0.095)
 const CLASSIC_BG_BOTTOM := Color(0.022, 0.014, 0.030)
 const EDITION_ACCENTS := [VIOLET, CYAN, GOLD]
+
+## Avatar in the top bar. The touch box is 44px, finger sized, and the disc inside it is drawn at
+## 32px (hit_pad) so it matches the desktop launcher's avatar instead of filling the whole box.
+const AVATAR_BOX := 44.0
+const AVATAR_DISC_INSET := 6.0
+const AVATAR_X := 2.0
+const AVATAR_Y := 9.0
+## The wordmark stays where it was: the avatar's box ends two pixels short of it and the crest it
+## used to sit behind is not drawn while the avatar is (the same choice launcher.gd ships), so no
+## other control in the bar moves and the online chip at x=142 keeps its clearance.
+const WORDMARK_X := 48.0
 
 const MUSIC_PATH := "res://assets/music/launcher_theme.mp3"
 const MUSIC_DB := 0.0
@@ -63,12 +79,16 @@ var _ydc_button := Button.new()
 var _ydc_export_button := Button.new()
 var _card_test_button := Button.new()
 var _online_hub: CanvasLayer = null
+var _avatar: Button = null
+var _profile_panel: CanvasLayer = null
 var _reward_modals: CanvasLayer = null
 var _card_back_modal: CanvasLayer = null
 var _resume_button := Button.new()
 var _resume_summary: Dictionary = {}
 var _release_footer: Node = preload("res://scenes/launcher/release_footer.gd").new()
 var _origin := Vector2.ZERO
+var lower_dock_top := 0.0   # borde superior de la pila de abajo, lo pone la pasada
+var _resume_fits := true    # si el boton de reanudar cabe en la barra a este ancho
 var _bg_tex_cache: Dictionary = {}
 
 
@@ -123,11 +143,11 @@ func _ready() -> void:
 		Game._save_pending_changes()
 		get_tree().quit())
 	_controls.update_requested.connect(func() -> void: _release_footer.open_update())
-	_controls.card_code_requested.connect(_open_card_code)
-	_controls.github_repo_requested.connect(func() -> void: _release_footer.open_repo_editor())
+	_release_footer.bottom_offset = 32.0
+	_controls.footer_reserve = _release_footer.bottom_offset
 	add_child(_release_footer)
-	Updates.changed.connect(func() -> void: _controls.update_available = Updates.state == "available")
-	_controls.update_available = Updates.state == "available"
+	UpdateFeed.changed.connect(func() -> void: _controls.update_available = UpdateFeed.state == "available")
+	_controls.update_available = UpdateFeed.state == "available"
 	_language.focus_mode = Control.FOCUS_NONE
 	_language.pressed.connect(_open_language_modal)
 	_style_control(_language)
@@ -135,6 +155,7 @@ func _ready() -> void:
 	_refresh_language_button()
 	_setup_resume_button()
 	_setup_online_controls()
+	_setup_profile_avatar()
 	_setup_reward_controls()
 	CloudSync.save_replaced.connect(_refresh_resume_button)
 	_layout()
@@ -206,24 +227,61 @@ func _style_control(control: Control) -> void:
 func _layout() -> void:
 	_screen = get_viewport_rect().size
 	_origin = ((_screen - DESIGN) / 2.0).floor()
+	# The avatar opens the bar; it is a Control, so it needs its rect set here like the rest.
+	if _avatar != null:
+		_avatar.visible = DisplayServer.get_name() != "headless"
+		_avatar.size = Vector2(AVATAR_BOX, AVATAR_BOX)
+		_avatar.position = Vector2(AVATAR_X, AVATAR_Y)
 	var x := _screen.x / 2.0 - (SLOT.x + SLOT_GAP)
 	for logo in _logos:
 		logo.position = Vector2(x, _origin.y + LOGO_Y)
 		x += SLOT.x + SLOT_GAP
 	if not _logos.is_empty() and _halo != null:
 		_halo.position = _logos[_selected].position
-	# Top Command Bar (y = 0..64)
-	var online_w: float = clampf(_online_button.get_combined_minimum_size().x, 120.0, 240.0)
-	_online_button.size = Vector2(online_w, 36)
-	_online_button.position = Vector2(142.0, 13)
-
-	_language.size = Vector2(148, 36)
-	_language.position = Vector2(_screen.x - 164.0, 13)
+	# Barra de mando (y = 0..62). Se coloca de derecha a izquierda desde el ancho REAL de cada
+	# boton y lo que no cabe se aprieta hasta su minimo o se aparta. Antes los tres iban con
+	# anchos fijos (148 el selector, 230 el de reanudar) y a 360 px se dibujaban uno encima de
+	# otro: el de reanudar empezaba en x -44 y el selector se salia 42 px por la derecha.
+	var bar_left := 142.0                       # el avatar y la marca ocupan hasta aqui
+	var avail: float = (_screen.x - 16.0) - bar_left
+	var lang_min: float = maxf(_language.get_combined_minimum_size().x, 90.0)
+	var online_min: float = clampf(_online_button.get_combined_minimum_size().x, 120.0, 240.0)
+	# El selector conserva su ancho de siempre mientras quepa; si no, se aprieta hasta su minimo
+	# antes de tocar el boton principal, que es el que lleva la accion.
+	var lang_w: float = clampf(maxf(lang_min, 148.0), 90.0, 210.0)
+	var online_w: float = online_min
+	if online_w + 10.0 + lang_w > avail:
+		lang_w = clampf(avail - online_w - 10.0, lang_min, lang_w)
+	if online_w + 10.0 + lang_w > avail:
+		online_w = maxf(avail - 10.0 - lang_w, 48.0)
+	_language.clip_text = lang_w < _language.get_combined_minimum_size().x - 0.5
+	_language.size = Vector2(lang_w, 36)
+	_language.position = Vector2(_screen.x - lang_w - 16.0, 13)
+	var right_limit: float = _language.position.x - 10.0
+	var room: float = maxf(right_limit - bar_left, 40.0)
+	var resume_min: float = clampf(_resume_button.get_combined_minimum_size().x, 110.0, 230.0)
 	var resume_w := 230.0
-	_resume_button.size = Vector2(resume_w, 36)
-	_resume_button.position = Vector2(_language.position.x - resume_w - 10.0, 13)
+	if online_w + 10.0 + resume_w > room:
+		# Primero se aprieta el de reanudar hasta su minimo...
+		resume_w = clampf(room - online_w - 10.0, resume_min, 230.0)
+	if online_w + 10.0 + resume_w > room:
+		# ...y si aun asi no cabe, se aparta: la barra no se pisa a si misma y el boton que
+		# cuenta (Online / Sign In) se queda.
+		resume_w = 0.0
+	_online_button.clip_text = online_w < online_min - 0.5
+	_online_button.size = Vector2(online_w, 36)
+	_online_button.position = Vector2(bar_left, 13)
+	_resume_fits = resume_w > 0.0
+	if _resume_fits:
+		_resume_button.size = Vector2(resume_w, 36)
+		_resume_button.position = Vector2(right_limit - resume_w, 13)
+	_resume_button.visible = _resume_fits and not _resume_summary.is_empty()
 
-	_layout_feature_dock(_origin.y + LOGO_Y + 108.0)
+	# El boton de actualizaciones va en su propia fila, arriba a la derecha bajo la barra; con
+	# menos de 480 px de alto no hay fila libre y se apaga.
+	_controls.check_top = CHECK_TOP
+	_controls.check_hidden = _screen.y < CHECK_MIN_H
+	_layout_lower_stack(_origin.y + LOGO_Y + 108.0)
 	queue_redraw()
 
 
@@ -249,84 +307,169 @@ func _style_online_hero() -> void:
 		_online_mode_button.add_theme_stylebox_override(state, hbox)
 
 
-const DOCK_GAP := 14.0       # espacio horizontal entre botones
-const DOCK_ROW_GAP := 10.0   # espacio vertical entre filas
-const DOCK_ROW_H := 40.0
-const HERO_H := 52.0
-const HERO_GAP := 12.0
+## El reparto horizontal es lo unico que sigue siendo de esta pantalla; los altos y las
+## separaciones los pone LowerStack. El abanico de tamanos de letra es para que una pantalla
+## estrecha gane FILAS en vez de botones mas estrechos que su texto: antes se encogia cada caja
+## con scale_x y la etiqueta se salia de ella (a 412 px los botones se pisaban entre si).
+const DOCK_FONT_SIZES := [14, 13, 12]
+const DOCK_SPACING := 12.0     # espacio horizontal entre botones del dock
+const DOCK_PAD := 20.0         # relleno a cada lado del texto
+const DOCK_PAD_MIN := 10.0     # lo minimo que se aprieta el relleno cuando la fila no cabe
+const DOCK_MIN_W := 124.0
+## Fila del boton de actualizaciones: arriba a la derecha, bajo la barra de mando. En la banda de
+## abajo no cabe (entre la fila de logos y el pie quedan 98 px y la pila pide 130), y es una accion
+## secundaria: su sitio es el cromo, no la banda de juego.
+const CHECK_TOP := 58.0
+## Por debajo de este alto no hay fila libre para el boton (barra 62, titulo dibujado hasta 96,
+## subtitulo hasta 100, primera fila del dock en 128) y se apaga en vez de tapar el titulo.
+const CHECK_MIN_H := 480.0
 
 
 ## Boton ONLINE grande: el tamano va en custom_minimum_size para que reset_size() (al cambiar
 ## el texto o el idioma) no lo encoja otra vez.
-func _layout_online_hero(y: float) -> void:
+func _layout_online_hero_at(top_y: float, h: float) -> void:
 	if not _online_mode_button.visible:
 		return
-	var w: float = clampf(_screen.x - 60.0, 260.0, 360.0)
+	var w: float = clampf(_screen.x - 60.0, 240.0, 360.0)
 	_online_mode_button.clip_text = false
-	_online_mode_button.custom_minimum_size = Vector2(w, HERO_H)
-	_online_mode_button.size = Vector2(w, HERO_H)
-	_online_mode_button.position = Vector2(floorf((_screen.x - w) * 0.5), y)
+	_online_mode_button.custom_minimum_size = Vector2(w, h)
+	_online_mode_button.size = Vector2(w, h)
+	_online_mode_button.position = Vector2(floorf((_screen.x - w) * 0.5), top_y)
 
 
-func _dock_button_width(btn: Button) -> float:
-	var font: Font = btn.get_theme_font("font")
-	var fs: int = btn.get_theme_font_size("font_size")
-	var tw := 0.0
-	if font != null:
-		tw = ceilf(font.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
-	return maxf(tw + 40.0, 124.0)
+## Compatibilidad: el heroe justo debajo de `below_y` con su alto de siempre.
+func _layout_online_hero(below_y: float) -> void:
+	_layout_online_hero_at(below_y, maxf(_online_mode_button.size.y, 1.0))
 
 
-func _layout_feature_dock(dock_y: float) -> void:
-	var dock_buttons: Array[Button] = []
+## Botones del dock que se ven ahora mismo, en el orden en que se colocan.
+func _dock_visible() -> Array[Button]:
+	var out: Array[Button] = []
 	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _ydc_button, _ydc_export_button, _admin_code_button, _card_test_button]:
 		if btn.visible:
-			dock_buttons.append(btn)
-	var max_total := maxf(400.0, _screen.x - 28.0)
-	var widths: Array[float] = []
-	for btn: Button in dock_buttons:
-		widths.append(_dock_button_width(btn))
-	# Menos filas posibles, repartidas por igual, sin recortar el texto.
-	var n_rows := 1
-	var per_row := maxi(dock_buttons.size(), 1)
-	while n_rows < 4:
-		per_row = ceili(float(dock_buttons.size()) / float(n_rows))
-		var fits := true
-		for r in n_rows:
-			var sum_w := 0.0
-			var count := 0
-			for i in range(r * per_row, mini((r + 1) * per_row, dock_buttons.size())):
-				sum_w += widths[i]
-				count += 1
-			if count > 0 and sum_w + DOCK_GAP * float(count - 1) > max_total:
-				fits = false
-		if fits:
+			out.append(btn)
+	return out
+
+
+## Ancho que necesita un boton del dock con ese tamano de letra.
+func _dock_button_width(btn: Button, font_size: int) -> float:
+	var font: Font = btn.get_theme_font("font")
+	var tw := 0.0
+	if font != null:
+		tw = ceilf(font.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return maxf(tw + DOCK_PAD * 2.0, DOCK_MIN_W)
+
+
+## Reparte los botones en `count` filas lo mas parejas posible.
+func _dock_rows(btns: Array[Button], count: int) -> Array[Array]:
+	var rows: Array[Array] = []
+	for r: Array in LowerStack.splits(btns.size(), count):
+		rows.append(btns.slice(int(r[0]), int(r[1])))
+	return rows
+
+
+## Ancho de la fila mas ancha de ese plan con ese tamano de letra.
+func _rows_widest(rows: Array[Array], font_size: int) -> float:
+	var widest := 0.0
+	for row_btns: Array in rows:
+		var row_w := DOCK_SPACING * float(row_btns.size() - 1)
+		for btn: Button in row_btns:
+			row_w += _dock_button_width(btn, font_size)
+		widest = maxf(widest, row_w)
+	return widest
+
+
+## Plan del dock: las MENOS filas posibles y, dentro de ellas, el mayor tamano de letra con el que
+## cada fila cabe a lo ancho. Si ni el plan mas ancho cabe, se devuelve ese y el relleno se aprieta
+## en _layout_dock_at: el texto no se recorta nunca.
+func _dock_plan(btns: Array[Button], max_total: float) -> Dictionary:
+	var base: int = 2 if btns.size() > 4 else 1
+	for count in range(base, 5):
+		if count > btns.size():
 			break
-		n_rows += 1
-	var block_h := (float(n_rows) * DOCK_ROW_H + DOCK_ROW_GAP * float(n_rows - 1) + HERO_GAP + HERO_H) if not dock_buttons.is_empty() else HERO_H
-	# Si no cabe debajo de los logos, sube un poco, sin pasar de 28 px; el pie de pagina queda libre.
-	var y_start := clampf(_screen.y - 54.0 - block_h, dock_y - 34.0, dock_y)
-	var y_cursor := y_start
-	for r in n_rows:
-		var lo := r * per_row
-		var hi := mini((r + 1) * per_row, dock_buttons.size())
-		if hi <= lo:
+		var rows := _dock_rows(btns, count)
+		for fs: int in DOCK_FONT_SIZES:
+			if _rows_widest(rows, fs) <= max_total:
+				return {"rows": rows, "font": fs}
+	return {"rows": _dock_rows(btns, mini(4, maxi(1, btns.size()))), "font": int(DOCK_FONT_SIZES[DOCK_FONT_SIZES.size() - 1])}
+
+
+## Coloca las filas del dock desde `top_y` hacia abajo, centradas y sin encoger el texto.
+func _layout_dock_at(rows: Array[Array], top_y: float, row_h: float, row_gap: float, font_size: int, max_total: float) -> void:
+	var y_cursor := top_y
+	for row_btns: Array in rows:
+		if row_btns.is_empty():
 			continue
-		var total_w := DOCK_GAP * float(hi - lo - 1)
-		for i in range(lo, hi):
-			total_w += widths[i]
-		var scale_x := minf(1.0, max_total / total_w)
-		var bx := (_screen.x - total_w * scale_x) * 0.5
-		for i in range(lo, hi):
-			var btn: Button = dock_buttons[i]
-			var bw := floorf(widths[i] * scale_x)
+		var text_w: Array[float] = []
+		var sum_w := 0.0
+		for btn: Button in row_btns:
+			var tw := _dock_button_width(btn, font_size) - DOCK_PAD * 2.0
+			text_w.append(tw)
+			sum_w += maxf(tw + DOCK_PAD * 2.0, DOCK_MIN_W)
+		var avail: float = max_total - DOCK_SPACING * float(row_btns.size() - 1)
+		var pad := DOCK_PAD
+		if sum_w > avail:
+			var text_total := 0.0
+			for t: float in text_w:
+				text_total += t
+			pad = clampf((avail - text_total) / float(row_btns.size() * 2.0), DOCK_PAD_MIN, DOCK_PAD)
+		var widths: Array[float] = []
+		var total_w := DOCK_SPACING * float(row_btns.size() - 1)
+		for i in row_btns.size():
+			var bw: float = maxf(text_w[i] + pad * 2.0, DOCK_MIN_W)
+			widths.append(bw)
+			total_w += bw
+		var bx := (_screen.x - total_w) * 0.5
+		for i in row_btns.size():
+			var btn: Button = row_btns[i]
 			btn.clip_text = false
-			btn.custom_minimum_size = Vector2(bw, DOCK_ROW_H)
-			btn.size = Vector2(bw, DOCK_ROW_H)
+			btn.add_theme_font_size_override("font_size", font_size)
+			btn.custom_minimum_size = Vector2(widths[i], 0.0)
+			btn.size = Vector2(widths[i], row_h)
 			btn.position = Vector2(floorf(bx), y_cursor)
-			bx += bw + DOCK_GAP * scale_x
-		y_cursor += DOCK_ROW_H + DOCK_ROW_GAP
-	_layout_online_hero(y_cursor - DOCK_ROW_GAP + HERO_GAP if not dock_buttons.is_empty() else y_start)
+			bx += widths[i] + DOCK_SPACING
+		y_cursor += row_h + row_gap
+
+
+## La pila de abajo en UNA pasada, igual que en el escritorio: las filas del dock desde
+## `top_limit` hacia abajo, luego el heroe ONLINE, y la banda del pie como limite duro. Si no cabe
+## se aprieta por escalones (LowerStack.STEPS) y si ni el mas apretado cabe sube entera; lo que
+## nunca hace es meterse en la banda del pie.
+func _layout_lower_stack(top_limit: float) -> void:
+	var btns := _dock_visible()
+	var max_total: float = maxf(320.0, _screen.x - 28.0)
+	var plan := _dock_plan(btns, max_total)
+	var rows: Array = plan["rows"]
+	var dock_font: int = int(plan["font"])
+	# El alto de una fila no baja del minimo REAL del boton (fuente + relleno + borde): pedirle
+	# 26 px a una fila de 36 no la encoge, la deja crecer fuera de su hueco.
+	var row_min := 0.0
+	for btn: Button in btns:
+		btn.add_theme_font_size_override("font_size", dock_font)
+		btn.custom_minimum_size = Vector2(_dock_button_width(btn, dock_font), 0.0)
+		row_min = maxf(row_min, btn.get_combined_minimum_size().y)
+	var footer_band := 50.0
+	if _release_footer != null and _release_footer.has_method("band_height"):
+		footer_band = float(_release_footer.band_height(float(_screen.x)))
+	var foot_top: float = _screen.y - float(_release_footer.bottom_offset) - footer_band
+	var hero_on: bool = _online_mode_button.visible
+	var hero_min := 0.0
+	if hero_on:
+		hero_min = maxf(52.0, _online_mode_button.get_combined_minimum_size().y)
+	var pick: Dictionary = LowerStack.pick(rows.size(), hero_on, hero_min, 0.0, foot_top - top_limit, row_min)
+	var row_h: float = maxf(float(pick["row"]), row_min)
+	var row_gap: float = float(pick["row_gap"])
+	var gap: float = float(pick["gap"])
+	var hero_h: float = maxf(float(pick["hero"]), hero_min) if hero_on else 0.0
+	var dock_h: float = LowerStack.block_height(rows.size(), row_h, row_gap)
+	var total: float = dock_h
+	if hero_on:
+		total += gap + hero_h + gap
+	var stack_top: float = maxf(minf(top_limit, foot_top - total), 0.0)
+	_layout_dock_at(rows, stack_top, row_h, row_gap, dock_font, max_total)
+	if hero_on:
+		_layout_online_hero_at(stack_top + dock_h + gap, hero_h)
+	lower_dock_top = stack_top
 
 
 func _setup_resume_button() -> void:
@@ -356,17 +499,18 @@ func _refresh_resume_button() -> void:
 	var game_label: String = ""
 	if Assets.lang == "a":
 		game_label = "يوغي" if g == "yugi" else ("كايبا" if g == "kaiba" else "جوي")
-		_resume_button.text = "▶ إكمال المباراة · %s" % game_label
+		_resume_button.text = "▶ إكمال المباراة · \u200e%s\u200e" % game_label
 	elif Assets.lang == "s":
 		game_label = "Yugi" if g == "yugi" else ("Kaiba" if g == "kaiba" else "Joey")
 		_resume_button.text = "▶ Continuar duelo · %s" % game_label
 	else:
 		game_label = "Yugi" if g == "yugi" else ("Kaiba" if g == "kaiba" else "Joey")
 		_resume_button.text = "▶ Resume Duel · %s" % game_label
-	_resume_button.visible = true
+	_resume_button.visible = _resume_fits
 
 
 func _resume_duel() -> void:
+	_close_hub_for_bar()
 	if _leaving or _resume_summary.is_empty():
 		return
 	_leaving = true
@@ -415,10 +559,16 @@ func _ensure_online_hub() -> CanvasLayer:
 		return null
 	_online_hub = scr.new()
 	_online_hub.launch_online_duel.connect(_launch_online_duel)
-	_online_hub.open_deck_editor_requested.connect(_open_online_deck_editor)
+	_online_hub.open_online_deck_editor_requested.connect(_open_online_deck_editor)
+	_online_hub.open_cloud_sync_requested.connect(_open_cloud_sync)
 	_online_hub.open_classic_lan_requested.connect(_open_online_classic_lan)
 	add_child(_online_hub)
 	return _online_hub
+
+
+func _open_cloud_sync() -> void:
+	if is_instance_valid(_controls):
+		_controls.open_cloud()
 
 
 func _setup_reward_controls() -> void:
@@ -523,28 +673,98 @@ func _style_feature_button(btn: Button, bg: Color, bg_hover: Color, accent: Colo
 		btn.add_theme_stylebox_override(state, mbox)
 
 
+## The bottom edge of the control bar (y = 0..62 in _layout), measured from the controls that are
+## actually drawn so a taller button moves the edge with it.
+func _bar_bottom() -> float:
+	var bottom := 62.0
+	if _online_button != null and _online_button.visible:
+		bottom = maxf(bottom, _online_button.position.y + _online_button.size.y + 4.0)
+	if _language != null and _language.visible:
+		bottom = maxf(bottom, _language.position.y + _language.size.y + 4.0)
+	if _avatar != null and _avatar.visible:
+		bottom = maxf(bottom, _avatar.position.y + _avatar.size.y + 4.0)
+	return bottom
+
+
+## A press on the control bar closes an open hub panel first and then does what the press meant, in
+## the same press. Closing and acting are one step on purpose: a live bar over an open panel that only
+## closes, or only acts, leaves the panel floating over whatever the press opened.
+func _close_hub_for_bar() -> void:
+	if _online_hub != null and is_instance_valid(_online_hub) and _online_hub.has_method("close_all"):
+		if bool(_online_hub.call("is_open")):
+			_online_hub.call("close_all")
+
+
 func _open_startup_login() -> void:
 	if _leaving:
 		return
 	if is_instance_valid(Online) and not Online.is_logged_in() and not Online.startup_prompt_dismissed:
 		var hub := _ensure_online_hub()
 		if hub != null:
+			hub.call("set_backdrop_top", _bar_bottom())
 			hub.call("open_login", "")
 
 
 func _open_online_account() -> void:
 	if _leaving:
 		return
+	_close_hub_for_bar()
 	var hub := _ensure_online_hub()
 	if hub == null:
 		return
+	hub.call("set_backdrop_top", _bar_bottom())
 	if is_instance_valid(Online) and Online.is_logged_in():
 		hub.call("open_hub", "profile")
 	else:
 		hub.call("open_login", "")
 
 
+## Avatar in the top bar and the profile menu it opens. Same widget and same panel as the desktop
+## launcher (launcher.gd): the bar only shows the active profile's avatar and the panel edits it.
+func _setup_profile_avatar() -> void:
+	var show_ui: bool = DisplayServer.get_name() != "headless"
+	_avatar = ProfileAvatar.new()
+	_avatar.hit_pad = AVATAR_DISC_INSET
+	_avatar.size = Vector2(AVATAR_BOX, AVATAR_BOX)
+	_avatar.visible = show_ui
+	_avatar.pressed.connect(_open_profile)
+	add_child(_avatar)
+	if show_ui:
+		_profile_panel = ProfilePanel.new()
+		_profile_panel.avatar_changed.connect(_refresh_avatar)
+		_profile_panel.account_switched.connect(func(_id: String) -> void: _refresh_online_controls())
+		_profile_panel.logout_requested.connect(_refresh_online_controls)
+		_profile_panel.login_requested.connect(_open_account_login)
+		add_child(_profile_panel)
+	_refresh_avatar()
+
+
+func _refresh_avatar() -> void:
+	if _avatar == null:
+		return
+	var pid: String = Online.player_id if is_instance_valid(Online) and Online.is_logged_in() else ""
+	_avatar.load_profile(pid)
+	_avatar.tooltip_text = {"a": "الملف الشخصي", "s": "Perfil"}.get(Assets.lang, "Profile")
+
+
+func _open_profile() -> void:
+	_close_hub_for_bar()
+	if _leaving or _profile_panel == null or not is_instance_valid(_profile_panel):
+		return
+	_profile_panel.call("open_panel")
+
+
+## "Sign in with another account" from the profile menu lands on the same form the chip opens.
+func _open_account_login() -> void:
+	if _leaving:
+		return
+	var hub := _ensure_online_hub()
+	if hub != null:
+		hub.call("open_login", "")
+
+
 func _open_online_mode() -> void:
+	_close_hub_for_bar()
 	if _leaving:
 		return
 	var hub := _ensure_online_hub()
@@ -597,6 +817,7 @@ func _open_card_back() -> void:
 
 
 func _refresh_online_controls() -> void:
+	_refresh_avatar()
 	if is_instance_valid(_online_button):
 		if is_instance_valid(Online) and Online.is_logged_in():
 			var badge: String = " (%d)" % Online.incoming_request_count if Online.incoming_request_count > 0 else ""
@@ -625,53 +846,63 @@ func _refresh_online_controls() -> void:
 func _refresh_reward_buttons() -> void:
 	if is_instance_valid(_special_wheel_button):
 		if Assets.lang == "a":
-			_special_wheel_button.text = "📦 المجموعات الجاهزة"
+			_special_wheel_button.text = "المجموعات الجاهزة"
 		elif Assets.lang == "s":
-			_special_wheel_button.text = "📦 Mazos Listos"
+			_special_wheel_button.text = "Mazos Listos"
 		else:
-			_special_wheel_button.text = "📦 Ready Decks"
+			_special_wheel_button.text = "Ready Decks"
 		_special_wheel_button.tooltip_text = Tips.text("special_wheel", Assets.lang)
 		_special_wheel_button.reset_size()
 	if is_instance_valid(_code_button):
 		if Assets.lang == "a":
-			_code_button.text = "🔑 كود البطاقة"
+			_code_button.text = "كود البطاقة"
 		elif Assets.lang == "s":
-			_code_button.text = "🔑 Código de carta"
+			_code_button.text = "Código de carta"
 		else:
-			_code_button.text = "🔑 Card Code"
+			_code_button.text = "Card Code"
 		_code_button.tooltip_text = Tips.text("card_code", Assets.lang)
 		_code_button.reset_size()
 	if is_instance_valid(_card_back_button):
 		if Assets.lang == "a":
-			_card_back_button.text = "🎴 البطاقات والخلفية"
+			_card_back_button.text = " البطاقات والخلفية"
 		elif Assets.lang == "s":
-			_card_back_button.text = "🎴 Cartas y Fondo"
+			_card_back_button.text = " Cartas y Fondo"
 		else:
-			_card_back_button.text = "🎴 Cards & BG"
+			_card_back_button.text = " Cards & BG"
 		_card_back_button.tooltip_text = Tips.text("card_back", Assets.lang)
 		_card_back_button.reset_size()
 	if is_instance_valid(_admin_code_button):
 		if Assets.lang == "a":
-			_admin_code_button.text = "🎁 إنشاء كود"
+			_admin_code_button.text = "إنشاء كود"
 		elif Assets.lang == "s":
-			_admin_code_button.text = "🎁 Crear código"
+			_admin_code_button.text = "Crear código"
 		else:
-			_admin_code_button.text = "🎁 Create Code"
+			_admin_code_button.text = "Create Code"
 		_admin_code_button.tooltip_text = Tips.text("admin_code", Assets.lang)
 		_admin_code_button.reset_size()
 	if is_instance_valid(_ydc_button):
-		_ydc_button.text = "📂 Import .YDC"
+		if Assets.lang == "a":
+			_ydc_button.text = "استيراد YDC"
+		elif Assets.lang == "s":
+			_ydc_button.text = "Importar .YDC"
+		else:
+			_ydc_button.text = "Import .YDC"
 		_ydc_button.reset_size()
 	if is_instance_valid(_ydc_export_button):
-		_ydc_export_button.text = "📤 Export .YDC"
+		if Assets.lang == "a":
+			_ydc_export_button.text = "تصدير YDC"
+		elif Assets.lang == "s":
+			_ydc_export_button.text = "Exportar .YDC"
+		else:
+			_ydc_export_button.text = "Export .YDC"
 		_ydc_export_button.reset_size()
 	if is_instance_valid(_card_test_button):
 		if Assets.lang == "a":
-			_card_test_button.text = "🧪 اختبار تأثير البطاقة"
+			_card_test_button.text = "اختبار تأثير البطاقة"
 		elif Assets.lang == "s":
-			_card_test_button.text = "🧪 Prueba de efecto"
+			_card_test_button.text = "Prueba de efecto"
 		else:
-			_card_test_button.text = "🧪 Card Effect Test"
+			_card_test_button.text = "Card Effect Test"
 		_card_test_button.reset_size()
 	_refresh_wheel_label()
 
@@ -683,26 +914,26 @@ func _refresh_wheel_label() -> void:
 	var new_text := ""
 	if rem <= 0:
 		if Assets.lang == "a":
-			new_text = "🎡 عجلة الحظ · جاهزة!"
+			new_text = " عجلة الحظ · جاهزة!"
 		elif Assets.lang == "s":
-			new_text = "🎡 Ruleta · ¡Lista!"
+			new_text = " Ruleta · ¡Lista!"
 		else:
-			new_text = "🎡 Lucky Wheel · Ready!"
+			new_text = " Lucky Wheel · Ready!"
 	else:
 		var t_str := RewardModals.format_duration(rem)
 		if Assets.lang == "a":
-			new_text = "🎡 عجلة الحظ · %s" % t_str
+			new_text = " عجلة الحظ · \u200e%s\u200e" % t_str
 		elif Assets.lang == "s":
-			new_text = "🎡 Ruleta · %s" % t_str
+			new_text = " Ruleta · %s" % t_str
 		else:
-			new_text = "🎡 Wheel · %s" % t_str
+			new_text = " Wheel · %s" % t_str
 	if _wheel_button.text != new_text:
 		_wheel_button.text = new_text
 
 
 func _refresh_language_button() -> void:
-	var lang_name: String = str(Assets.LANGUAGES.get(Assets.lang, "English"))
-	_language.text = "🌐 %s ▾" % lang_name
+	var lang_name: String = Assets.language_name(Assets.lang)
+	_language.text = "%s ▾" % lang_name
 	_language.tooltip_text = Tips.text("language", Assets.lang)
 
 
@@ -721,6 +952,7 @@ func _select_language_code(code: String) -> void:
 
 
 func _open_language_modal() -> void:
+	_close_hub_for_bar()
 	if _leaving:
 		return
 	if _lang_modal == null or not is_instance_valid(_lang_modal):
@@ -802,7 +1034,7 @@ func _build_language_modal() -> void:
 		row_btn.add_theme_color_override("font_color", GOLD_LIGHT)
 		row_btn.add_theme_color_override("font_hover_color", Color.WHITE)
 		row_btn.add_theme_constant_override("h_separation", 14)
-		row_btn.text = str(Assets.LANGUAGES[code])
+		row_btn.text = Assets.language_name(code)
 		row_btn.icon = DialogTheme.radio_icon(code == Assets.lang)
 		row_btn.pressed.connect(_select_language_code.bind(code))
 		vbox.add_child(row_btn)
@@ -817,11 +1049,11 @@ func _refresh_language_modal_state() -> void:
 	var title_node := _lang_modal.find_child("LangTitle", true, false) as Label
 	if title_node != null:
 		if Assets.lang == "a":
-			title_node.text = "🌐 اختر اللغة"
+			title_node.text = "اختر اللغة"
 		elif Assets.lang == "s":
-			title_node.text = "🌐 Seleccionar idioma"
+			title_node.text = "Seleccionar idioma"
 		else:
-			title_node.text = "🌐 Select Language"
+			title_node.text = "Select Language"
 	for code: String in _lang_row_buttons.keys():
 		var btn: Button = _lang_row_buttons[code]
 		if not is_instance_valid(btn):
@@ -885,7 +1117,8 @@ func _open_online_deck_editor(game_id: String) -> void:
 		_online_hub.queue_free()
 		_online_hub = null
 	Audio.stop_music()
-	Game.open_deck_editor(game_id)
+	# El dike online, no el activo de la edicion: un dike, dos puertas.
+	Game.open_online_deck_editor(game_id)
 
 
 func _open_online_classic_lan(game_id: String) -> void:
@@ -909,7 +1142,9 @@ func _start_music() -> void:
 
 
 func _volume_db(fade: float) -> float:
-	var linear: float = fade * _controls.level()
+	# Solo el fundido: el volumen del deslizador lo aplica el bus Duel Music (Launcher Music
+	# cuelga de el). Multiplicarlo aqui tambien lo aplicaba dos veces (50% = -24 dB, no -12 dB).
+	var linear: float = fade
 	return maxf(linear_to_db(maxf(linear, 0.00001)), SILENT_DB) + MUSIC_DB
 
 
@@ -1013,10 +1248,44 @@ func _draw() -> void:
 	_draw_title()
 	if not is_classic:
 		_draw_edition_pedestals()
+	# El subtitulo se dibuja, no es un Control, asi que su tamano hay que elegirlo aqui: a 360 px
+	# el texto de 16 no cabia y quedaba cortado por los DOS lados (una palabra cortada se lee
+	# como recorte; una frase sin su primera letra ni su ultima palabra se lee como roto). Se baja
+	# de tamano hasta que entra entero, y si ni el mas pequeno entra, se parte en dos lineas.
 	var sub := _subtitle_text()
-	var sw := _font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	draw_string(_font, Vector2((_screen.x - sw) * 0.5, _origin.y + TITLE_Y + 48.0),
-			sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(GOLD_LIGHT, 0.90) if is_classic else CYAN_SOFT)
+	var sub_col := Color(GOLD_LIGHT, 0.90) if is_classic else CYAN_SOFT
+	var sub_w_max: float = _screen.x - 24.0
+	var sub_y: float = _origin.y + TITLE_Y + 48.0
+	var sub_size: int = int(SUB_SIZES[SUB_SIZES.size() - 1])
+	for cand: int in SUB_SIZES:
+		sub_size = cand
+		if _font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, cand).x <= sub_w_max:
+			break
+	var sw := _font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size).x
+	if sw <= sub_w_max:
+		draw_string(_font, Vector2((_screen.x - sw) * 0.5, sub_y),
+				sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, sub_col)
+	else:
+		# Dos lineas, partidas por el espacio mas cercano a la mitad del texto.
+		var half := sub.length() / 2
+		var cut := sub.find(" ", half)
+		if cut <= 0:
+			cut = sub.find(" ")
+		if cut <= 0:
+			draw_string(_font, Vector2((_screen.x - sw) * 0.5, sub_y),
+					sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, sub_col)
+		else:
+			var line1 := sub.substr(0, cut).strip_edges()
+			var line2 := sub.substr(cut + 1).strip_edges()
+			var size2: int = int(SUB_SIZES[SUB_SIZES.size() - 1])
+			for cand2: int in SUB_SIZES:
+				size2 = cand2
+				if _font.get_string_size(line1, HORIZONTAL_ALIGNMENT_LEFT, -1, cand2).x <= sub_w_max and _font.get_string_size(line2, HORIZONTAL_ALIGNMENT_LEFT, -1, cand2).x <= sub_w_max:
+					break
+			var w1 := _font.get_string_size(line1, HORIZONTAL_ALIGNMENT_LEFT, -1, size2).x
+			var w2 := _font.get_string_size(line2, HORIZONTAL_ALIGNMENT_LEFT, -1, size2).x
+			draw_string(_font, Vector2((_screen.x - w1) * 0.5, sub_y - 9.0), line1, HORIZONTAL_ALIGNMENT_LEFT, -1, size2, sub_col)
+			draw_string(_font, Vector2((_screen.x - w2) * 0.5, sub_y + 11.0), line2, HORIZONTAL_ALIGNMENT_LEFT, -1, size2, sub_col)
 
 
 func _subtitle_text() -> String:
@@ -1032,17 +1301,20 @@ func _draw_top_bar() -> void:
 	draw_rect(Rect2(0.0, 0.0, _screen.x, bar_h), Color(0.02, 0.024, 0.065, 0.94))
 	draw_line(Vector2(0.0, bar_h), Vector2(_screen.x, bar_h), Color(CYAN, 0.45), 1.5, true)
 	draw_line(Vector2(0.0, bar_h + 1.5), Vector2(_screen.x, bar_h + 1.5), Color(GOLD, 0.20), 1.0, true)
-	var cx := 30.0
 	var cy := bar_h * 0.5
-	var r := 11.0
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95)
-	]), Color(GOLD, 0.25))
-	draw_polyline(PackedVector2Array([
-		Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95), Vector2(cx - r, cy - r * 0.65)
-	]), GOLD, 1.8, true)
-	draw_circle(Vector2(cx, cy - 1.5), 3.2, CYAN)
-	draw_string(_font, Vector2(48.0, cy + 5.5), "Yu-Gi-Oh!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
+	# The avatar takes the crest's place: while it is drawn the crest is not, which is the choice
+	# launcher.gd ships on the desktop, so the wordmark and every control right of it stay put.
+	if _avatar == null or not _avatar.visible:
+		var cx := 30.0
+		var r := 11.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95)
+		]), Color(GOLD, 0.25))
+		draw_polyline(PackedVector2Array([
+			Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95), Vector2(cx - r, cy - r * 0.65)
+		]), GOLD, 1.8, true)
+		draw_circle(Vector2(cx, cy - 1.5), 3.2, CYAN)
+	draw_string(_font, Vector2(WORDMARK_X, cy + 5.5), "Yu-Gi-Oh!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
 
 
 func _draw_edition_pedestals() -> void:

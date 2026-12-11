@@ -1,0 +1,17 @@
+{"scenarios":[
+ {"name":"2559 Elemental HERO Flame Wingman: the monster it destroyed by battle (2557, 1200 ATK) burns its owner for its ATK - p1 8000 -> 6800",
+  "note":"Printed text: 'When this card destroys a monster by battle and sends it to the GY: Inflict damage to your opponent equal to the ATK of the destroyed monster in the GY.' The clause lives in CustomEffectsMonsters1.on_battle_end (custom_effects_monsters_1.gd:2413, 'acid == 2559 or acid == 2565'), so the cell calls that hook through act kind battle_end with def_destroyed=true - the act's own documented contract ('Direct call of on_battle_end for the attacker at (p, z); act keys: dz, def_destroyed, atk_destroyed'). The destroyed monster stays in its zone so the hook reads its ATK from the board: the cell measures the BURN AMOUNT, not the destruction (battle_destroy_flow would send it to the GY but does not reach on_battle_end). 2557 Burstinatrix is 1200 ATK, read from assets/cards/extra_cards.json, and the run prints the board before the act.",
+  "field":[[{"card":2559,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "hand":[[],[]],
+  "act":{"kind":"battle_end","p":0,"z":0,"dz":0,"def_destroyed":true},
+  "expect":{"p1.lp":6800}
+ },
+ {"name":"CONTROL 2559 absent: attacker 81 (2400) in the same shape must not burn - the 6800 claim must go RED",
+  "note":"Same board and same act with a non-Flame-Wingman attacker. If the 1200 came from anything other than the card's own id arm, this cell would pass and the one above would prove nothing.",
+  "field":[[{"card":81,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "hand":[[],[]],
+  "act":{"kind":"battle_end","p":0,"z":0,"dz":0,"def_destroyed":true},
+  "expect":{"p1.lp":6800},
+  "expect_fail":true
+ }
+]}

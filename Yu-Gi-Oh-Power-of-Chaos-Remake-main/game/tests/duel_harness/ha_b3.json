@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "HA 3276 Bubble Illusion: activates with Bubbleman (resolves without error; flag trap_hand_turn set - NOT asserted, no pflag query in harness)",
+   "hand": [
+    [
+     3276
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3276,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3276": true
+   },
+   "note": "flag effect read by cell B only",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "hand": [
+    [
+     3167
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3167,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "name": "HA 3276 cell B: custom Trap 3167 in hand is activatable WITH trap_hand_turn flag (set_pflags stands in for 3276)",
+   "set_pflags": [
+    {
+     "trap_hand_turn": 1
+    },
+    {}
+   ],
+   "expect_can": true
+  },
+  {
+   "hand": [
+    [
+     3167
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3167,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "name": "HA 3276 ALREADY-WORKING C: ordinary custom Trap 3167 in hand WITHOUT the flag is NOT activatable",
+   "expect_can": false
+  },
+  {
+   "name": "HA 3276 ALREADY-WORKING D: no Bubbleman -> 3276 not activatable",
+   "hand": [
+    [
+     3276
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3276,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

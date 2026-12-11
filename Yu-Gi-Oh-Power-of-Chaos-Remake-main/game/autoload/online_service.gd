@@ -12,13 +12,20 @@ signal invite_status_received(target_id: String, room_code: String, delivered: b
 signal invite_error_received(code: String, target_id: String)
 signal matchmaking_queued(game_id: String, queue_size: int)
 signal matchmaking_found(game_id: String, room_code: String, is_host: bool, opponent_id: String, opponent_name: String)
+
+## Online offers Yugi and Kaiba only: Joey is never selected, defaulted to, or accepted from a peer (owner's order, .102).
+const ONLINE_GAMES := ["yugi", "kaiba"]
 signal matchmaking_left
 signal matchmaking_error_received(code: String)
 signal global_chat_received(message: Dictionary)
 signal dm_received(message: Dictionary)
 signal chat_error_received(code: String)
+## The relay's answer to {"type":"watch_list"}: one entry per live match that both players allow watching.
+signal watch_list_received(matches: Array)
 
 const DEFAULT_SERVER_URL := "https://poc-online-relay.onrender.com"
+## Per-account local saves and the remembered account list. See core/account_switcher.gd.
+const AccountSwitcher := preload("res://core/account_switcher.gd")
 const SESSION_FILE := "online_account.cfg"
 const HTTP_TIMEOUT_SEC := 40.0
 const PRESENCE_PING_EVERY := 20.0
@@ -33,13 +40,31 @@ var auth_provider := ""
 var profile: Dictionary = {}
 var incoming_request_count := 0
 var friend_count := 0
+## Ids of my friends, from the last /api/friends answer. Used to tell a friend challenge (no ranked
+## points) from a challenge between non-friends (points). Empty until the list has been fetched.
+var friend_ids := {}
 var google_auth_enabled := false
 var presence_connected := false
+## The player's answer to the launch prompt. It is a setting, not a launch flag: it is read from
+## LauncherSettings ("online" -> online_available) at boot and written back through
+## set_online_available(), so it survives a restart and can be changed from the settings tab.
+## LauncherSettings must stay registered BEFORE Online in project.godot: Online reads the value in
+## its own _ready, and the disk value only exists once LauncherSettings has loaded its config in
+## its own _ready. Reorder those autoloads and the setting silently stops loading.
+var play_online_this_session := false
+## Test-only opt-in for asserting the launch prompt in a headless run.
+var force_launch_prompt := false
 var startup_prompt_dismissed := false
 var matchmaking_active := false
 var matchmaking_game := ""
+## Numero de caso que manda el relay con "account_banned" (matchmaking e invitaciones); "" si no hay.
+var last_gate_case := ""
 var all_cards_unlocked := false
 var online_pool := "competitive"
+## The opponent of the current online match, as the relay named them in its ready message. This is
+## identity, not a display fallback: a match row with no id behind it is never written and never shown.
+var opponent_id := ""
+var opponent_name := ""
 var dm_unread: Dictionary = {}
 var active_dm_friend_id := ""
 
@@ -49,12 +74,24 @@ var _ping_clock := 0.0
 var _reconnect_clock := 0.0
 var _sync_timer: Timer = null
 var _syncing := false
+## Cards won on this device reach the account on their own. The cloud copy is merged into the local
+## one (most copies per card) before the first upload of a session, so a new install or a second
+## device never replaces the cloud collection with its own. A local change that did not reach the
+## relay (offline) is retried every CLOUD_RETRY_SECONDS until a sync works.
+const CLOUD_RETRY_SECONDS := 60.0
+var _cloud_merged := false
+## A guest turning into a real account keeps the same save: the profile is renamed, not swapped.
+var _upgrading_guest := false
+var _cloud_hash := ""
+var _retry_timer: Timer = null
 var _pending_challenge_target := ""
-var _pending_challenge_game := "joey"
+var _pending_challenge_game := "yugi"
 var _pending_challenge_pool := "competitive"
 var _pending_invite_room_code := ""
 var _global_invite_layer: CanvasLayer = null
 var _global_invite_panel: PanelContainer = null
+var _global_invite_token := 0
+const INVITE_TOAST_SECONDS := 10
 var _global_invite_title: Label = null
 var _global_invite_body: Label = null
 var _global_invite_accept_btn: Button = null
@@ -71,10 +108,23 @@ func _ready() -> void:
 	_sync_timer.wait_time = 3.0
 	_sync_timer.timeout.connect(_on_sync_timer_timeout)
 	add_child(_sync_timer)
+	_retry_timer = Timer.new()
+	_retry_timer.wait_time = CLOUD_RETRY_SECONDS
+	_retry_timer.one_shot = false
+	_retry_timer.autostart = true
+	_retry_timer.timeout.connect(_on_retry_timer_timeout)
+	add_child(_retry_timer)
 	if is_instance_valid(SaveData) and not SaveData.saved.is_connected(_on_save_data_saved):
 		SaveData.saved.connect(_on_save_data_saved)
 	if not Lan.room_code_ready.is_connected(_on_lan_room_code_ready):
 		Lan.room_code_ready.connect(_on_lan_room_code_ready)
+	# La bandera del cuadro de login de arranque viene del disco: si el jugador lo cerro una vez,
+	# no se le vuelve a abrir en el siguiente lanzamiento.
+	if is_instance_valid(LauncherSettings):
+		startup_prompt_dismissed = LauncherSettings.startup_prompt_dismissed
+		# The online answer is a setting, not a launch flag: it comes from disk, so a player who
+		# changed his mind in the settings tab keeps that answer on the next launch.
+		play_online_this_session = LauncherSettings.online_available
 	if DisplayServer.get_name() != "headless":
 		_build_global_invite_toast()
 		_bootstrap_async.call_deferred()
@@ -108,6 +158,8 @@ func clear_all_cards_unlocked() -> void:
 	var changed: bool = all_cards_unlocked or online_pool != "competitive"
 	all_cards_unlocked = false
 	online_pool = "competitive"
+	opponent_id = ""
+	opponent_name = ""
 	_save_session()
 	if changed:
 		session_changed.emit()
@@ -130,10 +182,10 @@ func pool_label(pool: String) -> String:
 	var p: String = "sandbox" if pool.strip_edges().to_lower() == "sandbox" else "competitive"
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	if lang == "a":
-		return "🧪 وضع اختبار المجموعات" if p == "sandbox" else "🏆 وضع المنافسة"
+		return "وضع اختبار المجموعات" if p == "sandbox" else "وضع المنافسة"
 	if lang == "s":
-		return "🧪 Prueba de Mazos" if p == "sandbox" else "🏆 Modo Competitivo"
-	return "🧪 Deck Testing" if p == "sandbox" else "🏆 Competitive Mode"
+		return "Prueba de Mazos" if p == "sandbox" else "Modo Competitivo"
+	return "Deck Testing" if p == "sandbox" else "Competitive Mode"
 
 
 func _load_server_url() -> void:
@@ -187,11 +239,15 @@ func _load_session() -> void:
 		username = str(cfg.get_value("session", "username", "")).strip_edges()
 		auth_provider = str(cfg.get_value("session", "auth_provider", "")).strip_edges()
 		all_cards_unlocked = bool(cfg.get_value("session", "all_cards_unlocked", false))
+		_cloud_hash = str(cfg.get_value("session", "cloud_hash", ""))
 		var saved_pool: String = str(cfg.get_value("session", "online_pool", "competitive")).strip_edges().to_lower()
 		online_pool = "sandbox" if saved_pool == "sandbox" else "competitive"
 		var saved_url: String = str(cfg.get_value("session", "server_url", "")).strip_edges()
 		if saved_url != "":
 			server_url = _normalize_http_url(saved_url)
+	# A session restored from disk means this install's live save belongs to that account.
+	if player_id != "" and AccountSwitcher.last_id() != player_id:
+		AccountSwitcher.set_last(player_id)
 	if is_instance_valid(SaveData) and not SaveData.data.is_empty() and bool(SaveData.data.get("all_cards_unlocked", false)):
 		all_cards_unlocked = true
 	if all_cards_unlocked:
@@ -206,6 +262,7 @@ func _save_session() -> void:
 	cfg.set_value("session", "username", username)
 	cfg.set_value("session", "auth_provider", auth_provider)
 	cfg.set_value("session", "all_cards_unlocked", all_cards_unlocked)
+	cfg.set_value("session", "cloud_hash", _cloud_hash)
 	cfg.set_value("session", "online_pool", effective_pool())
 	cfg.set_value("session", "server_url", server_url)
 	cfg.save(_session_path())
@@ -218,8 +275,17 @@ func _apply_auth_result(res: Dictionary) -> void:
 	var p_val: Variant = res.get("player", {})
 	if p_val is Dictionary:
 		var p: Dictionary = p_val
+		var next_id := str(p.get("playerId", player_id)).strip_edges()
+		if next_id != player_id:
+			_cloud_merged = false
+			_cloud_hash = ""
+			# The local save belongs to one profile. Park the outgoing one and put the incoming
+			# one in place here, BEFORE the first sync of the session merges and pushes: see
+			# core/account_switcher.gd for why that order is the whole point.
+			AccountSwitcher.on_player_changed(next_id, _upgrading_guest)
+			_upgrading_guest = false
 		profile = p
-		player_id = str(p.get("playerId", player_id))
+		player_id = next_id
 		display_name = str(p.get("displayName", display_name))
 		username = str(p.get("username", username))
 		auth_provider = str(p.get("authProvider", auth_provider))
@@ -241,6 +307,9 @@ func _apply_auth_result(res: Dictionary) -> void:
 			lan_cfg["name"] = display_name
 			SaveData.data["lan"] = lan_cfg
 	_save_session()
+	if player_id != "":
+		# Remembered so the profile menu can switch back without a password.
+		AccountSwitcher.remember(player_id, display_name, username, auth_provider, token)
 	_connect_presence()
 	session_changed.emit()
 
@@ -258,6 +327,215 @@ func _bootstrap_async() -> void:
 func _on_save_data_saved() -> void:
 	if is_logged_in() and _sync_timer != null:
 		_sync_timer.start()
+
+
+func _on_retry_timer_timeout() -> void:
+	if is_logged_in() and not _syncing and cloud_sync_pending():
+		sync_collection_now()
+
+
+## True while the local collection differs from what the relay last accepted, or this session has
+## not merged the cloud copy yet.
+func cloud_sync_pending() -> bool:
+	return not _cloud_merged or _collection_hash() != _cloud_hash
+
+
+func _collection_hash() -> String:
+	var col: Dictionary = _build_collection_payload().get("collection", {})
+	return JSON.stringify([col, _decks_snapshot(false)], "", true)
+
+
+const DECK_ZONES := ["main", "fusion", "side"]
+const DECK_NAME_MAX := 40
+
+
+func _deck_dir() -> String:
+	return Paths.save_dir.path_join("decks") if is_instance_valid(Paths) and Paths.save_dir != "" else ""
+
+
+static func _deck_ids(deck: Variant) -> Dictionary:
+	var out := {}
+	for z: String in DECK_ZONES:
+		var ids: Array = []
+		if deck is Dictionary:
+			for v: Variant in (deck as Dictionary).get(z, []):
+				var n: int = int(v)
+				if n >= 1 and n <= 9999:
+					ids.append(n)
+		out[z] = ids
+	return out
+
+
+static func _deck_empty(deck: Dictionary) -> bool:
+	return deck["main"].is_empty() and deck["fusion"].is_empty() and deck["side"].is_empty()
+
+
+## The player's decks as the account stores them: named decks (files in saves/decks, the game's ready-made
+## decks left out) and the active deck of each edition. with_stamps adds the "updated" time of each.
+func _decks_snapshot(with_stamps: bool) -> Dictionary:
+	var items := {}
+	var active := {}
+	var dir: String = _deck_dir()
+	if dir != "" and DirAccess.dir_exists_absolute(dir) and is_instance_valid(SaveData) and not SaveData.data.is_empty():
+		var files := PackedStringArray()
+		for f: String in DirAccess.get_files_at(dir):
+			if f.get_extension().to_lower() == "ydc":
+				files.append(f.get_basename())
+		for name: String in SaveData.user_imported_deck_names(files):
+			if name.length() < 1 or name.length() > DECK_NAME_MAX:
+				continue
+			var path: String = dir.path_join(name + ".ydc")
+			var d: Dictionary = _deck_ids(Ydc.load(path))
+			if _deck_empty(d):
+				continue
+			if with_stamps:
+				d["updated"] = int(FileAccess.get_modified_time(path))
+			items[name] = d
+	if is_instance_valid(SaveData) and SaveData.data.get("decks") is Dictionary:
+		var marks: Dictionary = SaveData.data.get_or_add("deck_cloud", {})
+		for g: String in ONLINE_GAMES:
+			var d: Dictionary = _deck_ids((SaveData.data["decks"] as Dictionary).get(g, {}))
+			if _deck_empty(d):
+				continue
+			if with_stamps:
+				var h: String = JSON.stringify(d, "", true)
+				var m: Dictionary = marks.get(g, {}) if marks.get(g) is Dictionary else {}
+				if str(m.get("h", "")) != h:
+					m = {"h": h, "t": int(Time.get_unix_time_from_system())}
+					marks[g] = m
+				d["updated"] = int(m["t"])
+			active[g] = d
+	# Los borrados viajan con la copia: sin ellos la cuenta guarda el dike para siempre y la fusion de la
+	# sesion siguiente lo vuelve a escribir en el telefono.
+	# The deck online duels are played with is one deck, not one per edition, and it is not in any of the
+	# lists above: it travels here so the account holds the deck the player actually plays. A peer only
+	# ever sees this one, and only while the copy switch is on.
+	var online := {}
+	if is_instance_valid(SaveData) and not SaveData.data.is_empty():
+		var online_ids: Dictionary = _deck_ids(SaveData.online_deck())
+		if not _deck_empty(online_ids):
+			if with_stamps:
+				var online_marks: Dictionary = SaveData.data.get_or_add("deck_cloud", {})
+				var oh: String = JSON.stringify(online_ids, "", true)
+				var om: Dictionary = online_marks.get("online", {}) if online_marks.get("online") is Dictionary else {}
+				if str(om.get("h", "")) != oh:
+					om = {"h": oh, "t": int(Time.get_unix_time_from_system())}
+					online_marks["online"] = om
+				online_ids["updated"] = int(om["t"])
+			online = online_ids
+	var deleted := {}
+	if is_instance_valid(SaveData):
+		deleted = SaveData.deleted_deck_marks()
+	return {"items": items, "active": active, "online": online, "deleted": deleted}
+
+
+## Brings the account's decks to this device. A named deck is written when it is missing here or the
+## account's copy is newer than the local file; nothing local is deleted. An edition's active deck is
+## taken only while this device still has no deck for it or the untouched starter deck. A deck the player
+## deleted stays deleted: a delete stamp newer than the copy wins, here and in the account.
+func merge_cloud_decks(cloud: Variant) -> int:
+	if not (cloud is Dictionary) or not is_instance_valid(SaveData) or SaveData.data.is_empty():
+		return 0
+	var changed := 0
+	# The account's online deck is taken only while this device has none: it is the deck a player builds
+	# here, and a copy of it arriving from the account must never replace the one he is playing.
+	var cloud_online: Variant = (cloud as Dictionary).get("online", {})
+	if cloud_online is Dictionary and not (cloud_online as Dictionary).is_empty():
+		var here: Dictionary = _deck_ids(SaveData.online_deck())
+		if _deck_empty(here):
+			var incoming: Dictionary = _deck_ids(cloud_online)
+			if not _deck_empty(incoming):
+				SaveData.set_online_deck(incoming)
+				changed += 1
+	var dir: String = _deck_dir()
+	var items: Variant = (cloud as Dictionary).get("items", {})
+	var remote_deleted := {}
+	var cloud_deleted: Variant = (cloud as Dictionary).get("deleted", {})
+	if cloud_deleted is Dictionary:
+		for k: Variant in (cloud_deleted as Dictionary).keys():
+			var t := int((cloud_deleted as Dictionary)[k])
+			if t > 0:
+				remote_deleted[str(k)] = t
+	var mine_marks: Dictionary = SaveData.deleted_deck_marks()
+	if dir != "" and items is Dictionary:
+		for name_v: Variant in (items as Dictionary).keys():
+			var name: String = str(name_v)
+			if name == SaveData.ACTIVE_DECK_MIRROR:
+				continue
+			var d: Dictionary = _deck_ids((items as Dictionary)[name_v])
+			if _deck_empty(d) or name.length() < 1 or name.length() > DECK_NAME_MAX or name.contains("/") or name.contains("\\") or name.contains(".."):
+				continue
+			var path: String = dir.path_join(name + ".ydc")
+			var remote_t: int = int(((items as Dictionary)[name_v] as Dictionary).get("updated", 0))
+			# Borrado despues de esa copia (aqui o en otro telefono): no se devuelve.
+			var gone_at: int = maxi(int(remote_deleted.get(name, 0)), int(mine_marks.get(name, 0)))
+			if gone_at > 0 and gone_at >= remote_t:
+				continue
+			if FileAccess.file_exists(path) and int(FileAccess.get_modified_time(path)) >= remote_t:
+				continue
+			if Ydc.save(path, d, SaveData.deck_file_header()):
+				var mine: Dictionary = SaveData.data.get_or_add("user_imported_decks", {})
+				mine[name] = true
+				changed += 1
+	# Un borrado hecho en otra sesion se aplica aqui tambien: el dike ya no esta en la cuenta.
+	if dir != "":
+		for name_v: Variant in remote_deleted.keys():
+			var gone: String = str(name_v)
+			var when: int = int(remote_deleted[name_v])
+			if gone == "" or gone == SaveData.ACTIVE_DECK_MIRROR or gone.contains("/") or gone.contains("\\") or gone.contains(".."):
+				continue
+			var gone_path: String = dir.path_join(gone + ".ydc")
+			var still_there := FileAccess.file_exists(gone_path)
+			if still_there and int(FileAccess.get_modified_time(gone_path)) <= when:
+				if DirAccess.remove_absolute(gone_path) == OK:
+					still_there = false
+					changed += 1
+			if not still_there:
+				var mine2: Dictionary = SaveData.data.get_or_add("user_imported_decks", {})
+				if mine2.has(gone):
+					mine2.erase(gone)
+					changed += 1
+			if SaveData.deleted_deck_mark(gone) < when:
+				SaveData.mark_deck_deleted(gone, when)
+	var active: Variant = (cloud as Dictionary).get("active", {})
+	if active is Dictionary:
+		for g: String in ONLINE_GAMES:
+			var d2: Dictionary = _deck_ids((active as Dictionary).get(g, {}))
+			if _deck_empty(d2):
+				continue
+			var local: Dictionary = _deck_ids((SaveData.data.get("decks", {}) as Dictionary).get(g, {}))
+			if not _deck_empty(local) and not _is_starter_deck(g, local):
+				continue
+			SaveData.set_deck(g, d2)
+			changed += 1
+	return changed
+
+
+func _is_starter_deck(game: String, deck: Dictionary) -> bool:
+	if not is_instance_valid(Assets):
+		return false
+	var starter: Variant = Assets.read_json("%s/file/starter_deck.json" % game)
+	return starter != null and JSON.stringify(_deck_ids(starter), "", true) == JSON.stringify(deck, "", true)
+
+
+## Adds to the local collection every card the account has, keeping the larger copy count.
+## Not while an unlock-all code is active (its 3 copies of every card are not won cards).
+## Returns how many cards changed.
+func merge_cloud_collection(cloud: Variant) -> int:
+	if not (cloud is Dictionary) or not is_instance_valid(SaveData) or SaveData.data.is_empty():
+		return 0
+	if SaveData.has_unlock_snapshot() or bool(SaveData.data.get("all_cards_unlocked", false)):
+		return 0
+	var changed := 0
+	for key: Variant in (cloud as Dictionary).keys():
+		var id: int = int(str(key))
+		var copies: int = mini(int((cloud as Dictionary)[key]), 99)
+		if id < 1 or id > 9999 or copies < 1:
+			continue
+		if SaveData.card_count(id) < copies:
+			SaveData.add_card(id, copies - SaveData.card_count(id))
+			changed += 1
+	return changed
 
 
 func _on_sync_timer_timeout() -> void:
@@ -297,6 +575,19 @@ func _request(method: int, path: String, body: Variant = null, auth := false) ->
 	return {"ok": http_status >= 200 and http_status < 300, "http_status": http_status, "error": "invalid_response"}
 
 
+## Codigos de dike: el mismo transporte y el mismo servidor que el resto de /api.
+func publish_deck_code(code: String, deck_name: String, deck: Dictionary) -> Dictionary:
+	return await _request(HTTPClient.METHOD_POST, "/api/deck-codes/publish", {
+		"code": code,
+		"name": deck_name,
+		"deck": deck
+	})
+
+
+func fetch_deck_code(code: String) -> Dictionary:
+	return await _request(HTTPClient.METHOD_GET, "/api/deck-codes/get?code=" + code.uri_encode())
+
+
 func fetch_config() -> Dictionary:
 	var res: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/config")
 	if bool(res.get("ok", false)):
@@ -321,10 +612,13 @@ func register_account(user: String, passw: String, wanted_name: String, upgrade_
 	}
 	if upgrade_guest and auth_provider == "guest" and token != "":
 		body["upgradeGuestToken"] = token
+		_upgrading_guest = true
 	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/auth/register", body)
 	if bool(res.get("ok", false)):
 		_apply_auth_result(res)
 		sync_collection_now()
+	else:
+		_upgrading_guest = false
 	return res
 
 
@@ -343,6 +637,7 @@ func start_google_login(upgrade_guest := false) -> Dictionary:
 	var body: Dictionary = {}
 	if upgrade_guest and auth_provider == "guest" and token != "":
 		body["upgradeGuestToken"] = token
+		_upgrading_guest = true
 	return await _request(HTTPClient.METHOD_POST, "/api/auth/google/start", body)
 
 
@@ -358,6 +653,18 @@ func refresh_me() -> Dictionary:
 	if not is_logged_in():
 		return {"ok": false, "error": "not_logged_in"}
 	var res: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/me", null, true)
+	if bool(res.get("ok", false)):
+		_apply_auth_result(res)
+	return res
+
+
+## El interruptor "pueden copiar mi coleccion" vive en la cuenta, no en este telefono: el relevo es
+## el unico que puede negar la coleccion a otro jugador, y la casilla de copiar del otro lado lee el
+## valor de aqui. Sin esta llamada el interruptor solo cambia un archivo local y no cierra nada.
+func set_allow_copy(on: bool) -> Dictionary:
+	if not is_logged_in():
+		return {"ok": false, "error": "not_logged_in"}
+	var res: Dictionary = await _request(HTTPClient.METHOD_PATCH, "/api/me/privacy", {"allowCopy": on}, true)
 	if bool(res.get("ok", false)):
 		_apply_auth_result(res)
 	return res
@@ -382,7 +689,11 @@ func _build_collection_payload() -> Dictionary:
 		for key: Variant in raw_col.keys():
 			var id: int = int(str(key))
 			var copies: int = int(raw_col[key])
-			if id <= 0 or copies <= 0:
+			# NO CARD is a negative id; card id 0 is Blue-Eyes White Dragon in this pack, and `id <= 0` dropped it
+			# from the payload so it never appeared in the player's online collection. This is a LOCAL filter, not a
+			# wire rule: the payload is a JSON dict keyed by id strings and the receiving side (save_data's merge)
+			# copies whatever keys it gets, so an unupdated client stores "0" and shows Blue-Eyes like any other id.
+			if id < 0 or copies <= 0:
 				continue
 			col[str(id)] = mini(copies, 99)
 			if is_instance_valid(CardDB):
@@ -395,17 +706,15 @@ func _build_collection_payload() -> Dictionary:
 						traps += 1
 					else:
 						monsters += 1
-	var wins := 0
-	var losses := 0
-	var draws := 0
+	# One shared slot for the three titles: read once, never summed over the rows.
+	var rec := {"wins": 0, "losses": 0, "draws": 0}
 	if is_instance_valid(SaveData) and SaveData.data.get("stats") is Dictionary:
-		var stats_map: Dictionary = SaveData.data["stats"]
-		for g: String in ["yugi", "kaiba", "joey"]:
-			if stats_map.get(g) is Dictionary:
-				var gs: Dictionary = stats_map[g]
-				wins += int(gs.get("wins", 0))
-				losses += int(gs.get("losses", 0))
-				draws += int(gs.get("draws", 0))
+		rec = SaveData.shared_record()
+	var wins: int = int(rec["wins"])
+	var losses: int = int(rec["losses"])
+	var draws: int = int(rec["draws"])
+	var ranked: Dictionary = RankedStore.record(RankedPoints.POOL_COMPETITIVE)
+	var sandbox: Dictionary = RankedStore.record(RankedPoints.POOL_SANDBOX)
 	return {
 		"collection": col,
 		"stats": {
@@ -415,19 +724,102 @@ func _build_collection_payload() -> Dictionary:
 			"monsters": monsters,
 			"spells": spells,
 			"traps": traps,
-			"last_game": Game.current_game if is_instance_valid(Game) and Game.current_game in ["yugi", "kaiba", "joey"] else "joey"
+			"last_game": Game.current_game if is_instance_valid(Game) and Game.current_game in ONLINE_GAMES else "yugi",
+			# Ranked (التصنيف): points and the ranked record, the fields the leaderboard lists.
+			# An older relay just drops the keys it does not know.
+			"points": ranked["points"],
+			"r_wins": ranked["wins"],
+			"r_losses": ranked["losses"],
+			"r_draws": ranked["draws"],
+			"streak": ranked["streak"],
+			"best_streak": ranked["best_streak"],
+			# The sandbox board (card-test pool), kept apart from the competitive one.
+			"points_sandbox": sandbox["points"],
+			"s_wins": sandbox["wins"],
+			"s_losses": sandbox["losses"],
+			"s_draws": sandbox["draws"],
+			"streak_sandbox": sandbox["streak"],
+			"best_streak_sandbox": sandbox["best_streak"]
 		}
 	}
+
+
+## The one place the answer is written: the launcher's question and the settings switch both land
+## here, so the two can never disagree, and the change is live because every reader looks at
+## play_online_this_session rather than at what was chosen at startup.
+func set_online_available(value: bool) -> void:
+	play_online_this_session = value
+	if is_instance_valid(LauncherSettings):
+		LauncherSettings.online_available = value
+		LauncherSettings.save_preferences()
+	session_changed.emit()
+
+
+## Sends the built-in icon index this profile picked, so other players see a picture beside the
+## name. A choice kept only on this device would show its owner an icon and nobody else's.
+func push_avatar_icon(index: int) -> Dictionary:
+	if not is_logged_in():
+		return {"ok": false, "error": "logged_out"}
+	return await _request(HTTPClient.METHOD_POST, "/api/me/avatar", {"icon": clampi(index, 0, 7)}, true)
 
 
 func sync_collection_now() -> Dictionary:
 	if not is_logged_in() or _syncing:
 		return {"ok": false, "error": "busy_or_logged_out"}
 	_syncing = true
+	if not _cloud_merged:
+		# First sync of this session: take the account's cards before sending ours.
+		var me: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/me", null, true)
+		if not bool(me.get("ok", false)):
+			_syncing = false
+			if int(me.get("http_status", 0)) == 401:
+				logout()
+			return me
+		var pl: Variant = me.get("player", {})
+		if pl is Dictionary:
+			var got: int = merge_cloud_collection((pl as Dictionary).get("collection", {}))
+			got += merge_cloud_decks((pl as Dictionary).get("decks", {}))
+			if got > 0:
+				SaveData.save()
+		_cloud_merged = true
 	var payload: Dictionary = _build_collection_payload()
+	# This list already contains the account's cards (merged above), so it may replace the stored one.
+	# Relays that do not know the flag ignore it; newer relays otherwise merge by most copies.
+	payload["replace"] = true
+	# Decks always merge on the relay (per deck, newest wins; a missing deck is never removed).
+	payload["decks"] = _decks_snapshot(true)
+	var sent_hash: String = JSON.stringify([payload.get("collection", {}), _decks_snapshot(false)], "", true)
 	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/me/sync", payload, true)
 	_syncing = false
 	if bool(res.get("ok", false)):
+		_cloud_hash = sent_hash
+		_save_session()
+		_apply_auth_result(res)
+	return res
+
+
+## Push the local collection as the account's WHOLE collection, without merging the account's cards
+## in first. A revert needs this: the normal first sync of a session merges the account's cards into
+## the save keeping the larger count, which hands back the very cards the player just gave up.
+## The relay replaces the stored list only when the body says replace: true (relay-server
+## server.js /api/me/sync); without it the revert could never stick.
+func push_collection_replace_now() -> Dictionary:
+	if not is_logged_in():
+		return {"ok": false, "error": "logged_out"}
+	if _syncing:
+		return {"ok": false, "error": "busy"}
+	_syncing = true
+	var payload: Dictionary = _build_collection_payload()
+	payload["replace"] = true
+	payload["decks"] = _decks_snapshot(true)
+	var sent_hash: String = JSON.stringify([payload.get("collection", {}), _decks_snapshot(false)], "", true)
+	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/me/sync", payload, true)
+	_syncing = false
+	if bool(res.get("ok", false)):
+		_cloud_hash = sent_hash
+		# The account now holds exactly what this device holds, so a later merge changes nothing.
+		_cloud_merged = true
+		_save_session()
 		_apply_auth_result(res)
 	return res
 
@@ -534,9 +926,82 @@ func fetch_players(query := "", online_only := false) -> Dictionary:
 	return await _request(HTTPClient.METHOD_GET, path, null, true)
 
 
+## Ranked leaderboard (التصنيف): the top players by points on one board, in the relay's
+## leaderboard shape. An older relay answers 404, and the tab falls back to the players list.
+func fetch_ranked_leaderboard(limit := 100, pool := RankedPoints.POOL_COMPETITIVE) -> Dictionary:
+	var path: String = "/api/ranked/leaderboard?limit=%d&pool=%s" % [
+			clampi(limit, 1, 100), RankedPoints.pool_of(pool)]
+	return await _request(HTTPClient.METHOD_GET, path, null, true)
+
+
 func fetch_player_profile(target_id: String) -> Dictionary:
 	var clean_id: String = target_id.strip_edges().trim_prefix("#")
 	return await _request(HTTPClient.METHOD_GET, "/api/players/" + clean_id.uri_encode(), null, true)
+
+
+## The online match log: one row per finished online match, on disk next to the save so it survives a
+## restart. A row carries the opponent's id, so it can be routed to their profile; a row without an id
+## is dropped on read as well as on write, because a match attributed to nobody is not a match.
+const MATCH_LOG_FILE := "online_matches.json"
+const MATCH_LOG_MAX := 50
+
+
+func _match_log_path() -> String:
+	var dir: String = Paths.save_dir if is_instance_valid(Paths) else ""
+	if dir == "":
+		return "user://" + MATCH_LOG_FILE
+	return dir.path_join(MATCH_LOG_FILE)
+
+
+func match_log() -> Array:
+	var out: Array = []
+	if not FileAccess.file_exists(_match_log_path()):
+		return out
+	var f := FileAccess.open(_match_log_path(), FileAccess.READ)
+	if f == null:
+		return out
+	var txt: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(txt)
+	if not (parsed is Array):
+		return out
+	for row: Variant in (parsed as Array):
+		if not (row is Dictionary):
+			continue
+		var d: Dictionary = row as Dictionary
+		if str(d.get("opp", "")) == "" or int(d.get("endedAt", 0)) <= 0:
+			continue
+		out.append(d)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("endedAt", 0)) > int(b.get("endedAt", 0)))
+	return out
+
+
+## Called once per online duel, from the result screen, when the opponent id is in hand.
+func record_online_match(result: int, game_id: String, pool: String) -> void:
+	if opponent_id == "":
+		return
+	var rows: Array = match_log()
+	var ended: int = int(Time.get_unix_time_from_system())
+	if not rows.is_empty():
+		var last: Dictionary = rows[0]
+		if str(last.get("opp", "")) == opponent_id and ended - int(last.get("endedAt", 0)) < 5:
+			return
+	rows.push_front({
+		"opp": opponent_id,
+		"name": opponent_name,
+		"result": clampi(result, 1, 3),
+		"game": game_id,
+		"pool": pool,
+		"endedAt": ended,
+	})
+	while rows.size() > MATCH_LOG_MAX:
+		rows.pop_back()
+	var f := FileAccess.open(_match_log_path(), FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(rows))
+	f.close()
 
 
 func fetch_friends() -> Dictionary:
@@ -548,6 +1013,12 @@ func fetch_friends() -> Dictionary:
 			incoming_request_count = (inc as Array).size()
 		if fr is Array:
 			friend_count = (fr as Array).size()
+			friend_ids.clear()
+			for p: Variant in fr:
+				if p is Dictionary:
+					var fid: String = str((p as Dictionary).get("playerId", ""))
+					if fid != "":
+						friend_ids[fid] = true
 		session_changed.emit()
 	return res
 
@@ -571,7 +1042,10 @@ func remove_friend(target_id: String) -> Dictionary:
 
 
 func logout() -> void:
+	var leaving := player_id
 	_close_presence()
+	_cloud_merged = false
+	_cloud_hash = ""
 	token = ""
 	player_id = ""
 	display_name = ""
@@ -587,7 +1061,51 @@ func logout() -> void:
 	dm_unread.clear()
 	active_dm_friend_id = ""
 	_save_session()
+	# Signing out hands the machine back to the profile it had before any account: the account's
+	# save stays in its own folder and comes back when it is signed in again.
+	if leaving != "":
+		AccountSwitcher.snapshot(leaving)
+		if not AccountSwitcher.restore(""):
+			AccountSwitcher.reset_local()
+		AccountSwitcher.set_last("")
 	session_changed.emit()
+
+
+## Switches to an account that has signed in on this machine before, reusing its stored token.
+## Returns {ok:true} or {ok:false, error:"no_session"|"session_expired"|"network"}.
+## The local save is swapped before anything is merged or pushed (account_switcher.gd).
+func switch_account(id: String) -> Dictionary:
+	var clean := id.strip_edges()
+	if clean == "" or clean == player_id:
+		return {"ok": true}
+	var rec: Dictionary = AccountSwitcher.record(clean)
+	if rec.is_empty() or str(rec.get("token", "")) == "":
+		return {"ok": false, "error": "no_session"}
+	_close_presence()
+	_cloud_merged = false
+	_cloud_hash = ""
+	AccountSwitcher.on_player_changed(clean)
+	token = str(rec.get("token", ""))
+	player_id = clean
+	display_name = str(rec.get("name", ""))
+	username = str(rec.get("username", ""))
+	auth_provider = str(rec.get("provider", ""))
+	profile = {}
+	incoming_request_count = 0
+	friend_count = 0
+	_save_session()
+	session_changed.emit()
+	var res: Dictionary = await refresh_me()
+	if bool(res.get("ok", false)):
+		await sync_collection_now()
+		return {"ok": true}
+	if int(res.get("http_status", 0)) == 401:
+		# The stored token is no longer good: drop it, keep the account in the list, and fall
+		# back to the device profile so the menu cannot sit on a session the relay refused.
+		AccountSwitcher.remember(clean, display_name, username, auth_provider, "")
+		logout()
+		return {"ok": false, "error": "session_expired"}
+	return {"ok": false, "error": "network"}
 
 
 # --- Presencia en vivo e invitaciones directas a duelo ---
@@ -623,10 +1141,19 @@ func _close_presence() -> void:
 		session_changed.emit()
 
 
-func send_duel_invite(target_id: String, room_code: String, game_id := "joey", pool := "") -> void:
+## True when `target_id` is in my friend list. An unknown or not-yet-fetched list answers false, so
+## the duel scores: a wrong "friend" would silently cost points, a wrong "not a friend" only scores
+## a friendly duel.
+func is_friend(target_id: String) -> bool:
+	return friend_ids.has(target_id.strip_edges().trim_prefix("#"))
+
+
+func send_duel_invite(target_id: String, room_code: String, game_id := "yugi", pool := "") -> void:
 	if is_instance_valid(Game) and Game.is_in_match():
 		cancel_challenge()
 		return
+	if is_instance_valid(Lan):
+		Lan.friend_duel = is_friend(target_id)
 	var eff_pool: String = "sandbox" if (all_cards_unlocked or pool == "sandbox" or (pool == "" and effective_pool() == "sandbox")) else "competitive"
 	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed or not presence_connected:
 		_pending_challenge_target = target_id.strip_edges()
@@ -657,7 +1184,7 @@ func decline_duel_invite(from_id: String, room_code: String) -> void:
 	}))
 
 
-func challenge_player(target_id: String, game_id := "joey", pool := "") -> int:
+func challenge_player(target_id: String, game_id := "yugi", pool := "") -> int:
 	if is_instance_valid(Game) and Game.is_in_match():
 		return ERR_BUSY
 	if not is_logged_in():
@@ -680,11 +1207,16 @@ func cancel_challenge() -> void:
 		Lan.close()
 
 
-func accept_duel_invite(room_code: String, game_id := "joey", pool := "") -> int:
+func accept_duel_invite(room_code: String, game_id := "yugi", pool := "", from_id := "") -> int:
 	hide_global_invite_toast()
 	var eff_pool: String = "sandbox" if (all_cards_unlocked or pool == "sandbox") else ("competitive" if pool == "competitive" else effective_pool())
 	var pname: String = display_name if display_name != "" else "Duelist"
-	return Lan.join_online(server_url, room_code, pname, game_id, eff_pool)
+	var err: int = Lan.join_online(server_url, room_code, pname, game_id, eff_pool)
+	if err == OK and is_instance_valid(Lan):
+		# A challenge from a friend is a friendly duel: no ranked points. join_online() resets the
+		# flag, so it is set after the session exists.
+		Lan.friend_duel = is_friend(from_id)
+	return err
 
 
 func _on_lan_room_code_ready(code: String) -> void:
@@ -704,7 +1236,10 @@ func start_matchmaking(game_id: String, pool := "") -> bool:
 	_ws.send_text(JSON.stringify({
 		"type": "matchmaking_join",
 		"game": game_id,
-		"pool": eff_pool
+		"pool": eff_pool,
+		# Ranked matchmaking: the relay pairs players with close points on the board of the pool
+		# they are joining (ignored by older relays).
+		"points": RankedStore.points(eff_pool)
 	}))
 	return true
 
@@ -726,6 +1261,22 @@ func fetch_global_chat() -> Dictionary:
 	if not is_logged_in():
 		return {"ok": false, "error": "not_logged_in"}
 	return await _request(HTTPClient.METHOD_GET, "/api/chat/global", null, true)
+
+
+## Asks the relay for the live matches. Returns false when there is no open session, so a caller can
+## say "offline" instead of leaving rows on screen that were true a minute ago.
+## The player id as a screen should print it. An empty id must not become a bare "#": that is what a
+## player with no session sees, and it reads as a bug rather than as "not signed in".
+func id_text() -> String:
+	var clean: String = player_id.strip_edges()
+	return "#" + clean if clean != "" else "—"
+
+
+func request_watch_list() -> bool:
+	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed:
+		return false
+	_ws.send_text('{"type":"watch_list"}')
+	return true
 
 
 func send_global_chat(text: String) -> bool:
@@ -817,6 +1368,9 @@ func _on_ws_message(text: String) -> void:
 				session_changed.emit()
 			if _pending_challenge_target != "" and _pending_invite_room_code != "":
 				send_duel_invite(_pending_challenge_target, _pending_invite_room_code, _pending_challenge_game, _pending_challenge_pool)
+		"watch_list":
+			var rows: Variant = msg.get("matches", [])
+			watch_list_received.emit(rows if rows is Array else [])
 		"friend_request":
 			incoming_request_count += 1
 			session_changed.emit()
@@ -831,10 +1385,18 @@ func _on_ws_message(text: String) -> void:
 			if f_name == "":
 				f_name = "Duelist"
 			var r_code: String = str(msg.get("roomCode", ""))
-			var g_id: String = str(msg.get("game", "joey"))
+			var g_id: String = str(msg.get("game", "yugi"))
 			var inv_pool: String = str(msg.get("pool", "competitive"))
+			# Joey is not offered online: an invite naming it is declined, never shown.
+			if g_id not in ONLINE_GAMES:
+				decline_duel_invite(f_id, r_code)
+				return
 			if inv_pool not in ["competitive", "sandbox"]:
 				inv_pool = "competitive"
+			# When the player opted out for this session, refuse incoming challenges immediately.
+			if not play_online_this_session:
+				decline_duel_invite(f_id, r_code)
+				return
 			# En un duelo no se aceptan desafios: se rechaza solo, sin aviso en pantalla.
 			if is_instance_valid(Game) and Game.is_in_match():
 				decline_duel_invite(f_id, r_code)
@@ -853,6 +1415,7 @@ func _on_ws_message(text: String) -> void:
 		"invite_error":
 			var err_c: String = str(msg.get("code", "error"))
 			var tgt_id: String = str(msg.get("targetId", ""))
+			last_gate_case = str(msg.get("caseId", ""))
 			if err_c == "unlocked_account_sandbox_only":
 				mark_all_cards_unlocked()
 			cancel_challenge()
@@ -863,16 +1426,21 @@ func _on_ws_message(text: String) -> void:
 			matchmaking_queued.emit(matchmaking_game, int(msg.get("queueSize", 1)))
 		"match_found":
 			matchmaking_active = false
-			var mg: String = str(msg.get("game", "joey"))
+			var mg: String = str(msg.get("game", "yugi"))
 			var mp: String = str(msg.get("pool", ""))
+			# A match naming an edition online does not offer is dropped: no session is started for it.
+			if mg not in ONLINE_GAMES:
+				return
 			if mp in ["competitive", "sandbox"] and not all_cards_unlocked:
 				online_pool = mp
+			opponent_id = str(msg.get("opponentId", ""))
+			opponent_name = str(msg.get("opponentName", ""))
 			matchmaking_found.emit(
 				mg,
 				str(msg.get("roomCode", "")),
 				bool(msg.get("isHost", false)),
-				str(msg.get("opponentId", "")),
-				str(msg.get("opponentName", "Duelist"))
+				opponent_id,
+				opponent_name if opponent_name != "" else "Duelist"
 			)
 		"matchmaking_left":
 			matchmaking_active = false
@@ -882,6 +1450,7 @@ func _on_ws_message(text: String) -> void:
 			matchmaking_active = false
 			matchmaking_game = ""
 			var m_err: String = str(msg.get("code", "error"))
+			last_gate_case = str(msg.get("caseId", ""))
 			if m_err == "unlocked_account_sandbox_only":
 				mark_all_cards_unlocked()
 			matchmaking_error_received.emit(m_err)
@@ -1039,6 +1608,14 @@ func show_top_notice(text: String, seconds := 7.0) -> void:
 			_top_notice.hide())
 
 
+## El cartel de fin de partida se coloca DEBAJO de este aviso: el aviso de puntos vive en una
+## CanvasLayer por encima de la escena y tapaba el motivo del final durante sus 5 s.
+func top_notice_rect() -> Rect2:
+	if _top_notice == null or not is_instance_valid(_top_notice) or not _top_notice.visible:
+		return Rect2()
+	return Rect2(_top_notice.position, _top_notice.size)
+
+
 func _edition_label(g: String) -> String:
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	if lang == "a":
@@ -1056,14 +1633,14 @@ func _edition_label(g: String) -> String:
 func _show_global_invite_toast(from_id: String, from_name: String, room_code: String, game_id: String, pool := "competitive") -> void:
 	if not is_instance_valid(_global_invite_panel):
 		return
-	var g: String = game_id if game_id in ["yugi", "kaiba", "joey"] else "joey"
+	var g: String = game_id if game_id in ONLINE_GAMES else ""
 	var p: String = "sandbox" if pool == "sandbox" else "competitive"
 	_global_invite_data = {"from_id": from_id, "from_name": from_name, "room_code": room_code, "game_id": g, "pool": p}
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	var plbl: String = pool_label(p)
 	if lang == "a":
 		_global_invite_title.text = "⚔️ إشعار تحدي مبارزة أونلاين!"
-		_global_invite_body.text = "%s أرسل لك تحدي مبارزة أونلاين!\n(الحساب: %s #%s  ·  %s  ·  %s)" % [from_name, from_name, from_id, _edition_label(g), plbl]
+		_global_invite_body.text = "\u200e%s\u200e أرسل لك تحدي مبارزة أونلاين!\n(الحساب: \u200e%s\u200e #\u200e%s\u200e  ·  \u200e%s\u200e  ·  \u200e%s\u200e)" % [from_name, from_name, from_id, _edition_label(g), plbl]
 		_global_invite_accept_btn.text = "قبول التحدي"
 		_global_invite_decline_btn.text = "رفض"
 	elif lang == "s":
@@ -1083,6 +1660,33 @@ func _show_global_invite_toast(from_id: String, from_name: String, room_code: St
 	_global_invite_panel.show()
 	_position_global_invite_toast()
 	_position_global_invite_toast.call_deferred()
+	_global_invite_token += 1
+	_run_invite_countdown(_global_invite_token, INVITE_TOAST_SECONDS, _global_invite_decline_btn.text)
+
+
+## The challenge popup closes itself after INVITE_TOAST_SECONDS and declines for the player, so the
+## challenger is not left waiting and nothing stays on screen. The Decline button shows the seconds left.
+## The clock does NOT run while a panel or modal holds the screen. Every scene's _input calls
+## set_input_as_handled() while its panel is open and _input runs before GUI dispatch, so the toast is visible but
+## its buttons cannot be clicked then (measured 2026-12-08, settings panel open: a click at the Accept button's own
+## centre did nothing). Letting the clock run there declined the challenge for a player who could not have answered
+## it. The toast stays on top and counts down again as soon as nothing else holds the screen.
+func _run_invite_countdown(token: int, seconds: int, base_text: String) -> void:
+	var left := seconds
+	while left > 0:
+		if token != _global_invite_token or not is_instance_valid(_global_invite_panel) or not _global_invite_panel.visible:
+			return
+		if is_instance_valid(Game) and Game.has_active_root_dialog(true):
+			_global_invite_decline_btn.text = "%s (%d)" % [base_text, left]
+			await get_tree().create_timer(0.5).timeout
+			continue
+		_global_invite_decline_btn.text = "%s (%d)" % [base_text, left]
+		await get_tree().create_timer(1.0).timeout
+		left -= 1
+	if token != _global_invite_token or not is_instance_valid(_global_invite_panel) or not _global_invite_panel.visible:
+		return
+	_global_invite_decline_btn.text = base_text
+	_on_global_invite_decline()
 
 
 func _position_global_invite_toast() -> void:
@@ -1101,6 +1705,7 @@ func _position_global_invite_toast() -> void:
 
 
 func hide_global_invite_toast() -> void:
+	_global_invite_token += 1
 	_global_invite_data = {}
 	if is_instance_valid(_global_invite_panel):
 		_global_invite_panel.hide()
@@ -1112,15 +1717,24 @@ func _on_global_invite_accept() -> void:
 		return
 	var inv: Dictionary = _global_invite_data
 	hide_global_invite_toast()
-	var g: String = str(inv.get("game_id", "joey"))
+	var g: String = str(inv.get("game_id", "yugi"))
+	if g not in ONLINE_GAMES:
+		decline_duel_invite(str(inv.get("from_id", "")), str(inv.get("room_code", "")))
+		return
 	var code: String = str(inv.get("room_code", ""))
 	var inv_pool: String = str(inv.get("pool", "competitive"))
 	if not is_instance_valid(Paths) or not Paths.has_game(g):
 		return
-	if accept_duel_invite(code, g, inv_pool) == OK and is_instance_valid(Game):
-		if is_instance_valid(Audio):
-			Audio.stop_music()
-		Game.open_lan_online(g)
+	# Joey online: entering the room asks for the password. Refused: no join, the inviter gets a decline.
+	OnlineRoomGate.ask(self, g, func(ok: bool, message: String) -> void:
+		if not ok:
+			decline_duel_invite(str(inv.get("from_id", "")), code)
+			OnlineRoomGate.show_notice(self, message)
+			return
+		if accept_duel_invite(code, g, inv_pool, str(inv.get("from_id", ""))) == OK and is_instance_valid(Game):
+			if is_instance_valid(Audio):
+				Audio.stop_music()
+			Game.open_lan_online(g), true)
 
 
 func _on_global_invite_decline() -> void:

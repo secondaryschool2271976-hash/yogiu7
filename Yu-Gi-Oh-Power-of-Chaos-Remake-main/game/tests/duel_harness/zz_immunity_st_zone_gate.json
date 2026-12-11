@@ -1,0 +1,72 @@
+{
+ "_note": "Group 4: the two protections that live in a Spell/Trap zone, driven by a native card that really destroys S/T. p1 casts Harpie's Feather Duster 671 (the opponent's S/T) or Heavy Storm 1061 (every S/T on the field) from hand through the native hand_activate path. Each claim cell carries a plain filler 2522 in another S/T zone that MUST die, so a green cannot be a Spell that never resolved; the third cell is the same board with the protection removed, and it must show both fillers dying. A: 3915 The Seal of Orichalcos, 'once per turn this card cannot be destroyed by card effects'. B: 2729 Fusion Sword Murasame Blade, 'while equipped to a monster, this card cannot be destroyed by card effects'. Both are read by destroy_zone and by the S/T branch of the native gate (CustomDuelOps.native_effect_destroy_blocked, z 5..10), which is built. Magic Reflector 2752, the third S/T protection, is not in this file: it is measured in zz_immunity_2752_reflector.json, where the same native path runs against a Spell carrying the reflector counter, beside the custom path and a no-counter control. Yugi offline."
+ ,
+ "scenarios": [
+  {
+   "name": "Harpie's Feather Duster 671 vs Seal of Orichalcos 3915: the Seal survives, plain 2522 dies",
+   "hand": [[], [671]],
+   "field": [
+    [
+     {"card": 3915, "zone": 10},
+     {"card": 2522, "zone": 5}
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 671,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 671, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 240,
+      "expect": {"p0.field.10": 3915, "p0.field.5": 0}}
+    ]
+   }
+  },
+  {
+   "name": "Heavy Storm 1061 vs Murasame Blade 2729: the Blade survives, plain 2522 dies",
+   "hand": [[], [1061]],
+   "field": [
+    [
+     {"card": 2729, "zone": 5},
+     {"card": 2522, "zone": 6}
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 1061,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 1061, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 240,
+      "expect": {"p0.field.5": 2729, "p0.field.6": 0}}
+    ]
+   }
+  },
+  {
+   "name": "CONTROL Heavy Storm 1061, no protection on the board: both plain S/T die",
+   "hand": [[], [1061]],
+   "field": [
+    [
+     {"card": 2522, "zone": 5},
+     {"card": 2521, "zone": 6}
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 1061,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 1061, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 240,
+      "expect": {"p0.field.5": 0, "p0.field.6": 0}}
+    ]
+   }
+  }
+ ]
+}

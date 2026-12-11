@@ -1,0 +1,184 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO 3684 Hero's Rule 2: chain_cid 1008 Monster Reborn is in the curated list -> legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3684,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3684,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "chain_cid": 1008,
+     "target_link": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3684": true,
+    "p1.grave.has:7": true
+   },
+   "note": " THIS CELL ASSERTED NOTHING BEFORE (expect {}). The board also had an empty opponent field, so there was nothing for the negate to destroy; a card now sits in the zone the chain entry names."
+  },
+  {
+   "name": "HERO 3684: chain_cid 2963 Autonomous Action Unit (target in the opponent's GY) -> legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3684,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3684,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "chain_cid": 2963,
+     "target_link": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3684": true,
+    "p1.grave.has:7": true
+   },
+   "note": " THIS CELL ASSERTED NOTHING BEFORE (expect {}). The board also had an empty opponent field, so there was nothing for the negate to destroy; a card now sits in the zone the chain entry names."
+  },
+  {
+   "name": "HERO 3684 ALREADY-WORKING: chain_cid 1010 Pot of Greed is not in the list -> refused",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3684,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3684,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "chain_cid": 1010,
+     "target_link": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.5": 3684,
+    "p0.grave.has:3684": false
+   },
+   "note": " THIS CELL ASSERTED NOTHING BEFORE: it is the fail-closed refusal (a card not in GY_TARGET_CARDS is never negated), and now it says so."
+  },
+  {
+   "name": "ALREADY-WORKING Pot of Greed 1010 is not a GY-target card: 3684 never fires and stays set",
+   "hand": [
+    [
+     3684
+    ],
+    [
+     1010
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     21
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "p": 0,
+      "card": 3684,
+      "frames": 80
+     },
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "hand_activate",
+      "p": 1,
+      "card": 1010,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 12
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1010": true,
+    "p0.field.5": 3684,
+    "p0.grave.has:3684": false
+   }
+  }
+ ]
+}

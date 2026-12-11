@@ -1,0 +1,160 @@
+{
+ "scenarios": [
+  {
+   "name": "classic 489 Needle Ball -> 1000 damage",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 489,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 7000
+   }
+  },
+  {
+   "name": "classic 539 Skelengel -> draw 1",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 539,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.hand.count": 7
+   }
+  },
+  {
+   "name": "classic 540 Hane-Hane -> 37 returns to hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:37": true
+   }
+  },
+  {
+   "name": "classic 601 Penguin Soldier -> 37 returns to hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 601,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "classic 1106 Cyber Jar -> all monsters destroyed",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1106,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

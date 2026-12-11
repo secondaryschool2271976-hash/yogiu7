@@ -1,0 +1,152 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7m_3511_fang_with_ring",
+   "hand": [
+    [
+     2656,
+     939
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3511
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3511": false,
+    "p0.field.0": 3511,
+    "p0.grave.has:939": true,
+    "p0.grave.has:2656": true
+   }
+  },
+  {
+   "name": "leg7m_3511_fang_refused_no_ring",
+   "hand": [
+    [
+     2656
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     939
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3511
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.fusion.has:3511": true,
+    "p0.hand.has:2656": true,
+    "p0.hand.has:939": false
+   }
+  },
+  {
+   "name": "leg7m_3511_destroy_monster_burn", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3511,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3511,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Blue-Eyes",
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.5": 2521,
+    "p1.grave.has:2000": true,
+    "p1.lp": 5000
+   }
+  },
+  {
+   "name": "leg7m_3511_destroy_trap_no_burn", "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3511,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3511,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "prompt_pick": "Face-down",
+   "expect": {
+    "p1.field.0": 2000,
+    "p1.field.5": 0,
+    "p1.grave.has:2521": true,
+    "p1.lp": 8000
+   },
+   "expect_prompt_options": [
+    "Face-down Spell/Trap 1 (opponent's)",
+    "Blue-Eyes White Dragon (opponent's)  ATK 3000"
+   ]
+  }
+ ]
+}

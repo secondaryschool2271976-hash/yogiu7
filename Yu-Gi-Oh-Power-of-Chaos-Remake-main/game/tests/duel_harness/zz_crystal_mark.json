@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "CRYSTAL SPELL MARK: a monster placed in a Spell/Trap zone by place_as_continuous_spell is marked, and the mark is readable",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2986,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "crystal_place",
+    "p": 0,
+    "from_z": 0
+   },
+   "expect": {
+    "p0.cspell_mask": 1
+   },
+   "note": "Step 1 of the Crystal Beast state: place_as_continuous_spell is the single writer of the crystal_spells mark. The reader is pN.cspell_mask (bit z-5). The card here is an ordinary monster on purpose - the primitive is type-agnostic and the caller decides - so this cell measures the MARK, and the control below measures that the mark is not simply 'a zone is occupied'."
+  },
+  {
+   "name": "CONTROL: a monster merely SET in a Spell/Trap zone is NOT a Continuous Spell, while a placed one in the next zone is - mask 2, not 3",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2986,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2600,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "crystal_place",
+    "p": 0,
+    "from_z": 0
+   },
+   "expect": {
+    "p0.cspell_mask": 2
+   },
+   "note": "The control that decides whether step 1 is sound. Zone 5 holds a monster placed there by the ordinary declaration path (no mark), zone 6 receives the card the primitive places. If the predicate measured 'something is in this zone' the mask would be 3; it must be 2. The delta is 0 -> 2, so the cell is measured rather than asserting the board it set up."
+  }
+ ]
+}

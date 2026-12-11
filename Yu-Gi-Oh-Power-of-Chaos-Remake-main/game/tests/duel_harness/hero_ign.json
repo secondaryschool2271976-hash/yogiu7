@@ -1,0 +1,291 @@
+{
+ "scenarios": [
+  {
+   "name": "3205 Wild Wingman: discard 1, destroy the set Spell",
+   "hand": [
+    [
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 335,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3205,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.5": 0,
+    "p0.hand.has:2555": false,
+    "p0.hand.has:2566": true
+   }
+  },
+  {
+   "name": "3205 ALREADY-WORKING: no Spell/Trap on the field, activation not offered",
+   "hand": [
+    [
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3205,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:2555": true
+   },
+   "note": "STATIC CLAIM (allow_static_expect): with no Spell/Trap on the field the activation is not offered, so the act changes nothing. COUNTERFACTUAL, named and in this file: cell [0] runs the SAME act on a board where the activation is legal and asserts p0.hand.has:2555 false and p1.field.5 0 - the keys this cell claims unchanged are exactly the keys that move when the same act reaches the clause. The pair discriminates; an unchanged value on its own would not.",
+   "allow_static_expect": true
+  },
+  {
+   "name": "3228 Marine Neos: destroy 1 random card in the opponent's hand (one card leaves the hand for the GY, which one is random)",
+   "hand": [
+    [],
+    [
+     2555,
+     2566
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3228,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3228,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 1
+   }
+  },
+  {
+   "name": "3224 Grand Neos: return the opponent's only monster to the hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3224,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3224,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.any:2555": false,
+    "p1.hand.has:2555": true
+   }
+  },
+  {
+   "name": "3210 Glow Neos: destroy a monster, then it cannot attack this turn",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3210,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.any:2555": false,
+    "p0.zflag.0.no_atk_turn": 1
+   }
+  },
+  {
+   "name": "3222 Aqua Neos: discard 1, destroy 1 random card in the opponent's hand",
+   "hand": [
+    [
+     2555
+    ],
+    [
+     2566,
+     3200
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3222,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2555": false,
+    "p1.grave.count": 1
+   }
+  },
+  {
+   "name": "3265 Divine Neos: banish a HERO from the GY, +500 ATK",
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3265,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3265,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 3000,
+    "p0.grave.has:2555": false
+   }
+  },
+  {
+   "name": "3265 CONTROL (cost arm): with no HERO in the GY the activation is not offered (expect_can=false) and the ATK stays 2500",
+   "grave": [
+    [
+     2521
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3265,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3265,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "note": "The claim is the engine's own can-activate answer, not a board read: expect_can=false. The cell used to also assert p0.grave.has:2521, and 2521 is a filler id the harness warns cannot discriminate, so that claim is removed rather than kept as decoration. Counterfactual named, in this file: the 3265 cell above declares expect_can=true on a board that does hold a HERO in the GY - so the pair shows the offered/not-offered split. That twin's ATK claim is RED (the +500 does not happen), which is why this control is judged on the predicate alone and does not claim the gain works."
+  }
+ ]
+}

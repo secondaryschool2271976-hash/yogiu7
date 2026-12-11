@@ -1,0 +1,348 @@
+{
+ "scenarios": [
+  {
+   "name": "WICKED 2661 Avatar: the Set completes AND the predicate the client consults says yes - can_normal_summon(is_set=true) true on a board where the Set itself lands",
+   "hand": [
+    [
+     2661
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2661,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 4,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
+     }
+    ],
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.field.0": 2661,
+    "p0.up.0": false,
+    "p0.grave.count": 3,
+    "p0.hand.has:2661": false,
+    "p0.cannormal.2661.1": true
+   },
+   "note": "One board, two things: the Set this card's printed text allows (face-down in zone 0, three Tributes in the GY, out of the hand) and the predicate that authorises it, can_normal_summon(is_set=true). The four board keys move during the act, so this cell is a measurement with a delta; the cannormal key rides that measurement and is the regression guard for the guard - re-add 2661 to custom_effects_monsters_1.gd's is_set refusal and THIS cell goes red on p0.cannormal.2661.1 while the board keys stay green (red arm measured 2026-12-10, /downloads/wicked_arms_red.log). No allow_static_expect: the cell is not asserting an unchanged board."
+  },
+  {
+   "name": "WICKED 2662 Dreadroot: the Set completes AND the predicate the client consults says yes - can_normal_summon(is_set=true) true on a board where the Set itself lands",
+   "hand": [
+    [
+     2662
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2662,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 4,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
+     }
+    ],
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.field.0": 2662,
+    "p0.up.0": false,
+    "p0.grave.count": 3,
+    "p0.hand.has:2662": false,
+    "p0.cannormal.2662.1": true
+   },
+   "note": "One board, two things: the Set this card's printed text allows (face-down in zone 0, three Tributes in the GY, out of the hand) and the predicate that authorises it, can_normal_summon(is_set=true). The four board keys move during the act, so this cell is a measurement with a delta; the cannormal key rides that measurement and is the regression guard for the guard - re-add 2662 to custom_effects_monsters_1.gd's is_set refusal and THIS cell goes red on p0.cannormal.2662.1 while the board keys stay green (red arm measured 2026-12-10, /downloads/wicked_arms_red.log). No allow_static_expect: the cell is not asserting an unchanged board."
+  },
+  {
+   "name": "WICKED 2663 Eraser: the Set completes AND the predicate the client consults says yes - can_normal_summon(is_set=true) true on a board where the Set itself lands",
+   "hand": [
+    [
+     2663
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2663,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 4,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
+     }
+    ],
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.field.0": 2663,
+    "p0.up.0": false,
+    "p0.grave.count": 3,
+    "p0.hand.has:2663": false,
+    "p0.cannormal.2663.1": true
+   },
+   "note": "One board, two things: the Set this card's printed text allows (face-down in zone 0, three Tributes in the GY, out of the hand) and the predicate that authorises it, can_normal_summon(is_set=true). The four board keys move during the act, so this cell is a measurement with a delta; the cannormal key rides that measurement and is the regression guard for the guard - re-add 2663 to custom_effects_monsters_1.gd's is_set refusal and THIS cell goes red on p0.cannormal.2663.1 while the board keys stay green (red arm measured 2026-12-10, /downloads/wicked_arms_red.log). No allow_static_expect: the cell is not asserting an unchanged board."
+  },
+  {
+   "name": "REFUSAL-FIRST 2503 Sphere Mode: printed 'cannot be Normal Set' in six languages; the one card the is_set line still refuses on its own text.: the same act must NOT move this card - if it ever does, this cell passes and says so",
+   "hand": [
+    [
+     2503
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2503,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 4,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
+     }
+    ],
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.hand.has:2503": false
+   },
+   "expect_fail": true,
+   "note": "Sphere Mode: printed 'cannot be Normal Set' in six languages; the one card the is_set line still refuses on its own text. The cell is written the other way round on purpose: it asserts the Set HAPPENED and must fail. A refusal is an absence, and an absence asserted positively is a static key (no delta, UNMEASURED on this instrument); asserting its negation under expect_fail is a claim that can be checked and that reports itself the day the refusal stops happening. This is the same shape as hero19_3690's red-before cell."
+  },
+  {
+   "name": "REFUSAL-FIRST 2500 Obelisk: refused by EGYPTIAN_GOD_IDS, a different line from the Wicked gate, so the control does not depend on the line under test.: the same act must NOT move this card - if it ever does, this cell passes and says so",
+   "hand": [
+    [
+     2500
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 4,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
+     }
+    ],
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.hand.has:2500": false
+   },
+   "expect_fail": true,
+   "note": "Obelisk: refused by EGYPTIAN_GOD_IDS, a different line from the Wicked gate, so the control does not depend on the line under test. The cell is written the other way round on purpose: it asserts the Set HAPPENED and must fail. A refusal is an absence, and an absence asserted positively is a static key (no delta, UNMEASURED on this instrument); asserting its negation under expect_fail is a claim that can be checked and that reports itself the day the refusal stops happening. This is the same shape as hero19_3690's red-before cell."
+  }
+ ]
+}

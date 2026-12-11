@@ -1,0 +1,30 @@
+{
+ "scenarios": [
+  {
+   "name": "3159 Stratos deck search: the player's declared row 0 is the Elemental HERO that reaches the hand (2558)",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [[3159], []],
+   "deck_top": [[2557, 2558], []],
+   "field": [[], []],
+   "act": {"p": 0, "card": 3159, "loc": "hand", "kind": "core_hand_action", "action": 0,
+    "answers": [1], "list_picks": [0]},
+   "answers": [1],
+   "list_picks": [0],
+   "expect": {"p0.field.0": 3159, "p0.hand.has:2558": true, "p0.hand.has:2557": false}
+  },
+  {
+   "name": "3159 Stratos deck search PAIR: same board, declared row 1, so the OTHER Elemental HERO reaches the hand (2557)",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [[3159], []],
+   "deck_top": [[2557, 2558], []],
+   "field": [[], []],
+   "act": {"p": 0, "card": 3159, "loc": "hand", "kind": "core_hand_action", "action": 0,
+    "answers": [1], "list_picks": [1]},
+   "answers": [1],
+   "list_picks": [1],
+   "expect": {"p0.field.0": 3159, "p0.hand.has:2557": true, "p0.hand.has:2558": false}
+  }
+ ]
+}

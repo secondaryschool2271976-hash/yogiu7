@@ -51,6 +51,8 @@ var _joey_previous_down := false
 var _joey_pointer := Vector2.ZERO
 ## Joey a54e5c & 0x40 (comando 0x28, 408410): rendición; 446df0 no cuenta el resultado.
 var _surrendered := false
+## The record is written once per duel, and only for a real duel.
+var _recorded := false
 var _online_reward := false
 
 
@@ -77,6 +79,9 @@ func setup(game_id: String, winner: int, duel_flags: int = 0, surrendered := fal
 
 ## 0x433e50: estadisticas comunes y racha (DAT_00a11218, DAT_00a11215/16).
 func _record(duel_flags := 0) -> void:
+	if _recorded or not Game.recording_enabled():
+		return
+	_recorded = true
 	# 446df0 con a54e5c & 0x40 (Joey) y 433e50 con DAT_a114b4 bit8 (Yugi/Kaiba, comando0x40):
 	if (_surrendered and game == "joey") or (game != "joey" and (duel_flags & 0x100) != 0):
 		var surrendered_stats: Dictionary = SaveData.record_result(game, 2)
@@ -99,11 +104,27 @@ func _record(duel_flags := 0) -> void:
 		stats["level"] = adjusted.x
 		stats["streak"] = adjusted.y
 	SaveData.data["stats"][game] = stats
+	# Nivel por grupos: cada grupo del nivel actual cuenta una vez, y el nivel solo sube
+	# cuando estan todos ganados (core/duel_level.gd).
+	# Joey too on the NEW ladder: that ladder is data the duel hands out like the other two, so a
+	# win must mark its group or his eight levels can never be beaten. The ORIGINAL ladder stays
+	# yugi/kaiba only: DuelLevel.apply_result returns false for Joey on purpose, because his level
+	# is his own native rule (RivalDeckChoice.joey_after_result above), not the groups table.
+	if game in ["yugi", "kaiba", "joey"]:
+		if NewLadder.is_new_path(Game.rival_deck):
+			NewLadder.apply_result(game, result, Game.rival_deck)
+		elif game in ["yugi", "kaiba"]:
+			DuelLevel.apply_result(game, result, Game.rival_deck)
+		stats = SaveData.data["stats"][game]
 	if game in ["yugi", "kaiba"]:
 		var other := "kaiba" if game == "yugi" else "yugi"
 		SaveData.data["stats"][other]["streak"] = stats["streak"]
 		SaveData.data["stats"][other]["streak_last"] = stats["streak_last"]
 	SaveData.save()
+	# One row in the online match log, written where the record is written and only when the opponent
+	# is a real account: the relay named them when the match was made.
+	if _online_reward and is_instance_valid(Online) and Online.is_logged_in():
+		Online.record_online_match(result, game, Lan.online_pool if is_instance_valid(Lan) else "")
 
 
 ## 0x434cc0: n cartas al azar entre las que se ganan en este juego (CARD_Pack.bin, orden de
@@ -582,7 +603,16 @@ func _draw_banner() -> void:
 		return
 	var s: float = _blend.at("banner", float(0x100 - _banner) / 256.0)
 	var size := tex.get_size() * s
-	draw_texture_rect(tex, Rect2(Vector2(400, 300) - size / 2, size), false)
+	var center := Vector2(400, 300)
+	# The ranked points notice lives on a CanvasLayer above this scene (online_service.gd:1547, layer 115)
+	# and covered the end reason while it was up. Same rule as the forfeit banner, normal_duel.gd:1893-1915:
+	# drop to the free band at the bottom and take a dark backing. The guard is the notice's own rect, so
+	# when the notice is not up nothing moves and nothing is added.
+	if is_instance_valid(Online) and Online.top_notice_rect().size.y > 0.0:
+		center.y = 474.0
+		var backing := Rect2(Vector2(center.x - size.x / 2.0, center.y - size.y / 2.0 - 2.0), size)
+		draw_rect(backing, Color(0.0, 0.0, 0.0, 0.78), true)
+	draw_texture_rect(tex, Rect2(center - size / 2, size), false)
 
 
 func _masked(src: Texture2D, mask: Texture2D, size: Vector2, shift: float, repeat: bool, additive: bool) -> ShaderMaterial:

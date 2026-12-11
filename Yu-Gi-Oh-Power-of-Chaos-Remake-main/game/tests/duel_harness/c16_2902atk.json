@@ -1,0 +1,132 @@
+{
+ "scenarios": [
+  {
+   "name": "c16_2902_atk_after_union_leaves",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2902,
+      "zone": 9,
+      "c": 1
+     },
+     {
+      "card": 2690,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0,
+     "attacked": true
+    }
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2902,
+    "loc": "st",
+    "z": 9
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.1": 2690,
+    "p0.atkpos.1": true,
+    "p0.atk.0": 2300,
+    "p0.atk.1": 1500
+   },
+   "ui_rows": [
+    0,
+    0
+   ],
+   "allow_st_zone_monster": true
+  },
+  {
+   "name": "c16_2902_ctrl_host_base_atk_no_union",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2902,
+      "zone": 9,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 3,
+   "expect": {
+    "p0.atk.0": 2300
+   },
+   "ui_rows": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "c16_2902_ctrl_union_bonus_while_equipped",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2902,
+      "zone": 9,
+      "c": 1
+     },
+     {
+      "card": 2690,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0,
+     "attacked": true
+    }
+   ],
+   "phase": 3,
+   "expect": {
+    "p0.atk.0": 2700
+   },
+   "ui_rows": [
+    0,
+    0
+   ],
+   "allow_st_zone_monster": true
+  }
+ ]
+}

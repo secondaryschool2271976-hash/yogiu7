@@ -1,0 +1,33 @@
+{
+ "scenarios": [
+  {
+   "name": "3226 Elemental HERO Flare Neos: with 1 Spell/Trap (2521, zone 5) on the field its ATK should be 2900 (2500 plus 400 for each)",
+   "note": "The earlier fixture used a top-level trap key, which places nothing in this harness (measured: field={ 0: \"3226@2500\" } with no Spell/Trap zone). The card is now declared in the field array at zone 5. Same expect.",
+   "field": [
+    [
+     {
+      "card": 3226,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 2900,
+    "p0.field.any:3226": true
+   },
+   "expect_guards": 1
+  }
+ ]
+}

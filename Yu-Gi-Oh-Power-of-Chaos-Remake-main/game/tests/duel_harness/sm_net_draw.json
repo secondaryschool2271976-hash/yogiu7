@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "NET effect draw by opp, resolver machine: LV4 counter packet (op15) is sent so the LV4 owner's machine gets the counter",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "net_draw_counter",
+    "drawer": 1,
+    "n": 1
+   },
+   "expect": {
+    "p0.netop15": 1,
+    "p0.counter.0": 1
+   }
+  },
+  {
+   "name": "CONTROL: expecting NO counter packet (must fail)",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "net_draw_counter",
+    "drawer": 1,
+    "n": 1
+   },
+   "expect": {
+    "p0.netop15": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

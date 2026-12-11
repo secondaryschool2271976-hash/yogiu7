@@ -1,0 +1,269 @@
+{
+"scenarios": [
+{
+"name": "3181 Match: send Green from hand, add Yellow + Armed Dragon from Deck and Normal Summon the added Yellow (prompts answered)",
+"hand": [
+[
+3181,
+2999
+],
+[]
+],
+"deck_top": [
+[
+3177,
+2508
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "hand",
+"kind": "activate",
+"ctx": {},
+"answers": [
+1
+]
+},
+"expect_can": true,
+"expect": {
+"p0.grave.has:2999": true,
+"p0.hand.has:3177": false,
+"p0.hand.has:2508": true,
+"p0.field.0": 3177
+},
+"list_picks": [
+0,
+0,
+0
+],
+"needs_prompt": true,
+"clear_engine_dialog": true
+},
+{
+"name": "3181 Match: Green is the only monster named Green, so it cannot be added back (needs a different-name Ojama)",
+"hand": [
+[
+3181,
+2999
+],
+[]
+],
+"deck_top": [
+[
+2999,
+2508
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "hand",
+"kind": "activate",
+"ctx": {}
+},
+"expect_can": false
+},
+{
+"name": "3181 Match: no Armed Dragon in Deck or GY -> cannot activate",
+"hand": [
+[
+3181,
+2999
+],
+[]
+],
+"deck_top": [
+[
+3177
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "hand",
+"kind": "activate",
+"ctx": {}
+},
+"expect_can": false
+},
+{
+"name": "3181 Match: no Ojama card to send -> cannot activate",
+"hand": [
+[
+3181
+],
+[]
+],
+"deck_top": [
+[
+3177,
+2508
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "hand",
+"kind": "activate",
+"ctx": {}
+},
+"expect_can": false
+},
+{
+"name": "3181 Match: Ojama King/Knight in the Deck are not addable",
+"hand": [
+[
+3181,
+2999
+],
+[]
+],
+"deck_top": [
+[
+3179,
+3180,
+2508
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "hand",
+"kind": "activate",
+"ctx": {}
+},
+"expect_can": false
+},
+{
+"name": "3181 Match GY effect: banish itself, 3 banished Ojama monsters shuffled to Deck, draw 1",
+"grave": [
+[
+3181
+],
+[]
+],
+"banish": [
+[
+2999,
+3177,
+3178
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "grave",
+"kind": "activate",
+"ctx": {}
+},
+"expect_can": true,
+"expect": {
+"p0.banish.has:3181": true,
+"p0.banish.count": 1,
+"p0.banish.has:2999": false,
+"p0.hand.count": 7
+},
+"needs_prompt": true
+},
+{
+"name": "3181 Match GY effect: only 2 banished Ojama -> cannot activate",
+"grave": [
+[
+3181
+],
+[]
+],
+"banish": [
+[
+2999,
+3177
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "grave",
+"kind": "activate",
+"ctx": {}
+},
+"expect_can": false
+},
+{
+"name": "3181 Match GY effect: a banished Ojama King goes back to the Extra Deck, not the Deck (move_pile_card LOC_FUSION)",
+"grave": [
+[
+3181
+],
+[]
+],
+"banish": [
+[
+3179,
+2999,
+3177
+],
+[]
+],
+"needs_prompt": true,
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "grave",
+"kind": "activate",
+"ctx": {}
+},
+"expect_can": true,
+"expect": {
+"p0.fusion.has:3179": true,
+"p0.deck.has:3179": false,
+"p0.deck.has:2999": true,
+"p0.deck.has:3177": true,
+"p0.banish.count": 1
+}
+},
+{
+"name": "3181 control: Extra Deck expectation inverted (must fail)",
+  "note": "The declared list_picks is never consumed on this route (PUMP GAP: 1 of 1 declared list_picks were never used). It is KEPT on purpose: a control that loses a declaration is a different claim, and a harmless surplus declaration on a control is better than a control quietly rewritten. Do not delete it.",
+"grave": [
+[
+3181
+],
+[]
+],
+"banish": [
+[
+3179,
+2999,
+3177
+],
+[]
+],
+"needs_prompt": true,
+"list_picks": [
+0,
+0,
+0
+],
+"act": {
+"p": 0,
+"card": 3181,
+"loc": "grave",
+"kind": "activate",
+"ctx": {}
+},
+"expect_can": true,
+"expect": {
+"p0.deck.has:3179": true
+},
+"role": "control"
+}
+]
+}

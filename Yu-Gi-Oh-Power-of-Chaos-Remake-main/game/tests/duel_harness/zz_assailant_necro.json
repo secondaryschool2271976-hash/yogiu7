@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "SCRATCH 2822 with Necrovalley at LOC 10: p_attack, does the picker open",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2822,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "prompt_pick": "Beast of Gilfer",
+   "expect_prompt_options": [
+    "Beast of Gilfer",
+    "Ansatsu"
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p1.atkpos.0": false
+   }
+  }
+ ]
+}

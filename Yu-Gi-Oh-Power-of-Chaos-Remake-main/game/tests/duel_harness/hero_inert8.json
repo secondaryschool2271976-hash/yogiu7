@@ -1,0 +1,792 @@
+{
+ "scenarios": [
+  {
+   "name": "3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the GY",
+   "note": "The reveal moves nothing (a look, not a zone change); the material is the board change the cell asserts.",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.field.0": 3214
+   }
+  },
+  {
+   "name": "MUTANT for: 3214 Prisma CONTROL - card 2555's PACK INDEX 1170 written into p0's grave slot 0 (pile_addr loc 14 = 0xa12238 = 10560056, count byte 10557768)",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:2555": false
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557768,
+      1,
+      "set",
+      1
+     ],
+     [
+      10560056,
+      4,
+      "set",
+      1170
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "allow_static_expect": true,
+   "static_expect_mutant": "3214 Prisma CONTROL: no Fusion Monster in the Extra Deck -> the effect is not offered",
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10557768, 1, \"set\", 1], [10560052, 4, \"set\", 2555]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ENCODING (measured): writing the printed id 2555 did nothing, because a grave entry holds the card's PACK INDEX and raw_id() maps index -> id. extra_cards.json gives internal_id 2555 -> index 1170 (the 'index' field of its row), so the write is 1170, not 2555. THIRD ADDRESS, AND THE ONE THAT IS READ RATHER THAN DERIVED: pile_addr (duel_prims.gd:130 f5419b0) maps loc 14 (LOC_GRAVE) to 0xa12238 + p*PS + i*4, so p0 grave slot 0 is 0xa12238 = 10560056. The two earlier writes used 10560052 (0xa12234), which is four bytes BEFORE the array - that is why both landed and changed nothing."
+  },
+  {
+   "name": "3214 Prisma CONTROL: no Fusion Monster in the Extra Deck -> the effect is not offered",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:2555": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for: 3214 Prisma CONTROL - card 2555's PACK INDEX 1170 written into p0's grave slot 0 (pile_addr loc 14 = 0xa12238 = 10560056, count byte 10557768)",
+   "note": "CONTROL SWEEP 2026-12-11: asserts only a value the act does not change, declared static and witnessed by the mutant twin above it."
+  },
+  {
+   "name": "3227 Honest Neos: discard it, target Avian 2555 on my field, it gains 2500 ATK",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.grave.has:3227": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "MUTANT for: 3227 Honest Neos CONTROL - card 3227's PACK INDEX 1827 written into p0's grave slot 0 (pile_addr loc 14 = 0xa12238 = 10560056, count byte 10557768)",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:3227": false
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557768,
+      1,
+      "set",
+      1
+     ],
+     [
+      10560056,
+      4,
+      "set",
+      1827
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "allow_static_expect": true,
+   "static_expect_mutant": "3227 Honest Neos CONTROL: no HERO monster on the field -> the effect is not offered",
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10557768, 1, \"set\", 1], [10560052, 4, \"set\", 3227]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ENCODING (measured): a grave entry holds the card's PACK INDEX, not its printed id. extra_cards.json gives internal_id 3227 -> index 1827. THIRD ADDRESS, read from pile_addr (duel_prims.gd:130): loc 14 -> 0xa12238 + p*PS + i*4, p0 slot 0 = 10560056. The earlier writes at 10560052 were four bytes short of the array."
+  },
+  {
+   "name": "3227 Honest Neos CONTROL: no HERO monster on the field -> the effect is not offered",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:3227": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for: 3227 Honest Neos CONTROL - card 3227's PACK INDEX 1827 written into p0's grave slot 0 (pile_addr loc 14 = 0xa12238 = 10560056, count byte 10557768)",
+   "note": "CONTROL SWEEP 2026-12-11: asserts only a value the act does not change, declared static and witnessed by the mutant twin above it."
+  },
+  {
+   "name": "3212 Spirit of Neos: Main Phase, shuffle it into the Deck and Special Summon Avian 2555 from the Deck",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3212,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.deck.has:3212": true,
+    "p0.deck.has:2555": false,
+    "p0.grave.has:2555": false,
+    "p0.banish.has:2555": false
+   },
+   "note": "The shuffle returns 3212 to the Deck and the summoned monster leaves the Deck for the field. The cell deliberately does not pin a monster zone: the summon lands in zone 1 in yugi and kaiba and in zone 0 in joey (same effect, engine-dependent placement), so a zone assertion would read as a card failure in one mode. Avian is out of the deck, out of the graveyard and out of the banished pile, so the field is where it is."
+  },
+  {
+   "name": "MUTANT for: 3212 Spirit of Neos CONTROL - p0's monster zone 0 cleared in memory (DuelMem.zone(0,0)=10557788, low 12 bits)",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2620
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3212,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3212
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "allow_static_expect": true,
+   "static_expect_mutant": "3212 Spirit of Neos CONTROL: no Elemental HERO Normal Monster in the Deck -> the effect is not offered",
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and act as the control, plus ONE memory write: p0's monster zone 0 entry has its low 12 bits cleared, so the monster is no longer in the zone. The claim is the CONTROL's own claim (p0.field.0 == 3212) and it must fail because of the mutation - that is what registers this cell in _cell_mutant_red (duel_harness.gd:3021 requires a 'mutant' object) and what makes the control's static expectation a measurement instead of an assertion about its own setup. Address: DuelMem.zone(0,0) = PLAYER 0xa11944 + P_ZONES 0x18 = 10557788; the p1 equivalent 10561200 is the address bifrost_cells.json uses."
+  },
+  {
+   "name": "3212 Spirit of Neos CONTROL: no Elemental HERO Normal Monster in the Deck -> the effect is not offered",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2620
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3212,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3212
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for: 3212 Spirit of Neos CONTROL - p0's monster zone 0 cleared in memory (DuelMem.zone(0,0)=10557788, low 12 bits)",
+   "note": "CONTROL SWEEP 2026-12-11: this cell asserts only a value the act does not change, so it is declared static (allow_static_expect) and witnessed by the mutant twin above it, which clears the monster's zone in memory and must go RED for this cell's green to count."
+  },
+  {
+   "name": "3149 Bladedge: piercing battle damage through a Defense Position monster (ATK 2600 vs DEF 1000)",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 6400
+   }
+  },
+  {
+   "name": "3149 Bladedge CONTROL: Neos 2561 with the same ATK gap but no piercing -> no battle damage",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "3296 Neos Wiseman at the end of the Damage Step: battles Mystical Elf 1 (ATK 800 / DEF 2000) -> 800 to the opponent, 2000 LP gained - SPLIT-STAT DEFENDER so an ATK read and a DEF read cannot look alike",
+   "note": "Hook-level: the battle_end act calls on_battle_end with the attacker at p0 z0 and the defender at p1 z0. It proves the clause fires on that hook; it does not drive a full attack through the engine (the driven full battle is bf_3296_neoswiseman.json). THE DEFENDER WAS CHANGED FROM AVIAN 2555 (1000/1000) BECAUSE 1000/1000 CANNOT TELL THE TWO OPERANDS APART: the printed clause (translations/arabic-cards.json cards['3296']) inflicts damage equal to the battled monster's ATK and gains LP equal to that monster's DEF, and with a square-stat defender a heal that read ATK instead of DEF produced the same 1000 and looked green. Mystical Elf 800/2000 pins them separately: p1 8000 -> 7200 (800 = ATK) and p0 8000 -> 10000 (2000 = DEF). A heal that read ATK would land p0 on 8800; a burn that read DEF would land p1 on 6000.",
+   "field": [
+    [
+     {
+      "card": 3296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p0.lp": 10000,
+    "p1.field.0": 1
+   }
+  },
+  {
+   "name": "MUTANT for: 3296 Neos Wiseman CONTROL - p1's LP written to 7000 in memory (DuelMem.pl(1) 0xa12698 = 10561176, P_LP 0x00)",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10561200, 2, \"set\", 7000]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ADDRESS (measured): the first write used 10561200, which is p1's MONSTER ZONE 0 (pl(1)+P_ZONES 0x18), not its LP - the log showed it changing 0xf34a, a zone word, while p1.lp still read 8000. DuelMem.pl(1) = PLAYER 0xa11944 + PLAYER_SIZE 0xd54 = 0xa12698 = 10561176, and P_LP is 0x00, so the LP word is 10561176.",
+   "mutant": {
+    "mem_ops": [
+     [
+      10561176,
+      2,
+      "set",
+      7000
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "allow_static_expect": true,
+   "static_expect_mutant": "3296 Neos Wiseman CONTROL: Neos 2561 on the same hook with the same split-stat battled monster (Mystical Elf 1) -> no burn, no LP gain"
+  },
+  {
+   "name": "3296 Neos Wiseman CONTROL: Neos 2561 on the same hook with the same split-stat battled monster (Mystical Elf 1) -> no burn, no LP gain",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "note": "CONTROL for the cell above: identical board and identical hook, only the attacker changes (Neos 2561, no such clause). A red here means the numbers above are the hook's arithmetic, not the card's. CONTROL SWEEP 2026-12-11: asserts only a value the act does not change, declared static and witnessed by the mutant twin above it.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT for: 3296 Neos Wiseman CONTROL - p1's LP written to 7000 in memory (DuelMem.pl(1) 0xa12698 = 10561176, P_LP 0x00)"
+  },
+  {
+   "name": "2570 Wildheart: a Trap effect that destroys it leaves it on the field",
+   "note": "prot sets effect_source='trap' and calls the custom destroy primitive - the path every custom Trap effect resolves through.",
+   "field": [
+    [
+     {
+      "card": 2570,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "trap"
+   },
+   "expect": {
+    "p0.field.0": 2570
+   }
+  },
+  {
+   "name": "2570 Wildheart CONTROL: the same Trap destroy removes a monster with no Trap immunity",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "trap"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3212 attack Spirit of Neos: an opponent's monster declares an attack -> Special Summon from hand in Defense Position, battle-indestructible",
+   "note": "Spirit of Neos's FIRST printed effect: \"When an opponent's monster declares an attack: You can Special Summon this card from your hand in Defense Position, and if you do, it cannot be destroyed by battle.\" The attack_declare op runs the engine's own dispatch (CustomCardEffects.on_attack_declare), which calls Monsters1 and then Monsters2, where this branch lives. Asserts the card arrives, that it arrives in DEFENCE (p0.atkpos false), that indest_battle is set on its zone, and that the once-per-turn slot is marked. The act's player is ENGINE space and the op does not map it, so on joey the same board needs p=0: see hero_3212_attack_joey.json.",
+   "hand": [
+    [
+     3212
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "p": 1,
+    "dz": -1,
+    "ap": 1,
+    "az": 0,
+    "dp": 0
+   },
+   "expect": {
+    "p0.field.0": 3212,
+    "p0.atkpos.0": false,
+    "p0.zflag.0.indest_battle": true,
+    "p0.canhopt.3212.2": false
+   }
+  },
+  {
+   "name": "3212 attack CONTROL: Spirit of Neos is not in the hand -> nothing is summoned",
+   "note": "Same attack, no 3212 in hand. No prompt fires, so the cell declares no answers (a declared answer nobody uses is a PUMP GAP guard).",
+   "field": [
+    [],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "p": 1,
+    "dz": -1,
+    "ap": 1,
+    "az": 0,
+    "dp": 0
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3175 Necroshade: a Level 7 Elemental HERO is Normal Summoned with no Tributes while Necroshade is in the GY",
+   "note": "core_hand_action action 0 is the game's own Normal Summon handler (f53a400), not a hook: the card has to leave the hand and land on the field.",
+   "hand": [
+    [
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3175
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3149,
+    "action": 0,
+    "phase": 2,
+    "post_frames": 60,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 3149,
+    "p0.hand.has:3149": false
+   }
+  },
+  {
+   "name": "3175 Necroshade CONTROL: the same Normal Summon with no Necroshade in the GY is refused",
+   "allow_open_prompt": true,
+   "note": "the same forced Normal Summon with no Necroshade in the GY: the card stays in hand and the core leaves its prompt open (no Tributes available), so the free summon in the cell above comes from the GY Necroshade and not from forcing f53a400",
+   "hand": [
+    [
+     3149
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3149,
+    "action": 0,
+    "phase": 2,
+    "post_frames": 60,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3149": true
+   }
+  },
+  {
+   "name": "3214 Prisma: after the reveal and the send, the card counts as named Elemental HERO Avian for name lookups",
+   "note": "The name change leaves the board unchanged, so no board read can see it: this cell asks the game's own name lookup (name_matches) whether the card on the field now counts as 'Elemental HERO Avian', the monster the effect sent to the GY. It reads false on a build without the effect even though Prisma is on the field. Named gap: the reveal of the Fusion Monster from the Extra Deck moves nothing, so this cell cannot see it either - the green covers the send and the name, never the reveal.",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_avian": true,
+    "p0.field.0": 3214,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3214 Prisma CONTROL: no Fusion Monster in the Extra Deck -> the name stays Prisma's own",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.isnamed.0.elemental_hero_avian": false,
+    "p0.field.0": 3214
+   }
+  },
+  {
+   "name": "3227 e2 Honest Neos: on the field, discard 1 HERO (Avian 2555) and gain its ATK",
+   "note": "Second effect, distinct from the hand effect that gives another monster 2500: here Honest Neos stays on the field and its own ATK grows by the discarded monster's printed ATK (2500 + 1000).",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.field.0": 3227,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3227 e2 CONTROL: no other HERO in hand -> the effect is not offered and the ATK stays 2500",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.atk.0": 2500
+   }
+  }
+ ]
+}

@@ -1,0 +1,247 @@
+{
+ "scenarios": [
+  {
+   "name": "LV4 counters from the OPPONENT's draws (5 draws, on_draw path) -> next standby LV8 is Special Summoned",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2637
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1,
+      "tp": 0
+     },
+     {
+      "op": "draw",
+      "p": 1,
+      "n": 5
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ],
+    "card": 2636,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 2637
+   },
+   "answers": [
+    1
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "LV4 counters arrive WITHOUT on_draw (5 added like a received counter packet) -> next standby",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2637
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1,
+      "tp": 0
+     },
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 0,
+      "n": 5
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ],
+    "card": 2636,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 2637
+   },
+   "answers": [
+    1
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "LV4 evolve declined (answer No): LV4 stays, LV8 not summoned",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2637
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1,
+      "tp": 0
+     },
+     {
+      "op": "draw",
+      "p": 1,
+      "n": 5
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ],
+    "card": 2636,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 2636
+   },
+   "answers": [
+    0
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "CONTROL LV4 on_draw path expects LV4 still on field (must fail)",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2637
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1,
+      "tp": 0
+     },
+     {
+      "op": "draw",
+      "p": 1,
+      "n": 5
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ],
+    "card": 2636,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 2636
+   },
+   "expect_fail": true,
+   "answers": [
+    1
+   ],
+   "needs_prompt": true
+  }
+ ],
+ "_note": "TURN STEPS CARRY tp (2026-12-06): the corpus convention is the one phoenix_2630_timing.json already uses - counter 1 = p0's turn, 2 = p1's, 3 = p0's - so every turn step here states whose turn it is instead of advancing the counter alone (a step without tp leaves the engine's turn-player byte 0xa133f2 at its old value and the engine's own tick, duel.gd:361/365, then reports the OLD player). Counters 1 and 3 are both p0's turns; the opponent's turn is not staged, because what this cell measures is the counters arriving from p1's DRAW (the on_draw hook argument, custom_card_effects.gd:1120 -> custom_effects_monsters_1.gd:2474), not the turn they arrive in. "
+}

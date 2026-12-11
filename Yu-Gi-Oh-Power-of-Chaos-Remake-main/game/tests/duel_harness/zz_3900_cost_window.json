@@ -1,0 +1,49 @@
+{
+ "scenarios": [
+  {
+   "name": "3900 cost window must NOT offer the activating spell: the player is offered the other hand cards only, and the named other card is the one that pays",
+   "note": "A card cannot pay its own discard cost (UDE FAQ, D. D. Designator). The claim is stated twice and by card: the window never names Monster Reincarnation, and Mask Change (3697), named by label, is the card that reaches the GY. No exact-hand key: the hand is topped up from the deck, which is fine here because the claim is about which cards the window OFFERS, not about how many are in it.",
+   "hand": [
+    [
+     3900,
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3900,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:3697": true,
+    "p0.grave.has:3900": true
+   },
+   "needs_prompt": true,
+   "prompt_pick": "Mask Change",
+   "forbid_prompt_options": [
+    "Monster Reincarnation"
+   ]
+  }
+ ]
+}

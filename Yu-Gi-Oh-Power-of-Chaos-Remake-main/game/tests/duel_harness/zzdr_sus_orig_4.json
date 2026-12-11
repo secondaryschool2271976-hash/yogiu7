@@ -1,0 +1,212 @@
+{
+ "scenarios": [
+  {
+   "name": "SUS44/p20_native_five.json/265 Princess of Tsurugi flip: 2 S/T on controller side -> 1000 damage to opponent",
+   "field": [
+    [],
+    [
+     {
+      "card": 265,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 7000
+   },
+   "note": "| copied verbatim from p20_native_five.json for the suspect-expect audit"
+  },
+  {
+   "name": "SUS44/redeyes.json/Inferno Fire Blast: B. Dragon on field",
+   "hand": [
+    [
+     "Inferno Fire Blast"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Inferno Fire Blast",
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 5600
+   },
+   "answers": [
+    1
+   ],
+   "note": "| copied verbatim from redeyes.json for the suspect-expect audit"
+  },
+  {
+   "name": "SUS44/redeyes.json/Inferno Fire Blast (summon_post variant, works on --game=joey)",
+   "hand": [
+    [
+     "Inferno Fire Blast"
+    ],
+    []
+   ],
+   "summon_post": [
+    [
+     81
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Inferno Fire Blast",
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 5600
+   },
+   "answers": [
+    1
+   ],
+   "note": "| copied verbatim from redeyes.json for the suspect-expect audit"
+  },
+  {
+   "name": "SUS44/ss_c16_d.json/3015 Ojama Trio -> 3 Tokens on the opponent field",
+   "field": [
+    [
+     {
+      "card": 3015,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3015,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.field.0": 1924,
+    "p1.field.1": 1924,
+    "p1.field.2": 1924
+   },
+   "note": "| copied verbatim from ss_c16_d.json for the suspect-expect audit"
+  },
+  {
+   "name": "SUS44/swap_hero3_ss2_3273_3271.json/Solid Soldier 3273: Normal Summon -> Special Summon 1 L4-or-lower HERO from the hand (TWO candidates, player picks the second) [SWAP: card and both candidates on p1, act p1, expects still on p0 - must fail]",
+   "note": "Hand pile opens a declare dialog: answers [1] = Yes, declare_picks [1] = option index 1 = the second candidate. The fixture asks for the second, so 2556 is summoned and 2555 must stay in hand. | copied verbatim from swap_hero3_ss2_3273_3271.json for the suspect-expect audit",
+   "field": [
+    [],
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     2555,
+     2556
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3273,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1
+    ],
+    "declare_picks": [
+     1
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.field.1": 2556,
+    "p0.hand.has:2556": false,
+    "p0.hand.has:2555": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "SUS44/swap_hero3_ss2_3273_3271.json/Liquid Soldier 3271: Normal Summon -> Special Summon 1 L4-or-lower HERO from the GY (TWO candidates, player picks the second) [SWAP: card and both candidates on p1, act p1, expects still on p0 - must fail]",
+   "note": "GY holds 2555 then 2556; the fixture asks for pile row 1, so 2556 is summoned and 2555 must still be in the GY. | copied verbatim from swap_hero3_ss2_3273_3271.json for the suspect-expect audit",
+   "field": [
+    [],
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2555,
+     2556
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3271,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.field.1": 2556,
+    "p0.grave.has:2556": false,
+    "p0.grave.has:2555": true
+   },
+   "expect_guards": 0
+  }
+ ]
+}

@@ -1,0 +1,335 @@
+{
+ "scenarios": [
+  {
+   "name": "BH-A MUTANT: both of p1's monster zones emptied in memory (DuelMem.zone(1,0)=10561200 and zone(1,1)=10561348, low 12 bits), so the per-monster bonus cannot be paid and Brunhilde must read her printed 1800 instead of 2800",
+   "note": "The mutation control BH-A is only allowed to exist because of. Same board, same act, one shape of write: the two opponent monster zones cleared to empty, so the board the bonus is computed from no longer has any monster in it and the 2800 in BH-A cannot stand. It must go RED for BH-A to count as a measurement; if it reads GREEN the write did not empty the zones and BH-A is unmeasured again. Addresses are DuelMem.zone(1,0) and zone(1,1) from duel_mem.gd:147 (PLAYER 0xa11944, PLAYER_SIZE 0xd54, P_ZONES 0x18, ZONE_SIZE 0x94).",
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3904,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      2,
+      "clear",
+      4095
+     ],
+     [
+      10561348,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 30
+   },
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "allow_static_expect": true,
+   "expect_fail": true
+  },
+  {
+   "name": "BH-A (green): Valkyrie Brunhilde gains 500 ATK for each monster the opponent controls. p1 has two face-up monsters -> 1800 + 1000 = 2800.",
+   "note": "Clause 2 of the printed card: 500 ATK for each monster the opponent controls. p1 has two face-up monsters (3903 at z0, 3904 at z1), so 1800 + 2x500 = 2800. The bonus is recomputed in modify_continuous from replicated board state. Witnessed by BH-A MUTANT, which empties p1's two zones and goes RED reading the printed 1800. Declared allow_static_expect because the claim is the standing ATK value itself.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3904,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 30
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "BH-A MUTANT: both of p1's monster zones emptied in memory (DuelMem.zone(1,0)=10561200 and zone(1,1)=10561348, low 12 bits), so the per-monster bonus cannot be paid and Brunhilde must read her printed 1800 instead of 2800"
+  },
+  {
+   "name": "BH-A-CONTROL (green): same card, opponent controls nothing -> plain 1800.",
+   "note": "Control for the per-monster bonus: the card alone with p1's field empty reads its printed 1800, so a flat 2800 cannot pass for a per-monster bonus. Witnessed by the same BH-A MUTANT. Declared allow_static_expect because the claim is the standing ATK value itself.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 30
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "BH-A MUTANT: both of p1's monster zones emptied in memory (DuelMem.zone(1,0)=10561200 and zone(1,1)=10561348, low 12 bits), so the per-monster bonus cannot be paid and Brunhilde must read her printed 1800 instead of 2800"
+  },
+  {
+   "name": "BH-B (green): the opponent's Spell (Dark Hole 335, engine native) resolves and Valkyrie Brunhilde is unaffected -> it is still on p0 zone 0, while the plain monster beside it is destroyed.",
+   "note": "Clause 1 of the printed card: unaffected by the opponent's Spell effects. Dark Hole is an ENGINE spell, so this cell also measures whether the immunity flag is read on the engine's own resolution path and not only on our custom wrapper's. p0 zone 1 holds 3903 (Valkyrie Sechste) as the non-immune neighbour: if it also survived, the destruction never happened and the green would be worthless.",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3903,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "loc": "hand",
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3906,
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "BH-B-CONTROL (green): same board without the immune card - Dark Hole destroys the monster, so the survival above is Brunhilde's clause and not an empty resolution.",
+   "note": "Control for clause 1: the same Spell on a board where nothing is immune must destroy. A green here is what makes BH-B's survival mean something.",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 335,
+    "loc": "hand",
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "BH-C (green): p1's 2500-ATK monster attacks Brunhilde (2300 ATK while p1 controls one monster) and the player answers YES -> the 1000 DEF is paid (2000 -> 1000) and Brunhilde survives the battle.",
+   "note": "Clause 3, single defender so the AI's target is not a guess. Claim: YES pays the 1000 DEF (2000 -> 1000) and survives; BH-C-CONTROL answers NO on the same board and the card is destroyed. The prompt hook is pinned with prompt_pick: \"\" (empty label), which installs the recorder without asking for a picker: the run prints 'PROMPT opt Activate the effect of Valkyrie Brunhilde? mode=' and the cell does not trip PUMP GAP. MODE, stated because it is the price of the hook: prompt_pick sets the duel to the network solo mode before installing it, so this number comes from the net path. Compared against the same cell without the hook (plain dlg_ans): identical both arms - 1000 and alive, 2000 and destroyed - so for this clause the mode changes nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 3906,
+    "p0.def.0": 1000
+   },
+   "prompt_pick": ""
+  },
+  {
+   "name": "BH-C-CONTROL (green): the same attack with the player answering NO -> no DEF is paid (still 2000) and Brunhilde is destroyed by the battle.",
+   "note": "Control for clause 3: it separates 'the battle could not destroy anything' from 'the effect made it indestructible'. The DEF is asserted as 0 because the zone is empty: a destroyed card reads 0, so a 2000 here would mean the battle never happened. LIMITATION, recorded as it is: the behaviour is measured (YES pays and lives, NO does not pay and dies), the prompt TEXT is not. The harness reports scripted_windows=0 on these cells, so it does not record a yes/no window at all and no current route reads that label. Do not read this cell as 'the label was checked'.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.def.0": 0
+   }
+  }
+ ]
+}

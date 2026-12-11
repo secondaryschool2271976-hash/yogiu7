@@ -1,0 +1,108 @@
+#!/bin/bash
+# Canonical gate set for the shipping line. Usage: gateset2.sh [root] [out]
+# Changes over gateset.sh, asked for 2026-12-08 19:47:
+#   * a step whose upstream did not complete prints VOID, not an rc, and the final GATES line is VOID
+#     (the IMPORT process gets killed at rc=137 when two Godot runs overlap; everything downstream
+#     then looks red for a reason that has nothing to do with the tree)
+#   * PREFLIGHT means fixture rejects only: it reports rejected=N parsed from the walk, and the
+#     default-scenario verdict that the harness runs afterwards is its own REDEYES line
+#   * POOL prints the offending rows when it fails, not just rc
+#   * one aggregate GATES line names every step that is not green
+#   * CARDGATE declares the rows this branch adds: GATE_ADDED=<ids this branch adds> ./gateset.sh ... (required; the gate refuses to guess)  (the flag is
+#     the list of added internal_ids, not a threshold, so a branch that adds two rows must say so)
+# NEVER run two of these at once on this box: see the VOID rule above.
+G=/tmp/Godot_v4.7.2-stable_linux.x86_64
+ROOT=${1:-/tmp/wfix}
+OUT=${2:-/tmp/gates_run}
+GAME=$ROOT/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
+BASE=/tmp/wbase/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
+mkdir -p "$OUT"
+cd "$ROOT" || exit 1
+RED=()
+echo "TIP $(git log --oneline -1)" | tee "$OUT/timings.txt"
+python3 "$GAME/tools/version_scheme.py" --selftest > "$OUT/version.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(VERSION)
+echo "VERSION rc=$rc name=$(python3 "$GAME/tools/version_scheme.py" --version 2>/dev/null) tag=$(python3 "$GAME/tools/version_scheme.py" --tag 2>/dev/null)" | tee -a "$OUT/timings.txt"
+"$G" --headless --editor --quit --path "$GAME" > "$OUT/import.log" 2>&1
+rc=$?
+echo "IMPORT rc=$rc" | tee -a "$OUT/timings.txt"
+if [ $rc -ne 0 ]; then
+  echo "IMPORT NOT COMPLETE: every step below would read as red for a reason unrelated to the tree." | tee -a "$OUT/timings.txt"
+  echo "GATES VOID (IMPORT rc=$rc) - the import did not complete, so nothing after it measured this tree; re-run with no other Godot running" | tee -a "$OUT/timings.txt"
+  exit 3
+fi
+python3 "$GAME/tools/android_launcher_gate.py" --godot "$G" --project "$GAME" --keep-log "$OUT/launchergate.log" > "$OUT/launchergate.out" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(LAUNCHERGATE)
+echo "LAUNCHERGATE rc=$rc $(tail -1 "$OUT/launchergate.out")" | tee -a "$OUT/timings.txt"
+xvfb-run -a "$G" --headless --path "$GAME" --script res://tests/prop_gate.gd -- --pack=res://assets/cards/extra_cards.json > "$OUT/propgate.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(PROPGATE)
+echo "PROPGATE rc=$rc $(grep -E 'PROP GATE (FAIL|OK)|gate: rows=' "$OUT/propgate.log" | tr '\n' ' ')" | tee -a "$OUT/timings.txt"
+"$G" --headless --path "$GAME" --quit-after 900 > "$OUT/boot.log" 2>&1
+rc=$?
+boot_script_errors=$(grep -c 'SCRIPT ERROR' "$OUT/boot.log")
+boot_parse_errors=$(grep -c 'Parse Error' "$OUT/boot.log")
+[ $rc -ne 0 ] && RED+=(BOOT)
+# rc is not the signal. A project whose scripts fail to parse still boots headless and exits 0
+# (measured 2026-12-09: script_errors=36 parse_errors=4 rc=0 on a tree that would not compile),
+# and PROPGATE / check_pool_indices stay green on it because they read data, not code. The counters
+# are the gate, and a compile failure stops the run: a cell measured on code that cannot compile
+# is not evidence.
+if [ "$boot_script_errors" != "0" ] || [ "$boot_parse_errors" != "0" ]; then
+  RED+=(BOOT)
+  echo "BOOT RED rc=$rc script_errors=$boot_script_errors parse_errors=$boot_parse_errors - the project did not compile, so no step after this measures the tree" | tee -a "$OUT/timings.txt"
+  echo "GATES RED ${RED[*]} (stopped at BOOT: compile failed)" | tee -a "$OUT/timings.txt"
+  exit 1
+fi
+echo "BOOT rc=$rc script_errors=$boot_script_errors parse_errors=$boot_parse_errors" | tee -a "$OUT/timings.txt"
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(CELLS)
+echo "CELLS rc=$rc $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(RITUALCELLS)
+echo "RITUALCELLS rc=$rc $(grep -E '== CHUNK' "$OUT/ritualcells.log" | tail -1)" | tee -a "$OUT/timings.txt"
+# PREFLIGHT: fixture rejects only. The harness has no walk-only mode (duel_harness.gd:547 walks, then
+# refuses rc=2 on a reject and otherwise falls through to running the default scenarios), so the reject
+# count is parsed from the walk line and the fall-through run gets its own REDEYES line below.
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --preflight=res://tests/duel_harness > "$OUT/pf.log" 2>&1
+pf_rc=$?
+walk=$(grep -E 'PRE-FLIGHT WALK complete' "$OUT/pf.log" | tail -1)
+if [ -z "$walk" ]; then
+  RED+=(PREFLIGHT); echo "PREFLIGHT VOID (PREFLIGHT rc=$pf_rc) the walk did not reach its end; absence of the walk line means it stopped early, not that the corpus is clean" | tee -a "$OUT/timings.txt"
+else
+  rejected=$(echo "$walk" | grep -oE 'rejects=[0-9]+' | grep -oE '[0-9]+')
+  [ "${rejected:-1}" != "0" ] && RED+=(PREFLIGHT)
+  echo "PREFLIGHT rejected=${rejected:-?} $(grep -E 'PRE-FLIGHT VERDICT' "$OUT/pf.log" | tail -1 | cut -d'|' -f1-2)" | tee -a "$OUT/timings.txt"
+fi
+# REDEYES: the default scenario file the preflight step falls through into. Its own line, own meaning.
+rej=$(grep -E 'judged claims failed=[0-9]+' "$OUT/pf.log" | tail -1)
+reds=$(grep -cE "== CELL '.*' RED" "$OUT/pf.log")
+grns=$(grep -cE "== CELL '.*' GREEN" "$OUT/pf.log")
+redeyes_rc=$(grep -oE 'judged claims failed=[0-9]+' "$OUT/pf.log" | tail -1 | grep -oE '[0-9]+')
+[ "${redeyes_rc:-0}" != "0" ] && RED+=(REDEYES)
+echo "REDEYES red=$reds green=$grns ${rej:-judged claims not reported}" | tee -a "$OUT/timings.txt"
+if [ -z "${GATE_ADDED:-}" ]; then
+  RED+=(CARDGATE)
+  echo "CARDGATE NOT RUN: this gate will not guess. Pass GATE_ADDED=<comma-separated internal_ids this branch adds>." | tee -a "$OUT/timings.txt"
+  rc=1
+else
+python3 "$GAME/tests/card_list_gate.py" --godot "$G" --data /tmp/data --before "$BASE" --after "$GAME" --added "$GATE_ADDED" > "$OUT/cardgate.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(CARDGATE)
+echo "CARDGATE rc=$rc $(grep -E 'GATE (PASS|FAIL)' "$OUT/cardgate.log" | tail -1)" | tee -a "$OUT/timings.txt"
+fi
+rm -f "$BASE/tests/duel_harness/card_list_gate_census.json" "$GAME/tests/duel_harness/card_list_gate_census.json"
+python3 "$GAME/tools/audit_custom_effects_ids.py" > "$OUT/audit.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(AUDIT)
+echo "AUDIT rc=$rc $(grep -E 'routing-loss total|hook-only' "$OUT/audit.log" | tr '\n' ' ')" | tee -a "$OUT/timings.txt"
+python3 "$GAME/tests/check_pool_indices.py" > "$OUT/pool.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(POOL)
+echo "POOL rc=$rc $(grep -m1 'check_pool_indices: OK' "$OUT/pool.log")" | tee -a "$OUT/timings.txt"
+if [ $rc -ne 0 ]; then grep -E '  FAIL |  WARN ' "$OUT/pool.log" | sed 's/^/POOL /' | tee -a "$OUT/timings.txt"; fi
+python3 "$ROOT/Yu-Gi-Oh-Power-of-Chaos-Remake-main/tools/build_windows.py" --audit > "$OUT/windows.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(WINDOWS)
+echo "WINDOWS rc=$rc $(tail -1 "$OUT/windows.log")" | tee -a "$OUT/timings.txt"
+if [ ${#RED[@]} -eq 0 ]; then
+  echo "GATES GREEN all steps" | tee -a "$OUT/timings.txt"
+else
+  echo "GATES RED ${RED[*]}" | tee -a "$OUT/timings.txt"
+  exit 1
+fi

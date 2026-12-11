@@ -1,0 +1,70 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 1048 Stern Mystic: reveal then return (no post-board expect can prove it)",
+   "hand": [
+    [
+     37
+    ],
+    [
+     1048
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 1048,
+     "down": true
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "record_only": true,
+   "record_reason": "1048 The Stern Mystic reveals every face-down card and then returns them to their original positions (custom_effects_monsters_1.gd:1752-1779: change_position face-up for the reveal, then change_position face-down for the return). The final board is identical whether or not the effect ran, so no post-board expect can prove it and the driver has no mid-resolution probe. Recorded from the log, never asserted."
+  },
+  {
+   "name": "JOEY 1048 Stern Mystic: reveal-then-return record (control retired with the claim)",
+   "hand": [
+    [
+     37
+    ],
+    [
+     1048
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 1048,
+     "down": true
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "record_only": true,
+   "record_reason": "1048 The Stern Mystic reveals every face-down card and then returns them to their original positions (custom_effects_monsters_1.gd:1752-1779: change_position face-up for the reveal, then change_position face-down for the return). The final board is identical whether or not the effect ran, so no post-board expect can prove it and the driver has no mid-resolution probe. Recorded from the log, never asserted. No control either: there is no claim left to invert."
+  }
+ ]
+}

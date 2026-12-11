@@ -1,0 +1,238 @@
+{
+ "scenarios": [
+  {
+   "name": "DREI 2533: banished off the field by the ENGINE route, the trigger still stamps the grant on the Cyber Dragon",
+   "field": [
+    [
+     {
+      "card": 2533,
+      "zone": 0
+     },
+     {
+      "card": 2531,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "route": "engine",
+    "dest": "banish"
+   },
+   "confirm_answers": [
+    true
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 2531,
+    "p0.banish.has:2533": true,
+    "p0.zflag.1.indest_battle": 1,
+    "p0.zflag.1.unaffected_until_turn": 1
+   },
+   "note": "The grant itself, read directly: Drei is banished off the field, the optional clause is answered Yes through the test hook, and the only Cyber Dragon left is zone 1, so the pick resolves on it with no list window. Both stamps carry the turn number (1 at setup), which is what makes them expire without a cleanup pass. ROUTE=ENGINE on purpose: this cell is the route check for the whole row. banish_zone does the custom bookkeeping and the engine removal does none, so a trigger that only fired on the custom route would look green in the other four cells and be dead in the game.",
+   "prompt_pick": "",
+   "prompt_pick_any": true
+  },
+  {
+   "name": "DREI 2533: this turn the grant holds - a battle destroy does not kill the Cyber Dragon",
+   "field": [
+    [
+     {
+      "card": 2533,
+      "zone": 0
+     },
+     {
+      "card": 2531,
+      "zone": 1
+     },
+     {
+      "card": 37,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "then_destroy": [
+     {
+      "p": 0,
+      "z": 1,
+      "by_battle": true
+     },
+     {
+      "p": 0,
+      "z": 2,
+      "by_battle": true
+     }
+    ]
+   },
+   "confirm_answers": [
+    true
+   ],
+   "expect": {
+    "p0.field.1": 2531,
+    "p0.grave.has:2531": false,
+    "p0.field.2": 0,
+    "p0.grave.has:37": true
+   },
+   "note": "The half that can go red without the fix: destroy_zone with by_battle reads indest_battle_holds, so on a tree where the trigger does not fire the Cyber Dragon is destroyed and this cell fails on p0.field.1. Plain Gaia 37 sits in zone 2 and is destroyed by the same call, so the cell shows a real delta beside the protected card instead of asserting a board it set up.",
+   "prompt_pick": "",
+   "prompt_pick_any": true
+  },
+  {
+   "name": "DREI 2533: this turn the grant holds - a card effect does not kill the Cyber Dragon",
+   "field": [
+    [
+     {
+      "card": 2533,
+      "zone": 0
+     },
+     {
+      "card": 2531,
+      "zone": 1
+     },
+     {
+      "card": 37,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "then_destroy": [
+     {
+      "p": 0,
+      "z": 1,
+      "by_battle": false
+     },
+     {
+      "p": 0,
+      "z": 2,
+      "by_battle": false
+     }
+    ]
+   },
+   "confirm_answers": [
+    true
+   ],
+   "expect": {
+    "p0.field.1": 2531,
+    "p0.grave.has:2531": false,
+    "p0.field.2": 0,
+    "p0.grave.has:37": true
+   },
+   "note": "The second half of the card's own wording ('battle or card effects'): the effect route reads unaffected_until_turn, a different guard in the same destroy_zone, so one stamp holding proves nothing about the other. Plain Gaia 37 sits in zone 2 and is destroyed by the same call, so the cell shows a real delta beside the protected card instead of asserting a board it set up.",
+   "prompt_pick": "",
+   "prompt_pick_any": true
+  },
+  {
+   "name": "DREI 2533: the grant EXPIRES - the same battle destroy next turn kills the Cyber Dragon",
+   "field": [
+    [
+     {
+      "card": 2533,
+      "zone": 0
+     },
+     {
+      "card": 2531,
+      "zone": 1
+     },
+     {
+      "card": 37,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "turn_after": 4,
+    "then_destroy": [
+     {
+      "p": 0,
+      "z": 1,
+      "by_battle": true
+     },
+     {
+      "p": 0,
+      "z": 2,
+      "by_battle": true
+     }
+    ]
+   },
+   "confirm_answers": [
+    true
+   ],
+   "expect": {
+    "p0.field.1": 0,
+    "p0.grave.has:2531": true,
+    "p0.field.2": 0,
+    "p0.grave.has:37": true
+   },
+   "note": "The control for the scope, not for the fix: this cell is green on a tree with no grant at all, and red on a tree that stamps a flag which never expires (a bool true, or a turn far in the future). Without it the three cells above would pass for an unconditional immunity. Plain Gaia 37 sits in zone 2 and is destroyed by the same call, so the cell shows a real delta beside the protected card instead of asserting a board it set up.",
+   "prompt_pick": "",
+   "prompt_pick_any": true
+  },
+  {
+   "name": "DREI 2533: the effect-side grant EXPIRES too - a card effect kills the Cyber Dragon next turn",
+   "field": [
+    [
+     {
+      "card": 2533,
+      "zone": 0
+     },
+     {
+      "card": 2531,
+      "zone": 1
+     },
+     {
+      "card": 37,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_banish",
+    "p": 0,
+    "z": 0,
+    "turn_after": 4,
+    "then_destroy": [
+     {
+      "p": 0,
+      "z": 1,
+      "by_battle": false
+     },
+     {
+      "p": 0,
+      "z": 2,
+      "by_battle": false
+     }
+    ]
+   },
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "confirm_answers": [
+    true
+   ],
+   "expect": {
+    "p0.field.1": 0,
+    "p0.grave.has:2531": true,
+    "p0.field.2": 0,
+    "p0.grave.has:37": true
+   },
+   "note": "The two stamps are read by two DIFFERENT guards (destroy_zone's indest_battle_holds for battle, its unaffected_until_turn comparison for effects), so the battle-side expiry cell proves nothing about this one. Red on a tree that stamps a far-future unaffected_until_turn; green on a tree with no grant at all, which is why it is a scope control and not evidence of the fix."
+  }
+ ]
+}

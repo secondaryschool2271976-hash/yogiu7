@@ -1,7 +1,207 @@
-{"scenarios":[
-{"name":"bls LIGHT+DARK in GY menu","hand":[[2515,1,5,81],[]],"jgy":[{"p":0,"card":1},{"p":0,"card":5}],"act":{"p":0,"card":2515,"loc":"hand","kind":"joey_menu"}},
-{"name":"bls LIGHT+DARK in GY special act k10","hand":[[2515,1,5,81],[]],"jgy":[{"p":0,"card":1},{"p":0,"card":5}],"act":{"p":0,"ep":1,"card":2515,"loc":"hand","kind":"joey_hand_action","kind_code":10}},
-{"name":"bls LIGHT+DARK in GY special act k11","hand":[[2515,1,5,81],[]],"jgy":[{"p":0,"card":1},{"p":0,"card":5}],"act":{"p":0,"ep":1,"card":2515,"loc":"hand","kind":"joey_hand_action","kind_code":11}},
-{"name":"bls 2 monsters tribute attempt k0","hand":[[2515,81,81,81],[]],"jfield":[{"p":0,"card":81,"zone":0},{"p":0,"card":81,"zone":1}],"act":{"p":0,"ep":1,"card":2515,"loc":"hand","kind":"joey_hand_action","kind_code":0}},
-{"name":"bls 2 monsters tribute attempt k1","hand":[[2515,81,81,81],[]],"jfield":[{"p":0,"card":81,"zone":0},{"p":0,"card":81,"zone":1}],"act":{"p":0,"ep":1,"card":2515,"loc":"hand","kind":"joey_hand_action","kind_code":1}}
-]}
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "prints the Joey hand-menu mask for 2515; no query exists for a menu mask, so the shape its name states is recorded and never asserted",
+   "name": "bls LIGHT+DARK in GY menu",
+   "hand": [
+    [
+     2515,
+     1,
+     5,
+     81
+    ],
+    []
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 1
+    },
+    {
+     "p": 0,
+     "card": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2515,
+    "loc": "hand",
+    "kind": "joey_menu"
+   }
+  },
+  {
+   "name": "bls LIGHT+DARK in GY special act k10",
+   "hand": [
+    [
+     2515,
+     1,
+     5,
+     81
+    ],
+    []
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 1
+    },
+    {
+     "p": 0,
+     "card": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2515,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10
+   },
+   "expect": {
+    "p1.field.0": 2515,
+    "p1.banish.count": 2,
+    "p1.grave.count": 0,
+    "p1.hand.has:2515": false
+   },
+   "note": "expect from printed text (BLS Envoy 2515: 'Must first be Special Summoned (from your hand) by banishing 1 LIGHT and 1 DARK monster from your GY') + mutation test on joey_port_g.gd f404b40 to_banish"
+  },
+  {
+   "name": "bls LIGHT+DARK in GY special act k11",
+   "hand": [
+    [
+     2515,
+     1,
+     5,
+     81
+    ],
+    []
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 1
+    },
+    {
+     "p": 0,
+     "card": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2515,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 11
+   },
+   "expect": {
+    "p0.field.0": 2515,
+    "p0.banish.count": 2,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "bls 2 monsters tribute attempt k0",
+   "hand": [
+    [
+     2515,
+     81,
+     81,
+     81
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2515,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 0
+   },
+   "expect": {
+    "p0.hand.has:2515": true,
+    "p0.grave.count": 0,
+    "p0.field.0": 81,
+    "p0.field.1": 81
+   },
+   "note": "claims the board the attempt leaves: 2515 stays in hand, no tributes are paid, both tribute monsters are untouched (menu_before=0x0). No red control yet - removing the jplace leaves the board identical, so that control was the same cell twice; the control has to change what the handler can pay, not what the fixture places."
+  },
+  {
+   "name": "bls 2 monsters tribute attempt k1",
+   "hand": [
+    [
+     2515,
+     81,
+     81,
+     81
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2515,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 1
+   },
+   "expect": {
+    "p0.hand.has:2515": true,
+    "p0.grave.count": 0,
+    "p0.field.0": 81,
+    "p0.field.1": 81
+   },
+   "note": "claims the board the attempt leaves: 2515 stays in hand, no tributes are paid, both tribute monsters are untouched (menu_before=0x0). No red control yet - removing the jplace leaves the board identical, so that control was the same cell twice; the control has to change what the handler can pay, not what the fixture places."
+  },
+  {
+   "name": "bls LIGHT+DARK special act k11 (control: the GY holds no LIGHT and DARK, so nothing can be banished)",
+   "hand": [
+    [
+     2515,
+     81
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2515,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 11
+   },
+   "expect": {
+    "p0.field.0": 2515,
+    "p0.banish.count": 2,
+    "p0.grave.count": 0
+   }
+  }
+ ]
+}

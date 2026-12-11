@@ -1,0 +1,151 @@
+{
+ "scenarios": [
+  {
+   "name": "FU-HOOK-3267 green-after: Gaia Fusion Summoned natively through Fusion Gate (Avian 2555 + Clayman 2558); the opponent's Bladedge 3149 goes from 2600 to 1300 and Gaia, printed 2200, becomes 3500.",
+   "hand": [
+    [
+     2555,
+     2558
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3267
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2558
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3267,
+    "p1.atk.0": 1300,
+    "p0.atk.0": 3500
+   }
+  },
+  {
+   "name": "FU-HOOK-2559 ALREADY-WORKING green: Flame Wingman Fusion Summoned on the same route with the same opponent monster; it prints no Fusion Summon clause, so Bladedge stays 2600.",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 2559,
+    "p1.atk.0": 2600
+   }
+  },
+  {
+   "name": "FU-HOOK-2560 regression: Infernal Rage Fusion Summoned natively with 3217 Favorite Hero in the deck must still fire its Special Summon search, so the hook did not silence a card that works today.",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2560
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     3217
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0,
+    0
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 2560,
+    "p0.hand.has:3217": true,
+    "p0.deck.has:3217": false
+   }
+  }
+ ]
+}

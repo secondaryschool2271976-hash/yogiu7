@@ -1,0 +1,238 @@
+{
+ "scenarios": [
+  {
+   "name": "2610 chain custom Ra 2501: activate 2610 (effect 2), Monster Reborn Ra, End Phase returns Ra",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1008,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "expect": {
+       "p0.grave.has:2610": true
+      }
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "expect": {
+       "p0.field.0": 2501
+      }
+     },
+     {
+      "op": "end_phase",
+      "p": 0,
+      "expect": {
+       "p0.grave.has:2501": true,
+       "p0.field.0": 0
+      }
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "2610 chain original Ra 1912",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1912
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1008,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "expect": {
+       "p0.grave.has:2610": true
+      }
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "expect": {
+       "p0.field.0": 1912
+      }
+     },
+     {
+      "op": "end_phase",
+      "p": 0,
+      "expect": {
+       "p0.grave.has:1912": true,
+       "p0.field.0": 0
+      }
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "GATED no 2610 activation: Monster Reborn may not revive Ra - the card stays in the GY",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1008,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:1008": true
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2501": true,
+    "p0.grave.has:1008": true
+   },
+   "note": "Re-aimed 2026-12-10 by the native-route lane: was the CHARACTERIZATION of the defect, now asserts the gate."
+  },
+  {
+   "name": "CONTROL chain expects Ra NOT on field after Reborn (must fail)",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1008,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "expect": {
+       "p0.grave.has:2610": true
+      }
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "expect": {
+       "p0.field.0": 0
+      }
+     },
+     {
+      "op": "end_phase",
+      "p": 0,
+      "expect": {
+       "p0.grave.has:2501": true,
+       "p0.field.0": 0
+      }
+     }
+    ]
+   },
+   "expect": {},
+   "expect_fail": true
+  }
+ ]
+}

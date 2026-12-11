@@ -1,0 +1,71 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO-3153 CLAIM: in the End Phase Lady Heat 3153 deals 200 per face-up Elemental HERO you control - 2 HEROes, p1 loses 400",
+   "note": "Board: p0 zone 0 = 3153, zone 1 = 2555. The end_phase step runs the custom End Phase hooks for p0 (CustomEffectsMonsters2.on_end_phase), which is where the burn lives. Control in this file: the same board with a NON-HERO partner (2554) burns 200, so the 400 counts HEROes.",
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7600,
+    "p0.field.0": 3153
+   }
+  },
+  {
+   "name": "HERO-3153 CONTROL: with one Elemental HERO and one non-HERO the same End Phase deals 200, not 400",
+   "note": "One card changed: 2555 -> 2554 (not in ELEMENTAL_HERO_IDS). Same act, same phase.",
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7800
+   }
+  }
+ ]
+}

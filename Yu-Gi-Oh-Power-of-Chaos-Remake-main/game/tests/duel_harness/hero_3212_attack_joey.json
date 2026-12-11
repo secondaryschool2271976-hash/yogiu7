@@ -1,0 +1,41 @@
+{
+ "note": "3212 attack trigger, JOEY ONLY. Identical board to hero_inert8.json's '3212 attack Spirit of Neos' cell except act.p, because the attack_declare op passes the act's player straight to CustomCardEffects.on_attack_declare without the _rp mapping every reader applies: on joey the scenario's p0 is the engine's p1, so the attacker must be named p=0 to reach the same monster. This cell is RED on yugi and kaiba by construction - it exists to prove the branch works on joey, not as a portable cell. Measured 2026-12-08 on 11d32c5e, harness 1c30f081991293ebe9104e19d05400a2.",
+ "scenarios": [
+  {
+   "name": "3212 attack Spirit of Neos (joey player space): an opponent's monster declares an attack -> Special Summon in Defense Position",
+   "hand": [
+    [
+     3212
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "p": 0,
+    "dz": -1,
+    "ap": 0,
+    "az": 0,
+    "dp": 1
+   },
+   "expect": {
+    "p0.field.0": 3212,
+    "p0.atkpos.0": false,
+    "p0.zflag.0.indest_battle": true,
+    "p0.canhopt.3212.2": false
+   }
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 {"scenarios":[
-{"name":"core bls L+D gy menu","hand":[[2515,1,5,81],[]],"grave":[[1,5],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_menu"}},
-{"name":"core bls 2 mons menu","hand":[[2515,81,81],[]],"field":[[{"card":81,"zone":0},{"card":81,"zone":1}],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_menu"}},
-{"name":"core bls 2 mons normal act","hand":[[2515,81,81],[]],"field":[[{"card":81,"zone":0},{"card":81,"zone":1}],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action","action":0}},
-{"name":"core bls L+D special act10","hand":[[2515,1,5,81],[]],"grave":[[1,5],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action","action":10}}
+{"record_only": true, "record_reason": "prints the Core hand-menu mask for 2515; the instrument has no query for a menu mask, so the 'Normal yes / Set no' shape its name states is recorded and never asserted", "name":"core bls L+D gy menu","hand":[[2515,1,5,81],[]],"grave":[[1,5],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_menu"}},
+{"record_only": true, "record_reason": "prints the Core hand-menu mask for 2515; the instrument has no query for a menu mask, so the 'Normal yes / Set no' shape its name states is recorded and never asserted", "name":"core bls 2 mons menu","hand":[[2515,81,81],[]],"field":[[{"card":81,"zone":0},{"card":81,"zone":1}],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_menu"}},
+{"record_only": true, "record_reason": "drives the Core card-action handler for 2515 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name":"core bls 2 mons normal act","hand":[[2515,81,81],[]],"field":[[{"card":81,"zone":0},{"card":81,"zone":1}],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action","action":0}},
+{"record_only": true, "record_reason": "drives the Core card-action handler for 2515 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name":"core bls L+D special act10","hand":[[2515,1,5,81],[]],"grave":[[1,5],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action","action":10}}
 ]}

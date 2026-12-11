@@ -1,0 +1,41 @@
+{"scenarios":[
+ {"name":"PROBE 2556 Bubbleman only card in hand -> SS + draw 2",
+  "hand":[[2556],[]],"clear_hand":0,
+  "deck_top":[[2555,2557],[]],
+  "act":{"p":0,"card":2556,"loc":"hand","kind":"special_summon"},
+  "expect_can":true,"answers":[1],
+  "expect":{"p0.field.any:2556":true,"p0.hand.has:2555":true,"p0.hand.has:2557":true}
+ },
+ {"name":"PROBE 2563 Neos Kluger burn at damage calc",
+  "field":[[{"card":2563,"zone":0,"c":0}],[{"card":2557,"zone":0,"c":0}]],
+  "act":{"p":0,"kind":"damage_calc","ap":0,"az":0,"dp":1,"dz":0},
+  "expect":{"p1.lp":6800}
+ },
+ {"name":"PROBE 2565 SFW +300 per HERO in GY",
+  "field":[[{"card":2565,"zone":0,"c":0},{"card":2555,"zone":1,"c":0}],[]],
+  "act":{"kind":"st_native","p":0,"steps":[{"op":"send_gy","p":0,"z":1}]},
+  "expect":{"p0.grave.has:2555":true,"p0.atk.0":2800}
+ },
+ {"name":"PROBE 2564 Neos Knight bonus with 2555 as Warrior material",
+  "hand":[[1003,2561,2555],[]],
+  "fusion":[[2564],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[{"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]}]},
+  "answers":[1],
+  "expect":{"p0.field.any:2564":true,"p0.atk.0":3000}
+ },
+ {"name":"PROBE 3147 Mariner direct attack with a face-down S/T",
+  "field":[[{"card":3147,"zone":0,"c":0},{"card":2521,"zone":5,"c":11}],[]],
+  "act":{"kind":"direct_check","p":0,"z":0},
+  "allow_static_expect":true,
+  "expect":{"p0.direct.0":true}
+ },
+ {"name":"PROBE 2562 Neos Alius as Neos for Aqua Neos contact fusion",
+  "field":[[{"card":2562,"zone":0,"c":0},{"card":3241,"zone":1,"c":0}],[]],
+  "fusion":[[3222],[]],
+  "act":{"kind":"special_summon","p":0,"card":3222,"loc":"fusion","z":0},
+  "expect_can":true,
+  "expect":{"p0.field.any:3222":true,"p0.field.any:2562":false}
+ }
+]}

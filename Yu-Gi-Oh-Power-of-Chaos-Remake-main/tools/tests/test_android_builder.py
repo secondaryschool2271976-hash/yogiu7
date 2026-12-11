@@ -2,12 +2,22 @@
 import json
 import hashlib
 import os
+import sys
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from pocx.android_builder import configuration, create_apk, preflight
+
+
+# android_toolchain.digest() calls hashlib.file_digest, which exists from Python 3.11. Below that
+# floor these cannot run at all, so they skip with the reason instead of failing and reading as a red
+# build. Both workflows pin 3.13, where they run.
+NEEDS_FILE_DIGEST = unittest.skipIf(
+    sys.version_info < (3, 11),
+    "needs hashlib.file_digest (Python 3.11+); this tree builds on 3.13",
+)
 
 
 class AndroidBuilderTests(unittest.TestCase):
@@ -120,15 +130,18 @@ class AndroidBuilderTests(unittest.TestCase):
             self.assertEqual(old_pack.read_bytes(), b"preserve earlier private pack")
             self.assertFalse(list(root.rglob("resources-*")))
 
+    @NEEDS_FILE_DIGEST
     def test_content_pack_only_and_personal_key_untouched(self):
         self._content_build()
 
     def test_content_pack_failure_publishes_nothing(self):
         self._content_build("build")
 
+    @NEEDS_FILE_DIGEST
     def test_content_pack_bad_hash_publishes_nothing(self):
         self._content_build("hash")
 
+    @NEEDS_FILE_DIGEST
     def test_content_pack_publication_failure_rolls_back(self):
         self._content_build("publish")
 

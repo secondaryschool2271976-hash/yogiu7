@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "AFTER-IN-ACT 3034 Mirage Knight 2800 vs 1850: 4650 read inside the damage window and 2800 read after battle end, both in one act",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3034,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "damagecalc",
+      "dz": 0,
+      "expect": {
+       "p0.atk.0": 4650
+      }
+     },
+     {
+      "op": "battleend",
+      "dz": 0,
+      "expect": {
+       "p0.atk.0": 2800
+      }
+     }
+    ]
+   },
+   "note": "Both values are executed reads inside one act, not a static board: the damage-calc step reads 4650 while the boost is up, and the battle-end step reads 2800 after end_battle_atk restores the printed base. The falsifier settles that it discriminates: on a tree with the end_battle_atk call at custom_card_effects.gd:1126 removed, the same cell reads 4650 at battle end and goes RED (\"expected p0.atk.0 == 2800.0, got 4650\"), so the green depends on the restore existing."
+  }
+ ]
+}

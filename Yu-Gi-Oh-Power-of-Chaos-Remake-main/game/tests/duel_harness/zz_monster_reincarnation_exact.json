@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "3900 with an EXACT one-card hand (the spell alone): the discard cost cannot be paid, so the card must not be offered",
+   "note": "A card cannot pay its own discard cost: UDE FAQ, D. D. Designator (same 'discard 1 card' cost) - you cannot activate it if it is the only card in your hand. can_activate counted the activating card because it is in the hand when the gate runs, so the gate said yes and the spell then discarded itself.",
+   "hand_exact": true,
+   "hand": [
+    [
+     3900
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3900,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "allow_open_prompt": true,
+   "expect_can": false
+  },
+  {
+   "name": "CONTROL 3900 with an exact two-card hand: offered, and the GY monster comes back",
+   "hand_exact": true,
+   "hand": [
+    [
+     3900,
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3900,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:2555": true
+   }
+  }
+ ]
+}
