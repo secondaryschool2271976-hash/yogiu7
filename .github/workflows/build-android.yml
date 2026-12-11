@@ -253,3 +253,24 @@ jobs:
               Get-Content -Path $_.FullName -Tail 120 -ErrorAction SilentlyContinue
             }
           }
+
+      # CI only: leaves the same APK the publish step already produced as a downloadable run artifact,
+      # so a branch build can be inspected without touching the latest-build release. Adds nothing to
+      # the APK and changes no step above it.
+      - name: Name the Android artifact
+        id: apkartifact
+        shell: pwsh
+        run: |
+          $apk = ""
+          try { $apk = (& python game/tools/version_scheme.py --apk-name).Trim() } catch { $apk = "" }
+          if ([string]::IsNullOrWhiteSpace($apk)) { $apk = "unversioned" }
+          $short = $env:GITHUB_SHA.Substring(0, 8)
+          "name=$apk-$short" >> $env:GITHUB_OUTPUT
+          Write-Host "Android artifact name: $apk-$short"
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apkartifact.outputs.name }}
+          path: ${{ runner.temp }}/android/
+          retention-days: 14
+          if-no-files-found: error
