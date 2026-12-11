@@ -54,7 +54,7 @@
    }
   },
   {
-   "name": "PROBE end_phase_tick ENTERS the End Phase: the act drives the engine's own phase panel and expect_phase charges a failure if the phase is not EP",
+   "name": "PROBE end_phase_tick ENTERS the End Phase from turn 2: turn_seed because f571d30 refuses Battle Phase at turn 0, plate by phase, and expect_phase reads the phase the tick ENTERED",
    "hand": [
     [],
     []
@@ -76,7 +76,8 @@
     "turn_p": 0,
     "frames": 60,
     "enter_frames": 600,
-    "expect_phase": "EP"
+    "expect_phase": "EP",
+    "turn_seed": 2
    },
    "expect": {
     "p0.field.0": 40

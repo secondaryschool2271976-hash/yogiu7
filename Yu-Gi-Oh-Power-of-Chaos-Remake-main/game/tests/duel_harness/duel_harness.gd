@@ -3958,7 +3958,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_guard_raise("harness-scenario-s-has-unread-key")
 			failures += 1
 	for eak in sc_act_p.keys():
-		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_f850", "expect_cid"]:
+		# `expect_phase` JOINED THIS LIST (2026-12-11): it is a live act reader (end_phase_tick) and ACT_KEYS_READ blesses it,
+		# so the hardcoded copy here called a real assertion a typo, stopped it, and then reported that it would never run -
+		# the exact defect the comment above describes for expect_declare/expect_pump/expect_a/expect_b.
+		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_f850", "expect_cid", "expect_phase"]:
 			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			_guard_raise("harness-scenario-s-act-has-unread")
 			failures += 1
@@ -4640,7 +4643,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_confirm_i = 0
 	_all_blocked_cell = false   # per scenario: a previous cell's all-blocked verdict must not silence this one's guard
 	_pile_i = 0
-	_pile_decl = sc.get("pile_picks", [])
+	# `pile_picks` INSIDE act{} IS A DECLARATION TOO (2026-12-11). Every other answer key in _pump_choices_once falls back to
+	# sc["act"] (answers, list_picks, declare_picks), but this one read the scenario level only - so a cell that declared its
+	# pile pick on the act, which is where an act kind's own keys live, had an empty declaration, its window answered by
+	# default row 0, and a PUMP GAP charged for a pick it had declared. Measured on the 2660 clause-4 cell.
+	var _pdecl_src: Variant = sc.get("pile_picks", null)
+	if _pdecl_src == null and typeof(sc.get("act")) == TYPE_DICTIONARY:
+		_pdecl_src = (sc.get("act") as Dictionary).get("pile_picks", null)
+	_pile_decl = _pdecl_src if typeof(_pdecl_src) == TYPE_ARRAY else []
 	_ans_used = 0
 	_list_row_used = 0
 	_pick_id_used = 0
@@ -5363,6 +5373,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# dialog_close policy, because those are two different situations and merging them would be the
 		# disagreeing-mechanisms problem in the other direction. `enter_frames: 0` keeps the old behaviour and is the
 		# falsifiable pair's negative arm.
+		# A TURN BEFORE THE TICK (2026-12-11). f571d30 refuses the Battle Phase while the turn counter is 0, so a cell that
+		# starts at Main Phase 1 on turn 0 cannot reach phase 5 at all - the panel clicks are ignored and the act reports
+		# `reached=false`. `turn_seed` writes the counter the engine's own turn machine reads, which is the same thing a
+		# next_turn step does, and it is here rather than in the cell because this act has no step list.
+		if act.has("turn_seed"):
+			duel.m.set_u16(0xa133f0, int(act["turn_seed"]))
+			print("  EP TURN SEED turn=%d" % int(duel.m.u16(0xa133f0)))
 		var ep_from: int = int(CustomDuelOps.phase(duel))
 		var ep_enter_max: int = int(act.get("enter_frames", 600))
 		var ep_reached: bool = ep_from == CustomDuelOps.PHASE_EP
@@ -5372,7 +5389,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_pump_choices(duel, sc)
 			else:
 				var ep_cur: int = int(CustomDuelOps.phase(duel))
-				_click_phase_panel(duel, 5 if ep_cur >= 4 else 3)
+				# PLATE BY PHASE (2026-12-11): 2 (M1) -> 3 (BP) -> 4 (M2) -> 5 (EP). Clicking 3 while already in BP
+				# leaves the game in BP for every remaining frame, which is what the first run of the 2660 cell measured
+				# (`reached=false frames=600 phase_now=3`).
+				_click_phase_panel(duel, 3 if ep_cur <= 2 else (4 if ep_cur == 3 else 5))
 			ep_used += 1
 			ep_reached = int(CustomDuelOps.phase(duel)) == CustomDuelOps.PHASE_EP
 		print("  EP ENTER from=%d want=%d reached=%s frames=%d phase_now=%d" % [ep_from, CustomDuelOps.PHASE_EP, str(ep_reached), ep_used, int(CustomDuelOps.phase(duel))])
@@ -5385,6 +5405,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Read it as depth_before -> depth_after, and a leak is a failure here.
 		var ep_depth_before: int = int(CustomDuelOps.state(eng).get("phase_hook", 0))
 		print("  EP_TICK turn_p=%d depth_before=%d phase=%s lp=%s net_remote_owner=%s" % [ep_p, ep_depth_before, PHASE_FIELD_NAMES.get(int(CustomDuelOps.phase(duel)), "field %d" % int(CustomDuelOps.phase(duel))), str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps.net_remote_owner(eng, ep_p))])
+		# THE PHASE THE TICK ENTERED, CAPTURED BEFORE THE HOOK RUNS (2026-12-11). The hook is what ENDS the phase, so a
+		# reader sampling after it can only ever see the phase AFTER the one it is asked about: the 2660 cell read `got DP`
+		# on a run whose own line said `EP ENTER reached=true phase_now=5`. `expect_phase` asserts the phase this act was in
+		# when it delivered the tick, which is the only thing this act can witness; the phase afterwards is the game's next
+		# step and not a claim of the cell.
+		var ep_phase_at_tick: int = int(CustomDuelOps.phase(duel))
 		CustomCardEffects.on_phase_tick(duel, ep_p, CustomDuelOps.PHASE_EP)
 		_idle(duel, 400)
 		# A question the tick raised is answered through the same pump every other act uses, so a cell can declare its
@@ -5410,7 +5436,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				for _pn in PHASE_FIELD_NAMES.keys():
 					if str(PHASE_FIELD_NAMES[_pn]).to_upper() == str(ep_want_raw).to_upper():
 						ep_want = int(_pn)
-			var ep_now: int = int(CustomDuelOps.phase(duel))
+			var ep_now: int = ep_phase_at_tick
+			print("  EP PHASE AT TICK %s (read before the hook; phase after the tick is %s)" % [str(PHASE_FIELD_NAMES.get(ep_now, ep_now)), str(PHASE_FIELD_NAMES.get(int(CustomDuelOps.phase(duel)), int(CustomDuelOps.phase(duel))))])
 			if ep_now == ep_want:
 				print("  EP PASS phase == %s" % str(PHASE_FIELD_NAMES.get(ep_want, ep_want)))
 			else:
@@ -14989,7 +15016,9 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 	# scenario, after the act has had its chance (see the _declare_picks check after _scenario() in _run).
 	# The early return stays for the case it was written for (no answers, no picks, nothing declared to judge):
 	# with declare_picks outstanding the loop runs, so a declare dialog the pump has to open gets opened.
-	if ans.is_empty() and picks.is_empty() and _declare_picks.is_empty():
+	# `_pile_decl` JOINED THIS TEST (2026-12-11): a cell whose only declaration was `pile_picks` returned here before any
+	# window was touched, so its pile pick could never be consumed and R-DU reported it unused on a window it never met.
+	if ans.is_empty() and picks.is_empty() and _declare_picks.is_empty() and _pile_decl.is_empty():
 		return
 	var ai: int = _ans_used
 	var li: int = _pick_used
@@ -15055,11 +15084,28 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
 			_answer(ui, a)
 		else:
-			var row: int = int(picks[li]) if li < picks.size() else 0
+			# A PILE PICK DECLARED IN `pile_picks` AND CONSUMED BY A LIST WINDOW (2026-12-11). `choose_pile_then` opens a
+			# LIST window, and the pile branch above only serves a dialog-shaped custom prompt, so a cell that declared its
+			# row in `pile_picks` - the key the pile hook itself reads - had this window answered by default row 0 and its
+			# declaration reported unused (R-DU) on a window it never got to decide. The row key follows the WINDOW, not the
+			# cell's guess: a list window takes `list_picks` when the cell declared one, else the next `pile_picks` row, and
+			# each is credited and counted where it is applied so neither key can be spent twice.
+			var row_from_pile: bool = false
+			var row: int = 0
 			if li < picks.size():
+				row = int(picks[li])
+			elif _pile_i < _pile_decl.size():
+				row = int(_pile_decl[_pile_i])
+				row_from_pile = true
+			if li < picks.size() or row_from_pile:
 				_ans_consumed += 1   # a declared pick was applied to this window
-				_credit_declared("list_picks", _window_sig(ui, "list"))  # same credit on the list side
-			if li >= picks.size():
+				if row_from_pile:
+					_pile_i += 1
+					_credit_declared("pile_picks", _window_sig(ui, "list"))
+					print("  CHOICE list row %d from pile_picks #%d" % [row, _pile_i])
+				else:
+					_credit_declared("list_picks", _window_sig(ui, "list"))  # same credit on the list side
+			if li >= picks.size() and not row_from_pile:
 				_pump_gap(sc, "list window #%d opened with no declared list_picks entry; row 0 was picked by default" % (li + 1))
 			var n_rows: int = int(ui.f4073e0())  # real UI returns the row count (int); the earlier .size() only worked on the stub
 			# The list as the window draws it (entry k comes from f4073f0(k), duel_list_window.gd _draw), printed next to
