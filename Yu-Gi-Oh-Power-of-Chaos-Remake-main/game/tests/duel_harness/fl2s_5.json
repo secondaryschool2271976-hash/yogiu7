@@ -1,0 +1,138 @@
+{
+ "scenarios": [
+  {
+   "name": "2898 flip summon (ui route): Magical Plant Mandragola: 1 Spell Counter on each eligible face-up card",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2898,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 2899,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.counter.1": 1
+   }
+  },
+  {
+   "name": "2900 flip summon (ui route): Dark Cat with White Tail: return 2 opp monsters and 1 of mine",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 37,
+      "zone": 2,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "2923 flip summon (ui route): Magical Merchant: mill until a Spell/Trap, then add it to the hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2923,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.hand.has:2729": true
+   },
+   "deck_top": [
+    [],
+    [
+     2729
+    ]
+   ]
+  },
+  {
+   "name": "2933 flip summon (ui route): Old Vindictive Magician: destroy 1 opponent monster",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2933,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}
