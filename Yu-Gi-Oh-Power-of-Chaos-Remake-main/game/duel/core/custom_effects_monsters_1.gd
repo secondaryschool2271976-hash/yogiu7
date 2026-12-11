@@ -2412,21 +2412,29 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 			if CustomDuelOps.can_opt(duel, atk_p, 2660, atk_z) and CustomDuelOps.zone_id(duel, atk_p, atk_z) == 2660:
 				CustomDuelOps.mark_opt(duel, atk_p, 2660, atk_z)
 				CustomDuelOps.add_battle_atk(duel, atk_p, atk_z, CustomDuelOps.get_lp(duel, atk_p))
-		# A dialog CAN be opened in this hook: 2588 Guardian Slime, eight lines below, asks here today. What it cannot do
-		# is land in time. The answer arrives after the damage has been computed, so this card's "يمكنك" is applied at
-		# once and the player is never asked. Measured 2026-12-09 with both routes (optional_effect, and ask_optional
-		# inline): the question opens AFTER the battleend step and the gain then lands at 7000, past the window.
-		# Offering this as a real choice needs the damage window to hold for the answer - an engine change, not a card
-		# fix. This comment used to claim a dialog was impossible here, which is why the card went unexamined.
-		ue_a.call()
+		# THE DAMAGE WINDOW ASKS HERE (CustomDuelOps.damage_window_ask). Until 2026-12-11 this arm called
+		# ue_a.call() unconditionally: a dialog could be opened in this hook (2588 Guardian Slime does) but its
+		# answer arrived after the damage had been computed, so the card's "يمكنك" was applied as if the player
+		# had said yes - measured 2026-12-09 with both routes (optional_effect and ask_optional inline). The
+		# window holds the damage step for the answer (duel_port_m.gd f5736f0 state 1), the answer runs ue_a, and
+		# the step then re-runs its own calculation, so the gain is inside the window instead of past it. Where
+		# nobody can be asked the ask declines and the old unconditional behaviour is kept.
+		var ue_text_a: String = CustomDuelOps.lang_text("هل تريد أن يزيد هجوم هذه البطاقة بمقدار نقاط حياتك؟", "¿Hacer que esta carta gane ATK igual a tus LP?", "Make this card gain ATK equal to your LP?")
+		if CustomDuelOps.damage_window_ask(duel, atk_p, ue_text_a, ue_a):
+			pass
+		elif CustomDuelOps.damage_window_default(duel):
+			ue_a.call()
 	if dcid == 2660 and CustomDuelOps.can_opt(duel, def_p, 2660, def_z):
 		var ue_d := func() -> void:
 			if CustomDuelOps.can_opt(duel, def_p, 2660, def_z) and CustomDuelOps.zone_id(duel, def_p, def_z) == 2660:
 				CustomDuelOps.mark_opt(duel, def_p, 2660, def_z)
 				CustomDuelOps.add_battle_atk(duel, def_p, def_z, CustomDuelOps.get_lp(duel, def_p))
-		# Same as the attacker arm above: a dialog is possible here (2588 does it) but its answer lands after the damage,
-		# so the gain is applied at once rather than pretending to ask.
-		ue_d.call()
+		# Same as the attacker arm above, and the same measurement: the answer now lands inside the window.
+		var ue_text_d: String = CustomDuelOps.lang_text("هل تريد أن يزيد هجوم هذه البطاقة بمقدار نقاط حياتك؟", "¿Hacer que esta carta gane ATK igual a tus LP?", "Make this card gain ATK equal to your LP?")
+		if CustomDuelOps.damage_window_ask(duel, def_p, ue_text_d, ue_d):
+			pass
+		elif CustomDuelOps.damage_window_default(duel):
+			ue_d.call()
 	if acid == 2699 and def_z >= 0: # Hunter with 7 Weapons
 		var dr := int(CustomDuelOps.zflags(duel, atk_p, atk_z).get("declared_race", -1))
 		if dr == CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)):

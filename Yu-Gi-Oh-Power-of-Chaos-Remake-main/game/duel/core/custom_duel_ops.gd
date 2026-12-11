@@ -671,6 +671,86 @@ static func battle_damage(duel, p: int, amount: int) -> int:
 	return amount
 
 
+## --- THE DAMAGE WINDOW: a damage step that stops, asks, and resumes ---------------------------------
+## damage()/battle_damage() compute and commit in one pass, so a question raised AT the damage step - 2660's
+## "during damage calculation (Quick Effect): you can make this card gain ATK equal to your current LP" - could
+## only be asked after the amount was committed, and apply-then-revert is ruled out because it rewrites a state
+## the game has already moved past. The window splits the step in three, and each part has exactly one owner:
+##   ASK    the card's damage-calculation hook calls damage_window_ask() instead of applying its "you can"
+##   HOLD   the port stops the step before any amount is committed (duel_port_m.gd f5736f0 state 1,
+##          joey_port_t.gd f5b8210's caller) and re-enters it every tick while damage_window_hold() is true
+##   RESUME the answer runs the card's callback; the step then re-runs its OWN calculation with the answer
+##          already applied, so the amount committed is the one the answer produces - not the amount computed
+##          before the answer, which is what makes this a suspension rather than a revert
+## Keys live on state["damage_window"]: asked (this battle has asked), open (unanswered, step is holding),
+## closed (answer in, or nobody could be asked), ticks (frames spent holding).
+const DAMAGE_WINDOW_MAX_TICKS := 600
+
+
+static func damage_window(duel) -> Dictionary:
+	return state(duel).get_or_add("damage_window", {})
+
+
+## One window per battle: called by the port at the attack declaration, before the damage-calculation pass.
+static func damage_window_begin(duel) -> void:
+	var w: Dictionary = damage_window(duel)
+	w.clear()
+	w["asked"] = false
+	w["open"] = false
+	w["closed"] = false
+	w["ticks"] = 0
+
+
+## Ask inside the damage-calculation pass. True when the question was opened or queued: the caller must NOT run
+## its default, the answer callback will. False when this battle already asked, the answer is already in, or
+## nobody can be asked here (CPU seat, headless, online-none) - the caller then applies its default exactly as
+## it did before this window existed, so no path outside a real local question changes.
+static func damage_window_ask(duel, p: int, text: String, on_yes: Callable, on_no := Callable()) -> bool:
+	var w: Dictionary = damage_window(duel)
+	if bool(w.get("asked", false)) or bool(w.get("closed", false)):
+		return false
+	w["asked"] = true
+	var yes := func() -> void:
+		w["open"] = false
+		w["closed"] = true
+		if on_yes.is_valid():
+			on_yes.call()
+	var no := func() -> void:
+		w["open"] = false
+		w["closed"] = true
+		if on_no.is_valid():
+			on_no.call()
+	if not ask_optional(duel, p, text, yes, no):
+		# Nobody can be asked here (CPU seat, headless, replay): the window did not ask, so the caller's
+		# default still owns this battle and `asked` goes back to false.
+		w["asked"] = false
+		return false
+	w["open"] = true
+	return true
+
+
+## True when the caller should apply its own default, i.e. this battle has not asked and will not ask. False
+## when the question is open (the answer will run the caller's callback) and false when the answer is already
+## in (it already ran it). Without this split a resume pass re-applied the default the player had just declined.
+static func damage_window_default(duel) -> bool:
+	return not bool(damage_window(duel).get("asked", false))
+
+
+## The hold the port reads, once per tick. True while the window waits for its answer. A question nobody
+## answers must not freeze the battle, so the window closes with the default after DAMAGE_WINDOW_MAX_TICKS.
+static func damage_window_hold(duel) -> bool:
+	var w: Dictionary = damage_window(duel)
+	if not bool(w.get("open", false)):
+		return false
+	w["ticks"] = int(w.get("ticks", 0)) + 1
+	if int(w["ticks"]) > DAMAGE_WINDOW_MAX_TICKS:
+		w["open"] = false
+		w["closed"] = true
+		print("  DAMAGE WINDOW timed out after %d frames: the step resumes with the default" % int(w["ticks"]))
+		return false
+	return true
+
+
 ## Guardian Slime (2588): al recibir dano de batalla o de efecto puede Invocarse a si mismo
 ## desde la mano (una vez por turno, ranura 2 para no compartir limite con sus otros efectos).
 static func _guardian_slime_after_damage(duel, p: int) -> void:

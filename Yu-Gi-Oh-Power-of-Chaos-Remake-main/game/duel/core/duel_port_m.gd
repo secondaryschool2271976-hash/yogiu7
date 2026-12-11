@@ -1507,10 +1507,23 @@ func f5736f0(p: int) -> int:
 			# position it had: moving it before the packets opened a prompt the declaration path does not answer.
 			if not CustomCardEffects.on_attack_declare(self, attacker, source, defender, -1 if (flags & 4) != 0 else target):
 				return 0
+			# One damage window per battle, opened at the declaration so the damage-calculation pass has a
+			# place to ask and a state to hold (CustomDuelOps.damage_window_*).
+			CustomDuelOps.damage_window_begin(self)
 			m.set_u8(0xa133f4, 1)
 			return 0
 		1:
 			f539ac0(attacker, 0)
+			# THE DAMAGE WINDOW HOLDS HERE. f539ac0 is the pass that runs on_damage_calc and computes the battle
+			# record's two damage amounts, and f574420 is the machine that commits them. A damage-step question
+			# opened inside that pass (2660's "you can make this card gain ATK equal to your LP") is unanswered,
+			# so the step stops BEFORE any amount is committed: the state byte stays at 1 and this branch is
+			# re-entered every tick. The tick after the answer arrives runs the same calculation with the answer
+			# already applied and commits that amount. MEASURED on damage_window_2660.json: with this hold, the
+			# No arm keeps 2660 at 0 ATK and it dies to the 1000 attacker; without it the gain was applied
+			# whether or not the player was asked, and the No arm read the Yes board.
+			if CustomDuelOps.damage_window_hold(self):
+				return 0
 			if (flags & 4) == 0 and attacker != defender and (m.u8(target_a + 6) & 2) != 0:
 				var id := effect_card_id(m.u16(target_a) & 0xfff)
 				if id == 0x4db and effect_card_id(flags >> 16) == 0x4db and (m.u8(target_a + 6) & 1) != 0 and f5431b0(attacker) > 1:
