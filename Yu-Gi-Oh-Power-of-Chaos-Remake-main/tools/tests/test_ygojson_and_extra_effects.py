@@ -171,7 +171,10 @@ def _extract_symbols(path: pathlib.Path) -> tuple[set[str], set[str]]:
 	text = path.read_text(encoding="utf-8")
 	funcs = set(re.findall(r"^(?:static\s+)?func\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", text, re.M))
 	consts = set(re.findall(r"^const\s+([A-Za-z_][A-Za-z0-9_]*)\b", text, re.M))
-	return funcs, consts
+	# Static properties are class-level symbols too; excluding them made valid references such as
+	# CustomDuelOps.summon_source_watch look unresolved even though they are declared in that class.
+	static_vars = set(re.findall(r"^static\s+var\s+([A-Za-z_][A-Za-z0-9_]*)\b", text, re.M))
+	return funcs, consts | static_vars
 
 
 class TestYgojsonAndCustomEffects(unittest.TestCase):
@@ -211,13 +214,26 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 			self.assertEqual(alias, 720, f"{cid} carries alias {alias}; 720 is the only hook a custom card may use")
 
 		pack_ids = set(ids)
-		registered: set[int] = set()
-		for path in MODULE_FILES:
-			registered |= set(_extract_ids(path))
+		registered_by_module = {path.name: set(_extract_ids(path)) for path in MODULE_FILES}
+		registered = set().union(*registered_by_module.values())
+		# These are native database cards, not custom-pack rows. They are deliberately routed
+		# through these modules for native-card behavior, so requiring them in extra_cards.json
+		# incorrectly reports valid native registrations as missing custom data.
+		native_ids_by_module = {
+			"custom_effects_monsters_1.gd": {373, 1350, 1518},
+			"custom_effects_traps.gd": {969},
+		}
+		native_ids = set().union(*native_ids_by_module.values())
 		self.assertEqual(
-			sorted(registered - pack_ids),
+			{module: module_ids & native_ids for module, module_ids in registered_by_module.items() if module_ids & native_ids},
+			native_ids_by_module,
+			"native IDs must stay registered only in their intended module",
+		)
+		self.assertTrue(native_ids.isdisjoint(pack_ids), "native IDs must not be duplicated as custom-pack rows")
+		self.assertEqual(
+			sorted(registered - pack_ids - native_ids),
 			[],
-			"registered in a custom_effects module but absent from the pack",
+			"registered custom IDs not backed by either the native card database or extra_cards.json",
 		)
 
 	def test_all_604_custom_ids_registered_and_implemented(self) -> None:
@@ -578,8 +594,18 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		self.assertIn("CustomCardEffects.on_summon_or_flip(self, p, z, cards.id_of(entry & 0xfff) & 0xffff, sum_kind)", port_n)
 
 		port_m = (CORE_DIR / "duel_port_m.gd").read_text(encoding="utf-8")
-		self.assertIn("CustomCardEffects.on_destroyed(self, p, atk_raw, true, false)", port_m)
-		self.assertIn("CustomCardEffects.on_destroyed(self, defender, def_raw, true, false)", port_m)
+		self.assertRegex(
+			port_m,
+			r"CustomCardEffects\.on_destroyed\(self, p, atk_raw, true, false, -1, -1,\s*"
+			r"CustomDuelOps\.core_battle_destruction_at\(self, 0xa114dc \+ p \* 0x94\)\)",
+			"Core attacker destruction must pass its battle-destruction context",
+		)
+		self.assertRegex(
+			port_m,
+			r"CustomCardEffects\.on_destroyed\(self, defender, def_raw, true, false, -1, -1,\s*"
+			r"CustomDuelOps\.core_battle_destruction_at\(self, 0xa11570 - p \* 0x94\)\)",
+			"Core defender destruction must pass its battle-destruction context",
+		)
 		self.assertIn("CustomDuelOps.LOC_FIELD_SPELL if z + 5 == 10 else CustomDuelOps.LOC_FIELD_ST", port_m)
 
 		# Joey menu, prompts, Damage Step & battle-destruction hooks
@@ -610,9 +636,13 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 
 		self.assertIn("_collect_attr_indices_in_gy(duel, p, 3)", m2_text)
 		self.assertIn("_collect_attr_indices_in_gy(duel, p, 1)", m2_text)
-		self.assertNotIn("CustomDuelOps.monster_race(d, idx) == 4", m2_text)
-		self.assertNotIn("CustomDuelOps.monster_race(d, idx) == 9", m2_text)
-		self.assertNotIn("CustomDuelOps.monster_race(d, idx) == 7", m2_text)
+		# 3706 Hero of the Ashened City added a real Pyro-race predicate (race 4) on 2026-12-08.
+		# Keep the check scoped to that handler instead of globally forbidding a race value that
+		# is now legitimately used by another card.
+		ashened_start = m2_text.index("static func _ashened_pred(")
+		ashened_end = m2_text.find("\nstatic func ", ashened_start + 1)
+		ashened = m2_text[ashened_start:ashened_end if ashened_end >= 0 else None]
+		self.assertIn("monster_race(d, idx) == 4", ashened)
 		self.assertIn('if kind == "normal" or kind == "tribute" or kind == "normal_summon":', m2_text)
 
 		# Trap event matching accepts normal_summon and damage_step
