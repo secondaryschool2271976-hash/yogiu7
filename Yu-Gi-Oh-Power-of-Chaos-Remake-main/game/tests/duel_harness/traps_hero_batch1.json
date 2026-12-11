@@ -508,7 +508,8 @@
      },
      {
       "op": "expect_fd",
-      "card": 3288
+      "card": 3288,
+      "z": 5
      },
      {
       "op": "attack",
