@@ -177,6 +177,22 @@ Measured 2026-12-10 by the HERO 35 lane on the release line `cd1130a9` (harness 
 
 The refusal shape costs the same kind of red run, so it belongs here too: a cell that asserts a refusal carries `expect_can: false` and NO `expect` block, which is the shape `bead_persist.json` uses. With an `expect` block the harness is right to report `claim=never_ran` (an act that never ran cannot satisfy a post-board assertion) and the cell reads RED although the refusal is exactly what happened. A refused act also consumes no declared choice, so `block_screen` or `answers` on it come back as PUMP GAP and UNUSED DECLARATION.
 
+### 2816 Maiden of the Aqua: the Umi STATE is not implemented, and that is a limit, not a bug (2026-12-09, re-read 2026-12-11)
+
+`CustomDuelOps.is_umi_active` (`custom_duel_ops.gd:7750`) is the only place 2816 appears in the tree and it has no
+call site: on `596a7511` a grep over `game/duel` and `game/core` returns the definition and nothing else. It is NOT
+a defect and it must not be wired. The only two Umi consumers, 3122 Levia-Dragon - Daedalus's `can_activate`
+(`custom_effects_monsters_2.gd:1371`) and its `resolve` (`:2295`), check `CustomDuelOps.NATIVE_UMI` or 2697
+directly, and Daedalus's condition is a COST, "send 1 face-up 'Umi' you control to the Graveyard". Maiden of the
+Aqua is not a card named Umi, so with the Maiden alone Daedalus must stay unactivatable; pointing those two sites at
+`is_umi_active` would be a rules error, not a repair.
+
+What it costs a cell: 2816's own clause ("while there is no face-up Field Spell, the field is treated as Umi") has
+no consumer that reads the Umi STATE, so no cell can measure it, and a tree-wide search for the Umi id finds no stat
+or continuous path either, i.e. the real Umi's field boost is not implemented here. What would close it: implement
+the Umi state, then point the state readers at it. That is a design change, not a wiring fix inside two call sites.
+Blocks: 2816.
+
 ## The reader vocabulary: `_query()` has 69 readers, and the five this README used to name are a subset
 
 `_query()` in `duel_harness.gd` (line 11897 to 12277 on this tree, harness md5 `9aab984aa6af7084890b59eb0cc6c96d`, 16,358 lines - the range moves with any change to the file, so re-read it rather than trusting this line) is a reader table, and every `pN.<reader>...` key in a fixture is dispatched from it. The handful of readers this README used to describe - `field`, `hand`, `grave`, `up`, `lp` - are five entries in that table, not the vocabulary. Choosing keys from the short list is how a lane concludes "no key can move here" about something the instrument can already read.
