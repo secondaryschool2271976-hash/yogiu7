@@ -2629,6 +2629,14 @@ some point tonight.
 This is the third false fingerprint of the night and they share a shape: a patch NAME with no file, a
 green with no mutant that can go red, and a size with no hash. Each looks like evidence and is not.
 
+A CONTAINER HASH IS NOT A MEMBER HASH, one level up from the same mistake. `arabic_cards.zip` was rebuilt
+twice from the same 1,974 entries and the two files came out 24,732,418 bytes both times with different
+md5s - same entries, different zip metadata. So a whole-zip hash identifies ONE BUILD of the pack and
+nothing about its contents, and it goes stale the moment anyone re-zips. What identifies a pack change is
+the member: one entry replaced, that entry's own md5, the other entries byte-identical, the entry count
+unchanged, the integrity test, and the entry extracted back out of the built artifact. Chasing a
+container hash across rebuilds is the same error as comparing two builds by their byte size.
+
 ## 11.123 Hourly log pass, 21:05, against build 97015505
 
 STRUCK AS SHIPPED, one line each, detail dropped. البيلد: 97015505.
