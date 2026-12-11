@@ -2616,3 +2616,15 @@ with it. Fixed in a05dcfc4 with one preload const.
 The check is cheap and it is the only one that catches this: boot the project headless before the push
 (`--headless --path game --quit-after 3`), and read for Parse Error. prepare() to a temp dir does not
 catch it either - it checks the publish policy, not the GDScript.
+
+### A size is not an identity, from 20:39
+
+Three builds tonight - `97012918`, `97013157`, `97013792`, `97014155` - and the APK is 115,616,195 bytes
+every time. The first two I read as a coincidence; the third made it a fact: the export is padded to a
+stable total, so comparing sizes decides nothing about whether two builds carry the same code. The digest
+is the identity, and the only digest worth quoting is the one the build job signed, GitHub's own asset
+digest, and your own hash of the downloaded file - all three, because each one alone has been wrong at
+some point tonight.
+
+This is the third false fingerprint of the night and they share a shape: a patch NAME with no file, a
+green with no mutant that can go red, and a size with no hash. Each looks like evidence and is not.
