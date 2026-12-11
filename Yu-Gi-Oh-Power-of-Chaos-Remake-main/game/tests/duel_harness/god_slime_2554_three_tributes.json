@@ -1,1 +1,89 @@
-{"scenarios": [{"name": "E3 Ra Tribute Summon with ONE face-up God Slime as the only Tribute", "hand": [[2501], []], "field": [[{"card": 2554, "zone": 0, "c": 0}], []], "act": {"p": 0, "card": 2501, "loc": "hand", "kind": "core_hand_action", "action": 0, "phase": 2, "dlg_answer": 1, "picks": [{"p": 0, "loc": 0, "z": 0, "at": 20}], "post_frames": 400}, "expect": {"p0.field.any:2501": true, "p0.grave.has:2554": true}}, {"name": "E3-CONTROL Ra with ONE plain monster (Red-Eyes 81) as Tribute: needs 3, so no summon", "hand": [[2501], []], "field": [[{"card": 81, "zone": 0, "c": 0}], []], "act": {"p": 0, "card": 2501, "loc": "hand", "kind": "core_hand_action", "action": 0, "phase": 2, "dlg_answer": 1, "picks": [{"p": 0, "loc": 0, "z": 0, "at": 20}], "post_frames": 400}, "expect": {"p0.field.any:2501": false, "p0.hand.has:2501": true}}]}
+{
+ "scenarios": [
+  {
+   "name": "E3 Ra Tribute Summon with ONE face-up God Slime as the only Tribute",
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2554,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     }
+    ],
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.grave.has:2554": true
+   }
+  },
+  {
+   "name": "E3-CONTROL Ra with ONE plain monster (Red-Eyes 81) as Tribute: needs 3, so no summon",
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     }
+    ],
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.field.any:2501": false,
+    "p0.hand.has:2501": true
+   },
+   "absence": true,
+   "red_witness": "E3 Ra Tribute Summon with ONE face-up God Slime as the only Tribute",
+   "note": "Control for printed (2): Ra needs 3 Tributes and there is one plain monster on the field, so nothing is summoned and nothing moves - the absence shape, with the God Slime arm named as the red witness (there the same click summons Ra)."
+  }
+ ]
+}
