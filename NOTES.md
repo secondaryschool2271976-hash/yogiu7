@@ -2153,3 +2153,21 @@ CELL2 = زون تانية، CELL3 = تنشيط من pile (`z=11`)، CELL4 = لا
 
 `_df_fuse` في `custom_effects_spells.gd` اتشالت بعد ما 3700 بقى بينادي البدائية المشتركة في `custom_fusion_extra.gd`. **الإثبات إنها ميتة:** البحث عن الاسم كمعرّف في الشجرة كلها لقى تعريفها بس، والبحث عن الاسم كنص بين علامات تنصيص لقى صفر — يعني مفيش Callable ولا نداء ديناميكي ماسكها. اتشالت في كوميت لوحدها (`b25f1ebc`) والـimport بعدها نضيف.
 **السبب:** نسخة خاصة ميتة جنب البدائية المشتركة هي الطريقة اللي بيها اللين اللي بعدها يعمل مسار تاني بالغلط.
+
+## 11.112 ليلة 2026-12-11 02:30: سلسلة الـonline prompt — 11 كوميت **محلية وغير مدفوعة** (`24bf1326..439484b8`)
+
+**الحالة:** مطبّقة على التيب المحلي بس. `release/1.4.1` على origin لسه `43118d23`. مفيش دفع، ومفيش تاج، ومفيش شحنة.
+
+**إزاي دخلت:** md5 الباتش `e546007b05eb1587aa63ed959c26a1fb` (41,626 بايت). `git apply --check -p1` رجّع **rc=0** من غير fuzz ولا `--3way` ولا حل تعارض يدوي، و`git apply --reverse --check -p1` رجّع **rc=1** (يعني ولا كوميت منها كان مطبّق قبل كده). اتطبّقت بـ`git am` فحدود الـ11 كوميت اتحفظت زي ما هي، وآخر كوميت `439484b8`.
+
+**الملفات اللي هتظهر في أي diff (11 ملف، +422/-5):**
+- معدّلة (3): `game/autoload/online_service.gd`، `game/scenes/launcher/launcher.gd`، `game/scenes/launcher/online_hub.gd`
+- **جديدة (8)**: أربع أزواج `.gd` + `.tscn` تحت `game/tests/launcher/`: `online_launch_prompt_test`، `online_challenge_optout_test`، `online_availability_marker_test`، `online_availability_control_test`
+
+**مقيس على `439484b8`** (تيستات اللين نفسها، headless، واحدة واحدة): launch_prompt **7 PASS / 0 FAIL**، challenge_optout **3/0**، availability_marker **2/0**، availability_control **12/0** — يعني 24 فحص كلهم خضرا، وrc=0 للكل. الـimport الهيدلس rc=0 من غير ولا `SCRIPT ERROR`. الهارنس ما اتلمسش: لسه `ac5e70ce0b7a38c0216acb548195c0bc` @18,377.
+
+**كنترول التبعية:** نفس أربع ملفات التيست اتشغلت على كود ما قبل السلسلة (`24bf1326`) بموت فوري على `online_service.gd`: خاصية مش موجودة `play_online_this_session` (وفي تست الكنترول `force_launch_prompt`). يعني التيستات بتلمس السطح الجديد، مش القديم.
+
+**طفرة متعمدة (الإثبات إن التأكيدات بتحمر):** في `_on_online_launch_choice` اتغير سطر واحد لـ`Online.play_online_this_session = not will_play_online`، فطلع **5 PASS و2 FAIL** (rc=1) على سؤالين الإجابة بالظبط: "pressing لا leaves session answer false -> true" و"pressing نعم leaves session answer true -> false". اترجع بـ`git checkout` والشجرة نضيفة. يعني التأكيد مش بيعّدي لوحده.
+
+**الإجمالي فوق `43118d23` بقى 43 كوميت، 15 منهم كود لعبة** (8 قبل السلسلة + 7 فيها)، والباقي هارنس وفيكستشرات وتيستات وNOTES. القرار إن ده يتدفع ولا لأ قرار صاحبه.
