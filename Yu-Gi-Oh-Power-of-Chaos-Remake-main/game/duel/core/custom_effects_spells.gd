@@ -921,8 +921,13 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) >= 0
 		2834: # Timidity
 			return true
-		2853: # Reasoning (c58577036: needs a Normal Summonable monster in the Deck, else it would mill the whole Deck)
-			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx)) >= 0
+		2853: # Reasoning (c58577036): the opponent declares the Level (1-12)
+			# Printed text has no condition on the activation: the opponent declares a Level, then you excavate until a
+			# Normal Summonable monster appears. The old arm demanded one in the Deck "else it would mill the whole Deck",
+			# which is what the card does when there is none - the mill is the print, not a reason to refuse the activation.
+			# What the activation does need is a card to excavate, so an empty Deck stays refused; the free-zone condition
+			# is gone because the resolver already sends the excavated monster to the GY when there is no zone for it.
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0
 		2862: # Royal Tribute
 			return CustomDuelOps.is_necrovalley_active(duel)
 		2863: # Terraforming

@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "2853 Reasoning: a full monster field is not a reason to refuse the activation",
+   "note": "Written to the printed gate. The old arm demanded a free monster zone AND a Normal Summonable monster in the Deck. Five monsters face up leave no free zone, so the old gate refused; the print conditions nothing on a free zone, and the resolver sends the excavated monster to the GY when there is none. Deck > 0 stays. The claim is the activation gate (expect_can) and the card reaching the Graveyard, which only happens if it activates and resolves.",
+   "hand": [
+    [
+     2853
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3614,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3258,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3622,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3666,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     81,
+     77
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2853,
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2853": true
+   }
+  }
+ ]
+}
