@@ -2755,3 +2755,19 @@ THE RULE THIS EARNS: before landing a patch that introduces a mechanism, search 
 implements. A patch is a diff against a tree the sender had, and that tree is not always this one - the
 same reason the union chain, dd-A/B/C and the god-stats patch all arrived describing work already done
 or half done here. The question is not "does this apply" but "does this rule already have a home".
+
+### Open question: does main stay dispatch-only once main can build a correct artifact
+
+main's `.github/workflows/build-android.yml` at db800ef5 is `on: workflow_dispatch:` and nothing else, and
+that was set DELIBERATELY on 2026-12-11: main holds no client history, no version_scheme.py, no
+build_counter.txt and an ancient client, so a push-triggered build there republishes an old APK under a
+higher version_code. Both main build workflows were made dispatch-only for that reason.
+
+The build branch's copy of the same workflow still says `branches: [main, master, tmp-1.4.9-test]`, which
+is why the two branches behave differently on a push: a push runs the workflow file from the branch that
+was pushed, so a push to main starts nothing while a push to the build branch builds.
+
+THIS IS AN OPEN QUESTION AND NOT A FACT: when main becomes the trunk, and once main can produce a correct
+artifact, does the push trigger come back? Nobody has decided that. It must not be inherited by accident
+in either direction - neither "main never builds" nor "main always builds" - and the person who makes main
+the trunk is the one who decides it.
