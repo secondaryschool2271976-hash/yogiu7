@@ -2794,7 +2794,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							"النصل القاطع: هل يصبح مستوى الوحش المستهدف بمستوى هذه البطاقة؟",
 							"Knuckle Sword: ¿el monstruo objetivo toma el Nivel de esta carta?",
 							"Knuckle Sword: does the target monster take this card's Level?"),
-						 CustomDuelOps.lang_text(
+						CustomDuelOps.lang_text(
 							"النصل القاطع: هل تصبح هذه البطاقة بمستوى الوحش المستهدف؟",
 							"Knuckle Sword: ¿esta carta toma el Nivel del monstruo objetivo?",
 							"Knuckle Sword: does this card take the target monster's Level?")],
