@@ -92,6 +92,54 @@
    "absence": true,
    "red_witness": "3618 C2 RED-BEFORE in this same file: the same destruction with 3618 in the GY is the arm that must summon it.",
    "note": "Control: the clause reads the GY, so a copy in the hand must do nothing."
+  },
+  {
+   "name": "3618 C2b with a 'Dark Fusion' mentioner in the GY the summon is followed by destroying 1 card on the field",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3618,
+     3653
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3618": true,
+    "p1.field.0": 0
+   },
+   "note": "Second half of the same clause: 'then if you have a monster that mentions \"Dark Fusion\" in your GY, you can destroy 1 card on the field'. 3653 is one of the tree's Dark Fusion mentioners (DARK_FUSION_LISTERS_M1). The pick is any card on the field, so the opponent's monster is the one destroyed here. Both answers ride on a pump step: the summon's Yes and the destroy's pick. Answer 1 on the first window is Yes to the summon; answer 0 on the second window confirms the pick (1 on a cancelable window declines it, which is what the first attempt measured: nothing was destroyed). The target window is a list dialog, so it is answered with list_picks [0] (the first candidate, which is the opponent's higher-ATK monster), and the Yes/No window with answers [1]. Two pumps, one window each: the first answers the summon's Yes/No, the second answers the target list. A single pump with both declarations was consumed by the first window. Declarations at CELL level, one per queue: answers [1] for the summon's Yes/No and list_picks [0] for the target window, which is a declare/list window and not a Yes/No. The pump reads each queue for its own kind of window. list_picks [1] takes the second row: row 0 is the card 3618 just summoned for itself, and the clause's point here is that the OPTIONAL destroy resolves on the opponent's monster.",
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    1
+   ]
   }
  ]
 }
