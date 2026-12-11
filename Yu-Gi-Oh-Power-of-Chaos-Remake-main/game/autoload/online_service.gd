@@ -45,7 +45,12 @@ var friend_count := 0
 var friend_ids := {}
 var google_auth_enabled := false
 var presence_connected := false
-## Session-only answer to the launch prompt. No persistence: each launch asks again.
+## The player's answer to the launch prompt. It is a setting, not a launch flag: it is read from
+## LauncherSettings ("online" -> online_available) at boot and written back through
+## set_online_available(), so it survives a restart and can be changed from the settings tab.
+## LauncherSettings must stay registered BEFORE Online in project.godot: Online reads the value in
+## its own _ready, and the disk value only exists once LauncherSettings has loaded its config in
+## its own _ready. Reorder those autoloads and the setting silently stops loading.
 var play_online_this_session := false
 ## Test-only opt-in for asserting the launch prompt in a headless run.
 var force_launch_prompt := false
