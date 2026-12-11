@@ -927,7 +927,11 @@ static func _god_slime_zone(duel, p: int) -> int:
 	p &= 1
 	for z in 5:
 		var idx = zone_idx(duel, p, z)
-		if idx != 0 and raw_id(duel, idx) == 2554 and is_face_up(duel, p, z):
+		# The clause is the card's, so it is the COPIED card's when the zone holds a copy binding: a 3243/3502
+		# copying 2554 IS the clause's subject. Measured before this line (E2554-1, H3502-1): the neighbour was
+		# attacked while a live copy of 2554 stood on the field.
+		if idx != 0 and is_face_up(duel, p, z) \
+				and CustomLegendary.copied_effect_cid(duel, p, zone_id(duel, p, z), LOC_FIELD_MONSTER, z) == 2554:
 			return z
 	return -1
 
