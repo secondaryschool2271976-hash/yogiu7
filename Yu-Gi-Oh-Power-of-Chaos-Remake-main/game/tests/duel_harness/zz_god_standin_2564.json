@@ -1,0 +1,176 @@
+{
+ "scenarios": [
+  {
+   "name": "GOD-STANDIN 2564 MUTANT: the same board expected to FUSE, so it fails while the exclusion holds",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2561,
+     2500
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2564
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2564
+   },
+   "note": "Witness for the static claim: the same board with the fusion expected. It must FAIL, which is what makes the empty field in the claim a reading rather than a constant.",
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "GOD-STANDIN 2564 CLAIM: 2500 Obelisk (stored as a Warrior) is REFUSED as the Warrior material for 2564 Neos Knight, so no Neos Knight is summoned",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2561,
+     2500
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2564
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "note": "Second arm of the same exclusion, on a different recipe that asks for the same Warrior spec: 2564 is [2561 Neos, 9002 Warrior], so Obelisk was a legal second material before this change. MEASURED: with Obelisk as the second material the field is left EMPTY (the materials are not even placed), where the control fuses 2564 - the two cells differ only in the second material. The claim is that NOTHING happens, so it is deliberately static and declared allow_static_expect, witnessed by the mutant cell above.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "GOD-STANDIN 2564 MUTANT: the same board expected to FUSE, so it fails while the exclusion holds"
+  },
+  {
+   "name": "GOD-STANDIN 2564 CONTROL: Neos plus a genuine Warrior (2557) still fuses into Neos Knight",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2561,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2564
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2564
+   },
+   "note": "Its own control on its own recipe."
+  }
+ ]
+}

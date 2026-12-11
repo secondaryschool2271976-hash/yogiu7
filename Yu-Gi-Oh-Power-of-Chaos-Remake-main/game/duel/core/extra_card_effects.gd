@@ -182,6 +182,19 @@ const SPEC_DARK := 9057
 ## == 0, the same read CustomDuelOps.is_normal_monster makes, which cannot be called here because it takes a field
 ## index and this predicate sees a raw id and its prop).
 const SPEC_HERO_NORMAL := 9056
+
+## GOD-CARD STAND-INS (2026-12-11). Ten pool rows carry a stand-in race because this engine has no spec token for the
+## base table's Divine type at 24: 2500 Obelisk and 2505 Holactie are stored as Warrior (bits 15), 2501/2502 Ra and
+## Slifer and their forms 2503/2504/2664 as Dragon (bits 1), and 2523 Brain Controller, 2578 Fiend Reflection of the
+## Millennium and 2601 Maiden of the Millennium Moon as bits 18. The consequence is a rules bug a player can hit: a
+## God card is accepted as a Dragon for 2580 Five-Headed Dragon and as a Warrior for 3251 Clay Guardian and 2564 Neos
+## Knight. All ten are pack 7 and available in all three campaigns.
+## THE EXCLUSION LIVES HERE, ON THE SPEC PATH ONLY, and that is the point: the duel's own ctype() is left untouched,
+## so nothing else about the card changes - it still summons, still attacks, and still draws its own explicit
+## card_shape and its divine frame (autoload/card_db.gd:436 and :443, neither of which reads the race). Moving the
+## rows to type_id 24 was the alternative and it would repaint the three rows that carry divine:false.
+## See game/tests/duel_harness/GOD_RACE_STANDINS.md for the three readers and the evidence.
+const GOD_STANDIN_IDS := [2500, 2501, 2502, 2503, 2504, 2505, 2664, 2523, 2578, 2601]
 ## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"),
 ## all sixteen rows and nothing else: 3209 Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious,
 ## 3626 Captain Tenacious, 3627 Departed, 3628 Disk Commander, 3633 Fear Monger, 3641 Celestial, 3643 Dunker,
@@ -219,6 +232,9 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in OJAMA_MONSTER_IDS else 0
 	if spec >= SPEC_DRAGON and spec <= SPEC_WATER_LV10:
 		var t: int = (prop >> 20) & 0x1f
+		# A stand-in race is not a recipe race: see GOD_STANDIN_IDS above.
+		if raw_id in GOD_STANDIN_IDS:
+			return 0
 		if not (t > 0 and t < 0x15 or t == 0x18):
 			return 0
 		match spec:
@@ -266,7 +282,7 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_HERO_NORMAL:
 		return 1 if raw_id in HERO_IDS and ((prop >> 18) & 3) == 0 else 0
 	if spec == SPEC_WARRIOR:
-		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
+		return 1 if ((prop >> 20) & 0x1f) == 15 and not (raw_id in GOD_STANDIN_IDS) else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
 		# "HERO" is every subtype, so this asks the one predicate. SPEC_HERO_NORMAL above stays narrow on purpose:
 		# a normal HERO is a different question and it has no cell yet.

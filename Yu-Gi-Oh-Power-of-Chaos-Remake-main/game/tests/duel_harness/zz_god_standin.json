@@ -1,0 +1,116 @@
+{
+ "scenarios": [
+  {
+   "name": "GOD-STANDIN CLAIM: 2500 Obelisk (stored as a Warrior) is REFUSED as the Warrior material for 3251 Clay Guardian, so no Clay Guardian is summoned",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2555,
+     2500
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3251
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555
+   },
+   "note": "The rules bug: Obelisk's row carries race bits 15 (Warrior) because the engine has no Divine spec token, so before this change it was a legal Warrior material. The spec exclusion GOD_STANDIN_IDS refuses it on the recipe path only. Delta: the field stays empty. MEASURED: with Obelisk offered as the Warrior the fusion does not happen and the Hero material is the card left on the field (2555); with a genuine Warrior the same board produces 3251. The two cells differ only in the second material."
+  },
+  {
+   "name": "GOD-STANDIN CONTROL: the same board with a genuine Warrior (2557 Burstinatrix) still fuses into 3251, so the exclusion did not break the legal material",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3251
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3251
+   },
+   "note": "Without this arm a spec that refuses everything looks identical to one that refuses the right thing."
+  }
+ ]
+}

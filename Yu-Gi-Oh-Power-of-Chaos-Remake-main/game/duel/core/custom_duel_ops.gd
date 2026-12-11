@@ -3585,10 +3585,15 @@ static func clear_battle_destroyed(duel, p: int, cid: int) -> void:
 	l.erase(cid)
 
 
-## Return of the Dragon Lords (3137, c06853254): a Dragon you control that would be destroyed by battle or effect: banish this card
-## from the GY instead. It is optional in the text, but a destruction cannot wait for an async prompt, so it is applied.
-## Returns true when the card was banished (the caller must then keep the monster). Shared by destroy_zone and the native
-## destroy / battle-destroy paths of both engines.
+## Return of the Dragon Lords (3137, c06853254): "If a Dragon monster you control would be destroyed by battle or card
+## effect, you can banish this card from your Graveyard instead." The text says "you can", so it is a CHOICE and it is
+## ASKED, not applied. THIS COMMENT USED TO SAY the opposite - that "a destruction cannot wait for an async prompt, so it
+## is applied" - and that claim was disproved by the Crystal Beast placement twenty lines below, which asks its own
+## question after the destruction and takes the card back out of the Graveyard. The same pattern is used here: the
+## destruction has already happened when the question is put, the Dragon is taken back out of the Graveyard, and 3137 is
+## banished. A wrong comment is worse than a missing feature, because nothing announces it.
+## The pick below is still the card's RULE, and `destruction_replacement_picks` no longer lists it: the synchronous
+## entry point cannot ask, so 3137 runs from the destroyed hook (custom_duel_ops.gd, destroy_zone) instead.
 ## Destruction replacement, shared shape: the monster that would be destroyed stays on the field and a card is
 ## banished from its controller's Graveyard instead. The card-specific rules live in `pick`, which receives
 ## (duel, p, z) and returns the Graveyard pile index to banish, or -1 when this card does not replace the
@@ -3636,10 +3641,14 @@ static func neos_fusion_pick(duel, p: int, z: int) -> int:
 
 ## The table replace_destruction asks. ORDER IS THE RULE: the entries are asked top to bottom and the first answer
 ## wins, so a destruction that two cards could both replace resolves by this order and never by which destroy site
-## ran first. 3137 sits first because it is the rule the entry point was built for and it carries the cell that
+## ran first. (3137 USED TO SIT FIRST here and no longer does: its clause asks, so it runs from the destroyed hook.
+## The sentence that follows about "the rule the entry point was built for" belongs to 3295 now, which is the only
+## card left in this table.) The cell that
 ## proves the entry point still works; 3295 follows. A new card adds one predicate here and touches no destroy path.
 static func destruction_replacement_picks() -> Array:
-	return [dragon_lords_pick, neos_fusion_pick]
+	# 3137 is NOT here any more: its text says "you can", and this entry point answers synchronously without asking.
+	# It runs from the destroyed hook instead, where the question can be put (see dragon_lords_pick's comment).
+	return [neos_fusion_pick]
 
 
 ## One entry point for "this monster is not destroyed: a card is banished from the Graveyard instead". Every destroy
@@ -3821,6 +3830,25 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# already happened by the time this runs, so the card is taken back out of the Graveyard and placed in the S/T zone,
 	# which leaves the final board right without touching the destroy primitive. optional_text applies it without asking
 	# only where nobody can be asked (CPU, net slave, headless), exactly as it does for every other optional effect.
+	# Return of the Dragon Lords (3137): a Dragon destroyed by battle or card effect can be kept by banishing 3137 from
+	# the Graveyard instead. It is ASKED, exactly like the Crystal Beast placement below and for the same reason: the
+	# destruction has already happened by the time this runs, so the Dragon is taken back out of the Graveyard and 3137
+	# is banished from it. (The old code applied it without asking and its comment claimed a destruction could not wait
+	# for a prompt; that claim was false, and this is the same shape that disproved it.)
+	if z < 5 and dragon_lords_pick(duel, p, z) >= 0:
+		var dl_cid: int = cid
+		var dl_run := func() -> void:
+			# The eligibility was decided BEFORE the destruction (the gate above reads the zone, which is empty by the
+			# time this runs), so nothing here re-asks the race: it looks up the two cards by id. Banishing shifts the
+			# Graveyard, so the Dragon's index is re-found after 3137 leaves.
+			var dl_gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, 3137)
+			if dl_gi < 0 or find_pile_index_by_id(duel, p, LOC_GRAVE, dl_cid) < 0:
+				return
+			banish_from_pile(duel, p, LOC_GRAVE, dl_gi)
+			var dl_ci2: int = find_pile_index_by_id(duel, p, LOC_GRAVE, dl_cid)
+			if dl_ci2 >= 0:
+				special_summon_from_pile(duel, p, LOC_GRAVE, dl_ci2, p, true, false)
+		optional_text(duel, p, lang_text("استبعاد \"عودة أسياد التنين\" من المقبرة بدل تدمير التنين؟", "¿Desterrar \"Retorno de los Señores Dragón\" del Cementerio en vez de destruir al Dragón?", "Banish \"Return of the Dragon Lords\" from your GY instead of destroying the Dragon?"), dl_run)
 	if z < 5 and cid in CRYSTAL_BEAST_IDS and free_st_zone(duel, p) >= 0:
 		var cb_run := func() -> void:
 			var ci: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
