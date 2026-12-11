@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "3069 Arsenal Summoner FLIP: the player picks Guardian 3060 from a Deck holding two Guardians and 2588 stays in the Deck",
+   "note": "FIRST CELL FOR THIS CARD. Printed text from cards['3069'] ('Arsenal Summoner'): FLIP - add 1 card that mentions 'Guardian' from your Deck to your hand (the code uses CustomDuelOps.GUARDIAN_IDS, custom_duel_ops.gd:219, and excludes ARSENAL_SUMMONER_EXCLUDED). monsters_2.gd:3325 hangs it on the flip hook and runs choose_pile_then on the DECK, so the window is a PILE window and the card is named by id. Two Guardians on the Deck top (2588 and 3060) so the window cannot auto-resolve. Driven by a real flip summon. Asserted: 3060 in hand, 2588 still in the Deck.",
+   "field": [
+    [
+     {
+      "card": 3069,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2588,
+     3060
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0,
+    "frames": 200
+   },
+   "pick_ids": [
+    3060
+   ],
+   "pick_ids_route": "pile",
+   "expect": {
+    "p0.hand.has:3060": true,
+    "p0.deck.has:2588": true,
+    "p0.deck.has:3060": false
+   }
+  }
+ ]
+}
