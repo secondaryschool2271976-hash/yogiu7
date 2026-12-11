@@ -16,6 +16,10 @@ TOOL_TOP = {"tools/pyproject.toml", "tools/prepare_public.py", "tools/build_wind
             "tools/prepare_android_public.py", "tools/ship_check.py", "tools/public_android/README.md", "tools/public_android/README.es.md",
             ".github/workflows/build-windows.yml", ".github/workflows/build-android.yml", "game/export_presets.cfg",
             # CI builds the APK from the Android snapshot of this same tree (build_android.py).
+            # The tool that derives the shipped Japanese face from Droid Sans Fallback. It is the provenance of
+            # a derived asset THIRD_PARTY_NOTICES.md already documents, and it was moved into this tree from the
+            # outer repository, where it was never subject to this policy.
+            "tools/subset_ja_font.py",
             "tools/build_android.py", "tools/android/build_apk.py", "tools/android/pack_data.gd",
             "game/tests/android_bundle_test.gd", "game/tests/android_engine_bundle_test.gd",
             "game/tests/online_turn_timer_test.gd", "game/tests/hot_seat_test.gd",
