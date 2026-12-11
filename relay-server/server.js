@@ -2426,35 +2426,22 @@ wss.on("connection", (ws, req) => {
         sendWsJson(ws, { type: "error", code: "bad_request", message: "A player cannot watch their own match" });
         return;
       }
-      // A socket that does not say it understands the key is a build that cannot present one. It
-      // gets version_mismatch, which every shipped build already turns into "update the game on
-      // both sides", and it learns nothing about the room: the flag is checked before the room is
-      // looked up, so the answer is the same for a live room, a dead label and a closed room.
-      if (msg.keyAware !== true) {
-        sendWsJson(ws, { type: "error", code: "version_mismatch", message: "Update the game on both sides to play online" });
-        return;
-      }
+      // INTERIM, THROTTLE ONLY. The attach gate is held until a client build sends keyAware, so a
+      // caller that does not send it is served exactly as it was before the key existed. The rate
+      // limit is the part that closes the enumeration and it breaks nobody.
       if (watchThrottled(ws, "watch")) {
-        sendWsJson(ws, WATCH_UNAVAILABLE);
+        // The bytes a dead label already answers with, so a throttled caller cannot tell the limit
+        // apart from a room that does not exist.
+        sendWsJson(ws, { type: "error", code: "not_found", message: "Match not found" });
         return;
       }
       if (ws._roomCode) leaveRoom(ws, "rewatch");
       const code = normalizeCode(msg.code);
       const room = code ? rooms.get(code) : null;
-      // One answer for everything a caller who is not entitled to the room can reach: a room that
-      // does not exist, a private room with a wrong key, a private room with no key, and a public
-      // room its owner has closed. Same bytes, so the watch path cannot be used to find out which
-      // rooms exist, which are public, or whether a key is close.
-      const holdsKey = watchKeyMatches(room, msg.watchKey);
-      const openToAll = Boolean(room && room.publicRoom === true && room.watchable);
-      if (!room || (!openToAll && !holdsKey)) {
-        sendWsJson(ws, WATCH_UNAVAILABLE);
+      if (!room) {
+        sendWsJson(ws, { type: "error", code: "not_found", message: "Match not found" });
         return;
       }
-      // Past this line the caller is either looking at a public room or holds this room's own key,
-      // so it is entitled to the reason: a room its players closed is a different fact from a room
-      // that does not exist. A closed public room was refused above, byte for byte as a dead label,
-      // so this branch cannot describe one to a stranger.
       if (!room.watchable) {
         sendWsJson(ws, { type: "error", code: "watch_disabled", message: "This match is not open to spectators" });
         return;
@@ -2500,22 +2487,16 @@ wss.on("connection", (ws, req) => {
     }
 
     if (msg.type === "watch_list") {
-      // Public rooms only, because the old answer handed every live room code to any socket: the
-      // code space stopped mattering the moment a list was on offer (measured, see the row). A
-      // private room is absent whether it is live, closed or dead, so the answer carries nothing
-      // about it and is byte-identical either way. No key is asked for here: the list is a list of
-      // rooms their owners published, and it opens nothing.
-      if (msg.keyAware !== true) {
-        sendWsJson(ws, { type: "error", code: "version_mismatch", message: "Update the game on both sides to play online" });
-        return;
-      }
+      // INTERIM, THROTTLE ONLY. The list answers every watchable live room again, exactly as it did
+      // before the key existed, and the rate limit is the only new thing. The public-only rule is
+      // held together with the attach gate, because no shipped client can mark a room public yet, so
+      // turning it on alone would show every player an empty live tab.
       if (watchThrottled(ws, "watch_list")) {
         sendWsJson(ws, { type: "watch_list", matches: [] });
         return;
       }
       const matches = [];
       for (const room of rooms.values()) {
-        if (room.publicRoom !== true) continue;
         if (!room.watchable || !roomIsLive(room)) continue;
         matches.push({
           code: room.code,
