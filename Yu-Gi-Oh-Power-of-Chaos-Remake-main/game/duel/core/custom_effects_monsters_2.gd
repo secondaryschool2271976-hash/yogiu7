@@ -2304,7 +2304,10 @@ static func _garzett_fix_from_tributes(duel, p: int, z: int, cid: int) -> bool:
 ## Cards that print "When/If this card is Fusion Summoned". Dispatched from the fusion_summoned signal that
 ## CustomCardEffects.on_summon_or_flip raises beside the summon kind, so a native fusion and a custom summon from the
 ## Fusion pile both reach it. Only the printed clause goes here: a card's riders are separate work.
-const FUSION_SUMMON_IDS: Array[int] = [3250, 3267, 3233, 3266]
+## The shared effect-driven Extra Deck fusion primitive (custom_fusion_extra.gd).
+const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
+
+const FUSION_SUMMON_IDS: Array[int] = [3250, 3267, 3233, 3266, 3688]
 
 
 static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
@@ -2345,6 +2348,8 @@ static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
 			for zz in 5:
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz):
 					CustomDuelOps.set_stat_val(duel, opp, zz, CustomDuelOps.eff_atk(duel, opp, zz) / 2, CustomDuelOps.eff_def(duel, opp, zz) / 2, false)
+		3688: # Destiny HERO - Dusktopia clause 1: the shared primitive, hand plus its own face-up field, materials to the GY.
+			FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE)
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:

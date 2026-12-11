@@ -23,6 +23,7 @@ const EXTRA_FUSION_RECIPES := {
 	3233: [SPEC_YUBEL, SPEC_EFFECT], # Yubel - The Loving Defender Forever: "1 Yubel monster + 1+ Effect Monsters on the field"
 	3258: [SPEC_DESTINY_HERO, SPEC_DARK_EFFECT], # Destiny HERO - Dangerous: 1 "Destiny HERO" monster + 1 DARK Effect Monster
 	3687: [SPEC_DESTINY_HERO_LV5, SPEC_DESTINY_HERO_LV5], # Destiny HERO - Dreadnought Master: 2 Level 5 or higher "Destiny HERO" monsters
+	3688: [SPEC_DESTINY_HERO_FUSION, SPEC_DESTINY_HERO], # Destiny HERO - Dusktopia: 1 "Destiny HERO" Fusion Monster + 1 "Destiny HERO" monster
 	3278: [SPEC_MASKED_HERO, SPEC_MASKED_HERO], # Contrast HERO Chaos (c23204029): 2 "Masked HERO" monsters
 	# - the engine fixes the material count before the player selects (duel_port_k _k_fusion_swap_material), so the
 	# MINIMUM recipe ships: exactly two materials. The card's own text allows more and the burn reads the real count.
@@ -160,6 +161,8 @@ const SPEC_MASKED_HERO := 9050
 ## 'Destiny HERO' monsters", so the plain SPEC_DESTINY_HERO arm cannot stand in for it: that arm would let a
 ## Level 1 Disk Commander be a material. Level is prop bits 25-28, the same read SPEC_LV4_EFFECT uses.
 const SPEC_DESTINY_HERO_LV5 := 9051
+## 9052 = a "Destiny HERO" Fusion Monster (3688 Dusktopia's first material).
+const SPEC_DESTINY_HERO_FUSION := 9052
 
 ## 9054 = any FIRE monster; 9055 = any LIGHT monster. Attribute is prop bits 29-31, the same read SPEC_WATER (3),
 ## SPEC_EARTH (5) and SPEC_WIND (6) use; those three plus these two are the six attributes the tree reports.
@@ -248,6 +251,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in DESTINY_HERO_IDS else 0
 	if spec == SPEC_DESTINY_HERO_LV5:
 		return 1 if raw_id in DESTINY_HERO_IDS and ((prop >> 25) & 0xf) >= 5 else 0
+	if spec == SPEC_DESTINY_HERO_FUSION:
+		return 1 if raw_id in DESTINY_HERO_IDS and raw_id in CustomEffectsMonsters1.FUSION_MONSTER_IDS_M1 else 0
 	if spec == SPEC_MASKED_HERO:
 		return 1 if raw_id in CustomDuelOps.MASKED_HERO_IDS else 0
 	if spec == SPEC_DARK_EFFECT:
