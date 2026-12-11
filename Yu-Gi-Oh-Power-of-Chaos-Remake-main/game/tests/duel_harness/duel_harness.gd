@@ -9645,7 +9645,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					duel.frame()
 					if not duel.dialog_open.is_empty():
 						if curph3 != 3:
-							# "to Battle Phase?" -> 0 = Battle
+							# "to Battle Phase?" -> 0 = Battle. CREDIT the declaration: it is delivered here, and
+							# without the credit the window reads AUTO-ANSWERED and the cell is refused R-AA although
+							# the answer was the cell's (same rule as end_ans / win_kinds above). Undeclared bp_ans
+							# keeps the op's own default and stays accused.
+							if step.has("bp_ans"):
+								_credit_declared("bp_ans", _window_sig(duel, "dlg"))
 							_answer(duel, bp_ans3)
 						elif step.has("dlg_ans"):
 							_answer(duel, int(step["dlg_ans"]))
@@ -10615,6 +10620,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							print("  ST_NATIVE direct_attack answers msg 0xdf literal='%s' YES as this cell's declaration" % _dlg_pack_text(0xdf))
 							_answer(duel, 1)
 						elif dcurph != 3:
+							# "to Battle Phase?" -> 0 = Battle; credited when declared (see the p_attack branch).
+							if stp.has("bp_ans"):
+								_credit_declared("bp_ans", _window_sig(duel, "dlg"))
 							_answer(duel, int(stp.get("bp_ans", 0)))
 						elif stp.has("dlg_ans"):
 							_answer(duel, int(stp["dlg_ans"]), "dlg_ans")
@@ -10786,7 +10794,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 									_credit_declared("end_ans", _window_sig(duel, "dlg"))
 								_answer(duel, int(stp.get("end_ans", 1)))
 						elif curph != 3:
-							# "to Battle Phase?" -> 0 = Battle
+							# "to Battle Phase?" -> 0 = Battle; credited when declared, so a cell that owns this
+							# window is not refused R-AA for an answer it delivered.
+							if stp.has("bp_ans"):
+								_credit_declared("bp_ans", _window_sig(duel, "dlg"))
 							_answer(duel, int(stp.get("bp_ans", 0)))
 						elif stp.has("dlg_ans"):
 							var da_v: Variant = stp["dlg_ans"]
